@@ -212,13 +212,13 @@ func TestMCPConfigRenameRefusesModulesDirAncestors(t *testing.T) {
 
 	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
 		"base_path": "", "orig_name": "lib", "new_name": "lib-old",
-	}), internalconfig.ErrPathInNginxModulesDir)
+	}), internalconfig.ErrPathHoldsNginxModulesDir)
 	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
 		"base_path": "lib", "orig_name": "nginx", "new_name": "nginx-old",
-	}), internalconfig.ErrPathInNginxModulesDir)
+	}), internalconfig.ErrPathHoldsNginxModulesDir)
 	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
 		"base_path": "", "orig_name": "snippets", "new_name": "lib",
-	}), internalconfig.ErrPathInNginxModulesDir)
+	}), internalconfig.ErrPathHoldsNginxModulesDir)
 	if _, err := os.Stat(modulesDir); err != nil {
 		t.Fatalf("modules directory moved: %v", err)
 	}

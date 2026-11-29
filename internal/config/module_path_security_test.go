@@ -307,11 +307,12 @@ func TestModuleChownedToAnotherUserIsRestricted(t *testing.T) {
 }
 
 // Ownership cannot be changed without root here, so the target report is
-// fed directly: a module owned by someone other than the owner of the
-// modules directory, such as the worker user, is not trusted.
+// fed directly: a module owned by someone other than root, such as the
+// worker user, is not trusted.
 func TestModuleOwnedByAnotherUserIsRestricted(t *testing.T) {
 	confDir := useDataValidationRoot(t)
 	t.Cleanup(SetNginxPathLayoutForTesting("/usr/share/nginx", "/usr/lib/nginx/modules"))
+	useNginxModulesOwnerUID(t, 0)
 	previousMatches, previousInspect := targetFilesystemMatchesNginx, inspectTargetModules
 	t.Cleanup(func() {
 		targetFilesystemMatchesNginx, inspectTargetModules = previousMatches, previousInspect

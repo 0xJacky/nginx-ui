@@ -381,19 +381,20 @@ func TestConfigRenameRefusesModulesDirAncestors(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(confDir, "snippets"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	scope, code := mustCosyErrorMeta(t, internalconfig.ErrPathInNginxModulesDir)
 	router := newConfigMutationRouter()
 
 	for name, tc := range map[string]struct {
-		body gin.H
-		want string
+		body    gin.H
+		wantErr error
+		want    string
 	}{
-		"source ancestor":      {gin.H{"base_path": "", "orig_name": "lib", "new_name": "lib-old"}, filepath.Join(confDir, "lib")},
-		"source parent":        {gin.H{"base_path": "lib", "orig_name": "nginx", "new_name": "nginx-old"}, filepath.Join(confDir, "lib", "nginx")},
-		"source modules dir":   {gin.H{"base_path": "lib/nginx", "orig_name": "modules", "new_name": "modules-old"}, modulesDir},
-		"destination ancestor": {gin.H{"base_path": "", "orig_name": "snippets", "new_name": "lib"}, filepath.Join(confDir, "lib")},
+		"source ancestor":      {gin.H{"base_path": "", "orig_name": "lib", "new_name": "lib-old"}, internalconfig.ErrPathHoldsNginxModulesDir, filepath.Join(confDir, "lib")},
+		"source parent":        {gin.H{"base_path": "lib", "orig_name": "nginx", "new_name": "nginx-old"}, internalconfig.ErrPathHoldsNginxModulesDir, filepath.Join(confDir, "lib", "nginx")},
+		"source modules dir":   {gin.H{"base_path": "lib/nginx", "orig_name": "modules", "new_name": "modules-old"}, internalconfig.ErrPathInNginxModulesDir, modulesDir},
+		"destination ancestor": {gin.H{"base_path": "", "orig_name": "snippets", "new_name": "lib"}, internalconfig.ErrPathHoldsNginxModulesDir, filepath.Join(confDir, "lib")},
 	} {
 		t.Run(name, func(t *testing.T) {
+			scope, code := mustCosyErrorMeta(t, tc.wantErr)
 			recorder := performJSONRequest(t, router, http.MethodPost, "/config_rename", tc.body, otpSecureSessionHeaders(auth))
 			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.want)
 			if _, err := os.Stat(modulesDir); err != nil {

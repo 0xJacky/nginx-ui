@@ -25,6 +25,13 @@ var (
 	nginxPathLayout = func() (prefix, modulesDir string) {
 		return nginx.GetPrefix(), nginx.GetInstalledModulesPath()
 	}
+	// nginxModulesOwnerUID is the owner the modules directory must have
+	// before its files are trusted by ownership: root, which installs them.
+	// nginx hands a temp or cache path it is pointed at to the worker user,
+	// and the files a worker creates there carry that user too, so matching
+	// the directory's owner alone would trust them. Tests replace it with
+	// the user running them, who owns their fake modules directories.
+	nginxModulesOwnerUID = 0
 )
 
 // Seams for the control modes whose target filesystem is not the one nginx
@@ -74,25 +81,29 @@ func resetTargetModulesCache() {
 	targetModulesCacheMutex.Unlock()
 }
 
-func currentNginxPathLayout() (prefix, modulesDir string) {
+func currentNginxPathLayout() (prefix, modulesDir string, modulesOwnerUID int) {
 	nginxPathLayoutMutex.RLock()
-	layout := nginxPathLayout
+	layout, ownerUID := nginxPathLayout, nginxModulesOwnerUID
 	nginxPathLayoutMutex.RUnlock()
-	return layout()
+	prefix, modulesDir = layout()
+	return prefix, modulesDir, ownerUID
 }
 
 // SetNginxPathLayoutForTesting makes validation use prefix as the nginx
 // prefix and modulesDir as its modules directory until restore is called.
-// Only tests may call it; production reads the layout from `nginx -V`.
+// The user running the test, who owns the fake modules directory, stands in
+// for root as its owner. Only tests may call it; production reads the layout
+// from `nginx -V`.
 func SetNginxPathLayoutForTesting(prefix, modulesDir string) (restore func()) {
 	nginxPathLayoutMutex.Lock()
-	previous := nginxPathLayout
+	previous, previousOwnerUID := nginxPathLayout, nginxModulesOwnerUID
 	nginxPathLayout = func() (string, string) { return prefix, modulesDir }
+	nginxModulesOwnerUID = os.Getuid()
 	nginxPathLayoutMutex.Unlock()
 
 	return func() {
 		nginxPathLayoutMutex.Lock()
-		nginxPathLayout = previous
+		nginxPathLayout, nginxModulesOwnerUID = previous, previousOwnerUID
 		nginxPathLayoutMutex.Unlock()
 	}
 }
@@ -141,6 +152,9 @@ type nginxPathPolicy struct {
 	// modulesDir is the real path of the modules directory, "" when it is
 	// unknown. load_module trusts nothing then.
 	modulesDir string
+	// modulesOwnerUID is the owner modulesDir must have for load_module to
+	// trust its files; see nginxModulesOwnerUID.
+	modulesOwnerUID int
 	// protected are the directories nothing may be written into: the
 	// modules directory, or the conventional ones while it is unknown.
 	protected []string
@@ -169,8 +183,9 @@ func (policy *nginxPathPolicy) load() {
 	}
 	policy.loaded = true
 
-	prefix, modulesDir := currentNginxPathLayout()
+	prefix, modulesDir, modulesOwnerUID := currentNginxPathLayout()
 	policy.prefix = prefix
+	policy.modulesOwnerUID = modulesOwnerUID
 	policy.local = targetFilesystemMatchesNginx()
 
 	if policy.local {
@@ -284,9 +299,9 @@ func (policy *nginxPathPolicy) fullName(name string) string {
 // loadsInstalledModule reports whether a load_module argument names a module
 // the system installed: a regular file inside the modules directory once
 // symlinks and ".." are resolved, in a chain of directories up to the
-// modules directory that only its owner can write to. It is false whenever
-// the modules directory is unknown, so a caller that cannot step up fails
-// closed.
+// modules directory that belongs to root and only root can write to. It is
+// false whenever the modules directory is unknown, so a caller that cannot
+// step up fails closed.
 func (policy *nginxPathPolicy) loadsInstalledModule(name string) bool {
 	policy.load()
 	if policy.modulesDir == "" || name == "" {
@@ -308,11 +323,13 @@ func (policy *nginxPathPolicy) loadsInstalledModule(name string) bool {
 	return policy.ownedLikeModulesDir(resolved)
 }
 
-// ownedLikeModulesDir checks the module file and every directory between it
-// and the modules directory: each must belong to the owner of the modules
-// directory and be writable by nobody else. A file nginx created, such as a
-// temp file of a worker or a directory it chowned to the worker, fails it.
-// Windows reports neither owners nor Unix modes, so it is skipped there.
+// ownedLikeModulesDir checks the modules directory, the module file and
+// every directory between them: each must belong to root (modulesOwnerUID)
+// and be writable by nobody else. A file nginx created, such as a temp file
+// of a worker, fails it, and so does every file of a modules directory that
+// nginx chowned to the worker because a temp or cache path pointed at it.
+// An owner the target does not report fails it too. Windows reports neither
+// owners nor Unix modes, so it is skipped there.
 func (policy *nginxPathPolicy) ownedLikeModulesDir(path string) bool {
 	if nginx.TargetGOOS() == "windows" {
 		return true
@@ -323,7 +340,7 @@ func (policy *nginxPathPolicy) ownedLikeModulesDir(path string) bool {
 		return false
 	}
 	owner, ok := nginx.Ownership(dirInfo)
-	if !ok || dirInfo.Mode().Perm()&0o022 != 0 {
+	if !ok || owner.UID != policy.modulesOwnerUID || dirInfo.Mode().Perm()&0o022 != 0 {
 		return false
 	}
 
@@ -344,7 +361,7 @@ func (policy *nginxPathPolicy) ownedLikeModulesDir(path string) bool {
 }
 
 // remoteLoadsInstalledModule is loadsInstalledModule from the target's own
-// report. The path is mapped onto the modules directory through the aliases
+// report, held to the same owners as ownedLikeModulesDir. The path is mapped onto the modules directory through the aliases
 // the target resolved, and only symlinks the report lists are followed, so
 // ".." is refused outright rather than guessed at.
 func (policy *nginxPathPolicy) remoteLoadsInstalledModule(name string) bool {
@@ -377,7 +394,7 @@ func (policy *nginxPathPolicy) remoteLoadsInstalledModule(name string) bool {
 	}
 
 	root, ok := entries[policy.modulesDir]
-	if !ok || root.Kind != nginx.ModulesEntryDir || root.Perm&0o022 != 0 {
+	if !ok || root.Kind != nginx.ModulesEntryDir || root.UID != policy.modulesOwnerUID || root.Perm&0o022 != 0 {
 		return false
 	}
 	for current := candidate; current != policy.modulesDir; current = filepath.Dir(current) {
@@ -485,15 +502,20 @@ func namesNoFile(directive, name string) bool {
 // resolveTarget resolves path the way the kernel would when it is created.
 // Where the target filesystem is not nginx's own (external container and
 // mounted SSH mode), the path is only cleaned and compared lexically,
-// against the modules directory and every alias of it the target confirmed.
-// Only a symlink that already exists on the target and points below a
-// protected directory could make the two differ, and no configuration can
-// create one; a file placed in the modules directory anyway still has to
-// pass ownedLikeModulesDir before load_module trusts it.
+// against the protected directories and the aliases of the modules
+// directory the target confirmed. A lexical comparison agrees with the
+// kernel only while no component is "..": after a symlink to a shallower
+// directory, such as /var/run -> /run on most distributions, ".." climbs
+// out of the symlink's target rather than out of the path as written, so
+// /var/run/../etc/nginx is /etc/nginx. A path holding ".." therefore cannot
+// be resolved there.
 //
 // ok is false for a path that cannot be resolved.
 func (policy *nginxPathPolicy) resolveTarget(path string, leafMayBeHidden bool) (string, bool) {
-	if !policy.local || policy.remote != nil {
+	if !policy.local {
+		if slices.Contains(splitPathComponents(path), "..") {
+			return "", false
+		}
 		return filepath.Clean(path), true
 	}
 	resolved, err := resolveNginxTargetPath(path, leafMayBeHidden)
@@ -576,10 +598,8 @@ func (policy *nginxPathPolicy) includeStaysInTrustedDirs(argument string) bool {
 		}
 		literal[i] = component
 	}
-	// A lexical comparison cannot tell where ".." leads after a symlink.
-	if !policy.local && slices.Contains(literal, "..") {
-		return false
-	}
+	// Where paths are compared lexically, resolveTarget refuses one holding
+	// "..", since it cannot tell where ".." leads after a symlink.
 	if !policy.withinIncludeRoots(root + strings.Join(literal, string(filepath.Separator))) {
 		return false
 	}
@@ -717,10 +737,14 @@ func isPathWithin(path, dir string) bool {
 // trust the files that are. The configuration directory itself is not
 // protected here, since nginx-ui writes configuration into it.
 func ValidateConfigWritePath(path string) error {
+	path = filepath.Clean(path)
 	policy := nginxPathPolicy{}
 	policy.load()
-	if policy.reachesDirs(filepath.Clean(path), policy.protected, true) {
-		return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, filepath.Clean(path))
+	if policy.reachesDirs(path, policy.protected, false) {
+		return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, path)
+	}
+	if policy.reachesDirs(path, policy.protected, true) {
+		return cosy.WrapErrorWithParams(ErrPathHoldsNginxModulesDir, path)
 	}
 	return nil
 }

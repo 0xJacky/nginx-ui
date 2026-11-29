@@ -10,6 +10,7 @@ export default {
   40022: () => $gettext('Restricted nginx directives need confirmation: {0} in {1}'),
   40023: () => $gettext('Saving restricted nginx directives requires two-factor authentication on your account: {0} in {1}'),
   40024: () => $gettext('Path is inside the nginx modules directory: {0}'),
+  40025: () => $gettext('Path contains the nginx modules directory: {0}'),
   50006: () => $gettext('Path: {0} is not under the nginx conf dir: {1}'),
   50007: () => $gettext('Destination file: {0} already exists'),
   50008: () => $gettext('Nginx test failed: {0}'),

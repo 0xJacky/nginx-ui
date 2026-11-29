@@ -30,4 +30,8 @@ var (
 	// ErrPathInNginxModulesDir refuses a configuration write that resolves
 	// into the nginx modules directory, whose files load_module trusts.
 	ErrPathInNginxModulesDir = e.New(40024, "path is inside the nginx modules directory: {0}")
+	// ErrPathHoldsNginxModulesDir refuses a configuration write to a
+	// directory the nginx modules directory lies in: renaming it away would
+	// let another directory take the modules directory's place.
+	ErrPathHoldsNginxModulesDir = e.New(40025, "path contains the nginx modules directory: {0}")
 )

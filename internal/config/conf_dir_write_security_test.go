@@ -326,8 +326,9 @@ func TestConfigWritesOntoModulesDirAncestorsAreRefused(t *testing.T) {
 			filepath.Join(confDir, "lib", "nginx"),
 			filepath.Join(confDir, "lib", "nginx") + "/",
 		} {
-			requireCosyError(t, ValidateConfigWritePath(path), ErrPathInNginxModulesDir)
+			requireCosyError(t, ValidateConfigWritePath(path), ErrPathHoldsNginxModulesDir)
 		}
+		requireCosyError(t, ValidateConfigWritePath(modulesDir), ErrPathInNginxModulesDir)
 		for _, path := range []string{
 			filepath.Join(confDir, "lib", "nginx-other"),
 			filepath.Join(confDir, "lib", "nginx", "modules-old"),
