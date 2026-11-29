@@ -27,6 +27,8 @@ var ThinkingLevels = []string{ThinkingOff, ThinkingLow, ThinkingMedium, Thinking
 var ThinkingPresets = []string{
 	"none",
 	"openai",
+	"minimax_flash",
+	"minimax_m3",
 	"thinking_type",
 	"qwen",
 	"openrouter",
