@@ -113,6 +113,8 @@ including an empty required field, and `-32000` otherwise. Never put a
   it. A location with `allow` or `deny` rules of its own, an access list
   included, does not inherit the rules of its server, so a server level
   blocklist does not reach it. Add the include to such a location as well.
+  Rules inside other included files, such as a snippet with `allow` lines,
+  are not detected: keep the blocklist include ahead of such includes.
 
 Nginx UI fetches again after the source's interval, earlier when the last
 answer had a shorter `ttl_seconds`, but never more than once a minute. A
