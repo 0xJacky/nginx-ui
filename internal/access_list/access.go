@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/uozi-tech/cosy"
 )
 
@@ -58,22 +59,30 @@ type Change struct {
 	Slug     string `json:"slug,omitempty"`
 }
 
+func parseStatements(content string) ([]*textedit.Statement, error) {
+	roots, err := textedit.Parse(content)
+	if err != nil {
+		return nil, ErrConfigSyntax
+	}
+	return roots, nil
+}
+
 // blockAccess summarises the access directives directly inside a block.
 type blockAccess struct {
 	slugs   []string
 	rules   int
 	public  bool
 	acme    bool
-	managed []*statement
+	managed []*textedit.Statement
 }
 
-func inspectStatements(children []*statement) blockAccess {
+func inspectStatements(children []*textedit.Statement) blockAccess {
 	var a blockAccess
-	var allowAll *statement
+	var allowAll *textedit.Statement
 	for _, st := range children {
 		switch st.Name {
 		case "include":
-			if slug, ok := SlugFromInclude(st.arg(0)); ok && len(st.Args) == 1 {
+			if slug, ok := SlugFromInclude(st.Arg(0)); ok && len(st.Args) == 1 {
 				a.slugs = append(a.slugs, slug)
 				a.managed = append(a.managed, st)
 			}
@@ -92,7 +101,7 @@ func inspectStatements(children []*statement) blockAccess {
 	return a
 }
 
-func hasMarker(st *statement) bool {
+func hasMarker(st *textedit.Statement) bool {
 	for _, c := range st.Comments {
 		if strings.TrimSpace(c.Text) == ACMEMarker {
 			return true
@@ -131,7 +140,7 @@ func isACMEPath(path string) bool {
 	return strings.Contains(path, acmeChallengePath)
 }
 
-func serverName(children []*statement) string {
+func serverName(children []*textedit.Statement) string {
 	for _, st := range children {
 		if st.Name == "server_name" {
 			return strings.Join(st.Args, " ")
@@ -150,7 +159,7 @@ func State(content string) ([]ServerState, error) {
 		return nil, err
 	}
 
-	servers := serverBlocks(roots)
+	servers := textedit.ServerBlocks(roots)
 	states := make([]ServerState, 0, len(servers))
 	for i, server := range servers {
 		mode, slug := serverMode(inspectStatements(server.Children))
@@ -161,14 +170,14 @@ func State(content string) ([]ServerState, error) {
 			Slug:       slug,
 			Locations:  make([]LocationState, 0),
 		}
-		for j, location := range locationBlocks(server) {
+		for j, location := range textedit.LocationBlocks(server) {
 			lMode, lSlug := locationMode(inspectStatements(location.Children))
 			state.Locations = append(state.Locations, LocationState{
 				Index: j,
-				Path:  locationPath(location),
+				Path:  textedit.LocationPath(location),
 				Mode:  lMode,
 				Slug:  lSlug,
-				ACME:  isACMEPath(locationPath(location)),
+				ACME:  isACMEPath(textedit.LocationPath(location)),
 			})
 		}
 		states = append(states, state)
@@ -210,19 +219,19 @@ func validateChange(change Change) error {
 }
 
 // locateText finds the block a change addresses in freshly parsed content.
-func locateText(content string, server int, location *int) (*statement, error) {
+func locateText(content string, server int, location *int) (*textedit.Statement, error) {
 	roots, err := parseStatements(content)
 	if err != nil {
 		return nil, err
 	}
-	servers := serverBlocks(roots)
+	servers := textedit.ServerBlocks(roots)
 	if server < 0 || server >= len(servers) {
 		return nil, cosy.WrapErrorWithParams(ErrServerNotFound, strconv.Itoa(server+1))
 	}
 	if location == nil {
 		return servers[server], nil
 	}
-	locations := locationBlocks(servers[server])
+	locations := textedit.LocationBlocks(servers[server])
 	if *location < 0 || *location >= len(locations) {
 		return nil, cosy.WrapErrorWithParams(ErrLocationNotFound, strconv.Itoa(*location+1), strconv.Itoa(server+1))
 	}
@@ -241,34 +250,34 @@ func applyText(content string, change Change) (string, error) {
 	name := "server " + strconv.Itoa(change.Server+1)
 	if isLocation {
 		mode, _ = locationMode(access)
-		name = "location " + locationPath(block)
+		name = "location " + textedit.LocationPath(block)
 	}
 	if mode == ModeManual {
 		return "", cosy.WrapErrorWithParams(ErrManualRules, name)
 	}
 
-	content = removeSpans(content, managedSpans(access.managed))
+	content = textedit.RemoveSpans(content, managedSpans(access.managed))
 	if lines := targetLines(change, isLocation); len(lines) > 0 {
 		block, err = locateText(content, change.Server, change.Location)
 		if err != nil {
 			return "", err
 		}
-		var anchor *statement
+		var anchor *textedit.Statement
 		if !isLocation {
 			anchor = serverAnchor(block.Children)
 		}
-		content = insertLines(content, block, false, anchor, lines)
+		content = textedit.InsertLines(content, block, false, anchor, lines)
 	}
 	return content, nil
 }
 
-func managedSpans(managed []*statement) []span {
-	spans := make([]span, 0, len(managed))
+func managedSpans(managed []*textedit.Statement) []textedit.Span {
+	spans := make([]textedit.Span, 0, len(managed))
 	for _, st := range managed {
-		spans = append(spans, span{start: st.Start, end: st.End})
+		spans = append(spans, textedit.Span{Start: st.Start, End: st.End})
 		for _, c := range st.Comments {
 			if strings.TrimSpace(c.Text) == ACMEMarker {
-				spans = append(spans, span{start: c.Start, end: c.End})
+				spans = append(spans, textedit.Span{Start: c.Start, End: c.End})
 			}
 		}
 	}
@@ -291,8 +300,8 @@ func targetLines(change Change, isLocation bool) []string {
 // serverAnchor picks the directive the server level include follows: the
 // server name when there is one, so the include sits next to the identity of
 // the server, otherwise the last listen directive.
-func serverAnchor(children []*statement) *statement {
-	var anchor *statement
+func serverAnchor(children []*textedit.Statement) *textedit.Statement {
+	var anchor *textedit.Statement
 	for _, st := range children {
 		switch st.Name {
 		case "server_name":
@@ -324,13 +333,13 @@ func reconcileACMEText(content string) (string, error) {
 				if err != nil {
 					return "", err
 				}
-				content = insertLines(content, block, false, nil, []string{ACMEMarker, "allow all;"})
+				content = textedit.InsertLines(content, block, false, nil, []string{ACMEMarker, "allow all;"})
 			case !restricted && location.Mode == ModeACME:
 				block, err := locateText(content, server.Index, &idx)
 				if err != nil {
 					return "", err
 				}
-				content = removeSpans(content, managedSpans(inspectStatements(block.Children).managed))
+				content = textedit.RemoveSpans(content, managedSpans(inspectStatements(block.Children).managed))
 			}
 		}
 	}
@@ -471,14 +480,14 @@ func applyLocationContent(location *nginx.NgxLocation, change Change) (string, e
 		return "", cosy.WrapErrorWithParams(ErrManualRules, "location "+location.Path)
 	}
 
-	content = removeSpans(content, managedSpans(access.managed))
+	content = textedit.RemoveSpans(content, managedSpans(access.managed))
 	if lines := targetLines(change, true); len(lines) > 0 {
 		roots, err = parseStatements(content)
 		if err != nil {
 			return "", err
 		}
-		root := &statement{BodyStart: 0, BodyEnd: len(content), Children: roots}
-		content = insertLines(content, root, true, nil, lines)
+		root := &textedit.Statement{BodyStart: 0, BodyEnd: len(content), Children: roots}
+		content = textedit.InsertLines(content, root, true, nil, lines)
 	}
 	return content, nil
 }
@@ -503,7 +512,7 @@ func reconcileACMEStructured(cfg *nginx.NgxConfig) error {
 				if err != nil {
 					return err
 				}
-				target.Content = removeSpans(target.Content, managedSpans(inspectStatements(roots).managed))
+				target.Content = textedit.RemoveSpans(target.Content, managedSpans(inspectStatements(roots).managed))
 			}
 		}
 	}

@@ -24,6 +24,25 @@ export interface BlocklistSource extends ModelBase {
   include?: string
   /** The absolute path of the generated file. */
   path?: string
+  /** Site configuration filenames that currently include this blocklist. */
+  used_by?: string[]
+}
+
+export interface ApplyBlocklistSitesPayload {
+  add?: string[]
+  remove?: string[]
+}
+
+export interface ApplyBlocklistSitesResult {
+  name: string
+  action: 'add' | 'remove'
+  success: boolean
+  error?: string
+}
+
+export interface ApplyBlocklistSitesResponse {
+  results: ApplyBlocklistSitesResult[]
+  used_by: string[]
 }
 
 /** A kind of source an enabled security.blocklist plugin offers. */
@@ -46,6 +65,11 @@ export function listBlocklistKinds(): Promise<{ data: BlocklistKind[] }> {
 /** Fetches a source now and returns it with the outcome. */
 export function refreshBlocklistSource(id: number): Promise<BlocklistSource> {
   return http.post(`/blocklist_sources/${id}/refresh`)
+}
+
+/** Applies or removes a blocklist source on the selected sites. */
+export function applyBlocklistSites(id: number, payload: ApplyBlocklistSitesPayload): Promise<ApplyBlocklistSitesResponse> {
+  return http.post(`/blocklist_sources/${id}/sites`, payload)
 }
 
 export default blocklistSource

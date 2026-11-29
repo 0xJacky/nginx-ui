@@ -1,0 +1,99 @@
+package textedit
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestParseOffsets(t *testing.T) {
+	src := "server {\n  listen 80; # inline\n  location = \"/a b\" {\n    return 200 \"}\";\n  }\n}\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	require.Len(t, roots, 1)
+
+	server := roots[0]
+	assert.Equal(t, "server", server.Name)
+	assert.Equal(t, "}", src[server.BodyEnd:server.BodyEnd+1])
+	require.Len(t, server.Children, 2)
+	assert.Equal(t, "listen 80;", src[server.Children[0].Start:server.Children[0].End])
+
+	location := server.Children[1]
+	assert.Equal(t, []string{"=", "/a b"}, location.Args)
+	assert.Equal(t, "return 200 \"}\";", src[location.Children[0].Start:location.Children[0].End])
+}
+
+func TestParseComments(t *testing.T) {
+	src := "# about a\na 1;\n\n# detached\n\nb 2; # inline\nc 3;\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	require.Len(t, roots, 3)
+	require.Len(t, roots[0].Comments, 1)
+	assert.Equal(t, "# about a", roots[0].Comments[0].Text)
+	assert.Empty(t, roots[1].Comments, "a blank line detaches a comment")
+	assert.Empty(t, roots[2].Comments, "an inline comment belongs to the line above")
+}
+
+func TestParseLuaBlocksWithCommentsAndLongStrings(t *testing.T) {
+	src := `server {
+    set $x ${host}a;
+    access_by_lua_block {
+        -- don't break on apostrophe or { brace
+        --[[
+            long comment with } and 'quote
+        ]]
+        local a = [[it's a { long } string]]
+        local b = [==[nested ]=] and } and "unclosed]==]
+        local t = { k = "{" }
+    }
+    listen 80;
+}
+`
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	require.Len(t, roots, 1)
+
+	names := make([]string, 0, len(roots[0].Children))
+	for _, st := range roots[0].Children {
+		names = append(names, st.Name)
+	}
+	assert.Equal(t, []string{"set", "access_by_lua_block", "listen"}, names)
+}
+
+func TestParseErrors(t *testing.T) {
+	for _, src := range []string{"server {", "server }", "listen 80", "a \"unterminated;", "}", "server { content_by_lua_block { local x = 1 }"} {
+		_, err := Parse(src)
+		assert.ErrorIs(t, err, ErrSyntax, src)
+	}
+}
+
+func TestServerBlocksInsideHTTP(t *testing.T) {
+	roots, err := Parse("http {\n server { listen 80; }\n server { listen 81; }\n}\n")
+	require.NoError(t, err)
+	assert.Len(t, ServerBlocks(roots), 2)
+}
+
+func TestRemoveSpansKeepsSurroundingText(t *testing.T) {
+	src := "a;\n    b;\nc; d;\n"
+	assert.Equal(t, "a;\nc; d;\n", RemoveSpans(src, []Span{{Start: 7, End: 9}}))
+	assert.Equal(t, "a;\n    b;\nc;\n", RemoveSpans(src, []Span{{Start: 13, End: 15}}))
+}
+
+func TestInsertAndRemovePreserveCRLF(t *testing.T) {
+	src := "server {\r\n    listen 80;\r\n    server_name example.com;\r\n}\r\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	server := ServerBlocks(roots)[0]
+	anchor := server.Children[1]
+
+	inserted := InsertLines(src, server, false, anchor, []string{"include blocklists/1.conf;"})
+	expected := "server {\r\n    listen 80;\r\n    server_name example.com;\r\n    include blocklists/1.conf;\r\n}\r\n"
+	assert.Equal(t, expected, inserted)
+
+	roots2, err := Parse(inserted)
+	require.NoError(t, err)
+	inc := ServerBlocks(roots2)[0].Children[2]
+	restored := RemoveSpans(inserted, []Span{{Start: inc.Start, End: inc.End}})
+	assert.Equal(t, src, restored)
+}

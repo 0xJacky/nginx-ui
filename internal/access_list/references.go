@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -85,12 +86,12 @@ func ReferencesIn(content string) ([]Reference, error) {
 	}
 
 	var refs []Reference
-	for i, server := range serverBlocks(roots) {
+	for i, server := range textedit.ServerBlocks(roots) {
 		name := serverName(server.Children)
-		walkIncludes(server, func(slug string, location *statement) {
+		walkIncludes(server, func(slug string, location *textedit.Statement) {
 			ref := Reference{Server: i, ServerName: name, Slug: slug}
 			if location != nil {
-				ref.Location = locationPath(location)
+				ref.Location = textedit.LocationPath(location)
 			}
 			refs = append(refs, ref)
 		})
@@ -100,16 +101,16 @@ func ReferencesIn(content string) ([]Reference, error) {
 
 // walkIncludes calls fn for every access list include below block, together
 // with the innermost location that contains it.
-func walkIncludes(block *statement, fn func(slug string, location *statement)) {
-	var walk func(children []*statement, location *statement)
-	walk = func(children []*statement, location *statement) {
+func walkIncludes(block *textedit.Statement, fn func(slug string, location *textedit.Statement)) {
+	var walk func(children []*textedit.Statement, location *textedit.Statement)
+	walk = func(children []*textedit.Statement, location *textedit.Statement) {
 		for _, st := range children {
 			if st.Name == "include" && len(st.Args) == 1 {
 				if slug, ok := SlugFromInclude(st.Args[0]); ok {
 					fn(slug, location)
 				}
 			}
-			if st.hasBody() {
+			if st.HasBody() {
 				inner := location
 				if st.Name == "location" {
 					inner = st

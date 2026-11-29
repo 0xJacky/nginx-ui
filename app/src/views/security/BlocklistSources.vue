@@ -2,15 +2,27 @@
 import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
 import type { BlocklistSource } from '@/api/blocklist'
 import { StdCurd } from '@uozi-admin/curd'
-import { Tag } from 'antdv-next'
+import { Tag, Tooltip } from 'antdv-next'
 import blocklistSource, { refreshBlocklistSource } from '@/api/blocklist'
 import GeneratedInclude, { formatInterval, RefreshResult } from '@/components/GeneratedInclude'
 import { blocklistKindLabel, loadBlocklistKinds } from './blocklists'
+import ApplyBlocklistModal from './components/ApplyBlocklistModal.vue'
 import BlocklistSourceEditor from './components/BlocklistSourceEditor.vue'
 
 const { message } = useGlobalApp()
 const refreshingStates = ref<Record<number, boolean>>({})
 const curdRef = useTemplateRef<{ refresh: () => void }>('curd')
+const isApplyModalOpen = ref(false)
+const applyingSource = ref<BlocklistSource | null>(null)
+
+function openApplyModal(record: BlocklistSource) {
+  applyingSource.value = record
+  isApplyModalOpen.value = true
+}
+
+function handleApplied() {
+  curdRef.value?.refresh()
+}
 
 onMounted(() => {
   loadBlocklistKinds(true)
@@ -106,6 +118,31 @@ const columns: StdTableColumn[] = [
     pure: true,
   },
   {
+    title: () => $gettext('Used By'),
+    dataIndex: 'used_by',
+    customRender: ({ record }: CustomRenderArgs) => {
+      const source = record as BlocklistSource
+      const usedBy = source.used_by ?? []
+      if (usedBy.length === 0)
+        return <span class="text-gray-400 dark:text-gray-500">{$gettext('Not used')}</span>
+      return (
+        <Tooltip title={usedBy.join(', ')}>
+          <Tag
+            color="blue"
+            class="cursor-pointer"
+            onClick={() => openApplyModal(source)}
+          >
+            {$ngettext('%{count} site', '%{count} sites', usedBy.length, {
+              count: String(usedBy.length),
+            })}
+          </Tag>
+        </Tooltip>
+      )
+    },
+    hiddenInEdit: true,
+    pure: true,
+  },
+  {
     title: () => $gettext('Status'),
     dataIndex: 'enabled',
     customRender: ({ text }: CustomRenderArgs) => {
@@ -148,7 +185,7 @@ const columns: StdTableColumn[] = [
       class="mb-4"
       type="info"
       show-icon
-      :message="$gettext('Blocklist sources fetch lists of addresses to deny from plugins and write them as deny rules to a file of their own. Nothing is blocked until you add the include line of a source to a server or location block.')"
+      :message="$gettext('Blocklist sources fetch lists of addresses to deny from plugins and write them as deny rules to a file of their own. Apply a source to sites directly or add its include line to a server or location block.')"
     />
     <StdCurd
       ref="curd"
@@ -161,6 +198,13 @@ const columns: StdTableColumn[] = [
         <AButton
           type="link"
           size="small"
+          @click="openApplyModal(record as BlocklistSource)"
+        >
+          {{ $gettext('Apply to Sites') }}
+        </AButton>
+        <AButton
+          type="link"
+          size="small"
           :loading="refreshingStates[record.id] || false"
           @click="handleRefresh(record as BlocklistSource)"
         >
@@ -168,5 +212,10 @@ const columns: StdTableColumn[] = [
         </AButton>
       </template>
     </StdCurd>
+    <ApplyBlocklistModal
+      v-model:open="isApplyModalOpen"
+      :source="applyingSource"
+      @applied="handleApplied"
+    />
   </div>
 </template>
