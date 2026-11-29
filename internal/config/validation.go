@@ -206,16 +206,19 @@ type RestrictedDirective struct {
 // RestrictedDirectiveError marks a validation that failed only because the
 // configuration holds a restricted js_*, perl* or load_module statement, a
 // statement that makes nginx write files into its modules directory, an
-// OpenSSL engine, or "master_process off".
-// Such a statement loads code into the Nginx worker, which an interactive
-// administrator may still have a reason to deploy, so the API turns this
-// error into a two-factor step-up instead of a flat rejection. It wraps the
-// same cosy error as before, so every caller that cannot step up — a cluster
-// node, a service token, MCP — keeps exactly the response it had.
+// OpenSSL engine, "master_process off", worker processes in a privileged
+// group, or an upstream address that is a container runtime's control
+// socket.
+// Such a statement loads code into the Nginx worker, or hands it
+// root-equivalent access, which an interactive administrator may still have
+// a reason to deploy, so the API turns this error into a two-factor step-up
+// instead of a flat rejection. It wraps the same cosy error as before, so
+// every caller that cannot step up — a cluster node, a service token, MCP —
+// keeps exactly the response it had.
 //
-// "user root" is rejected without this type on purpose: it changes the
-// identity the worker processes run as rather than the code the
-// configuration loads, and no step-up unlocks it.
+// "user root" is rejected without this type on purpose: it makes the worker
+// processes run as root rather than adding to what they can do, and no
+// step-up unlocks it.
 type RestrictedDirectiveError struct {
 	// Found is the statement that stopped the validation.
 	Found RestrictedDirective
@@ -657,6 +660,20 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 		return cosy.WrapErrorWithParams(ErrConfigDirectiveNotAllowed, "user root")
 	}
 
+	// A privileged group is unlocked by the step-up instead: an
+	// administrator may run the workers in a group such as adm on purpose,
+	// but the group can reach root-equivalent resources, so a caller that
+	// cannot step up must not set it.
+	if directive == "user" && configuresPrivilegedWorkerGroup(statement) {
+		return restrictedDirectiveFound(directive, opts)
+	}
+
+	// Proxying to a container runtime's control socket hands every client
+	// that reaches the location the runtime's API, and with it the host.
+	if reachesContainerRuntimeSocket(directive, statement) {
+		return restrictedDirectiveFound(directive, opts)
+	}
+
 	// The njs and Perl modules stay restricted by name in the edited file even
 	// when they are installed, since they exist to run scripts. Every other
 	// module is judged by where its file lives, in validateNginxPaths.
@@ -993,14 +1010,6 @@ func loadsOpenSSLEngine(directive string, statement []string) bool {
 // root and cannot write to it, so turning that off is restricted.
 func runsWithoutMasterProcess(directive string, statement []string) bool {
 	return directive == "master_process" && len(statement) > 1 && strings.EqualFold(statement[1], "off")
-}
-
-func configuresRootWorkers(statement []string) bool {
-	if len(statement) < 2 {
-		return false
-	}
-
-	return strings.EqualFold(statement[1], "root")
 }
 
 func loadsRestrictedDynamicModule(statement []string) bool {
