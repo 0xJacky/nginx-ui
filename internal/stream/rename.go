@@ -34,9 +34,12 @@ func Rename(ctx context.Context, oldName string, newName string) (err error) {
 	if err != nil {
 		return
 	}
-	err = config.ValidateConfigWritePath(newPath)
-	if err != nil {
-		return
+	// Neither end of the rename may lie in the nginx modules directory or
+	// hold it.
+	for _, path := range []string{oldPath, newPath} {
+		if err = config.ValidateConfigWritePath(path); err != nil {
+			return
+		}
 	}
 
 	// check if dst file exists, do not rename

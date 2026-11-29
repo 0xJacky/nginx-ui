@@ -97,8 +97,16 @@ func TestIncludeValidationChecksExistingTargetsAndPreservesSafeSnippets(t *testi
 	write(filepath.Join(outside, "system.inc"), "proxy_set_header Host $host;\n")
 	write(filepath.Join(root, "snippets", "safe.conf"), "include \""+filepath.Join(outside, "system.inc")+"\";\ninclude missing.d/*.conf;\n")
 	content := "include snippets/*.conf;"
+	// An include outside the config directory may read files nginx itself
+	// writes, so it needs the step-up unless it reads a trusted system
+	// directory.
+	requireStepUpRestricted(t, ValidateConfigFile(filepath.Join(root, "nginx.conf"), content), "include")
+	if err := ValidateConfigFileWithRestricted(filepath.Join(root, "nginx.conf"), content, true); err != nil {
+		t.Fatalf("step-up save of an external include rejected: %v", err)
+	}
+	useTrustedIncludeDirs(t, outside)
 	if err := ValidateConfigFile(filepath.Join(root, "nginx.conf"), content); err != nil {
-		t.Fatalf("safe glob, main-prefix relative and external includes rejected: %v", err)
+		t.Fatalf("safe glob, main-prefix relative and trusted external includes rejected: %v", err)
 	}
 	write(filepath.Join(root, "legacy.key"), "js_import app.js;\n")
 	write(filepath.Join(root, "snippets", "safe.conf"), "include legacy.key;\n")

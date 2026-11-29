@@ -32,7 +32,9 @@ type configIncludeValidator struct {
 // validateConfigIncludes applies the directive policy to existing include
 // targets as well as the edited file. Relative includes use Nginx's main config
 // prefix, not the directory of the file containing the include. Globs with no
-// matches remain valid, and safe system snippets outside the conf root work.
+// matches remain valid. An include outside the conf root and the trusted
+// system directories is restricted on its own, before any file it matches is
+// read; see nginxPathPolicy.includeStaysInTrustedDirs.
 func validateConfigIncludes(path string, content []byte, opts validateOptions) error {
 	validator := configIncludeValidator{
 		base:    includeBasePath(),

@@ -288,3 +288,117 @@ func TestModulesDirOutageFallsBackToTheStepUp(t *testing.T) {
 		t.Fatalf("expected nginx.conf to be saved, got %q (%v)", written, err)
 	}
 }
+
+// The reported proof of concept: a site file that makes the root master
+// process write "load_module <request body file>;" into a file the stock
+// modules-enabled include reads. A service token and a cluster node are
+// refused, an administrator can confirm it after the step-up.
+func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	setupModulesLayout(t, confDir)
+	logs := t.TempDir()
+	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
+	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
+
+	for _, tc := range []struct{ content, param string }{
+		{"http {\n    log_format stage 'load_module $request_body_file;';\n    server {\n        listen 80;\n        client_body_in_file_only on;\n        access_log " +
+			filepath.Join(confDir, "modules-enabled", "zz-stage.conf") + " stage;\n    }\n}\n", "access_log"},
+		{"include " + filepath.Join(logs, "stage*.conf") + ";\nevents {}\n", "include"},
+		{"http { client_body_temp_path " + filepath.Join(confDir, "conf.d") + "; }\n", "client_body_temp_path"},
+	} {
+		t.Run(tc.param, func(t *testing.T) {
+			for name, router := range map[string]http.Handler{"service token": newServiceTokenConfigRouter(), "cluster node": newNodeConfigRouter()} {
+				recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+					"name": "app.conf", "content": tc.content, "allow_restricted_directives": true,
+				}, nil)
+				if recorder.Code == http.StatusOK {
+					t.Fatalf("%s: expected a refusal", name)
+				}
+				assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.param)
+				assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
+			}
+
+			recorder := performJSONRequest(t, newNodeConfigRouter(), http.MethodPost, "/config_sync_batch", gin.H{
+				"overwrite": true,
+				"files": []gin.H{
+					{"name": "app.conf", "base_dir": "", "content": tc.content},
+				},
+				"allow_restricted_directives": true,
+			}, nil)
+			if recorder.Code == http.StatusOK && !strings.Contains(recorder.Body.String(), "restricted") {
+				t.Fatalf("cluster sync: expected the file to be reported as a failure, got %s", recorder.Body.String())
+			}
+			assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
+
+			router := newConfigMutationRouter()
+			recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+				"name": "app.conf", "content": tc.content,
+			}, otpSecureSessionHeaders(auth))
+			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode,
+				tc.param, filepath.Join(confDir, "app.conf"))
+
+			recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+				"name": "app.conf", "content": tc.content, "allow_restricted_directives": true,
+			}, otpSecureSessionHeaders(auth))
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("expected the confirmed save to apply, got %d: %s", recorder.Code, recorder.Body.String())
+			}
+			if err := os.Remove(filepath.Join(confDir, "app.conf")); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+
+	// Ordinary logs and includes keep working for a service token.
+	router := newPrincipalConfigRouter(func(c *gin.Context) {
+		c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{
+			PublicID:  "token-1",
+			Name:      "ci",
+			Scopes:    []string{model.APITokenScopeWrite},
+			CreatorID: 2,
+		})
+		c.Set("user", &model.User{Model: model.Model{ID: 2}, Name: "plain", Status: true})
+		c.Next()
+	})
+	content := "include mime.types;\nevents {}\nhttp {\n    access_log /var/log/nginx/access.log;\n    access_log off;\n    include conf.d/*.conf;\n    include sites-enabled/*;\n}\n"
+	recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+		"name": "app.conf", "content": content,
+	}, nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+// A rename may not move a directory that holds the modules directory, nor
+// put something in its place, from either end.
+func TestConfigRenameRefusesModulesDirAncestors(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	modulesDir := filepath.Join(confDir, "lib", "nginx", "modules")
+	if err := os.MkdirAll(modulesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(internalconfig.SetNginxPathLayoutForTesting(confDir, modulesDir))
+	if err := os.MkdirAll(filepath.Join(confDir, "snippets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	scope, code := mustCosyErrorMeta(t, internalconfig.ErrPathInNginxModulesDir)
+	router := newConfigMutationRouter()
+
+	for name, tc := range map[string]struct {
+		body gin.H
+		want string
+	}{
+		"source ancestor":      {gin.H{"base_path": "", "orig_name": "lib", "new_name": "lib-old"}, filepath.Join(confDir, "lib")},
+		"source parent":        {gin.H{"base_path": "lib", "orig_name": "nginx", "new_name": "nginx-old"}, filepath.Join(confDir, "lib", "nginx")},
+		"source modules dir":   {gin.H{"base_path": "lib/nginx", "orig_name": "modules", "new_name": "modules-old"}, modulesDir},
+		"destination ancestor": {gin.H{"base_path": "", "orig_name": "snippets", "new_name": "lib"}, filepath.Join(confDir, "lib")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			recorder := performJSONRequest(t, router, http.MethodPost, "/config_rename", tc.body, otpSecureSessionHeaders(auth))
+			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.want)
+			if _, err := os.Stat(modulesDir); err != nil {
+				t.Fatalf("modules directory moved: %v", err)
+			}
+		})
+	}
+}

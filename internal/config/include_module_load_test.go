@@ -131,6 +131,10 @@ func TestIncludedDirectiveErrorHidesNamesOutsideConfDir(t *testing.T) {
 	sitePath := filepath.Join(confDir, "sites-available", "example")
 
 	outside := t.TempDir()
+	// Only a trusted system directory, such as Debian's
+	// /usr/share/nginx/modules-available, can be included from outside the
+	// config directory without the step-up.
+	useTrustedIncludeDirs(t, outside)
 	writeIncludeTestFile(t, filepath.Join(outside, "secret-name.inc"), "js_import m.js;\n")
 	pattern := filepath.Join(outside, "*.inc")
 	requireIncludedDirectiveError(t, ValidateConfigFile(sitePath, "include "+pattern+";\n"),
@@ -201,6 +205,10 @@ func TestIncludedDirectiveErrorHidesSymlinkedOutsideNames(t *testing.T) {
 	// RHEL's /etc/nginx/modules -> /usr/lib64/nginx/modules. A file reached
 	// through it must be named by the include argument, not its real path.
 	outside := t.TempDir()
+	// Only a trusted system directory, such as Debian's
+	// /usr/share/nginx/modules-available, can be included from outside the
+	// config directory without the step-up.
+	useTrustedIncludeDirs(t, outside)
 	writeIncludeTestFile(t, filepath.Join(outside, "secret-name.inc"), "js_import m.js;\n")
 	if err := os.Symlink(outside, filepath.Join(confDir, "linkdir")); err != nil {
 		t.Fatal(err)

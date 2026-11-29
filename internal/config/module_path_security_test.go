@@ -459,7 +459,8 @@ func TestUninspectablePathComponentsFailClosed(t *testing.T) {
 	layout := useNginxModulesLayout(t)
 	nginxConf := filepath.Join(confDir, "nginx.conf")
 
-	locked := filepath.Join(confDir, "locked")
+	// Outside the config directory, which no log may be written into.
+	locked := filepath.Join(layout.base, "locked")
 	if err := os.MkdirAll(filepath.Join(locked, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -251,6 +251,10 @@ func TestIncludedRestrictedDirectiveKeepsTheIncludedFileError(t *testing.T) {
 func TestIncludedRestrictedDirectivesOutsideConfDirAreNamedByThePattern(t *testing.T) {
 	confDir := setupTokenizerConfDir(t)
 	outside := t.TempDir()
+	// Only a trusted system directory, such as Debian's
+	// /usr/share/nginx/modules-available, can be included from outside the
+	// config directory without the step-up.
+	useTrustedIncludeDirs(t, outside)
 	writeIncludeTestFile(t, filepath.Join(outside, "secret-name.inc"), "js_import main from main.js;\n")
 
 	path := filepath.Join(confDir, "sites-available", "example")

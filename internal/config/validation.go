@@ -175,8 +175,9 @@ var blockedDynamicModules = []string{
 // that nginx creates and fills, partly with request data: log files, the pid
 // and lock files, the core dump directory, profiles and stored responses. The
 // *_temp_path and *_cache_path directives are matched by suffix. Each of them
-// is restricted when it points into the modules directory; see
-// nginxPathPolicy.
+// is restricted when it points into the modules directory, or into a
+// directory includes read without the step-up such as the configuration
+// directory; see nginxPathPolicy.writesIntoProtectedDir.
 var nginxWritePathDirectives = map[string]struct{}{
 	"access_log":                {},
 	"error_log":                 {},
@@ -488,7 +489,11 @@ func validateConfigDirectives(content []byte, opts validateOptions) error {
 // step-up only for a regular file installed in the nginx modules directory,
 // and a statement that makes nginx create files there is restricted, so the
 // configuration can neither load a file from elsewhere nor stage one in the
-// directory it trusts.
+// directory it trusts. The same holds one step earlier for configuration
+// itself: an include may read without the step-up only from the
+// configuration directory and trusted system directories, and nginx may not
+// write into those, so request data nginx logs or stores never becomes
+// configuration, a load_module of it included.
 //
 // It reads the words with nginx's own escape handling: the arguments are
 // paths, and the check must resolve the exact file nginx opens.
@@ -517,7 +522,14 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 		return nil
 	}
 
-	if writesNginxPath(directive) && opts.paths.writesIntoModulesDir(directive, statement[1]) {
+	if directive == "include" {
+		if len(statement) == 2 && !opts.paths.includeStaysInTrustedDirs(statement[1]) {
+			return restrictedDirectiveFound(directive, opts)
+		}
+		return nil
+	}
+
+	if writesNginxPath(directive) && opts.paths.writesIntoProtectedDir(directive, statement[1]) {
 		return restrictedDirectiveFound(directive, opts)
 	}
 

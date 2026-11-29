@@ -179,3 +179,50 @@ func TestMCPConfigToolsKeepLoadingInstalledModules(t *testing.T) {
 		t.Fatalf("expected nginx.conf to be modified, got %q (%v)", written, err)
 	}
 }
+
+// An mcp:write token cannot have nginx write configuration either: a log in
+// the config directory, or an include of a directory nginx writes to, needs
+// the step-up it never has.
+func TestMCPConfigToolsRejectNginxWritesIntoConfigDir(t *testing.T) {
+	confDir, _ := setupMCPModulesLayout(t)
+	logs := t.TempDir()
+	for content, param := range map[string]string{
+		"http { log_format stage 'load_module $request_body_file;'; server { client_body_in_file_only on; access_log " +
+			filepath.Join(confDir, "modules-enabled", "zz-stage.conf") + " stage; } }\n": "access_log",
+		"include " + filepath.Join(logs, "stage*.conf") + ";\nevents {}\n": "include",
+	} {
+		requireMCPRestrictedDirectiveError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
+			"name": "app.conf", "content": content,
+		}), param)
+	}
+}
+
+// A rename may not move a directory that holds the modules directory, nor
+// put something in its place.
+func TestMCPConfigRenameRefusesModulesDirAncestors(t *testing.T) {
+	confDir := setupMCPConfigValidationTest(t)
+	modulesDir := filepath.Join(confDir, "lib", "nginx", "modules")
+	if err := os.MkdirAll(modulesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(internalconfig.SetNginxPathLayoutForTesting(confDir, modulesDir))
+	if err := os.MkdirAll(filepath.Join(confDir, "snippets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
+		"base_path": "", "orig_name": "lib", "new_name": "lib-old",
+	}), internalconfig.ErrPathInNginxModulesDir)
+	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
+		"base_path": "lib", "orig_name": "nginx", "new_name": "nginx-old",
+	}), internalconfig.ErrPathInNginxModulesDir)
+	requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
+		"base_path": "", "orig_name": "snippets", "new_name": "lib",
+	}), internalconfig.ErrPathInNginxModulesDir)
+	if _, err := os.Stat(modulesDir); err != nil {
+		t.Fatalf("modules directory moved: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(confDir, "lib-old")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("lib was renamed: %v", err)
+	}
+}

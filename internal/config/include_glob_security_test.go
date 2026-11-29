@@ -51,13 +51,35 @@ func TestIncludeGlobDotEntriesAreValidated(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run("relative/"+tc.pattern, func(t *testing.T) {
-			requireRestrictedDirectiveError(t, ValidateConfigFile(path, "include "+tc.pattern+";\n"), tc.wantParam)
+			requireEscapingIncludeRestricted(t, path, "include "+tc.pattern+";\n", tc.wantParam)
 		})
 		t.Run("absolute/"+tc.pattern, func(t *testing.T) {
-			content := "include " + confDir + "/" + tc.pattern + ";\n"
-			requireRestrictedDirectiveError(t, ValidateConfigFile(path, content), tc.wantParam)
+			requireEscapingIncludeRestricted(t, path, "include "+confDir+"/"+tc.pattern+";\n", tc.wantParam)
 		})
 	}
+}
+
+// requireEscapingIncludeRestricted checks an include that can leave the
+// config directory: the include itself needs the step-up, and the walk a
+// step-up save runs still reaches the file nginx would read and finds
+// wantParam there.
+func requireEscapingIncludeRestricted(t *testing.T, path, content, wantParam string) {
+	t.Helper()
+	requireStepUpRestricted(t, ValidateConfigFile(path, content), "include")
+	if wantParam == "user root" {
+		requireRestrictedDirectiveError(t, ValidateConfigFileWithRestricted(path, content, true), wantParam)
+		return
+	}
+	found, complete := FindRestrictedDirectives(path, content)
+	if !complete {
+		t.Fatal("expected the walk to complete")
+	}
+	for _, directive := range found {
+		if directive.Directive == wantParam {
+			return
+		}
+	}
+	t.Fatalf("expected %s among %v", wantParam, found)
 }
 
 func TestIncludeGlobMatchesBytesNotRunes(t *testing.T) {
