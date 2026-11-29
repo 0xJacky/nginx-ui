@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -37,8 +38,12 @@ func TestTargetFilesystemMatchesNginx(t *testing.T) {
 	}
 }
 
-func localExec(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+// localScript runs a target script on this machine the way the SSH runner
+// does on its host: fed to /bin/sh on stdin.
+func localScript(ctx context.Context, script string) (string, error) {
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-s")
+	cmd.Stdin = strings.NewReader(script)
+	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
 
@@ -67,7 +72,7 @@ func TestInspectModulesDirReportsTheTargetView(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inspection, err := InspectModulesDirVia(localExec, filepath.Join(prefix, "modules"), []string{filepath.Join(prefix, "modules"), filepath.Join(base, "missing")})
+	inspection, err := InspectModulesDirVia(localScript, filepath.Join(prefix, "modules"), []string{filepath.Join(prefix, "modules"), filepath.Join(base, "missing")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +101,7 @@ func TestInspectModulesDirReportsTheTargetView(t *testing.T) {
 		t.Fatalf("b.so target = %q", target)
 	}
 
-	if _, err := InspectModulesDirVia(localExec, filepath.Join(base, "missing"), nil); !errors.Is(err, ErrModulesDirNotInspected) {
+	if _, err := InspectModulesDirVia(localScript, filepath.Join(base, "missing"), nil); !errors.Is(err, ErrModulesDirNotInspected) {
 		t.Fatalf("missing modules dir: err = %v, want ErrModulesDirNotInspected", err)
 	}
 }

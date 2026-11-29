@@ -95,6 +95,18 @@ func (s *sshRunner) Exec(ctx context.Context, name string, args ...string) (stri
 	return s.client.Exec(ctx, name, args...)
 }
 
+// sshScriptCommand is the whole command line a script is run with over
+// SSH. sshd hands it to the user's login shell, which may be sh, bash, zsh,
+// csh, tcsh or fish, and each of those runs this constant the same way. The
+// script and its arguments travel on stdin, so nothing a configuration
+// controls is ever parsed by that login shell.
+var sshScriptCommand = []string{"/bin/sh", "-s"}
+
+// RunScript feeds script to /bin/sh on stdin.
+func (s *sshRunner) RunScript(ctx context.Context, script string) (string, error) {
+	return s.client.ExecWithStdin(ctx, script, sshScriptCommand[0], sshScriptCommand[1:]...)
+}
+
 func (s *sshRunner) Stat(path string) bool {
 	return s.client.Stat(path)
 }

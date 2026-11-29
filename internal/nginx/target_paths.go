@@ -22,17 +22,19 @@ type ResolvedTargetPath struct {
 }
 
 const (
-	// maxTargetPathsPerRun bounds the arguments of one report, so a large
-	// configuration cannot exceed the argument limits of the target.
-	maxTargetPathsPerRun = 256
-	targetPathsTimeout   = 15 * time.Second
+	// maxTargetPathsPerRun and maxTargetPathBytesPerRun bound one report, so
+	// a large configuration cannot exceed the limits of the target: docker
+	// exec passes the script as a single argument, which Linux caps at
+	// 128 KiB.
+	maxTargetPathsPerRun     = 256
+	maxTargetPathBytesPerRun = 64 * 1024
+	targetPathsTimeout       = 15 * time.Second
 )
 
 // targetPathsScript runs on the nginx target with the paths to resolve as
-// its arguments. They arrive as positional parameters, never as script
-// text: docker exec hands them over as argv, and the SSH runner quotes each
-// one as a single word. Every expansion below is quoted, so no character of
-// a path is read as shell syntax.
+// its positional parameters, which targetScript sets from a quoted
+// here-document, never from script text or a command line. Every expansion
+// below is quoted, so no character of a path is read as shell syntax.
 //
 // For each path it walks up to the longest ancestor that exists (or is a
 // symlink, dangling or not), resolves that ancestor with readlink -f, which
@@ -75,7 +77,7 @@ done
 
 // ResolveTargetPaths asks the machine that runs nginx where each path
 // leads, through the same runner every nginx command uses, in as few round
-// trips as the argument limit allows. It exists for the control modes where
+// trips as the size limits allow. It exists for the control modes where
 // TargetFilesystemMatchesNginx is false.
 //
 // The result holds only the paths the target resolved. A path is left out
@@ -84,11 +86,11 @@ done
 // treat a missing path as unresolvable. The error is set when a report
 // fails, in which case nothing is returned.
 func ResolveTargetPaths(paths []string) (map[string]ResolvedTargetPath, error) {
-	return ResolveTargetPathsVia(execCommandContext, paths)
+	return ResolveTargetPathsVia(runTargetScript, paths)
 }
 
-// ResolveTargetPathsVia is ResolveTargetPaths with the command runner given.
-func ResolveTargetPathsVia(run ExecFunc, paths []string) (map[string]ResolvedTargetPath, error) {
+// ResolveTargetPathsVia is ResolveTargetPaths with the script runner given.
+func ResolveTargetPathsVia(run ScriptFunc, paths []string) (map[string]ResolvedTargetPath, error) {
 	var valid []string
 	for _, p := range paths {
 		if isResolvableTargetPath(p) && !slices.Contains(valid, p) {
@@ -97,7 +99,7 @@ func ResolveTargetPathsVia(run ExecFunc, paths []string) (map[string]ResolvedTar
 	}
 
 	resolved := make(map[string]ResolvedTargetPath, len(valid))
-	for chunk := range slices.Chunk(valid, maxTargetPathsPerRun) {
+	for _, chunk := range chunkTargetPaths(valid) {
 		if err := resolveTargetPathChunk(run, chunk, resolved); err != nil {
 			return nil, err
 		}
@@ -105,12 +107,35 @@ func ResolveTargetPathsVia(run ExecFunc, paths []string) (map[string]ResolvedTar
 	return resolved, nil
 }
 
-func resolveTargetPathChunk(run ExecFunc, chunk []string, resolved map[string]ResolvedTargetPath) error {
+// chunkTargetPaths splits paths into reports of at most maxTargetPathsPerRun
+// paths and, unless a single path is longer, maxTargetPathBytesPerRun bytes.
+func chunkTargetPaths(paths []string) [][]string {
+	var chunks [][]string
+	var chunk []string
+	size := 0
+	for _, p := range paths {
+		if len(chunk) > 0 && (len(chunk) == maxTargetPathsPerRun || size+len(p)+1 > maxTargetPathBytesPerRun) {
+			chunks = append(chunks, chunk)
+			chunk, size = nil, 0
+		}
+		chunk = append(chunk, p)
+		size += len(p) + 1
+	}
+	if len(chunk) > 0 {
+		chunks = append(chunks, chunk)
+	}
+	return chunks
+}
+
+func resolveTargetPathChunk(run ScriptFunc, chunk []string, resolved map[string]ResolvedTargetPath) error {
 	ctx, cancel := context.WithTimeout(context.Background(), targetPathsTimeout)
 	defer cancel()
 
-	args := append([]string{"-c", targetPathsScript, "sh"}, chunk...)
-	out, err := run(ctx, "/bin/sh", args...)
+	script, err := targetScript(targetPathsScript, chunk)
+	if err != nil {
+		return err
+	}
+	out, err := run(ctx, script)
 	if err != nil {
 		return err
 	}

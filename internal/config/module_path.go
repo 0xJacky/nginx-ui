@@ -949,7 +949,8 @@ func isPathWithin(path, dir string) bool {
 // The path is judged as given, so a ".." in it is resolved after the
 // symlinks before it, or refused where the target resolves paths, and also
 // cleaned, since a caller may write to the cleaned spelling. A path that
-// cannot be resolved is refused with ErrPathNotResolvedOnNginxTarget.
+// cannot be resolved is refused with ErrPathNotResolvedOnNginxTarget, unless
+// the target cannot resolve paths at all; see lexicalWritePathError.
 func ValidateConfigWritePath(path string) error {
 	policy := nginxPathPolicy{}
 	return policy.validateConfigWritePath(path)
@@ -965,18 +966,76 @@ func (policy *nginxPathPolicy) validateConfigWritePath(path string) error {
 	for _, spelling := range spellings {
 		resolved, ok := policy.resolveTarget(spelling, true)
 		if !ok {
+			if policy.targetReportUnavailable() {
+				if err := policy.lexicalWritePathError(path, spelling); err != nil {
+					return err
+				}
+				continue
+			}
 			return cosy.WrapErrorWithParams(ErrPathNotResolvedOnNginxTarget, filepath.Clean(path))
 		}
-		for _, dir := range policy.protected {
-			if isPathWithin(resolved, dir) {
-				return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, filepath.Clean(path))
-			}
-		}
-		for _, dir := range policy.protected {
-			if isPathWithin(dir, resolved) {
-				return cosy.WrapErrorWithParams(ErrPathHoldsNginxModulesDir, filepath.Clean(path))
-			}
+		if err := writePathInDirsError(path, resolved, policy.protected); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// writePathInDirsError refuses resolved, the resolution of path, when it
+// lies in one of dirs or holds one of them.
+func writePathInDirsError(path, resolved string, dirs []string) error {
+	for _, dir := range dirs {
+		if isPathWithin(resolved, dir) {
+			return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, filepath.Clean(path))
+		}
+	}
+	for _, dir := range dirs {
+		if isPathWithin(dir, resolved) {
+			return cosy.WrapErrorWithParams(ErrPathHoldsNginxModulesDir, filepath.Clean(path))
+		}
+	}
+	return nil
+}
+
+// targetReportUnavailable reports that the target resolves paths but its
+// report resolved not even the configuration directory, which always exists
+// there: the target has no /bin/sh, as in distroless images, its readlink
+// lacks -f, or it cannot be reached. A report that resolves the
+// configuration directory but not some other path is available, and that
+// path stays unresolved.
+func (policy *nginxPathPolicy) targetReportUnavailable() bool {
+	if policy.local {
+		return false
+	}
+	confDir := nginx.GetConfPath()
+	if !isTargetAbs(confDir) {
+		return true
+	}
+	policy.resolveOnTarget(confDir)
+	return !policy.targetPaths[filepath.Clean(confDir)].ok
+}
+
+// lexicalWritePathError judges spelling, one spelling of path that nginx-ui
+// itself writes, while the target report is unavailable. Every caller
+// already confines these writes to the configuration directory, and
+// refusing them all would lock out every remote save, rename, mkdir and
+// certificate write even after the step-up. So the path is compared as
+// written, after refusing "..", which only a resolution could place, with
+// the protected directories and the aliases that commonly reach the modules
+// directory through a symlink: the configuration directory's and the
+// prefix's "modules" entries. Write and include directives are not judged
+// this way: a path in them the target cannot resolve stays restricted.
+func (policy *nginxPathPolicy) lexicalWritePathError(path, spelling string) error {
+	if !isTargetAbs(spelling) || slices.Contains(splitPathComponents(spelling), "..") {
+		return cosy.WrapErrorWithParams(ErrPathNotResolvedOnNginxTarget, filepath.Clean(path))
+	}
+	dirs := slices.Clone(policy.protected)
+	dirs = append(dirs, filepath.Join(nginx.GetConfPath(), "modules"))
+	if policy.prefix != "" {
+		dirs = append(dirs, filepath.Join(policy.prefix, "modules"))
+	}
+	if policy.installedModulesDir != "" {
+		dirs = append(dirs, filepath.Clean(policy.installedModulesDir))
+	}
+	return writePathInDirsError(path, filepath.Clean(spelling), dirs)
 }

@@ -51,7 +51,7 @@ func TestResolveTargetPathsFollowsAliases(t *testing.T) {
 	for path := range want {
 		paths = append(paths, path)
 	}
-	resolved, err := ResolveTargetPathsVia(localExec, paths)
+	resolved, err := ResolveTargetPathsVia(localScript, paths)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestResolveTargetPathsNeverStopsAtADanglingSymlink(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	resolved, err := ResolveTargetPathsVia(localExec, []string{link})
+	resolved, err := ResolveTargetPathsVia(localScript, []string{link})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestResolveTargetPathsTreatsShellSyntaxAsData(t *testing.T) {
 		paths = append(paths, dir, filepath.Join(dir, "missing.log"))
 	}
 
-	resolved, err := ResolveTargetPathsVia(localExec, paths)
+	resolved, err := ResolveTargetPathsVia(localScript, paths)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,8 +140,8 @@ func TestResolveTargetPathsTreatsShellSyntaxAsData(t *testing.T) {
 // A path that could be misread on either side is never sent.
 func TestResolveTargetPathsRefusesAmbiguousPaths(t *testing.T) {
 	var sent [][]string
-	run := func(_ context.Context, _ string, args ...string) (string, error) {
-		sent = append(sent, args[3:])
+	run := func(_ context.Context, script string) (string, error) {
+		sent = append(sent, targetScriptArguments(t, script))
 		return "", nil
 	}
 	refused := []string{
@@ -188,7 +188,7 @@ func TestResolveTargetPathsFlagsHiddenLeaves(t *testing.T) {
 
 	leaf := filepath.Join(locked, "access.log")
 	deep := filepath.Join(locked, "sub", "access.log")
-	resolved, err := ResolveTargetPathsVia(localExec, []string{leaf, deep})
+	resolved, err := ResolveTargetPathsVia(localScript, []string{leaf, deep})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestResolveTargetPathsFlagsHiddenLeaves(t *testing.T) {
 
 func TestResolveTargetPathsFailsWithTheReport(t *testing.T) {
 	failure := errors.New("container is gone")
-	run := func(context.Context, string, ...string) (string, error) { return "", failure }
+	run := func(context.Context, string) (string, error) { return "", failure }
 	if _, err := ResolveTargetPathsVia(run, []string{"/etc/nginx"}); !errors.Is(err, failure) {
 		t.Fatalf("err = %v, want the runner's error", err)
 	}
@@ -211,10 +211,10 @@ func TestResolveTargetPathsFailsWithTheReport(t *testing.T) {
 // Large batches are split so no report exceeds the argument limit.
 func TestResolveTargetPathsSplitsLargeBatches(t *testing.T) {
 	runs := 0
-	run := func(_ context.Context, _ string, args ...string) (string, error) {
+	run := func(_ context.Context, script string) (string, error) {
 		runs++
 		out := ""
-		for i, path := range args[3:] {
+		for i, path := range targetScriptArguments(t, script) {
 			out += "R\t" + strconv.Itoa(i+1) + "\t0\t" + path + "\t.\n"
 		}
 		return out, nil
@@ -263,5 +263,36 @@ func TestParseTargetPathsRejectsMalformedLines(t *testing.T) {
 		if got[index] != result {
 			t.Fatalf("index %d = %+v, want %+v", index, got[index], result)
 		}
+	}
+}
+
+// Long paths are split by size as well, so the script docker exec passes as
+// one argument stays below the kernel's limit for a single argument.
+func TestResolveTargetPathsSplitsLongPaths(t *testing.T) {
+	long := "/" + strings.Repeat("d", 4000)
+	var paths []string
+	for i := range 40 {
+		paths = append(paths, long+"/"+strconv.Itoa(i))
+	}
+	var scripts []string
+	run := func(_ context.Context, script string) (string, error) {
+		scripts = append(scripts, script)
+		return "", nil
+	}
+	if _, err := ResolveTargetPathsVia(run, paths); err != nil {
+		t.Fatal(err)
+	}
+	if len(scripts) < 2 {
+		t.Fatalf("%d paths of 4 KB went in %d report(s)", len(paths), len(scripts))
+	}
+	sent := 0
+	for _, script := range scripts {
+		if len(script) > maxTargetPathBytesPerRun+len(targetPathsScript)+256 {
+			t.Fatalf("report of %d bytes", len(script))
+		}
+		sent += len(targetScriptArguments(t, script))
+	}
+	if sent != len(paths) {
+		t.Fatalf("sent %d paths, want %d", sent, len(paths))
 	}
 }

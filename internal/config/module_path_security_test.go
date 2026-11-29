@@ -80,9 +80,12 @@ func writeTestModule(t *testing.T, path string) {
 }
 
 // localShell runs the target-side inspection on this machine, standing in
-// for `docker exec` or SSH.
-func localShell(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+// for `docker exec` or SSH: the script is fed to /bin/sh on stdin, as the
+// SSH runner does.
+func localShell(ctx context.Context, script string) (string, error) {
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-s")
+	cmd.Stdin = strings.NewReader(script)
+	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
 

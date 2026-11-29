@@ -5,8 +5,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -280,6 +282,18 @@ func (c *Client) SFTP(ctx context.Context) (*sftp.Client, error) {
 
 // Exec runs a single command and returns combined stdout/stderr.
 func (c *Client) Exec(ctx context.Context, name string, args ...string) (string, error) {
+	return c.exec(ctx, nil, name, args)
+}
+
+// ExecWithStdin is Exec with stdin fed to the command, closed once it is
+// fully sent. sshd hands the command line to the user's login shell, which
+// may be csh, tcsh or fish and quote differently than ShellQuote assumes, so
+// data that is not a constant belongs on stdin rather than in args.
+func (c *Client) ExecWithStdin(ctx context.Context, stdin string, name string, args ...string) (string, error) {
+	return c.exec(ctx, strings.NewReader(stdin), name, args)
+}
+
+func (c *Client) exec(ctx context.Context, stdin io.Reader, name string, args []string) (string, error) {
 	conn, err := c.connect(ctx)
 	if err != nil {
 		return "", err
@@ -302,6 +316,9 @@ func (c *Client) Exec(ctx context.Context, name string, args ...string) (string,
 	var out synchronizedBuffer
 	sess.Stdout = &out
 	sess.Stderr = &out
+	if stdin != nil {
+		sess.Stdin = stdin
+	}
 
 	cmd := buildCommand(c.opts.Config, name, args)
 	done := make(chan error, 1)

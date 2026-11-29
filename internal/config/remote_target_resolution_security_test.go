@@ -109,8 +109,8 @@ func TestIncludeThroughAliasIsJudgedByItsTarget(t *testing.T) {
 }
 
 // A path the target cannot resolve, a failed report and a malformed one all
-// fail closed: every write and include statement needs the step-up, and
-// nginx-ui refuses its own writes.
+// fail closed: every write and include statement needs the step-up. nginx-ui's
+// own writes fall back to the lexical check, so the step-up can still save.
 func TestRemotePathResolutionFailureIsRestricted(t *testing.T) {
 	for name, resolve := range map[string]func([]string) (map[string]nginx.ResolvedTargetPath, error){
 		"report fails": func([]string) (map[string]nginx.ResolvedTargetPath, error) {
@@ -120,7 +120,7 @@ func TestRemotePathResolutionFailureIsRestricted(t *testing.T) {
 			return map[string]nginx.ResolvedTargetPath{}, nil
 		},
 		"report is malformed": func(paths []string) (map[string]nginx.ResolvedTargetPath, error) {
-			return nginx.ResolveTargetPathsVia(func(context.Context, string, ...string) (string, error) {
+			return nginx.ResolveTargetPathsVia(func(context.Context, string) (string, error) {
 				return "R\t1\t0\t/var/log/nginx\nR\t2\tx\t/etc/nginx\t.\nR\t1\t0\tvar/log\t.\n", nil
 			}, paths)
 		},
@@ -135,13 +135,20 @@ func TestRemotePathResolutionFailureIsRestricted(t *testing.T) {
 
 			site := filepath.Join(confDir, "sites-available", "example.com")
 			nginxConf := filepath.Join(confDir, "nginx.conf")
-			requireRefused(t, ValidateConfigFile(site, "server { listen 80; }\n"), ErrPathNotResolvedOnNginxTarget)
-			requireRefused(t, ValidateConfigWritePath(filepath.Join(confDir, "conf.d")), ErrPathNotResolvedOnNginxTarget)
+			if err := ValidateConfigFile(site, "server { listen 80; }\n"); err != nil {
+				t.Fatalf("plain site refused while the target report is unavailable: %v", err)
+			}
+			if err := ValidateConfigWritePath(filepath.Join(confDir, "conf.d")); err != nil {
+				t.Fatalf("mkdir in the config directory refused while the target report is unavailable: %v", err)
+			}
+			requireRefused(t, ValidateConfigWritePath(filepath.Join(confDir, "sites-available")+"/../x.conf"), ErrPathNotResolvedOnNginxTarget)
 			requireStepUpRestricted(t, ValidateConfigContent("server { access_log /var/log/nginx/access.log; }\n"), "access_log")
 			requireStepUpRestricted(t, ValidateConfigContent("http { client_body_temp_path /var/cache/nginx/client_temp; }\n"), "client_body_temp_path")
 			requireStepUpRestricted(t, ValidateConfigContent("http { include "+confDir+"/conf.d/*.conf; }\n"), "include")
-			if err := ValidateConfigFileWithRestricted(nginxConf, "events {}\nhttp { access_log /var/log/nginx/access.log; }\n", true); err == nil {
-				t.Fatal("nginx-ui wrote a file the target could not place")
+			logs := "events {}\nhttp { access_log /var/log/nginx/access.log; }\n"
+			requireStepUpRestricted(t, ValidateConfigFile(nginxConf, logs), "access_log")
+			if err := ValidateConfigFileWithRestricted(nginxConf, logs, true); err != nil {
+				t.Fatalf("step-up save refused while the target report is unavailable: %v", err)
 			}
 		})
 	}
@@ -278,4 +285,100 @@ func TestConfigWritePathDotDotIsJudgedAsGiven(t *testing.T) {
 		}
 		requireCosyError(t, err, ErrPathNotResolvedOnNginxTarget)
 	})
+}
+
+// A target without /bin/sh, such as a distroless or Chainguard nginx image,
+// or with a readlink lacking -f, answers no report at all. Nothing is
+// trusted then: every load_module, write and include statement needs the
+// step-up, so a token, cluster sync or MCP cannot save one. nginx-ui's own
+// writes, which every caller confines to the configuration directory, fall
+// back to the lexical check: ".." is refused, and the protected directories
+// and the "modules" aliases are compared as written.
+func TestRemoteTargetWithoutShellKeepsStepUpSaves(t *testing.T) {
+	for name, failure := range map[string]error{
+		"no shell":         errors.New(`exec: "/bin/sh": stat /bin/sh: no such file or directory`),
+		"readlink lacks f": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			confDir := useDataValidationRoot(t)
+			layout := useNginxModulesLayout(t)
+			useRemoteTargetView(t)
+			previousInspect, previousResolve := inspectTargetModules, resolveTargetPaths
+			inspectTargetModules = func(string, []string) (nginx.ModulesInspection, error) {
+				if failure != nil {
+					return nginx.ModulesInspection{}, failure
+				}
+				return nginx.ModulesInspection{}, nginx.ErrModulesDirNotInspected
+			}
+			resolveTargetPaths = func([]string) (map[string]nginx.ResolvedTargetPath, error) {
+				if failure != nil {
+					return nil, failure
+				}
+				return map[string]nginx.ResolvedTargetPath{}, nil
+			}
+			t.Cleanup(func() { inspectTargetModules, resolveTargetPaths = previousInspect, previousResolve })
+			resetTargetModulesCache()
+
+			site := filepath.Join(confDir, "sites-available", "example.com")
+			for directive, content := range map[string]string{
+				"access_log":            "server { listen 80; access_log /var/log/nginx/example.log; }\n",
+				"client_body_temp_path": "server { listen 80; client_body_temp_path /var/cache/nginx/client_temp; }\n",
+				"include":               "server { listen 80; include " + confDir + "/snippets/*.conf; }\n",
+			} {
+				requireStepUpRestricted(t, ValidateConfigFile(site, content), directive)
+				if err := ValidateConfigFileWithRestricted(site, content, true); err != nil {
+					t.Fatalf("%s: step-up save refused: %v", directive, err)
+				}
+			}
+			nginxConf := filepath.Join(confDir, "nginx.conf")
+			module := "load_module modules/ngx_stream_module.so;\nevents {}\n"
+			requireStepUpRestricted(t, ValidateConfigFile(nginxConf, module), "load_module")
+			if err := ValidateConfigFileWithRestricted(nginxConf, module, true); err != nil {
+				t.Fatalf("step-up load_module refused: %v", err)
+			}
+			if err := ValidateConfigFile(site, "server { listen 80; }\n"); err != nil {
+				t.Fatalf("plain site refused: %v", err)
+			}
+
+			for _, path := range []string{
+				filepath.Join(confDir, "conf.d"),
+				filepath.Join(confDir, "sites-available", "renamed.conf"),
+				filepath.Join(confDir, "ssl", "example.com", "fullchain.cer"),
+			} {
+				if err := ValidateConfigWritePath(path); err != nil {
+					t.Fatalf("%s refused: %v", path, err)
+				}
+			}
+			for _, path := range []string{
+				filepath.Join(layout.modulesDir, "x.conf"),
+				filepath.Join(layout.prefix, "modules", "x.conf"),
+				filepath.Join(confDir, "modules", "x.so"),
+				"/usr/lib/nginx/modules/x.conf",
+			} {
+				requireCosyError(t, ValidateConfigWritePath(path), ErrPathInNginxModulesDir)
+			}
+			requireCosyError(t, ValidateConfigWritePath(filepath.Join(layout.base, "usr", "lib")), ErrPathHoldsNginxModulesDir)
+			requireCosyError(t, ValidateConfigWritePath(filepath.Join(confDir, "conf.d")+"/../x.conf"), ErrPathNotResolvedOnNginxTarget)
+		})
+	}
+}
+
+// A report that resolves the configuration directory is available: a path
+// it leaves out is still refused rather than judged as written.
+func TestRemoteReportLeavingOutAPathRefusesIt(t *testing.T) {
+	confDir := useDataValidationRoot(t)
+	useRemoteTargetView(t)
+	hidden := filepath.Join(confDir, "conf.d", "x.conf")
+	previous := resolveTargetPaths
+	resolveTargetPaths = func(paths []string) (map[string]nginx.ResolvedTargetPath, error) {
+		resolved, err := nginx.ResolveTargetPathsVia(localShell, paths)
+		delete(resolved, filepath.ToSlash(hidden))
+		return resolved, err
+	}
+	t.Cleanup(func() { resolveTargetPaths = previous })
+
+	requireCosyError(t, ValidateConfigWritePath(hidden), ErrPathNotResolvedOnNginxTarget)
+	if err := ValidateConfigWritePath(filepath.Join(confDir, "conf.d", "y.conf")); err != nil {
+		t.Fatalf("resolved path refused: %v", err)
+	}
 }

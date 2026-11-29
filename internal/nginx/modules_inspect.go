@@ -59,9 +59,6 @@ type ModulesInspection struct {
 	Entries map[string]ModulesEntry
 }
 
-// ExecFunc runs a command on the machine that runs nginx.
-type ExecFunc func(ctx context.Context, name string, args ...string) (string, error)
-
 // ErrModulesDirNotInspected is returned when the target reports no modules
 // directory, because it does not exist or cannot be read.
 var ErrModulesDirNotInspected = errors.New("nginx modules directory could not be inspected")
@@ -72,7 +69,7 @@ const (
 )
 
 // modulesInspectionScript runs on the nginx target with the modules
-// directory as $1 and the aliases after it. It only uses tools that GNU,
+// directory as $1 and the aliases after it, set by targetScript. It only uses tools that GNU,
 // BusyBox and macOS all provide: readlink -f, find and stat, trying GNU's
 // "stat -c" before BSD's "stat -f". Every line it prints that the parser
 // reads starts with a tag and a tab, so stray output is ignored.
@@ -95,17 +92,24 @@ done
 // InspectModulesDir asks the machine that runs nginx about its modules
 // directory, through the same runner every nginx command uses. It exists for
 // the control modes where TargetFilesystemMatchesNginx is false.
+//
+// The directory and every alias must be absolute paths free of NUL, CR and
+// line feed; otherwise nothing is asked and ErrTargetScriptArgument is
+// returned.
 func InspectModulesDir(dir string, aliases []string) (ModulesInspection, error) {
-	return InspectModulesDirVia(execCommandContext, dir, aliases)
+	return InspectModulesDirVia(runTargetScript, dir, aliases)
 }
 
-// InspectModulesDirVia is InspectModulesDir with the command runner given.
-func InspectModulesDirVia(run ExecFunc, dir string, aliases []string) (ModulesInspection, error) {
+// InspectModulesDirVia is InspectModulesDir with the script runner given.
+func InspectModulesDirVia(run ScriptFunc, dir string, aliases []string) (ModulesInspection, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), modulesInspectionTimeout)
 	defer cancel()
 
-	args := append([]string{"-c", modulesInspectionScript, "sh", dir}, aliases...)
-	out, err := run(ctx, "/bin/sh", args...)
+	script, err := targetScript(modulesInspectionScript, append([]string{dir}, aliases...))
+	if err != nil {
+		return ModulesInspection{}, err
+	}
+	out, err := run(ctx, script)
 	if err != nil {
 		return ModulesInspection{}, err
 	}
