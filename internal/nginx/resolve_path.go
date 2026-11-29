@@ -87,19 +87,29 @@ func ExtractConfigureArg(out, flag string) string {
 
 // GetPrefix returns the prefix of the nginx executable
 func GetPrefix() string {
+	// Without `nginx -V` the default is only a guess, so it is not cached:
+	// the real prefix is used as soon as nginx can be asked again.
+	if getNginxV() == "" {
+		return defaultNginxPrefix()
+	}
+
 	return nginxPrefixCache.get(func() string {
-		out := getNginxV()
-		prefix := ExtractConfigureArg(out, "--prefix")
+		prefix := ExtractConfigureArg(getNginxV(), "--prefix")
 		if prefix == "" {
 			logger.Debug("nginx.GetPrefix len(match) < 1")
-			if targetGOOS() == "windows" {
-				return GetNginxExeDir()
-			}
-			return "/usr/local/nginx"
+			return defaultNginxPrefix()
 		}
 
 		return resolvePath(prefix)
 	})
+}
+
+// defaultNginxPrefix is nginx's compiled-in default prefix.
+func defaultNginxPrefix() string {
+	if targetGOOS() == "windows" {
+		return GetNginxExeDir()
+	}
+	return "/usr/local/nginx"
 }
 
 // GetConfPath returns the nginx configuration directory (e.g. "/etc/nginx").

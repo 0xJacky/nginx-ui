@@ -8,8 +8,14 @@ import (
 	"testing"
 
 	internalconfig "github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/testdb"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
+	appsettings "github.com/0xJacky/Nginx-UI/settings"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
 	"github.com/uozi-tech/cosy"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 // setupMCPModulesLayout puts the nginx modules directory inside the config
@@ -117,5 +123,59 @@ func TestMCPConfigToolsRefuseWritesIntoModulesDir(t *testing.T) {
 		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("%s was created: %v", path, err)
 		}
+	}
+}
+
+// OpenSSL engines and "master_process off" need the step-up, which an MCP
+// token never has.
+func TestMCPConfigToolsRejectEnginesAndMasterProcessOff(t *testing.T) {
+	setupMCPModulesLayout(t)
+	for content, param := range map[string]string{
+		"ssl_engine pkcs11;\nevents {}\n":                                        "ssl_engine",
+		"events {}\nhttp { server { ssl_certificate_key engine:pkcs11:id; } }\n": "ssl_certificate_key",
+		"master_process off;\nevents {}\n":                                       "master_process",
+	} {
+		requireMCPRestrictedDirectiveError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
+			"name": "app.conf", "content": content,
+		}), param)
+	}
+}
+
+// An mcp:write token keeps editing configurations that load installed
+// modules: they need no step-up.
+func TestMCPConfigToolsKeepLoadingInstalledModules(t *testing.T) {
+	confDir, _ := setupMCPModulesLayout(t)
+	db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&model.Site{}, &model.Ingress{}, &model.Config{}, &model.ConfigBackup{}, &model.LLMSession{}); err != nil {
+		t.Fatal(err)
+	}
+	model.Use(db)
+	query.SetDefault(db)
+
+	previous := *appsettings.NginxSettings
+	appsettings.NginxSettings.TestConfigCmd = "true"
+	appsettings.NginxSettings.ReloadCmd = "true"
+	appsettings.NginxSettings.RestartCmd = "true"
+	t.Cleanup(func() { *appsettings.NginxSettings = previous })
+
+	content := "load_module modules/ngx_stream_module.so;\nevents {}\nhttp {\n    access_log /var/log/nginx/access.log;\n}\n"
+	if err := callMCPTool(handleNginxConfigAdd, map[string]any{"name": "app.conf", "content": content}); err != nil {
+		t.Fatalf("add with an installed module rejected: %v", err)
+	}
+	if written, err := os.ReadFile(filepath.Join(confDir, "app.conf")); err != nil || string(written) != content {
+		t.Fatalf("expected app.conf to be written, got %q (%v)", written, err)
+	}
+
+	if err := os.WriteFile(filepath.Join(confDir, "nginx.conf"), []byte("events {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := callMCPTool(handleNginxConfigModify, map[string]any{"relative_path": "nginx.conf", "content": content}); err != nil {
+		t.Fatalf("modify with an installed module rejected: %v", err)
+	}
+	if written, err := os.ReadFile(filepath.Join(confDir, "nginx.conf")); err != nil || string(written) != content {
+		t.Fatalf("expected nginx.conf to be modified, got %q (%v)", written, err)
 	}
 }

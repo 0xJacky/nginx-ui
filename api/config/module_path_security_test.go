@@ -201,3 +201,90 @@ func TestConfigWritesIntoModulesDirAreRefused(t *testing.T) {
 		})
 	}
 }
+
+// OpenSSL engines and "master_process off" follow the same rule: a service
+// token and a cluster node are refused, an administrator can confirm.
+func TestEngineAndMasterProcessFollowTheStepUp(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	setupModulesLayout(t, confDir)
+	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
+	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
+
+	for _, tc := range []struct{ content, param string }{
+		{"ssl_engine pkcs11;\nevents {}\n", "ssl_engine"},
+		{"events {}\nhttp { server { ssl_certificate_key engine:pkcs11:id; } }\n", "ssl_certificate_key"},
+		{"master_process off;\nevents {}\n", "master_process"},
+	} {
+		t.Run(tc.param, func(t *testing.T) {
+			for name, router := range map[string]http.Handler{"service token": newServiceTokenConfigRouter(), "cluster node": newNodeConfigRouter()} {
+				recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+					"name": "app.conf", "content": tc.content, "allow_restricted_directives": true,
+				}, nil)
+				if recorder.Code == http.StatusOK {
+					t.Fatalf("%s: expected a refusal", name)
+				}
+				assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.param)
+				assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
+			}
+
+			router := newConfigMutationRouter()
+			recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+				"name": "app.conf", "content": tc.content,
+			}, otpSecureSessionHeaders(auth))
+			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode,
+				tc.param, filepath.Join(confDir, "app.conf"))
+
+			recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
+				"name": "app.conf", "content": tc.content, "allow_restricted_directives": true, "overwrite": true,
+			}, otpSecureSessionHeaders(auth))
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("expected the confirmed save to apply, got %d: %s", recorder.Code, recorder.Body.String())
+			}
+			if err := os.Remove(filepath.Join(confDir, "app.conf")); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+// While nginx cannot report its modules directory, a distribution's module
+// snippet cannot be shown to load an installed module. Saving nginx.conf then
+// falls back to the ordinary step-up: an administrator gets the usual
+// confirmation and can apply it, a service token is refused.
+func TestModulesDirOutageFallsBackToTheStepUp(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	setupModulesLayout(t, confDir)
+	t.Cleanup(internalconfig.SetNginxPathLayoutForTesting(confDir, ""))
+
+	snippet := filepath.Join(confDir, "modules-enabled", "50-mod-stream.conf")
+	if err := os.MkdirAll(filepath.Dir(snippet), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(snippet, []byte("load_module modules/ngx_stream_module.so;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	nginxConf := filepath.Join(confDir, "nginx.conf")
+	if err := os.WriteFile(nginxConf, []byte("events {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	content := "include modules-enabled/*.conf;\nevents {}\n"
+	body := func(optIn bool) gin.H {
+		return gin.H{"path": "nginx.conf", "content": content, "allow_restricted_directives": optIn}
+	}
+
+	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
+	recorder := performJSONRequest(t, newConfigMutationRouter(), http.MethodPost, "/config", body(false), otpSecureSessionHeaders(auth))
+	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode, "load_module", snippet)
+
+	tokenScope, tokenCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedDirectiveNotAllowed)
+	recorder = performJSONRequest(t, newServiceTokenConfigRouter(), http.MethodPost, "/config", body(true), nil)
+	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, tokenScope, tokenCode, snippet, "load_module")
+
+	recorder = performJSONRequest(t, newConfigMutationRouter(), http.MethodPost, "/config", body(true), otpSecureSessionHeaders(auth))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected the confirmed save to apply, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if written, err := os.ReadFile(nginxConf); err != nil || string(written) != content {
+		t.Fatalf("expected nginx.conf to be saved, got %q (%v)", written, err)
+	}
+}

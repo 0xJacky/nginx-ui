@@ -39,6 +39,10 @@ func Rename(ctx context.Context, oldName string, newName string, opts ...MutateO
 	if err != nil {
 		return
 	}
+	err = config.ValidateConfigWritePath(newPath)
+	if err != nil {
+		return
+	}
 
 	// check if dst file exists, do not rename
 	destinationExists, err := nginx.Exists(newPath)

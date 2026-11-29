@@ -203,8 +203,9 @@ type RestrictedDirective struct {
 }
 
 // RestrictedDirectiveError marks a validation that failed only because the
-// configuration holds a restricted js_*, perl* or load_module statement, or
-// a statement that makes nginx write files into its modules directory.
+// configuration holds a restricted js_*, perl* or load_module statement, a
+// statement that makes nginx write files into its modules directory, an
+// OpenSSL engine, or "master_process off".
 // Such a statement loads code into the Nginx worker, which an interactive
 // administrator may still have a reason to deploy, so the API turns this
 // error into a two-factor step-up instead of a flat rejection. It wraps the
@@ -319,6 +320,13 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 		return err
 	}
 
+	// Validation precedes every write of a file, so this is where the
+	// modules directory is kept out of reach. ValidateConfigFilename itself
+	// stays a name check, which walks over many files can afford.
+	if err := ValidateConfigWritePath(path); err != nil {
+		return err
+	}
+
 	if IsDataFile(path) {
 		return ValidateDataFileContent(path, content)
 	}
@@ -403,15 +411,15 @@ func ValidateConfigFilename(path string) error {
 
 	lowerBaseName := strings.ToLower(baseName)
 	if strings.ToLower(filepath.Ext(baseName)) == ".conf" {
-		return ValidateConfigWritePath(cleanPath)
+		return nil
 	}
 
 	if _, ok := allowedConfigBaseNames[lowerBaseName]; ok {
-		return ValidateConfigWritePath(cleanPath)
+		return nil
 	}
 
 	if IsDataFile(cleanPath) {
-		return ValidateConfigWritePath(cleanPath)
+		return nil
 	}
 
 	relativePath, err := filepath.Rel(confPath, cleanPath)
@@ -428,14 +436,14 @@ func ValidateConfigFilename(path string) error {
 	if _, ok := managedConfigDirs[firstSegment]; ok {
 		ext := strings.ToLower(filepath.Ext(baseName))
 		if ext == "" {
-			return ValidateConfigWritePath(cleanPath)
+			return nil
 		}
 
 		if _, blocked := blockedManagedConfigExtensions[ext]; blocked {
 			return cosy.WrapErrorWithParams(ErrConfigFilenameNotAllowed, baseName)
 		}
 
-		return ValidateConfigWritePath(cleanPath)
+		return nil
 	}
 
 	return cosy.WrapErrorWithParams(ErrConfigFilenameNotAllowed, baseName)
@@ -509,7 +517,7 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 		return nil
 	}
 
-	if writesNginxPath(directive) && opts.paths.writesIntoModulesDir(statement[1]) {
+	if writesNginxPath(directive) && opts.paths.writesIntoModulesDir(directive, statement[1]) {
 		return restrictedDirectiveFound(directive, opts)
 	}
 
@@ -642,7 +650,7 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 		return cosy.WrapErrorWithParams(ErrConfigDirectiveNotAllowed, "env "+restrictedEnvVariableName(statement))
 	}
 
-	if isBlockedConfigDirective(directive) {
+	if isBlockedConfigDirective(directive) || loadsOpenSSLEngine(directive, statement) || runsWithoutMasterProcess(directive, statement) {
 		return restrictedDirectiveFound(directive, opts)
 	}
 
@@ -933,6 +941,35 @@ func isBlockedConfigDirective(directive string) bool {
 
 	_, blocked := blockedConfigDirectives[directive]
 	return blocked
+}
+
+// loadsOpenSSLEngine reports a statement that makes OpenSSL load an engine,
+// which is a shared library like a dynamic module and runs during
+// `nginx -t` as root: ssl_engine itself, and an "engine:" key such as
+// ssl_certificate_key engine:name:id, which nginx hands to ENGINE_by_id for
+// ssl_certificate_key and every proxied *_ssl_certificate_key alike. A plain
+// key path or a "data:" key is not affected.
+func loadsOpenSSLEngine(directive string, statement []string) bool {
+	if directive == "ssl_engine" {
+		return true
+	}
+	if !strings.Contains(directive, "ssl") && !strings.HasSuffix(directive, "_certificate_key") {
+		return false
+	}
+	for _, argument := range statement[1:] {
+		if strings.HasPrefix(strings.ToLower(argument), "engine:") {
+			return true
+		}
+	}
+	return false
+}
+
+// runsWithoutMasterProcess reports "master_process off", which makes the
+// process that started nginx, root for the service, serve requests itself.
+// The modules directory stays protected only because worker processes drop
+// root and cannot write to it, so turning that off is restricted.
+func runsWithoutMasterProcess(directive string, statement []string) bool {
+	return directive == "master_process" && len(statement) > 1 && strings.EqualFold(statement[1], "off")
 }
 
 func configuresRootWorkers(statement []string) bool {
