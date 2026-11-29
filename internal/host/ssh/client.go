@@ -346,17 +346,37 @@ func (c *Client) exec(ctx context.Context, stdin io.Reader, name string, args []
 // and macOS ship it at /bin/test, whereas /usr/bin/test only exists on Linux.
 const remoteTestBinary = "/bin/test"
 
-// statCommand builds the probe Stat runs on the host.
-func statCommand(path string) (string, []string) {
-	return remoteTestBinary, []string{"-e", path}
+// statPathEnd closes the here-document that carries the path Stat probes.
+const statPathEnd = "NGINX_UI_STAT_PATH_END"
+
+// statCommand builds the probe Stat runs on the host: the constant command
+// line `/bin/sh -s`, and a script for its stdin that runs test(1) on path.
+// sshd hands the command line to the SSH user's login shell, which may be
+// csh, tcsh or fish and quote differently than ShellQuote assumes, so the
+// path, which an administrator chooses, never appears on it. The script
+// reads it from a quoted here-document with `IFS= read -r`, so no character
+// of it is shell syntax there either. ok is false for a path that cannot be
+// carried that way: empty, holding NUL, CR or a line feed, or equal to the
+// here-document's delimiter.
+func statCommand(path string) (name string, args []string, script string, ok bool) {
+	if path == "" || path == statPathEnd || strings.ContainsAny(path, "\x00\r\n") {
+		return "", nil, "", false
+	}
+	script = "IFS= read -r p <<'" + statPathEnd + "'\n" + path + "\n" + statPathEnd + "\n" +
+		"exec " + remoteTestBinary + " -e \"$p\"\n"
+	return "/bin/sh", []string{"-s"}, script, true
 }
 
-// Stat checks remote file existence via a tiny `test -e` invocation.
+// Stat checks remote file existence via a tiny `test -e` invocation, fed to
+// /bin/sh on stdin. A path statCommand cannot carry is reported missing.
 func (c *Client) Stat(path string) bool {
+	name, args, script, ok := statCommand(path)
+	if !ok {
+		return false
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	name, args := statCommand(path)
-	_, err := c.Exec(ctx, name, args...)
+	_, err := c.ExecWithStdin(ctx, script, name, args...)
 	return err == nil
 }
 

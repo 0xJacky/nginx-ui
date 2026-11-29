@@ -1,6 +1,7 @@
 package ssh
 
 import (
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -95,19 +96,74 @@ func TestBuildCommandNeutralisesShellMetacharacters(t *testing.T) {
 }
 
 // /usr/bin/test only exists on Linux, so the existence probe must use the
-// /bin/test path that both Linux and macOS hosts provide.
+// /bin/test path that both Linux and macOS hosts provide. The path itself
+// travels on stdin, never on the command line the login shell parses.
 func TestStatCommandUsesPortableTestBinary(t *testing.T) {
-	name, args := statCommand("/var/run/nginx.pid")
-	if name != "/bin/test" {
-		t.Fatalf("statCommand() binary = %q, want /bin/test", name)
+	name, args, script, ok := statCommand("/var/run/nginx.pid")
+	if !ok {
+		t.Fatal("statCommand() refused a plain path")
 	}
-	want := []string{"-e", "/var/run/nginx.pid"}
-	if len(args) != len(want) || args[0] != want[0] || args[1] != want[1] {
-		t.Fatalf("statCommand() args = %v, want %v", args, want)
+	if !strings.Contains(script, "exec /bin/test -e \"$p\"") {
+		t.Fatalf("statCommand() script = %q, want a /bin/test -e probe", script)
 	}
 	got := buildCommand(Config{SudoPrefix: "sudo -n"}, name, args)
-	if got != "/bin/test -e /var/run/nginx.pid" {
-		t.Fatalf("buildCommand(stat) = %q, want an unprivileged /bin/test probe", got)
+	if got != "/bin/sh -s" {
+		t.Fatalf("buildCommand(stat) = %q, want the unprivileged constant /bin/sh -s", got)
+	}
+}
+
+// Stat's command line is the same constant whatever the path, so a path
+// holding syntax of csh, tcsh, fish or sh reaches no login shell, and the
+// script on stdin hands it to test(1) as one literal argument.
+func TestStatCommandKeepsThePathOffTheCommandLine(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{
+		"plain",
+		"semi; touch pwned",
+		"$(touch pwned)",
+		"`touch pwned`",
+		"quote'd",
+		`double"d`,
+		"back\\slash",
+		"  leading space",
+		"!history",
+		"NGINX_UI_STAT_PATH_END x",
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := dir + "/" + name
+			cmdName, args, script, ok := statCommand(path)
+			if !ok {
+				t.Fatal("statCommand() refused the path")
+			}
+			if line := buildCommand(Config{SudoPrefix: "sudo -n"}, cmdName, args); line != "/bin/sh -s" {
+				t.Fatalf("command line = %q, want the constant /bin/sh -s", line)
+			}
+
+			run := func() error {
+				cmd := exec.Command(cmdName, args...)
+				cmd.Dir = dir
+				cmd.Stdin = strings.NewReader(script)
+				return cmd.Run()
+			}
+			if err := run(); err == nil {
+				t.Fatal("a missing path was reported present")
+			}
+			if err := os.WriteFile(path, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := run(); err != nil {
+				t.Fatalf("an existing path was reported missing: %v", err)
+			}
+			if _, err := os.Stat(dir + "/pwned"); err == nil {
+				t.Fatal("the path was run as shell syntax")
+			}
+		})
+	}
+
+	for _, path := range []string{"", "/a\nb", "/a\rb", "/a\x00b", statPathEnd} {
+		if _, _, _, ok := statCommand(path); ok {
+			t.Fatalf("statCommand(%q) accepted a path it cannot carry", path)
+		}
 	}
 }
 

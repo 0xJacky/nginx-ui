@@ -38,4 +38,8 @@ var (
 	// path cannot be placed relative to the nginx modules directory: the
 	// machine that runs nginx cannot be asked, or cannot resolve it.
 	ErrPathNotResolvedOnNginxTarget = e.New(40026, "path could not be resolved on the nginx target: {0}")
+	// ErrPathIsProcessRelative refuses a configuration write whose path lies
+	// in /proc, /sys or /dev, or leads through /proc or /sys: where it ends
+	// depends on the process that opens it.
+	ErrPathIsProcessRelative = e.New(40027, "path leads through /proc, /sys or /dev: {0}")
 )

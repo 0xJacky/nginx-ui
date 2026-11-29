@@ -12,6 +12,7 @@ export default {
   40024: () => $gettext('Path is inside the nginx modules directory: {0}'),
   40025: () => $gettext('Path contains the nginx modules directory: {0}'),
   40026: () => $gettext('Path could not be resolved on the nginx target: {0}'),
+  40027: () => $gettext('Path leads through /proc, /sys or /dev: {0}'),
   50006: () => $gettext('Path: {0} is not under the nginx conf dir: {1}'),
   50007: () => $gettext('Destination file: {0} already exists'),
   50008: () => $gettext('Nginx test failed: {0}'),

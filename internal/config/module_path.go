@@ -460,7 +460,7 @@ func (policy *nginxPathPolicy) fullName(name string) string {
 // step up fails closed.
 func (policy *nginxPathPolicy) loadsInstalledModule(name string) bool {
 	policy.load()
-	if policy.modulesDir == "" || name == "" {
+	if policy.modulesDir == "" || name == "" || isWrittenProcessRelativePath(policy.fullName(name)) {
 		return false
 	}
 	if policy.remote != nil {
@@ -468,7 +468,7 @@ func (policy *nginxPathPolicy) loadsInstalledModule(name string) bool {
 	}
 
 	resolved, err := resolveNginxTargetPath(policy.fullName(name), false)
-	if err != nil || !isPathWithin(resolved, policy.modulesDir) {
+	if err != nil || isResolvedProcessRelativePath(resolved) || !isPathWithin(resolved, policy.modulesDir) {
 		return false
 	}
 
@@ -624,6 +624,9 @@ func (policy *nginxPathPolicy) writesIntoProtectedDir(directive, name string) bo
 	candidates := policy.writeCandidates(directive, name)
 	policy.prefetch(candidates...)
 	for i, candidate := range candidates {
+		if isWrittenProcessRelativePath(candidate) {
+			return true
+		}
 		// The first candidate is the path read literally, the second the
 		// directory before the first variable.
 		if policy.reachesDirs(candidate, policy.writeProtected, i == 0) {
@@ -680,23 +683,44 @@ func namesNoFile(directive, name string) bool {
 // shallower directory, such as /var/run -> /run, ".." climbs out of the
 // symlink's target rather than out of the path as written.
 //
+// A resolution that ends in /proc or /sys, or locally passes through either,
+// fails with errProcessRelativePath: the resolving process is not nginx, so
+// what it found there is not what nginx opens.
+//
 // ok is false for a path that cannot be resolved, which includes every
 // path while the target cannot be asked.
 func (policy *nginxPathPolicy) resolveTarget(path string, leafMayBeHidden bool) (string, bool) {
+	resolved, err := policy.resolveTargetPath(path, leafMayBeHidden)
+	return resolved, err == nil
+}
+
+// errTargetPathUnresolved fails a path the target did not resolve.
+var errTargetPathUnresolved = errors.New("path could not be resolved on the nginx target")
+
+// resolveTargetPath is resolveTarget, saying why a path was not resolved.
+func (policy *nginxPathPolicy) resolveTargetPath(path string, leafMayBeHidden bool) (string, error) {
+	var resolved string
 	if !policy.local {
 		if !isTargetAbs(path) || slices.Contains(splitPathComponents(path), "..") {
-			return "", false
+			return "", errTargetPathUnresolved
 		}
 		key := filepath.Clean(path)
 		policy.resolveOnTarget(key)
 		result := policy.targetPaths[key]
 		if !result.ok || (result.leafHidden && !leafMayBeHidden) {
-			return "", false
+			return "", errTargetPathUnresolved
 		}
-		return result.path, true
+		resolved = result.path
+	} else {
+		var err error
+		if resolved, err = resolveNginxTargetPath(path, leafMayBeHidden); err != nil {
+			return "", err
+		}
 	}
-	resolved, err := resolveNginxTargetPath(path, leafMayBeHidden)
-	return resolved, err == nil
+	if isResolvedProcessRelativePath(resolved) {
+		return "", errProcessRelativePath
+	}
+	return resolved, nil
 }
 
 // reachesDirs reports whether path, once resolved, lands in one of dirs or,
@@ -735,6 +759,9 @@ func (policy *nginxPathPolicy) reachesDirs(path string, dirs []string, ancestors
 func (policy *nginxPathPolicy) includeStaysInTrustedDirs(argument string) bool {
 	policy.load()
 
+	if isWrittenProcessRelativePath(includeFullPath(includeBasePath(), argument)) {
+		return false
+	}
 	include, ok := parseIncludeArgument(argument)
 	if !ok || !policy.withinIncludeRoots(include.literalDir) {
 		return false
@@ -859,6 +886,14 @@ var errNginxPathTooManySymlinks = errors.New("too many levels of symbolic links"
 // be inspected because its directory is not searchable, as with Debian's
 // /var/log/nginx over SFTP, is kept as written instead: its directory is
 // already resolved, and nginx creates the file itself.
+//
+// The walk runs in nginx-ui's process, or in an SFTP server's, not in nginx,
+// so it never enters /proc or /sys, whose magic links lead to the walking
+// process's own working directory, root and open files; it fails with
+// errProcessRelativePath there instead. It stops at a final component that
+// is one of allowedDevicePaths, which each process opens as its own stream,
+// rather than following /dev/stdout into /proc/self/fd. That is what keeps a
+// log symlinked to /dev/stdout, as in the official nginx image, resolvable.
 func resolveNginxTargetPath(path string, leafMayBeHidden bool) (string, error) {
 	volume := filepath.VolumeName(path)
 	resolved := volume + string(filepath.Separator)
@@ -878,6 +913,13 @@ func resolveNginxTargetPath(path string, leafMayBeHidden bool) (string, error) {
 		}
 
 		next := filepath.Join(resolved, component)
+		if len(pending) == 0 && isAllowedDevicePath(next) {
+			resolved = next
+			continue
+		}
+		if isResolvedProcessRelativePath(next) {
+			return "", errProcessRelativePath
+		}
 		info, err := nginx.Lstat(next)
 		if err != nil {
 			if isMissingPathError(err) ||
@@ -951,6 +993,11 @@ func isPathWithin(path, dir string) bool {
 // cleaned, since a caller may write to the cleaned spelling. A path that
 // cannot be resolved is refused with ErrPathNotResolvedOnNginxTarget, unless
 // the target cannot resolve paths at all; see lexicalWritePathError.
+//
+// A path in /proc, /sys or /dev as written, other than allowedDevicePaths,
+// or one whose resolution ends in or passes through /proc or /sys, is
+// refused with ErrPathIsProcessRelative: where it leads depends on the
+// process that opens it.
 func ValidateConfigWritePath(path string) error {
 	policy := nginxPathPolicy{}
 	return policy.validateConfigWritePath(path)
@@ -961,11 +1008,19 @@ func (policy *nginxPathPolicy) validateConfigWritePath(path string) error {
 	if cleaned := filepath.Clean(path); cleaned != path {
 		spellings = append(spellings, cleaned)
 	}
+	for _, spelling := range spellings {
+		if isWrittenProcessRelativePath(spelling) {
+			return cosy.WrapErrorWithParams(ErrPathIsProcessRelative, filepath.Clean(path))
+		}
+	}
 	policy.prefetch(spellings...)
 	policy.load()
 	for _, spelling := range spellings {
-		resolved, ok := policy.resolveTarget(spelling, true)
-		if !ok {
+		resolved, err := policy.resolveTargetPath(spelling, true)
+		if errors.Is(err, errProcessRelativePath) {
+			return cosy.WrapErrorWithParams(ErrPathIsProcessRelative, filepath.Clean(path))
+		}
+		if err != nil {
 			if policy.targetReportUnavailable() {
 				if err := policy.lexicalWritePathError(path, spelling); err != nil {
 					return err

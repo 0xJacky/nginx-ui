@@ -44,10 +44,26 @@ const (
 // last component, and the line then says so. A path that cannot be resolved
 // prints nothing.
 //
+// A path that exists is first followed one symlink at a time, each target's
+// directory resolved with readlink -f, and reported as one of /dev/stdout,
+// /dev/stderr or /dev/null as soon as it reaches it, rather than resolved
+// through /dev/stdout into the report shell's own /proc/<pid>/fd. Each
+// process opens those as its own streams, so the official nginx image's
+// /var/log/nginx/access.log -> /dev/stdout is reported as /dev/stdout. A
+// chain that does not reach one of them is resolved with readlink -f as
+// above.
+//
+// The report runs from "/", where nginx's master usually runs too, so that a
+// symlink the system placed into /proc/self/cwd resolves the way nginx would
+// see it rather than from the SSH user's home or the container's workdir.
+// Callers still refuse every path written in /proc, /sys or /dev and every
+// result in /proc or /sys, since no other process can stand in for nginx's.
+//
 // Each line is "R", the path's 1-based index, the hidden flag and the
 // resolved path, separated by tabs and closed by a "." field, so a line cut
 // short or split by a newline in a symlink target reads as malformed.
-const targetPathsScript = `nl='
+const targetPathsScript = `cd / || exit 1
+nl='
 '
 i=0
 for p do
@@ -59,6 +75,35 @@ for p do
 		b=${b:-/}
 		n=$((n+1))
 	done
+	if [ "$n" -eq 0 ]; then
+		c=$p k=0
+		while :; do
+			case $c in
+			/dev/stdout|/dev/stderr|/dev/null) break ;;
+			esac
+			if [ ! -L "$c" ] || [ "$k" -ge 40 ]; then c=; break; fi
+			k=$((k+1))
+			t=$(readlink -- "$c" && echo x) || { c=; break; }
+			t=${t%x}
+			t=${t%"$nl"}
+			case $t in
+			/*) ;;
+			*) t=${c%/*}/$t ;;
+			esac
+			d=${t%/*}
+			d=$(readlink -f -- "${d:-/}" 2>/dev/null && echo x) || { c=; break; }
+			d=${d%x}
+			case $d in
+			/"$nl") c=/${t##*/} ;;
+			/*"$nl") c=${d%"$nl"}/${t##*/} ;;
+			*) c=; break ;;
+			esac
+		done
+		if [ -n "$c" ]; then
+			printf 'R\t%s\t0\t%s\t.\n' "$i" "$c"
+			continue
+		fi
+	fi
 	h=0
 	if [ "$n" -gt 0 ] && [ -d "$b" ] && [ ! -x "$b" ]; then
 		[ "$n" -eq 1 ] || continue
