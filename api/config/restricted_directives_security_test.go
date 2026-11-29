@@ -336,3 +336,50 @@ func TestOptInDoesNotLiftTheFilenamePolicy(t *testing.T) {
 
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "evil.so")
 }
+
+// restrictedLuaInitConfig runs Lua in the Nginx master process, as root,
+// while the configuration is loaded, the way the CrowdSec bouncer
+// initializes itself.
+const restrictedLuaInitConfig = "init_by_lua_block {\n    cs = require \"crowdsec\"\n}\naccess_by_lua_block {\n    ngx.log(ngx.INFO, \"worker\")\n}\n"
+
+// init_by_lua_block takes the same step-up as njs: an administrator with a
+// verified two-factor session who opts in saves it, while a service token and
+// a cluster node keep the plain restricted directive rejection.
+func TestLuaInitDirectiveNeedsTheStepUp(t *testing.T) {
+	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
+
+	t.Run("two-factor administrator", func(t *testing.T) {
+		confDir, auth := setupConfigSecurityTest(t)
+		recorder := performJSONRequest(t, newConfigMutationRouter(), http.MethodPost, "/configs", gin.H{
+			"name":                        "lua.conf",
+			"content":                     restrictedLuaInitConfig,
+			"allow_restricted_directives": true,
+		}, otpSecureSessionHeaders(auth))
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+		}
+		written, err := os.ReadFile(filepath.Join(confDir, "lua.conf"))
+		if err != nil {
+			t.Fatalf("expected the configuration to be written: %v", err)
+		}
+		if !strings.Contains(string(written), "init_by_lua_block") {
+			t.Fatalf("expected init_by_lua_block to be saved, got %q", written)
+		}
+	})
+
+	for name, router := range map[string]func() *gin.Engine{
+		"service token": newServiceTokenConfigRouter,
+		"cluster node":  newNodeConfigRouter,
+	} {
+		t.Run(name, func(t *testing.T) {
+			confDir, _ := setupConfigSecurityTest(t)
+			recorder := performJSONRequest(t, router(), http.MethodPost, "/configs", gin.H{
+				"name":                        "lua.conf",
+				"content":                     restrictedLuaInitConfig,
+				"allow_restricted_directives": true,
+			}, nil)
+			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "init_by_lua_block")
+			assertConfigAbsent(t, filepath.Join(confDir, "lua.conf"))
+		})
+	}
+}

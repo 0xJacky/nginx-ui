@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -242,8 +243,19 @@ func TestValidateConfigDirectivesAllowsSafeStatementsAndQuotedSemicolons(t *test
 `,
 		},
 		{
-			name:    "allow lua package paths",
-			content: crowdsecBouncerConf,
+			name: "allow lua worker phase directives",
+			content: `lua_shared_dict crowdsec_cache 50m;
+init_worker_by_lua_block {
+    ngx.log(ngx.INFO, "worker started")
+}
+exit_worker_by_lua_block {
+    ngx.log(ngx.INFO, "worker exiting")
+}
+access_by_lua_block {
+    local cs = require "crowdsec"
+    cs.Allow(ngx.var.remote_addr)
+}
+`,
 		},
 	}
 
@@ -312,6 +324,23 @@ func TestValidateConfigFileAcceptsPEMContent(t *testing.T) {
 	}
 }
 
+// The CrowdSec bouncer sets lua_package_path and runs init_by_lua_block,
+// both of which act in the root master process while nginx loads the
+// configuration. The bouncer config therefore needs the step-up: a caller
+// that cannot take it is refused with the restricted directive error, and an
+// interactive administrator who passed it still saves the config unchanged.
+func TestValidateConfigContentCrowdSecBouncerNeedsStepUp(t *testing.T) {
+	err := ValidateConfigContent(crowdsecBouncerConf)
+	requireRestrictedDirectiveError(t, err, "lua_package_path")
+	if _, ok := errors.AsType[*RestrictedDirectiveError](err); !ok {
+		t.Fatalf("lua_package_path must be offered as a step-up, got %T", err)
+	}
+
+	if err := validateConfigContent([]byte(crowdsecBouncerConf), validateOptions{allowRestricted: true}); err != nil {
+		t.Fatalf("step-up save of the CrowdSec bouncer config rejected: %v", err)
+	}
+}
+
 // crowdsecBouncerConf has the shape of the CrowdSec nginx bouncer's
 // crowdsec_nginx.conf, which sets lua_package_path for its Lua modules.
 const crowdsecBouncerConf = `lua_package_path '/usr/lib/crowdsec/lua/?.lua;;';
@@ -328,13 +357,30 @@ access_by_lua_block {
 `
 
 // Saving nginx.conf validates every file it includes, so a bouncer config in
-// conf.d must not make the main config unsavable.
-func TestValidateConfigFileAllowsIncludedLuaPackagePath(t *testing.T) {
+// conf.d makes the main config need the step-up as well: without it the save
+// is refused with the restricted error naming the included file's directive,
+// and with it the main config stays savable.
+func TestValidateConfigFileIncludedCrowdSecBouncerNeedsStepUp(t *testing.T) {
 	root := useDataValidationRoot(t)
 	writeIncludeTestFile(t, filepath.Join(root, "conf.d", "crowdsec_nginx.conf"), crowdsecBouncerConf)
 
+	nginxConf := filepath.Join(root, "nginx.conf")
 	content := "events {}\nhttp {\n    include conf.d/*.conf;\n}\n"
-	if err := ValidateConfigFile(filepath.Join(root, "nginx.conf"), content); err != nil {
-		t.Fatalf("ValidateConfigFile(nginx.conf) unexpected error: %v", err)
+	requireStepUpRestricted(t, ValidateConfigFile(nginxConf, content), "lua_package_path")
+	if err := ValidateConfigFileWithRestricted(nginxConf, content, true); err != nil {
+		t.Fatalf("ValidateConfigFileWithRestricted(nginx.conf) unexpected error: %v", err)
+	}
+
+	found, complete := FindRestrictedDirectives(nginxConf, content)
+	if !complete {
+		t.Fatal("restricted directive walk did not complete")
+	}
+	var directives []string
+	for _, directive := range found {
+		directives = append(directives, directive.Directive)
+	}
+	want := []string{"lua_package_path", "lua_package_cpath", "init_by_lua_block"}
+	if strings.Join(directives, ",") != strings.Join(want, ",") {
+		t.Fatalf("restricted directives = %v, want %v", directives, want)
 	}
 }

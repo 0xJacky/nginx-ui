@@ -164,6 +164,15 @@ var blockedConfigDirectives = map[string]struct{}{
 	"perl_modules":                      {},
 	"perl_require":                      {},
 	"perl_set":                          {},
+	// ngx_http_lua and ngx_stream_lua run init_by_lua* in the master
+	// process, usually root, while the configuration is loaded, and the
+	// master's Lua VM loads resty.core through lua_package_path and
+	// lua_package_cpath before that; see isBlockedConfigDirective.
+	"init_by_lua":       {},
+	"init_by_lua_block": {},
+	"init_by_lua_file":  {},
+	"lua_package_path":  {},
+	"lua_package_cpath": {},
 }
 
 var blockedDynamicModules = []string{
@@ -212,17 +221,20 @@ type RestrictedDirective struct {
 }
 
 // RestrictedDirectiveError marks a validation that failed only because the
-// configuration holds a restricted js_*, perl* or load_module statement, a
-// statement that makes nginx write files into its modules directory, or as
-// root outside its log and temp directories, an OpenSSL engine,
-// "master_process off", worker processes in a privileged group, or an
-// upstream address that is a container runtime's control socket.
-// Such a statement loads code into the Nginx worker, or hands it
-// root-equivalent access, which an interactive administrator may still have
-// a reason to deploy, so the API turns this error into a two-factor step-up
-// instead of a flat rejection. It wraps the same cosy error as before, so
-// every caller that cannot step up — a cluster node, a service token, MCP —
-// keeps exactly the response it had.
+// configuration holds a restricted js_*, perl*, RTMP exec* or load_module
+// statement, a Lua statement that acts in the master process while nginx
+// loads the configuration (init_by_lua, init_by_lua_block, init_by_lua_file,
+// lua_package_path, lua_package_cpath), a statement that makes nginx write
+// files into its modules directory, or as root outside its log and temp
+// directories, an OpenSSL engine, "master_process off", worker processes in
+// a privileged group, or an upstream address that is a container runtime's
+// control socket.
+// Such a statement loads code into the Nginx worker or the root master, or
+// hands it root-equivalent access, which an interactive administrator may
+// still have a reason to deploy, so the API turns this error into a
+// two-factor step-up instead of a flat rejection. It wraps the same cosy
+// error as before, so every caller that cannot step up — a cluster node, a
+// service token, MCP — keeps exactly the response it had.
 //
 // "user root" is rejected without this type on purpose: it makes the worker
 // processes run as root rather than adding to what they can do, and no
@@ -1014,16 +1026,34 @@ func (lexer *nginxConfigLexer) readUnquotedToken() nginxConfigToken {
 
 // isBlockedConfigDirective implements a defense-in-depth denylist for
 // stock-nginx deployments, not a security boundary: whoever can write the
-// Nginx configuration is responsible for what that deployment runs. Lua
-// code-execution directives (*_by_lua*, loading the lua module) are
-// intentionally allowed for OpenResty compatibility — those deployments
-// manage real Lua through the UI, and rejecting the directives would make
-// their existing configs uneditable. lua_package_path and lua_package_cpath
-// stay allowed for the same reason: Lua add-ons such as the CrowdSec bouncer
-// set them, and code that already runs through *_by_lua* can change
-// package.path or load native code itself, so blocking them adds nothing.
-// The "allow existing lua block directives" and "allow lua package paths"
-// cases in validation_test.go codify this.
+// Nginx configuration is responsible for what that deployment runs. The Lua
+// directives that run code in the worker processes (content_by_lua*,
+// access_by_lua*, init_worker_by_lua*, exit_worker_by_lua*, the ssl_* and
+// balancer phases, and the rest of the request phases, along with loading
+// the lua module) are intentionally allowed for OpenResty compatibility —
+// those deployments manage real Lua through the UI, and rejecting the
+// directives would make their existing configs uneditable. The "allow
+// existing lua block directives" case in validation_test.go and
+// TestLuaWorkerPhaseDirectivesStayAllowed codify this.
+//
+// The Lua directives that act in the master process while nginx loads the
+// configuration, at "nginx -t" and at every reload, are restricted like njs
+// and Perl, since the master usually runs as root:
+//   - init_by_lua, init_by_lua_block and init_by_lua_file run their code
+//     there, in the http module and in the stream module alike. They are
+//     also the only place ngx.process.enable_privileged_agent works, which
+//     forks a helper that keeps the master's account.
+//   - lua_package_path and lua_package_cpath choose the files the master's
+//     Lua VM loads: ngx_lua requires resty.core whenever it creates the VM,
+//     before init_by_lua* and without any of them, so a search path ahead of
+//     the default one (a "?.conf" pattern in a directory nginx-ui writes,
+//     say) runs that file as root. They are not code themselves, but leaving
+//     them open would undo the restriction on init_by_lua*.
+//
+// Names compare against the lowercased directive like the rest of this
+// denylist. nginx matches directive names exactly, so a spelling that only
+// differs in case is an unknown directive there and fails the configuration
+// test before any Lua runs; restricting it too costs nothing.
 //
 // The RTMP module's exec, exec_static and other exec_* directives are
 // restricted like njs and Perl: they start commands in the worker, and the
