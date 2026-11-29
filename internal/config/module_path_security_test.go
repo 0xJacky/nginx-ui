@@ -96,11 +96,27 @@ func useRemoteTargetView(t *testing.T) {
 	inspectTargetModules = func(dir string, aliases []string) (nginx.ModulesInspection, error) {
 		return nginx.InspectModulesDirVia(localShell, dir, aliases)
 	}
+	useLocalTargetPathResolver(t)
 	resetTargetModulesCache()
 	t.Cleanup(func() {
 		targetFilesystemMatchesNginx, inspectTargetModules = previousMatches, previousInspect
 		resetTargetModulesCache()
 	})
+}
+
+// useLocalTargetPathResolver makes the target's path report run on this
+// machine, standing in for `docker exec` or SSH, and returns how many
+// reports were run.
+func useLocalTargetPathResolver(t *testing.T) *int {
+	t.Helper()
+	reports := new(int)
+	previous := resolveTargetPaths
+	resolveTargetPaths = func(paths []string) (map[string]nginx.ResolvedTargetPath, error) {
+		*reports++
+		return nginx.ResolveTargetPathsVia(localShell, paths)
+	}
+	t.Cleanup(func() { resolveTargetPaths = previous })
+	return reports
 }
 
 // forEachTargetView runs test once with paths resolved on the target
@@ -320,6 +336,7 @@ func TestModuleOwnedByAnotherUserIsRestricted(t *testing.T) {
 	})
 	resetTargetModulesCache()
 	targetFilesystemMatchesNginx = func() bool { return false }
+	useLocalTargetPathResolver(t)
 	inspectTargetModules = func(string, []string) (nginx.ModulesInspection, error) {
 		return nginx.ModulesInspection{
 			Dir:     "/usr/lib/nginx/modules",
@@ -689,6 +706,7 @@ func TestTargetViewFollowsControlMode(t *testing.T) {
 		inspected++
 		return nginx.InspectModulesDirVia(localShell, dir, aliases)
 	}
+	useLocalTargetPathResolver(t)
 
 	for _, mode := range []struct {
 		name          string

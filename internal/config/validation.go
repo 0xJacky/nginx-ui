@@ -321,14 +321,22 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 		return err
 	}
 
+	// Where the target resolves paths, everything this validation compares
+	// goes to it in one report: the file itself and the paths the write and
+	// include statements of the file and its includes name.
+	dataFile := IsDataFile(path)
+	if !dataFile {
+		opts.paths.prefetchStatements(path, content, true)
+	}
+
 	// Validation precedes every write of a file, so this is where the
 	// modules directory is kept out of reach. ValidateConfigFilename itself
 	// stays a name check, which walks over many files can afford.
-	if err := ValidateConfigWritePath(path); err != nil {
+	if err := opts.paths.validateConfigWritePath(path); err != nil {
 		return err
 	}
 
-	if IsDataFile(path) {
+	if dataFile {
 		return ValidateDataFileContent(path, content)
 	}
 
@@ -501,6 +509,9 @@ func validateNginxPaths(content []byte, opts validateOptions) error {
 	if opts.paths == nil {
 		opts.paths = &nginxPathPolicy{}
 	}
+	// Collected per file as well, for content validated on its own; paths
+	// already resolved are not asked about again.
+	opts.paths.prefetchStatements("", content, false)
 
 	return visitConfigStatementsAsNginx(content, func(statement []string) error {
 		return validateNginxPathStatement(statement, opts)

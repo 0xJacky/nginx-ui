@@ -34,4 +34,8 @@ var (
 	// directory the nginx modules directory lies in: renaming it away would
 	// let another directory take the modules directory's place.
 	ErrPathHoldsNginxModulesDir = e.New(40025, "path contains the nginx modules directory: {0}")
+	// ErrPathNotResolvedOnNginxTarget refuses a configuration write whose
+	// path cannot be placed relative to the nginx modules directory: the
+	// machine that runs nginx cannot be asked, or cannot resolve it.
+	ErrPathNotResolvedOnNginxTarget = e.New(40026, "path could not be resolved on the nginx target: {0}")
 )

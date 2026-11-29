@@ -211,6 +211,7 @@ func TestReportedModulesDirOwnedByWorkerIsNotTrusted(t *testing.T) {
 	})
 	resetTargetModulesCache()
 	targetFilesystemMatchesNginx = func() bool { return false }
+	useLocalTargetPathResolver(t)
 	inspectTargetModules = func(string, []string) (nginx.ModulesInspection, error) {
 		return nginx.ModulesInspection{
 			Dir:     "/usr/lib/nginx/modules",

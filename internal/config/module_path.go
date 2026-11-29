@@ -39,6 +39,7 @@ var (
 var (
 	targetFilesystemMatchesNginx = nginx.TargetFilesystemMatchesNginx
 	inspectTargetModules         = nginx.InspectModulesDir
+	resolveTargetPaths           = nginx.ResolveTargetPaths
 )
 
 // targetModulesCacheTTL is how long a target's report about its modules
@@ -150,8 +151,12 @@ const maxPathSymlinks = 40
 // The layout is looked up on first use and kept for one validation, so a
 // configuration without such statements never asks nginx for it.
 type nginxPathPolicy struct {
-	loaded bool
-	prefix string
+	layoutLoaded bool
+	loaded       bool
+	prefix       string
+	// installedModulesDir is the modules directory `nginx -V` reports, as
+	// written, "" when it is unknown.
+	installedModulesDir string
 	// modulesDir is the real path of the modules directory, "" when it is
 	// unknown. load_module trusts nothing then.
 	modulesDir string
@@ -162,12 +167,21 @@ type nginxPathPolicy struct {
 	// modules directory, or the conventional ones while it is unknown.
 	protected []string
 	// remote is set when the target filesystem does not show nginx's
-	// paths. Modules are then judged by what the target reports, and write
-	// targets lexically against aliases it confirmed.
+	// paths and the target reported its modules directory. Modules are then
+	// judged by that report.
 	remote *nginx.ModulesInspection
-	// local is set when paths are resolved on the target filesystem rather
-	// than compared lexically.
+	// local is set when paths are resolved on the target filesystem. Where
+	// it is not, the target resolves them itself; see resolveTarget.
 	local bool
+	// targetPaths holds what the target reported for every path asked about
+	// during this validation, an entry with ok unset for one it could not
+	// resolve. It lives as long as the policy, which is one validation, so
+	// a symlink changed on the target is seen by the next one.
+	targetPaths map[string]targetPathResolution
+	// pending are paths a validation is about to ask about, collected before
+	// the policy loads so they go to the target in the same report as the
+	// directories they are compared with.
+	pending []string
 	// includeRoots are the directories an include may read without the
 	// step-up: the configuration directory, the directory relative includes
 	// resolve against, the trusted system directories and the modules
@@ -180,23 +194,159 @@ type nginxPathPolicy struct {
 	writeProtected []string
 }
 
+// targetPathResolution is one path as the target resolved it.
+type targetPathResolution struct {
+	path       string
+	leafHidden bool
+	ok         bool
+}
+
+// loadLayout reads what the policy needs before it can name the paths a
+// configuration writes or includes: the prefix and the control mode.
+func (policy *nginxPathPolicy) loadLayout() {
+	if policy.layoutLoaded {
+		return
+	}
+	policy.layoutLoaded = true
+
+	prefix, modulesDir, modulesOwnerUID := currentNginxPathLayout()
+	policy.prefix = prefix
+	policy.installedModulesDir = modulesDir
+	policy.modulesOwnerUID = modulesOwnerUID
+	policy.local = targetFilesystemMatchesNginx()
+}
+
 func (policy *nginxPathPolicy) load() {
 	if policy.loaded {
 		return
 	}
+	policy.loadLayout()
 	policy.loaded = true
 
-	prefix, modulesDir, modulesOwnerUID := currentNginxPathLayout()
-	policy.prefix = prefix
-	policy.modulesOwnerUID = modulesOwnerUID
-	policy.local = targetFilesystemMatchesNginx()
-
 	if policy.local {
-		policy.loadLocal(modulesDir)
+		policy.loadLocal(policy.installedModulesDir)
 	} else {
-		policy.loadRemote(modulesDir)
+		// One report covers the directories paths are compared with and
+		// every path collected so far.
+		pending := policy.pending
+		policy.pending = nil
+		policy.resolveOnTarget(append(policy.remoteRootCandidates(), pending...)...)
+		policy.loadRemote(policy.installedModulesDir)
 	}
 	policy.loadIncludeRoots()
+}
+
+// remoteRootCandidates are the directories that protected and includeRoots
+// are built from, for resolving them on the target.
+func (policy *nginxPathPolicy) remoteRootCandidates() []string {
+	dirs := append(policy.conventionalDirs(), nginx.GetConfPath(), includeBasePath())
+	return append(dirs, trustedIncludeDirs...)
+}
+
+// targetResolvesPaths reports whether paths are resolved by the target's
+// report, loading the layout only then, so a local validation without
+// statements that need it still never asks nginx for it.
+func (policy *nginxPathPolicy) targetResolvesPaths() bool {
+	if !policy.layoutLoaded && targetFilesystemMatchesNginx() {
+		return false
+	}
+	policy.loadLayout()
+	return !policy.local
+}
+
+// prefetch registers paths the validation will ask about. Where the target
+// resolves paths, they join the first report; once the policy has loaded
+// they are resolved together right away. Elsewhere it does nothing.
+func (policy *nginxPathPolicy) prefetch(paths ...string) {
+	if len(paths) == 0 || !policy.targetResolvesPaths() {
+		return
+	}
+	if !policy.loaded {
+		policy.pending = append(policy.pending, paths...)
+		return
+	}
+	policy.resolveOnTarget(paths...)
+}
+
+// prefetchStatements registers the paths the write and include statements
+// of content name, and with includes, those of every file it includes.
+func (policy *nginxPathPolicy) prefetchStatements(path string, content []byte, includes bool) {
+	if !policy.targetResolvesPaths() {
+		return
+	}
+
+	var paths []string
+	collect := func(statement []string) {
+		if len(statement) < 2 {
+			return
+		}
+		directive := strings.ToLower(statement[0])
+		switch {
+		case directive == "include":
+			if argument, ok := parseIncludeArgument(statement[1]); ok && len(statement) == 2 {
+				paths = append(paths, argument.literalDir)
+			}
+		case writesNginxPath(directive):
+			paths = append(paths, policy.writeCandidates(directive, statement[1])...)
+		}
+	}
+	if includes {
+		VisitStatementsWithIncludes(path, content, func(statement []string, _ int) { collect(statement) })
+	} else {
+		_ = visitConfigStatementsAsNginx(content, func(statement []string) error {
+			collect(statement)
+			return nil
+		})
+	}
+	policy.prefetch(paths...)
+}
+
+// isTargetAbs reports a path the target, a Linux container or an SSH host,
+// reads as absolute, whatever separator nginx-ui's own system uses.
+func isTargetAbs(path string) bool {
+	return strings.HasPrefix(filepath.ToSlash(path), "/")
+}
+
+// resolveOnTarget asks the target, in one report, about each path not
+// asked about yet. A path the report leaves out, or every path when it
+// fails, is recorded as unresolvable.
+func (policy *nginxPathPolicy) resolveOnTarget(paths ...string) {
+	if policy.targetPaths == nil {
+		policy.targetPaths = map[string]targetPathResolution{}
+	}
+
+	var ask []string
+	for _, path := range paths {
+		if !isTargetAbs(path) || slices.Contains(splitPathComponents(path), "..") {
+			continue
+		}
+		key := filepath.Clean(path)
+		if _, ok := policy.targetPaths[key]; ok || slices.Contains(ask, key) {
+			continue
+		}
+		ask = append(ask, key)
+	}
+	if len(ask) == 0 {
+		return
+	}
+
+	slashed := make([]string, len(ask))
+	for i, key := range ask {
+		slashed[i] = filepath.ToSlash(key)
+	}
+	resolved, err := resolveTargetPaths(slashed)
+	for i, key := range ask {
+		result, ok := resolved[slashed[i]]
+		if err != nil || !ok {
+			policy.targetPaths[key] = targetPathResolution{}
+			continue
+		}
+		policy.targetPaths[key] = targetPathResolution{
+			path:       filepath.Clean(filepath.FromSlash(result.Path)),
+			leafHidden: result.LeafHidden,
+			ok:         true,
+		}
+	}
 }
 
 // loadIncludeRoots collects includeRoots and writeProtected. Each directory
@@ -211,10 +361,7 @@ func (policy *nginxPathPolicy) loadIncludeRoots() {
 			continue
 		}
 		policy.includeRoots = append(policy.includeRoots, filepath.Clean(dir))
-		if !policy.local {
-			continue
-		}
-		if resolved, err := resolveNginxTargetPath(dir, false); err == nil {
+		if resolved, ok := policy.resolveTarget(dir, false); ok {
 			policy.includeRoots = append(policy.includeRoots, resolved)
 		}
 	}
@@ -257,7 +404,10 @@ func (policy *nginxPathPolicy) conventionalDirs() []string {
 // loadRemote asks the target about its modules directory, along with the
 // paths that commonly reach it through a symlink: the prefix's and the
 // config directory's "modules" entries, as on Debian and in the nginx.org
-// packages.
+// packages. Paths compared with it are resolved on the target, so the
+// aliases only make the comparison stricter. While the directory is
+// unknown, the conventional directories are protected both as written and
+// as the target resolves them.
 func (policy *nginxPathPolicy) loadRemote(modulesDir string) {
 	candidates := policy.conventionalDirs()
 	if modulesDir != "" {
@@ -280,6 +430,9 @@ func (policy *nginxPathPolicy) loadRemote(modulesDir string) {
 	}
 	for _, dir := range candidates {
 		policy.protected = append(policy.protected, filepath.Clean(dir))
+		if resolved, ok := policy.resolveTarget(dir, true); ok {
+			policy.protected = append(policy.protected, resolved)
+		}
 	}
 }
 
@@ -468,22 +621,34 @@ var variablePathDirectives = map[string]struct{}{
 // way would let the protected one be replaced.
 func (policy *nginxPathPolicy) writesIntoProtectedDir(directive, name string) bool {
 	policy.load()
-	if namesNoFile(directive, name) {
-		return false
-	}
-
-	if policy.reachesDirs(policy.fullName(name), policy.writeProtected, true) {
-		return true
-	}
-	if _, ok := variablePathDirectives[directive]; ok {
-		if i := strings.IndexByte(name, '$'); i >= 0 {
-			dir := name[:strings.LastIndexAny(name[:i], `/\`)+1]
-			if dir != "" && policy.reachesDirs(policy.fullName(dir), policy.writeProtected, false) {
-				return true
-			}
+	candidates := policy.writeCandidates(directive, name)
+	policy.prefetch(candidates...)
+	for i, candidate := range candidates {
+		// The first candidate is the path read literally, the second the
+		// directory before the first variable.
+		if policy.reachesDirs(candidate, policy.writeProtected, i == 0) {
+			return true
 		}
 	}
 	return false
+}
+
+// writeCandidates are the paths writesIntoProtectedDir checks for one write
+// statement: the path read literally and, for a directive that evaluates
+// variables, the directory before the first one. A keyword names none.
+func (policy *nginxPathPolicy) writeCandidates(directive, name string) []string {
+	if namesNoFile(directive, name) {
+		return nil
+	}
+	candidates := []string{policy.fullName(name)}
+	if _, ok := variablePathDirectives[directive]; ok {
+		if i := strings.IndexByte(name, '$'); i >= 0 {
+			if dir := name[:strings.LastIndexAny(name[:i], `/\`)+1]; dir != "" {
+				candidates = append(candidates, policy.fullName(dir))
+			}
+		}
+	}
+	return candidates
 }
 
 // namesNoFile reports an argument of a write directive that nginx reads as
@@ -504,22 +669,31 @@ func namesNoFile(directive, name string) bool {
 
 // resolveTarget resolves path the way the kernel would when it is created.
 // Where the target filesystem is not nginx's own (external container and
-// mounted SSH mode), the path is only cleaned and compared lexically,
-// against the protected directories and the aliases of the modules
-// directory the target confirmed. A lexical comparison agrees with the
-// kernel only while no component is "..": after a symlink to a shallower
-// directory, such as /var/run -> /run on most distributions, ".." climbs
-// out of the symlink's target rather than out of the path as written, so
-// /var/run/../etc/nginx is /etc/nginx. A path holding ".." therefore cannot
-// be resolved there.
+// mounted SSH mode), the target resolves it: the real path of its longest
+// existing ancestor, followed by the components that do not exist yet. A
+// merged /usr, where /lib leads to /usr/lib, or a symlink into the
+// configuration directory is therefore seen for what it is. The directories
+// it is compared with are resolved the same way.
 //
-// ok is false for a path that cannot be resolved.
+// A path holding ".." is still refused there, as defence in depth: the
+// target is asked about cleaned paths only, and after a symlink to a
+// shallower directory, such as /var/run -> /run, ".." climbs out of the
+// symlink's target rather than out of the path as written.
+//
+// ok is false for a path that cannot be resolved, which includes every
+// path while the target cannot be asked.
 func (policy *nginxPathPolicy) resolveTarget(path string, leafMayBeHidden bool) (string, bool) {
 	if !policy.local {
-		if slices.Contains(splitPathComponents(path), "..") {
+		if !isTargetAbs(path) || slices.Contains(splitPathComponents(path), "..") {
 			return "", false
 		}
-		return filepath.Clean(path), true
+		key := filepath.Clean(path)
+		policy.resolveOnTarget(key)
+		result := policy.targetPaths[key]
+		if !result.ok || (result.leafHidden && !leafMayBeHidden) {
+			return "", false
+		}
+		return result.path, true
 	}
 	resolved, err := resolveNginxTargetPath(path, leafMayBeHidden)
 	return resolved, err == nil
@@ -561,18 +735,65 @@ func (policy *nginxPathPolicy) reachesDirs(path string, dirs []string, ancestors
 func (policy *nginxPathPolicy) includeStaysInTrustedDirs(argument string) bool {
 	policy.load()
 
+	include, ok := parseIncludeArgument(argument)
+	if !ok || !policy.withinIncludeRoots(include.literalDir) {
+		return false
+	}
+
+	// Where the target resolves paths, the wildcard expansions are the ones
+	// the shared configuration directory shows, each resolved on the target
+	// in one report. Wildcards below a directory only the target has expand
+	// to nothing here; such directories are system ones nothing the
+	// configuration controls writes into.
+	var matches []string
+	for i := include.firstWildcard; i < len(include.dirs); i++ {
+		expanded, err := resolveIncludePattern(include.root + strings.Join(include.dirs[:i+1], "/"))
+		if err != nil {
+			return false
+		}
+		matches = append(matches, expanded...)
+	}
+	policy.prefetch(matches...)
+	for _, match := range matches {
+		if !policy.withinIncludeRoots(match) {
+			return false
+		}
+	}
+	return true
+}
+
+// includeArgument is an include argument split the way
+// includeStaysInTrustedDirs checks it.
+type includeArgument struct {
+	// root is the volume and separator the full path starts with.
+	root string
+	// dirs are the components before the last one.
+	dirs []string
+	// firstWildcard is the index of the first component of dirs holding a
+	// wildcard, len(dirs) when none does.
+	firstWildcard int
+	// literalDir is the directory before firstWildcard, unescaped.
+	literalDir string
+}
+
+// parseIncludeArgument splits an include argument into the directory before
+// its first wildcard and the components after it. It is false for an
+// argument whose files cannot be told without resolving more than that:
+// one that is not absolute once the include base is applied, ends in "." or
+// "..", or holds ".." or a wildcard matching "." or ".." after a wildcard.
+func parseIncludeArgument(argument string) (includeArgument, bool) {
 	full := includeFullPath(includeBasePath(), argument)
 	if !filepath.IsAbs(full) {
-		return false
+		return includeArgument{}, false
 	}
 	volume := filepath.VolumeName(full)
 	root := volume + string(filepath.Separator)
 	components := splitPathComponents(full[len(volume):])
 	if len(components) == 0 {
-		return false
+		return includeArgument{}, false
 	}
 	if last := components[len(components)-1]; last == "." || last == ".." {
-		return false
+		return includeArgument{}, false
 	}
 	dirs := components[:len(components)-1]
 
@@ -590,7 +811,7 @@ func (policy *nginxPathPolicy) includeStaysInTrustedDirs(argument string) bool {
 	}
 	for _, component := range dirs[firstWildcard:] {
 		if component == ".." || (hasGlobMeta(component) && (strings.HasPrefix(component, ".") || strings.HasPrefix(component, `\.`))) {
-			return false
+			return includeArgument{}, false
 		}
 	}
 
@@ -601,27 +822,12 @@ func (policy *nginxPathPolicy) includeStaysInTrustedDirs(argument string) bool {
 		}
 		literal[i] = component
 	}
-	// Where paths are compared lexically, resolveTarget refuses one holding
-	// "..", since it cannot tell where ".." leads after a symlink.
-	if !policy.withinIncludeRoots(root + strings.Join(literal, string(filepath.Separator))) {
-		return false
-	}
-	if !policy.local {
-		return true
-	}
-
-	for i := firstWildcard; i < len(dirs); i++ {
-		matches, err := resolveIncludePattern(root + strings.Join(dirs[:i+1], "/"))
-		if err != nil {
-			return false
-		}
-		for _, match := range matches {
-			if !policy.withinIncludeRoots(match) {
-				return false
-			}
-		}
-	}
-	return true
+	return includeArgument{
+		root:          root,
+		dirs:          dirs,
+		firstWildcard: firstWildcard,
+		literalDir:    root + strings.Join(literal, string(filepath.Separator)),
+	}, true
 }
 
 // withinIncludeRoots reports whether dir resolves into includeRoots.
@@ -739,15 +945,38 @@ func isPathWithin(path, dir string) bool {
 // never belongs there, and keeping every writer out is what lets load_module
 // trust the files that are. The configuration directory itself is not
 // protected here, since nginx-ui writes configuration into it.
+//
+// The path is judged as given, so a ".." in it is resolved after the
+// symlinks before it, or refused where the target resolves paths, and also
+// cleaned, since a caller may write to the cleaned spelling. A path that
+// cannot be resolved is refused with ErrPathNotResolvedOnNginxTarget.
 func ValidateConfigWritePath(path string) error {
-	path = filepath.Clean(path)
 	policy := nginxPathPolicy{}
-	policy.load()
-	if policy.reachesDirs(path, policy.protected, false) {
-		return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, path)
+	return policy.validateConfigWritePath(path)
+}
+
+func (policy *nginxPathPolicy) validateConfigWritePath(path string) error {
+	spellings := []string{path}
+	if cleaned := filepath.Clean(path); cleaned != path {
+		spellings = append(spellings, cleaned)
 	}
-	if policy.reachesDirs(path, policy.protected, true) {
-		return cosy.WrapErrorWithParams(ErrPathHoldsNginxModulesDir, path)
+	policy.prefetch(spellings...)
+	policy.load()
+	for _, spelling := range spellings {
+		resolved, ok := policy.resolveTarget(spelling, true)
+		if !ok {
+			return cosy.WrapErrorWithParams(ErrPathNotResolvedOnNginxTarget, filepath.Clean(path))
+		}
+		for _, dir := range policy.protected {
+			if isPathWithin(resolved, dir) {
+				return cosy.WrapErrorWithParams(ErrPathInNginxModulesDir, filepath.Clean(path))
+			}
+		}
+		for _, dir := range policy.protected {
+			if isPathWithin(dir, resolved) {
+				return cosy.WrapErrorWithParams(ErrPathHoldsNginxModulesDir, filepath.Clean(path))
+			}
+		}
 	}
 	return nil
 }

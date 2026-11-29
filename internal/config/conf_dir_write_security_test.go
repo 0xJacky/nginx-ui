@@ -94,17 +94,20 @@ func TestStagingConfigThroughPrefixRelativeLogIsRestricted(t *testing.T) {
 // the target filesystem. The target report compares lexically, as for the
 // modules directory: no configuration can create such a symlink.
 func TestStagingConfigThroughSymlinkIsRestricted(t *testing.T) {
-	confDir := useDataValidationRoot(t)
-	layout := useNginxModulesLayout(t)
-	link := filepath.Join(layout.base, "var", "log", "nginx")
-	if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(confDir, "modules-enabled"), link); err != nil {
-		t.Fatal(err)
-	}
-	site := filepath.Join(confDir, "sites-available", "stage")
-	requireStepUpRestricted(t, ValidateConfigFile(site, stagingSite(filepath.Join(link, "zz-stage.conf"))), "access_log")
+	forEachTargetView(t, func(t *testing.T) {
+		confDir := useDataValidationRoot(t)
+		layout := useNginxModulesLayout(t)
+		link := filepath.Join(layout.base, "var", "log", "nginx")
+		if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(confDir, "modules-enabled"), link); err != nil {
+			t.Fatal(err)
+		}
+		site := filepath.Join(confDir, "sites-available", "stage")
+		requireStepUpRestricted(t, ValidateConfigFile(site, stagingSite(filepath.Join(link, "zz-stage.conf"))), "access_log")
+		requireStepUpRestricted(t, ValidateConfigFile(site, stagingSite(filepath.Join(link, "$host.conf"))), "access_log")
+	})
 }
 
 func TestNginxWritePathsIntoConfigDirsAreRestricted(t *testing.T) {
@@ -217,23 +220,25 @@ func TestIncludesOutsideConfigDirAreRestricted(t *testing.T) {
 // A wildcard can only name entries that already exist, so where one of them
 // is a symlink out of the config directory the include leaves it as well.
 func TestIncludeThroughSymlinkedDirIsRestricted(t *testing.T) {
-	confDir := useDataValidationRoot(t)
-	layout := useNginxModulesLayout(t)
-	nginxConf := filepath.Join(confDir, "nginx.conf")
-	logs := filepath.Join(layout.base, "var", "log", "nginx")
-	if err := os.MkdirAll(logs, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(confDir, "conf.d"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(logs, filepath.Join(confDir, "conf.d", "logs")); err != nil {
-		t.Fatal(err)
-	}
+	forEachTargetView(t, func(t *testing.T) {
+		confDir := useDataValidationRoot(t)
+		layout := useNginxModulesLayout(t)
+		nginxConf := filepath.Join(confDir, "nginx.conf")
+		logs := filepath.Join(layout.base, "var", "log", "nginx")
+		if err := os.MkdirAll(logs, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(confDir, "conf.d"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(logs, filepath.Join(confDir, "conf.d", "logs")); err != nil {
+			t.Fatal(err)
+		}
 
-	for _, pattern := range []string{"conf.d/logs/*.conf", "conf.d/*/stage*.conf", "conf.d/l*/x.conf"} {
-		requireStepUpRestricted(t, ValidateConfigFile(nginxConf, "include "+pattern+";\nevents {}\n"), "include")
-	}
+		for _, pattern := range []string{"conf.d/logs/*.conf", "conf.d/logs/stage.conf", "conf.d/*/stage*.conf", "conf.d/l*/x.conf"} {
+			requireStepUpRestricted(t, ValidateConfigFile(nginxConf, "include "+pattern+";\nevents {}\n"), "include")
+		}
+	})
 }
 
 // The stock configurations of the common distributions and images keep
