@@ -262,7 +262,7 @@ func applyText(content string, change Change) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		var anchor *textedit.Statement
+		anchor := lastBlocklistInclude(block.Children)
 		if !isLocation {
 			anchor = serverAnchor(block.Children)
 		}
@@ -299,18 +299,35 @@ func targetLines(change Change, isLocation bool) []string {
 
 // serverAnchor picks the directive the server level include follows: the
 // server name when there is one, so the include sits next to the identity of
-// the server, otherwise the last listen directive.
+// the server, otherwise the last listen directive. A blocklist include further
+// down moves the anchor to it, see isBlocklistInclude.
 func serverAnchor(children []*textedit.Statement) *textedit.Statement {
 	var anchor *textedit.Statement
 	for _, st := range children {
-		switch st.Name {
-		case "server_name":
-			return st
-		case "listen":
+		if st.Name == "server_name" {
+			anchor = st
+			break
+		}
+		if st.Name == "listen" {
 			anchor = st
 		}
 	}
+	if last := lastBlocklistInclude(children); last != nil && (anchor == nil || last.Start > anchor.Start) {
+		return last
+	}
 	return anchor
+}
+
+// lastBlocklistInclude returns the last blocklist include directly inside a
+// block, or nil when there is none.
+func lastBlocklistInclude(children []*textedit.Statement) *textedit.Statement {
+	var last *textedit.Statement
+	for _, st := range children {
+		if st.Name == "include" && len(st.Args) == 1 && isBlocklistInclude(st.Args[0]) {
+			last = st
+		}
+	}
+	return last
 }
 
 // reconcileACMEText keeps the ACME challenge locations of restricted servers
@@ -462,6 +479,12 @@ func applyServerDirectives(server *nginx.NgxServer, change Change) error {
 				at = i + 1
 			}
 		}
+		// Follow the blocklist includes, see isBlocklistInclude.
+		for i, d := range kept {
+			if d.Directive == "include" && isBlocklistInclude(strings.TrimSuffix(strings.TrimSpace(d.Params), ";")) && i+1 > at {
+				at = i + 1
+			}
+		}
 		include := &nginx.NgxDirective{Directive: "include", Params: IncludePath(change.Slug)}
 		kept = append(kept[:at], append([]*nginx.NgxDirective{include}, kept[at:]...)...)
 	}
@@ -487,7 +510,7 @@ func applyLocationContent(location *nginx.NgxLocation, change Change) (string, e
 			return "", err
 		}
 		root := &textedit.Statement{BodyStart: 0, BodyEnd: len(content), Children: roots}
-		content = textedit.InsertLines(content, root, true, nil, lines)
+		content = textedit.InsertLines(content, root, true, lastBlocklistInclude(roots), lines)
 	}
 	return content, nil
 }

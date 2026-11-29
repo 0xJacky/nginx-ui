@@ -201,3 +201,99 @@ func TestScanSiteReferencesAndEnsureFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, string(populated), string(after))
 }
+
+// TestApplyToContentGoesBeforeAccessRules checks that the blocklist include
+// is put in front of an access list include or manual allow/deny rules. Nginx
+// stops at the first matching rule, so behind an "allow" rule or an access
+// list's closing "allow all" or "deny all" the blocklist would never apply.
+func TestApplyToContentGoesBeforeAccessRules(t *testing.T) {
+	cases := map[string]struct{ src, want string }{
+		"access list": {
+			src:  "server {\n    listen 80;\n    server_name a.test;\n    include nginx-ui/access/office.conf;\n}\n",
+			want: "server {\n    listen 80;\n    server_name a.test;\n    include blocklists/5.conf;\n    include nginx-ui/access/office.conf;\n}\n",
+		},
+		"absolute access list path": {
+			src:  "server {\n    server_name a.test;\n    include /etc/nginx/nginx-ui/access/office.conf;\n}\n",
+			want: "server {\n    server_name a.test;\n    include blocklists/5.conf;\n    include /etc/nginx/nginx-ui/access/office.conf;\n}\n",
+		},
+		"manual rules before server_name": {
+			src:  "server {\n    listen 80;\n    allow 10.0.0.0/8;\n    deny all;\n    server_name a.test;\n}\n",
+			want: "server {\n    listen 80;\n    include blocklists/5.conf;\n    allow 10.0.0.0/8;\n    deny all;\n    server_name a.test;\n}\n",
+		},
+		"rule with a comment above": {
+			src:  "server {\n    server_name a.test;\n    # office only\n    allow 10.0.0.0/8;\n}\n",
+			want: "server {\n    server_name a.test;\n    include blocklists/5.conf;\n    # office only\n    allow 10.0.0.0/8;\n}\n",
+		},
+		"crlf": {
+			src:  "server {\r\n    server_name a.test;\r\n    include nginx-ui/access/office.conf;\r\n}\r\n",
+			want: "server {\r\n    server_name a.test;\r\n    include blocklists/5.conf;\r\n    include nginx-ui/access/office.conf;\r\n}\r\n",
+		},
+		"tabs": {
+			src:  "server {\n\tserver_name a.test;\n\tallow 10.0.0.0/8;\n}\n",
+			want: "server {\n\tserver_name a.test;\n\tinclude blocklists/5.conf;\n\tallow 10.0.0.0/8;\n}\n",
+		},
+		"same line": {
+			src:  "server { listen 80; deny 1.2.3.4; }\n",
+			want: "server { listen 80; include blocklists/5.conf; deny 1.2.3.4; }\n",
+		},
+		"after another blocklist": {
+			src:  "server {\n    server_name a.test;\n    include blocklists/3.conf;\n    include nginx-ui/access/office.conf;\n}\n",
+			want: "server {\n    server_name a.test;\n    include blocklists/3.conf;\n    include blocklists/5.conf;\n    include nginx-ui/access/office.conf;\n}\n",
+		},
+		"location rules are not server rules": {
+			src:  "server {\n    server_name a.test;\n    location / {\n        allow all;\n    }\n}\n",
+			want: "server {\n    server_name a.test;\n    include blocklists/5.conf;\n    location / {\n        allow all;\n    }\n}\n",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			updated, changed, err := ApplyToContent(tc.src, 5, true)
+			require.NoError(t, err)
+			assert.True(t, changed)
+			assert.Equal(t, tc.want, updated)
+
+			again, changed, err := ApplyToContent(updated, 5, true)
+			require.NoError(t, err)
+			assert.False(t, changed, "applying twice changes nothing")
+			assert.Equal(t, updated, again)
+
+			restored, _, err := ApplyToContent(updated, 5, false)
+			require.NoError(t, err)
+			assert.Equal(t, tc.src, restored)
+		})
+	}
+}
+
+// TestApplyToContentMovesMisplacedInclude checks that an include of the
+// source that already exists behind an access rule is moved in front of it,
+// while one that is already ahead of the rules is left alone.
+func TestApplyToContentMovesMisplacedInclude(t *testing.T) {
+	cases := map[string]struct{ src, want string }{
+		"behind an access list": {
+			src:  "server {\n    server_name a.test;\n    include nginx-ui/access/office.conf;\n    include blocklists/5.conf;\n}\n",
+			want: "server {\n    server_name a.test;\n    include blocklists/5.conf;\n    include nginx-ui/access/office.conf;\n}\n",
+		},
+		"behind allow rules with crlf": {
+			src:  "server {\r\n    server_name a.test;\r\n    allow 10.0.0.0/8;\r\n    include blocklists/5.conf;\r\n    deny all;\r\n}\r\n",
+			want: "server {\r\n    server_name a.test;\r\n    include blocklists/5.conf;\r\n    allow 10.0.0.0/8;\r\n    deny all;\r\n}\r\n",
+		},
+		"duplicate behind the rules": {
+			src:  "server {\n    include blocklists/5.conf;\n    allow 10.0.0.0/8;\n    include blocklists/5.conf;\n}\n",
+			want: "server {\n    include blocklists/5.conf;\n    allow 10.0.0.0/8;\n}\n",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			updated, changed, err := ApplyToContent(tc.src, 5, true)
+			require.NoError(t, err)
+			assert.True(t, changed)
+			assert.Equal(t, tc.want, updated)
+		})
+	}
+
+	inPlace := "server {\n    server_name a.test;\n    include blocklists/5.conf;\n    include nginx-ui/access/office.conf;\n    include blocklists/7.conf;\n}\n"
+	updated, changed, err := ApplyToContent(inPlace, 5, true)
+	require.NoError(t, err)
+	assert.False(t, changed)
+	assert.Equal(t, inPlace, updated, "other sources are not moved")
+}

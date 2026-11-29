@@ -107,6 +107,12 @@ including an empty required field, and `-32000` otherwise. Never put a
   Blocklists console a user can apply the source directly to selected sites, or
   copy `include blocklists/<source id>.conf;` into a `server` or `location`
   block manually.
+- Nginx checks `allow` and `deny` rules in order and stops at the first match,
+  so applying a source puts the include in front of the server's own `allow`
+  and `deny` rules and access list includes, and access lists are added after
+  it. A location with `allow` or `deny` rules of its own, an access list
+  included, does not inherit the rules of its server, so a server level
+  blocklist does not reach it. Add the include to such a location as well.
 
 Nginx UI fetches again after the source's interval, earlier when the last
 answer had a shorter `ttl_seconds`, but never more than once a minute. A

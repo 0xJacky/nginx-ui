@@ -97,3 +97,33 @@ func TestInsertAndRemovePreserveCRLF(t *testing.T) {
 	restored := RemoveSpans(inserted, []Span{{Start: inc.Start, End: inc.End}})
 	assert.Equal(t, src, restored)
 }
+
+func TestInsertBefore(t *testing.T) {
+	cases := map[string]struct{ src, want string }{
+		"own line": {
+			src:  "server {\n    listen 80;\n    deny all;\n}\n",
+			want: "server {\n    listen 80;\n    x 1;\n    deny all;\n}\n",
+		},
+		"above attached comments": {
+			src:  "server {\n    # office\n    deny all;\n}\n",
+			want: "server {\n    x 1;\n    # office\n    deny all;\n}\n",
+		},
+		"crlf": {
+			src:  "server {\r\n\tdeny all;\r\n}\r\n",
+			want: "server {\r\n\tx 1;\r\n\tdeny all;\r\n}\r\n",
+		},
+		"same line": {
+			src:  "server { listen 80; deny all; }",
+			want: "server { listen 80; x 1; deny all; }",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			roots, err := Parse(tc.src)
+			require.NoError(t, err)
+			server := roots[0]
+			target := server.Children[len(server.Children)-1]
+			assert.Equal(t, tc.want, InsertBefore(tc.src, target, []string{"x 1;"}))
+		})
+	}
+}

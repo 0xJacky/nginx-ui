@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/access_list"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/uozi-tech/cosy/logger"
@@ -103,8 +104,13 @@ func ReferencesInContent(content string) ([]uint64, error) {
 // site configuration without altering any other bytes of the file.
 //
 // When enable is true, every server block that does not already include the
-// source directly receives the include directive after server_name (or listen,
-// or at the top of the block).
+// source directly receives the include directive in front of its first allow
+// or deny rule or access list include, otherwise after server_name (or listen,
+// or at the top of the block). Nginx checks allow and deny rules in order and
+// stops at the first match, so a blocklist behind an "allow" rule, or behind
+// the closing "allow all" or "deny all" of an access list, would never apply.
+// For the same reason an existing direct include of the source that sits
+// behind such a rule is moved in front of it.
 //
 // When enable is false, every include of the source anywhere in the file
 // (server or location blocks) is removed.
@@ -134,9 +140,25 @@ func ApplyToContent(content string, sourceID uint64, enable bool) (string, bool,
 		return "", false, ErrNoServerBlock
 	}
 
-	includeDirective := IncludeLine(sourceID)
 	updated := content
 	changed := false
+
+	// Drop direct includes of the source that come after an access rule, so
+	// the pass below puts them back in front of it.
+	var misplaced []textedit.Span
+	for _, server := range servers {
+		misplaced = append(misplaced, misplacedIncludes(server.Children, sourceID)...)
+	}
+	if len(misplaced) > 0 {
+		updated = textedit.RemoveSpans(updated, misplaced)
+		changed = true
+		if roots, err = textedit.Parse(updated); err != nil {
+			return "", false, err
+		}
+		servers = textedit.ServerBlocks(roots)
+	}
+
+	includeDirective := IncludeLine(sourceID)
 
 	// Process server blocks from last to first so earlier byte offsets remain
 	// valid while inserting into later blocks.
@@ -145,8 +167,11 @@ func ApplyToContent(content string, sourceID uint64, enable bool) (string, bool,
 		if hasDirectBlocklistInclude(server.Children, sourceID) {
 			continue
 		}
-		anchor := insertAnchor(server.Children)
-		updated = textedit.InsertLines(updated, server, false, anchor, []string{includeDirective})
+		if rule := firstAccessRule(server.Children); rule != nil {
+			updated = textedit.InsertBefore(updated, rule, []string{includeDirective})
+		} else {
+			updated = textedit.InsertLines(updated, server, false, insertAnchor(server.Children), []string{includeDirective})
+		}
 		changed = true
 	}
 
@@ -155,13 +180,54 @@ func ApplyToContent(content string, sourceID uint64, enable bool) (string, bool,
 
 func hasDirectBlocklistInclude(children []*textedit.Statement, sourceID uint64) bool {
 	for _, st := range children {
-		if st.Name == "include" && len(st.Args) == 1 {
-			if id, ok := SourceIDFromInclude(st.Args[0]); ok && id == sourceID {
-				return true
-			}
+		if isSourceInclude(st, sourceID) {
+			return true
 		}
 	}
 	return false
+}
+
+func isSourceInclude(st *textedit.Statement, sourceID uint64) bool {
+	if st.Name != "include" || len(st.Args) != 1 {
+		return false
+	}
+	id, ok := SourceIDFromInclude(st.Args[0])
+	return ok && id == sourceID
+}
+
+// misplacedIncludes returns the direct includes of the source that follow the
+// first access rule of a server block, where they would never take effect.
+func misplacedIncludes(children []*textedit.Statement, sourceID uint64) []textedit.Span {
+	rule := firstAccessRule(children)
+	if rule == nil {
+		return nil
+	}
+	var spans []textedit.Span
+	for _, st := range children {
+		if st.Start > rule.Start && isSourceInclude(st, sourceID) {
+			spans = append(spans, textedit.Span{Start: st.Start, End: st.End})
+		}
+	}
+	return spans
+}
+
+// firstAccessRule returns the first allow or deny rule, or access list
+// include, directly inside a server block. The blocklist include has to come
+// before it, see ApplyToContent.
+func firstAccessRule(children []*textedit.Statement) *textedit.Statement {
+	for _, st := range children {
+		switch st.Name {
+		case "allow", "deny":
+			return st
+		case "include":
+			if len(st.Args) == 1 {
+				if _, ok := access_list.SlugFromInclude(st.Args[0]); ok {
+					return st
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // insertAnchor picks the directive after which a blocklist include should be

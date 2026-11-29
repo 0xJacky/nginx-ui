@@ -180,6 +180,13 @@ async function handleApply() {
       {{ $gettext('Select the sites that should include this blocklist in their server blocks. Each changed site is tested and Nginx is reloaded.') }}
     </p>
 
+    <AAlert
+      class="mb-3"
+      type="info"
+      show-icon
+      :title="$gettext('The blocklist is placed ahead of the allow and deny rules of each server. A location with allow or deny rules or an access list of its own does not inherit them, so add the include to that location as well.')"
+    />
+
     <AInput
       v-model:value="searchText"
       class="mb-3"

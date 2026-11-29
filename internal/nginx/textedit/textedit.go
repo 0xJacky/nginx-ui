@@ -119,6 +119,38 @@ func InsertLines(src string, block *Statement, root bool, anchor *Statement, lin
 	return src[:pos] + " " + strings.Join(lines, " ") + src[pos:]
 }
 
+// InsertBefore adds lines in front of the directive st, above the comments
+// attached to it. When st starts its own line the new lines take its indent
+// and the line ending of its line; when it shares a line with other text, as
+// in "server { deny all; }", they are put on that line.
+func InsertBefore(src string, st *Statement, lines []string) string {
+	pos := st.Start
+	if len(st.Comments) > 0 {
+		pos = st.Comments[0].Start
+	}
+
+	indent, ownLine := lineIndent(src, pos)
+	if !ownLine {
+		return src[:pos] + strings.Join(lines, " ") + " " + src[pos:]
+	}
+
+	eol := lineEnding(src)
+	if nl := strings.IndexByte(src[pos:], '\n'); nl >= 0 {
+		eol = "\n"
+		if nl > 0 && src[pos+nl-1] == '\r' {
+			eol = "\r\n"
+		}
+	}
+	var b strings.Builder
+	for _, line := range lines {
+		b.WriteString(indent)
+		b.WriteString(line)
+		b.WriteString(eol)
+	}
+	lineStart := pos - len(indent)
+	return src[:lineStart] + b.String() + src[lineStart:]
+}
+
 func lineEnding(src string) string {
 	if strings.Contains(src, "\r\n") {
 		return "\r\n"

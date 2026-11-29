@@ -84,5 +84,6 @@ outline: [2, 3]
 
 - 只有檔案變化時才重新載入 nginx，重新載入前先測試設定，測試失敗時還原先前的檔案。取得失敗時保留目前的檔案。
 - 它不會在取得時自動把檔案加入某個 server，而是允許使用者在封禁清單主控台直接套用到選定站點，或手動把 `include blocklists/<來源 ID>.conf;` 加到需要生效的 `server` 或 `location` 區塊中。
+- nginx 依序檢查 `allow` 與 `deny` 規則，符合第一條即停止，所以套用來源時會把 include 放在該 server 自己的 `allow`、`deny` 規則與存取清單 include 之前，之後加入的存取清單也會放在它後面。自帶 `allow` 或 `deny` 規則（包括引入了存取清單）的 location 不會繼承所在 server 的規則，因此 server 層級的封禁清單對它不生效，需要在這樣的 location 中同樣加入該 include。
 
 Nginx UI 在來源的間隔之後再次取得；上次結果的 `ttl_seconds` 更短時會提前取得，但最多每分鐘一次。取得失敗時，在 5 分鐘和間隔兩者中較短的時間後重試。最近一次取得的結果顯示在來源旁邊。`blocklist.fetch` 最多等待 60 秒。
