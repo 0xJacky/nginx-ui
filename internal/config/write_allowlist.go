@@ -104,14 +104,23 @@ func (policy *nginxPathPolicy) writeAllowlistCandidates() (dirs, files []string)
 		return filepath.Join(policy.prefix, name)
 	}
 
+	// A directory taken from a configure argument is never the prefix or
+	// one holding it: --error-log-path=error.log or a temp path climbing out
+	// with ".." would otherwise allow everything below the prefix, which is
+	// /usr in builds such as Gentoo's.
+	addConfiguredDir := func(dir string) {
+		if policy.prefix == "" || !isPathWithin(policy.prefix, dir) {
+			dirs = append(dirs, dir)
+		}
+	}
 	for _, arg := range configuredLogFileArgs {
 		if name := full(currentNginxConfigureArg(arg)); name != "" {
-			dirs = append(dirs, filepath.Dir(name))
+			addConfiguredDir(filepath.Dir(filepath.Clean(name)))
 		}
 	}
 	for _, arg := range configuredTempPathArgs {
 		if name := full(currentNginxConfigureArg(arg)); name != "" {
-			dirs = append(dirs, filepath.Dir(filepath.Clean(name)))
+			addConfiguredDir(filepath.Dir(filepath.Clean(name)))
 		}
 	}
 	for _, arg := range configuredRuntimeFileArgs {

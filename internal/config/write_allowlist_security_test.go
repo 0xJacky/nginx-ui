@@ -354,3 +354,35 @@ func TestWriteAllowlistDoesNotFoldCaseOnCaseSensitiveTargets(t *testing.T) {
 		}
 	})
 }
+
+// A configure argument at the top level of the prefix, such as
+// --error-log-path=error.log, or one climbing out of it, lies in a directory
+// that holds the prefix. Its directory must not become an allowed one, or
+// every file below the prefix, /usr in builds such as Gentoo's, would be.
+func TestConfigureArgsNeverAllowThePrefix(t *testing.T) {
+	forEachTargetView(t, func(t *testing.T) {
+		confDir := useDataValidationRoot(t)
+		layout := useNginxModulesLayout(t)
+		nginxConf := filepath.Join(confDir, "nginx.conf")
+		useNginxConfigureArgs(t, map[string]string{
+			"--error-log-path":             "error.log",
+			"--http-client-body-temp-path": "client_body_temp",
+			"--http-proxy-temp-path":       "../proxy_temp",
+			"--http-log-path":              filepath.Join(layout.prefix, "access.log"),
+		})
+
+		for _, path := range []string{
+			"html/x.log",
+			"x.log",
+			filepath.Join(layout.prefix, "sbin", "x"),
+			filepath.Join(filepath.Dir(layout.prefix), "x.log"),
+		} {
+			requireWritePathRestricted(t, ValidateConfigFile(nginxConf, "access_log "+path+";\n"), "access_log", path)
+		}
+		for _, statement := range []string{"access_log logs/x.log;", "client_body_temp_path client_body_temp;"} {
+			if err := ValidateConfigFile(nginxConf, statement+"\n"); err != nil {
+				t.Fatalf("%s rejected: %v", statement, err)
+			}
+		}
+	})
+}
