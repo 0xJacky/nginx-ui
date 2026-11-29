@@ -685,7 +685,9 @@ func namesNoFile(directive, name string) bool {
 //
 // A resolution that ends in /proc or /sys, or locally passes through either,
 // fails with errProcessRelativePath: the resolving process is not nginx, so
-// what it found there is not what nginx opens.
+// what it found there is not what nginx opens. So does one that ends in /dev
+// other than allowedDevicePaths, a device no configuration has reason to
+// name.
 //
 // ok is false for a path that cannot be resolved, which includes every
 // path while the target cannot be asked.
@@ -917,7 +919,7 @@ func resolveNginxTargetPath(path string, leafMayBeHidden bool) (string, error) {
 			resolved = next
 			continue
 		}
-		if isResolvedProcessRelativePath(next) {
+		if entersProcessRelativeRoot(next) {
 			return "", errProcessRelativePath
 		}
 		info, err := nginx.Lstat(next)
@@ -995,8 +997,8 @@ func isPathWithin(path, dir string) bool {
 // the target cannot resolve paths at all; see lexicalWritePathError.
 //
 // A path in /proc, /sys or /dev as written, other than allowedDevicePaths,
-// or one whose resolution ends in or passes through /proc or /sys, is
-// refused with ErrPathIsProcessRelative: where it leads depends on the
+// or one whose resolution ends in or passes through /proc or /sys, or ends
+// in /dev other than allowedDevicePaths, is refused with ErrPathIsProcessRelative: where it leads depends on the
 // process that opens it.
 func ValidateConfigWritePath(path string) error {
 	policy := nginxPathPolicy{}

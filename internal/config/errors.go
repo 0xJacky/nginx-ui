@@ -38,8 +38,16 @@ var (
 	// path cannot be placed relative to the nginx modules directory: the
 	// machine that runs nginx cannot be asked, or cannot resolve it.
 	ErrPathNotResolvedOnNginxTarget = e.New(40026, "path could not be resolved on the nginx target: {0}")
-	// ErrPathIsProcessRelative refuses a configuration write whose path lies
-	// in /proc, /sys or /dev, or leads through /proc or /sys: where it ends
-	// depends on the process that opens it.
+	// ErrPathIsProcessRelative refuses a configuration write or an include
+	// whose path lies in /proc, /sys or /dev, or resolves into one of them:
+	// where it ends depends on the process that opens it.
 	ErrPathIsProcessRelative = e.New(40027, "path leads through /proc, /sys or /dev: {0}")
+	// ErrConfigIncludeNotRegularFile refuses an include matching a
+	// directory, a FIFO, a device or anything else that is not a regular
+	// file. Validation never reads it, since such a read can block or never
+	// end, and nginx could not parse it either.
+	ErrConfigIncludeNotRegularFile = e.New(40028, "included path is not a regular file: {0}")
+	// ErrConfigIncludeLimitExceeded refuses a configuration whose includes
+	// go deeper, match more files or hold more bytes than validation reads.
+	ErrConfigIncludeLimitExceeded = e.New(40029, "included files exceed the validation limits at: {0}")
 )

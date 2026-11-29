@@ -26,6 +26,7 @@ type targetFile interface {
 
 type targetFilesystem interface {
 	ReadFile(string) ([]byte, error)
+	ReadRegularFile(string, int64) ([]byte, error)
 	WriteFile(string, []byte, os.FileMode) error
 	ReadDir(string) ([]os.DirEntry, error)
 	Stat(string) (os.FileInfo, error)

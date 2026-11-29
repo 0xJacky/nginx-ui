@@ -34,7 +34,7 @@ var writtenProcessRelativeRoots = append(slices.Clone(processRelativeRoots), "/d
 
 // errProcessRelativePath fails a resolution that reaches a path in
 // processRelativeRoots, where the result would hold for the resolving
-// process only.
+// process only, or that ends in /dev other than allowedDevicePaths.
 var errProcessRelativePath = errors.New("path leads through a process-relative pseudo filesystem")
 
 // slashPath is p cleaned in the slash form of the target, which is a Linux
@@ -79,7 +79,18 @@ func isWrittenProcessRelativePath(p string) bool {
 
 // isResolvedProcessRelativePath reports a resolution that ended in /proc or
 // /sys, as a symlink such as /dev/fd -> /proc/self/fd or a log symlinked to
-// /proc/1/fd/1 does.
+// /proc/1/fd/1 does, or in /dev other than allowedDevicePaths, as a log or an
+// include symlinked to /dev/zero or a disk does. A resolution ends where
+// nginx would open the file, so the /dev rule of a written path holds for it
+// as well.
 func isResolvedProcessRelativePath(p string) bool {
+	return isWrittenProcessRelativePath(p)
+}
+
+// entersProcessRelativeRoot reports a component a resolution walks through
+// that lies in /proc or /sys. /dev itself is walked through, since
+// allowedDevicePaths lie below it; where a resolution ends there is judged
+// by isResolvedProcessRelativePath.
+func entersProcessRelativeRoot(p string) bool {
 	return inSlashRoots(p, processRelativeRoots)
 }
