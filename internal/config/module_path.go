@@ -123,15 +123,18 @@ var conventionalModulesDirs = []string{
 	"/usr/local/libexec/nginx",
 }
 
-// trustedIncludeDirs are system directories that distributions ship
-// configuration snippets in and that nginx never writes to: Debian's
-// modules-available, which /etc/nginx/modules-enabled links into, and the
-// directory of module snippets RHEL's nginx.conf includes. An include may
-// read them without the step-up, and every nginx write into them is
-// restricted, as for the configuration directory itself. Tests replace it.
+// trustedIncludeDirs are system directories that distributions and tools
+// ship configuration snippets in and that nginx never writes to: Debian's
+// modules-available, which /etc/nginx/modules-enabled links into, the
+// directory of module snippets RHEL's nginx.conf includes, and Certbot's
+// /etc/letsencrypt, whose options-ssl-nginx.conf every site it manages
+// includes. An include may read them without the step-up, and every nginx
+// write into them is restricted, as for the configuration directory itself.
+// Tests replace it.
 var trustedIncludeDirs = []string{
 	"/usr/share/nginx/modules-available",
 	"/usr/share/nginx/modules",
+	"/etc/letsencrypt",
 }
 
 // maxPathSymlinks bounds symlink expansion the way the kernel's ELOOP does.
