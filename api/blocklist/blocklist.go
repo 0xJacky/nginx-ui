@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -191,9 +192,11 @@ var (
 	checkSiteManaged = func(name string) error {
 		return site.CheckManaged(name)
 	}
+	// saveSite runs with config.LockApply held, see applySiteOne.
 	saveSite = func(ctx context.Context, name, content string, namespaceID uint64, syncNodeIDs []uint64) error {
-		return site.Save(ctx, name, content, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx)
+		return site.SaveLocked(ctx, name, content, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx)
 	}
+	lockApply = config.LockApply
 )
 
 var (
@@ -296,11 +299,23 @@ func applySiteOne(ctx context.Context, name string, sourceID uint64, enable bool
 		return err
 	}
 
+	// The site editor saves under the same lock, so holding it from the read
+	// to the write keeps a concurrent save from being overwritten with the
+	// content read before it.
+	release := lockApply()
+	defer release()
+
 	var namespaceID uint64
 	var syncNodeIDs []uint64
 	if db := model.UseDB(); db != nil {
 		var record model.Site
-		if err := db.Preload("Namespace").Where("path = ?", path).First(&record).Error; err == nil {
+		err := db.Preload("Namespace").Where("path = ?", path).First(&record).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			// Saving without the record would clear its namespace and sync
+			// nodes.
+			return err
+		}
+		if err == nil {
 			if enable {
 				if record.Namespace.IsRemoteDeploy() {
 					return errRemoteDeployUnsupported
