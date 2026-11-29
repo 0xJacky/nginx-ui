@@ -19,7 +19,20 @@ const FileExt = ".conf"
 var (
 	slugPattern    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 	includePattern = regexp.MustCompile(`(?:^|/)nginx-ui/access/([a-z0-9][a-z0-9-]{0,62})\.conf$`)
+	// blocklistIncludePattern matches the include of a blocklist source file
+	// (see internal/security/blocklist), which holds deny rules only.
+	blocklistIncludePattern = regexp.MustCompile(`(?:^|/)blocklists/[0-9]+\.conf$`)
 )
+
+// isBlocklistInclude reports whether an include parameter points at a
+// blocklist file. Nginx checks allow and deny rules in order and stops at the
+// first match, so access directives have to follow the blocklist includes of
+// their block: the closing "allow all" or "deny all" of an access list would
+// otherwise decide every request before a blocklist rule is reached.
+func isBlocklistInclude(param string) bool {
+	param = strings.ReplaceAll(strings.TrimSpace(param), `\`, "/")
+	return blocklistIncludePattern.MatchString(param)
+}
 
 // Dir returns the absolute directory that holds the rendered access lists.
 func Dir() string {

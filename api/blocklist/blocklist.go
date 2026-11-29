@@ -3,19 +3,24 @@
 package blocklist
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	internalblocklist "github.com/0xJacky/Nginx-UI/internal/security/blocklist"
+	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
 	"github.com/uozi-tech/cosy"
+	"gorm.io/gorm"
 )
 
 func InitRouter(r *gin.RouterGroup) {
@@ -50,6 +55,7 @@ func InitRouter(r *gin.RouterGroup) {
 	o := r.Group("", mutationMiddleware...)
 	{
 		o.POST("/blocklist_sources/:id/refresh", refreshSource)
+		o.POST("/blocklist_sources/:id/sites", applySites)
 	}
 }
 
@@ -63,14 +69,20 @@ type sourceView struct {
 	Include string `json:"include"`
 	// Path is the absolute path of the file.
 	Path string `json:"path"`
+	// UsedBy lists the site configuration filenames that currently include this source.
+	UsedBy []string `json:"used_by"`
 }
 
-func viewOf(source *model.BlocklistSource, redact bool) sourceView {
+func viewOf(source *model.BlocklistSource, redact bool, usedBy []string) sourceView {
+	if usedBy == nil {
+		usedBy = []string{}
+	}
 	view := sourceView{
 		BlocklistSource: source,
 		Config:          source.Config,
 		Include:         internalblocklist.IncludeLine(source.ID),
 		Path:            internalblocklist.Default().Path(source.ID),
+		UsedBy:          usedBy,
 	}
 	if redact {
 		view.Config = nil
@@ -78,11 +90,14 @@ func viewOf(source *model.BlocklistSource, redact bool) sourceView {
 	return view
 }
 
-// setView adds the file to every source and keeps the credentials of a
-// source away from MCP service tokens, which only read.
+// setView adds the file and site usage to every source and keeps the
+// credentials of a source away from MCP service tokens, which only read.
 func setView(ctx *cosy.Ctx[model.BlocklistSource]) {
 	redact := internalmcp.IsServiceTokenRequest(ctx.Context)
-	ctx.SetTransformer(func(source *model.BlocklistSource) sourceView { return viewOf(source, redact) })
+	refs := internalblocklist.ScanSiteReferences(internalblocklist.Default().ConfDir())
+	ctx.SetTransformer(func(source *model.BlocklistSource) sourceView {
+		return viewOf(source, redact, refs[source.ID])
+	})
 }
 
 // validateSource checks the kind, the required fields and the interval when
@@ -166,5 +181,149 @@ func refreshSource(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, viewOf(source, false))
+	refs := internalblocklist.ScanSiteReferences(internalblocklist.Default().ConfDir())
+	c.JSON(http.StatusOK, viewOf(source, false, refs[source.ID]))
+}
+
+// Hooks replaced in tests to avoid invoking a live nginx binary.
+var (
+	resolveSitePath  = site.ResolveAvailablePath
+	checkSiteManaged = func(name string) error {
+		return site.CheckManaged(name)
+	}
+	saveSite = func(ctx context.Context, name, content string, namespaceID uint64, syncNodeIDs []uint64) error {
+		return site.Save(ctx, name, content, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx)
+	}
+)
+
+var (
+	errRemoteDeployUnsupported = errors.New("sites in remote deploy namespaces cannot include local blocklist files")
+	errClusterSyncUnsupported  = errors.New("sites synced to cluster nodes cannot include local blocklist files")
+)
+
+type applySitesResult struct {
+	Name    string `json:"name"`
+	Action  string `json:"action"`
+	Success bool   `json:"success"`
+	Error   string `json:"error,omitempty"`
+}
+
+// applySites adds or removes the blocklist include directive on the selected
+// sites, creating an empty placeholder blocklist file first if needed so
+// `nginx -t` succeeds even before the source has been refreshed.
+func applySites(c *gin.Context) {
+	id := cast.ToUint64(c.Param("id"))
+	if id == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "invalid blocklist source id"})
+		return
+	}
+
+	var req struct {
+		Add    []string `json:"add" binding:"max=500"`
+		Remove []string `json:"remove" binding:"max=500"`
+	}
+	if !cosy.BindAndValid(c, &req) {
+		return
+	}
+	if len(req.Add) == 0 && len(req.Remove) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "at least one site to add or remove is required"})
+		return
+	}
+
+	q := query.BlocklistSource
+	if _, err := q.Where(q.ID.Eq(id)).First(); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"message": "blocklist source not found"})
+			return
+		}
+		cosy.ErrHandler(c, err)
+		return
+	}
+
+	if len(req.Add) > 0 {
+		if err := internalblocklist.Default().EnsureFile(id); err != nil {
+			cosy.ErrHandler(c, err)
+			return
+		}
+	}
+
+	seen := make(map[string]struct{}, len(req.Add)+len(req.Remove))
+	results := make([]applySitesResult, 0, len(req.Add)+len(req.Remove))
+
+	for _, name := range req.Add {
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		err := applySiteOne(c.Request.Context(), name, id, true)
+		res := applySitesResult{Name: name, Action: "add", Success: err == nil}
+		if err != nil {
+			res.Error = err.Error()
+		}
+		results = append(results, res)
+	}
+
+	for _, name := range req.Remove {
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		err := applySiteOne(c.Request.Context(), name, id, false)
+		res := applySitesResult{Name: name, Action: "remove", Success: err == nil}
+		if err != nil {
+			res.Error = err.Error()
+		}
+		results = append(results, res)
+	}
+
+	refs := internalblocklist.ScanSiteReferences(internalblocklist.Default().ConfDir())
+	usedBy := refs[id]
+	if usedBy == nil {
+		usedBy = []string{}
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"results": results,
+		"used_by": usedBy,
+	})
+}
+
+func applySiteOne(ctx context.Context, name string, sourceID uint64, enable bool) error {
+	path, err := resolveSitePath(name)
+	if err != nil {
+		return err
+	}
+	if err = checkSiteManaged(name); err != nil {
+		return err
+	}
+
+	var namespaceID uint64
+	var syncNodeIDs []uint64
+	if db := model.UseDB(); db != nil {
+		var record model.Site
+		if err := db.Preload("Namespace").Where("path = ?", path).First(&record).Error; err == nil {
+			if enable {
+				if record.Namespace.IsRemoteDeploy() {
+					return errRemoteDeployUnsupported
+				}
+				if len(record.SyncNodeIDs) > 0 || (record.Namespace != nil && len(record.Namespace.SyncNodeIds) > 0) {
+					return errClusterSyncUnsupported
+				}
+			}
+			namespaceID = record.NamespaceID
+			syncNodeIDs = record.SyncNodeIDs
+		}
+	}
+
+	raw, err := nginx.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	updated, changed, err := internalblocklist.ApplyToContent(string(raw), sourceID, enable)
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return nil
+	}
+	return saveSite(ctx, name, updated, namespaceID, syncNodeIDs)
 }

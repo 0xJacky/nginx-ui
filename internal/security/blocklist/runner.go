@@ -134,9 +134,34 @@ func Start(ctx context.Context) *Runner {
 	return r
 }
 
+// ConfDir returns the nginx configuration directory the runner uses.
+func (r *Runner) ConfDir() string {
+	return r.confDir()
+}
+
 // Path is the file of a source.
 func (r *Runner) Path(id uint64) string {
 	return filepath.Join(r.confDir(), DirName, strconv.FormatUint(id, 10)+".conf")
+}
+
+// EnsureFile creates an empty placeholder file for a source when it has not
+// been refreshed yet, so sites can safely include blocklists/<id>.conf without
+// failing `nginx -t`.
+func (r *Runner) EnsureFile(id uint64) error {
+	lock := r.lockOf(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	path := r.Path(id)
+	exists, err := nginx.Exists(path)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	_, err = r.writer.Apply(path, Render(nil).Content)
+	return err
 }
 
 // IncludePath is the file of a source relative to the directory of

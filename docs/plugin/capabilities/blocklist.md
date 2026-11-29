@@ -103,8 +103,18 @@ including an empty required field, and `-32000` otherwise. Never put a
 - It reloads nginx only when the file changed, tests the configuration first
   and restores the previous file when the test fails. A failed fetch keeps the
   current file.
-- It never adds the file to a server itself. It shows the person the line to
-  add where the list should apply: `include blocklists/<source id>.conf;`.
+- It never adds the file to a server automatically when fetching. From the
+  Blocklists console a user can apply the source directly to selected sites, or
+  copy `include blocklists/<source id>.conf;` into a `server` or `location`
+  block manually.
+- Nginx checks `allow` and `deny` rules in order and stops at the first match,
+  so applying a source puts the include in front of the server's own `allow`
+  and `deny` rules and access list includes, and access lists are added after
+  it. A location with `allow` or `deny` rules of its own, an access list
+  included, does not inherit the rules of its server, so a server level
+  blocklist does not reach it. Add the include to such a location as well.
+  Rules inside other included files, such as a snippet with `allow` lines,
+  are not detected: keep the blocklist include ahead of such includes.
 
 Nginx UI fetches again after the source's interval, earlier when the last
 answer had a shorter `ttl_seconds`, but never more than once a minute. A

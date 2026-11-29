@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -747,79 +748,8 @@ func (t *sbTokenizer) readWord() string {
 // The body is Lua code, so braces inside Lua strings and comments must not
 // count.
 func (t *sbTokenizer) skipLuaBlock() {
-	depth := 1
-	for t.pos < len(t.src) {
-		c := t.src[t.pos]
-		switch {
-		case c == '-' && strings.HasPrefix(t.src[t.pos:], "--"):
-			t.pos += 2
-			if level, ok := t.longBracketLevel(); ok {
-				t.skipLongBracket(level)
-				continue
-			}
-			for t.pos < len(t.src) && t.src[t.pos] != '\n' {
-				t.pos++
-			}
-		case c == '"' || c == '\'':
-			t.pos++
-			for t.pos < len(t.src) {
-				ch := t.src[t.pos]
-				if ch == '\\' {
-					t.pos += 2
-					continue
-				}
-				t.pos++
-				if ch == c || ch == '\n' {
-					break
-				}
-			}
-		case c == '[':
-			if level, ok := t.longBracketLevel(); ok {
-				t.skipLongBracket(level)
-				continue
-			}
-			t.pos++
-		case c == '{':
-			depth++
-			t.pos++
-		case c == '}':
-			depth--
-			t.pos++
-			if depth == 0 {
-				return
-			}
-		default:
-			t.pos++
-		}
-	}
-}
-
-// longBracketLevel reports whether a Lua long bracket ("[[" or "[==[")
-// starts at the current position, and its level.
-func (t *sbTokenizer) longBracketLevel() (int, bool) {
-	if t.pos >= len(t.src) || t.src[t.pos] != '[' {
-		return 0, false
-	}
-	i := t.pos + 1
-	level := 0
-	for i < len(t.src) && t.src[i] == '=' {
-		level++
-		i++
-	}
-	if i < len(t.src) && t.src[i] == '[' {
-		return level, true
-	}
-	return 0, false
-}
-
-func (t *sbTokenizer) skipLongBracket(level int) {
-	closing := "]" + strings.Repeat("=", level) + "]"
-	t.pos += level + 2
-	if end := strings.Index(t.src[t.pos:], closing); end >= 0 {
-		t.pos += end + len(closing)
-		return
-	}
-	t.pos = len(t.src)
+	_, nextPos, _ := textedit.SkipLuaBlock(t.src, t.pos)
+	t.pos = nextPos
 }
 
 // unescapeNginxWord applies the escapes ngx_conf_read_token resolves.
