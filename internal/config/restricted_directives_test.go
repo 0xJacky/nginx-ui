@@ -337,3 +337,41 @@ func TestEnvPerlVariablesStayOutsideTheStepUp(t *testing.T) {
 		}
 	}
 }
+
+// The exec directives of the RTMP module, which distributions ship as an
+// installed module load_module accepts, start commands in the worker
+// processes. That is code in the worker like njs and Perl, and it reaches
+// root: the master hands the temp directories to the worker user, a command
+// there can replace a log file the master opens as root at the next reload
+// with a symlink anywhere, and the write allowlist only sees the path at
+// save time. They are restricted like the njs and Perl directives, in the
+// edited file and in included files alike, and the step-up unlocks them.
+func TestRTMPExecDirectivesNeedStepUp(t *testing.T) {
+	confDir := setupTokenizerConfDir(t)
+	nginxConf := filepath.Join(confDir, "nginx.conf")
+
+	for _, directive := range []string{
+		"exec", "exec_push", "exec_pull", "exec_static", "exec_publish", "exec_publish_done",
+		"exec_play", "exec_play_done", "exec_record_done",
+	} {
+		t.Run(directive, func(t *testing.T) {
+			content := "load_module modules/ngx_rtmp_module.so;\nevents {}\nrtmp {\n    server {\n        listen 1935;\n" +
+				"        application live {\n            live on;\n            " + directive +
+				" /usr/bin/ffmpeg -i rtmp://127.0.0.1/live/$name -f flv rtmp://127.0.0.1/hls/$name;\n        }\n    }\n}\n"
+			requireStepUpRestricted(t, ValidateConfigFile(nginxConf, content), directive)
+			if err := ValidateConfigFileWithRestricted(nginxConf, content, true); err != nil {
+				t.Fatalf("step-up save rejected: %v", err)
+			}
+		})
+	}
+
+	writeIncludeTestFile(t, filepath.Join(confDir, "conf.d", "rtmp.conf"), "exec_static /usr/bin/ffmpeg -version;\n")
+	content := "load_module modules/ngx_rtmp_module.so;\nevents {}\nrtmp { server { application live { include conf.d/rtmp.conf; } } }\n"
+	requireStepUpRestricted(t, ValidateConfigFile(nginxConf, content), "exec_static")
+
+	// The module itself and its other directives stay allowed.
+	content = "load_module modules/ngx_rtmp_module.so;\nevents {}\nrtmp { server { listen 1935; application live { live on; record off; } } }\n"
+	if err := ValidateConfigFile(nginxConf, content); err != nil {
+		t.Fatalf("rtmp without exec rejected: %v", err)
+	}
+}

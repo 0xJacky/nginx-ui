@@ -1024,8 +1024,16 @@ func (lexer *nginxConfigLexer) readUnquotedToken() nginxConfigToken {
 // package.path or load native code itself, so blocking them adds nothing.
 // The "allow existing lua block directives" and "allow lua package paths"
 // cases in validation_test.go codify this.
+//
+// The RTMP module's exec, exec_static and other exec_* directives are
+// restricted like njs and Perl: they start commands in the worker, and the
+// module is one distributions install, so load_module accepts it. A command
+// running as the worker user can replace a log file in a temp directory the
+// master handed it with a symlink, which the root master then follows at the
+// next reload, whatever the write allowlist saw at save time.
 func isBlockedConfigDirective(directive string) bool {
-	if strings.HasPrefix(directive, "js_") || strings.HasPrefix(directive, "perl_") {
+	if strings.HasPrefix(directive, "js_") || strings.HasPrefix(directive, "perl_") ||
+		directive == "exec" || strings.HasPrefix(directive, "exec_") {
 		return true
 	}
 
