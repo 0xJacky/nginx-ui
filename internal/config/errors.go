@@ -27,4 +27,7 @@ var (
 	ErrFileNotFound                            = e.New(50011, "file or directory not found: {0}")
 	ErrDeletePathNotUnderNginxConfDir          = e.New(50012, "you are not allowed to delete a file outside of the nginx config path")
 	ErrCannotDeleteNginxConfDir                = e.New(50013, "cannot delete the nginx config directory")
+	// ErrPathInNginxModulesDir refuses a configuration write that resolves
+	// into the nginx modules directory, whose files load_module trusts.
+	ErrPathInNginxModulesDir = e.New(40024, "path is inside the nginx modules directory: {0}")
 )

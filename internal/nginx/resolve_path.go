@@ -297,6 +297,32 @@ func GetErrorLogPath() string {
 	return resolvePath(path)
 }
 
+// GetInstalledModulesPath returns the directory the target nginx installs its
+// dynamic modules into, as `nginx -V` reports it: --modules-path when it was
+// configured, otherwise nginx's own default of "modules" under the prefix. A
+// relative --modules-path is resolved against the prefix, as nginx's
+// installer does.
+//
+// Unlike GetModulesPath it never guesses: when `nginx -V` cannot be read it
+// returns "", so a caller that trusts this directory can fail closed instead
+// of trusting a conventional location the target may not use.
+func GetInstalledModulesPath() string {
+	out := getNginxV()
+	if out == "" {
+		return ""
+	}
+
+	path := ExtractConfigureArg(out, "--modules-path")
+	if path == "" {
+		path = "modules"
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(GetPrefix(), path)
+	}
+
+	return filepath.Clean(path)
+}
+
 // GetModulesPath returns the path of the nginx modules
 func GetModulesPath() string {
 	// First try to get from nginx -V output

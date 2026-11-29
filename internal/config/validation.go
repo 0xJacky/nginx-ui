@@ -171,6 +171,25 @@ var blockedDynamicModules = []string{
 	"ngx_http_perl_module.so",
 }
 
+// nginxWritePathDirectives name a file or directory as their first argument
+// that nginx creates and fills, partly with request data: log files, the pid
+// and lock files, the core dump directory, profiles and stored responses. The
+// *_temp_path and *_cache_path directives are matched by suffix. Each of them
+// is restricted when it points into the modules directory; see
+// nginxPathPolicy.
+var nginxWritePathDirectives = map[string]struct{}{
+	"access_log":                {},
+	"error_log":                 {},
+	"pid":                       {},
+	"lock_file":                 {},
+	"working_directory":         {},
+	"google_perftools_profiles": {},
+	"proxy_store":               {},
+	"fastcgi_store":             {},
+	"uwsgi_store":               {},
+	"scgi_store":                {},
+}
+
 // RestrictedDirective names one restricted statement and the configuration
 // file it was found in.
 type RestrictedDirective struct {
@@ -184,7 +203,8 @@ type RestrictedDirective struct {
 }
 
 // RestrictedDirectiveError marks a validation that failed only because the
-// configuration holds a restricted js_*, perl* or load_module statement.
+// configuration holds a restricted js_*, perl* or load_module statement, or
+// a statement that makes nginx write files into its modules directory.
 // Such a statement loads code into the Nginx worker, which an interactive
 // administrator may still have a reason to deploy, so the API turns this
 // error into a two-factor step-up instead of a flat rejection. It wraps the
@@ -220,6 +240,10 @@ type validateOptions struct {
 	// the ones allowRestricted lets through, so a caller can report what a
 	// save would enable.
 	found *[]RestrictedDirective
+	// paths decides which load_module and file writing statements point
+	// outside, or into, the nginx modules directory. One policy is shared by
+	// the edited file and every file it includes.
+	paths *nginxPathPolicy
 }
 
 type nginxConfigTokenKind int
@@ -287,6 +311,10 @@ func FindRestrictedDirectives(path string, content string) ([]RestrictedDirectiv
 }
 
 func validateConfigFile(path string, content []byte, opts validateOptions) error {
+	if opts.paths == nil {
+		opts.paths = &nginxPathPolicy{}
+	}
+
 	if err := ValidateConfigFilename(path); err != nil {
 		return err
 	}
@@ -375,15 +403,15 @@ func ValidateConfigFilename(path string) error {
 
 	lowerBaseName := strings.ToLower(baseName)
 	if strings.ToLower(filepath.Ext(baseName)) == ".conf" {
-		return nil
+		return ValidateConfigWritePath(cleanPath)
 	}
 
 	if _, ok := allowedConfigBaseNames[lowerBaseName]; ok {
-		return nil
+		return ValidateConfigWritePath(cleanPath)
 	}
 
 	if IsDataFile(cleanPath) {
-		return nil
+		return ValidateConfigWritePath(cleanPath)
 	}
 
 	relativePath, err := filepath.Rel(confPath, cleanPath)
@@ -400,14 +428,14 @@ func ValidateConfigFilename(path string) error {
 	if _, ok := managedConfigDirs[firstSegment]; ok {
 		ext := strings.ToLower(filepath.Ext(baseName))
 		if ext == "" {
-			return nil
+			return ValidateConfigWritePath(cleanPath)
 		}
 
 		if _, blocked := blockedManagedConfigExtensions[ext]; blocked {
 			return cosy.WrapErrorWithParams(ErrConfigFilenameNotAllowed, baseName)
 		}
 
-		return nil
+		return ValidateConfigWritePath(cleanPath)
 	}
 
 	return cosy.WrapErrorWithParams(ErrConfigFilenameNotAllowed, baseName)
@@ -438,17 +466,73 @@ func ValidateConfigDirectives(content []byte) error {
 }
 
 func validateConfigDirectives(content []byte, opts validateOptions) error {
-	return visitConfigStatements(content, func(statement []string) error {
+	if err := visitConfigStatements(content, func(statement []string) error {
 		return validateConfigStatement(statement, opts)
+	}); err != nil {
+		return err
+	}
+
+	return validateNginxPaths(content, opts)
+}
+
+// validateNginxPaths applies the modules directory policy to the edited file
+// and to every file it includes alike. load_module is accepted without the
+// step-up only for a regular file installed in the nginx modules directory,
+// and a statement that makes nginx create files there is restricted, so the
+// configuration can neither load a file from elsewhere nor stage one in the
+// directory it trusts.
+//
+// It reads the words with nginx's own escape handling: the arguments are
+// paths, and the check must resolve the exact file nginx opens.
+func validateNginxPaths(content []byte, opts validateOptions) error {
+	if opts.paths == nil {
+		opts.paths = &nginxPathPolicy{}
+	}
+
+	return visitConfigStatementsAsNginx(content, func(statement []string) error {
+		return validateNginxPathStatement(statement, opts)
 	})
+}
+
+func validateNginxPathStatement(statement []string, opts validateOptions) error {
+	if len(statement) < 2 {
+		return nil
+	}
+
+	directive := strings.ToLower(statement[0])
+	if directive == "load_module" {
+		for _, name := range statement[1:] {
+			if !opts.paths.loadsInstalledModule(name) {
+				return restrictedDirectiveFound(directive, opts)
+			}
+		}
+		return nil
+	}
+
+	if writesNginxPath(directive) && opts.paths.writesIntoModulesDir(statement[1]) {
+		return restrictedDirectiveFound(directive, opts)
+	}
+
+	return nil
+}
+
+func writesNginxPath(directive string) bool {
+	if strings.HasSuffix(directive, "_temp_path") || strings.HasSuffix(directive, "_cache_path") {
+		return true
+	}
+
+	_, ok := nginxWritePathDirectives[directive]
+	return ok
 }
 
 // validateIncludedConfigContent applies the directive policy to a file that
 // the edited configuration includes from disk. A load_module of the njs or
-// Perl module is accepted there unconditionally: distribution packages enable
+// Perl module is not rejected by name there: distribution packages enable
 // installed modules through files such as modules-enabled/50-mod-http-perl.conf,
 // and rejecting them made nginx.conf uneditable on those hosts (#2087).
-// Loading a module runs no script by itself.
+// Loading an installed module runs no script by itself. Where the module file
+// lives is still checked, exactly as in the edited file: see
+// validateNginxPaths.
 //
 // Every js_* and perl* directive that would run one is still restricted here,
 // and is subject to the same step-up as in the edited file: an included
@@ -460,9 +544,13 @@ func validateIncludedConfigContent(content []byte, opts validateOptions) error {
 		return err
 	}
 
-	return visitConfigStatements(content, func(statement []string) error {
+	if err := visitConfigStatements(content, func(statement []string) error {
 		return validateIncludedConfigStatement(statement, opts)
-	})
+	}); err != nil {
+		return err
+	}
+
+	return validateNginxPaths(content, opts)
 }
 
 func validateIncludedConfigStatement(statement []string, opts validateOptions) error {
@@ -538,6 +626,9 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 		return cosy.WrapErrorWithParams(ErrConfigDirectiveNotAllowed, "user root")
 	}
 
+	// The njs and Perl modules stay restricted by name in the edited file even
+	// when they are installed, since they exist to run scripts. Every other
+	// module is judged by where its file lives, in validateNginxPaths.
 	if directive == "load_module" && loadsRestrictedDynamicModule(statement) {
 		return restrictedDirectiveFound(directive, opts)
 	}

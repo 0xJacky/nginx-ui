@@ -67,6 +67,11 @@ func Rename(c *gin.Context) {
 			cosy.ErrHandler(c, err)
 			return
 		}
+	} else if err = config.ValidateConfigWritePath(newFullPath); err != nil {
+		// A directory moved into the nginx modules directory would carry
+		// files into the place load_module trusts.
+		cosy.ErrHandler(c, err)
+		return
 	}
 
 	destinationExists, err := nginx.Exists(newFullPath)

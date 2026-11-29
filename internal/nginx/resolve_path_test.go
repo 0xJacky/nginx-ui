@@ -243,3 +243,37 @@ func TestGetPIDPathIsMemoizedUntilTargetChanges(t *testing.T) {
 		t.Fatalf("runner.Stat called %d times, want 2 (one probe per target)", got)
 	}
 }
+
+// GetInstalledModulesPath follows what nginx installs: --modules-path,
+// relative to the prefix when it is relative, and "modules" under the prefix
+// when it is absent. Without `nginx -V` it reports nothing rather than guess.
+func TestGetInstalledModulesPath(t *testing.T) {
+	originalNginxVOutput := nginxVOutputCache.value
+	originalPrefix := nginxPrefixCache.value
+	originalSbin := settings.NginxSettings.SbinPath
+	t.Cleanup(func() {
+		nginxVOutputCache.set(originalNginxVOutput)
+		nginxPrefixCache.set(originalPrefix)
+		settings.NginxSettings.SbinPath = originalSbin
+	})
+
+	prefix := filepath.Join(t.TempDir(), "nginx")
+	for _, tc := range []struct{ arguments, want string }{
+		{"--prefix=" + prefix + " --modules-path=/usr/lib/nginx/modules", "/usr/lib/nginx/modules"},
+		{"--prefix=" + prefix + " --modules-path=lib/modules", filepath.Join(prefix, "lib", "modules")},
+		{"--prefix=" + prefix, filepath.Join(prefix, "modules")},
+	} {
+		nginxVOutputCache.set("nginx version: nginx/1.27.0\nconfigure arguments: " + tc.arguments + "\n")
+		nginxPrefixCache.set("")
+		if got := GetInstalledModulesPath(); got != filepath.Clean(tc.want) {
+			t.Fatalf("GetInstalledModulesPath() with %q = %q, want %q", tc.arguments, got, tc.want)
+		}
+	}
+
+	nginxVOutputCache.set("")
+	nginxPrefixCache.set("")
+	settings.NginxSettings.SbinPath = filepath.Join(t.TempDir(), "missing-nginx")
+	if got := GetInstalledModulesPath(); got != "" {
+		t.Fatalf("GetInstalledModulesPath() without nginx -V = %q, want empty", got)
+	}
+}

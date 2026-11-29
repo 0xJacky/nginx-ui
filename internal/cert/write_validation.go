@@ -146,6 +146,11 @@ func validateCertificateWritePath(path string) (string, error) {
 	case "nginx.conf", "mime.types", "fastcgi_params", "fastcgi.conf", "scgi_params", "uwsgi_params", "proxy_params", "koi-utf", "koi-win", "win-utf":
 		return "", cosy.WrapErrorWithParams(ErrInvalidCertificate, path, "path is reserved for nginx configuration")
 	}
+	// load_module trusts the files of the nginx modules directory, so no
+	// writer may put one there, even inside the config directory.
+	if err := config.ValidateConfigWritePath(resolved); err != nil {
+		return "", err
+	}
 	// Existing custom names remain supported, but unrelated files are never
 	// overwritten. Recognized certificate extensions can repair damaged files.
 	if existing, readErr := nginx.ReadFile(path); readErr == nil {

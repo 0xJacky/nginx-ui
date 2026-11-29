@@ -79,6 +79,12 @@ func handleNginxConfigRename(ctx context.Context, request mcpgo.CallToolRequest)
 		}
 	}
 
+	// Nothing may be renamed into the nginx modules directory, whose files
+	// load_module trusts without the two-factor step-up.
+	if err := config.ValidateConfigWritePath(newFullPath); err != nil {
+		return nil, err
+	}
+
 	if helper.FileExists(newFullPath) {
 		return nil, ErrFileAlreadyExists
 	}

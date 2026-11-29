@@ -29,6 +29,10 @@ func Mkdir(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
+	if err = config.ValidateConfigWritePath(fullPath); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
 	err = nginx.Mkdir(fullPath, 0755)
 	if err != nil {
 		cosy.ErrHandler(c, err)

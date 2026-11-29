@@ -33,6 +33,9 @@ func handleNginxConfigMkdir(ctx context.Context, request mcpgo.CallToolRequest) 
 	if err != nil {
 		return nil, err
 	}
+	if err = config.ValidateConfigWritePath(fullPath); err != nil {
+		return nil, err
+	}
 
 	err = os.Mkdir(fullPath, 0755)
 	if err != nil {

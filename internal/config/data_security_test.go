@@ -18,6 +18,7 @@ func useDataValidationRoot(t *testing.T) string {
 	settings.NginxSettings.ConfigDir = root
 	settings.NginxSettings.ConfigPath = filepath.Join(root, "nginx.conf")
 	t.Cleanup(func() { *settings.NginxSettings = previous })
+	useNginxModulesLayout(t)
 	return root
 }
 
