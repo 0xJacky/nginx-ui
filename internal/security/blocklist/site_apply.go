@@ -3,6 +3,7 @@ package blocklist
 import (
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -23,22 +24,44 @@ var (
 	// that contains no server block.
 	ErrNoServerBlock = errors.New("no server block found in site configuration")
 
-	includePattern = regexp.MustCompile(`(?:^|/)blocklists/([0-9]+)\.conf$`)
+	relativeIncludePattern = regexp.MustCompile(`^` + DirName + `/([0-9]+)\.conf$`)
+	fileNamePattern        = regexp.MustCompile(`^([0-9]+)\.conf$`)
+	windowsDrivePattern    = regexp.MustCompile(`^[A-Za-z]:/`)
 )
 
 // SourceIDFromInclude extracts the blocklist source ID from an include
-// parameter, accepting relative and absolute spellings of blocklists/<id>.conf.
+// parameter that points into the directory the blocklist files are written
+// to: the relative blocklists/<id>.conf that IncludePath writes, which nginx
+// resolves against its configuration directory, or the absolute path of that
+// file. A blocklists directory anywhere else belongs to something else and is
+// never treated as a blocklist source.
 func SourceIDFromInclude(param string) (uint64, bool) {
-	param = strings.ReplaceAll(strings.TrimSpace(param), `\`, "/")
-	match := includePattern.FindStringSubmatch(param)
+	param = path.Clean(toSlash(strings.TrimSpace(param)))
+	match := relativeIncludePattern.FindStringSubmatch(param)
 	if match == nil {
-		return 0, false
+		match = fileNamePattern.FindStringSubmatch(path.Base(param))
+		if match == nil || !sameDir(path.Dir(param), path.Clean(toSlash(Default().Dir()))) {
+			return 0, false
+		}
 	}
 	id, err := strconv.ParseUint(match[1], 10, 64)
 	if err != nil || id == 0 {
 		return 0, false
 	}
 	return id, true
+}
+
+func toSlash(p string) string {
+	return strings.ReplaceAll(p, `\`, "/")
+}
+
+// sameDir compares two cleaned, slash separated directories. Windows paths
+// are compared without regard to case, as the Windows filesystem does.
+func sameDir(a, b string) bool {
+	if windowsDrivePattern.MatchString(a) && windowsDrivePattern.MatchString(b) {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 // ScanSiteReferences scans sites-available under confDir and returns a map from

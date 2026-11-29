@@ -139,9 +139,14 @@ func (r *Runner) ConfDir() string {
 	return r.confDir()
 }
 
+// Dir is the directory that holds the files of the sources.
+func (r *Runner) Dir() string {
+	return filepath.Join(r.confDir(), DirName)
+}
+
 // Path is the file of a source.
 func (r *Runner) Path(id uint64) string {
-	return filepath.Join(r.confDir(), DirName, strconv.FormatUint(id, 10)+".conf")
+	return filepath.Join(r.Dir(), strconv.FormatUint(id, 10)+".conf")
 }
 
 // EnsureFile creates an empty placeholder file for a source when it has not

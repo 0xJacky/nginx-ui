@@ -11,20 +11,40 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// useConfDir makes the default runner, whose directory SourceIDFromInclude
+// matches absolute includes against, use confDir.
+func useConfDir(t *testing.T, confDir string) {
+	t.Helper()
+	previous := Default()
+	SetDefault(NewRunner(context.Background(), WithConfDir(func() string { return confDir })))
+	t.Cleanup(func() { SetDefault(previous) })
+}
+
 func TestSourceIDFromInclude(t *testing.T) {
+	useConfDir(t, "/etc/nginx")
+
 	cases := []struct {
 		param string
 		id    uint64
 		ok    bool
 	}{
 		{"blocklists/1.conf", 1, true},
+		{"./blocklists/5.conf", 5, true},
 		{"/etc/nginx/blocklists/42.conf", 42, true},
-		{`C:\nginx\conf\blocklists\7.conf`, 7, true},
+		{"/etc/nginx/./blocklists/43.conf", 43, true},
 		{"  blocklists/99.conf  ", 99, true},
 		{"blocklists/0.conf", 0, false},
 		{"blocklists/abc.conf", 0, false},
 		{"snippets/blocklists.conf", 0, false},
 		{"blocklists/1.conf.bak", 0, false},
+		// A blocklists directory that is not the one the files are written
+		// to belongs to something else.
+		{"/opt/other/blocklists/3.conf", 0, false},
+		{"/etc/nginx/other/blocklists/3.conf", 0, false},
+		{"/etc/blocklists/3.conf", 0, false},
+		{"other/blocklists/3.conf", 0, false},
+		{"../blocklists/3.conf", 0, false},
+		{"/etc/nginx/blocklists/sub/3.conf", 0, false},
 	}
 
 	for _, tc := range cases {
@@ -32,6 +52,57 @@ func TestSourceIDFromInclude(t *testing.T) {
 		assert.Equal(t, tc.ok, ok, tc.param)
 		assert.Equal(t, tc.id, id, tc.param)
 	}
+}
+
+func TestSourceIDFromIncludeWindowsPaths(t *testing.T) {
+	useConfDir(t, `C:\nginx\conf`)
+
+	cases := []struct {
+		param string
+		id    uint64
+		ok    bool
+	}{
+		{`C:\nginx\conf\blocklists\7.conf`, 7, true},
+		{`c:\NGINX\conf\blocklists\8.conf`, 8, true},
+		{`C:/nginx/conf/blocklists/9.conf`, 9, true},
+		{`blocklists\10.conf`, 10, true},
+		{`D:\other\blocklists\7.conf`, 0, false},
+		{`C:\nginx\blocklists\7.conf`, 0, false},
+	}
+
+	for _, tc := range cases {
+		id, ok := SourceIDFromInclude(tc.param)
+		assert.Equal(t, tc.ok, ok, tc.param)
+		assert.Equal(t, tc.id, id, tc.param)
+	}
+}
+
+// TestForeignBlocklistDirectoryIsLeftAlone checks that an include of another
+// tool's blocklists/<n>.conf is neither reported as a use of source n nor
+// removed when source n is taken off the site.
+func TestForeignBlocklistDirectoryIsLeftAlone(t *testing.T) {
+	useConfDir(t, "/etc/nginx")
+
+	src := "server {\n    listen 80;\n    include /opt/other/blocklists/3.conf;\n    include /etc/nginx/blocklists/4.conf;\n}\n"
+
+	ids, err := ReferencesInContent(src)
+	require.NoError(t, err)
+	assert.Equal(t, []uint64{4}, ids)
+
+	out, changed, err := ApplyToContent(src, 3, false)
+	require.NoError(t, err)
+	assert.False(t, changed)
+	assert.Equal(t, src, out)
+
+	out, changed, err = ApplyToContent(src, 3, true)
+	require.NoError(t, err)
+	require.True(t, changed)
+	assert.Equal(t, "server {\n    listen 80;\n    include blocklists/3.conf;\n    include /opt/other/blocklists/3.conf;\n    include /etc/nginx/blocklists/4.conf;\n}\n", out)
+
+	out, changed, err = ApplyToContent(src, 4, false)
+	require.NoError(t, err)
+	require.True(t, changed)
+	assert.Equal(t, "server {\n    listen 80;\n    include /opt/other/blocklists/3.conf;\n}\n", out)
 }
 
 func TestApplyToContentAddAndRemove(t *testing.T) {
@@ -123,6 +194,7 @@ func TestApplyToContentEdgeCases(t *testing.T) {
 	})
 
 	t.Run("remove also cleans location-level include", func(t *testing.T) {
+		useConfDir(t, "/etc/nginx")
 		src := "server {\n    server_name a.test;\n    location /admin {\n        include /etc/nginx/blocklists/8.conf;\n    }\n}\n"
 		out, changed, err := ApplyToContent(src, 8, false)
 		require.NoError(t, err)
