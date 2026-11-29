@@ -156,11 +156,12 @@ func ParseProxyTargetsAndUpstreamsFromRawContent(content string) *ParseResult {
 	}
 
 	serverSchemes := make(map[string]string)
-	for upstreamName, scheme := range upstreamSchemes {
-		servers, exists := upstreams[upstreamName]
+	for passHost, scheme := range upstreamSchemes {
+		upstreamName, exists := findUpstreamName(upstreams, passHost)
 		if !exists {
 			continue
 		}
+		servers := upstreams[upstreamName]
 		for i := range servers {
 			servers[i].Scheme = mergeProbeScheme(servers[i].Scheme, scheme)
 			socket := formatSocketAddress(servers[i].Host, servers[i].Port)
@@ -434,6 +435,35 @@ func isTLSProbeScheme(scheme string) bool {
 	return scheme == "https" || scheme == "grpcs"
 }
 
+// hasUpstreamName reports whether name is one of the upstream names. nginx
+// compares them without regard to case (ngx_http_upstream_add), so
+// "proxy_pass http://Backend" uses the upstream declared as "backend".
+func hasUpstreamName(names map[string]bool, name string) bool {
+	if names[name] {
+		return true
+	}
+	for candidate := range names {
+		if strings.EqualFold(candidate, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// findUpstreamName returns the name an upstream was declared with that nginx
+// treats as name, comparing without regard to case like hasUpstreamName.
+func findUpstreamName(upstreams map[string][]ProxyTarget, name string) (string, bool) {
+	if _, ok := upstreams[name]; ok {
+		return name, true
+	}
+	for candidate := range upstreams {
+		if strings.EqualFold(candidate, name) {
+			return candidate, true
+		}
+	}
+	return "", false
+}
+
 // isUpstreamReference checks if a proxy_pass or grpc_pass URL references an upstream block
 func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
 	passURL = strings.TrimSpace(passURL)
@@ -451,7 +481,7 @@ func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
 		if parsedURL, err := url.Parse(schemeAndHost); err == nil {
 			hostname := parsedURL.Hostname()
 			// Check if the hostname matches any upstream name
-			return upstreamNames[hostname]
+			return hasUpstreamName(upstreamNames, hostname)
 		} else {
 			// Fallback: manually extract hostname for URLs with variables
 			// Remove scheme prefix
@@ -478,14 +508,14 @@ func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
 				hostname = hostname[:dollarIndex]
 			}
 
-			return upstreamNames[hostname]
+			return hasUpstreamName(upstreamNames, hostname)
 		}
 	}
 
 	// For stream module, proxy_pass/grpc_pass can directly reference upstream name without protocol
 	// Check if the pass value directly matches an upstream name
 	if !strings.Contains(passURL, "://") && !strings.Contains(passURL, ":") {
-		return upstreamNames[passURL]
+		return hasUpstreamName(upstreamNames, passURL)
 	}
 
 	return false

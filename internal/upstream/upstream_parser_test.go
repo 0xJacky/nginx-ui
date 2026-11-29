@@ -120,6 +120,77 @@ server {
 	}
 }
 
+// nginx compares upstream names without regard to case, so "proxy_pass http://Backend"
+// uses the upstream declared as "backend".
+func TestIsUpstreamReferenceIgnoresCase(t *testing.T) {
+	upstreamNames := map[string]bool{"backend": true, "myUpStr": true}
+
+	tests := []struct {
+		proxyPass string
+		expected  bool
+	}{
+		{"http://BACKEND", true},
+		{"https://Backend/path", true},
+		{"https://MYUPSTR$request_uri", true},
+		{"backend", true},
+		{"BACKEND", true},
+		{"http://Other", false},
+	}
+
+	for _, test := range tests {
+		if got := isUpstreamReference(test.proxyPass, upstreamNames); got != test.expected {
+			t.Errorf("isUpstreamReference(%q) = %v, expected %v", test.proxyPass, got, test.expected)
+		}
+	}
+}
+
+func TestParseProxyTargetsUpstreamNameCase(t *testing.T) {
+	config := `upstream backend {
+    server 10.0.0.1:8080;
+}
+server {
+    location / {
+        proxy_pass https://BACKEND;
+    }
+}`
+
+	result := ParseProxyTargetsAndUpstreamsFromRawContent(config)
+
+	// BACKEND is the upstream, not a host of its own to probe on port 443.
+	if len(result.ProxyTargets) != 1 {
+		t.Fatalf("expected only the upstream server as a target, got %+v", result.ProxyTargets)
+	}
+	target := result.ProxyTargets[0]
+	if target.Host != "10.0.0.1" || target.Port != "8080" || target.Type != "upstream" {
+		t.Errorf("unexpected target %+v", target)
+	}
+	// The https pass directive still tells how to probe the upstream's servers.
+	if target.Scheme != "https" {
+		t.Errorf("expected the upstream server to take the https scheme, got %q", target.Scheme)
+	}
+	if servers := result.Upstreams["backend"]; len(servers) != 1 || servers[0].Scheme != "https" {
+		t.Errorf("expected the backend upstream to keep its https server, got %+v", result.Upstreams)
+	}
+}
+
+func TestParseProxyTargetsStreamUpstreamNameCase(t *testing.T) {
+	config := `stream {
+    upstream dns {
+        server 10.0.0.2:53;
+    }
+    server {
+        listen 53;
+        proxy_pass DNS;
+    }
+}`
+
+	result := ParseProxyTargetsAndUpstreamsFromRawContent(config)
+
+	if len(result.ProxyTargets) != 1 || result.ProxyTargets[0].Host != "10.0.0.2" {
+		t.Errorf("expected only the upstream server as a target, got %+v", result.ProxyTargets)
+	}
+}
+
 func TestIsUpstreamReference(t *testing.T) {
 	upstreamNames := map[string]bool{
 		"api-1":   true,
