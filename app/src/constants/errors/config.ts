@@ -15,6 +15,7 @@ export default {
   40027: () => $gettext('Path leads through /proc, /sys or /dev: {0}'),
   40028: () => $gettext('Included path is not a regular file: {0}'),
   40029: () => $gettext('Included files exceed the validation limits at: {0}'),
+  40030: () => $gettext('Nginx directive {0} writes outside the nginx log and temp directories: {1}'),
   50006: () => $gettext('Path: {0} is not under the nginx conf dir: {1}'),
   50007: () => $gettext('Destination file: {0} already exists'),
   50008: () => $gettext('Nginx test failed: {0}'),

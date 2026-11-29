@@ -32,6 +32,10 @@ var (
 	// the directory's owner alone would trust them. Tests replace it with
 	// the user running them, who owns their fake modules directories.
 	nginxModulesOwnerUID = 0
+	// nginxConfigureArg reads one `nginx -V` configure argument, "" when
+	// nginx does not report it. The write allowlist is built from it; see
+	// nginxPathPolicy.loadWriteAllowlist. Tests replace it.
+	nginxConfigureArg = nginx.GetConfigureArg
 )
 
 // Seams for the control modes whose target filesystem is not the one nginx
@@ -90,21 +94,30 @@ func currentNginxPathLayout() (prefix, modulesDir string, modulesOwnerUID int) {
 	return prefix, modulesDir, ownerUID
 }
 
+func currentNginxConfigureArg(flag string) string {
+	nginxPathLayoutMutex.RLock()
+	configureArg := nginxConfigureArg
+	nginxPathLayoutMutex.RUnlock()
+	return configureArg(flag)
+}
+
 // SetNginxPathLayoutForTesting makes validation use prefix as the nginx
 // prefix and modulesDir as its modules directory until restore is called.
 // The user running the test, who owns the fake modules directory, stands in
-// for root as its owner. Only tests may call it; production reads the layout
-// from `nginx -V`.
+// for root as its owner, and nginx is taken to report no other configure
+// argument, so its log and temp directories are the ones under prefix. Only
+// tests may call it; production reads the layout from `nginx -V`.
 func SetNginxPathLayoutForTesting(prefix, modulesDir string) (restore func()) {
 	nginxPathLayoutMutex.Lock()
-	previous, previousOwnerUID := nginxPathLayout, nginxModulesOwnerUID
+	previous, previousOwnerUID, previousConfigureArg := nginxPathLayout, nginxModulesOwnerUID, nginxConfigureArg
 	nginxPathLayout = func() (string, string) { return prefix, modulesDir }
 	nginxModulesOwnerUID = os.Getuid()
+	nginxConfigureArg = func(string) string { return "" }
 	nginxPathLayoutMutex.Unlock()
 
 	return func() {
 		nginxPathLayoutMutex.Lock()
-		nginxPathLayout, nginxModulesOwnerUID = previous, previousOwnerUID
+		nginxPathLayout, nginxModulesOwnerUID, nginxConfigureArg = previous, previousOwnerUID, previousConfigureArg
 		nginxPathLayoutMutex.Unlock()
 	}
 }
@@ -192,6 +205,11 @@ type nginxPathPolicy struct {
 	// writes are held to protected only, since configuration belongs in the
 	// configuration directory.
 	writeProtected []string
+	// writeAllowedDirs and writeAllowedFiles are the only places an nginx
+	// write directive may name without the step-up: nginx's log and temp
+	// directories, and its pid and lock files. See loadWriteAllowlist.
+	writeAllowedDirs  []string
+	writeAllowedFiles []string
 }
 
 // targetPathResolution is one path as the target resolved it.
@@ -234,13 +252,16 @@ func (policy *nginxPathPolicy) load() {
 		policy.loadRemote(policy.installedModulesDir)
 	}
 	policy.loadIncludeRoots()
+	policy.loadWriteAllowlist()
 }
 
 // remoteRootCandidates are the directories that protected and includeRoots
 // are built from, for resolving them on the target.
 func (policy *nginxPathPolicy) remoteRootCandidates() []string {
 	dirs := append(policy.conventionalDirs(), nginx.GetConfPath(), includeBasePath())
-	return append(dirs, trustedIncludeDirs...)
+	dirs = append(dirs, trustedIncludeDirs...)
+	allowedDirs, allowedFiles := policy.writeAllowlistCandidates()
+	return append(append(dirs, allowedDirs...), allowedFiles...)
 }
 
 // targetResolvesPaths reports whether paths are resolved by the target's
@@ -286,8 +307,10 @@ func (policy *nginxPathPolicy) prefetchStatements(path string, content []byte, i
 			if argument, ok := parseIncludeArgument(statement[1]); ok && len(statement) == 2 {
 				paths = append(paths, argument.literalDir)
 			}
-		case writesNginxPath(directive):
-			paths = append(paths, policy.writeCandidates(directive, statement[1])...)
+		default:
+			for _, name := range nginxWritePathArguments(statement) {
+				paths = append(paths, policy.writeCandidates(directive, name)...)
+			}
 		}
 	}
 	if includes {
@@ -666,6 +689,8 @@ func namesNoFile(directive, name string) bool {
 		return name == "stderr" || strings.HasPrefix(name, "syslog:") || strings.HasPrefix(name, "memory:")
 	case "proxy_store", "fastcgi_store", "uwsgi_store", "scgi_store":
 		return name == "on" || name == "off"
+	case "state_path":
+		return name == "off"
 	}
 	return false
 }

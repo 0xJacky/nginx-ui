@@ -167,6 +167,7 @@ func TestRemotePathResolutionKeepsShellSyntaxInert(t *testing.T) {
 		layout := useNginxModulesLayout(t)
 		alias := useMergedUsr(t, layout)
 		logs := t.TempDir()
+		allowNginxWriteDirs(t, logs)
 		// The report runs in the test's working directory, where a command
 		// smuggled into a path would leave the marker.
 		const marker = "pwned-by-write-path"

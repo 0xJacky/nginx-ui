@@ -85,6 +85,13 @@ func ExtractConfigureArg(out, flag string) string {
 	return strings.TrimSpace(value[:cut])
 }
 
+// GetConfigureArg returns the value of one configure argument `nginx -V`
+// reports, such as --http-log-path, as written. It is "" when nginx cannot be
+// asked or was built without that argument.
+func GetConfigureArg(flag string) string {
+	return ExtractConfigureArg(getNginxV(), flag)
+}
+
 // GetPrefix returns the prefix of the nginx executable
 func GetPrefix() string {
 	// Without `nginx -V` the default is only a guess, so it is not cached:

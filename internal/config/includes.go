@@ -229,12 +229,21 @@ func (validator *configIncludeValidator) includedDirectiveError(path string, err
 	if !ok || len(cErr.Params) == 0 {
 		return err
 	}
-	wantErr, ok := errors.AsType[*cosy.Error](ErrConfigDirectiveNotAllowed)
-	if !ok || cErr.Scope != wantErr.Scope || cErr.Code != wantErr.Code {
+	// A write path outside nginx's log and temp directories is reported
+	// like any other restricted directive of an included file, by directive
+	// only, so the error never echoes what a file outside the config
+	// directory holds.
+	if !isCosyErrorCode(cErr, ErrConfigDirectiveNotAllowed) && !isCosyErrorCode(cErr, ErrConfigWritePathNotAllowed) {
 		return err
 	}
 
 	return cosy.WrapErrorWithParams(ErrIncludedDirectiveNotAllowed, validator.includedFileName(path), cErr.Params[0])
+}
+
+// isCosyErrorCode reports whether got is the cosy error want.
+func isCosyErrorCode(got *cosy.Error, want error) bool {
+	wantErr, ok := errors.AsType[*cosy.Error](want)
+	return ok && got.Scope == wantErr.Scope && got.Code == wantErr.Code
 }
 
 // includedFileName is the name an included file is reported under: its own

@@ -489,6 +489,9 @@ func TestUninspectablePathComponentsFailClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+	// A log directory an administrator allowed, so only the hidden
+	// component decides.
+	allowNginxWriteDirs(t, locked)
 
 	requireStepUpRestricted(t, ValidateConfigFile(nginxConf, "http { access_log "+locked+"/sub/access.log; }\n"), "access_log")
 	if err := ValidateConfigFile(nginxConf, "http { access_log "+locked+"/access.log; }\n"); err != nil {
@@ -649,6 +652,10 @@ func TestOrdinaryWritePathsStayAllowed(t *testing.T) {
 		confDir := useDataValidationRoot(t)
 		layout := useNginxModulesLayout(t)
 		nginxConf := filepath.Join(confDir, "nginx.conf")
+		// The temp paths next to the modules directory lie in an allowed
+		// directory that holds it, which keeps the modules directory itself
+		// protected.
+		allowNginxWriteDirs(t, filepath.Join(layout.base, "usr", "lib", "nginx"))
 
 		content := strings.Join([]string{
 			"pid /run/nginx.pid;",

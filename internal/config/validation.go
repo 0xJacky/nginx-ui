@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"errors"
 	"path/filepath"
 	"strings"
 	"unicode"
@@ -173,11 +174,16 @@ var blockedDynamicModules = []string{
 
 // nginxWritePathDirectives name a file or directory as their first argument
 // that nginx creates and fills, partly with request data: log files, the pid
-// and lock files, the core dump directory, profiles and stored responses. The
-// *_temp_path and *_cache_path directives are matched by suffix. Each of them
-// is restricted when it points into the modules directory, or into a
-// directory includes read without the step-up such as the configuration
-// directory; see nginxPathPolicy.writesIntoProtectedDir.
+// and lock files, the core dump directory, profiles, stored responses, the
+// upstream state file and the state directories of the ACME and mgmt
+// modules. The *_temp_path, *_cache_path and *ssl_key_log directives are
+// matched by suffix, and keyval_zone names its file in a state= parameter;
+// see nginxWritePathArguments. Each of them is restricted when it points
+// into the modules directory, or into a directory includes read without the
+// step-up such as the configuration directory (see
+// nginxPathPolicy.writesIntoProtectedDir), and, where the master process
+// writes the path as root, when it points anywhere outside nginx's own log
+// and temp directories (see nginxPathPolicy.writesOutsideAllowedDirs).
 var nginxWritePathDirectives = map[string]struct{}{
 	"access_log":                {},
 	"error_log":                 {},
@@ -189,6 +195,8 @@ var nginxWritePathDirectives = map[string]struct{}{
 	"fastcgi_store":             {},
 	"uwsgi_store":               {},
 	"scgi_store":                {},
+	"state":                     {},
+	"state_path":                {},
 }
 
 // RestrictedDirective names one restricted statement and the configuration
@@ -205,10 +213,10 @@ type RestrictedDirective struct {
 
 // RestrictedDirectiveError marks a validation that failed only because the
 // configuration holds a restricted js_*, perl* or load_module statement, a
-// statement that makes nginx write files into its modules directory, an
-// OpenSSL engine, "master_process off", worker processes in a privileged
-// group, or an upstream address that is a container runtime's control
-// socket.
+// statement that makes nginx write files into its modules directory, or as
+// root outside its log and temp directories, an OpenSSL engine,
+// "master_process off", worker processes in a privileged group, or an
+// upstream address that is a container runtime's control socket.
 // Such a statement loads code into the Nginx worker, or hands it
 // root-equivalent access, which an interactive administrator may still have
 // a reason to deploy, so the API turns this error into a two-factor step-up
@@ -543,20 +551,51 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 		return nil
 	}
 
-	if writesNginxPath(directive) && opts.paths.writesIntoProtectedDir(directive, statement[1]) {
-		return restrictedDirectiveFound(directive, opts)
+	for _, name := range nginxWritePathArguments(statement) {
+		if opts.paths.writesIntoProtectedDir(directive, name) {
+			return restrictedDirectiveFound(directive, opts)
+		}
+		if opts.paths.writesOutsideAllowedDirs(directive, name) {
+			return restrictedWritePathFound(directive, name, opts)
+		}
 	}
 
 	return nil
 }
 
 func writesNginxPath(directive string) bool {
-	if strings.HasSuffix(directive, "_temp_path") || strings.HasSuffix(directive, "_cache_path") {
+	if strings.HasSuffix(directive, "_temp_path") || strings.HasSuffix(directive, "_cache_path") ||
+		strings.HasSuffix(directive, "ssl_key_log") {
 		return true
 	}
 
 	_, ok := nginxWritePathDirectives[directive]
 	return ok
+}
+
+// nginxWritePathArguments returns the arguments of statement that name a
+// file or directory nginx creates or writes: the first argument of a write
+// directive, and every state= parameter of keyval_zone.
+func nginxWritePathArguments(statement []string) []string {
+	if len(statement) < 2 {
+		return nil
+	}
+
+	directive := strings.ToLower(statement[0])
+	if directive == "keyval_zone" {
+		var names []string
+		for _, argument := range statement[1:] {
+			if name, ok := strings.CutPrefix(argument, "state="); ok {
+				names = append(names, name)
+			}
+		}
+		return names
+	}
+
+	if writesNginxPath(directive) {
+		return statement[1:2]
+	}
+	return nil
 }
 
 // validateIncludedConfigContent applies the directive policy to a file that
@@ -713,6 +752,17 @@ func restrictedDirectiveFound(directive string, opts validateOptions) error {
 		Found: RestrictedDirective{Directive: directive},
 		err:   cosy.WrapErrorWithParams(ErrConfigDirectiveNotAllowed, directive),
 	}
+}
+
+// restrictedWritePathFound is restrictedDirectiveFound for a write statement
+// whose path lies outside nginx's log and temp directories. The step-up is
+// the same; a caller that cannot take it is told which path stopped the save.
+func restrictedWritePathFound(directive, name string, opts validateOptions) error {
+	err := restrictedDirectiveFound(directive, opts)
+	if restricted, ok := errors.AsType[*RestrictedDirectiveError](err); ok {
+		restricted.err = cosy.WrapErrorWithParams(ErrConfigWritePathNotAllowed, directive, name)
+	}
+	return err
 }
 
 // isNginxConfigSpace reports the characters ngx_conf_read_token treats as

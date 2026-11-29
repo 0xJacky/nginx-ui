@@ -50,4 +50,9 @@ var (
 	// ErrConfigIncludeLimitExceeded refuses a configuration whose includes
 	// go deeper, match more files or hold more bytes than validation reads.
 	ErrConfigIncludeLimitExceeded = e.New(40029, "included files exceed the validation limits at: {0}")
+	// ErrConfigWritePathNotAllowed refuses a statement that makes nginx
+	// create or write a file outside its log and temp directories. The
+	// master process opens such files as root, so only a request that passed
+	// the two-factor step-up may place them anywhere else.
+	ErrConfigWritePathNotAllowed = e.New(40030, "nginx directive {0} writes outside the nginx log and temp directories: {1}")
 )

@@ -132,6 +132,7 @@ func TestWritePathsWithoutDotDotStillPass(t *testing.T) {
 		confDir := useDataValidationRoot(t)
 		useNginxModulesLayout(t)
 		logs := t.TempDir()
+		allowNginxWriteDirs(t, logs)
 		site := filepath.Join(confDir, "sites-available", "example.com")
 
 		for _, content := range []string{
@@ -152,6 +153,7 @@ func TestWritePathsWithoutDotDotStillPass(t *testing.T) {
 	content := "server { access_log " + logs + "/../" + filepath.Base(logs) + "/access.log; }\n"
 	t.Run("dot-dot/target filesystem", func(t *testing.T) {
 		confDir := useDataValidationRoot(t)
+		allowNginxWriteDirs(t, logs)
 		if err := ValidateConfigFile(filepath.Join(confDir, "sites-available", "a"), content); err != nil {
 			t.Fatalf("resolvable dot-dot rejected: %v", err)
 		}
