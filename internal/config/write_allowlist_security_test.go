@@ -320,3 +320,37 @@ func TestIncludedRootWritePathNeedsStepUp(t *testing.T) {
 		}
 	})
 }
+
+// On a case-sensitive filesystem a differently cased spelling names another
+// directory, so it must not match an allowed one: proxy_temp_path would have
+// the root master create it next to the allowed directory and hand it to the
+// worker user. Only where the target's own filesystem folds case, as on
+// macOS and Windows, is it the allowed directory itself. The target report
+// stands for a Linux container or SSH host, which never folds case.
+func TestWriteAllowlistDoesNotFoldCaseOnCaseSensitiveTargets(t *testing.T) {
+	forEachTargetView(t, func(t *testing.T) {
+		confDir := useDataValidationRoot(t)
+		layout := useNginxModulesLayout(t)
+		nginxConf := filepath.Join(confDir, "nginx.conf")
+		allowNginxWriteDirs(t, filepath.Join(layout.base, "wwwlogs"))
+		variant := filepath.Join(layout.base, "WWWLOGS")
+		foldsCase := targetFilesystemMatchesNginx() && targetFoldsCase()
+
+		for directive, path := range map[string]string{
+			"proxy_temp_path": variant,
+			"error_log":       filepath.Join(variant, "x.log"),
+		} {
+			err := ValidateConfigFile(nginxConf, directive+" "+path+";\n")
+			if foldsCase {
+				if err != nil {
+					t.Fatalf("%s %s rejected where the filesystem folds case: %v", directive, path, err)
+				}
+				continue
+			}
+			requireWritePathRestricted(t, err, directive, path)
+		}
+		if err := ValidateConfigFile(nginxConf, "error_log "+filepath.Join(layout.base, "wwwlogs", "x.log")+";\n"); err != nil {
+			t.Fatalf("allowed directory rejected: %v", err)
+		}
+	})
+}

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/settings"
 )
 
@@ -190,6 +191,13 @@ func (policy *nginxPathPolicy) writesOutsideAllowedDirs(directive, name string) 
 	}
 	policy.load()
 	_, runtimeFile := runtimeFileDirectives[directive]
+	// isPathWithin ignores case, which only makes a check against protected
+	// directories stricter. Against an allowlist it would loosen it: on a
+	// case-sensitive filesystem /var/log/NGINX is another directory than
+	// /var/log/nginx. Case is ignored only where the target's filesystem
+	// does so itself; the target report always comes from a Linux container
+	// or a POSIX SSH host.
+	foldCase := policy.local && targetFoldsCase()
 	for _, candidate := range policy.writeCandidates(directive, name) {
 		resolved, ok := policy.resolveTarget(candidate, true)
 		if !ok {
@@ -199,15 +207,41 @@ func (policy *nginxPathPolicy) writesOutsideAllowedDirs(directive, name string) 
 			continue
 		}
 		if runtimeFile && slices.ContainsFunc(policy.writeAllowedFiles, func(file string) bool {
-			return strings.EqualFold(filepath.Clean(resolved), file)
+			if foldCase {
+				return strings.EqualFold(filepath.Clean(resolved), file)
+			}
+			return filepath.Clean(resolved) == file
 		}) {
 			continue
 		}
 		if !slices.ContainsFunc(policy.writeAllowedDirs, func(dir string) bool {
-			return isPathWithin(resolved, dir)
+			return isAllowedPathWithin(resolved, dir, foldCase)
 		}) {
 			return true
 		}
 	}
 	return false
+}
+
+// isAllowedPathWithin is isPathWithin for an allowlist: case is compared
+// exactly unless foldCase is set.
+func isAllowedPathWithin(path, dir string, foldCase bool) bool {
+	if foldCase {
+		return isPathWithin(path, dir)
+	}
+	path, dir = filepath.Clean(path), filepath.Clean(dir)
+	if path == dir {
+		return true
+	}
+	if !strings.HasSuffix(dir, string(filepath.Separator)) {
+		dir += string(filepath.Separator)
+	}
+	return strings.HasPrefix(path, dir)
+}
+
+// targetFoldsCase reports a target whose filesystem treats differently cased
+// spellings as one name, as macOS and Windows do by default.
+func targetFoldsCase() bool {
+	goos := nginx.TargetGOOS()
+	return goos == "darwin" || goos == "windows"
 }
