@@ -76,6 +76,15 @@ func TestSaveChatModelsReplacesTheListInOrder(t *testing.T) {
 	assert.Equal(t, "high", models[0].ThinkingParams[ThinkingHigh]["reasoning_effort"])
 }
 
+func TestSaveChatModelsAcceptsTheMiniMaxPresets(t *testing.T) {
+	useChatModelDB(t, "MiniMax-M3")
+
+	require.NoError(t, SaveChatModels([]model.LLMModel{
+		{Name: "MiniMax-M3.1-Flash", ThinkingPreset: "minimax_flash"},
+		{Name: "MiniMax-M3", ThinkingPreset: "minimax_m3"},
+	}))
+}
+
 func TestSaveChatModelsRejectsInvalidLists(t *testing.T) {
 	useChatModelDB(t, "gpt-5")
 
