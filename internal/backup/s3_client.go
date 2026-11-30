@@ -152,14 +152,28 @@ func (s3c *S3Client) UploadBackupFiles(ctx context.Context, result *ExecutionRes
 func (s3c *S3Client) TestS3Connection(ctx context.Context) error {
 	logger.Infof("Testing S3 connection: bucket=%s", s3c.bucket)
 
-	// Try to check if the bucket exists and is accessible
-	exists, err := s3c.client.BucketExists(ctx, s3c.bucket)
-	if err != nil {
-		return cosy.WrapErrorWithParams(ErrAutoBackupS3Upload, fmt.Sprintf("S3 connection test failed: %v", err))
+	// List at most one object instead of calling BucketExists. BucketExists
+	// sends HEAD /bucket/, which some S3-compatible providers answer with a
+	// 404 even though they serve the ListObjectsV2 request on the same path
+	// (issue #2170). Listing also proves the read permission backups need.
+	listCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	objects := s3c.client.ListObjects(listCtx, s3c.bucket, minio.ListObjectsOptions{MaxKeys: 1})
+	first, ok := <-objects
+
+	// Stop the listing after the first result and drain the channel, so the
+	// goroutine behind ListObjects neither pages through the bucket nor
+	// blocks on a send nobody reads.
+	cancel()
+	for range objects {
 	}
 
-	if !exists {
-		return cosy.WrapErrorWithParams(ErrAutoBackupS3Upload, fmt.Sprintf("S3 bucket does not exist: %s", s3c.bucket))
+	if ok && first.Err != nil {
+		if minio.ToErrorResponse(first.Err).Code == minio.NoSuchBucket {
+			return cosy.WrapErrorWithParams(ErrAutoBackupS3Upload, fmt.Sprintf("S3 bucket does not exist: %s", s3c.bucket))
+		}
+		return cosy.WrapErrorWithParams(ErrAutoBackupS3Upload, fmt.Sprintf("S3 connection test failed: %v", first.Err))
 	}
 
 	logger.Infof("S3 connection test successful: bucket=%s", s3c.bucket)

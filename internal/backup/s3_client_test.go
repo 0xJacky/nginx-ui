@@ -1,10 +1,17 @@
 package backup
 
 import (
+	"encoding/xml"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestConstructS3Key(t *testing.T) {
@@ -206,5 +213,116 @@ func TestNewS3Client_EndpointScheme(t *testing.T) {
 			}
 			assert.Equal(t, tt.wantScheme, client.client.EndpointURL().Scheme)
 		})
+	}
+}
+
+// strictS3 mimics an S3-compatible provider (Enzonix, issue #2170) that only
+// answers the path-style bucket URL in some of its forms: HEAD /bucket/ is a
+// 404 while GET /bucket/?list-type=2 lists the bucket.
+type strictS3 struct {
+	mu         sync.Mutex
+	maxKeys    []string
+	listedKeys map[string][]string
+}
+
+func (s *strictS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	bucket, ok := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/"), "/")
+	switch {
+	case !ok || r.Method != http.MethodGet || r.URL.Query().Get("list-type") != "2":
+		// HEAD /bucket/ and every other request shape the provider rejects.
+		w.WriteHeader(http.StatusNotFound)
+	case bucket == "denied-bucket":
+		writeS3Error(w, http.StatusForbidden, "AccessDenied", bucket)
+	default:
+		keys, exists := s.listedKeys[bucket]
+		if !exists {
+			writeS3Error(w, http.StatusNotFound, "NoSuchBucket", bucket)
+			return
+		}
+
+		s.mu.Lock()
+		s.maxKeys = append(s.maxKeys, r.URL.Query().Get("max-keys"))
+		s.mu.Unlock()
+
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = w.Write([]byte(xml.Header))
+		_ = xml.NewEncoder(w).Encode(fakeS3ListResult{
+			Xmlns:    "http://s3.amazonaws.com/doc/2006-03-01/",
+			Name:     bucket,
+			KeyCount: len(keys),
+			MaxKeys:  1,
+			Contents: func() []fakeS3Object {
+				objects := make([]fakeS3Object, 0, len(keys))
+				for _, key := range keys {
+					objects = append(objects, fakeS3Object{
+						Key:          key,
+						LastModified: "2026-01-01T00:00:00.000Z",
+						ETag:         "\"etag\"",
+						Size:         4,
+						StorageClass: "STANDARD",
+					})
+				}
+				return objects
+			}(),
+		})
+	}
+}
+
+func (s *strictS3) recordedMaxKeys() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return append([]string(nil), s.maxKeys...)
+}
+
+func writeS3Error(w http.ResponseWriter, status int, code, bucket string) {
+	w.Header().Set("Content-Type", "application/xml")
+	w.WriteHeader(status)
+	_, _ = fmt.Fprintf(w, "%s<Error><Code>%s</Code><Message>%s</Message><BucketName>%s</BucketName></Error>",
+		xml.Header, code, code, bucket)
+}
+
+func TestS3ConnectionUsesListRequest(t *testing.T) {
+	fake := &strictS3{listedKeys: map[string][]string{
+		"test-bucket":  {"backups/daily_100.zip"},
+		"empty-bucket": nil,
+	}}
+	server := httptest.NewServer(fake)
+	t.Cleanup(server.Close)
+
+	tests := []struct {
+		name    string
+		bucket  string
+		wantErr string
+	}{
+		{name: "bucket with objects", bucket: "test-bucket"},
+		{name: "empty bucket", bucket: "empty-bucket"},
+		{name: "missing bucket", bucket: "missing-bucket", wantErr: "S3 bucket does not exist: missing-bucket"},
+		{name: "access denied", bucket: "denied-bucket", wantErr: "S3 connection test failed"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client, err := NewS3Client(&model.AutoBackup{
+				S3Endpoint:        server.URL,
+				S3Bucket:          tt.bucket,
+				S3AccessKeyID:     "test-access-key",
+				S3SecretAccessKey: "test-secret-key",
+			})
+			require.NoError(t, err)
+
+			err = client.TestS3Connection(t.Context())
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorContains(t, err, tt.wantErr)
+			}
+		})
+	}
+
+	maxKeys := fake.recordedMaxKeys()
+	assert.NotEmpty(t, maxKeys)
+	for _, value := range maxKeys {
+		assert.Equal(t, "1", value)
 	}
 }
