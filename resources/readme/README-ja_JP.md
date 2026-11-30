@@ -69,6 +69,16 @@ Nginx UI 公式 WeChat コミュニティグループへぜひご参加くださ
 
 [JetBrains](https://www.jetbrains.com/?from=nginx-ui) より無償のオープンソースライセンスをご提供いただき、感謝申し上げます。
 
+### 作者の他のプロジェクト
+
+[uTerm](https://uterm.uozi.com/ja/) は Mac、iPhone、iPad 向けのアプリで、サーバー管理、AI コーディング、Mac のリモート操作をひとつにまとめています。
+
+- **サーバー**：Ghostty エンジンの SSH ターミナル、SFTP、複数ホストでの並列実行。Mac 版はポートフォワーディングにも対応。
+- **AI コーディング**：Claude Code、Codex、Antigravity のセッションの続きを始められ、コンソールで Claude の計画を承認できます。
+- **Mac のリモート操作**：iPhone や iPad から Mac のターミナル、デスクトップ全体、またはウインドウひとつだけを操作できます。
+
+ソースコードは AGPL-3.0 で公開しています。iPhone・iPad 版でのホスト接続と Mac のリモート操作には uTerm Pro が必要です。
+
 
 ## Stargazers over time
 

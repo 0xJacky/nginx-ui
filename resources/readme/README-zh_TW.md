@@ -69,6 +69,16 @@
 
 感謝 [JetBrains](https://www.jetbrains.com/?from=nginx-ui) 為我們提供免費的開源軟體授權條款支援。
 
+### 作者的其他專案
+
+[uTerm](https://uterm.uozi.com/zh-hant/) 是 Mac、iPhone 和 iPad 上的 App，管伺服器、跑 AI 程式開發、遠端控制 Mac 都在裡面：
+
+- **伺服器**：Ghostty 引擎的 SSH 終端機、SFTP、多主機平行執行，Mac 上還有連接埠轉送。
+- **AI 程式開發**：接著聊 Claude Code、Codex、Antigravity 的工作階段，在控制台裡核准 Claude 的計畫。
+- **遠端控制 Mac**：在 iPhone 或 iPad 上用 Mac 的終端機，看整個桌面或只看一個視窗。
+
+程式碼以 AGPL-3.0 開源；iPhone 與 iPad 版連線主機、遠端控制 Mac 需要 uTerm Pro。
+
 
 ## Stargazers over time
 

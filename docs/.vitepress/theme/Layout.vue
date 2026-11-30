@@ -3,6 +3,7 @@ import DefaultTheme from 'vitepress/theme'
 import {useData, useRoute, useRouter} from 'vitepress'
 import {onMounted} from 'vue'
 import locales from '../config/locales'
+import UTermCard from './components/UTermCard.vue'
 
 const {Layout} = DefaultTheme
 
@@ -27,7 +28,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Layout/>
+  <Layout>
+    <template #home-hero-before>
+      <UTermCard/>
+    </template>
+  </Layout>
 </template>
 
 <style scoped lang="less">
