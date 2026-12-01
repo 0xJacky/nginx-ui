@@ -36,10 +36,15 @@ Object.assign(globalThis, {
 const useSettingsStore = defineStore('upgrade-settings', () => ({
   node: ref({ id: 99 }),
 }))
-const useUserStore = defineStore('upgrade-user', () => ({
-  token: ref('browser-token'),
-  shortToken: ref(''),
-}))
+const useUserStore = defineStore('upgrade-user', () => {
+  const shortToken = ref('abcdefghijklmnop')
+  return {
+    token: ref('browser-token'),
+    shortToken,
+    isLogin: ref(true),
+    ensureShortToken: async () => shortToken.value,
+  }
+})
 mock.module('../src/pinia', () => ({ useSettingsStore, useUserStore }))
 const authorize = mock(async () => 'secure-session/+?&=')
 mock.module('../src/components/TwoFA/use2FAModal', () => ({
@@ -131,7 +136,8 @@ describe('upgrade client integration', () => {
     const { result, socket, url } = await start(h)
     expect(authorize).toHaveBeenCalledTimes(1)
     expect(url.searchParams.get('X-Secure-Session-ID')).toBe('secure-session/+?&=')
-    expect(url.searchParams.get('token')).toBe(btoa('browser-token').replace(/=+$/, ''))
+    expect(url.searchParams.get('token')).toBe('abcdefghijklmnop')
+    expect(url.toString()).not.toContain(btoa('browser-token').replace(/=+$/, ''))
     expect(socket.send).toHaveBeenCalledTimes(1)
     expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({ channel: 'stable', dry_run: true })
     finishDryRun(socket)

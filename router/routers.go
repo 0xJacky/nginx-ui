@@ -47,6 +47,11 @@ import (
 func InitRouter() {
 	r := cosy.GetEngine()
 
+	// Before any route copies the middleware chain.
+	if !useRedactingAccessLogger(r) {
+		logger.Warn("Request logger not found on the engine; credential query values are not redacted from it")
+	}
+
 	r.GET("/healthz", public.Healthz)
 
 	// Must run before anything that reads the client IP, including audit.

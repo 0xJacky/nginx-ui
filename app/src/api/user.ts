@@ -26,8 +26,10 @@ const user = extendCurdApi(useCurdApi<User>('/users'), {
   updateCurrentUserLanguage: (data: { language: string }) => {
     return http.post('/user/language', data, { skipNodeProxy: true })
   },
+  // The caller reports a failure itself. The endpoint also answers 403 when
+  // the session-binding cookie is missing, which must not end the session.
   fetchShortToken: (): Promise<{ short_token: string }> => {
-    return http.post('/token/short', {}, { skipNodeProxy: true })
+    return http.post('/token/short', {}, { skipNodeProxy: true, skipAuthRedirect: true, skipErrHandling: true })
   },
 })
 

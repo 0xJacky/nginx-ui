@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 
+const reportedErrors: string[] = []
 Object.assign(globalThis, {
   defineStore,
   computed,
@@ -9,6 +10,12 @@ Object.assign(globalThis, {
   watch,
   window: Object.assign(new EventTarget(), {
     location: { protocol: 'http:' },
+  }),
+  $gettext: (text: string) => text,
+  useGlobalApp: () => ({
+    message: {
+      error: (content: string) => reportedErrors.push(content),
+    },
   }),
 })
 mock.module('@vueuse/integrations/useCookies', () => ({
@@ -20,9 +27,12 @@ mock.module('@vueuse/integrations/useCookies', () => ({
 }))
 mock.module('../src/api/2fa', () => ({ default: {} }))
 const requests: ((data: { short_token: string }) => void)[] = []
+let failShortTokenRequests = false
 mock.module('../src/api/user', () => ({
   default: {
-    fetchShortToken: () => new Promise(resolve => requests.push(resolve)),
+    fetchShortToken: () => failShortTokenRequests
+      ? Promise.reject(new Error('Session binding cookie required'))
+      : new Promise(resolve => requests.push(resolve)),
   },
 }))
 const { useUserStore } = await import('../src/pinia/moudule/user')
@@ -34,6 +44,8 @@ function token(exp: number) {
 beforeEach(() => {
   setActivePinia(createPinia())
   requests.length = 0
+  reportedErrors.length = 0
+  failShortTokenRequests = false
 })
 
 describe('user session lifecycle', () => {
@@ -79,5 +91,35 @@ describe('user session lifecycle', () => {
     requests[1]({ short_token: 'new' })
     await Promise.all([newRequest, deduplicated])
     expect(user.shortToken).toBe('new')
+  })
+
+  test('ensureShortToken reuses the current short token', async () => {
+    const user = useUserStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    await nextTick()
+    requests.length = 0
+    user.shortToken = 'abcdefghijklmnop'
+    expect(await user.ensureShortToken()).toBe('abcdefghijklmnop')
+    expect(requests).toHaveLength(0)
+  })
+
+  test('ensureShortToken requests a missing short token once for concurrent callers', async () => {
+    const user = useUserStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    const first = user.ensureShortToken()
+    const second = user.ensureShortToken()
+    expect(requests).toHaveLength(1)
+    requests[0]({ short_token: 'abcdefghijklmnop' })
+    expect(await Promise.all([first, second])).toEqual(['abcdefghijklmnop', 'abcdefghijklmnop'])
+  })
+
+  test('a failed short-token request keeps the session and is reported', async () => {
+    failShortTokenRequests = true
+    const user = useUserStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    expect(await user.ensureShortToken()).toBe('')
+    expect(user.isLogin).toBe(true)
+    expect(reportedErrors).toHaveLength(1)
+    expect(reportedErrors[0]).toContain('Failed to authorize live connections')
   })
 })

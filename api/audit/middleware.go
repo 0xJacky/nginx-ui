@@ -273,21 +273,9 @@ func sanitizeAuditLog(snapshot *requestSnapshot, logMap map[string]string) {
 
 	requestURL := snapshot.url
 	query := requestURL.Query()
-	if strings.HasSuffix(requestURL.Path, "/oidc_callback") || strings.HasSuffix(requestURL.Path, "/casdoor_callback") {
-		for _, name := range []string{"code", "state"} {
-			if query.Has(name) {
-				query.Set(name, redactedValue)
-			}
-		}
-	}
 	for name := range query {
-		switch name {
-		case "X-Secure-Session-ID", "token", "mfa_pre_auth", "node_secret", installSecretQueryKey:
+		if isCredentialQueryParam(requestURL.Path, name) {
 			query.Set(name, redactedValue)
-		default:
-			if isCredentialName(name) {
-				query.Set(name, redactedValue)
-			}
 		}
 	}
 	requestURL.RawQuery = query.Encode()

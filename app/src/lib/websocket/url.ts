@@ -27,13 +27,19 @@ function buildWebSocketBaseUrl(protocol: string): string {
 /**
  * Build WebSocket URL based on environment
  */
-export function buildWebSocketUrl(url: string, token: string, shortToken: string, nodeId?: number): string {
-  return buildWebSocketUrlWithQuery(url, token, shortToken, undefined, nodeId)
+export function buildWebSocketUrl(url: string, shortToken: string, nodeId?: number): string {
+  return buildWebSocketUrlWithQuery(url, shortToken, undefined, nodeId)
 }
 
+/**
+ * A browser WebSocket cannot send an Authorization header, so the credential
+ * travels in the query string, where proxies and access logs record it. Only
+ * the short token, a separate credential issued for this purpose, is ever put
+ * there; the session JWT never is. Without a short token the URL carries no
+ * credential and the server rejects the handshake.
+ */
 export function buildWebSocketUrlWithQuery(
   url: string,
-  token: string,
   shortToken: string,
   extraQuery?: Record<string, string | undefined>,
   nodeId?: number,
@@ -45,10 +51,9 @@ export function buildWebSocketUrlWithQuery(
 
   const wsUrl = new URL(normalizeWebSocketEndpoint(url), basePath)
 
-  // Use shortToken if available (without base64 encoding), otherwise use regular token (URL-safe base64).
-  // URL-safe base64 avoids `+` chars that get decoded as spaces in query strings.
-  const longTokenParam = btoa(token).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  wsUrl.searchParams.set('token', shortToken || longTokenParam)
+  if (shortToken) {
+    wsUrl.searchParams.set('token', shortToken)
+  }
 
   if (nodeId && nodeId > 0) {
     wsUrl.searchParams.set('x_node_id', String(nodeId))

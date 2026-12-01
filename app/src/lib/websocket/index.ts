@@ -1,6 +1,5 @@
 import type { UseWebSocketOptions, UseWebSocketReturn } from '@vueuse/core'
 import { useWebSocket as vueUseWebSocket } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
 import { useSettingsStore, useUserStore } from '@/pinia'
 import { buildWebSocketUrlWithQuery } from './url'
 
@@ -19,6 +18,25 @@ function resolveAutoReconnect(url: string, reconnect: boolean): UseWebSocketOpti
 }
 
 /**
+ * Returns the URL for the next connection attempt with the current short
+ * token. The session JWT is never put in a WebSocket URL. When there is no
+ * short token yet, a request for one starts (it reports a failure to the user)
+ * and this attempt goes out without a credential, which the server rejects;
+ * the next attempt, an autoReconnect retry included, picks the token up.
+ */
+function resolveWebSocketUrl(
+  url: string,
+  extraQuery: Record<string, string | undefined> | undefined,
+  nodeId: number | undefined,
+): string {
+  const userStore = useUserStore()
+  if (userStore.isLogin && !userStore.shortToken)
+    void userStore.ensureShortToken()
+
+  return buildWebSocketUrlWithQuery(url, userStore.shortToken, extraQuery, nodeId)
+}
+
+/**
  * Create a WebSocket connection using VueUse
  * @param url - The WebSocket endpoint URL
  * @param reconnect - Whether to enable auto-reconnect (default: true)
@@ -28,31 +46,27 @@ function resolveAutoReconnect(url: string, reconnect: boolean): UseWebSocketOpti
 export function useWebSocket<T = any>(
   url: string,
   reconnect: boolean = true,
-  options?: Omit<UseWebSocketOptions, 'autoReconnect'>,
+  options?: Omit<UseWebSocketOptions, 'autoReconnect' | 'autoConnect'>,
   extraQuery?: Record<string, string | undefined>,
   /** Connects to this server even while a remote node is selected. */
   skipNodeProxy = false,
 ): UseWebSocketReturn<T> {
-  const userStore = useUserStore()
   const settings = useSettingsStore()
-  const { token, shortToken } = storeToRefs(userStore)
 
-  // Snapshot the URL at call time — must NOT be reactive to avoid tearing down
-  // in-flight connections (e.g. terminal, log tail) when shortToken arrives later.
-  // When shortToken is empty we fall back to the URL-safe base64 long token,
-  // which the backend still accepts. We deliberately do NOT trigger
-  // fetchShortToken() here: /token/short can return 403 if the secure-session
-  // cookie is stale, and the global HTTP interceptor turns any 403 into a
-  // forced logout — which would kick out otherwise-valid sessions on any
-  // WebSocket-backed page. Short-token refresh is handled by the user store's
-  // token watcher (see app/src/pinia/moudule/user.ts).
-  const wsUrl = buildWebSocketUrlWithQuery(url, token.value, shortToken.value, extraQuery, skipNodeProxy ? undefined : settings.node.id)
+  // The selected node is fixed at call time. The credential is read on each
+  // connection attempt, so a retry after a missing short token can succeed.
+  // The URL is deliberately not watched (autoConnect is off): a short token
+  // arriving later must not tear down an in-flight connection such as a
+  // terminal or a log tail. /token/short is requested with skipAuthRedirect,
+  // so a 403 from it (stale session-binding cookie) cannot log the user out.
+  const nodeId = skipNodeProxy ? undefined : settings.node.id
 
-  return vueUseWebSocket<T>(wsUrl, {
+  return vueUseWebSocket<T>(() => resolveWebSocketUrl(url, extraQuery, nodeId), {
     autoReconnect: resolveAutoReconnect(url, reconnect),
     immediate: true,
     autoClose: true,
     ...options,
+    autoConnect: false,
   })
 }
 
@@ -60,14 +74,12 @@ export function useWebSocket<T = any>(
  * Create a WebSocket owned by a Pinia store (or anything else that outlives a
  * login session).
  *
- * useWebSocket() bakes the credentials into the URL once, which is right for a
- * page-scoped socket that is recreated on every mount. A store is set up once
- * per tab, though, and logging out and back in happens without a reload, so a
- * snapshotted URL keeps dialling with the previous session's credential: a
- * long token is deleted on logout and every reconnect is rejected, while a
- * short token still authenticates as the session that already ended. Here the
- * URL is resolved on each connection attempt instead — the first open and
- * every autoReconnect retry — so reconnects always carry the current session.
+ * useWebSocket() fixes the selected node when it is called, which is right for
+ * a page-scoped socket that is recreated on every mount. A store is set up
+ * once per tab, though, and logging out and back in or switching nodes happens
+ * without a reload. Here the whole URL, node and credential alike, is resolved
+ * on each connection attempt — the first open and every autoReconnect retry —
+ * so reconnects always carry the current session and node.
  *
  * The URL is deliberately not watched (autoConnect is off): a changing token
  * must not tear down a healthy connection, only the next dial picks it up.
@@ -81,12 +93,10 @@ export function useStoreWebSocket<T = any>(
   options?: Omit<UseWebSocketOptions, 'autoReconnect' | 'autoConnect' | 'immediate' | 'autoClose'>,
   extraQuery?: Record<string, string | undefined>,
 ): UseWebSocketReturn<T> {
-  const userStore = useUserStore()
   const settings = useSettingsStore()
-  const { token, shortToken } = storeToRefs(userStore)
 
   return vueUseWebSocket<T>(
-    () => buildWebSocketUrlWithQuery(url, token.value, shortToken.value, extraQuery, settings.node.id),
+    () => resolveWebSocketUrl(url, extraQuery, settings.node.id),
     {
       ...options,
       autoReconnect: resolveAutoReconnect(url, reconnect),

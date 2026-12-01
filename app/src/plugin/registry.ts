@@ -122,8 +122,10 @@ export function createRegistry(
     const user = useUserStore()
     const settings = useSettingsStore()
 
+    if (!user.shortToken)
+      void user.ensureShortToken()
+
     return buildPluginWebSocketUrl(pluginId, path, {
-      token: user.token,
       shortToken: user.shortToken,
       nodeId: settings.node.id,
     })

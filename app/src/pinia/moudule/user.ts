@@ -5,6 +5,7 @@ import { useCookies } from '@vueuse/integrations/useCookies'
 import twoFA from '@/api/2fa'
 import userApi from '@/api/user'
 import { isTokenExpired } from '@/lib/auth/tokenExpiry'
+import { useMessageDedupe } from '@/lib/http/error'
 
 // Matches the release-build two-factor session window on the backend.
 const defaultSecureSessionTTL = 60 * 10
@@ -25,6 +26,7 @@ export const useUserStore = defineStore('user', () => {
   const shortToken = ref('')
 
   let shortTokenRequest: Promise<void> | null = null
+  const shortTokenFailure = useMessageDedupe(30_000)
 
   watch(token, v => {
     if (v) {
@@ -141,6 +143,9 @@ export const useUserStore = defineStore('user', () => {
       })
       .catch(error => {
         console.error('Failed to fetch short token:', error)
+        if (token.value === requestedToken) {
+          shortTokenFailure.error($gettext('Failed to authorize live connections. Live updates, terminal and log streaming are unavailable until this succeeds. It is retried on the next page or reconnect; reload the page to retry now.'))
+        }
       })
       .finally(() => {
         if (shortTokenRequest === request)
@@ -148,6 +153,17 @@ export const useUserStore = defineStore('user', () => {
       })
     shortTokenRequest = request
     return request
+  }
+
+  /**
+   * Resolves with the short WebSocket token, requesting one first when there
+   * is none. Resolves with an empty string when that fails; the failure has
+   * then been reported to the user.
+   */
+  async function ensureShortToken(): Promise<string> {
+    if (!shortToken.value)
+      await fetchShortToken()
+    return shortToken.value
   }
 
   async function getCurrentUser() {
@@ -236,6 +252,7 @@ export const useUserStore = defineStore('user', () => {
     logout,
     expireSession,
     fetchShortToken,
+    ensureShortToken,
     refreshTwoFAStatus,
     getCurrentUser,
     updateCurrentUser,

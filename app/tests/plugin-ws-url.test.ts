@@ -8,7 +8,7 @@ Object.assign(globalThis, {
 })
 const { buildPluginWebSocketUrl } = await import('../src/plugin/wsUrl')
 
-const session = { token: '', shortToken: 'abcdefghijklmnop', nodeId: 0 }
+const session = { shortToken: 'abcdefghijklmnop', nodeId: 0 }
 
 describe('buildPluginWebSocketUrl', () => {
   test('points at the plugin http capability with a wss address', () => {
@@ -20,11 +20,9 @@ describe('buildPluginWebSocketUrl', () => {
     expect(url.searchParams.has('x_node_id')).toBe(false)
   })
 
-  test('falls back to the URL safe long token', () => {
-    const token = 'header.payload?>>>>.signature'
-    const url = new URL(buildPluginWebSocketUrl('com.example.demo', 'events', { ...session, token, shortToken: '' }))
-    const expected = btoa(token).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    expect(url.searchParams.get('token')).toBe(expected)
+  test('carries no credential before the short token is available', () => {
+    const url = new URL(buildPluginWebSocketUrl('com.example.demo', 'events', { ...session, shortToken: '' }))
+    expect(url.searchParams.has('token')).toBe(false)
   })
 
   test('carries the selected node for cluster proxying', () => {
