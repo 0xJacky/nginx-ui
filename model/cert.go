@@ -142,25 +142,35 @@ func GetAutoCertList() (c []*Cert) {
 	}
 	db.Where("auto_cert", AutoCertEnabled).Find(&t)
 
-	// check if this domain is enabled
-	enabledConfig, err := os.ReadDir(nginx.GetConfPath("sites-enabled"))
-
-	if err != nil {
-		return
-	}
-
-	enabledConfigMap := make(map[string]bool)
-	for i := range enabledConfig {
-		enabledConfigMap[enabledConfig[i].Name()] = true
-	}
+	// Locally disabled sites live in sites-available without an entry in
+	// sites-enabled, so skip HTTP-01 renewal for them. Standalone certificates
+	// (such as IP or custom-domain HTTP-01 certs not backed by sites-available)
+	// and DNS-01 certificates still renew.
+	enabledConfigMap := readDirNames(nginx.GetConfPath("sites-enabled"))
+	availableConfigMap := readDirNames(nginx.GetConfPath("sites-available"))
 
 	for _, v := range t {
-		if v.ChallengeMethod == CertChallengeMethodDNS01 || enabledConfigMap[v.Filename] == true {
+		if v.ChallengeMethod == CertChallengeMethodDNS01 ||
+			enabledConfigMap[v.Filename] ||
+			!availableConfigMap[v.Filename] {
 			c = append(c, v)
 		}
 	}
 
 	return
+}
+
+func readDirNames(dir string) map[string]bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+
+	names := make(map[string]bool, len(entries))
+	for _, entry := range entries {
+		names[entry.Name()] = true
+	}
+	return names
 }
 
 func (c *Cert) Updates(n *Cert) error {

@@ -48,7 +48,7 @@ func getRenewalScheduleDecision(certModel *model.Cert, certificate *x509.Certifi
 	}
 
 	decision := renewalScheduleDecision{UsesARI: true}
-	if now.Before(*certModel.NextAutoRenewAt) {
+	if now.Before(*certModel.NextAutoRenewAt) && now.Before(certificate.NotAfter) {
 		return decision
 	}
 
