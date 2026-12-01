@@ -73,17 +73,26 @@ func (pattern secretPathPattern) match(path string) bool {
 // returns the literal text around them. A value with n variables yields n+1
 // fragments; adjacent variables leave an empty fragment between them.
 func splitVariables(value string) []string {
-	var fragments []string
+	fragments, _ := splitVariableNames(value)
+	return fragments
+}
+
+// splitVariableNames is splitVariables that also returns the lower-cased
+// name of each variable, in order.
+func splitVariableNames(value string) (fragments, names []string) {
 	start := 0
 	for i := 0; i < len(value); i++ {
 		if value[i] != '$' {
 			continue
 		}
 		fragments = append(fragments, value[start:i])
-		i = variableNameEnd(value, i+1) - 1
+		end := variableNameEnd(value, i+1)
+		name, _ := variableName(value[i:end])
+		names = append(names, name)
+		i = end - 1
 		start = i + 1
 	}
-	return append(fragments, value[start:])
+	return append(fragments, value[start:]), names
 }
 
 // variableNameEnd returns where the variable name starting at i ends, read the
@@ -234,6 +243,33 @@ func (scan *secretReferenceScan) variableReference(base, value string) {
 	scan.walks[walk] = append(scan.walks[walk], patterns...)
 }
 
+// widenVariableReferences adds, for every secret path built from variables
+// that may climb out of the directories written before them, the pattern
+// that keeps only what follows the last such variable. The narrow pattern
+// stays as well: it is one of the files the path may name.
+func (scan *secretReferenceScan) widenVariableReferences() {
+	if scan.definitions == nil {
+		scan.definitions = map[string][]variableDefinition{}
+	}
+	for _, include := range scan.valueIncludes {
+		for _, definition := range valueIncludeDefinitions(include, scan.bases[0], scan.followIncludes) {
+			scan.definitions[definition.name] = append(scan.definitions[definition.name], definition)
+		}
+	}
+	climbing := variableClimbing{
+		definitions:   scan.definitions,
+		regexSubjects: scan.regexSubjects,
+		rewrites:      scan.rewrites,
+		scripting:     scan.scripting,
+		memo:          map[string]bool{},
+	}
+	for _, reference := range scan.variableValues {
+		if widened, ok := widenClimbingVariables(reference.value, climbing.climbs); ok {
+			scan.variableReference(reference.base, widened)
+		}
+	}
+}
+
 // secretPatternWalk is a directory searched for the files that variable paths
 // name, and the name it is matched under.
 type secretPatternWalk struct {
@@ -241,7 +277,9 @@ type secretPatternWalk struct {
 }
 
 // matchVariableReferences searches each directory once for the files that
-// every variable path below it names.
+// every variable path below it names. Each search may visit up to
+// maxSecretPatternWalkEntries entries, and together they may visit no more
+// than walkBudget; past either, any file may be a secret.
 func (scan *secretReferenceScan) matchVariableReferences() {
 	walks := make([]secretPatternWalk, 0, len(scan.walks))
 	for walk := range scan.walks {
@@ -259,16 +297,46 @@ func (scan *secretReferenceScan) matchVariableReferences() {
 		return strings.Compare(a.root+patternWildcard+a.matchRoot, b.root+patternWildcard+b.matchRoot)
 	})
 	for _, walk := range walks {
-		scan.matchFiles(walk.root, walk.matchRoot, scan.walks[walk])
+		result, _ := cachedSecretPatternWalk(walk, scan.walks[walk])
+		scan.walkBudget -= result.entries
+		if result.exhausted || scan.walkBudget < 0 {
+			scan.references.anyFile = true
+			return
+		}
+		// The files are looked up again, so a match the cache kept is
+		// recorded with the file it opens now.
+		for _, path := range result.matches {
+			scan.record(scan.references.patternFiles, path)
+		}
 	}
 }
 
-// matchFiles records every file below root whose name matches one of the
-// patterns. Directory symlinks are followed, since Nginx follows them when it
-// opens a path, except into a directory that is already being searched on the
-// same path, which would never end. matchRoot is the name root is matched
-// under. When the search exceeds its budget, any file may be a secret.
-func (scan *secretReferenceScan) matchFiles(root, matchRoot string, patterns []secretPathPattern) {
+// walkSecretPatternFiles finds every file below root whose name matches one
+// of the patterns. Directory symlinks are followed, since Nginx follows them
+// when it opens a path, except into a directory that is already being
+// searched on the same path, which would never end. matchRoot is the name
+// root is matched under. Past maxSecretPatternWalkEntries entries the search
+// stops and the result is exhausted.
+//
+// Every directory and symlink the search looks up is kept with what the
+// lookup found, so the result can be reused for as long as each of them
+// looks the same; see cachedSecretPatternWalk.
+func walkSecretPatternFiles(root, matchRoot string, patterns []secretPathPattern) *secretPatternWalkResult {
+	result := &secretPatternWalkResult{searched: secretWalkClock()}
+	lookup := func(path string, identityOnly bool) os.FileInfo {
+		info, err := os.Stat(path)
+		if err != nil {
+			result.noteError(err)
+			info = nil
+		}
+		result.dependencies = append(result.dependencies, secretWalkDependency{
+			path:         path,
+			state:        secretWalkFileStateOf(info),
+			identityOnly: identityOnly,
+		})
+		return info
+	}
+
 	type directory struct {
 		path, name string
 		ancestors  []string
@@ -279,28 +347,40 @@ func (scan *secretReferenceScan) matchFiles(root, matchRoot string, patterns []s
 		current := pending[last]
 		pending = pending[:last]
 
+		// The directory is looked up before it is read, so an entry added
+		// after the read changes what the lookup found.
+		if lookup(current.path, false) == nil {
+			continue
+		}
 		resolved, err := filepath.EvalSymlinks(current.path)
-		if err != nil || slices.Contains(current.ancestors, resolved) {
+		if err != nil {
+			result.noteError(err)
+			continue
+		}
+		if slices.Contains(current.ancestors, resolved) {
 			continue
 		}
 		ancestors := append(slices.Clone(current.ancestors), resolved)
 		entries, err := os.ReadDir(current.path)
 		if err != nil {
+			result.noteError(err)
 			continue
 		}
 		for _, entry := range entries {
-			if scan.walkBudget <= 0 {
-				scan.references.anyFile = true
-				return
+			if result.entries >= maxSecretPatternWalkEntries {
+				result.exhausted = true
+				return result
 			}
-			scan.walkBudget--
+			result.entries++
 
 			path := strings.TrimSuffix(current.path, "/") + "/" + entry.Name()
 			name := strings.TrimSuffix(current.name, "/") + "/" + entry.Name()
 			isDir := entry.IsDir()
 			if entry.Type()&fs.ModeSymlink != 0 {
-				info, err := os.Stat(path)
-				if err != nil {
+				// A directory it opens is looked up again when it is
+				// read; a file it opens only has to stay the same file.
+				info := lookup(path, true)
+				if info == nil {
 					continue
 				}
 				isDir = info.IsDir()
@@ -311,10 +391,11 @@ func (scan *secretReferenceScan) matchFiles(root, matchRoot string, patterns []s
 			}
 			folded := foldPathName(name)
 			if slices.ContainsFunc(patterns, func(pattern secretPathPattern) bool { return pattern.match(folded) }) {
-				scan.record(scan.references.patternFiles, path)
+				result.matches = append(result.matches, path)
 			}
 		}
 	}
+	return result
 }
 
 // matchesPattern reports whether a path matches a secret path built from

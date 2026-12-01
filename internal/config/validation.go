@@ -659,12 +659,24 @@ func visitConfigStatementsAsNginx(content []byte, visit func([]string) error) er
 }
 
 func visitStatements(lexer *nginxConfigLexer, visit func([]string) error) error {
+	return visitTerminatedStatements(lexer, func(statement []string, _ rune) error { return visit(statement) })
+}
+
+// visitConfigBlocksAsNginx is visitConfigStatementsAsNginx that also passes
+// what ends each statement: ';', '{' when it opens a block, '}' when the
+// statement is the last of a block, or 0 at the end of the content. The body
+// of a *_by_lua_block is skipped with its closing brace.
+func visitConfigBlocksAsNginx(content []byte, visit func(statement []string, terminator rune) error) error {
+	return visitTerminatedStatements(&nginxConfigLexer{content: content, tokenStart: true, nginxEscapes: true}, visit)
+}
+
+func visitTerminatedStatements(lexer *nginxConfigLexer, visit func([]string, rune) error) error {
 	statement := make([]string, 0, 4)
 
 	for {
 		token, ok := lexer.nextToken()
 		if !ok {
-			return visit(statement)
+			return visit(statement, 0)
 		}
 
 		if token.kind == nginxConfigTokenWord {
@@ -674,7 +686,7 @@ func visitStatements(lexer *nginxConfigLexer, visit func([]string) error) error 
 
 		switch token.symbol {
 		case ';', '{':
-			if err := visit(statement); err != nil {
+			if err := visit(statement, token.symbol); err != nil {
 				return err
 			}
 			opensLuaBlock := token.symbol == '{' && isLuaBlockDirective(statement)
@@ -686,7 +698,7 @@ func visitStatements(lexer *nginxConfigLexer, visit func([]string) error) error 
 			// nginx rejects a '}' that arrives while a statement is still
 			// open ("unexpected }"), so checking the pending words can only
 			// reject configs nginx refuses as well.
-			if err := visit(statement); err != nil {
+			if err := visit(statement, token.symbol); err != nil {
 				return err
 			}
 			statement = statement[:0]

@@ -115,13 +115,19 @@ func TestSecretPathPatternsRefuseValuesThatCanNameAnyFile(t *testing.T) {
 	}
 }
 
+// declaredTestVariables assigns the variables the tests build paths from,
+// as a working configuration must. Values without ".." keep the narrow
+// patterns; a variable no directive assigns comes from a module and may climb.
+const declaredTestVariables = "map $host $realm { default corp; } map $host $tenant { default acme; } " +
+	"map $host $upstream_name { default api; }"
+
 // variableSecretFixture writes a configuration that loads conf.d/site.conf,
 // with the statements given inside its server block, next to files that no
 // directive names.
 func variableSecretFixture(t *testing.T, statements string) (root string, write func(name, content string) string) {
 	t.Helper()
 	root, write = secretReferenceFixture(t)
-	write("nginx.conf", "events {}\nhttp { include conf.d/*.conf; }\n")
+	write("nginx.conf", "events {}\nhttp {\n\t"+declaredTestVariables+"\n\tinclude conf.d/*.conf;\n}\n")
 	write("conf.d/site.conf", "server {\n\tlisten 443 ssl;\n\t"+statements+"\n}\n")
 	return root, write
 }
@@ -227,8 +233,8 @@ func TestSecretFileReferencesTreatVariablePathsAsPatterns(t *testing.T) {
 // one that names the same directory matches the same files.
 func TestSecretFileReferencesResolveRelativeVariablePaths(t *testing.T) {
 	for _, tt := range []struct{ name, statement string }{
-		{"relative", "auth_basic_user_file auth/$realm/users;"},
-		{"absolute", "auth_basic_user_file {root}/auth/$realm/users;"},
+		{"relative", "set $realm corp; auth_basic_user_file auth/$realm/users;"},
+		{"absolute", "set $realm corp; auth_basic_user_file {root}/auth/$realm/users;"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			root, write := secretReferenceFixture(t)

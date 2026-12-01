@@ -64,11 +64,19 @@ const (
 // configSummary holds what the reference scan needs from one file: the
 // arguments of its secret directives and of its includes, as Nginx reads them.
 // variableSecrets are the secret paths built from variables, which only name
-// a file per request.
+// a file per request. definitions are the values the file assigns to
+// variables, regexSubjects the values its regexes match other than the URI
+// and host name, and scripting is set when it runs code that may assign
+// variables.
 type configSummary struct {
 	secrets         []string
 	variableSecrets []string
 	includes        []string
+	definitions     []variableDefinition
+	regexSubjects   []string
+	rewrites        []string
+	valueIncludes   []valueInclude
+	scripting       bool
 }
 
 type cachedConfigSummary struct {
@@ -170,6 +178,7 @@ func SecretFileReferences() *SecretReferences {
 		scan.file(path, maxSecretReferenceScanSize, false)
 		return nil
 	})
+	scan.widenVariableReferences()
 	scan.matchVariableReferences()
 	return references
 }
@@ -209,6 +218,21 @@ type secretReferenceScan struct {
 	patterns   map[string]struct{}
 	walks      map[secretPatternWalk][]secretPathPattern
 	walkBudget int
+	// variableValues are the secret paths built from variables, kept to be
+	// widened once definitions holds the values every scanned file assigns
+	// to variables, and scripting whether any of them runs code.
+	variableValues []variableValue
+	definitions    map[string][]variableDefinition
+	regexSubjects  []string
+	rewrites       []string
+	valueIncludes  []valueInclude
+	scripting      bool
+}
+
+// variableValue is a secret path built from variables and the directory it
+// resolves against.
+type variableValue struct {
+	base, value string
 }
 
 // file scans one file and everything it includes. sizeLimit applies to the
@@ -238,8 +262,19 @@ func (scan *secretReferenceScan) file(path string, sizeLimit int64, loaded bool)
 		for _, secret := range summary.variableSecrets {
 			for _, base := range scan.bases {
 				scan.variableReference(base, secret)
+				scan.variableValues = append(scan.variableValues, variableValue{base: base, value: secret})
 			}
 		}
+		if scan.definitions == nil {
+			scan.definitions = map[string][]variableDefinition{}
+		}
+		for _, definition := range summary.definitions {
+			scan.definitions[definition.name] = append(scan.definitions[definition.name], definition)
+		}
+		scan.regexSubjects = append(scan.regexSubjects, summary.regexSubjects...)
+		scan.rewrites = append(scan.rewrites, summary.rewrites...)
+		scan.valueIncludes = append(scan.valueIncludes, summary.valueIncludes...)
+		scan.scripting = scan.scripting || summary.scripting
 		if !scan.followIncludes {
 			continue
 		}
@@ -340,7 +375,9 @@ func summarizeConfig(content []byte) configSummary {
 	}
 
 	var summary configSummary
-	_ = visitConfigStatementsAsNginx(content, func(statement []string) error {
+	variables := variableCollector{summary: &summary, word: word}
+	_ = visitConfigBlocksAsNginx(content, func(statement []string, terminator rune) error {
+		variables.statement(statement, terminator)
 		if len(statement) < 2 {
 			return nil
 		}
