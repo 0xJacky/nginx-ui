@@ -128,9 +128,10 @@ func TestSecretFileReferencesKeepNonSecretsReadable(t *testing.T) {
 		{"DH parameters", "ssl_dhparam ssl/dhparam.txt;", "ssl/dhparam.txt"},
 		{"include", "include conf.d/extra.conf;", "conf.d/extra.conf"},
 		{"document root", "root html/site;", "html/site"},
-		{"variable key path", "ssl_certificate_key $ssl_server_name.der;", "$ssl_server_name.der"},
-		{"variable upstream key path", "proxy_ssl_certificate_key ssl/$upstream.der;", "ssl/$upstream.der"},
-		{"variable basic auth file", "auth_basic_user_file auth/$host;", "auth/$host"},
+		// A variable path names every file it can match, and no other.
+		{"file a variable key path cannot name", "ssl_certificate_key $ssl_server_name.der;", "ssl/site.crt"},
+		{"file a variable upstream key path cannot name", "proxy_ssl_certificate_key ssl/$upstream.der;", "ssl/upstream.crt"},
+		{"file a variable basic auth path cannot name", "auth_basic_user_file auth/$host;", "html/index.html"},
 		{"data scheme", "ssl_certificate_key data:$key;", "data:$key"},
 		{"engine key source", "ssl_certificate_key engine:pkcs11:slot_0-id_1;", "engine:pkcs11:slot_0-id_1"},
 		{"provider key source", "ssl_certificate_key store:pkcs11:object=site;", "store:pkcs11:object=site"},
@@ -462,12 +463,16 @@ func TestSecretFileReferencesFollowStoreKeySources(t *testing.T) {
 		require.True(t, IsSecretFile(secret, []byte("not pem"), SecretFileReferences()))
 	})
 
+	// A variable store path names every file it can match.
 	t.Run("variable path", func(t *testing.T) {
 		_, write := secretReferenceFixture(t)
-		public := write("ssl/$host.der", "public")
+		secret := write("ssl/example.com.der", "binary key")
+		public := write("ssl/example.com.crt", "public")
 		write("nginx.conf", serverConfig("ssl_certificate_key store:file:ssl/$host.der;"))
 
-		require.False(t, IsSecretFile(public, []byte("not pem"), SecretFileReferences()))
+		references := SecretFileReferences()
+		require.True(t, IsSecretFile(secret, []byte("not pem"), references))
+		require.False(t, IsSecretFile(public, []byte("not pem"), references))
 	})
 }
 

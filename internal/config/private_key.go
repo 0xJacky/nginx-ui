@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/model"
@@ -32,21 +33,41 @@ func IsSecretFileContent(path string, content []byte) bool {
 }
 
 // IsSecretFile reports whether a file is secret by its extension, its content
-// or a secret directive that references it.
-func IsSecretFile(path string, content []byte, references SecretReferences) bool {
+// or a secret directive that references it. A file that a secret path built
+// from variables can name is a secret as well, and when such a path can name
+// any file, so is every other file. Files Nginx loads as configuration are
+// exempt from both: Nginx would refuse to start if one held a password list,
+// key or key set, so the variable cannot name them in a working setup.
+func IsSecretFile(path string, content []byte, references *SecretReferences) bool {
 	if IsSecretFileContent(path, content) {
 		return true
 	}
-	path = filepath.Clean(path)
-	if _, ok := references[path]; ok {
-		return true
+	if references == nil {
+		return false
 	}
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		if _, ok := references[resolved]; ok {
+	path = filepath.Clean(path)
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		resolved = ""
+	}
+	names := []string{path}
+	if resolved != "" {
+		names = append(names, resolved)
+	}
+	for _, name := range names {
+		if _, ok := references.files[name]; ok {
 			return true
 		}
 	}
-	return opensReferencedFile(path, references)
+	if opensReferencedFile(path, references.files) {
+		return true
+	}
+
+	variable := references.anyFile ||
+		slices.ContainsFunc(names, references.matchesPattern) ||
+		slices.ContainsFunc(names, func(name string) bool { _, ok := references.patternFiles[name]; return ok }) ||
+		opensReferencedFile(path, references.patternFiles)
+	return variable && !references.loadsAsConfiguration(path, resolved)
 }
 
 // opensReferencedFile reports whether path opens a referenced file under
@@ -56,7 +77,7 @@ func IsSecretFile(path string, content []byte, references SecretReferences) bool
 // names covers every file system, so the file path opens is compared by
 // identity with every referenced file, each of which the scan has already
 // looked up once.
-func opensReferencedFile(path string, references SecretReferences) bool {
+func opensReferencedFile(path string, references map[string]os.FileInfo) bool {
 	if len(references) == 0 {
 		return false
 	}
@@ -77,7 +98,7 @@ func opensReferencedFile(path string, references SecretReferences) bool {
 // placeholder. Editing a secret file through the configuration editor records
 // its previous content as history, so history reads must follow the same rule
 // as file reads.
-func SecretBackupRedactor(references SecretReferences) func(*model.ConfigBackup) model.ConfigBackup {
+func SecretBackupRedactor(references *SecretReferences) func(*model.ConfigBackup) model.ConfigBackup {
 	return func(backup *model.ConfigBackup) model.ConfigBackup {
 		redacted := *backup
 		if IsSecretFile(backup.FilePath, []byte(backup.Content), references) {

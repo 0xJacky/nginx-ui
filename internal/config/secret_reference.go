@@ -63,9 +63,12 @@ const (
 
 // configSummary holds what the reference scan needs from one file: the
 // arguments of its secret directives and of its includes, as Nginx reads them.
+// variableSecrets are the secret paths built from variables, which only name
+// a file per request.
 type configSummary struct {
-	secrets  []string
-	includes []string
+	secrets         []string
+	variableSecrets []string
+	includes        []string
 }
 
 type cachedConfigSummary struct {
@@ -83,10 +86,25 @@ var largeConfigSummaries = struct {
 	entries map[string]cachedConfigSummary
 }{entries: map[string]cachedConfigSummary{}}
 
-// SecretReferences maps the absolute paths that the Nginx configuration names
-// as secret files to the file each one opened when the configuration was
-// scanned, or nil where it opened none.
-type SecretReferences map[string]os.FileInfo
+// SecretReferences describes the files the Nginx configuration names as
+// secret files.
+type SecretReferences struct {
+	// files maps the absolute paths of secret files to the file each one
+	// opened when the configuration was scanned, or nil where it opened none.
+	files map[string]os.FileInfo
+	// patterns match the files a secret path built from variables can name,
+	// and patternFiles maps the files found to match them to the file each
+	// one opens, like files.
+	patterns     []secretPathPattern
+	patternFiles map[string]os.FileInfo
+	// anyFile is set when a secret path built from variables can name any
+	// file. Every file that Nginx does not load as configuration then counts
+	// as a secret.
+	anyFile bool
+	// loaded maps the files Nginx loads as configuration, the main file and
+	// everything its includes reach, to the file each one opens.
+	loaded map[string]os.FileInfo
+}
 
 // SecretFileReferences collects the absolute paths that the Nginx
 // configuration names as secret files. The configuration is read the way Nginx
@@ -96,22 +114,31 @@ type SecretReferences map[string]os.FileInfo
 // disabled sites, are scanned as well.
 //
 // Relative paths resolve against the configuration prefix, as Nginx resolves
-// them. Paths built from variables and non-file key sources such as data: and
-// engine: are skipped.
-func SecretFileReferences() SecretReferences {
+// them. Non-file key sources such as data: and engine: are skipped. A path
+// built from variables names a different file per request, so it is kept as a
+// pattern in which each variable stands for any text; see secretPathPatterns.
+func SecretFileReferences() *SecretReferences {
 	confRoot := nginx.GetConfPath()
-	references := SecretReferences{}
+	references := &SecretReferences{
+		files:        map[string]os.FileInfo{},
+		patternFiles: map[string]os.FileInfo{},
+		loaded:       map[string]os.FileInfo{},
+	}
 	if confRoot == "" {
 		return references
 	}
 
 	scan := secretReferenceScan{
+		confRoot:   confRoot,
 		bases:      []string{includeBasePath()},
 		references: references,
 		scanned:    map[string]struct{}{},
 		included:   map[string]struct{}{},
 		resolved:   map[string]string{},
+		patterns:   map[string]struct{}{},
+		walks:      map[secretPatternWalk][]secretPathPattern{},
 		budget:     maxSecretReferenceScanBytes,
+		walkBudget: maxSecretPatternWalkEntries,
 	}
 	if scan.bases[0] != confRoot {
 		scan.bases = append(scan.bases, confRoot)
@@ -122,7 +149,9 @@ func SecretFileReferences() SecretReferences {
 		scan.followIncludes = true
 	}
 
-	scan.file(mainConfigPath(confRoot), 0)
+	// The main file and its includes come first, so the files Nginx loads are
+	// recorded as loaded before the walk reaches any of them.
+	scan.file(mainConfigPath(confRoot), 0, true)
 
 	// WalkDir does not descend into a root that is itself a symlink.
 	walkRoot := confRoot
@@ -138,9 +167,10 @@ func SecretFileReferences() SecretReferences {
 		if _, isData := dataFileExtensions[strings.ToLower(filepath.Ext(path))]; isData {
 			return nil
 		}
-		scan.file(path, maxSecretReferenceScanSize)
+		scan.file(path, maxSecretReferenceScanSize, false)
 		return nil
 	})
+	scan.matchVariableReferences()
 	return references
 }
 
@@ -155,12 +185,13 @@ func mainConfigPath(confRoot string) string {
 }
 
 type secretReferenceScan struct {
+	confRoot string
 	// bases are the directories a relative secret path may resolve against.
 	// The first one is the configuration prefix, which includes resolve
 	// against as well.
 	bases          []string
 	followIncludes bool
-	references     SecretReferences
+	references     *SecretReferences
 	// scanned holds the symlink-resolved path of every file already read, so
 	// a file reached both by an include and by the directory walk, or through
 	// an include cycle, is read once.
@@ -171,17 +202,29 @@ type secretReferenceScan struct {
 	// resolved holds the symlink-resolved path of every directory seen.
 	resolved map[string]string
 	budget   int64
+	// patterns holds every variable path already recorded, by its compiled
+	// form and where it is searched; walks the directories to search for
+	// the files they name, and walkBudget the directory entries that search
+	// may still visit.
+	patterns   map[string]struct{}
+	walks      map[secretPatternWalk][]secretPathPattern
+	walkBudget int
 }
 
 // file scans one file and everything it includes. sizeLimit applies to the
 // file itself when it is positive, and such a file is not charged to the
-// budget; included files have no limit of their own and are charged.
-func (scan *secretReferenceScan) file(path string, sizeLimit int64) {
+// budget; included files have no limit of their own and are charged. loaded
+// tells whether Nginx loads the file, and with it everything it includes, as
+// configuration.
+func (scan *secretReferenceScan) file(path string, sizeLimit int64, loaded bool) {
 	pending := []string{path}
 	for len(pending) > 0 {
 		last := len(pending) - 1
 		path, pending = pending[last], pending[:last]
 
+		if loaded {
+			scan.load(path)
+		}
 		summary, ok := scan.summarize(path, sizeLimit)
 		sizeLimit = 0
 		if !ok {
@@ -190,6 +233,11 @@ func (scan *secretReferenceScan) file(path string, sizeLimit int64) {
 		for _, secret := range summary.secrets {
 			for _, base := range scan.bases {
 				scan.reference(includeFullPath(base, secret))
+			}
+		}
+		for _, secret := range summary.variableSecrets {
+			for _, base := range scan.bases {
+				scan.variableReference(base, secret)
 			}
 		}
 		if !scan.followIncludes {
@@ -301,44 +349,92 @@ func summarizeConfig(content []byte) configSummary {
 			summary.includes = append(summary.includes, argument)
 			return nil
 		}
-		summary.secrets = append(summary.secrets, secretFilePaths(statement[0], argument)...)
+		paths, variable := secretFilePaths(statement[0], argument)
+		if variable {
+			summary.variableSecrets = append(summary.variableSecrets, paths...)
+		} else {
+			summary.secrets = append(summary.secrets, paths...)
+		}
 		return nil
 	})
 	return summary
 }
 
 // secretFilePaths returns the files that the first argument of a directive
-// makes Nginx read a secret from, or nil if it names none.
-func secretFilePaths(directive, argument string) []string {
+// makes Nginx read a secret from, or nil if it names none. variable is set
+// when the paths are built from variables that Nginx evaluates per request;
+// they still hold the variables then.
+func secretFilePaths(directive, argument string) (paths []string, variable bool) {
 	if argument == "" {
-		return nil
+		return nil, false
 	}
 
-	paths := []string{argument}
+	paths = []string{argument}
 	hasVariables, known := secretFileDirectives[directive]
 	switch {
 	case strings.HasSuffix(directive, certificateKeyDirectiveSuffix):
 		for _, scheme := range keySourceSchemes {
 			if strings.HasPrefix(argument, scheme) {
-				return nil
+				return nil, false
 			}
 		}
-		if uri, ok := strings.CutPrefix(argument, storeKeySource); ok {
+		uri, isStore := strings.CutPrefix(argument, storeKeySource)
+		if isStore {
 			paths = storeURIPaths(uri)
 		}
 		hasVariables = true
+		// A variable may complete the store: or file: prefix, which is then
+		// not part of the file name. Only the text after the last variable
+		// is certain to end the name of the file opened, less any part of
+		// it that may still belong to such a prefix.
+		if strings.Contains(argument, "$") &&
+			(!isStore && completesPrefix(argument, storeKeySource, false) ||
+				isStore && completesPrefix(uri, "file://localhost/", true)) {
+			fragments := splitVariables(argument)
+			paths = []string{"${}" + trimKeySourcePrefix(fragments[len(fragments)-1])}
+		}
 	case strings.HasSuffix(directive, passwordFileDirectiveSuffix),
 		strings.HasSuffix(directive, keyLogDirectiveSuffix):
 	case !known:
-		return nil
+		return nil, false
 	}
 
 	// Where Nginx evaluates variables the file is only known per request.
 	// Everywhere else '$' is an ordinary character of the file name.
-	if hasVariables && strings.Contains(argument, "$") {
-		return nil
+	return paths, hasVariables && strings.Contains(argument, "$")
+}
+
+// completesPrefix reports whether a variable in value may complete prefix:
+// the text before the first variable is a proper beginning of prefix.
+func completesPrefix(value, prefix string, foldCase bool) bool {
+	static, _, _ := strings.Cut(value, "$")
+	if len(static) >= len(prefix) {
+		return false
 	}
-	return paths
+	if foldCase {
+		return strings.EqualFold(static, prefix[:len(static)])
+	}
+	return strings.HasPrefix(prefix, static)
+}
+
+// keySourcePrefixes are the prefixes Nginx and the OpenSSL store loader remove
+// from a certificate key before they open it as a file.
+var keySourcePrefixes = []string{"store:file://localhost", "store:file://", "store:file:", "store:"}
+
+// trimKeySourcePrefix removes from the start of text the longest part that
+// may end one of keySourcePrefixes, ignoring letter case. What is left ends
+// the name of the file opened whatever the variables before text hold.
+func trimKeySourcePrefix(text string) string {
+	longest := 0
+	for _, prefix := range keySourcePrefixes {
+		for start := range len(prefix) {
+			tail := prefix[start:]
+			if len(tail) > longest && len(tail) <= len(text) && strings.EqualFold(text[:len(tail)], tail) {
+				longest = len(tail)
+			}
+		}
+	}
+	return text[longest:]
 }
 
 // storeURIPaths returns the files the OpenSSL store loader may open for a
@@ -384,8 +480,13 @@ func narrowRunes(value string) string {
 // "dir/../file" lexically, while the kernel follows ".." from wherever "dir"
 // really points.
 func (scan *secretReferenceScan) reference(path string) {
+	scan.record(scan.references.files, path)
+}
+
+// record adds path to files the way reference describes.
+func (scan *secretReferenceScan) record(files map[string]os.FileInfo, path string) {
 	cleaned := filepath.Clean(path)
-	if _, done := scan.references[cleaned]; done {
+	if _, done := files[cleaned]; done {
 		return
 	}
 	// Stat follows symlinks and walks ".." the way the kernel does, so this
@@ -394,9 +495,22 @@ func (scan *secretReferenceScan) reference(path string) {
 	if opened, err := os.Stat(path); err == nil {
 		info = opened
 	}
-	scan.references[cleaned] = info
+	files[cleaned] = info
 	if resolved, err := scan.evalSymlinks(path); err == nil {
-		scan.references[resolved] = info
+		files[resolved] = info
+	}
+}
+
+// load records a file Nginx loads as configuration, by name and by the file
+// it opens, the way reference records a secret file.
+func (scan *secretReferenceScan) load(path string) {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return
+	}
+	scan.references.loaded[filepath.Clean(path)] = info
+	if resolved, err := scan.evalSymlinks(path); err == nil {
+		scan.references.loaded[resolved] = info
 	}
 }
 
