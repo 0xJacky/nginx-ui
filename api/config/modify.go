@@ -92,7 +92,7 @@ func EditConfig(c *gin.Context) {
 	cfg.SyncOverwrite = json.SyncOverwrite
 
 	err = config.SaveWithOptions(c.Request.Context(), absPath, content, cfg, config.SaveOptions{
-		UserName:                  api.CurrentUser(c).Name,
+		UserName:                  api.ActorName(c),
 		AllowRestrictedDirectives: allowRestricted,
 	})
 	if err != nil {

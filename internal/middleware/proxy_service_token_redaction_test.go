@@ -173,6 +173,7 @@ type serviceTokenAwareHandler struct {
 // full. Add new checks here with the routes they serve; the test then demands
 // the matching proxy redaction.
 var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
+	"api.ActorName":                                 {exempt: "names the caller a change is attributed to and leaves the response alone"},
 	"audit.newRequestSnapshot":                      {exempt: "records the caller in the audit log and leaves the response alone"},
 	"backup.GetAutoBackup":                          {routes: []string{"GET /api/auto_backup/:id"}},
 	"backup.GetAutoBackupList":                      {routes: []string{"GET /api/auto_backup"}},
@@ -223,6 +224,9 @@ func findServiceTokenChecks(t *testing.T, apiDir string) map[string]bool {
 			return err
 		}
 		pkg := filepath.ToSlash(relative)
+		if pkg == "." {
+			pkg = filepath.Base(apiDir)
+		}
 		for _, decl := range file.Decls {
 			name := "<package scope>"
 			if function, ok := decl.(*ast.FuncDecl); ok {

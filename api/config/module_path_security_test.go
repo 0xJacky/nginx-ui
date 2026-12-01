@@ -121,18 +121,9 @@ func TestAdministratorStepUpLoadsModuleOutsideModulesDir(t *testing.T) {
 func TestServiceTokenKeepsLoadingInstalledModules(t *testing.T) {
 	confDir, _ := setupConfigSecurityTest(t)
 	setupModulesLayout(t, confDir)
-	// A successful save records its author, the account that created the
-	// token, as the authentication middleware sets it.
-	router := newPrincipalConfigRouter(func(c *gin.Context) {
-		c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{
-			PublicID:  "token-1",
-			Name:      "ci",
-			Scopes:    []string{model.APITokenScopeWrite},
-			CreatorID: 2,
-		})
-		c.Set("user", &model.User{Model: model.Model{ID: 2}, Name: "plain", Status: true})
-		c.Next()
-	})
+	// The authentication middleware sets only the service token principal,
+	// never a user, so the save must not depend on one.
+	router := newServiceTokenConfigRouter()
 
 	content := "load_module modules/ngx_stream_module.so;\nevents {}\nhttp {\n    access_log /var/log/nginx/access.log;\n    client_body_temp_path /var/cache/nginx/client_temp;\n}\n"
 	recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{

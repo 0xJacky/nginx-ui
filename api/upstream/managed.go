@@ -124,7 +124,7 @@ func CreateManagedUpstream(c *gin.Context) {
 	}
 	req.Upstream.Zone = req.Zone == nil || *req.Zone
 
-	detail, err := managed.Save(&req.Upstream, true, api.CurrentUser(c).Name)
+	detail, err := managed.Save(&req.Upstream, true, api.ActorName(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -145,7 +145,7 @@ func UpdateManagedUpstream(c *gin.Context) {
 		return
 	}
 
-	detail, err := managed.Save(&req, false, api.CurrentUser(c).Name)
+	detail, err := managed.Save(&req, false, api.ActorName(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -203,7 +203,7 @@ func SetUpstreamServerState(c *gin.Context) {
 		return
 	}
 
-	group, err := serverstate.SetEnabled(req, api.CurrentUser(c).Name)
+	group, err := serverstate.SetEnabled(req, api.ActorName(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -224,7 +224,7 @@ func ConvertSiteUpstream(c *gin.Context) {
 		return
 	}
 
-	detail, err := convert.Convert(c.Request.Context(), req, api.CurrentUser(c).Name)
+	detail, err := convert.Convert(c.Request.Context(), req, api.ActorName(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

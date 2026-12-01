@@ -39,6 +39,7 @@ func InitLocalRouter(r *gin.RouterGroup) {
 // send an Authorization header during a WebSocket handshake and therefore
 // authenticates with the `token` query parameter.
 func InitLocalWebSocketRouter(r *gin.RouterGroup) {
-	// Code Completion
-	r.GET("code_completion", CodeCompletion)
+	// The handler keys in-flight requests by user, which a service token
+	// lacks. Node principals act as the initial administrator and keep access.
+	r.GET("code_completion", middleware.RequireInteractiveUserOrProxy(), CodeCompletion)
 }

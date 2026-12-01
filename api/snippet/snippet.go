@@ -111,7 +111,7 @@ func saveSnippet(c *gin.Context, file string, json snippetPayload, create bool) 
 		Variables:   json.Variables,
 		Content:     json.Content,
 		Create:      create,
-	}, api.CurrentUser(c).Name)
+	}, api.ActorName(c))
 }
 
 // GetBuiltinTemplates lists the block templates a snippet can start from:
