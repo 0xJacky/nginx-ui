@@ -3,6 +3,7 @@ package backup
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -169,7 +170,7 @@ func (s3c *S3Client) TestS3Connection(ctx context.Context) error {
 	for range objects {
 	}
 
-	if ok && first.Err != nil {
+	if ok && first.Err != nil && !isTruncatedWithoutContinuationToken(first.Err) {
 		if minio.ToErrorResponse(first.Err).Code == minio.NoSuchBucket {
 			return cosy.WrapErrorWithParams(ErrAutoBackupS3Upload, fmt.Sprintf("S3 bucket does not exist: %s", s3c.bucket))
 		}
@@ -178,6 +179,39 @@ func (s3c *S3Client) TestS3Connection(ctx context.Context) error {
 
 	logger.Infof("S3 connection test successful: bucket=%s", s3c.bucket)
 	return nil
+}
+
+// isTruncatedWithoutContinuationToken reports the client-side validation error
+// minio-go returns after decoding a 200 OK ListObjectsV2 XML response that sets
+// IsTruncated=true without NextContinuationToken. Some S3-compatible providers
+// omit the token when capped by max-keys=1, even though the bucket is reachable.
+func isTruncatedWithoutContinuationToken(err error) bool {
+	var errResp minio.ErrorResponse
+	if !errors.As(err, &errResp) {
+		return false
+	}
+	return errResp.StatusCode == 0 &&
+		errResp.Code == minio.NotImplemented &&
+		errResp.Message == "Truncated response should have continuation token set"
+}
+
+func (s3c *S3Client) listObjectKeys(ctx context.Context, prefix string) ([]string, error) {
+	keys, err := s3c.listObjectKeysWithOptions(ctx, prefix, minio.ListObjectsOptions{Prefix: prefix})
+	if err != nil && isTruncatedWithoutContinuationToken(err) {
+		return s3c.listObjectKeysWithOptions(ctx, prefix, minio.ListObjectsOptions{Prefix: prefix, UseV1: true})
+	}
+	return keys, err
+}
+
+func (s3c *S3Client) listObjectKeysWithOptions(ctx context.Context, prefix string, opts minio.ListObjectsOptions) ([]string, error) {
+	var names []string
+	for object := range s3c.client.ListObjects(ctx, s3c.bucket, opts) {
+		if object.Err != nil {
+			return nil, fmt.Errorf("failed to list S3 objects: %w", object.Err)
+		}
+		names = append(names, strings.TrimPrefix(object.Key, prefix))
+	}
+	return names, nil
 }
 
 // getS3Region returns the S3 region, defaulting to us-east-1 if not specified.

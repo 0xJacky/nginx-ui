@@ -233,6 +233,8 @@ func (s *strictS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	case bucket == "denied-bucket":
 		writeS3Error(w, http.StatusForbidden, "AccessDenied", bucket)
+	case bucket == "not-implemented-bucket":
+		writeS3Error(w, http.StatusNotImplemented, "NotImplemented", bucket)
 	default:
 		keys, exists := s.listedKeys[bucket]
 		if !exists {
@@ -247,10 +249,11 @@ func (s *strictS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		_, _ = w.Write([]byte(xml.Header))
 		_ = xml.NewEncoder(w).Encode(fakeS3ListResult{
-			Xmlns:    "http://s3.amazonaws.com/doc/2006-03-01/",
-			Name:     bucket,
-			KeyCount: len(keys),
-			MaxKeys:  1,
+			Xmlns:       "http://s3.amazonaws.com/doc/2006-03-01/",
+			Name:        bucket,
+			KeyCount:    len(keys),
+			MaxKeys:     1,
+			IsTruncated: bucket == "truncated-bucket",
 			Contents: func() []fakeS3Object {
 				objects := make([]fakeS3Object, 0, len(keys))
 				for _, key := range keys {
@@ -284,8 +287,9 @@ func writeS3Error(w http.ResponseWriter, status int, code, bucket string) {
 
 func TestS3ConnectionUsesListRequest(t *testing.T) {
 	fake := &strictS3{listedKeys: map[string][]string{
-		"test-bucket":  {"backups/daily_100.zip"},
-		"empty-bucket": nil,
+		"test-bucket":      {"backups/daily_100.zip"},
+		"truncated-bucket": {"backups/daily_100.zip"},
+		"empty-bucket":     nil,
 	}}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
@@ -296,9 +300,11 @@ func TestS3ConnectionUsesListRequest(t *testing.T) {
 		wantErr string
 	}{
 		{name: "bucket with objects", bucket: "test-bucket"},
+		{name: "truncated list without continuation token", bucket: "truncated-bucket"},
 		{name: "empty bucket", bucket: "empty-bucket"},
 		{name: "missing bucket", bucket: "missing-bucket", wantErr: "S3 bucket does not exist: missing-bucket"},
 		{name: "access denied", bucket: "denied-bucket", wantErr: "S3 connection test failed"},
+		{name: "server 501 not implemented", bucket: "not-implemented-bucket", wantErr: "S3 connection test failed"},
 	}
 
 	for _, tt := range tests {
@@ -325,4 +331,50 @@ func TestS3ConnectionUsesListRequest(t *testing.T) {
 	for _, value := range maxKeys {
 		assert.Equal(t, "1", value)
 	}
+}
+
+func TestListObjectKeysFallsBackToV1OnMissingContinuationToken(t *testing.T) {
+	var v1Calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		isV2 := r.URL.Query().Get("list-type") == "2"
+		if !isV2 {
+			v1Calls++
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = w.Write([]byte(xml.Header))
+		_ = xml.NewEncoder(w).Encode(fakeS3ListResult{
+			Xmlns:       "http://s3.amazonaws.com/doc/2006-03-01/",
+			Name:        "v2-broken-bucket",
+			KeyCount:    1,
+			MaxKeys:     1000,
+			IsTruncated: isV2,
+			Contents: []fakeS3Object{
+				{
+					Key:          "backups/daily_100.zip",
+					LastModified: "2026-01-01T00:00:00.000Z",
+					ETag:         "\"etag\"",
+					Size:         4,
+					StorageClass: "STANDARD",
+				},
+			},
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	client, err := NewS3Client(&model.AutoBackup{
+		S3Endpoint:        server.URL,
+		S3Bucket:          "v2-broken-bucket",
+		S3AccessKeyID:     "test-access-key",
+		S3SecretAccessKey: "test-secret-key",
+	})
+	require.NoError(t, err)
+
+	keys, err := client.listObjectKeys(t.Context(), "backups/")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"daily_100.zip"}, keys)
+	assert.Equal(t, 1, v1Calls)
 }

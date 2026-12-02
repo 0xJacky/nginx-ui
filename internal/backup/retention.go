@@ -263,12 +263,9 @@ func pruneLocalBackups(autoBackup *model.AutoBackup, result *ExecutionResult) {
 func (s3c *S3Client) PruneBackups(ctx context.Context, autoBackup *model.AutoBackup, result *ExecutionResult) error {
 	keyPrefix := constructS3Key(autoBackup.StoragePath, "")
 
-	var names []string
-	for object := range s3c.client.ListObjects(ctx, s3c.bucket, minio.ListObjectsOptions{Prefix: keyPrefix}) {
-		if object.Err != nil {
-			return fmt.Errorf("failed to list S3 objects: %w", object.Err)
-		}
-		names = append(names, strings.TrimPrefix(object.Key, keyPrefix))
+	names, err := s3c.listObjectKeys(ctx, keyPrefix)
+	if err != nil {
+		return err
 	}
 
 	expired := expiredBackupFiles(names, autoBackupFilePattern(autoBackup), autoBackup.RetentionCount)
