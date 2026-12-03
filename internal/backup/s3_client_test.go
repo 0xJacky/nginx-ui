@@ -1,13 +1,16 @@
 package backup
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/stretchr/testify/assert"
@@ -377,4 +380,64 @@ func TestListObjectKeysFallsBackToV1OnMissingContinuationToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"daily_100.zip"}, keys)
 	assert.Equal(t, 1, v1Calls)
+}
+
+func TestListObjectKeysStopsOnAlwaysTruncatedV1Fallback(t *testing.T) {
+	newTruncatedServer := func(t *testing.T, bucket string, contents []fakeS3Object) (*S3Client, *atomic.Int32) {
+		t.Helper()
+		var v1Calls atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			if r.URL.Query().Get("list-type") != "2" {
+				v1Calls.Add(1)
+			}
+			w.Header().Set("Content-Type", "application/xml")
+			_, _ = w.Write([]byte(xml.Header))
+			_ = xml.NewEncoder(w).Encode(fakeS3ListResult{
+				Xmlns:       "http://s3.amazonaws.com/doc/2006-03-01/",
+				Name:        bucket,
+				KeyCount:    len(contents),
+				MaxKeys:     1000,
+				IsTruncated: true,
+				Contents:    contents,
+			})
+		}))
+		t.Cleanup(server.Close)
+
+		client, err := NewS3Client(&model.AutoBackup{
+			S3Endpoint:        server.URL,
+			S3Bucket:          bucket,
+			S3AccessKeyID:     "test-access-key",
+			S3SecretAccessKey: "test-secret-key",
+		})
+		require.NoError(t, err)
+		return client, &v1Calls
+	}
+
+	t.Run("stops on repeated keys when V1 ignores marker", func(t *testing.T) {
+		client, v1Calls := newTruncatedServer(t, "always-truncated-bucket", []fakeS3Object{
+			{
+				Key:          "backups/daily_100.zip",
+				LastModified: "2026-01-01T00:00:00.000Z",
+				ETag:         "\"etag\"",
+				Size:         4,
+				StorageClass: "STANDARD",
+			},
+		})
+
+		_, err := client.listObjectKeys(t.Context(), "backups/")
+		require.ErrorContains(t, err, `duplicate key "backups/daily_100.zip"`)
+		assert.LessOrEqual(t, v1Calls.Load(), int32(3))
+	})
+
+	t.Run("times out on empty always-truncated V1 pages", func(t *testing.T) {
+		client, v1Calls := newTruncatedServer(t, "empty-truncated-bucket", nil)
+
+		_, err := client.listObjectKeysWithTimeout(t.Context(), "backups/", 50*time.Millisecond)
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.GreaterOrEqual(t, v1Calls.Load(), int32(1))
+	})
 }
