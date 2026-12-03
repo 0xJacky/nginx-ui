@@ -3,6 +3,8 @@ package settings
 import (
 	"log"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -88,6 +90,7 @@ func init() {
 
 func Init(confPath string) {
 	migrate(confPath)
+	restrictConfFileAccess(confPath)
 
 	settings.Init(confPath)
 
@@ -239,27 +242,77 @@ func discardConfChanges() {
 	}
 }
 
+// saveConfAtomically is the only writer of app.ini; cosy's settings.Save
+// writes the file world-readable and must not be used.
 func saveConfAtomically(conf *ini.File, confPath string) (err error) {
 	content, err := encodeConf(conf)
 	if err != nil {
 		return
 	}
 
-	tmpPath := confPath + ".tmp"
-
-	// Same mode ini.File.SaveTo creates the file with.
-	err = os.WriteFile(tmpPath, content, 0o666)
+	// app.ini holds the JWT, crypto and node secrets, so only the user Nginx
+	// UI runs as may read it. CreateTemp opens a new file exclusively with
+	// mode 0600, so the content is never readable by others, and a save from
+	// another process cannot write into the same temp file.
+	f, err := os.CreateTemp(filepath.Dir(confPath), "."+filepath.Base(confPath)+".*.tmp")
 	if err != nil {
 		return
 	}
+	tmpPath := f.Name()
+	defer func() {
+		if err != nil {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 
-	err = os.Rename(tmpPath, confPath)
-	if err != nil {
-		_ = os.Remove(tmpPath)
+	if _, err = f.Write(content); err != nil {
+		_ = f.Close()
 		return
 	}
 
-	return
+	if err = f.Sync(); err != nil {
+		_ = f.Close()
+		return
+	}
+
+	if err = f.Close(); err != nil {
+		return
+	}
+
+	return os.Rename(tmpPath, confPath)
+}
+
+// restrictConfFileAccess removes group and other access from an existing
+// app.ini, which earlier versions wrote world-readable, following a symlink to
+// its target. It also removes the app.ini.tmp an interrupted save of those
+// versions could leave behind. A file that cannot be changed, such as one
+// owned by another user or on a read-only mount, is left as it is with a
+// warning. Windows has no such permission bits.
+func restrictConfFileAccess(confPath string) {
+	legacyTmpPath := confPath + ".tmp"
+	if _, err := os.Lstat(legacyTmpPath); err == nil {
+		if err := os.Remove(legacyTmpPath); err != nil {
+			logger.Warnf("Failed to remove %s: %v", legacyTmpPath, err)
+		}
+	}
+
+	if runtime.GOOS == "windows" {
+		return
+	}
+
+	info, err := os.Stat(confPath)
+	if err != nil || !info.Mode().IsRegular() {
+		return
+	}
+
+	perm := info.Mode().Perm()
+	if perm&0o077 == 0 {
+		return
+	}
+
+	if err := os.Chmod(confPath, perm&^0o077); err != nil {
+		logger.Warnf("Failed to restrict the permissions of %s to the owner: %v", confPath, err)
+	}
 }
 
 func parseEnv(ptr interface{}, prefix string) {
