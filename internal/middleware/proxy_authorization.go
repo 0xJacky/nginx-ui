@@ -1,10 +1,15 @@
 package middleware
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -119,6 +124,14 @@ func buildProxyRouteAuthorizations() map[string]proxyAuthorization {
 	add(verified, http.MethodPost, "settings/nginx/control", "settings/nginx/private-key", "host/setup/keypair", "host/setup/connection", "host/setup/discover", "host/setup/diagnose", "host/setup/verify", "host/setup/host-key/scan", "host/setup/host-key/trust", "host/setup/host-key/replace")
 	add(verified, http.MethodDelete, "host/setup/keypair", "host/setup/host-key")
 	add(verified, http.MethodGet, "host/setup/ssh-targets")
+	// These plugin handlers hold a service token to packages an official or
+	// partner key signs and keep it from approving permissions. A child sees
+	// only the controller's node principal, which they trust as they do the
+	// controller's own pushes, so a service token is refused before
+	// forwarding instead.
+	add(proxyInteractiveUserOrNode, http.MethodPost,
+		"plugins", "plugins/:id/enable", "plugins/:id/sync", "plugins/:id/sync_policy",
+		"plugins/marketplace/install", "plugins/:id/update", "plugins/:id/replace")
 	return policies
 }
 
@@ -147,9 +160,16 @@ func authorizeProxyRequest(c *gin.Context) bool {
 	if policy&proxyInteractiveUser != 0 && !verifyInteractiveUser(c) {
 		return false
 	}
-	if _, isServiceToken := c.Get(internalmcp.ServiceTokenPrincipalKey); isServiceToken && policy&proxyInteractiveUserOrNode != 0 {
+	_, isServiceToken := c.Get(internalmcp.ServiceTokenPrincipalKey)
+	if isServiceToken && policy&proxyInteractiveUserOrNode != 0 {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"message": "This operation requires an interactive administrator",
+		})
+		return false
+	}
+	if isServiceToken && changesPluginSettings(c) {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+			"message": "A service token cannot change the plugin settings of a remote node",
 		})
 		return false
 	}
@@ -200,4 +220,157 @@ func setProxyVerifiedTwoFactor(request *http.Request, c *gin.Context) {
 		values.Set(proxyVerifiedTwoFactorQuery, "true")
 	}
 	request.URL.RawQuery = values.Encode()
+}
+
+// installTrustSettings are the settings sections, and in them the fields,
+// that decide which plugin code a node installs. A nil list stands for the
+// whole section: every plugin setting is held back, so a trust setting added
+// later is covered too. In the http section it is the GitHub proxy, which
+// serves the catalogs and packages hosted on GitHub.
+var installTrustSettings = map[string][]string{
+	"plugin": nil,
+	"http":   {"github_proxy"},
+}
+
+// maxInspectedSettingsBody caps the relayed settings body read into memory.
+// A settings document is a few kilobytes; a larger one is refused.
+const maxInspectedSettingsBody = 1 << 20
+
+// changesPluginSettings reports whether a settings write would reach one of
+// installTrustSettings on the child node. The child keeps a service token
+// from changing them, but a relayed request reaches it as the controller's
+// node principal, and the controller cannot compare the payload with the
+// child's stored values. So a service token is kept from relaying a write
+// that names them at all, on the section route or in a combined save.
+//
+// The body is read as a token stream, so every member counts, a repeated key
+// included: binding merges each occurrence into the settings, so a later
+// empty one does not undo an earlier change. Keys bind case-insensitively,
+// so they are compared that way, and a key outside ASCII is refused because
+// JSON libraries fold such keys differently. An empty body changes nothing;
+// anything that does not read as the expected objects counts as naming them.
+func changesPluginSettings(c *gin.Context) bool {
+	if c.Request.Method != http.MethodPost {
+		return false
+	}
+	var sectionFields []string
+	sectionRoute := false
+	switch c.FullPath() {
+	case "/api/settings/:section":
+		fields, guarded := lookupFold(installTrustSettings, c.Param("section"))
+		if !guarded {
+			return false
+		}
+		sectionFields, sectionRoute = fields, true
+	case "/api/settings":
+	default:
+		return false
+	}
+
+	body, err := io.ReadAll(io.LimitReader(c.Request.Body, maxInspectedSettingsBody+1))
+	_ = c.Request.Body.Close()
+	c.Request.Body = io.NopCloser(bytes.NewReader(body))
+	if err != nil || len(body) > maxInspectedSettingsBody {
+		return true
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		return false
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	var named bool
+	if sectionRoute {
+		named, err = objectNamesFields(decoder, sectionFields)
+	} else {
+		named, err = settingsNameTrustFields(decoder)
+	}
+	if err != nil || named {
+		return true
+	}
+	// Whatever follows the first value is refused rather than reasoned about.
+	_, err = decoder.Token()
+	return err != io.EOF
+}
+
+// settingsNameTrustFields reads a combined settings document and reports
+// whether any occurrence of a guarded section names one of its fields.
+func settingsNameTrustFields(decoder *json.Decoder) (bool, error) {
+	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+		return true, err
+	}
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return true, err
+		}
+		key, _ := token.(string)
+		if !isASCII(key) {
+			return true, nil
+		}
+		fields, guarded := lookupFold(installTrustSettings, key)
+		if !guarded {
+			var skipped json.RawMessage
+			if err = decoder.Decode(&skipped); err != nil {
+				return true, err
+			}
+			continue
+		}
+		if named, err := objectNamesFields(decoder, fields); err != nil || named {
+			return true, err
+		}
+	}
+	_, err := decoder.Token()
+	return false, err
+}
+
+// objectNamesFields reads one JSON value and reports whether it names one of
+// fields, or any field when fields is nil. null names nothing, an object
+// names what any of its members does, and any other value counts as naming
+// them.
+func objectNamesFields(decoder *json.Decoder, fields []string) (bool, error) {
+	token, err := decoder.Token()
+	if err != nil {
+		return true, err
+	}
+	if token == nil {
+		return false, nil
+	}
+	if token != json.Delim('{') {
+		return true, nil
+	}
+	for decoder.More() {
+		token, err = decoder.Token()
+		if err != nil {
+			return true, err
+		}
+		name, _ := token.(string)
+		if !isASCII(name) || fields == nil || slices.ContainsFunc(fields, func(field string) bool { return strings.EqualFold(field, name) }) {
+			return true, nil
+		}
+		var skipped json.RawMessage
+		if err = decoder.Decode(&skipped); err != nil {
+			return true, err
+		}
+	}
+	_, err = decoder.Token()
+	return false, err
+}
+
+func isASCII(value string) bool {
+	for i := 0; i < len(value); i++ {
+		if value[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+// lookupFold finds key in values ignoring case.
+func lookupFold(values map[string][]string, key string) ([]string, bool) {
+	for name, value := range values {
+		if strings.EqualFold(name, key) {
+			return value, true
+		}
+	}
+	return nil, false
 }

@@ -3,10 +3,12 @@ package settings
 import (
 	"net/http"
 	"reflect"
+	"slices"
 
 	"code.pfad.fr/risefront"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/cron"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/pkgsign"
@@ -33,6 +35,10 @@ type settingsSection[T any] struct {
 	restore func(payload *T)
 	// validate runs checks that the binding tags cannot express.
 	validate func(payload *T) error
+	// trustChanged reports whether payload changes a setting that decides
+	// which plugin code this node installs, which a service token may not
+	// do, see authorizeInstallTrust.
+	trustChanged func(payload, current *T) bool
 	// afterSave applies the side effects of a change once it is persisted.
 	afterSave func(previous, current T)
 }
@@ -44,6 +50,9 @@ type sectionSave struct {
 	apply     func()
 	afterSave func()
 	mfaPolicy *settings.Auth
+	// trustChanged is the section's trustChanged bound to the payload, nil
+	// for a section without one.
+	trustChanged func() bool
 }
 
 func (s settingsSection[T]) bind(payload *T) *sectionSave {
@@ -72,6 +81,9 @@ func (s settingsSection[T]) bind(payload *T) *sectionSave {
 	}
 	if s.name == "auth" {
 		save.mfaPolicy = any(payload).(*settings.Auth)
+	}
+	if s.trustChanged != nil {
+		save.trustChanged = func() bool { return s.trustChanged(payload, target) }
 	}
 	return save
 }
@@ -161,6 +173,44 @@ func authorizeMFAPolicy(c *gin.Context, payload *settings.Auth) bool {
 	return middleware.RequireMFAManagement(c)
 }
 
+// authorizeInstallTrust keeps a service token from changing what plugin
+// packages this node accepts and where it fetches them: the keys and catalogs
+// it trusts, developer mode, community packages, plain http downloads,
+// uploads, automatic cluster sync and the GitHub proxy that catalogs and
+// packages hosted on GitHub are fetched through. Together they decide which
+// code a plugin install may run on the host, and a token can never take the
+// two-factor step-up. A node principal passes, since the controller refuses
+// to relay such a change for a service token, see the node proxy. It runs
+// under the settings lock, so the comparison holds for the write.
+func authorizeInstallTrust(c *gin.Context, save *sectionSave) bool {
+	if save.trustChanged == nil || !internalmcp.IsServiceTokenRequest(c) || !save.trustChanged() {
+		return true
+	}
+	c.AbortWithStatusJSON(http.StatusForbidden, ErrPluginTrustNeedsAdmin)
+	return false
+}
+
+// pluginTrustChanged reports whether payload changes a plugin setting that
+// widens or narrows what the node installs or pushes to its nodes.
+func pluginTrustChanged(payload, current *settings.Plugin) bool {
+	// Turning the marketplace off also stops the partner keyring refresh
+	// that brings revocations of partner keys.
+	return payload.DeveloperMode != current.DeveloperMode ||
+		payload.MarketplaceEnabled != current.MarketplaceEnabled ||
+		payload.AllowCommunityPlugins != current.AllowCommunityPlugins ||
+		payload.AllowInsecureDownloadURL != current.AllowInsecureDownloadURL ||
+		payload.AllowUploads != current.AllowUploads ||
+		payload.GetDefaultSyncPolicy() != current.GetDefaultSyncPolicy() ||
+		!slices.Equal(payload.TrustedPublicKeys, current.TrustedPublicKeys) ||
+		!slices.Equal(payload.MarketplaceSources, current.MarketplaceSources)
+}
+
+// githubProxyChanged reports whether payload changes the GitHub proxy, which
+// serves the catalogs and packages hosted on GitHub, author keys included.
+func githubProxyChanged(payload, current *settings.HTTP) bool {
+	return payload.GithubProxy != current.GithubProxy
+}
+
 // persistSections validates every section first and then writes them in a
 // single settings update, so a combined save either stores all of them or
 // none. Side effects are left to the caller, which runs them once the
@@ -178,6 +228,10 @@ func persistSections(c *gin.Context, saves ...*sectionSave) bool {
 		// Recheck against the current policy while holding the settings lock.
 		for _, save := range saves {
 			if save.mfaPolicy != nil && !authorizeMFAPolicy(c, save.mfaPolicy) {
+				authorized = false
+				return
+			}
+			if !authorizeInstallTrust(c, save) {
 				authorized = false
 				return
 			}
@@ -269,8 +323,9 @@ var certSection = settingsSection[settings.Cert]{
 }
 
 var httpSection = settingsSection[settings.HTTP]{
-	name:   "http",
-	target: func() *settings.HTTP { return settings.HTTPSettings },
+	name:         "http",
+	target:       func() *settings.HTTP { return settings.HTTPSettings },
+	trustChanged: githubProxyChanged,
 }
 
 var nodeSection = settingsSection[settings.Node]{
@@ -366,9 +421,10 @@ var upstreamCheckSection = settingsSection[settings.UpstreamCheck]{
 }
 
 var pluginSection = settingsSection[settings.Plugin]{
-	name:     "plugin",
-	target:   func() *settings.Plugin { return settings.PluginSettings },
-	validate: validatePluginSettings,
+	name:         "plugin",
+	target:       func() *settings.Plugin { return settings.PluginSettings },
+	validate:     validatePluginSettings,
+	trustChanged: pluginTrustChanged,
 }
 
 // validatePluginSettings rejects a trusted publisher whose key does not parse

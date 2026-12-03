@@ -175,6 +175,8 @@ type serviceTokenAwareHandler struct {
 var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"api.ActorName":                                 {exempt: "names the caller a change is attributed to and leaves the response alone"},
 	"audit.newRequestSnapshot":                      {exempt: "records the caller in the audit log and leaves the response alone"},
+	"plugin.delegated":                              {exempt: "limits what a service token may install, update, enable or push; Proxy refuses to relay a service token to those routes"},
+	"settings.authorizeInstallTrust":                {exempt: "refuses a service token's change to the plugin trust settings; Proxy refuses to relay such a change for a service token"},
 	"backup.GetAutoBackup":                          {routes: []string{"GET /api/auto_backup/:id"}},
 	"backup.GetAutoBackupList":                      {routes: []string{"GET /api/auto_backup"}},
 	"blocklist.setView":                             {routes: []string{"GET /api/blocklist_sources", "GET /api/blocklist_sources/:id"}},

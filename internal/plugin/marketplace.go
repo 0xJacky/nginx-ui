@@ -723,18 +723,25 @@ func (mp *Marketplace) Update(ctx context.Context, id, wantVersion string, appro
 	return mp.update(ctx, id, wantVersion, approve, "")
 }
 
-// update is Update with a floor for the trust of the new package, which the
-// automatic flows set.
-func (mp *Marketplace) update(ctx context.Context, id, wantVersion string, approve bool, minTrust string) (*Info, error) {
+// UpdateWith is Update with the caller's options, of which
+// ApprovePermissions, MinTrust and Delegated apply.
+func (mp *Marketplace) UpdateWith(ctx context.Context, id, wantVersion string, opts InstallOptions) (*Info, error) {
 	current, err := mp.manager.Get(id)
 	if err != nil {
 		return nil, err
 	}
 	return mp.Install(ctx, id, wantVersion, "", InstallOptions{
 		Enable:             current.Enabled,
-		ApprovePermissions: approve,
-		MinTrust:           minTrust,
+		ApprovePermissions: opts.ApprovePermissions,
+		MinTrust:           opts.MinTrust,
+		Delegated:          opts.Delegated,
 	})
+}
+
+// update is Update with a floor for the trust of the new package, which the
+// automatic flows set.
+func (mp *Marketplace) update(ctx context.Context, id, wantVersion string, approve bool, minTrust string) (*Info, error) {
+	return mp.UpdateWith(ctx, id, wantVersion, InstallOptions{ApprovePermissions: approve, MinTrust: minTrust})
 }
 
 // installEntry resolves one entry, installs whatever it requires and then the
@@ -764,7 +771,7 @@ func (mp *Marketplace) installEntry(ctx context.Context, entries []CatalogEntry,
 		return nil, err
 	}
 
-	if err = mp.installRequirements(ctx, entries, release, opts.MinTrust, seen); err != nil {
+	if err = mp.installRequirements(ctx, entries, release, opts, seen); err != nil {
 		return nil, err
 	}
 
@@ -800,9 +807,10 @@ func (mp *Marketplace) installEntry(ctx context.Context, entries []CatalogEntry,
 }
 
 // installRequirements installs every dependency the manifest declares that is
-// not already satisfied on this node, held to the same trust floor.
+// not already satisfied on this node, held to the trust floor and the caller
+// limits of parent, the options of the plugin that requires them.
 func (mp *Marketplace) installRequirements(ctx context.Context, entries []CatalogEntry,
-	release *CatalogRelease, minTrust string, seen map[string]bool,
+	release *CatalogRelease, parent InstallOptions, seen map[string]bool,
 ) error {
 	if release.Manifest == nil {
 		return nil
@@ -820,7 +828,7 @@ func (mp *Marketplace) installRequirements(ctx context.Context, entries []Catalo
 			return cosy.WrapErrorWithParams(ErrDependencyMissing, requirement.ID+"@"+requirement.Version)
 		}
 		if _, err := mp.installEntry(ctx, entries, dependency.ID, candidate.Version, dependency.Source,
-			InstallOptions{Enable: true, ApprovePermissions: true, MinTrust: minTrust}, seen); err != nil {
+			InstallOptions{Enable: true, ApprovePermissions: true, MinTrust: parent.MinTrust, Delegated: parent.Delegated}, seen); err != nil {
 			return err
 		}
 	}

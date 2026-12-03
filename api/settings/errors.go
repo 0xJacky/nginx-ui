@@ -10,4 +10,5 @@ var (
 	ErrUnknownSettingsSection  = e.New(40004, "Unknown settings section: {0}")
 	ErrOpenAITokenRequired     = e.New(40005, "Enter the API token again to save a different endpoint, proxy or API type")
 	ErrInvalidTrustedPublisher = e.New(40006, "A trusted publisher is not in the expected format or is listed twice")
+	ErrPluginTrustNeedsAdmin   = e.New(40008, "Only an administrator can change which plugins this node trusts or where it installs them from")
 )

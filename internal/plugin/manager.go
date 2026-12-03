@@ -188,6 +188,13 @@ type InstallOptions struct {
 	RevokedSigners []string
 	// MinTrust refuses a package whose derived trust ranks below it.
 	MinTrust string
+	// Delegated marks a caller that acts for an administrator without being
+	// one: a service token, which can never take the two-factor step-up. It
+	// is held to packages an official or partner key signs and cannot approve
+	// permissions, so it cannot bring code onto the host that no
+	// administrator trusted or let a plugin use permissions no administrator
+	// approved.
+	Delegated bool
 	// Channel is the channel the catalog gives the release, empty to take it
 	// from the version. It is remembered as the channel of the installed
 	// release.

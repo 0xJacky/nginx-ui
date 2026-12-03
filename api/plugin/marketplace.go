@@ -55,10 +55,13 @@ func InitMarketplaceRouter(r *gin.RouterGroup) {
 	o := r.Group("", middleware.RequireSecureSession(), middleware.RejectInDemo())
 	{
 		o.POST("/plugins/marketplace/install", InstallFromMarketplace)
-		o.POST("/plugins/marketplace/sources", SaveMarketplaceSources)
+		// A catalog names the key its community packages are trusted by, so
+		// choosing catalogs is kept to administrators: a service token could
+		// otherwise add one that vouches for its own key.
+		o.POST("/plugins/marketplace/sources", middleware.RequireInteractiveUserOrProxy(), SaveMarketplaceSources)
 		// A probe reads a URL the admin typed, so it needs the same session
 		// and checks as saving it.
-		o.POST("/plugins/marketplace/sources/probe", ProbeMarketplaceSource)
+		o.POST("/plugins/marketplace/sources/probe", middleware.RequireInteractiveUserOrProxy(), ProbeMarketplaceSource)
 		o.POST("/plugins/:id/update", UpdatePlugin)
 		o.POST("/plugins/:id/replace", ReplacePlugin)
 	}
@@ -124,12 +127,16 @@ func InstallFromMarketplace(c *gin.Context) {
 		cosy.ErrHandler(c, plugin.ErrPluginNotFound)
 		return
 	}
+	if refuseDelegated(c, body.ApprovePermissions, plugin.ErrDelegatedApproval) {
+		return
+	}
 
 	info, err := plugin.GetManager().Marketplace().Install(detach(c), body.ID, body.Version, body.Source,
 		plugin.InstallOptions{
 			Enable:             body.Enable,
 			ApprovePermissions: body.ApprovePermissions,
 			ReplaceConflicts:   body.ReplaceConflicts,
+			Delegated:          delegated(c),
 		})
 	if err != nil {
 		cosy.ErrHandler(c, err)
@@ -162,8 +169,14 @@ func UpdatePlugin(c *gin.Context) {
 	}
 	// The UI sends an empty body when it takes the newest release as is.
 	_ = c.ShouldBindJSON(&body)
+	if refuseDelegated(c, body.ApprovePermissions, plugin.ErrDelegatedApproval) {
+		return
+	}
 
-	info, err := plugin.GetManager().Marketplace().Update(detach(c), id, body.Version, body.ApprovePermissions)
+	info, err := plugin.GetManager().Marketplace().UpdateWith(detach(c), id, body.Version, plugin.InstallOptions{
+		ApprovePermissions: body.ApprovePermissions,
+		Delegated:          delegated(c),
+	})
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -184,7 +197,7 @@ func ReplacePlugin(c *gin.Context) {
 	}
 	_ = c.ShouldBindJSON(&body)
 
-	info, err := plugin.GetManager().Marketplace().Replace(detach(c), id, body.Source)
+	info, err := plugin.GetManager().Marketplace().Replace(detach(c), id, body.Source, delegated(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

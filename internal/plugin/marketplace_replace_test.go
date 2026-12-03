@@ -31,7 +31,7 @@ func TestMarketplaceReplaceSwapsAnUnsignedCopyAtTheSameVersion(t *testing.T) {
 	signer := useOfficialKey(t)
 	server.publish(t, manifest, signer, nil)
 
-	info, err := manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "")
+	info, err := manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "", false)
 	require.NoError(t, err)
 	assert.Equal(t, TrustOfficial, info.Trust)
 	assert.Equal(t, "1.0.0", info.Version)
@@ -42,7 +42,7 @@ func TestMarketplaceReplaceSwapsAnUnsignedCopyAtTheSameVersion(t *testing.T) {
 	assert.Equal(t, "https://kept.example", row.Settings["endpoint"])
 
 	// Once official there is nothing more trusted to replace it with.
-	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "")
+	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "", false)
 	assertPluginError(t, err, ErrReplaceUnavailable)
 }
 
@@ -60,10 +60,10 @@ func TestMarketplaceReplaceRefusesAPackageBelowTheCatalogClaim(t *testing.T) {
 	// The entry claims official but the package is unsigned.
 	server.publish(t, manifest, nil, nil)
 
-	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "")
+	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.alpha", "", false)
 	assertPluginError(t, err, ErrTrustDowngrade)
 
-	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.missing", "")
+	_, err = manager.Marketplace().Replace(ctx, "com.nginxui.missing", "", false)
 	assertPluginError(t, err, ErrPluginNotFound)
 }
 

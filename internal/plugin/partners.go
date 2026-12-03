@@ -65,6 +65,15 @@ func SetOfficialSourceForTesting(url string) (restore func()) {
 	return func() { officialSource = previous }
 }
 
+// SetOfficialKeysForTesting replaces the official plugin keys pinned in the
+// binary and returns a function that restores them. Tests of other packages
+// use it to sign a package as official with a key they generate.
+func SetOfficialKeysForTesting(keys ...string) (restore func()) {
+	previous := officialKeys
+	officialKeys = func() []string { return keys }
+	return func() { officialKeys = previous }
+}
+
 // partnerNamePattern is a short identifier: letters, digits, dots, hyphens.
 var partnerNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$`)
 

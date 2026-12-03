@@ -418,6 +418,12 @@ func (s *Syncer) syncPlugin(ctx context.Context, id string, nodeIDs []uint64, ma
 	if err != nil {
 		return nil, err
 	}
+	// A node approves the permissions of what the controller pushes, so a
+	// permission set this node has not approved yet stays here until an
+	// administrator approves it.
+	if s.manager.permissionsPending(id) {
+		return nil, ErrPermissionApprovalRequired
+	}
 	row, ok := s.manager.syncRow(id)
 	if !ok {
 		return nil, ErrPluginNotFound
@@ -433,6 +439,11 @@ func (s *Syncer) syncPlugin(ctx context.Context, id string, nodeIDs []uint64, ma
 
 	archive, cleanup, archiveErr := s.manager.EnsureArchive(id)
 	defer cleanup()
+	// An install that landed meanwhile may have replaced the package with one
+	// whose permissions wait for approval. The next run picks it up.
+	if s.manager.permissionsPending(id) {
+		return nil, ErrPermissionApprovalRequired
+	}
 	own := &ownArchive{path: archive, err: archiveErr, platforms: s.manager.installedPlatforms(id)}
 	statuses := nodeStatusSnapshot()
 

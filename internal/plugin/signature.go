@@ -80,6 +80,16 @@ func trustRank(trust string) int {
 	}
 }
 
+// DelegableTrust reports whether a service token may install, update or
+// push a plugin of this trust. Only official and partner signatures qualify:
+// their keys are pinned in the binary or vouched for by the official partner
+// keyring. A community signature verifies against a key the request, a
+// catalog or the trusted publisher list supplies, which a token must not be
+// able to choose for the host.
+func DelegableTrust(trust string) bool {
+	return trustRank(trust) >= trustRank(TrustVerified)
+}
+
 // trustTier is a key set and the trust a signature by one of its keys earns.
 type trustTier struct {
 	trust string
@@ -155,6 +165,11 @@ func checkPackageTrust(root string, opts InstallOptions, keyring *partnerKeyring
 	trust, err := verifyPackageSignature(root, opts.AuthorPublicKey, opts.RevokedSigners, keyring)
 	if err != nil {
 		return trust, err
+	}
+	// Checked before the developer mode and community switches, which only
+	// widen what an administrator may install.
+	if opts.Delegated && !DelegableTrust(trust.Trust) {
+		return trust, cosy.WrapErrorWithParams(ErrDelegatedTrust, trust.Trust)
 	}
 	if opts.MinTrust != "" && trustRank(trust.Trust) < trustRank(opts.MinTrust) {
 		return trust, cosy.WrapErrorWithParams(ErrTrustDowngrade, trust.Trust, opts.MinTrust)

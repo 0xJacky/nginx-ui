@@ -39,6 +39,9 @@ var (
 	ErrReservedID                 = e.New(55027, "the plugin id {0} is reserved for official Nginx UI plugins")
 	ErrUnknownSigner              = e.New(55028, "plugin package is signed by key {0}, which this node does not trust, and developer mode is off")
 	ErrPluginWithdrawn            = e.New(55029, "plugin version {0} was withdrawn from the catalog and is not pushed to nodes")
+	ErrDelegatedTrust             = e.New(55030, "a service token can only install plugins signed with an official or partner key, this package is {0}")
+	ErrDelegatedAuthorKey         = e.New(55031, "a service token cannot name the key that signed a plugin package")
+	ErrDelegatedApproval          = e.New(55032, "a service token cannot approve plugin permissions, an administrator has to")
 
 	// Capability errors continue at 55201, apart from the lifecycle and the
 	// marketplace codes.

@@ -256,12 +256,20 @@ func (m *Manager) finishInstall(ctx context.Context, manifest *protocol.Manifest
 
 	approved := len(unapprovedPermissions(row.ApprovedPermissions, manifest)) == 0
 	switch {
-	case approved, opts.ApprovePermissions:
+	case approved, opts.ApprovePermissions && !opts.Delegated:
 		// Either nothing new is asked for or the caller confirmed the new set.
 		// Storing the current set forgets a permission the upgrade dropped, so
 		// asking for it again needs a new approval.
 		row.ApprovedPermissions = approvedSet(manifest)
 		approved = true
+	case opts.Delegated:
+		// A service token cannot approve anything. An empty set, unlike nil,
+		// also keeps the implicit first-install and first-enable approvals
+		// from applying to this plugin later, so it waits for an
+		// administrator.
+		if row.ApprovedPermissions == nil {
+			row.ApprovedPermissions = []string{}
+		}
 	case row.ApprovedPermissions == nil:
 		// A first install is approved by the act of installing it: the user
 		// saw the permission list before uploading the package.
@@ -438,6 +446,10 @@ type EnableOptions struct {
 	// ReplaceConflicts disables the enabled plugins that conflict with the
 	// plugin instead of refusing.
 	ReplaceConflicts bool
+	// Delegated is a service token caller, see InstallOptions.Delegated. It
+	// may turn on an official or partner plugin whose permissions are
+	// approved, never approve them.
+	Delegated bool
 }
 
 // Enable marks a plugin as wanted and starts it. A permission set the user has
@@ -475,6 +487,11 @@ func (m *Manager) EnableWith(ctx context.Context, id string, opts EnableOptions)
 	if manifest == nil || row == nil {
 		return nil, ErrPluginNotFound
 	}
+	// Checked under opMu, so the package cannot change between the check and
+	// the start.
+	if opts.Delegated && !DelegableTrust(row.Trust) {
+		return nil, cosy.WrapErrorWithParams(ErrDelegatedTrust, row.Trust)
+	}
 	if !IsCompatible(manifest) {
 		return nil, ErrIncompatibleAPIVersion
 	}
@@ -493,6 +510,8 @@ func (m *Manager) EnableWith(ctx context.Context, id string, opts EnableOptions)
 	switch {
 	case len(unapprovedPermissions(approvedBefore, manifest)) == 0:
 		// Nothing new to approve.
+	case opts.Delegated:
+		return nil, ErrPermissionApprovalRequired
 	case approvePermissions, approvedBefore == nil:
 		// Either the user confirmed the dialog or this plugin was never
 		// enabled before, in which case turning it on is the approval.

@@ -59,6 +59,25 @@ tokens, or open the web terminal. The `api:read` scope may list and inspect
 users, but user creation, modification, deletion, and recovery require an
 authenticated interactive administrator session.
 
+Service tokens can never take the two-factor step-up, so an `api:write` token
+manages plugins only within what an administrator already trusts. A token may
+install, update and enable plugins whose package is signed with an `official` or
+`verified` key, and disable or uninstall any plugin. It cannot install or enable
+a `community` or `unsigned` package (marketplace community plugins and packages
+signed by a trusted publisher included), name a signing key in
+`author_public_key`, approve the permissions a plugin asks for (a plugin whose
+permissions are not approved yet stays disabled until an administrator approves
+them), push a `community` plugin to cluster nodes or make it sync automatically,
+change the marketplace sources, or change the settings that decide what can be
+installed: `developer_mode`, `allow_community_plugins`,
+`allow_insecure_download_url`, `allow_uploads`, `trusted_public_keys`,
+`marketplace_enabled`, `marketplace_sources` and `default_sync_policy` in the
+plugin section, and `github_proxy` in the http section, which serves the
+catalogs and packages hosted on GitHub. Through `X-Node-ID`, a token cannot
+install, update, enable or sync plugins on a remote node, change its marketplace
+sources, or save its plugin settings or GitHub proxy; disabling, uninstalling
+and the other plugin routes are still relayed.
+
 ## Configure the client
 
 Set the endpoint and keep the token in a file readable only by the account that

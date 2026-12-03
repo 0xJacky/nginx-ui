@@ -24,6 +24,8 @@ MCP 权限与 API 权限彼此独立。授予 `mcp:write` 不会获得管理 API
 服务令牌无法访问交互式账户安全操作、创建或修改交互式用户、受保护设置、其他服务令牌管理接口，也无法打开 Web 终端。
 `api:read` 权限可以列出和查看用户，但用户的创建、修改、删除和恢复需要已认证的交互式管理员会话。
 
+服务令牌永远无法完成二次验证，因此 `api:write` 令牌只能在管理员已信任的范围内管理插件。令牌可以安装、更新和启用由 `official` 或 `verified` 密钥签名的插件包，也可以停用或卸载任意插件；但不能安装或启用 `community` 或 `unsigned` 插件包（包括市场中的社区插件和由受信任发布者签名的插件包），不能通过 `author_public_key` 指定签名密钥，不能批准插件申请的权限（权限尚未批准的插件会保持停用，直到管理员批准），不能把 `community` 插件推送到集群节点或设为自动同步，不能修改插件市场源，也不能修改决定可安装内容的设置：插件部分的 `developer_mode`、`allow_community_plugins`、`allow_insecure_download_url`、`allow_uploads`、`trusted_public_keys`、`marketplace_enabled`、`marketplace_sources` 和 `default_sync_policy`，以及 http 部分的 `github_proxy`（托管在 GitHub 上的插件目录和插件包经由它获取）。通过 `X-Node-ID` 访问远程节点时，令牌无法在该节点上安装、更新、启用或同步插件，也无法修改其插件市场源、保存其插件设置或 GitHub 代理；停用、卸载等其他插件接口仍会被转发。
+
 ## 配置客户端
 
 设置访问端点，并将令牌保存在仅自动化账号可读的文件中：

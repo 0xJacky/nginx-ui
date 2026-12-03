@@ -5,6 +5,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	plugin "github.com/0xJacky/Nginx-UI/internal/plugin"
+	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
 )
@@ -50,6 +51,9 @@ func SyncPluginToNodes(c *gin.Context) {
 	}
 	// The UI sends an empty body when it syncs the configured target set.
 	_ = c.ShouldBindJSON(&body)
+	if !delegablePlugin(c, id) {
+		return
+	}
 
 	results, err := plugin.GetManager().Syncer().SyncPlugin(detach(c), id, body.NodeIDs)
 	if err != nil {
@@ -75,6 +79,10 @@ func SetPluginSyncPolicy(c *gin.Context) {
 		SyncSettings bool     `json:"sync_settings"`
 	}
 	if !cosy.BindAndValid(c, &body) {
+		return
+	}
+	// Switching to manual only stops pushes, which any write caller may do.
+	if body.SyncPolicy == model.PluginSyncPolicyAuto && !delegablePlugin(c, id) {
 		return
 	}
 

@@ -7,8 +7,9 @@ import "context"
 // community copy for the official or partner package, so the catalog entry
 // must claim a higher trust than the installed package and the downloaded
 // package must prove it. Settings, data and the enabled state are kept, and
-// a changed permission set still waits for approval.
-func (mp *Marketplace) Replace(ctx context.Context, id, source string) (*Info, error) {
+// a changed permission set still waits for approval. delegated marks a
+// service token caller, see InstallOptions.Delegated.
+func (mp *Marketplace) Replace(ctx context.Context, id, source string, delegated bool) (*Info, error) {
 	current, err := mp.manager.Get(id)
 	if err != nil {
 		return nil, err
@@ -29,8 +30,9 @@ func (mp *Marketplace) Replace(ctx context.Context, id, source string) (*Info, e
 	}
 
 	return mp.Install(ctx, id, "", entry.Source, InstallOptions{
-		Enable:   current.Enabled,
-		MinTrust: target,
+		Enable:    current.Enabled,
+		MinTrust:  target,
+		Delegated: delegated,
 	})
 }
 

@@ -201,6 +201,21 @@ func copyFile(source, target string) error {
 	return out.Close()
 }
 
+// permissionsPending reports whether the installed manifest asks for a
+// permission this node has not approved, whatever status the plugin shows.
+func (m *Manager) permissionsPending(id string) bool {
+	item, ok := m.lookup(id)
+	if !ok {
+		return false
+	}
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if item.manifest == nil || item.row == nil {
+		return false
+	}
+	return len(unapprovedPermissions(item.row.ApprovedPermissions, item.manifest)) > 0
+}
+
 // syncRow snapshots the database row of a plugin, including the settings with
 // their secrets, which never travel through the redacting API.
 func (m *Manager) syncRow(id string) (*model.Plugin, bool) {
