@@ -28,5 +28,16 @@ func (w *mfaResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	if err != nil {
 		return nil, rw, err
 	}
+
+	// MFA connection tracking is only necessary for users who
+	// have an active MFA method configured.
+	//
+	// If checking MFA fails, keep tracking the connection to
+	// preserve the existing security behavior.
+	hasMFA, err := user.HasUsableMFA(w.user)
+	if err == nil && !hasMFA {
+		return conn, rw, nil
+	}
+
 	return user.TrackMFAConnection(conn, w.user.ID, w.user.MFAVersion), rw, nil
 }
