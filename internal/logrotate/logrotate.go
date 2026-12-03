@@ -14,7 +14,7 @@ func Exec() {
 
 	logger.Info("logrotate start")
 	defer logger.Info("logrotate end")
-	cmd := strings.Split(settings.LogrotateSettings.CMD, " ")
+	cmd := strings.Fields(settings.LogrotateSettings.CMD)
 
 	if len(cmd) == 0 {
 		return
