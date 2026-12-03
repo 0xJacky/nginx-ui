@@ -52,6 +52,18 @@ func TestExecRunsConfiguredCommandWithArguments(t *testing.T) {
 	assert.Equal(t, "-f\n/etc/logrotate.d/nginx\n", string(got))
 }
 
+func TestExecSeparatesArgumentsOnWhitespace(t *testing.T) {
+	script, dir := writeRecorderScript(t)
+	record := filepath.Join(dir, "args.txt")
+	setupLogrotate(t, true, script+" "+record+"  -f\t/etc/logrotate.d/nginx")
+
+	Exec()
+
+	got, err := os.ReadFile(record)
+	require.NoError(t, err, "the configured command was not run")
+	assert.Equal(t, "-f\n/etc/logrotate.d/nginx\n", string(got))
+}
+
 func TestExecDoesNothingWhenDisabled(t *testing.T) {
 	script, dir := writeRecorderScript(t)
 	record := filepath.Join(dir, "args.txt")
