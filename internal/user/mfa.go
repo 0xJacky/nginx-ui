@@ -80,7 +80,7 @@ func SaveMFACredentials(u *model.User, change func(*gorm.DB) error) error {
 	// Serialized with the other login writes; see loginRecordMutex.
 	loginRecordMutex.Lock()
 	defer loginRecordMutex.Unlock()
-	return model.UseDB().Transaction(func(tx *gorm.DB) error {
+	if err := model.UseDB().Transaction(func(tx *gorm.DB) error {
 		var current model.User
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status", "mfa_version").First(&current, u.ID).Error; err != nil {
 			return err
@@ -89,14 +89,19 @@ func SaveMFACredentials(u *model.User, change func(*gorm.DB) error) error {
 			return ErrSessionNotFound
 		}
 		return change(tx)
-	})
+	}); err != nil {
+		return err
+	}
+	StartMFAConnectionPolling(u.ID)
+	return nil
 }
 
 // ChangeMFA checks the last-factor invariant in the same transaction as the write.
 func ChangeMFA(id uint64, change func(*gorm.DB, *model.User) error, versions ...uint64) error {
 	unlock := LockMFA(id)
 	defer unlock()
-	return model.UseDB().Transaction(func(tx *gorm.DB) error {
+	remainingMFA := true
+	if err := model.UseDB().Transaction(func(tx *gorm.DB) error {
 		var u model.User
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&u, id).Error; err != nil {
 			return err
@@ -118,9 +123,16 @@ func ChangeMFA(id uint64, change func(*gorm.DB, *model.User) error, versions ...
 			return ErrLastMFAFactor
 		}
 		if count == 0 {
+			remainingMFA = false
 			u.RecoveryCodes = model.RecoveryCodes{}
 			return tx.Model(u).Select("recovery_codes").Updates(u).Error
 		}
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	if !remainingMFA {
+		StopMFAConnectionPolling(id)
+	}
+	return nil
 }
