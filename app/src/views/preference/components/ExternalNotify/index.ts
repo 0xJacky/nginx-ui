@@ -7,6 +7,7 @@ import LarkConfig from './lark'
 import LarkCustomConfig from './lark_custom'
 import MattermostConfig from './mattermost'
 import NtfyConfig from './ntfy'
+import OpushConfig from './opush'
 import TeamsConfig from './teams'
 import TelegramConfig from './telegram'
 import WeComConfig from './wecom'
@@ -20,6 +21,7 @@ const configMap = {
   lark_custom: LarkCustomConfig,
   mattermost: MattermostConfig,
   ntfy: NtfyConfig,
+  opush: OpushConfig,
   teams: TeamsConfig,
   telegram: TelegramConfig,
   wecom: WeComConfig,

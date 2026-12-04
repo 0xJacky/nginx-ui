@@ -20,6 +20,7 @@ const modelValue = defineModel<Record<string, string>>({
 const multilineConfigKeys = new Set(['html_template', 'message_body'])
 const sensitiveConfigKeysByType: Record<string, Set<string>> = {
   email: new Set(['password']),
+  opush: new Set(['push_url']),
   teams: new Set(['client_secret']),
 }
 const teamsMessageBodyTemplate = `[
