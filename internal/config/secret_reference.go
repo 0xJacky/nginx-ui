@@ -112,6 +112,12 @@ type SecretReferences struct {
 	// loaded maps the files Nginx loads as configuration, the main file and
 	// everything its includes reach, to the file each one opens.
 	loaded map[string]os.FileInfo
+	// fsys is the file system the references were found on, where files are
+	// looked up again when they are classified.
+	fsys secretScanFS
+	// incomplete is set when the scan could not reach the target for some of
+	// what it had to read, so a secret file may be missing from files.
+	incomplete bool
 }
 
 // SecretFileReferences collects the absolute paths that the Nginx
@@ -125,18 +131,38 @@ type SecretReferences struct {
 // them. Non-file key sources such as data: and engine: are skipped. A path
 // built from variables names a different file per request, so it is kept as a
 // pattern in which each variable stands for any text; see secretPathPatterns.
+//
+// The scan reads the file system Nginx runs on: the local one, or the SSH host
+// when nginx-ui reaches it over SFTP. The references found there are kept for
+// a short while, see targetSecretFileReferences; a scan that could not reach
+// the host is marked incomplete, and IsSecretFile then counts every file as a
+// secret. So does a target that cannot be determined.
 func SecretFileReferences() *SecretReferences {
+	local, err := nginx.UsesLocalFilesystem()
+	if err != nil {
+		return &SecretReferences{incomplete: true}
+	}
+	if !local {
+		return targetSecretFileReferences()
+	}
+	return scanSecretFileReferences(secretScanFS{})
+}
+
+func scanSecretFileReferences(fsys secretScanFS) *SecretReferences {
 	confRoot := nginx.GetConfPath()
 	references := &SecretReferences{
 		files:        map[string]os.FileInfo{},
 		patternFiles: map[string]os.FileInfo{},
 		loaded:       map[string]os.FileInfo{},
+		fsys:         fsys,
 	}
 	if confRoot == "" {
 		return references
 	}
 
 	scan := secretReferenceScan{
+		fsys:       fsys,
+		failures:   fsys.failures(),
 		confRoot:   confRoot,
 		bases:      []string{includeBasePath()},
 		references: references,
@@ -151,9 +177,10 @@ func SecretFileReferences() *SecretReferences {
 	if scan.bases[0] != confRoot {
 		scan.bases = append(scan.bases, confRoot)
 	}
-	// Include patterns resolve on the file system Nginx runs on. They are
-	// followed when that is the local one, which is what this scan reads.
-	if remote, err := nginx.UsesSFTPTarget(); err == nil && !remote {
+	// Include patterns resolve on the file system Nginx runs on, through the
+	// nginx target filesystem, which is the one this scan reads unless the
+	// target cannot be determined.
+	if _, err := nginx.UsesLocalFilesystem(); err == nil {
 		scan.followIncludes = true
 	}
 
@@ -161,25 +188,26 @@ func SecretFileReferences() *SecretReferences {
 	// recorded as loaded before the walk reaches any of them.
 	scan.file(mainConfigPath(confRoot), 0, true)
 
-	// WalkDir does not descend into a root that is itself a symlink.
+	// The walk does not descend into a root that is itself a symlink.
 	walkRoot := confRoot
-	if resolved, err := filepath.EvalSymlinks(confRoot); err == nil {
+	if resolved, err := fsys.evalSymlinks(confRoot); err == nil {
 		walkRoot = resolved
 	}
-	_ = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return nil
-		}
+	fsys.walkFiles(walkRoot, func(path string) bool {
 		// Certificates and other data files are not parsed as directives
 		// unless an include makes Nginx read them as such.
 		if _, isData := dataFileExtensions[strings.ToLower(filepath.Ext(path))]; isData {
-			return nil
+			return true
 		}
 		scan.file(path, maxSecretReferenceScanSize, false)
-		return nil
+		// A target that stopped answering is not read any further.
+		return !scan.failed()
 	})
-	scan.widenVariableReferences()
-	scan.matchVariableReferences()
+	if !scan.failed() {
+		scan.widenVariableReferences()
+		scan.matchVariableReferences()
+	}
+	references.incomplete = scan.failed()
 	return references
 }
 
@@ -194,6 +222,9 @@ func mainConfigPath(confRoot string) string {
 }
 
 type secretReferenceScan struct {
+	fsys secretScanFS
+	// failures is fsys.failures when the scan began.
+	failures uint64
 	confRoot string
 	// bases are the directories a relative secret path may resolve against.
 	// The first one is the configuration prefix, which includes resolve
@@ -242,7 +273,7 @@ type variableValue struct {
 // configuration.
 func (scan *secretReferenceScan) file(path string, sizeLimit int64, loaded bool) {
 	pending := []string{path}
-	for len(pending) > 0 {
+	for len(pending) > 0 && !scan.failed() {
 		last := len(pending) - 1
 		path, pending = pending[last], pending[:last]
 
@@ -292,9 +323,14 @@ func (scan *secretReferenceScan) file(path string, sizeLimit int64, loaded bool)
 	}
 }
 
+// failed reports whether an operation of the scan could not reach the target.
+func (scan *secretReferenceScan) failed() bool {
+	return scan.fsys.failedSince(scan.failures)
+}
+
 func (scan *secretReferenceScan) summarize(path string, sizeLimit int64) (configSummary, bool) {
 	// Stat follows symlinks, as Nginx does when it opens an enabled site.
-	info, err := os.Stat(path)
+	info, err := scan.fsys.stat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return configSummary{}, false
 	}
@@ -311,11 +347,9 @@ func (scan *secretReferenceScan) summarize(path string, sizeLimit int64) (config
 	}
 
 	isLarge := info.Size() > maxSecretReferenceScanSize
-	if isLarge {
-		if summary, ok := cachedConfigSummaryFor(canonical, info); ok {
-			scan.scanned[canonical] = struct{}{}
-			return summary, true
-		}
+	if summary, ok := scan.cachedSummary(canonical, info); ok {
+		scan.scanned[canonical] = struct{}{}
+		return summary, true
 	}
 
 	if sizeLimit == 0 {
@@ -328,16 +362,32 @@ func (scan *secretReferenceScan) summarize(path string, sizeLimit int64) (config
 		scan.budget -= info.Size()
 	}
 	scan.scanned[canonical] = struct{}{}
-	content, err := os.ReadFile(path)
+	content, err := scan.fsys.readFile(path)
 	if err != nil {
 		return configSummary{}, false
 	}
 
 	summary := summarizeConfig(content)
-	if isLarge {
+	switch {
+	case scan.fsys.target:
+		cacheTargetConfigSummary(scan.fsys.generation, canonical, info, summary)
+	case isLarge:
 		cacheConfigSummary(canonical, info, summary)
 	}
 	return summary, true
+}
+
+// cachedSummary returns the summary kept for a file that has not changed. On
+// the local file system only large files are kept; on a remote target every
+// file is, since each read is a round trip to the host.
+func (scan *secretReferenceScan) cachedSummary(path string, info os.FileInfo) (configSummary, bool) {
+	if scan.fsys.target {
+		return targetConfigSummaryFor(scan.fsys.generation, path, info)
+	}
+	if info.Size() > maxSecretReferenceScanSize {
+		return cachedConfigSummaryFor(path, info)
+	}
+	return configSummary{}, false
 }
 
 func cachedConfigSummaryFor(path string, info os.FileInfo) (configSummary, bool) {
@@ -529,7 +579,7 @@ func (scan *secretReferenceScan) record(files map[string]os.FileInfo, path strin
 	// Stat follows symlinks and walks ".." the way the kernel does, so this
 	// is the file Nginx opens. A failed stat leaves only the name to match.
 	var info os.FileInfo
-	if opened, err := os.Stat(path); err == nil {
+	if opened, err := scan.fsys.stat(path); err == nil {
 		info = opened
 	}
 	files[cleaned] = info
@@ -541,7 +591,7 @@ func (scan *secretReferenceScan) record(files map[string]os.FileInfo, path strin
 // load records a file Nginx loads as configuration, by name and by the file
 // it opens, the way reference records a secret file.
 func (scan *secretReferenceScan) load(path string) {
-	info, err := os.Stat(path)
+	info, err := scan.fsys.stat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return
 	}
@@ -551,25 +601,26 @@ func (scan *secretReferenceScan) load(path string) {
 	}
 }
 
-// evalSymlinks is filepath.EvalSymlinks with the directory part remembered.
+// evalSymlinks resolves symlinks on the scanned file system with the
+// directory part remembered.
 // A configuration keeps hundreds of files in a handful of directories, so
 // resolving every component of every path again would dominate the scan.
 func (scan *secretReferenceScan) evalSymlinks(path string) (string, error) {
 	if filepath.Clean(path) != path {
-		return filepath.EvalSymlinks(path)
+		return scan.fsys.evalSymlinks(path)
 	}
-	info, err := os.Lstat(path)
+	info, err := scan.fsys.lstat(path)
 	if err != nil {
 		return "", err
 	}
 	if info.Mode()&fs.ModeSymlink != 0 {
-		return filepath.EvalSymlinks(path)
+		return scan.fsys.evalSymlinks(path)
 	}
 
 	dir := filepath.Dir(path)
 	resolved, ok := scan.resolved[dir]
 	if !ok {
-		if resolved, err = filepath.EvalSymlinks(dir); err != nil {
+		if resolved, err = scan.fsys.evalSymlinks(dir); err != nil {
 			return "", err
 		}
 		scan.resolved[dir] = resolved

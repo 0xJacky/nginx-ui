@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -58,7 +57,7 @@ func SyncToRemoteServerExcept(ctx context.Context, c *model.Config, userName str
 	}
 
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(c.Filepath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(c.Filepath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), c.Filepath, nginxConfPath)
 	}
 
@@ -98,11 +97,11 @@ func SyncRenameOnRemoteServer(ctx context.Context, origPath, newPath string, syn
 	}
 
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(origPath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(origPath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), origPath, nginxConfPath)
 	}
 
-	if !helper.IsUnderDirectory(newPath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(newPath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), newPath, nginxConfPath)
 	}
 
@@ -266,7 +265,7 @@ func SyncDeleteOnRemoteServer(ctx context.Context, deletePath string, syncNodeId
 	}
 
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(deletePath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(deletePath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), deletePath, nginxConfPath)
 	}
 

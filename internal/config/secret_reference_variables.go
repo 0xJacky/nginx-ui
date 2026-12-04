@@ -1,7 +1,6 @@
 package config
 
 import (
-	"os"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -525,7 +524,7 @@ type valueInclude struct {
 // valueIncludeDefinitions reads the entries the include of a value block
 // adds, as entries of that block. Where they cannot be read, the variable is
 // computed.
-func valueIncludeDefinitions(include valueInclude, base string, followIncludes bool) []variableDefinition {
+func valueIncludeDefinitions(fsys secretScanFS, include valueInclude, base string, followIncludes bool) []variableDefinition {
 	computed := []variableDefinition{{name: include.name, kind: definitionComputed}}
 	if !followIncludes {
 		return computed
@@ -536,11 +535,11 @@ func valueIncludeDefinitions(include valueInclude, base string, followIncludes b
 	}
 	var summary configSummary
 	for _, match := range matches {
-		info, err := os.Stat(match)
+		info, err := fsys.stat(match)
 		if err != nil || !info.Mode().IsRegular() || info.Size() > maxConfigIncludeBytes {
 			return computed
 		}
-		content, err := os.ReadFile(match)
+		content, err := fsys.readFile(match)
 		if err != nil {
 			return computed
 		}

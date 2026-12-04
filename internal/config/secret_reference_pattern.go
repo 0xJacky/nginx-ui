@@ -218,7 +218,7 @@ func (scan *secretReferenceScan) variableReference(base, value string) {
 	// only reach files below the configuration root, so that is searched.
 	// Otherwise the directory before the first variable is searched, since
 	// the variable part may lead into the root through a symlink.
-	walk := secretPatternWalk{root: scan.confRoot, matchRoot: scan.confRoot}
+	walk := secretPatternWalk{root: scan.confRoot, matchRoot: scan.confRoot, fsys: scan.fsys}
 	if anchor == "/" {
 		// Searching the whole file system is out of reach, so any file
 		// may be one this path names.
@@ -226,7 +226,7 @@ func (scan *secretReferenceScan) variableReference(base, value string) {
 		return
 	}
 	if anchor != "" {
-		walk = secretPatternWalk{root: anchor, matchRoot: anchor}
+		walk = secretPatternWalk{root: anchor, matchRoot: anchor, fsys: scan.fsys}
 		// Search the directory as Nginx opens it, without folding "..", and
 		// match what is found by the cleaned name the patterns use.
 		if raw := includeFullPath(base, splitVariables(value)[0]); strings.Contains(raw, "/") {
@@ -252,7 +252,7 @@ func (scan *secretReferenceScan) widenVariableReferences() {
 		scan.definitions = map[string][]variableDefinition{}
 	}
 	for _, include := range scan.valueIncludes {
-		for _, definition := range valueIncludeDefinitions(include, scan.bases[0], scan.followIncludes) {
+		for _, definition := range valueIncludeDefinitions(scan.fsys, include, scan.bases[0], scan.followIncludes) {
 			scan.definitions[definition.name] = append(scan.definitions[definition.name], definition)
 		}
 	}
@@ -274,6 +274,8 @@ func (scan *secretReferenceScan) widenVariableReferences() {
 // name, and the name it is matched under.
 type secretPatternWalk struct {
 	root, matchRoot string
+	// fsys is the file system searched.
+	fsys secretScanFS
 }
 
 // matchVariableReferences searches each directory once for the files that
@@ -321,10 +323,11 @@ func (scan *secretReferenceScan) matchVariableReferences() {
 // Every directory and symlink the search looks up is kept with what the
 // lookup found, so the result can be reused for as long as each of them
 // looks the same; see cachedSecretPatternWalk.
-func walkSecretPatternFiles(root, matchRoot string, patterns []secretPathPattern) *secretPatternWalkResult {
-	result := &secretPatternWalkResult{searched: secretWalkClock()}
+func walkSecretPatternFiles(walk secretPatternWalk, patterns []secretPathPattern) *secretPatternWalkResult {
+	fsys := walk.fsys
+	result := &secretPatternWalkResult{searched: secretWalkClock(), fsys: fsys}
 	lookup := func(path string, identityOnly bool) os.FileInfo {
-		info, err := os.Stat(path)
+		info, err := fsys.stat(path)
 		if err != nil {
 			result.noteError(err)
 			info = nil
@@ -341,7 +344,7 @@ func walkSecretPatternFiles(root, matchRoot string, patterns []secretPathPattern
 		path, name string
 		ancestors  []string
 	}
-	pending := []directory{{path: root, name: matchRoot}}
+	pending := []directory{{path: walk.root, name: walk.matchRoot}}
 	for len(pending) > 0 {
 		last := len(pending) - 1
 		current := pending[last]
@@ -352,7 +355,7 @@ func walkSecretPatternFiles(root, matchRoot string, patterns []secretPathPattern
 		if lookup(current.path, false) == nil {
 			continue
 		}
-		resolved, err := filepath.EvalSymlinks(current.path)
+		resolved, err := fsys.evalSymlinks(current.path)
 		if err != nil {
 			result.noteError(err)
 			continue
@@ -361,7 +364,7 @@ func walkSecretPatternFiles(root, matchRoot string, patterns []secretPathPattern
 			continue
 		}
 		ancestors := append(slices.Clone(current.ancestors), resolved)
-		entries, err := os.ReadDir(current.path)
+		entries, err := fsys.readDir(current.path)
 		if err != nil {
 			result.noteError(err)
 			continue
@@ -419,7 +422,7 @@ func (references *SecretReferences) loadsAsConfiguration(path, resolved string) 
 	if _, ok := references.loaded[resolved]; ok && resolved != "" {
 		return true
 	}
-	info, err := os.Stat(path)
+	info, err := references.fsys.stat(path)
 	if err != nil {
 		return false
 	}

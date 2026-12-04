@@ -351,7 +351,7 @@ func BenchmarkSecretPatternWalkCache(b *testing.B) {
 
 	b.Run("search", func(b *testing.B) {
 		for b.Loop() {
-			walkSecretPatternFiles(walk.root, walk.matchRoot, patterns)
+			walkSecretPatternFiles(walk, patterns)
 		}
 	})
 	b.Run("kept", func(b *testing.B) {

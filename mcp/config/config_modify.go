@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
@@ -58,7 +58,11 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, err
 	}
 
-	if !helper.FileExists(absPath) {
+	exists, err := nginx.Exists(absPath)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
 		return nil, ErrFileNotFound
 	}
 

@@ -38,6 +38,13 @@ func IsSecretFileContent(path string, content []byte) bool {
 // any file, so is every other file. Files Nginx loads as configuration are
 // exempt from both: Nginx would refuse to start if one held a password list,
 // key or key set, so the variable cannot name them in a working setup.
+//
+// The file is looked up on the file system the references were found on.
+// When that is a remote target that could not be reached, for the scan or for
+// this lookup, the references may miss the directive that makes the file
+// secret, so every file counts as a secret. SFTP reports no file identity, so
+// on such a target a file is matched by its name and the file its symlinks
+// lead to, but a hard link to a referenced file is not recognized.
 func IsSecretFile(path string, content []byte, references *SecretReferences) bool {
 	if IsSecretFileContent(path, content) {
 		return true
@@ -45,8 +52,13 @@ func IsSecretFile(path string, content []byte, references *SecretReferences) boo
 	if references == nil {
 		return false
 	}
+	if references.incomplete {
+		return true
+	}
+	fsys := references.fsys
+	failures := fsys.failures()
 	path = filepath.Clean(path)
-	resolved, err := filepath.EvalSymlinks(path)
+	resolved, err := fsys.evalSymlinks(path)
 	if err != nil {
 		resolved = ""
 	}
@@ -59,15 +71,18 @@ func IsSecretFile(path string, content []byte, references *SecretReferences) boo
 			return true
 		}
 	}
-	if opensReferencedFile(path, references.files) {
+	if references.opensReferencedFile(path, references.files) {
 		return true
 	}
 
 	variable := references.anyFile ||
 		slices.ContainsFunc(names, references.matchesPattern) ||
 		slices.ContainsFunc(names, func(name string) bool { _, ok := references.patternFiles[name]; return ok }) ||
-		opensReferencedFile(path, references.patternFiles)
-	return variable && !references.loadsAsConfiguration(path, resolved)
+		references.opensReferencedFile(path, references.patternFiles)
+	if variable && !references.loadsAsConfiguration(path, resolved) {
+		return true
+	}
+	return fsys.failedSince(failures)
 }
 
 // opensReferencedFile reports whether path opens a referenced file under
@@ -77,15 +92,15 @@ func IsSecretFile(path string, content []byte, references *SecretReferences) boo
 // names covers every file system, so the file path opens is compared by
 // identity with every referenced file, each of which the scan has already
 // looked up once.
-func opensReferencedFile(path string, references map[string]os.FileInfo) bool {
-	if len(references) == 0 {
+func (references *SecretReferences) opensReferencedFile(path string, files map[string]os.FileInfo) bool {
+	if len(files) == 0 {
 		return false
 	}
-	info, err := os.Stat(path)
+	info, err := references.fsys.stat(path)
 	if err != nil {
 		return false
 	}
-	for _, referenced := range references {
+	for _, referenced := range files {
 		if referenced != nil && os.SameFile(info, referenced) {
 			return true
 		}

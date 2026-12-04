@@ -306,7 +306,31 @@ var resolveTargetFilesystem = func() (targetFilesystem, error) {
 	}
 }
 
-func targetFS() (targetFilesystem, error) { return resolveTargetFilesystem() }
+// targetFS returns the nginx target filesystem. A target other than the
+// local one is observed, so the operations it fails to answer are counted;
+// see TargetFailures.
+func targetFS() (targetFilesystem, error) {
+	fs, err := resolveTargetFilesystem()
+	if err != nil {
+		return nil, err
+	}
+	if _, local := fs.(localTargetFilesystem); local {
+		return fs, nil
+	}
+	return observedTargetFilesystem{fs}, nil
+}
+
+// UsesLocalFilesystem reports whether the nginx target filesystem is the one
+// nginx-ui itself runs on: a local, container or mounted host directory
+// target, as opposed to one reached over SFTP.
+func UsesLocalFilesystem() (bool, error) {
+	fs, err := resolveTargetFilesystem()
+	if err != nil {
+		return false, err
+	}
+	_, local := fs.(localTargetFilesystem)
+	return local, nil
+}
 
 func UsesSFTPTarget() (bool, error) {
 	switch settings.NginxSettings.ControlMode() {
@@ -339,6 +363,7 @@ func WriteFile(path string, data []byte, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.WriteFile(path, data, mode)
 }
 
@@ -418,6 +443,7 @@ func Symlink(oldname, newname string) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Symlink(oldname, newname)
 }
 
@@ -426,6 +452,7 @@ func Remove(path string) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Remove(path)
 }
 
@@ -434,6 +461,7 @@ func RemoveAll(path string) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.RemoveAll(path)
 }
 
@@ -442,6 +470,7 @@ func Rename(oldpath, newpath string) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Rename(oldpath, newpath)
 }
 
@@ -450,6 +479,7 @@ func Mkdir(path string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Mkdir(path, mode)
 }
 
@@ -458,6 +488,7 @@ func MkdirAll(path string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.MkdirAll(path, mode)
 }
 
@@ -474,6 +505,9 @@ func OpenFile(path string, flag int, mode os.FileMode) (targetFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	if flag&(os.O_WRONLY|os.O_RDWR|os.O_CREATE|os.O_TRUNC|os.O_APPEND) != 0 {
+		defer noteTargetChange()
+	}
 	return fs.OpenFile(path, flag, mode)
 }
 
@@ -482,6 +516,7 @@ func Chown(path string, uid, gid int) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Chown(path, uid, gid)
 }
 
@@ -490,6 +525,7 @@ func Chmod(path string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Chmod(path, mode)
 }
 
@@ -498,6 +534,7 @@ func Chtimes(path string, atime, mtime time.Time) error {
 	if err != nil {
 		return err
 	}
+	defer noteTargetChange()
 	return fs.Chtimes(path, atime, mtime)
 }
 

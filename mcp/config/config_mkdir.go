@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -37,7 +37,7 @@ func handleNginxConfigMkdir(ctx context.Context, request mcpgo.CallToolRequest) 
 		return nil, err
 	}
 
-	err = os.Mkdir(fullPath, 0755)
+	err = nginx.Mkdir(fullPath, 0755)
 	if err != nil {
 		return nil, err
 	}

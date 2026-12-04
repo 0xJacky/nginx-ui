@@ -99,8 +99,8 @@ type secretWalkDependency struct {
 	identityOnly bool
 }
 
-func (dependency secretWalkDependency) current() bool {
-	info, err := os.Stat(dependency.path)
+func (dependency secretWalkDependency) current(fsys secretScanFS) bool {
+	info, err := fsys.stat(dependency.path)
 	if err != nil {
 		info = nil
 	}
@@ -120,6 +120,8 @@ type secretPatternWalkResult struct {
 	exhausted    bool
 	dependencies []secretWalkDependency
 	searched     time.Time
+	// fsys is the file system searched.
+	fsys secretScanFS
 	// transient is set when a lookup failed for a reason that may pass
 	// without any directory changing, such as running out of file
 	// descriptors. Such a result is not kept.
@@ -152,11 +154,17 @@ func (result *secretPatternWalkResult) size() int {
 // current reports whether the result is young enough and every lookup it
 // depends on still finds the same thing.
 func (result *secretPatternWalkResult) current(now time.Time) bool {
-	if age := now.Sub(result.searched); age < 0 || age >= secretWalkMaxAge {
+	maxAge := secretWalkMaxAge
+	if result.fsys.target {
+		// A remote target reports no status change time or file identity,
+		// so the result is used no longer than the references themselves.
+		maxAge = targetSecretReferencesMaxAge
+	}
+	if age := now.Sub(result.searched); age < 0 || age >= maxAge {
 		return false
 	}
 	for _, dependency := range result.dependencies {
-		if !dependency.current() {
+		if !dependency.current(result.fsys) {
 			return false
 		}
 	}
@@ -198,7 +206,7 @@ func secretPatternWalkKey(walk secretPatternWalk, patterns []secretPathPattern) 
 	}
 	slices.Sort(encoded)
 	encoded = slices.Compact(encoded)
-	digest := sha256.Sum256([]byte(strconv.Quote(walk.root) + strconv.Quote(walk.matchRoot) + strings.Join(encoded, ",")))
+	digest := sha256.Sum256([]byte(strconv.Quote(walk.fsys.cacheKey()) + strconv.Quote(walk.root) + strconv.Quote(walk.matchRoot) + strings.Join(encoded, ",")))
 	return string(digest[:])
 }
 
@@ -215,7 +223,7 @@ func cachedSecretPatternWalk(walk secretPatternWalk, patterns []secretPathPatter
 		return kept, true
 	}
 
-	result = walkSecretPatternFiles(walk.root, walk.matchRoot, patterns)
+	result = walkSecretPatternFiles(walk, patterns)
 
 	secretPatternWalkCache.Lock()
 	defer secretPatternWalkCache.Unlock()

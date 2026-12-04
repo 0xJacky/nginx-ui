@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/query"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
 )
@@ -34,12 +34,12 @@ func handleNginxConfigGet(ctx context.Context, request mcpgo.CallToolRequest) (*
 		return nil, err
 	}
 
-	stat, err := os.Stat(absPath)
+	stat, err := nginx.Stat(absPath)
 	if err != nil {
 		return nil, err
 	}
 
-	content, err := os.ReadFile(absPath)
+	content, err := nginx.ReadFile(absPath)
 	if err != nil {
 		return nil, err
 	}

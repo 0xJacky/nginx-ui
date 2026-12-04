@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -46,7 +45,7 @@ func SaveWithOptions(ctx context.Context, absPath string, content string, cfg *m
 		}
 	}
 
-	if !helper.IsUnderDirectory(absPath, nginx.GetConfPath()) {
+	if !nginx.IsUnderDirectory(absPath, nginx.GetConfPath()) {
 		return cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, absPath, nginx.GetConfPath())
 	}
 

@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/uozi-tech/cosy"
 )
@@ -36,7 +35,7 @@ func ResolveConfPath(parts ...string) (string, error) {
 	}
 
 	resolvedPath := filepath.Clean(filepath.Join(resolvedParts...))
-	if !helper.IsUnderDirectory(resolvedPath, confPath) {
+	if !nginx.IsUnderDirectory(resolvedPath, confPath) {
 		return "", cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, resolvedPath, confPath)
 	}
 
@@ -61,7 +60,7 @@ func ResolveConfPathInDir(dir string, parts ...string) (string, error) {
 	}
 
 	resolvedPath := filepath.Clean(filepath.Join(resolvedParts...))
-	if !helper.IsUnderDirectory(resolvedPath, basePath) {
+	if !nginx.IsUnderDirectory(resolvedPath, basePath) {
 		return "", cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, resolvedPath, basePath)
 	}
 
@@ -93,7 +92,7 @@ func ResolveConfPathInDirPreserveLeaf(dir string, parts ...string) (string, erro
 		parentPath = basePath
 	}
 
-	if !helper.IsUnderDirectory(parentPath, basePath) {
+	if !nginx.IsUnderDirectory(parentPath, basePath) {
 		return "", cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, resolvedPath, basePath)
 	}
 
@@ -106,7 +105,7 @@ func ResolveAbsoluteOrRelativeConfPath(path string) (string, error) {
 
 	if filepath.IsAbs(path) {
 		resolvedPath := filepath.Clean(path)
-		if !helper.IsUnderDirectory(resolvedPath, confPath) {
+		if !nginx.IsUnderDirectory(resolvedPath, confPath) {
 			return "", cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, resolvedPath, confPath)
 		}
 

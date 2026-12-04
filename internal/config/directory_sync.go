@@ -3,7 +3,7 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/samber/lo"
@@ -47,13 +47,11 @@ func InheritedSyncTargets(absPath string) (nodeIDs []uint64, overwrite bool) {
 
 	best := ""
 	for _, directory := range directories {
-		if len(directory.SyncNodeIds) == 0 {
+		if len(directory.SyncNodeIds) == 0 || len(directory.Filepath) <= len(best) {
 			continue
 		}
-		if !helper.IsUnderDirectory(absPath, directory.Filepath) {
-			continue
-		}
-		if len(directory.Filepath) <= len(best) {
+		// Each check is a round trip on a remote target, so it comes last.
+		if !nginx.IsUnderDirectory(absPath, directory.Filepath) {
 			continue
 		}
 

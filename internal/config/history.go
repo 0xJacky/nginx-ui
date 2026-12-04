@@ -3,7 +3,6 @@ package config
 import (
 	"path/filepath"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -15,7 +14,7 @@ import (
 // The path must be under nginx.GetConfPath().
 func CheckAndCreateHistory(path string, content string) error {
 	// Check if path is under nginx.GetConfPath()
-	if !helper.IsUnderDirectory(path, nginx.GetConfPath()) {
+	if !nginx.IsUnderDirectory(path, nginx.GetConfPath()) {
 		return ErrPathIsNotUnderTheNginxConfDir
 	}
 

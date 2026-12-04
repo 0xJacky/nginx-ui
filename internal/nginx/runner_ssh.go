@@ -49,6 +49,8 @@ func ResetHostNginxState() {
 // runner already holds its own reference, so it finishes against the old
 // client instead of observing a nil one.
 func ResetSSHClient() {
+	// The target may be another host from now on.
+	noteTargetChange()
 	sshMutex.Lock()
 	previous := sshShared
 	sshShared = nil

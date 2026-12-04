@@ -8,7 +8,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/uozi-tech/cosy"
 )
@@ -354,7 +353,8 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 
 	// Validation precedes every write of a file, so this is where the
 	// modules directory is kept out of reach. ValidateConfigFilename itself
-	// stays a name check, which walks over many files can afford.
+	// only checks the name and where the path resolves, so walks over many
+	// files can still call it.
 	if err := opts.paths.validateConfigWritePath(path); err != nil {
 		return err
 	}
@@ -392,7 +392,7 @@ func dedupeRestrictedDirectives(found []RestrictedDirective) []RestrictedDirecti
 func IsDataFile(path string) bool {
 	confPath := filepath.Clean(nginx.GetConfPath())
 	cleanPath := filepath.Clean(path)
-	if !helper.IsUnderDirectory(cleanPath, confPath) {
+	if !nginx.IsUnderDirectory(cleanPath, confPath) {
 		return false
 	}
 
@@ -432,7 +432,7 @@ func ValidateDataContent(content []byte) error {
 func ValidateConfigFilename(path string) error {
 	confPath := filepath.Clean(nginx.GetConfPath())
 	cleanPath := filepath.Clean(path)
-	if !helper.IsUnderDirectory(cleanPath, confPath) {
+	if !nginx.IsUnderDirectory(cleanPath, confPath) {
 		return cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, cleanPath, confPath)
 	}
 
