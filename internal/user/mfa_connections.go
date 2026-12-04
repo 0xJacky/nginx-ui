@@ -4,16 +4,13 @@ import (
 	"net"
 	"sync"
 	"time"
-
-	"github.com/0xJacky/Nginx-UI/model"
 )
 
 var mfaVersionPollInterval = time.Second
 
 type mfaUserWatcher struct {
-	conns   map[*mfaConnection]struct{}
-	polling bool
-	stop    chan struct{}
+	conns map[*mfaConnection]struct{}
+	stop  chan struct{}
 }
 
 var mfaConnections = struct {
@@ -25,7 +22,6 @@ type mfaConnection struct {
 	net.Conn
 	userID  uint64
 	version uint64
-	watch   bool
 	once    sync.Once
 }
 
@@ -35,11 +31,7 @@ func (c *mfaConnection) Close() error {
 		if watcher := mfaConnections.users[c.userID]; watcher != nil {
 			delete(watcher.conns, c)
 			if len(watcher.conns) == 0 {
-				if watcher.polling && watcher.stop != nil {
-					close(watcher.stop)
-					watcher.stop = nil
-					watcher.polling = false
-				}
+				close(watcher.stop)
 				delete(mfaConnections.users, c.userID)
 			}
 		}
@@ -50,34 +42,19 @@ func (c *mfaConnection) Close() error {
 
 // TrackMFAConnection also detects resets performed by a separate CLI process.
 func TrackMFAConnection(conn net.Conn, id, version uint64) net.Conn {
-	return trackMFAConnection(conn, id, version, true)
-}
-
-// TrackMFAConnectionForUser tracks an authenticated connection and polls
-// mfa_version only when the user actually has an MFA method configured.
-func TrackMFAConnectionForUser(conn net.Conn, u *model.User) net.Conn {
-	if u == nil {
-		return conn
-	}
-	hasMFA, err := HasUsableMFA(u)
-	return trackMFAConnection(conn, u.ID, u.MFAVersion, err != nil || hasMFA)
-}
-
-func trackMFAConnection(conn net.Conn, id, version uint64, watch bool) net.Conn {
-	c := &mfaConnection{Conn: conn, userID: id, version: version, watch: watch}
+	c := &mfaConnection{Conn: conn, userID: id, version: version}
 	mfaConnections.Lock()
 	watcher := mfaConnections.users[id]
+	var stopCh chan struct{}
 	if watcher == nil {
-		watcher = &mfaUserWatcher{conns: make(map[*mfaConnection]struct{})}
+		stopCh = make(chan struct{})
+		watcher = &mfaUserWatcher{
+			conns: make(map[*mfaConnection]struct{}),
+			stop:  stopCh,
+		}
 		mfaConnections.users[id] = watcher
 	}
 	watcher.conns[c] = struct{}{}
-	var stopCh chan struct{}
-	if watch && !watcher.polling {
-		stopCh = make(chan struct{})
-		watcher.stop = stopCh
-		watcher.polling = true
-	}
 	mfaConnections.Unlock()
 	if stopCh != nil {
 		go pollMFAVersion(id, stopCh)
@@ -105,7 +82,7 @@ func pollMFAVersion(id uint64, stop <-chan struct{}) {
 			}
 			var stale []*mfaConnection
 			for conn := range watcher.conns {
-				if conn.watch && (err != nil || current != conn.version) {
+				if err != nil || current != conn.version {
 					stale = append(stale, conn)
 				}
 			}
@@ -115,47 +92,6 @@ func pollMFAVersion(id uint64, stop <-chan struct{}) {
 			}
 		}
 	}
-}
-
-// StartMFAConnectionPolling enables periodic mfa_version polling for any
-// existing tracked connections of user id (e.g. after enrolling an MFA factor).
-func StartMFAConnectionPolling(id uint64) {
-	mfaConnections.Lock()
-	watcher := mfaConnections.users[id]
-	if watcher == nil || len(watcher.conns) == 0 {
-		mfaConnections.Unlock()
-		return
-	}
-	for conn := range watcher.conns {
-		conn.watch = true
-	}
-	var stopCh chan struct{}
-	if !watcher.polling {
-		stopCh = make(chan struct{})
-		watcher.stop = stopCh
-		watcher.polling = true
-	}
-	mfaConnections.Unlock()
-	if stopCh != nil {
-		go pollMFAVersion(id, stopCh)
-	}
-}
-
-// StopMFAConnectionPolling stops periodic mfa_version polling for user id
-// while keeping connections registered for in-process CloseMFAConnections.
-func StopMFAConnectionPolling(id uint64) {
-	mfaConnections.Lock()
-	if watcher := mfaConnections.users[id]; watcher != nil {
-		for conn := range watcher.conns {
-			conn.watch = false
-		}
-		if watcher.polling && watcher.stop != nil {
-			close(watcher.stop)
-			watcher.stop = nil
-			watcher.polling = false
-		}
-	}
-	mfaConnections.Unlock()
 }
 
 func CloseMFAConnections(id uint64) {

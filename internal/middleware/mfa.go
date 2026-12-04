@@ -28,5 +28,5 @@ func (w *mfaResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	if err != nil {
 		return nil, rw, err
 	}
-	return user.TrackMFAConnectionForUser(conn, w.user), rw, nil
+	return user.TrackMFAConnection(conn, w.user.ID, w.user.MFAVersion), rw, nil
 }

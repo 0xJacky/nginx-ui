@@ -49,7 +49,7 @@ func TestMFAResponseWriterHijackTracksUserWithoutMFA(t *testing.T) {
 	require.Equal(t, rw, gotRW)
 	t.Cleanup(func() { _ = tracked.Close() })
 
-	// Connection must remain tracked for in-process CloseMFAConnections even without MFA polling.
+	// Connection must be tracked via Hijack and closed by CloseMFAConnections.
 	user.CloseMFAConnections(9901)
 
 	require.Eventually(t, func() bool {
