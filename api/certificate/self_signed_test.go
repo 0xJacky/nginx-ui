@@ -162,6 +162,7 @@ func TestCleanupSelfSignedCertFilesRemovesManagedDirectory(t *testing.T) {
 	}
 
 	cleanupSelfSignedCertFiles(&model.Cert{
+		Model:                 model.Model{ID: 1},
 		AutoCert:              model.AutoCertSelfSigned,
 		SSLCertificatePath:    certPath,
 		SSLCertificateKeyPath: keyPath,

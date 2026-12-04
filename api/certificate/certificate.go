@@ -2,6 +2,7 @@ package certificate
 
 import (
 	"errors"
+	"io/fs"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -425,6 +426,12 @@ func persistCertificateFingerprint(certModel *model.Cert) {
 	}
 }
 
+// cleanupSelfSignedCertFiles removes the certificate and key files of a
+// deleted self-signed record from the nginx target filesystem, so it works the
+// same in local, container, mounted and SFTP modes. Only files strictly inside
+// the ssl directory are removed. Their directory goes too only when nginx-ui
+// generated it for this record and nothing else is left in it, so the ssl
+// directory itself and directories shared with other certificates stay.
 func cleanupSelfSignedCertFiles(certModel *model.Cert) {
 	if certModel.AutoCert != model.AutoCertSelfSigned {
 		return
@@ -432,18 +439,59 @@ func cleanupSelfSignedCertFiles(certModel *model.Cert) {
 
 	certPath := certModel.SSLCertificatePath
 	keyPath := certModel.SSLCertificateKeyPath
-	sslDir := nginx.GetConfPath("ssl")
-	certDir := filepath.Dir(certPath)
-	keyDir := filepath.Dir(keyPath)
-	if certDir == "." || certDir != keyDir {
+	sslDir := filepath.Clean(nginx.GetConfPath("ssl"))
+	if !isSelfSignedFileInSSLDir(certPath, sslDir) || !isSelfSignedFileInSSLDir(keyPath, sslDir) {
 		return
 	}
-	if !nginx.IsUnderDirectory(certPath, sslDir) || !nginx.IsUnderDirectory(keyPath, sslDir) || !nginx.IsUnderDirectory(certDir, sslDir) {
+
+	for _, path := range []string{certPath, keyPath} {
+		if err := nginx.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			logger.Errorf("self-signed cert file cleanup failed for id %d at %s: %v", certModel.ID, path, err)
+		}
+	}
+
+	certDir := filepath.Dir(filepath.Clean(certPath))
+	if certDir != filepath.Dir(filepath.Clean(keyPath)) || !isGeneratedSelfSignedDir(certModel.ID, certDir, sslDir) {
 		return
 	}
-	if err := nginx.RemoveAll(certDir); err != nil {
-		logger.Errorf("self-signed cert directory cleanup failed for id %d at %s: %v", certModel.ID, certDir, err)
+	// Remove deletes only an empty directory, so anything else kept there stays.
+	if err := nginx.Remove(certDir); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		logger.Warnf("self-signed cert directory %s for id %d was kept: %v", certDir, certModel.ID, err)
 	}
+}
+
+// isSelfSignedFileInSSLDir reports whether path names an entry strictly
+// inside sslDir on the nginx target filesystem that is not a directory. A
+// path that no longer exists also counts, so a record whose other file is
+// already gone is still cleaned up.
+func isSelfSignedFileInSSLDir(path, sslDir string) bool {
+	if path == "" || !filepath.IsAbs(path) {
+		return false
+	}
+	path = filepath.Clean(path)
+	if path == sslDir || !nginx.IsUnderDirectory(path, sslDir) {
+		return false
+	}
+	info, err := nginx.Lstat(path)
+	if err != nil {
+		return errors.Is(err, fs.ErrNotExist)
+	}
+	return !info.IsDir()
+}
+
+// isGeneratedSelfSignedDir reports whether dir is the directory that
+// GenerateSelfSignedCert created for the record id: a real directory directly
+// inside sslDir whose name ends with "_<id>".
+func isGeneratedSelfSignedDir(id uint64, dir, sslDir string) bool {
+	if id == 0 || filepath.Dir(dir) != sslDir {
+		return false
+	}
+	suffix := "_" + cast.ToString(id)
+	if name := filepath.Base(dir); len(name) <= len(suffix) || !strings.HasSuffix(name, suffix) {
+		return false
+	}
+	info, err := nginx.Lstat(dir)
+	return err == nil && info.IsDir()
 }
 
 func SyncCertificate(c *gin.Context) {
