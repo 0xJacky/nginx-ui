@@ -8,6 +8,7 @@ export interface LLMModelPricing {
 export interface LLMModelPreset {
   value: string
   contextWindow: number
+  maxOutputTokens?: number
   pricing: LLMModelPricing
   pricingTiers?: { label: string, pricing: LLMModelPricing }[]
   inputModalities: string[]
@@ -71,6 +72,18 @@ const MINIMAX_MODELS: LLMModelPreset[] = [
     inputModalities: ['text', 'image', 'video'],
     thinkingModes: ['adaptive', 'disabled'],
   },
+  {
+    value: 'MiniMax-M4',
+    contextWindow: 1_000_000,
+    maxOutputTokens: 262_144,
+    pricing: {
+      input: 0.8,
+      output: 3.1,
+      cacheRead: 0.05,
+    },
+    inputModalities: ['text', 'image', 'video'],
+    thinkingModes: ['adaptive'],
+  },
 ]
 
 export const LLM_PROVIDERS: LLMProviderPreset[] = [
@@ -119,11 +132,18 @@ export const LLM_PROVIDER_BASE_URLS = [
   ]),
 ]
 
-export type LLMThinkingLevel = 'off' | 'low' | 'medium' | 'high'
+export type LLMThinkingLevel = 'off' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
 export type LLMThinkingParams = Partial<Record<LLMThinkingLevel, Record<string, unknown>>>
 
-export const LLM_THINKING_LEVELS: LLMThinkingLevel[] = ['off', 'low', 'medium', 'high']
+export const LLM_THINKING_LEVELS: LLMThinkingLevel[] = [
+  'off',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+]
 
 export function thinkingLevelLabel(level: LLMThinkingLevel | '') {
   switch (level) {
@@ -135,6 +155,10 @@ export function thinkingLevelLabel(level: LLMThinkingLevel | '') {
       return $gettext('Medium')
     case 'high':
       return $gettext('High')
+    case 'xhigh':
+      return $gettext('Extra high')
+    case 'max':
+      return $gettext('Maximum')
     default:
       return $gettext('Default')
   }
@@ -154,6 +178,13 @@ function effortLevels(build: (level: Exclude<LLMThinkingLevel, 'off'>) => Record
     low: build('low'),
     medium: build('medium'),
     high: build('high'),
+  }
+}
+
+function miniMaxEffort(level: Exclude<LLMThinkingLevel, 'off'>) {
+  return {
+    thinking: { type: 'adaptive' },
+    reasoning_effort: level,
   }
 }
 
@@ -177,10 +208,7 @@ export const LLM_THINKING_PRESETS: LLMThinkingPreset[] = [
   {
     value: 'minimax_flash',
     label: () => 'MiniMax M3.1 Flash (reasoning_effort)',
-    params: effortLevels(level => ({
-      thinking: { type: 'adaptive' },
-      reasoning_effort: level,
-    })),
+    params: effortLevels(miniMaxEffort),
     match: /^MiniMax-M3\.1-Flash$/i,
   },
   {
@@ -195,6 +223,16 @@ export const LLM_THINKING_PRESETS: LLMThinkingPreset[] = [
       },
     },
     match: /^MiniMax-M3$/i,
+  },
+  {
+    value: 'minimax_m4',
+    label: () => 'MiniMax M4 (reasoning_effort)',
+    params: {
+      ...effortLevels(miniMaxEffort),
+      xhigh: miniMaxEffort('xhigh'),
+      max: miniMaxEffort('max'),
+    },
+    match: /^MiniMax-M4$/i,
   },
   {
     value: 'thinking_type',

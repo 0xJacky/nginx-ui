@@ -182,7 +182,10 @@ const selectedModelCapabilities = computed(() => {
 
   return [
     `${$gettext('Context window')}: ${preset.contextWindow.toLocaleString()} ${$gettext('tokens')}`,
-    `${$gettext('Input modalities')}: ${preset.inputModalities.map(formatCapability).join(', ')}`,
+    ...(preset.maxOutputTokens
+      ? [`${$gettext('Maximum output')}: ${preset.maxOutputTokens.toLocaleString()} ${$gettext('tokens')}`]
+      : []),
+    `${$gettext('API input modalities')}: ${preset.inputModalities.map(formatCapability).join(', ')}`,
     `${$gettext('Thinking modes')}: ${preset.thinkingModes.map(formatCapability).join(', ')}`,
     ...(preset.pricingTiers ?? [
       { label: '', pricing: preset.pricing },

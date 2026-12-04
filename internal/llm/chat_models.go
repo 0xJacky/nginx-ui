@@ -18,9 +18,11 @@ const (
 	ThinkingLow    = "low"
 	ThinkingMedium = "medium"
 	ThinkingHigh   = "high"
+	ThinkingXHigh  = "xhigh"
+	ThinkingMax    = "max"
 )
 
-var ThinkingLevels = []string{ThinkingOff, ThinkingLow, ThinkingMedium, ThinkingHigh}
+var ThinkingLevels = []string{ThinkingOff, ThinkingLow, ThinkingMedium, ThinkingHigh, ThinkingXHigh, ThinkingMax}
 
 // Thinking presets name the provider convention the settings page filled the
 // thinking params from. The server only stores the name for the page to show.
@@ -29,6 +31,7 @@ var ThinkingPresets = []string{
 	"openai",
 	"minimax_flash",
 	"minimax_m3",
+	"minimax_m4",
 	"thinking_type",
 	"qwen",
 	"openrouter",

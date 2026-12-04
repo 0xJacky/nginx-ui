@@ -34,6 +34,8 @@ const draft = ref<Record<LLMThinkingLevel, string>>({
   low: '',
   medium: '',
   high: '',
+  xhigh: '',
+  max: '',
 })
 const draftErrors = ref<Partial<Record<LLMThinkingLevel, string>>>({})
 
