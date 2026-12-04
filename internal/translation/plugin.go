@@ -130,24 +130,17 @@ func translated(value any) bool {
 }
 
 // ParsePO parses a gettext catalog the way the built-in catalogs are read,
-// and rejects what the parser would silently misread: invalid UTF-8, a
-// missing header entry and an entry without a msgstr.
-func ParsePO(data []byte) (dict pofile.Dict, err error) {
+// and rejects what the parser accepts but a plugin must not ship: invalid
+// UTF-8, an entry without a msgstr, and a missing header entry, which makes
+// a host with the former parser lose the first message.
+func ParsePO(data []byte) (pofile.Dict, error) {
 	if !utf8.Valid(data) {
 		return nil, fmt.Errorf("the file is not valid UTF-8")
 	}
-	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	if err = checkPOHeader(text); err != nil {
+	text := string(data)
+	if err := checkPOHeader(text); err != nil {
 		return nil, err
 	}
-
-	// The parser indexes its input without checking it, so a malformed file
-	// must not take the host down.
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			dict, err = nil, fmt.Errorf("malformed catalog: %v", recovered)
-		}
-	}()
 	parsed, err := pofile.ParseText(text)
 	if err != nil {
 		return nil, err
