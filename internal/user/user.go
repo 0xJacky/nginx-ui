@@ -116,6 +116,9 @@ func DeleteUserTokens(userID uint64) {
 	}
 
 	InvalidateUserCache(userID)
+	// Close the user's open WebSocket connections once the tokens are gone,
+	// so a client that reconnects at once is refused.
+	defer CloseMFAConnections(userID)
 
 	db := model.UseDB()
 	if db == nil {

@@ -1,9 +1,12 @@
 package user
 
 import (
+	"errors"
 	"net"
 	"sync"
 	"time"
+
+	"github.com/0xJacky/Nginx-UI/model"
 )
 
 // mfaVersionPollInterval is how often a user's mfa_version is read while the
@@ -56,9 +59,10 @@ func (c *mfaConnection) untrack() {
 }
 
 // TrackMFAConnection wraps an authenticated connection so that it is closed
-// once the user's mfa_version no longer matches version. The version is read
-// from the database, so resets performed by a separate CLI process are
-// detected too. All connections of a user share one poller.
+// once the user's mfa_version no longer matches version, or once the user is
+// disabled or deleted. The user is read from the database, so changes made by
+// a separate CLI process are detected too. All connections of a user share
+// one poller.
 func TrackMFAConnection(conn net.Conn, id, version uint64) net.Conn {
 	mfaConnections.Lock()
 	defer mfaConnections.Unlock()
@@ -78,8 +82,9 @@ func TrackMFAConnection(conn net.Conn, id, version uint64) net.Conn {
 }
 
 // pollMFAVersion closes every connection of the group whose version differs
-// from the stored one, or all of them when the version cannot be read. It
-// returns once the group has no connections left.
+// from the stored one, or all of them when the user is no longer active or
+// the version cannot be read. It returns once the group has no connections
+// left.
 func pollMFAVersion(id uint64, group *mfaUserConnections, interval time.Duration) {
 	defer close(group.done)
 	ticker := time.NewTicker(interval)
@@ -106,7 +111,7 @@ func pollMFAVersion(id uint64, group *mfaUserConnections, interval time.Duration
 			watched = append(watched, c)
 		}
 		mfaConnections.Unlock()
-		current, err := MFAVersion(id)
+		current, err := activeUserMFAVersion(id)
 		for _, c := range watched {
 			if err != nil || c.version != current {
 				_ = c.Close()
@@ -128,4 +133,20 @@ func CloseMFAConnections(id uint64) {
 	for _, c := range connections {
 		_ = c.Close()
 	}
+}
+
+// activeUserMFAVersion returns the mfa_version of an enabled user that has not
+// been deleted. A disabled, soft deleted or permanently deleted user matches
+// no row, so the read fails with gorm.ErrRecordNotFound and the poller closes
+// the user's connections. Any other read error closes them as well, as it did
+// before: a connection is kept only while the user is known to be active.
+func activeUserMFAVersion(id uint64) (uint64, error) {
+	db := model.UseDB()
+	if db == nil {
+		return 0, errors.New("database is not initialized")
+	}
+	var u struct{ MFAVersion uint64 }
+	err := db.Model(&model.User{}).Select("mfa_version").
+		Where("id = ? AND status = ?", id, true).Take(&u).Error
+	return u.MFAVersion, err
 }

@@ -1,6 +1,8 @@
 package user
 
 import (
+	"net/http"
+
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -27,6 +29,18 @@ func encryptPassword(ctx *cosy.Ctx[model.User]) {
 	} else {
 		delete(ctx.Payload, "password")
 	}
+}
+
+// revokeDeletedUserSessions deletes the auth tokens of a user after a soft or
+// permanent delete succeeded, which also closes the user's open connections
+// and keeps a later recover from reviving the old sessions. Cosy runs no
+// executed hook for destroy, so this wraps the handler instead.
+func revokeDeletedUserSessions(c *gin.Context) {
+	c.Next()
+	if c.IsAborted() || c.Writer.Status() != http.StatusNoContent {
+		return
+	}
+	user.DeleteUserTokens(cast.ToUint64(c.Param("id")))
 }
 
 func InitManageUserRouter(g *gin.RouterGroup) {
@@ -69,7 +83,7 @@ func InitManageUserRouter(g *gin.RouterGroup) {
 
 	c.BeforeCreate(middleware.RequireInteractiveUser(), middleware.RequireSecureSession())
 	c.BeforeModify(middleware.RequireInteractiveUser(), middleware.RequireSecureSession())
-	c.BeforeDestroy(middleware.RequireInteractiveUser(), middleware.RequireSecureSession())
+	c.BeforeDestroy(middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), revokeDeletedUserSessions)
 	c.BeforeRecover(middleware.RequireInteractiveUser(), middleware.RequireSecureSession())
 
 	c.InitRouter(g)

@@ -327,17 +327,105 @@ func TestConnectionTrackedWithOutdatedVersionIsClosed(t *testing.T) {
 	waitPollerStopped(t, outdated.group)
 }
 
-func TestFailedVersionReadClosesConnections(t *testing.T) {
-	db, _ := setupMFAConnectionTest(t, testMFAPollInterval)
-	u := createMFATestUser(t, db, "db-error", nil)
-	require.NoError(t, db.Callback().Row().Before("gorm:row").Register("test:fail_mfa_version", func(tx *gorm.DB) {
+// failMFAVersionReads makes every mfa_version read fail with a database error.
+func failMFAVersionReads(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	failRead := func(tx *gorm.DB) {
 		if len(tx.Statement.Selects) == 1 && tx.Statement.Selects[0] == "mfa_version" {
 			_ = tx.AddError(errors.New("database unavailable"))
 		}
-	}))
+	}
+	require.NoError(t, db.Callback().Row().Before("gorm:row").Register("test:fail_mfa_version_row", failRead))
+	require.NoError(t, db.Callback().Query().Before("gorm:query").Register("test:fail_mfa_version_query", failRead))
+}
+
+// A read error is not proof that the user is still active, so the
+// connections are closed rather than kept.
+func TestFailedVersionReadClosesConnections(t *testing.T) {
+	db, _ := setupMFAConnectionTest(t, testMFAPollInterval)
+	u := createMFATestUser(t, db, "db-error", nil)
+	failMFAVersionReads(t, db)
 	c := trackTestConn(t, u.ID, u.MFAVersion)
 	requireClosed(t, c.peer, 2*time.Second)
 	waitPollerStopped(t, c.group)
+}
+
+// Disabling or deleting a user only changes the users table, as another
+// process such as the CLI would, so the poller must notice each change. The
+// default mfa_version of 0 is kept, so a deleted row that reads as version 0
+// cannot pass for a match.
+func TestExternalUserDeactivationClosesAllConnectionsOfUser(t *testing.T) {
+	cases := []struct {
+		name       string
+		deactivate func(t *testing.T, db *gorm.DB, id uint64)
+	}{
+		{
+			name: "disabled",
+			deactivate: func(t *testing.T, db *gorm.DB, id uint64) {
+				require.NoError(t, db.Model(&model.User{}).Where("id = ?", id).Update("status", false).Error)
+			},
+		},
+		{
+			name: "soft deleted",
+			deactivate: func(t *testing.T, db *gorm.DB, id uint64) {
+				require.NoError(t, db.Delete(&model.User{}, id).Error)
+			},
+		},
+		{
+			name: "permanently deleted",
+			deactivate: func(t *testing.T, db *gorm.DB, id uint64) {
+				require.NoError(t, db.Unscoped().Delete(&model.User{}, id).Error)
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db, reads := setupMFAConnectionTest(t, testMFAPollInterval)
+			u := createMFATestUser(t, db, "deactivated", nil)
+			bystander := createMFATestUser(t, db, "bystander", nil)
+			require.Zero(t, u.MFAVersion)
+			first := trackTestConn(t, u.ID, u.MFAVersion)
+			second := trackTestConn(t, u.ID, u.MFAVersion)
+			other := trackTestConn(t, bystander.ID, bystander.MFAVersion)
+
+			// An active user stays connected across several polls.
+			before := reads.Load()
+			requireOpen(t, first.peer, 5*testMFAPollInterval)
+			require.Greater(t, reads.Load(), before, "the connections are not polled")
+
+			tc.deactivate(t, db, u.ID)
+
+			requireClosed(t, first.peer, 2*time.Second)
+			requireClosed(t, second.peer, 2*time.Second)
+			waitPollerStopped(t, first.group)
+			assert.Nil(t, trackedGroup(u.ID))
+			requireOpen(t, other.peer, 5*testMFAPollInterval)
+		})
+	}
+}
+
+// Revoking all sessions of a user closes the user's connections at once,
+// without waiting for the poller, and leaves other users connected.
+func TestDeleteUserTokensClosesTrackedConnections(t *testing.T) {
+	// The poller never ticks, so only DeleteUserTokens can close them.
+	db, _ := setupMFAConnectionTest(t, time.Hour)
+	u := createMFATestUser(t, db, "revoked", nil)
+	bystander := createMFATestUser(t, db, "bystander", nil)
+	require.NoError(t, db.Create(&model.AuthToken{UserID: u.ID, Token: "revoked-token", ShortToken: "revoked-short"}).Error)
+	first := trackTestConn(t, u.ID, u.MFAVersion)
+	second := trackTestConn(t, u.ID, u.MFAVersion)
+	other := trackTestConn(t, bystander.ID, bystander.MFAVersion)
+
+	DeleteUserTokens(u.ID)
+
+	requireClosed(t, first.peer, 100*time.Millisecond)
+	requireClosed(t, second.peer, 100*time.Millisecond)
+	waitPollerStopped(t, first.group)
+	assert.Nil(t, trackedGroup(u.ID))
+	var remaining int64
+	require.NoError(t, db.Model(&model.AuthToken{}).Where("user_id = ?", u.ID).Count(&remaining).Error)
+	assert.Zero(t, remaining)
+	requireOpen(t, other.peer, 5*testMFAPollInterval)
 }
 
 type trackingResponseWriter struct {
