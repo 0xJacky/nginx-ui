@@ -7,7 +7,6 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 )
 
@@ -32,7 +31,7 @@ func LoadCertificatePair(certPath, keyPath string) (*CertificatePair, error) {
 		return nil, ErrCertPathIsEmpty
 	}
 	confDir := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(certPath, confDir) || !helper.IsUnderDirectory(keyPath, confDir) {
+	if !nginx.IsUnderDirectory(certPath, confDir) || !nginx.IsUnderDirectory(keyPath, confDir) {
 		return nil, ErrCertPathIsNotUnderTheNginxConfDir
 	}
 

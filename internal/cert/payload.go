@@ -129,8 +129,8 @@ func (c *ConfigPayload) UseExistingCertificatePaths(certificatePath, certificate
 	}
 
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(certificatePath, nginxConfPath) ||
-		!helper.IsUnderDirectory(certificateKeyPath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(certificatePath, nginxConfPath) ||
+		!nginx.IsUnderDirectory(certificateKeyPath, nginxConfPath) {
 		return
 	}
 	// Files directly in the configuration directory come from a derived name

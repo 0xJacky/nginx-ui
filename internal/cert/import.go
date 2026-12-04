@@ -390,7 +390,7 @@ func validatedCertificateFilePath(path, label string) (string, error) {
 	if path == "" {
 		return "", e.NewWithParams(50050, ErrCertificateFieldRequired.Error(), label)
 	}
-	if !helper.IsUnderDirectory(path, nginx.GetConfPath()) {
+	if !nginx.IsUnderDirectory(path, nginx.GetConfPath()) {
 		return "", ErrCertPathIsNotUnderTheNginxConfDir
 	}
 	return path, nil

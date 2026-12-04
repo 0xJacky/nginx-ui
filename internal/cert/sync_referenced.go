@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/go-acme/lego/v5/certcrypto"
@@ -154,7 +153,7 @@ func trimQuotes(value string) string {
 }
 
 func syncablePath(path, confPath string) bool {
-	return path != "" && helper.IsUnderDirectory(path, confPath)
+	return path != "" && nginx.IsUnderDirectory(path, confPath)
 }
 
 // ConfiguredCertificatePaths returns the certificate files a configuration

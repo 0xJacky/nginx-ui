@@ -12,7 +12,6 @@ import (
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/internal/access_list"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -631,7 +630,7 @@ func resolveMaintenanceBaseDir(baseDir, confDir string) string {
 		return confDir
 	}
 	candidate := filepath.Clean(baseDir)
-	if helper.IsUnderDirectory(candidate, confDir) {
+	if nginx.IsUnderDirectory(candidate, confDir) {
 		return candidate
 	}
 	return confDir
@@ -685,7 +684,7 @@ func (e *maintenanceIncludeExpander) extractIncludeDirective(directive config.ID
 func (e *maintenanceIncludeExpander) extractWildcardInclude(includePath, baseDir string, depth int) []config.IDirective {
 	pattern := e.resolveWildcardIncludePath(includePath, baseDir)
 	staticDir := maintenanceGlobStaticDir(pattern)
-	if staticDir == "" || !helper.IsUnderDirectory(staticDir, e.confDir) {
+	if staticDir == "" || !nginx.IsUnderDirectory(staticDir, e.confDir) {
 		logger.Debugf("%s: skipped disallowed wildcard include %s", maintenanceIncludeDebugLogPrefix, pattern)
 		return nil
 	}
@@ -722,7 +721,7 @@ func (e *maintenanceIncludeExpander) extractWildcardInclude(includePath, baseDir
 }
 
 func (e *maintenanceIncludeExpander) isAllowedWildcardMatch(path string) bool {
-	if !helper.IsUnderDirectory(path, e.confDir) {
+	if !nginx.IsUnderDirectory(path, e.confDir) {
 		return false
 	}
 
@@ -761,7 +760,7 @@ func (e *maintenanceIncludeExpander) resolveIncludePath(includePath, baseDir str
 	// and fall back to confDir-relative only if it does not exist (nginx include
 	// resolution semantics).
 	candidate := filepath.Join(baseDir, includePath)
-	if helper.IsUnderDirectory(candidate, e.confDir) {
+	if nginx.IsUnderDirectory(candidate, e.confDir) {
 		if _, err := nginx.Stat(candidate); err == nil {
 			return candidate
 		}
@@ -779,7 +778,7 @@ func (e *maintenanceIncludeExpander) resolveWildcardIncludePath(includePath, bas
 	}
 
 	staticDir := maintenanceGlobStaticDir(candidate)
-	if staticDir == "" || !helper.IsUnderDirectory(staticDir, e.confDir) {
+	if staticDir == "" || !nginx.IsUnderDirectory(staticDir, e.confDir) {
 		return e.resolveFallbackIncludePath(includePath)
 	}
 
@@ -796,13 +795,13 @@ func (e *maintenanceIncludeExpander) resolveFallbackIncludePath(includePath stri
 	fallback := filepath.Join(e.confDir, includePath)
 	if hasMaintenanceGlobMeta(fallback) {
 		staticDir := maintenanceGlobStaticDir(fallback)
-		if staticDir != "" && helper.IsUnderDirectory(staticDir, e.confDir) {
+		if staticDir != "" && nginx.IsUnderDirectory(staticDir, e.confDir) {
 			return fallback
 		}
 		return e.confDir
 	}
 
-	if helper.IsUnderDirectory(fallback, e.confDir) {
+	if nginx.IsUnderDirectory(fallback, e.confDir) {
 		return fallback
 	}
 	return e.confDir
@@ -819,7 +818,7 @@ func (e *maintenanceIncludeExpander) isAllowedSingleInclude(path string) bool {
 		return info.Mode().IsRegular()
 	}
 
-	return helper.IsUnderDirectory(cleanPath, e.confDir)
+	return nginx.IsUnderDirectory(cleanPath, e.confDir)
 }
 
 func (e *maintenanceIncludeExpander) extractIncludeFile(path string, depth int) []config.IDirective {

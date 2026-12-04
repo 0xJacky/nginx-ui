@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 )
 
@@ -73,7 +72,7 @@ func readManagedCertificateFile(path string) ([]byte, error) {
 	// symlinks, which stats every component of the path, and a path outside
 	// the configuration directory must not be touched at all. IsUnderDirectory
 	// then catches a link inside the directory that points elsewhere.
-	if !isLexicallyUnderDirectory(path, confDir) || !helper.IsUnderDirectory(path, confDir) {
+	if !isLexicallyUnderDirectory(path, confDir) || !nginx.IsUnderDirectory(path, confDir) {
 		return nil, errExternalCertificatePath
 	}
 

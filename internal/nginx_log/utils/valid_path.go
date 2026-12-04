@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/settings"
 )
@@ -63,7 +62,9 @@ func IsValidLogPath(logPath string) bool {
 // isLogPathUnderWhiteList checks if a log path is under one of the paths in LogDirWhiteList
 func isLogPathUnderWhiteList(path string) bool {
 	prefix := nginx.GetPrefix()
-	cacheKey := fmt.Sprintf("isLogPathUnderWhiteList:%s", path)
+	// The verdict depends on the symlinks of the target filesystem, so it is
+	// kept only while the target and nginx-ui's writes to it stay the same.
+	cacheKey := fmt.Sprintf("isLogPathUnderWhiteList:%d:%s", nginx.TargetGeneration(), path)
 	res, ok := cache.Get(cacheKey)
 
 	// If cached, return the result directly
@@ -93,14 +94,19 @@ func isLogPathUnderWhiteList(path string) bool {
 	const verdictTTL = 10 * time.Minute
 
 	// Check if path is under any whitelist directory
+	failuresBefore := nginx.TargetFailures()
 	for _, whitePath := range logDirWhiteList {
-		if helper.IsUnderDirectory(path, whitePath) {
+		if nginx.IsUnderDirectory(path, whitePath) {
 			cache.Set(cacheKey, true, verdictTTL)
 			return true
 		}
 	}
 
-	// Cache negative result as well to avoid repeated checks
-	cache.Set(cacheKey, false, verdictTTL)
+	// Cache the negative result as well to avoid repeated checks, unless a
+	// remote target left a check unanswered: the path is then refused only
+	// until the target can be asked again.
+	if nginx.TargetFailures() == failuresBefore {
+		cache.Set(cacheKey, false, verdictTTL)
+	}
 	return false
 }

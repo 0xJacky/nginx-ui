@@ -21,8 +21,8 @@ func SyncPathsFor(request SyncPathsRequest) SyncPaths {
 			helper.GetKeyTypeAliasStrings(keyType)).First(&existing).Error
 		confDir := nginx.GetConfPath()
 		if err == nil && existing.SSLCertificatePath != "" && existing.SSLCertificateKeyPath != "" &&
-			helper.IsUnderDirectory(existing.SSLCertificatePath, confDir) &&
-			helper.IsUnderDirectory(existing.SSLCertificateKeyPath, confDir) {
+			nginx.IsUnderDirectory(existing.SSLCertificatePath, confDir) &&
+			nginx.IsUnderDirectory(existing.SSLCertificateKeyPath, confDir) {
 			return SyncPaths{
 				SSLCertificatePath:    existing.SSLCertificatePath,
 				SSLCertificateKeyPath: existing.SSLCertificateKeyPath,
@@ -57,7 +57,7 @@ func RemoveSynced(paths SyncPaths) error {
 	confDir := nginx.GetConfPath()
 	files := []string{paths.SSLCertificatePath, paths.SSLCertificateKeyPath}
 	for _, path := range files {
-		if path == "" || !helper.IsUnderDirectory(path, confDir) {
+		if path == "" || !nginx.IsUnderDirectory(path, confDir) {
 			return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), path, confDir)
 		}
 	}

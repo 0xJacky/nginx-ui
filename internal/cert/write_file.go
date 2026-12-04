@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 )
 
@@ -24,8 +23,8 @@ func (c *Content) MatchesFiles() bool {
 		return false
 	}
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(c.SSLCertificatePath, nginxConfPath) ||
-		!helper.IsUnderDirectory(c.SSLCertificateKeyPath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(c.SSLCertificatePath, nginxConfPath) ||
+		!nginx.IsUnderDirectory(c.SSLCertificateKeyPath, nginxConfPath) {
 		return false
 	}
 
@@ -49,11 +48,11 @@ func (c *Content) WriteFile() (err error) {
 	}
 
 	nginxConfPath := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(c.SSLCertificatePath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(c.SSLCertificatePath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), c.SSLCertificatePath, nginxConfPath)
 	}
 
-	if !helper.IsUnderDirectory(c.SSLCertificateKeyPath, nginxConfPath) {
+	if !nginx.IsUnderDirectory(c.SSLCertificateKeyPath, nginxConfPath) {
 		return e.NewWithParams(50006, ErrPathIsNotUnderTheNginxConfDir.Error(), c.SSLCertificateKeyPath, nginxConfPath)
 	}
 

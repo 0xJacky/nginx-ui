@@ -66,7 +66,7 @@ func Transformer(certModel *model.Cert) (certificate *APICertificate) {
 	var sslCertificationBytes, sslCertificationKeyBytes []byte
 	var certificateInfo *cert.Info
 	if certModel.SSLCertificatePath != "" &&
-		helper.IsUnderDirectory(certModel.SSLCertificatePath, nginx.GetConfPath()) {
+		nginx.IsUnderDirectory(certModel.SSLCertificatePath, nginx.GetConfPath()) {
 		if _, err := nginx.Stat(certModel.SSLCertificatePath); err == nil {
 			sslCertificationBytes, _ = nginx.ReadFile(certModel.SSLCertificatePath)
 			if !cert.IsCertificate(string(sslCertificationBytes)) {
@@ -78,7 +78,7 @@ func Transformer(certModel *model.Cert) (certificate *APICertificate) {
 	}
 
 	if certModel.SSLCertificateKeyPath != "" &&
-		helper.IsUnderDirectory(certModel.SSLCertificateKeyPath, nginx.GetConfPath()) {
+		nginx.IsUnderDirectory(certModel.SSLCertificateKeyPath, nginx.GetConfPath()) {
 		if _, err := nginx.Stat(certModel.SSLCertificateKeyPath); err == nil {
 			sslCertificationKeyBytes, _ = nginx.ReadFile(certModel.SSLCertificateKeyPath)
 			if !cert.IsPrivateKey(string(sslCertificationKeyBytes)) {
@@ -438,7 +438,7 @@ func cleanupSelfSignedCertFiles(certModel *model.Cert) {
 	if certDir == "." || certDir != keyDir {
 		return
 	}
-	if !helper.IsUnderDirectory(certPath, sslDir) || !helper.IsUnderDirectory(keyPath, sslDir) || !helper.IsUnderDirectory(certDir, sslDir) {
+	if !nginx.IsUnderDirectory(certPath, sslDir) || !nginx.IsUnderDirectory(keyPath, sslDir) || !nginx.IsUnderDirectory(certDir, sslDir) {
 		return
 	}
 	if err := nginx.RemoveAll(certDir); err != nil {

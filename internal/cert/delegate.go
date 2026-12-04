@@ -207,11 +207,11 @@ func RemoveDelegated(ctx context.Context, c *model.Cert, removeRemote bool) erro
 
 	delegatedRoot := nginx.GetConfPath("ssl", delegatedDirName)
 	for _, path := range []string{c.SSLCertificatePath, c.SSLCertificateKeyPath} {
-		if path != "" && helper.IsUnderDirectory(path, delegatedRoot) {
+		if path != "" && nginx.IsUnderDirectory(path, delegatedRoot) {
 			_ = nginx.Remove(path)
 		}
 	}
-	if dir := filepath.Dir(c.SSLCertificatePath); c.SSLCertificatePath != "" && helper.IsUnderDirectory(dir, delegatedRoot) {
+	if dir := filepath.Dir(c.SSLCertificatePath); c.SSLCertificatePath != "" && nginx.IsUnderDirectory(dir, delegatedRoot) {
 		_ = nginx.Remove(dir)
 	}
 	_, err := query.Cert.Where(query.Cert.ID.Eq(c.ID)).Delete()

@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -48,7 +47,7 @@ func SyncToRemoteServer(c *model.Cert) (err error) {
 
 	nginxConfPath := nginx.GetConfPath()
 	for _, path := range []string{c.SSLCertificatePath, c.SSLCertificateKeyPath} {
-		if helper.IsUnderDirectory(path, nginxConfPath) {
+		if nginx.IsUnderDirectory(path, nginxConfPath) {
 			continue
 		}
 		// Files outside the configuration directory are managed on each node

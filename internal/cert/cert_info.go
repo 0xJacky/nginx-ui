@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 )
 
@@ -68,7 +67,7 @@ func GetCertInfo(sslCertificatePath string) (info *Info, err error) {
 }
 
 func getCertificate(sslCertificatePath string) (*x509.Certificate, error) {
-	if !helper.IsUnderDirectory(sslCertificatePath, nginx.GetConfPath()) {
+	if !nginx.IsUnderDirectory(sslCertificatePath, nginx.GetConfPath()) {
 		return nil, ErrCertPathIsNotUnderTheNginxConfDir
 	}
 

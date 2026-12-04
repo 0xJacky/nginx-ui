@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
@@ -133,7 +132,7 @@ func readCertificatePair(certPath, keyPath string) ([]byte, []byte, error) {
 	}
 
 	confRoot := nginx.GetConfPath()
-	if !helper.IsUnderDirectory(certPath, confRoot) || !helper.IsUnderDirectory(keyPath, confRoot) {
+	if !nginx.IsUnderDirectory(certPath, confRoot) || !nginx.IsUnderDirectory(keyPath, confRoot) {
 		return nil, nil, fmt.Errorf("certificate path is out of allowed directory")
 	}
 
