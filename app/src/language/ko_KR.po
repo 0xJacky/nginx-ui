@@ -2676,26 +2676,27 @@ msgstr ""
 "제한된 nginx 지시어를 저장하려면 계정에 2단계 인증이 필요합니다: {1}의 {0}"
 
 msgid "Path is inside the nginx modules directory: {0}"
-msgstr ""
+msgstr "경로가 nginx 모듈 디렉터리 안에 있습니다: {0}"
 
 msgid "Path contains the nginx modules directory: {0}"
-msgstr ""
+msgstr "경로에 nginx 모듈 디렉터리가 포함되어 있습니다: {0}"
 
 msgid "Path could not be resolved on the nginx target: {0}"
-msgstr ""
+msgstr "nginx 대상에서 경로를 확인할 수 없습니다: {0}"
 
 msgid "Path leads through /proc, /sys or /dev: {0}"
-msgstr ""
+msgstr "경로가 /proc, /sys 또는 /dev를 거칩니다: {0}"
 
 msgid "Included path is not a regular file: {0}"
-msgstr ""
+msgstr "포함된 경로가 일반 파일이 아닙니다: {0}"
 
 msgid "Included files exceed the validation limits at: {0}"
-msgstr ""
+msgstr "포함된 파일이 검증 한도를 초과했습니다: {0}"
 
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr ""
+"nginx 지시어 {0}이(가) nginx 로그 및 임시 디렉터리 밖에 기록합니다: {1}"
 
 msgid "Destination file: {0} already exists"
 msgstr "대상 파일: {0}이(가) 이미 존재합니다"
@@ -3298,13 +3299,16 @@ msgid ""
 "A service token can only install plugins signed with an official or partner "
 "key, this package is {0}"
 msgstr ""
+"서비스 토큰은 공식 또는 파트너 키로 서명된 플러그인만 설치할 수 있습니다. 이 "
+"패키지는 {0}입니다"
 
 msgid "A service token cannot name the key that signed a plugin package"
-msgstr ""
+msgstr "서비스 토큰은 플러그인 패키지에 서명한 키를 지정할 수 없습니다"
 
 msgid ""
 "A service token cannot approve plugin permissions, an administrator has to"
 msgstr ""
+"서비스 토큰은 플러그인 권한을 승인할 수 없습니다. 관리자가 승인해야 합니다"
 
 msgid "Storage backend {0} is not available"
 msgstr "스토리지 백엔드 {0}을(를) 사용할 수 없습니다"
@@ -3508,6 +3512,8 @@ msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
+"이 노드가 신뢰하는 플러그인이나 플러그인 설치 출처는 관리자만 변경할 수 있습"
+"니다"
 
 msgid "Site not found"
 msgstr "사이트를 찾을 수 없습니다"
@@ -3897,10 +3903,10 @@ msgid "Medium"
 msgstr "중간"
 
 msgid "Extra high"
-msgstr ""
+msgstr "매우 높음"
 
 msgid "Maximum"
-msgstr ""
+msgstr "최대"
 
 msgid "Default"
 msgstr "기본값"
@@ -5126,6 +5132,9 @@ msgid ""
 "streaming are unavailable until this succeeds. It is retried on the next "
 "page or reconnect; reload the page to retry now."
 msgstr ""
+"실시간 연결을 인증하지 못했습니다. 성공할 때까지 실시간 업데이트, 터미널, 로"
+"그 스트리밍을 사용할 수 없습니다. 다음 페이지로 이동하거나 다시 연결할 때 재"
+"시도됩니다. 지금 재시도하려면 페이지를 새로 고치세요."
 
 msgid "Home"
 msgstr "홈"
@@ -9955,7 +9964,7 @@ msgid "Open ID"
 msgstr "Open ID"
 
 msgid "Push URL"
-msgstr ""
+msgstr "푸시 URL"
 
 msgid "SSL"
 msgstr "SSL"
@@ -10007,7 +10016,7 @@ msgid "Ntfy"
 msgstr "Ntfy"
 
 msgid "Opush"
-msgstr ""
+msgstr "Opush"
 
 msgid "Microsoft Teams（Power Automate webhook）"
 msgstr "Microsoft Teams（Power Automate webhook）"
@@ -11522,7 +11531,7 @@ msgid "tokens"
 msgstr "토큰"
 
 msgid "Maximum output"
-msgstr ""
+msgstr "최대 출력"
 
 msgid "Pricing per million tokens"
 msgstr "100만 토큰당 가격"
@@ -11685,60 +11694,69 @@ msgstr "Include"
 
 msgid "%{count} site"
 msgid_plural "%{count} sites"
-msgstr[0] ""
+msgstr[0] "사이트 %{count}개"
 
 msgid ""
 "Blocklist sources fetch lists of addresses to deny from plugins and write "
 "them as deny rules to a file of their own. Apply a source to sites directly "
 "or add its include line to a server or location block."
 msgstr ""
+"차단 목록 소스는 거부할 주소 목록을 플러그인에서 가져와 별도의 파일에 거부 규"
+"칙으로 기록합니다. 소스를 사이트에 직접 적용하거나 해당 include 줄을 서버 블"
+"록 또는 위치 블록에 추가하세요."
 
 msgid "Apply to Sites"
-msgstr ""
+msgstr "사이트에 적용"
 
 msgid "Refresh Now"
 msgstr "지금 새로 고침"
 
 msgid "Managed by %{owner}"
-msgstr ""
+msgstr "%{owner}에서 관리"
 
 msgid "Remote deploy sites cannot include local blocklist files"
-msgstr ""
+msgstr "원격 배포 사이트는 로컬 차단 목록 파일을 포함할 수 없습니다"
 
 msgid "Sites synced to cluster nodes cannot include local blocklist files"
 msgstr ""
+"클러스터 노드에 동기화되는 사이트는 로컬 차단 목록 파일을 포함할 수 없습니다"
 
 msgid "Updated %{count} site"
 msgid_plural "Updated %{count} sites"
-msgstr[0] ""
+msgstr[0] "사이트 %{count}개를 업데이트했습니다"
 
 msgid "Apply %{name} to Sites"
-msgstr ""
+msgstr "%{name}을(를) 사이트에 적용"
 
 msgid ""
 "Select the sites that should include this blocklist in their server blocks. "
 "Each changed site is tested and Nginx is reloaded."
 msgstr ""
+"서버 블록에 이 차단 목록을 포함할 사이트를 선택하세요. 변경된 각 사이트가 테"
+"스트되고 Nginx 가 다시 로드됩니다."
 
 msgid ""
 "The blocklist is placed ahead of the allow and deny rules of each server. A "
 "location with allow or deny rules or an access list of its own does not "
 "inherit them, so add the include to that location as well."
 msgstr ""
+"차단 목록은 각 서버의 허용 및 거부 규칙 앞에 배치됩니다. 자체 허용 또는 거부 "
+"규칙이나 접근 목록이 있는 위치는 이를 상속하지 않으므로 해당 위치에도 include"
+"를 추가하세요."
 
 msgid "Search sites"
-msgstr ""
+msgstr "사이트 검색"
 
 msgid "Add to %{count} site"
 msgid_plural "Add to %{count} sites"
-msgstr[0] ""
+msgstr[0] "사이트 %{count}개에 추가"
 
 msgid "Remove from %{count} site"
 msgid_plural "Remove from %{count} sites"
-msgstr[0] ""
+msgstr[0] "사이트 %{count}개에서 제거"
 
 msgid "Some sites were not updated"
-msgstr ""
+msgstr "일부 사이트가 업데이트되지 않았습니다"
 
 msgid ""
 "No enabled plugin offers a blocklist source. Install and enable a plugin "

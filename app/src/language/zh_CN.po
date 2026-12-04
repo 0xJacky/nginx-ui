@@ -2592,26 +2592,26 @@ msgid ""
 msgstr "保存受限的 nginx 指令需要为您的账户启用两步验证：{1} 中的 {0}"
 
 msgid "Path is inside the nginx modules directory: {0}"
-msgstr ""
+msgstr "路径位于 nginx 模块目录内：{0}"
 
 msgid "Path contains the nginx modules directory: {0}"
-msgstr ""
+msgstr "路径包含 nginx 模块目录：{0}"
 
 msgid "Path could not be resolved on the nginx target: {0}"
-msgstr ""
+msgstr "无法在 nginx 目标上解析路径：{0}"
 
 msgid "Path leads through /proc, /sys or /dev: {0}"
-msgstr ""
+msgstr "路径经过 /proc、/sys 或 /dev：{0}"
 
 msgid "Included path is not a regular file: {0}"
-msgstr ""
+msgstr "包含的路径不是普通文件：{0}"
 
 msgid "Included files exceed the validation limits at: {0}"
-msgstr ""
+msgstr "包含的文件超出校验限制，位置：{0}"
 
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
-msgstr ""
+msgstr "nginx 指令 {0} 写入的位置在 nginx 日志和临时目录之外：{1}"
 
 msgid "Destination file: {0} already exists"
 msgstr "目标文件: {0} 已存在"
@@ -3191,14 +3191,14 @@ msgstr "插件版本 {0} 已被插件目录撤回，不会推送到节点"
 msgid ""
 "A service token can only install plugins signed with an official or partner "
 "key, this package is {0}"
-msgstr ""
+msgstr "服务令牌只能安装由官方或合作伙伴密钥签名的插件，此插件包为 {0}"
 
 msgid "A service token cannot name the key that signed a plugin package"
-msgstr ""
+msgstr "服务令牌不能指定为插件包签名的密钥"
 
 msgid ""
 "A service token cannot approve plugin permissions, an administrator has to"
-msgstr ""
+msgstr "服务令牌不能批准插件权限，需由管理员批准"
 
 msgid "Storage backend {0} is not available"
 msgstr "存储后端 {0} 不可用"
@@ -3398,7 +3398,7 @@ msgstr ""
 msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
-msgstr ""
+msgstr "只有管理员可以更改此节点信任哪些插件以及从何处安装插件"
 
 msgid "Site not found"
 msgstr "网站未找到"
@@ -3769,10 +3769,10 @@ msgid "Medium"
 msgstr "中"
 
 msgid "Extra high"
-msgstr ""
+msgstr "极高"
 
 msgid "Maximum"
-msgstr ""
+msgstr "最高"
 
 msgid "Default"
 msgstr "默认"
@@ -4952,6 +4952,8 @@ msgid ""
 "streaming are unavailable until this succeeds. It is retried on the next "
 "page or reconnect; reload the page to retry now."
 msgstr ""
+"实时连接授权失败。在授权成功之前，实时更新、终端和日志流均不可用。切换到下一"
+"个页面或重新连接时会自动重试；如需立即重试，请刷新页面。"
 
 msgid "Home"
 msgstr "首页"
@@ -9649,7 +9651,7 @@ msgid "Open ID"
 msgstr "开放 ID"
 
 msgid "Push URL"
-msgstr ""
+msgstr "推送 URL"
 
 msgid "SSL"
 msgstr "SSL"
@@ -9701,7 +9703,7 @@ msgid "Ntfy"
 msgstr "Ntfy"
 
 msgid "Opush"
-msgstr ""
+msgstr "Opush"
 
 msgid "Microsoft Teams（Power Automate webhook）"
 msgstr "微软 Teams（Power Automate webhook）"
@@ -11151,7 +11153,7 @@ msgid "tokens"
 msgstr "Token"
 
 msgid "Maximum output"
-msgstr ""
+msgstr "最大输出"
 
 msgid "Pricing per million tokens"
 msgstr "每百万 token 的价格"
@@ -11307,60 +11309,67 @@ msgstr "Include 行"
 
 msgid "%{count} site"
 msgid_plural "%{count} sites"
-msgstr[0] ""
+msgstr[0] "%{count} 个站点"
 
 msgid ""
 "Blocklist sources fetch lists of addresses to deny from plugins and write "
 "them as deny rules to a file of their own. Apply a source to sites directly "
 "or add its include line to a server or location block."
 msgstr ""
+"封锁列表来源从插件获取要拒绝的地址列表，并将其作为拒绝规则写入各自独立的文"
+"件。可以将来源直接应用到站点，也可以把它的 include 行添加到服务器块或位置块"
+"中。"
 
 msgid "Apply to Sites"
-msgstr ""
+msgstr "应用到站点"
 
 msgid "Refresh Now"
 msgstr "立即刷新"
 
 msgid "Managed by %{owner}"
-msgstr ""
+msgstr "由 %{owner} 管理"
 
 msgid "Remote deploy sites cannot include local blocklist files"
-msgstr ""
+msgstr "远程部署的站点不能包含本地封锁列表文件"
 
 msgid "Sites synced to cluster nodes cannot include local blocklist files"
-msgstr ""
+msgstr "同步到集群节点的站点不能包含本地封锁列表文件"
 
 msgid "Updated %{count} site"
 msgid_plural "Updated %{count} sites"
-msgstr[0] ""
+msgstr[0] "已更新 %{count} 个站点"
 
 msgid "Apply %{name} to Sites"
-msgstr ""
+msgstr "将 %{name} 应用到站点"
 
 msgid ""
 "Select the sites that should include this blocklist in their server blocks. "
 "Each changed site is tested and Nginx is reloaded."
 msgstr ""
+"选择要在其服务器块中包含此封锁列表的站点。每个有改动的站点都会被测试，并重新"
+"加载 Nginx。"
 
 msgid ""
 "The blocklist is placed ahead of the allow and deny rules of each server. A "
 "location with allow or deny rules or an access list of its own does not "
 "inherit them, so add the include to that location as well."
 msgstr ""
+"封锁列表放在每个服务器的允许和拒绝规则之前。拥有自己的允许或拒绝规则或访问列"
+"表的位置不会继承这些规则，因此也要把 include 添加到该位置。"
 
 msgid "Search sites"
-msgstr ""
+msgstr "搜索站点"
 
 msgid "Add to %{count} site"
 msgid_plural "Add to %{count} sites"
-msgstr[0] ""
+msgstr[0] "添加到 %{count} 个站点"
 
 msgid "Remove from %{count} site"
 msgid_plural "Remove from %{count} sites"
-msgstr[0] ""
+msgstr[0] "从 %{count} 个站点移除"
 
 msgid "Some sites were not updated"
-msgstr ""
+msgstr "部分站点未更新"
 
 msgid ""
 "No enabled plugin offers a blocklist source. Install and enable a plugin "
