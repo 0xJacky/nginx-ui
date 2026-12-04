@@ -25,7 +25,7 @@ import Dns01PluginNotice from '@/components/Dns01PluginNotice'
 import PluginSlot from '@/components/PluginSlot'
 import { useDns01Plugin } from '@/composables/useDns01Plugin'
 import { useMainNodeDns01 } from '@/composables/useMainNodeDns01'
-import { PrivateKeyTypeEnum, PrivateKeyTypeList } from '@/constants'
+import { DefaultAutoCertKeyType, PrivateKeyTypeList } from '@/constants'
 import { isIPAddress, splitCertificateIdentifiers } from '@/utils/certificate'
 import ACMEUserSelector from '@/views/certificate/components/ACMEUserSelector.vue'
 import CertificatePicker from '../Cert/CertificatePicker.vue'
@@ -96,7 +96,7 @@ const options = ref<AutoCertOptions>({
   domains: [],
   challenge_method: 'http01',
   dns_credential_id: undefined,
-  key_type: PrivateKeyTypeEnum.P256,
+  key_type: DefaultAutoCertKeyType,
   acme_user_id: undefined,
   profile: '',
   must_staple: false,

@@ -1,6 +1,7 @@
 import type { AutoCertOptions } from '@/api/auto_cert'
 import type { HTTPSRequestForm } from '@/views/site/site_edit/components/HTTPS/httpsRequest'
 import { describe, expect, test } from 'bun:test'
+import { DefaultAutoCertKeyType } from '@/constants'
 import {
   buildHTTPSCheckRequest,
   buildHTTPSRequest,
@@ -71,6 +72,25 @@ describe('buildHTTPSRequest', () => {
     domains.push('www.example.com')
 
     expect(request.domains).toEqual(['app.example.com'])
+  })
+
+  test('a new certificate without a key type defaults to ECDSA P-384', () => {
+    const request = buildHTTPSRequest(form({
+      options: options({ key_type: '' }),
+    }))
+
+    expect(request.key_type).toBe('P384')
+    expect(request.key_type).toBe(DefaultAutoCertKeyType)
+  })
+
+  test('a key type the operator picked is sent unchanged', () => {
+    for (const keyType of ['P256', '2048', 'EC256', 'RSA4096']) {
+      const request = buildHTTPSRequest(form({
+        options: options({ key_type: keyType }),
+      }))
+
+      expect(request.key_type).toBe(keyType)
+    }
   })
 })
 

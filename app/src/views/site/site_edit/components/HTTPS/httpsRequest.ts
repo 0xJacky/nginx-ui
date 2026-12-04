@@ -1,6 +1,6 @@
 import type { AutoCertOptions } from '@/api/auto_cert'
 import type { HTTPSChallengeMethod, HTTPSCheckRequest, HTTPSRequest } from '@/api/https'
-import { PrivateKeyTypeEnum } from '@/constants'
+import { DefaultAutoCertKeyType } from '@/constants'
 
 // Pure request builders for the HTTPS card, kept free of Vue so they can be
 // unit-tested in isolation.
@@ -33,7 +33,7 @@ export function buildHTTPSRequest(form: HTTPSRequestForm): HTTPSRequest {
       ? (o.dns_credential_id ?? 0)
       : 0,
     redirect_http_to_https: form.redirectHTTPToHTTPS,
-    key_type: o.key_type || PrivateKeyTypeEnum.P256,
+    key_type: o.key_type || DefaultAutoCertKeyType,
     acme_user_id: o.acme_user_id ?? 0,
     profile: o.profile ?? '',
     must_staple: !!o.must_staple,

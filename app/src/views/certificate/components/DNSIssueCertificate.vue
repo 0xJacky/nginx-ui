@@ -6,7 +6,7 @@ import type { SelfSignedCertPayload } from '@/api/cert'
 import cert from '@/api/cert'
 import AutoCertForm from '@/components/AutoCertForm'
 import StringListInput from '@/components/StringListInput'
-import { PrivateKeyTypeEnum } from '@/constants'
+import { DefaultAutoCertKeyType, PrivateKeyTypeEnum } from '@/constants'
 import ObtainCertLive from '@/views/site/site_edit/components/Cert/ObtainCertLive.vue'
 import SelfSignedCertFields from './SelfSignedCertFields.vue'
 
@@ -68,7 +68,7 @@ function open() {
   step.value = 0
   data.value = {
     challenge_method: 'dns01',
-    key_type: 'P256',
+    key_type: DefaultAutoCertKeyType,
   } as AutoCertOptions
   domain.value = ''
   certType.value = 'wildcard'

@@ -37,3 +37,12 @@ func TestGetKeyTypeAliasesIncludesLegacyAndCurrentValues(t *testing.T) {
 	assert.ElementsMatch(t, []certcrypto.KeyType{certcrypto.RSA4096, "4096"}, GetKeyTypeAliases(certcrypto.RSA4096))
 	assert.ElementsMatch(t, []certcrypto.KeyType{certcrypto.RSA8192, "8192"}, GetKeyTypeAliases("8192"))
 }
+
+// An empty stored key type predates explicit key types. It must keep meaning
+// RSA 2048 so renewing an existing record never switches its key algorithm;
+// new certificates get their default (ECDSA P-384) from the issuing form.
+func TestGetKeyTypeEmptyStoredValueStaysRSA2048(t *testing.T) {
+	assert.Equal(t, certcrypto.RSA2048, GetKeyType(""))
+	assert.True(t, IsValidKeyType(""))
+	assert.ElementsMatch(t, []certcrypto.KeyType{certcrypto.RSA2048, "2048"}, GetKeyTypeAliases(""))
+}

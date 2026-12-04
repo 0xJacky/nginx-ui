@@ -81,6 +81,12 @@ export const PrivateKeyTypeEnum = {
   P384: 'P384',
 } as const
 
+// DefaultAutoCertKeyType is preselected when issuing a new ACME certificate.
+// P-384 replaces P-256 because browsers are moving away from P-256 keys.
+// Only new issuance uses it: an existing record keeps its stored key_type,
+// and the backend still reads an empty stored value as RSA 2048 on renewal.
+export const DefaultAutoCertKeyType = PrivateKeyTypeEnum.P384
+
 // Maps both legacy frontend keys (P256, 2048…) and canonical backend values
 // (EC256, RSA2048…) to a single form key. The backend's helper.GetKeyType
 // normalizes to the canonical form on write, so cert.key_type read from the
