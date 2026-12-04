@@ -104,6 +104,10 @@ func TestParsePO(t *testing.T) {
 	assert.Equal(t, "Speichern", dict["Save"])
 	assert.Equal(t, []string{"eine Datei", "%d Dateien"}, dict["one file"])
 
+	dict, err = ParsePO([]byte("msgid \"\"\r\nmsgstr \"\"\r\n\"Language: de_DE\\n\"\r\n\r\nmsgid \"Save\"\r\nmsgstr \"Speichern\"\r\n"))
+	require.NoError(t, err, "a catalog saved with CRLF line endings")
+	assert.Equal(t, "Speichern", dict["Save"])
+
 	for name, body := range map[string]string{
 		"empty":          "",
 		"garbage":        "not a catalog",
@@ -111,6 +115,8 @@ func TestParsePO(t *testing.T) {
 		"header only id": "msgid \"\"\n",
 		"no msgstr":      "msgid \"\"\nmsgstr \"\"\n\nmsgid \"Save\"\n",
 		"invalid utf-8":  "msgid \"\"\nmsgstr \"\"\n\nmsgid \"\xff\"\nmsgstr \"x\"\n",
+		"unquoted text":  "msgid \"\"\nmsgstr \"\"\n\nmsgid \"Save\"\nmsgstr Speichern\n",
+		"stray string":   "msgid \"\"\nmsgstr \"\"\n\n\"Save\"\n",
 	} {
 		_, err := ParsePO([]byte(body))
 		assert.Error(t, err, name)
