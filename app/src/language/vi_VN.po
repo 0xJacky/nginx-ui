@@ -2705,26 +2705,27 @@ msgstr ""
 "của bạn: {0} trong {1}"
 
 msgid "Path is inside the nginx modules directory: {0}"
-msgstr ""
+msgstr "Đường dẫn nằm trong thư mục mô-đun của nginx: {0}"
 
 msgid "Path contains the nginx modules directory: {0}"
-msgstr ""
+msgstr "Đường dẫn chứa thư mục mô-đun của nginx: {0}"
 
 msgid "Path could not be resolved on the nginx target: {0}"
-msgstr ""
+msgstr "Không thể phân giải đường dẫn trên đích nginx: {0}"
 
 msgid "Path leads through /proc, /sys or /dev: {0}"
-msgstr ""
+msgstr "Đường dẫn đi qua /proc, /sys hoặc /dev: {0}"
 
 msgid "Included path is not a regular file: {0}"
-msgstr ""
+msgstr "Đường dẫn được include không phải là tệp thông thường: {0}"
 
 msgid "Included files exceed the validation limits at: {0}"
-msgstr ""
+msgstr "Các tệp được include vượt quá giới hạn kiểm tra tại: {0}"
 
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr ""
+"Chỉ thị nginx {0} ghi ra ngoài thư mục nhật ký và thư mục tạm của nginx: {1}"
 
 msgid "Destination file: {0} already exists"
 msgstr "Tệp đích: {0} đã tồn tại"
@@ -3247,7 +3248,7 @@ msgid "Plugin has no executable for this platform"
 msgstr "Plugin không có tệp thực thi cho nền tảng này"
 
 msgid "Plugin package is invalid"
-msgstr "ID plugin {0} được dành riêng cho các plugin Nginx UI chính thức"
+msgstr "Gói plugin không hợp lệ"
 
 msgid "Plugin package is too large"
 msgstr "Gói plugin quá lớn"
@@ -3325,13 +3326,17 @@ msgid ""
 "A service token can only install plugins signed with an official or partner "
 "key, this package is {0}"
 msgstr ""
+"Token dịch vụ chỉ có thể cài đặt plugin được ký bằng khóa chính thức hoặc "
+"khóa đối tác, gói này là {0}"
 
 msgid "A service token cannot name the key that signed a plugin package"
-msgstr ""
+msgstr "Token dịch vụ không thể chỉ định khóa đã ký gói plugin"
 
 msgid ""
 "A service token cannot approve plugin permissions, an administrator has to"
 msgstr ""
+"Token dịch vụ không thể phê duyệt quyền của plugin, việc này phải do quản "
+"trị viên thực hiện"
 
 msgid "Storage backend {0} is not available"
 msgstr "Backend lưu trữ {0} không khả dụng"
@@ -3534,6 +3539,8 @@ msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
+"Chỉ quản trị viên mới có thể thay đổi những plugin mà nút này tin cậy hoặc "
+"nguồn cài đặt chúng"
 
 msgid "Site not found"
 msgstr "Không tìm thấy trang web"
@@ -3922,10 +3929,10 @@ msgid "Medium"
 msgstr "Trung bình"
 
 msgid "Extra high"
-msgstr ""
+msgstr "Rất cao"
 
 msgid "Maximum"
-msgstr ""
+msgstr "Tối đa"
 
 msgid "Default"
 msgstr "Mặc định"
@@ -5174,6 +5181,10 @@ msgid ""
 "streaming are unavailable until this succeeds. It is retried on the next "
 "page or reconnect; reload the page to retry now."
 msgstr ""
+"Không thể ủy quyền các kết nối trực tiếp. Cập nhật trực tiếp, terminal và "
+"truyền phát nhật ký sẽ không khả dụng cho đến khi thao tác này thành công. "
+"Thao tác sẽ được thử lại ở trang tiếp theo hoặc khi kết nối lại; hãy tải lại "
+"trang để thử lại ngay."
 
 msgid "Home"
 msgstr "Trang chủ"
@@ -10082,7 +10093,7 @@ msgid "Open ID"
 msgstr "ID Mở"
 
 msgid "Push URL"
-msgstr ""
+msgstr "URL đẩy"
 
 msgid "SSL"
 msgstr "SSL"
@@ -10136,7 +10147,7 @@ msgid "Ntfy"
 msgstr "Ntfy"
 
 msgid "Opush"
-msgstr ""
+msgstr "Opush"
 
 msgid "Microsoft Teams（Power Automate webhook）"
 msgstr "Microsoft Teams (webhook của Power Automate)"
@@ -11682,7 +11693,7 @@ msgid "tokens"
 msgstr "token"
 
 msgid "Maximum output"
-msgstr ""
+msgstr "đầu ra tối đa"
 
 msgid "Pricing per million tokens"
 msgstr "Giá cho mỗi triệu token"
@@ -11849,60 +11860,72 @@ msgstr "Include"
 
 msgid "%{count} site"
 msgid_plural "%{count} sites"
-msgstr[0] ""
+msgstr[0] "%{count} trang web"
 
 msgid ""
 "Blocklist sources fetch lists of addresses to deny from plugins and write "
 "them as deny rules to a file of their own. Apply a source to sites directly "
 "or add its include line to a server or location block."
 msgstr ""
+"Nguồn danh sách chặn lấy danh sách địa chỉ cần từ chối từ các plugin và ghi "
+"chúng thành quy tắc từ chối vào một tệp riêng. Áp dụng nguồn trực tiếp cho "
+"các trang web hoặc thêm dòng include của nó vào khối máy chủ hoặc khối vị "
+"trí."
 
 msgid "Apply to Sites"
-msgstr ""
+msgstr "Áp dụng cho trang web"
 
 msgid "Refresh Now"
 msgstr "Làm mới ngay"
 
 msgid "Managed by %{owner}"
-msgstr ""
+msgstr "Được quản lý bởi %{owner}"
 
 msgid "Remote deploy sites cannot include local blocklist files"
 msgstr ""
+"Các trang web triển khai từ xa không thể include tệp danh sách chặn cục bộ"
 
 msgid "Sites synced to cluster nodes cannot include local blocklist files"
 msgstr ""
+"Các trang web được đồng bộ tới các nút cụm không thể include tệp danh sách "
+"chặn cục bộ"
 
 msgid "Updated %{count} site"
 msgid_plural "Updated %{count} sites"
-msgstr[0] ""
+msgstr[0] "Đã cập nhật %{count} trang web"
 
 msgid "Apply %{name} to Sites"
-msgstr ""
+msgstr "Áp dụng %{name} cho trang web"
 
 msgid ""
 "Select the sites that should include this blocklist in their server blocks. "
 "Each changed site is tested and Nginx is reloaded."
 msgstr ""
+"Chọn các trang web cần include danh sách chặn này trong khối máy chủ của "
+"chúng. Mỗi trang web thay đổi sẽ được kiểm tra và Nginx được tải lại."
 
 msgid ""
 "The blocklist is placed ahead of the allow and deny rules of each server. A "
 "location with allow or deny rules or an access list of its own does not "
 "inherit them, so add the include to that location as well."
 msgstr ""
+"Danh sách chặn được đặt trước các quy tắc cho phép và từ chối của mỗi máy "
+"chủ. Một vị trí có quy tắc cho phép hoặc từ chối hay danh sách truy cập "
+"riêng sẽ không kế thừa chúng, vì vậy hãy thêm include vào cả vị trí đó."
 
 msgid "Search sites"
-msgstr ""
+msgstr "Tìm kiếm trang web"
 
 msgid "Add to %{count} site"
 msgid_plural "Add to %{count} sites"
-msgstr[0] ""
+msgstr[0] "Thêm vào %{count} trang web"
 
 msgid "Remove from %{count} site"
 msgid_plural "Remove from %{count} sites"
-msgstr[0] ""
+msgstr[0] "Gỡ khỏi %{count} trang web"
 
 msgid "Some sites were not updated"
-msgstr ""
+msgstr "Một số trang web chưa được cập nhật"
 
 msgid ""
 "No enabled plugin offers a blocklist source. Install and enable a plugin "

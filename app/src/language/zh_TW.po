@@ -2596,26 +2596,26 @@ msgid ""
 msgstr "儲存受限的 nginx 指令需要為您的帳戶啟用多重要素驗證：{1} 中的 {0}"
 
 msgid "Path is inside the nginx modules directory: {0}"
-msgstr ""
+msgstr "路徑位於 nginx 模組目錄內：{0}"
 
 msgid "Path contains the nginx modules directory: {0}"
-msgstr ""
+msgstr "路徑包含 nginx 模組目錄：{0}"
 
 msgid "Path could not be resolved on the nginx target: {0}"
-msgstr ""
+msgstr "無法在 nginx 目標上解析路徑：{0}"
 
 msgid "Path leads through /proc, /sys or /dev: {0}"
-msgstr ""
+msgstr "路徑經過 /proc、/sys 或 /dev：{0}"
 
 msgid "Included path is not a regular file: {0}"
-msgstr ""
+msgstr "包含的路徑不是一般檔案：{0}"
 
 msgid "Included files exceed the validation limits at: {0}"
-msgstr ""
+msgstr "包含的檔案超出驗證限制，位置：{0}"
 
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
-msgstr ""
+msgstr "nginx 指令 {0} 寫入的位置在 nginx 記錄和暫存目錄之外：{1}"
 
 msgid "Destination file: {0} already exists"
 msgstr "目標檔案: {0} 已存在"
@@ -3195,14 +3195,14 @@ msgstr "外掛版本 {0} 已被外掛目錄撤回，不會推送到節點"
 msgid ""
 "A service token can only install plugins signed with an official or partner "
 "key, this package is {0}"
-msgstr ""
+msgstr "服務權杖只能安裝由官方或合作夥伴金鑰簽署的外掛，此外掛套件為 {0}"
 
 msgid "A service token cannot name the key that signed a plugin package"
-msgstr ""
+msgstr "服務權杖不能指定為外掛套件簽署的金鑰"
 
 msgid ""
 "A service token cannot approve plugin permissions, an administrator has to"
-msgstr ""
+msgstr "服務權杖不能核准外掛權限，需由管理員核准"
 
 msgid "Storage backend {0} is not available"
 msgstr "儲存後端 {0} 不可用"
@@ -3402,7 +3402,7 @@ msgstr ""
 msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
-msgstr ""
+msgstr "只有管理員可以變更此節點信任哪些外掛以及從何處安裝外掛"
 
 msgid "Site not found"
 msgstr "站點未找到"
@@ -3774,10 +3774,10 @@ msgid "Medium"
 msgstr "中"
 
 msgid "Extra high"
-msgstr ""
+msgstr "極高"
 
 msgid "Maximum"
-msgstr ""
+msgstr "最高"
 
 msgid "Default"
 msgstr "預設"
@@ -4958,6 +4958,8 @@ msgid ""
 "streaming are unavailable until this succeeds. It is retried on the next "
 "page or reconnect; reload the page to retry now."
 msgstr ""
+"即時連線授權失敗。在授權成功之前，即時更新、終端和記錄串流均無法使用。切換到"
+"下一個頁面或重新連線時會自動重試；如需立即重試，請重新整理頁面。"
 
 msgid "Home"
 msgstr "首頁"
@@ -9655,7 +9657,7 @@ msgid "Open ID"
 msgstr "開放 ID"
 
 msgid "Push URL"
-msgstr ""
+msgstr "推送 URL"
 
 msgid "SSL"
 msgstr "SSL"
@@ -9707,7 +9709,7 @@ msgid "Ntfy"
 msgstr "Ntfy"
 
 msgid "Opush"
-msgstr ""
+msgstr "Opush"
 
 msgid "Microsoft Teams（Power Automate webhook）"
 msgstr "微軟 Teams（Power Automate webhook）"
@@ -11161,7 +11163,7 @@ msgid "tokens"
 msgstr "Token"
 
 msgid "Maximum output"
-msgstr ""
+msgstr "最大輸出"
 
 msgid "Pricing per million tokens"
 msgstr "每百萬 token 的價格"
@@ -11317,60 +11319,67 @@ msgstr "Include 行"
 
 msgid "%{count} site"
 msgid_plural "%{count} sites"
-msgstr[0] ""
+msgstr[0] "%{count} 個站點"
 
 msgid ""
 "Blocklist sources fetch lists of addresses to deny from plugins and write "
 "them as deny rules to a file of their own. Apply a source to sites directly "
 "or add its include line to a server or location block."
 msgstr ""
+"封鎖清單來源從外掛取得要拒絕的位址清單，並將其作為拒絕規則寫入各自獨立的檔"
+"案。可以將來源直接應用到站點，也可以把它的 include 行加入伺服器區塊或位置區塊"
+"中。"
 
 msgid "Apply to Sites"
-msgstr ""
+msgstr "應用到站點"
 
 msgid "Refresh Now"
 msgstr "立即重新整理"
 
 msgid "Managed by %{owner}"
-msgstr ""
+msgstr "由 %{owner} 管理"
 
 msgid "Remote deploy sites cannot include local blocklist files"
-msgstr ""
+msgstr "遠端部署的站點不能包含本機封鎖清單檔案"
 
 msgid "Sites synced to cluster nodes cannot include local blocklist files"
-msgstr ""
+msgstr "同步到叢集節點的站點不能包含本機封鎖清單檔案"
 
 msgid "Updated %{count} site"
 msgid_plural "Updated %{count} sites"
-msgstr[0] ""
+msgstr[0] "已更新 %{count} 個站點"
 
 msgid "Apply %{name} to Sites"
-msgstr ""
+msgstr "將 %{name} 應用到站點"
 
 msgid ""
 "Select the sites that should include this blocklist in their server blocks. "
 "Each changed site is tested and Nginx is reloaded."
 msgstr ""
+"選擇要在其伺服器區塊中包含此封鎖清單的站點。每個有變更的站點都會被測試，並重"
+"新載入 Nginx。"
 
 msgid ""
 "The blocklist is placed ahead of the allow and deny rules of each server. A "
 "location with allow or deny rules or an access list of its own does not "
 "inherit them, so add the include to that location as well."
 msgstr ""
+"封鎖清單放在每個伺服器的允許和拒絕規則之前。擁有自己的允許或拒絕規則或存取清"
+"單的位置不會繼承這些規則，因此也要把 include 加入該位置。"
 
 msgid "Search sites"
-msgstr ""
+msgstr "搜尋站點"
 
 msgid "Add to %{count} site"
 msgid_plural "Add to %{count} sites"
-msgstr[0] ""
+msgstr[0] "新增至 %{count} 個站點"
 
 msgid "Remove from %{count} site"
 msgid_plural "Remove from %{count} sites"
-msgstr[0] ""
+msgstr[0] "從 %{count} 個站點移除"
 
 msgid "Some sites were not updated"
-msgstr ""
+msgstr "部分站點未更新"
 
 msgid ""
 "No enabled plugin offers a blocklist source. Install and enable a plugin "
