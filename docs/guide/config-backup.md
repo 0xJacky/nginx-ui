@@ -83,8 +83,12 @@ sandbox for complete backup recovery.
 
 Restore only archives from sources you trust. A portable archive's integrity
 check does not establish a trusted origin or prove that its content is safe.
-Authentication, applicable MFA verification, archive path and symlink checks,
-and protected-setting rules continue to apply.
+Authentication, applicable MFA verification, and archive path and symlink checks
+continue to apply. Protected settings, such as the Nginx test, reload, and
+restart commands, are restored only from an archive signed by this server,
+which includes a full backup exported from it. Archives from elsewhere, such as
+a portable backup from another installation, are restored with this server's
+current protected settings kept.
 
 ### Custom Directory Backups
 
