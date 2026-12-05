@@ -39,8 +39,9 @@ func ReadServerNames(path string, limit int64) []string {
 // The includes of the main context and of http and server blocks, the only
 // places a server_name of a server block can come from, are followed when
 // the files they name lie inside that directory, within the limits of
-// config.VisitStatementsWithIncludes. Nothing outside that directory is read
-// or listed, whatever an include names.
+// config.VisitStatementsWithIncludes. Nothing outside that directory is
+// read, whatever an include names, nor listed for a glob, except on Windows,
+// where Go's matcher lists directories on its own.
 func ServerNames(path string, content []byte) []string {
 	names := []string{}
 	confDir := openConfDir()

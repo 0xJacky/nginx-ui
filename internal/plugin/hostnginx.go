@@ -58,6 +58,12 @@ var sitesListTimeout = time.Minute
 // finish within sitesListTimeout.
 var errSitesListTimeout = errors.New("listing the sites timed out")
 
+// maxAbandonedSitesListings bounds the listings that timed out and still
+// run. While that many have not returned, a call fails at once instead of
+// starting another, so a file system that keeps hanging cannot pile up a
+// goroutine, and on a local mount an OS thread, per sitesListTimeout.
+const maxAbandonedSitesListings = 2
+
 var snippetNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
 // configWriter writes a generated nginx file, tests the configuration and
@@ -317,7 +323,8 @@ type sitesListing struct {
 // the calls made within sitesListReuse of a listing get that listing. A call
 // waits at most sitesListTimeout from the start of the listing; a listing
 // older than that is left to finish on its own, its result unused, and the
-// next call starts a new one. The result is shared, so callers must not
+// next call starts a new one, unless maxAbandonedSitesListings of them
+// still run. The result is shared, so callers must not
 // modify it.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 	b.sitesMu.Lock()
@@ -327,7 +334,15 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 		return sites, nil
 	}
 	listing := b.sitesListing
-	if listing == nil || time.Since(listing.started) >= sitesListTimeout {
+	if listing != nil && time.Since(listing.started) >= sitesListTimeout {
+		if b.sitesAbandoned >= maxAbandonedSitesListings {
+			b.sitesMu.Unlock()
+			return nil, errSitesListTimeout
+		}
+		b.sitesAbandoned++
+		listing = nil
+	}
+	if listing == nil {
 		listing = &sitesListing{started: time.Now(), done: make(chan struct{})}
 		b.sitesListing = listing
 		go b.runSitesListing(listing)
@@ -345,23 +360,32 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 }
 
 // runSitesListing makes listing and keeps its result for reuse, unless a
-// newer listing replaced it in the meantime.
+// newer listing replaced it in the meantime. It runs in a goroutine of its
+// own, outside the recovery of the JSON-RPC handler, so a panic is
+// recovered here and fails the listing instead of the process.
 func (b *hostBackend) runSitesListing(listing *sitesListing) {
+	defer func() {
+		if r := recover(); r != nil {
+			listing.sites, listing.err = nil, fmt.Errorf("listing the sites panicked: %v", r)
+		}
+		b.sitesMu.Lock()
+		if b.sitesListing == listing {
+			b.sitesListing = nil
+			if listing.err == nil {
+				b.sitesCache, b.sitesAt = listing.sites, time.Now()
+			}
+		} else {
+			b.sitesAbandoned--
+		}
+		b.sitesMu.Unlock()
+		close(listing.done)
+	}()
+
 	list := b.listSites
 	if b.listSitesFunc != nil {
 		list = b.listSitesFunc
 	}
 	listing.sites, listing.err = list()
-
-	b.sitesMu.Lock()
-	if b.sitesListing == listing {
-		b.sitesListing = nil
-		if listing.err == nil {
-			b.sitesCache, b.sitesAt = listing.sites, time.Now()
-		}
-	}
-	b.sitesMu.Unlock()
-	close(listing.done)
 }
 
 func (b *hostBackend) listSites() ([]protocol.HostSite, error) {

@@ -265,7 +265,8 @@ the site at its top level and in `http` and `server` blocks are followed when
 the files they name lie inside the nginx configuration directory, within the
 same depth and size limits as configuration validation; an include that is
 missing or points outside that directory is skipped, and a wildcard in it only
-lists directories inside it. Includes in other blocks, such as `location`,
+lists directories inside it (on Windows it may list others, but files outside
+are still never read). Includes in other blocks, such as `location`,
 cannot add the name of a server and are not read. A site file larger than
 1 MiB, or one that leads outside the configuration directory, has no names. A site without names has an empty `server_names`,
 and an Nginx UI older than this field leaves it out, so treat a missing member

@@ -390,6 +390,9 @@ func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
 		require.ErrorIs(t, err, errSitesListTimeout)
 	}
 	require.EqualValues(t, 1, calls.Load(), "the waiting calls share the stuck listing")
+	backend.sitesMu.Lock()
+	first := backend.sitesListing
+	backend.sitesMu.Unlock()
 
 	// The next call does not wait for the stuck listing but makes its own.
 	sites, err := backend.SitesList()
@@ -399,14 +402,75 @@ func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
 
 	// The stuck listing, finishing late, does not replace the newer result.
 	release()
-	require.Eventually(t, func() bool {
-		backend.sitesMu.Lock()
-		defer backend.sitesMu.Unlock()
-		return backend.sitesListing == nil
-	}, time.Second, 10*time.Millisecond)
+	<-first.done
 	sites, err = backend.SitesList()
 	require.NoError(t, err)
 	assert.Equal(t, fresh, sites)
+	backend.sitesMu.Lock()
+	assert.Zero(t, backend.sitesAbandoned)
+	backend.sitesMu.Unlock()
+}
+
+// TestSitesListBoundsTheAbandonedListings asserts that listings that keep
+// hanging are not started without end: once maxAbandonedSitesListings of
+// them still run, a call fails at once, and a new listing is started again
+// when one of them returns.
+func TestSitesListBoundsTheAbandonedListings(t *testing.T) {
+	previous := sitesListTimeout
+	sitesListTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { sitesListTimeout = previous })
+
+	stuck := make(chan struct{})
+	release := sync.OnceFunc(func() { close(stuck) })
+	t.Cleanup(release)
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		calls.Add(1)
+		<-stuck
+		return []protocol.HostSite{}, nil
+	}}
+
+	for range maxAbandonedSitesListings + 1 {
+		_, err := backend.SitesList()
+		require.ErrorIs(t, err, errSitesListTimeout)
+	}
+	require.EqualValues(t, maxAbandonedSitesListings+1, calls.Load())
+
+	// The current listing is old too, but no other one is started.
+	time.Sleep(sitesListTimeout)
+	started := time.Now()
+	_, err := backend.SitesList()
+	require.ErrorIs(t, err, errSitesListTimeout)
+	assert.Less(t, time.Since(started), sitesListTimeout, "the call fails at once")
+	require.EqualValues(t, maxAbandonedSitesListings+1, calls.Load())
+
+	release()
+	require.Eventually(t, func() bool {
+		backend.sitesMu.Lock()
+		defer backend.sitesMu.Unlock()
+		return backend.sitesAbandoned == 0 && backend.sitesListing == nil
+	}, time.Second, 5*time.Millisecond)
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Empty(t, sites)
+}
+
+// TestSitesListRecoversAPanic asserts that a panic while listing, which runs
+// outside the recovery of the JSON-RPC handler, fails the call instead of
+// the process, and that the next call lists the sites again.
+func TestSitesListRecoversAPanic(t *testing.T) {
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			panic("broken site")
+		}
+		return []protocol.HostSite{{Name: "a.test"}}, nil
+	}}
+	_, err := backend.SitesList()
+	require.ErrorContains(t, err, "broken site")
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, []protocol.HostSite{{Name: "a.test"}}, sites)
 }
 
 // TestSitesListDoesNotKeepAFailedListing asserts that an error is returned

@@ -39,8 +39,10 @@ type hostBackend struct {
 	// calls reuse for sitesListReuse.
 	sitesMu      sync.Mutex
 	sitesListing *sitesListing
-	sitesAt      time.Time
-	sitesCache   []protocol.HostSite
+	// sitesAbandoned counts the listings that timed out and still run.
+	sitesAbandoned int
+	sitesAt        time.Time
+	sitesCache     []protocol.HostSite
 	// listSitesFunc replaces the listing of the sites in tests.
 	listSitesFunc func() ([]protocol.HostSite, error)
 }

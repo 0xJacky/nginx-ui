@@ -272,6 +272,8 @@ func TestServerNamesFollowOnlyIncludesThatCanHoldServerNames(t *testing.T) {
 	dir := useServerNamesConfDir(t)
 	writeServerNamesFile(t, filepath.Join(dir, "snippets", "server.conf"), "server {\n    server_name nested.test;\n}\n")
 	writeServerNamesFile(t, filepath.Join(dir, "snippets", "names.conf"), "server_name included.test;\n")
+	// Read, this snippet would add a name no other file has.
+	writeServerNamesFile(t, filepath.Join(dir, "snippets", "unread.conf"), "server {\n    server_name unread.test;\n}\n")
 
 	names := siteServerNames(t, dir, `
 include snippets/server.conf;
@@ -281,15 +283,15 @@ http {
 server {
     include snippets/names.conf;
     location / {
-        include snippets/server.conf;
+        include snippets/unread.conf;
     }
     if ($host) {
-        include snippets/server.conf;
+        include snippets/unread.conf;
     }
     server_name example.test;
 }
 map $host $name {
-    include snippets/server.conf;
+    include snippets/unread.conf;
 }
 `)
 	assert.Equal(t, []string{"nested.test", "included.test", "example.test"}, names)
