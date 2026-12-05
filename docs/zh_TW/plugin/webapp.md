@@ -160,7 +160,7 @@ async function runTest() {
 </template>
 ```
 
-不要自己新增用已儲存機密做測試的 HTTP 端點，原因參見[測試設定](./lifecycle.md#testing-settings)。
+不要自己新增用已儲存機密做測試的 HTTP 介面，原因參見[測試設定](./lifecycle.md#testing-settings)。
 
 ### 宿主對話框 {#host-dialogs}
 

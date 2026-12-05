@@ -2569,9 +2569,9 @@ type SettingsField struct {
 	// Choices of a select field.
 	Options  []*SettingsOption `protobuf:"bytes,6,rep,name=options,proto3" json:"options,omitempty"`
 	Required bool              `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
-	// Keys of the settings a secret is bound to, for a "secret" field only.
-	// The host uses a stored secret only together with the saved values of the
-	// settings it is bound to; a newly entered secret is always accepted.
+	// Keys of the settings a secret is bound to, for a "secret" field only. A
+	// newly entered secret is always accepted. A stored secret is treated
+	// differently by a test and by a save:
 	//
 	// * plugin.settings.test receives the stored secret only while every
 	//   setting it is bound to still has its saved value. Empty means every
