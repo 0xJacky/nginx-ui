@@ -233,3 +233,34 @@ func TestServerNamesOfAConfigurationWithoutNames(t *testing.T) {
 		assert.Empty(t, names, "%q", content)
 	}
 }
+
+func TestServerNamesOfASiteFileOutsideTheConfDir(t *testing.T) {
+	dir := useServerNamesConfDir(t)
+	content := "server {\n    server_name example.test;\n}\n"
+
+	outside := filepath.Join(t.TempDir(), "example")
+	writeServerNamesFile(t, outside, content)
+	assert.Empty(t, ServerNames(outside, []byte(content)))
+
+	if runtime.GOOS != "windows" {
+		// A sites-available that links out of the directory.
+		require.NoError(t, os.Symlink(filepath.Dir(outside), filepath.Join(dir, "sites-available")))
+		linked := filepath.Join(dir, "sites-available", "example")
+		assert.Empty(t, ServerNames(linked, []byte(content)))
+	}
+}
+
+func TestServerNamesWhenTheConfDirIsTheRoot(t *testing.T) {
+	useServerNamesConfDir(t)
+	settings.NginxSettings.ConfigDir = string(filepath.Separator)
+	if runtime.GOOS == "windows" {
+		t.Skip("the root of a drive is not a configuration directory on Windows")
+	}
+
+	// A directory that resolves to the root holds no file, as in
+	// host.nginx.config.get, so nothing anywhere is read.
+	path := filepath.Join(t.TempDir(), "example")
+	content := "server {\n    server_name example.test;\n}\n"
+	writeServerNamesFile(t, path, content)
+	assert.Empty(t, ServerNames(path, []byte(content)))
+}

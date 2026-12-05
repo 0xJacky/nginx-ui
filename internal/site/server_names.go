@@ -17,12 +17,17 @@ const MaxServerNames = 1024
 // the configuration first has it. The result is never nil and holds at most
 // MaxServerNames names.
 //
-// content is the configuration at path. Files it includes are followed when
-// they lie inside the nginx configuration directory, within the limits of
-// config.VisitStatementsWithIncludes. Nothing is read outside that directory,
-// whatever an include names.
+// content is the configuration at path. A path outside the nginx
+// configuration directory, once symbolic links are resolved, has no names.
+// Files it includes are followed when they lie inside that directory, within
+// the limits of config.VisitStatementsWithIncludes. Nothing is read outside
+// that directory, whatever an include names.
 func ServerNames(path string, content []byte) []string {
 	names := []string{}
+	inConfDir := confDirFilter()
+	if !inConfDir(path) {
+		return names
+	}
 	seen := make(map[string]struct{})
 	config.IncludeWalk{
 		Visit: func(statement []string, block string, _ int) {
@@ -40,7 +45,7 @@ func ServerNames(path string, content []byte) []string {
 				names = append(names, name)
 			}
 		},
-		Allow: confDirFilter(),
+		Allow: inConfDir,
 	}.Run(path, content)
 	return names
 }
@@ -48,13 +53,15 @@ func ServerNames(path string, content []byte) []string {
 // confDirFilter returns a function that reports whether a file lies inside
 // the nginx configuration directory once symbolic links are resolved. The
 // path is resolved as written, the way the file is opened, so a ".." after a
-// linked directory is followed from where the link points.
+// linked directory is followed from where the link points. As in
+// host.nginx.config.get, a directory that resolves to the file system root
+// holds no file.
 func confDirFilter() func(path string) bool {
 	root, err := nginx.EvalSymlinks(nginx.GetConfPath())
 	if err != nil {
 		return func(string) bool { return false }
 	}
-	prefix := strings.TrimSuffix(root, string(filepath.Separator)) + string(filepath.Separator)
+	prefix := root + string(filepath.Separator)
 	return func(path string) bool {
 		resolved, err := nginx.EvalSymlinks(path)
 		return err == nil && strings.HasPrefix(resolved, prefix)

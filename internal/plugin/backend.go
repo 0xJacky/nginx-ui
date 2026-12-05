@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
@@ -17,6 +16,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/spf13/cast"
+	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 )
 
@@ -34,8 +34,9 @@ type hostBackend struct {
 	// writer and confDir replace the nginx of the host in tests.
 	writer  configWriter
 	confDir func() string
-	// sitesMu lets one SitesList run at a time.
-	sitesMu sync.Mutex
+	// sites lets the SitesList calls made while one is running share its
+	// result.
+	sites singleflight.Group
 }
 
 // hostBackend returns the host API implementation of this manager.

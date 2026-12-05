@@ -287,13 +287,20 @@ func (b *hostBackend) NginxConfigGet(rel string) (string, error) {
 }
 
 // SitesList lists the sites, sorted by name.
+//
+// The server names are read from the site files and the files they include,
+// so a listing costs I/O. The calls made while one listing runs, by any
+// plugin, wait for it and share its result instead of starting their own.
+// The result is shared, so callers must not modify it.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
-	// The server names are read from the site files and the files they
-	// include. One listing at a time keeps plugins that list in parallel from
-	// multiplying that work.
-	b.sitesMu.Lock()
-	defer b.sitesMu.Unlock()
+	sites, err, _ := b.sites.Do("", func() (any, error) { return b.listSites() })
+	if err != nil {
+		return nil, err
+	}
+	return sites.([]protocol.HostSite), nil
+}
 
+func (b *hostBackend) listSites() ([]protocol.HostSite, error) {
 	dir := filepath.Join(b.nginxConfDir(), "sites-available")
 	entries, err := nginx.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {

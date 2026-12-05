@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -290,6 +291,37 @@ server {
 	require.NoError(t, err)
 	assert.NotContains(t, string(encoded), "null")
 	assert.Contains(t, string(encoded), `"server_names":[]`)
+}
+
+// TestSitesListConcurrentCalls asserts that listings made at the same time,
+// which share one walk of the site files, all get the whole result.
+func TestSitesListConcurrentCalls(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	writeConfTree(t, dir, map[string]string{
+		"sites-available/a.test": "server { server_name a.test; }",
+		"sites-available/b.test": "server { server_name b.test *.b.test; }",
+	})
+	want := []protocol.HostSite{
+		{Name: "a.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/a.test", ServerNames: []string{"a.test"}},
+		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test", ServerNames: []string{"b.test", "*.b.test"}},
+	}
+
+	backend := &hostBackend{}
+	const callers = 16
+	results := make([][]protocol.HostSite, callers)
+	errs := make([]error, callers)
+	var wg sync.WaitGroup
+	for i := range callers {
+		wg.Go(func() { results[i], errs[i] = backend.SitesList() })
+	}
+	wg.Wait()
+	for i := range callers {
+		require.NoError(t, errs[i])
+		assert.Equal(t, want, results[i])
+	}
 }
 
 func TestCertsListLeavesTheKeyOut(t *testing.T) {
