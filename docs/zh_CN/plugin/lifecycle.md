@@ -6,13 +6,14 @@ outline: [2, 3]
 
 本页跟随插件进程从启动到退出的全过程。它适用于带有 `server` 块的插件，没有 `server` 块的插件没有进程。
 
-Nginx UI 用六个方法驱动生命周期：
+Nginx UI 用六个方法驱动生命周期，插件还可以选择实现第七个：
 
 | 方法 | 类型 | 用途 |
 | --- | --- | --- |
 | `plugin.initialize` | 请求 | 握手：版本、能力、设置、权限。 |
 | `plugin.initialized` | 通知 | 握手成功，插件可以调用宿主 API。 |
 | `plugin.configure` | 请求 | 设置已更改。 |
+| `plugin.settings.test` | 请求 | 测试候选设置，但不应用。可选，参见[测试设置](#testing-settings)。 |
 | `plugin.ping` | 请求 | 健康检查。 |
 | `plugin.shutdown` | 请求 | 完成进行中的工作，准备退出。 |
 | `plugin.exit` | 通知 | 立即退出。 |
@@ -66,6 +67,48 @@ SDK 实现了所有这些方法，你只需提供设置变更和关闭时要做�
 ```
 
 插件在后续调用使用新值之后回复 `{}`。握手时的设置不会作为 `plugin.configure` 调用重复发送，不过 Nginx UI 可能在握手后立即发送一次。`host.settings.get` 可以随时返回当前的设置。
+
+### 测试设置 {#testing-settings}
+
+设置表单中从来没有已存储的密钥：Nginx UI 发给浏览器的只是占位内容（参见[设置](./manifest.md#settings)）。因此表单里的“测试”按钮无法发送密钥本身。插件也不应提供这样的 HTTP 接口：密钥回退为已存储的值，其余内容（例如要连接的地址）却取自请求。这样的接口会让调用者把已存储的密钥发往自己指定的地址。
+
+测试改由 Nginx UI 发起。插件在清单中声明 `settings_schema.test` 并实现 `plugin.settings.test`，即可启用：
+
+```json
+{
+  "jsonrpc": "2.0", "id": 7, "method": "plugin.settings.test",
+  "params": { "settings": { "url": "https://api.example.com", "api_key": "the stored key", "timeout": 30 } }
+}
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 7, "result": { "ok": false, "message": "The API answered 401 Unauthorized." } }
+```
+
+- `settings` 是完整的：Nginx UI 已用已存储的密钥替换占位内容，并用 schema 中的默认值补上缺失的值。这些值只用于本次测试，不要应用、保存，也不要写入日志。
+- `ok` 表示这些设置是否可用。`message` 是给用户看的简短文字，会原样显示。
+- 要指出某个设置项，就返回错误 `-32003`，并把 `data.field` 设为它的键，参见[错误](./protocol.md#errors)。Nginx UI 会把它显示为测试失败。
+- `-32601`（方法不存在）告诉 Nginx UI 该进程无法测试，用户会看到插件无法测试自己的设置。
+
+该调用通过标准输入输出传递。Nginx UI 最多等待 `settings_schema.test.timeout_seconds` 秒（不填或为 0 时为 15 秒，最多 60 秒），并且每个插件同一时间只运行一个测试。
+
+::: danger 切勿回显密钥
+`message` 会显示在浏览器中。不要在其中放入凭据、请求头、请求体或响应体，也不要放入带有凭据的 URL。Nginx UI 会从消息中移除它所知道的密钥值（包括原样形式及其 URL、Base64 和 JSON 形式），去掉控制字符，并截断到 512 个字符，但它无法识别密钥的一部分或经过其他变换的密钥。请用自己的话说明出了什么问题，例如“401 Unauthorized”或“connection refused”。
+:::
+
+#### 测试可以使用哪些密钥 {#which-secrets-a-test-may-use}
+
+测试使用浏览器发送的值。对于浏览器保留为占位内容的密钥，**只有当它绑定的每个设置项都仍是已保存的值时**，Nginx UI 才会用已存储的设置补上它。否则测试会被拒绝，并提示用户重新输入密钥。因此，测试永远不会把已存储的密钥和设置中尚未保存的地址放在一起。
+
+密钥默认绑定其他所有设置项，除非它的 `bound_to` 列出了决定它发往何处的设置项：
+
+```json [plugin.json]
+{ "key": "api_key", "type": "secret", "display_name": "API key", "bound_to": ["url"] }
+```
+
+这样，用户修改 `timeout` 后仍可以用已存储的密钥测试，但修改了 `url` 的测试需要重新输入密钥。请列出所有可能改变密钥去向的设置项：主机、端口、代理，以及决定端点的区域。不填写 `bound_to` 是安全的默认做法。
+
+保存不受影响：`bound_to` 只作用于测试。
 
 ## 健康检查 {#health-checks}
 

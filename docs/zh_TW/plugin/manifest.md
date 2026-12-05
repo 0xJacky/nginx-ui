@@ -194,7 +194,11 @@ outline: [2, 3]
 | `settings[].default` | 預設值。`list` 型別為字串陣列。 |
 | `settings[].options` | `{ "value", "label" }` 選項，`select` 型別必填。 |
 | `settings[].required` | 該欄位必須填寫。 |
+| `settings[].bound_to` | 僅用於 `secret`：在[設定測試](./lifecycle.md#which-secrets-a-test-may-use)中它所綁定的設定項的鍵。未填時為其他所有設定項。 |
+| `test` | 宣告進程實作了 [`plugin.settings.test`](./lifecycle.md#testing-settings)：`{ "timeout_seconds": 15 }`，最多 60；為 0 或未填時為 15。需要 `server` 區塊。 |
 
 `list` 欄位儲存字串陣列，顯示為可編輯的清單。`secret` 欄位的值永遠不會傳回瀏覽器：表單顯示預留位置內容，原樣儲存預留位置內容會保留已儲存的值。
+
+宣告了 `test` 時，產生的表單會多出一個「測試」按鈕，它用表單中的值（包括已儲存的金鑰）執行 [`plugin.settings.test`](./lifecycle.md#testing-settings)，但不會儲存這些值。
 
 帶有瀏覽器套件的外掛可以用自己的元件取代產生的表單，參見[瀏覽器套件](./webapp.md#settings-panel)。

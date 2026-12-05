@@ -194,7 +194,11 @@ outline: [2, 3]
 | `settings[].default` | 默认值。`list` 类型为字符串数组。 |
 | `settings[].options` | `{ "value", "label" }` 选项，`select` 类型必填。 |
 | `settings[].required` | 该字段必须填写。 |
+| `settings[].bound_to` | 仅用于 `secret`：在[设置测试](./lifecycle.md#which-secrets-a-test-may-use)中它所绑定的设置项的键。不填时为其他所有设置项。 |
+| `test` | 声明进程实现了 [`plugin.settings.test`](./lifecycle.md#testing-settings)：`{ "timeout_seconds": 15 }`，最多 60；为 0 或不填时为 15。需要 `server` 块。 |
 
 `list` 字段保存字符串数组，显示为可编辑的列表。`secret` 字段的值永远不会发回浏览器：表单显示占位内容，原样保存占位内容会保留已存储的值。
+
+声明了 `test` 时，生成的表单会多出一个“测试”按钮，它用表单中的值（包括已存储的密钥）运行 [`plugin.settings.test`](./lifecycle.md#testing-settings)，但不会保存这些值。
 
 带有浏览器包的插件可以用自己的组件替换生成的表单，参见[浏览器包](./webapp.md#settings-panel)。

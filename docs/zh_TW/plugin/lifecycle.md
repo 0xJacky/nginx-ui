@@ -6,13 +6,14 @@ outline: [2, 3]
 
 本頁跟隨外掛進程從啟動到結束的整個過程。它適用於帶有 `server` 區塊的外掛，沒有 `server` 區塊的外掛沒有進程。
 
-Nginx UI 用六個方法驅動生命週期：
+Nginx UI 用六個方法驅動生命週期，外掛還可以選擇實作第七個：
 
 | 方法 | 類型 | 用途 |
 | --- | --- | --- |
 | `plugin.initialize` | 請求 | 交握：版本、能力、設定、權限。 |
 | `plugin.initialized` | 通知 | 交握成功，外掛可以呼叫宿主 API。 |
 | `plugin.configure` | 請求 | 設定已變更。 |
+| `plugin.settings.test` | 請求 | 測試候選設定，但不套用。可選，參見[測試設定](#testing-settings)。 |
 | `plugin.ping` | 請求 | 健康檢查。 |
 | `plugin.shutdown` | 請求 | 完成進行中的工作，準備結束。 |
 | `plugin.exit` | 通知 | 立即結束。 |
@@ -66,6 +67,48 @@ SDK 實作了所有這些方法，你只需提供設定變更和關閉時要做�
 ```
 
 外掛在後續呼叫使用新值之後回覆 `{}`。交握時的設定不會作為 `plugin.configure` 呼叫重複傳送，不過 Nginx UI 可能在交握後立即傳送一次。`host.settings.get` 可以隨時回傳目前的設定。
+
+### 測試設定 {#testing-settings}
+
+設定表單中從來沒有已儲存的金鑰：Nginx UI 傳給瀏覽器的只是預留位置內容（參見[設定](./manifest.md#settings)）。因此表單裡的「測試」按鈕無法傳送金鑰本身。外掛也不應提供這樣的 HTTP 端點：金鑰退回使用已儲存的值，其餘內容（例如要連線的位址）卻取自請求。這樣的端點會讓呼叫者把已儲存的金鑰傳往自己指定的位址。
+
+測試改由 Nginx UI 發起。外掛在清單中宣告 `settings_schema.test` 並實作 `plugin.settings.test`，即可啟用：
+
+```json
+{
+  "jsonrpc": "2.0", "id": 7, "method": "plugin.settings.test",
+  "params": { "settings": { "url": "https://api.example.com", "api_key": "the stored key", "timeout": 30 } }
+}
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 7, "result": { "ok": false, "message": "The API answered 401 Unauthorized." } }
+```
+
+- `settings` 是完整的：Nginx UI 已用已儲存的金鑰取代預留位置內容，並用 schema 中的預設值補上缺少的值。這些值只用於本次測試，不要套用、保存，也不要寫入日誌。
+- `ok` 表示這些設定是否可用。`message` 是給使用者看的簡短文字，會原樣顯示。
+- 要指出某個設定項，就回傳錯誤 `-32003`，並把 `data.field` 設為它的鍵，參見[錯誤](./protocol.md#errors)。Nginx UI 會把它顯示為測試失敗。
+- `-32601`（方法不存在）告訴 Nginx UI 該進程無法測試，使用者會看到外掛無法測試自己的設定。
+
+該呼叫透過標準輸入輸出傳遞。Nginx UI 最多等待 `settings_schema.test.timeout_seconds` 秒（未填或為 0 時為 15 秒，最多 60 秒），並且每個外掛同一時間只執行一個測試。
+
+::: danger 切勿回顯金鑰
+`message` 會顯示在瀏覽器中。不要在其中放入認證、請求標頭、請求本文或回應本文，也不要放入帶有認證的 URL。Nginx UI 會從訊息中移除它所知道的金鑰值（包括原樣形式及其 URL、Base64 和 JSON 形式），去掉控制字元，並截斷到 512 個字元，但它無法辨識金鑰的一部分或經過其他轉換的金鑰。請用自己的話說明出了什麼問題，例如「401 Unauthorized」或「connection refused」。
+:::
+
+#### 測試可以使用哪些金鑰 {#which-secrets-a-test-may-use}
+
+測試使用瀏覽器傳送的值。對於瀏覽器保留為預留位置內容的金鑰，**只有當它綁定的每個設定項都仍是已儲存的值時**，Nginx UI 才會用已儲存的設定補上它。否則測試會被拒絕，並提示使用者重新輸入金鑰。因此，測試永遠不會把已儲存的金鑰和設定中尚未儲存的位址放在一起。
+
+金鑰預設綁定其他所有設定項，除非它的 `bound_to` 列出了決定它傳往何處的設定項：
+
+```json [plugin.json]
+{ "key": "api_key", "type": "secret", "display_name": "API key", "bound_to": ["url"] }
+```
+
+這樣，使用者修改 `timeout` 後仍可以用已儲存的金鑰測試，但修改了 `url` 的測試需要重新輸入金鑰。請列出所有可能改變金鑰去向的設定項：主機、連接埠、代理，以及決定端點的區域。不填寫 `bound_to` 是安全的預設做法。
+
+儲存不受影響：`bound_to` 只作用於測試。
 
 ## 健康檢查 {#health-checks}
 

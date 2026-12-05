@@ -138,6 +138,30 @@ const socket = registry.wsUrl ? new WebSocket(registry.wsUrl('/events')) : undef
 
 儲存要通過與安裝或啟用外掛相同的檢查。已登入的帳號啟用了雙因素驗證（一次性密碼或 Passkey）時，儲存需要安全工作階段：頁面沒有有效的安全工作階段時，Nginx UI 會要求完成雙因素驗證，然後重新傳送這次儲存。沒有啟用雙因素驗證的帳號不會被要求驗證，具有 `api:write` 範圍的服務權杖以及向節點同步設定的叢集控制端也不會。不要把已儲存的值當作有人通過了雙因素驗證的證明。公開展示拒絕一切儲存。
 
+清單宣告了 `settings_schema.test` 時，元件還會收到 `test(settings)`。它請求進程[測試這些設定](./lifecycle.md#testing-settings)但不儲存，並以 `{ ok, message, field? }` 完成。它從不拒絕：呼叫失敗、測試被拒絕或外掛出錯，都會以 `ok: false` 完成。把 `settings` 中的金鑰保留為預留位置內容，即可用已儲存的金鑰測試。清單沒有宣告測試或 Nginx UI 版本較舊時，`test` 為 `undefined`，所以顯示「測試」按鈕前要先檢查它：
+
+```vue
+<script setup lang="ts">
+import type { SettingsPanelProps } from '@nginxui/plugin-sdk'
+import { ref } from 'vue'
+
+const props = defineProps<SettingsPanelProps>()
+const result = ref<string>()
+
+async function runTest() {
+  const outcome = await props.test!({ ...props.settings })
+  result.value = outcome.ok ? 'Connected' : outcome.message
+}
+</script>
+
+<template>
+  <button v-if="props.test" @click="runTest">Test</button>
+  <p v-if="result">{{ result }}</p>
+</template>
+```
+
+不要自己新增用已儲存金鑰做測試的 HTTP 端點，原因參見[測試設定](./lifecycle.md#testing-settings)。
+
 ### 宿主對話框 {#host-dialogs}
 
 `window.NginxUI.shared.ui` 提供了瀏覽器套件可以重複使用的 Nginx UI 對話框。`openDnsCredentialEditor()` 開啟 DNS 認證編輯器，回傳新建的認證，使用者取消時回傳 `undefined`。呼叫前請先檢查該成員是否存在。

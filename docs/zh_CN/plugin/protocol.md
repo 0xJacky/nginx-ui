@@ -106,7 +106,7 @@ SDK 实现了本页的全部内容。不使用 SDK 编写插件，或者想了�
 | 流量 | 传输方式 |
 | --- | --- |
 | 握手、`plugin.initialized`、`plugin.shutdown`、`plugin.exit` | 始终使用标准输入输出 |
-| `plugin.configure` 和健康检查 | 标准输入输出 |
+| `plugin.configure`、`plugin.settings.test` 和健康检查 | 标准输入输出 |
 | 宿主 API 调用及其回复 | 标准输入输出 |
 | 事件和定时调用 | 标准输入输出 |
 | 能力调用（`dns01.*`、`http.handle`、`notify.*`、`probe.check`、`mcp.call`、`storage.*`、`deploy.*`、`blocklist.fetch`、`discovery.resolve`） | 通道正常时使用 gRPC，否则使用标准输入输出 |
