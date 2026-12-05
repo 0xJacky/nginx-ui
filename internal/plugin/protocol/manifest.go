@@ -6,6 +6,7 @@ type Manifest struct {
 	Name              string `json:"name"`
 	Version           string `json:"version"`
 	Description       string `json:"description,omitempty"`
+	Author            string `json:"author,omitempty"`
 	HomepageURL       string `json:"homepage_url,omitempty"`
 	IconPath          string `json:"icon_path,omitempty"`
 	APIVersion        int    `json:"api_version"`
