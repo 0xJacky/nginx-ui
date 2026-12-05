@@ -190,3 +190,80 @@ persistent.
 Nginx UI keeps its side of this: it stores secrets encrypted, never sends a
 stored secret back to the browser, and never writes secret values to its
 logs.
+
+### Using a Stored Secret
+
+A person saves a secret for one destination: the address stored next to it.
+An endpoint of the plugin that uses a stored secret, such as one of its
+[HTTP endpoints](./http.md) or an MCP tool, must never send that secret to a
+destination its caller supplies. The caller could name a server of their own
+and read the secret from the request that arrives there, although Nginx UI
+never shows it to them. Nginx UI forwards a request to a plugin's HTTP
+endpoints for every authenticated caller, service tokens included, and asks
+for no second factor there.
+
+The usual case is a "Test connection" button in a
+[settings panel](./webapp.md#settings-panel). It sends the form to the plugin
+before anything is saved, with the placeholder `__NGINX_UI_REDACTED__` in
+place of the stored secret. Handle such a request like this:
+
+- Use the stored secret only when the destination in the request is the saved
+  one: the same scheme, host, port and path once both are normalized, and the
+  same TLS options, such as a switch that skips certificate verification.
+- For any other destination, require the secret in the request itself and
+  refuse the request without it.
+- Refuse redirects, or at least never follow one with the secret: a redirect
+  moves the request to a destination nobody saved.
+
+```go
+const placeholder = "__NGINX_UI_REDACTED__"
+
+type target struct {
+	URL           string `json:"url"`
+	Token         string `json:"token"`
+	SkipTLSVerify bool   `json:"skip_tls_verify"`
+}
+
+// destination reduces a URL to what decides where a request goes.
+func destination(raw string) (string, error) {
+	defaults := map[string]string{"http": "80", "https": "443"}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || defaults[u.Scheme] == "" {
+		return "", errors.New("url: not an http or https address")
+	}
+	port := u.Port()
+	if port == "" {
+		port = defaults[u.Scheme]
+	}
+	host := net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+	return u.Scheme + "://" + host + path.Clean("/"+u.Path), nil
+}
+
+// tokenFor returns the token a connection test may send to req.URL.
+func tokenFor(req, saved target) (string, error) {
+	if req.Token != placeholder {
+		return req.Token, nil // entered for this test, possibly empty
+	}
+	got, err := destination(req.URL)
+	if err != nil {
+		return "", err
+	}
+	want, _ := destination(saved.URL)
+	same := got == want && req.SkipTLSVerify == saved.SkipTLSVerify
+	if !same || saved.Token == "" {
+		return "", errors.New("token: enter the token to test this address")
+	}
+	return saved.Token, nil
+}
+
+// testClient answers a redirect instead of following it with the token.
+var testClient = &http.Client{
+	Timeout: 10 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+```
+
+The same rule holds for a destination that is not a URL, such as a mail
+server or a database: compare the host, the port and the TLS mode.

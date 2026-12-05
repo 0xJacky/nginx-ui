@@ -119,6 +119,25 @@ const socket = registry.wsUrl ? new WebSocket(registry.wsUrl('/events')) : undef
 
 `registerSettingsPanel(component)` 用你自己的元件取代根據 `settings_schema` 產生的表單。元件會收到目前值 `settings`，以及 `save(settings)`，後者儲存新值並把它們傳給進程。
 
+已儲存的機密永遠不會到達面板。Nginx UI 在回應瀏覽器之前，會把 `settings_schema` 中宣告為 `secret` 的每個欄位的值取代為預留位置內容 `__NGINX_UI_REDACTED__`，`settings` 中對應的就是這個值。既沒有已儲存的值、也沒有 `default` 的機密保持為空或不出現。
+
+只有這項宣告才會把一個值標記為機密。即使面板取代了表單，也請在清單中保留 `settings_schema`：其他型別的欄位會按儲存的原樣到達瀏覽器，沒有 `settings_schema` 的外掛的每個值也是如此。
+
+`save(settings)` 根據收到的值處理 `secret` 欄位：
+
+| 值 | Nginx UI 儲存的內容 |
+| --- | --- |
+| `__NGINX_UI_REDACTED__` | 它已儲存的機密。沒有已儲存的機密時，什麼也不儲存。 |
+| 省略該鍵 | 它已儲存的值。任何型別的欄位都是如此。 |
+| `""` | 空字串，也就是清除機密。 |
+| 其他任何字串 | 該字串，作為新的機密。 |
+
+如果儲存後某個 `required` 欄位沒有值，儲存會失敗，並且不儲存任何內容：它被傳送為 `""` 或空清單，或者在沒有已儲存的值時被省略或以預留位置內容傳送。`default` 不算作值。Nginx UI 只儲存 `settings_schema` 宣告的鍵，其餘的鍵會被捨棄。以上規則都不適用於沒有 `settings_schema` 的外掛：`save` 會原樣儲存收到的值，因此省略的鍵會被刪除。儲存之後，`settings` 重新變為已儲存的值，機密照舊被取代，執行中的進程則透過 [`plugin.configure`](./lifecycle.md#settings) 收到真實的值。
+
+因此，值為預留位置內容的欄位應顯示為已設定，絕不要把它當作可讀的文字顯示；除非使用者輸入了新的機密，否則把預留位置內容原樣傳回。預留位置內容只對 `save` 有意義，並且只在宣告為 `secret` 的欄位中有意義：其他型別的欄位會把它當作文字儲存。面板發往外掛自己的 [HTTP 介面](./http.md)的請求，其請求本文會被 Nginx UI 原樣轉發，因此外掛在那裡收到的預留位置內容只是一個普通字串，參見[使用已儲存的機密](./permissions.md#using-a-stored-secret)。
+
+儲存要通過與安裝或啟用外掛相同的檢查。已登入的帳號啟用了雙因素驗證（一次性密碼或 Passkey）時，儲存需要安全工作階段：頁面沒有有效的安全工作階段時，Nginx UI 會要求完成雙因素驗證，然後重新傳送這次儲存。沒有啟用雙因素驗證的帳號不會被要求驗證，具有 `api:write` 範圍的服務權杖以及向節點同步設定的叢集控制端也不會。不要把已儲存的值當作有人通過了雙因素驗證的證明。公開展示拒絕一切儲存。
+
 ### 宿主對話框 {#host-dialogs}
 
 `window.NginxUI.shared.ui` 提供了瀏覽器套件可以重複使用的 Nginx UI 對話框。`openDnsCredentialEditor()` 開啟 DNS 認證編輯器，回傳新建的認證，使用者取消時回傳 `undefined`。呼叫前請先檢查該成員是否存在。

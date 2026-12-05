@@ -119,6 +119,25 @@ const socket = registry.wsUrl ? new WebSocket(registry.wsUrl('/events')) : undef
 
 `registerSettingsPanel(component)` 用你自己的组件替换根据 `settings_schema` 生成的表单。组件会收到当前值 `settings`，以及 `save(settings)`，后者保存新值并把它们发给进程。
 
+已存储的机密永远不会到达面板。Nginx UI 在响应浏览器之前，会把 `settings_schema` 中声明为 `secret` 的每个字段的值替换为占位内容 `__NGINX_UI_REDACTED__`，`settings` 中对应的就是这个值。既没有已存储的值、也没有 `default` 的机密保持为空或不出现。
+
+只有这项声明才会把一个值标记为机密。即使面板替换了表单，也请在清单中保留 `settings_schema`：其他类型的字段会按存储的原样到达浏览器，没有 `settings_schema` 的插件的每个值也是如此。
+
+`save(settings)` 根据收到的值处理 `secret` 字段：
+
+| 值 | Nginx UI 存储的内容 |
+| --- | --- |
+| `__NGINX_UI_REDACTED__` | 它已存储的机密。没有已存储的机密时，什么也不存储。 |
+| 省略该键 | 它已存储的值。任何类型的字段都是如此。 |
+| `""` | 空字符串，也就是清除机密。 |
+| 其他任何字符串 | 该字符串，作为新的机密。 |
+
+如果保存后某个 `required` 字段没有值，保存会失败，并且不存储任何内容：它被发送为 `""` 或空列表，或者在没有已存储的值时被省略或以占位内容发送。`default` 不算作值。Nginx UI 只存储 `settings_schema` 声明的键，其余的键会被丢弃。以上规则都不适用于没有 `settings_schema` 的插件：`save` 会原样存储收到的值，因此省略的键会被删除。保存之后，`settings` 重新变为已存储的值，机密照旧被替换，运行中的进程则通过 [`plugin.configure`](./lifecycle.md#settings) 收到真实的值。
+
+因此，值为占位内容的字段应显示为已设置，绝不要把它当作可读的文本显示；除非用户输入了新的机密，否则把占位内容原样传回。占位内容只对 `save` 有意义，并且只在声明为 `secret` 的字段中有意义：其他类型的字段会把它当作文本存储。面板发往插件自己的 [HTTP 接口](./http.md)的请求，其请求体会被 Nginx UI 原样转发，因此插件在那里收到的占位内容只是一个普通字符串，参见[使用已存储的机密](./permissions.md#using-a-stored-secret)。
+
+保存要通过与安装或启用插件相同的检查。已登录的账户启用了二次验证（一次性密码或 Passkey）时，保存需要安全会话：页面没有有效的安全会话时，Nginx UI 会要求完成二次验证，然后重新发送这次保存。没有启用二次验证的账户不会被要求验证，具有 `api:write` 范围的服务令牌以及向节点同步设置的集群控制端也不会。不要把已保存的值当作有人通过了二次验证的证明。公开演示拒绝一切保存。
+
 ### 宿主对话框 {#host-dialogs}
 
 `window.NginxUI.shared.ui` 提供了浏览器包可以复用的 Nginx UI 对话框。`openDnsCredentialEditor()` 打开 DNS 凭据编辑器，返回新建的凭据，用户取消时返回 `undefined`。调用前请先检查该成员是否存在。

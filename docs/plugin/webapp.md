@@ -153,6 +153,53 @@ reaches the plugin. Never build such a URL yourself. On versions without
 current values, and `save(settings)`, which stores new values and sends them to
 the process.
 
+A stored secret never reaches the panel. Before Nginx UI answers the browser,
+it replaces the value of every field that `settings_schema` declares as
+`secret` with the placeholder `__NGINX_UI_REDACTED__`, and that is what
+`settings` holds for it. A secret that has no value, stored or `default`,
+stays empty or absent.
+
+Only that declaration marks a value as a secret. Keep `settings_schema` in the
+manifest even when the panel replaces its form: a field of any other type
+reaches the browser as stored, and so does every value of a plugin without
+`settings_schema`.
+
+`save(settings)` treats a `secret` field by the value it gets:
+
+| Value | What Nginx UI stores |
+| --- | --- |
+| `__NGINX_UI_REDACTED__` | The secret it already stores. Nothing, when it stores none. |
+| Key left out | The value it already stores. This holds for a field of any type. |
+| `""` | The empty string, which clears the secret. |
+| Any other string | That string, as the new secret. |
+
+A save fails, and nothing is stored, when a `required` field ends up without
+a value: sent as `""` or an empty list, or left out or sent as the placeholder
+while nothing is stored for it. A `default` does not count. Nginx UI stores
+only the keys `settings_schema` declares and drops the rest. None of this
+applies to a plugin without `settings_schema`: `save` stores exactly the values
+it receives, so a key left out is removed. After a save, `settings` holds the stored values again, with the secrets
+replaced as before, and a running process receives the real values in
+[`plugin.configure`](./lifecycle.md#settings).
+
+So show a field whose value is the placeholder as set, never as text to read,
+and pass the placeholder back unless the person entered a new secret. The
+placeholder means something only to `save`, and only in a field declared
+`secret`: a field of any other type stores it as text. Nginx UI forwards the
+body of a request the panel sends to the plugin's own
+[HTTP endpoints](./http.md) unchanged, so the plugin receives the placeholder
+there as an ordinary string, see
+[Using a Stored Secret](./permissions.md#using-a-stored-secret).
+
+Saving passes the same check as installing or enabling a plugin. When the
+signed in account has a second factor, a one-time password or a passkey, the
+save needs a secure session: Nginx UI asks for the second factor when the page
+holds no valid one, then repeats the save. An account without a second factor
+is not asked, and neither is a service token with the `api:write` scope or a
+cluster controller that syncs settings to its nodes. Do not take a saved value
+as proof that someone passed a second factor. The public demo refuses every
+save.
+
 ### Host Dialogs
 
 `window.NginxUI.shared.ui` exposes dialogs of Nginx UI a bundle can reuse.
