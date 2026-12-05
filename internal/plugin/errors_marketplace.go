@@ -25,4 +25,6 @@ var (
 	ErrPlatformPackageMissing = marketplaceErrors.New(55114, "no plugin package is available for {0}")
 	// ErrReplaceUnavailable refuses a replacement that would not raise the trust.
 	ErrReplaceUnavailable = marketplaceErrors.New(55115, "the marketplace has no more trusted package of this plugin")
+	// ErrSourcesMissing refuses a source list save whose body has no list.
+	ErrSourcesMissing = marketplaceErrors.New(55116, "the marketplace source list is missing from the request")
 )

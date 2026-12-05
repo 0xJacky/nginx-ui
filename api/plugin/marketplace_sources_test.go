@@ -72,3 +72,48 @@ func TestSaveMarketplaceSourcesClearsTheList(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, conf.Section("plugin").Key("MarketplaceSources").ValueWithShadows())
 }
+
+// A body without a sources list is refused with 400 and changes nothing, so
+// a client that leaves the list out cannot remove every custom catalog. Only
+// an explicit [] clears it.
+func TestSaveMarketplaceSourcesRefusesBodyWithoutList(t *testing.T) {
+	setupManager(t)
+	confPath := useTempSettingsFile(t)
+	const official = "https://official.example.com/v1/index.json"
+	const custom = "https://catalog.example.com/index.json"
+	t.Cleanup(plugin.SetOfficialSourceForTesting(official))
+	t.Cleanup(plugin.GetManager().Marketplace().ClearCache)
+
+	saveMarketplaceSources(t, `{"sources":["`+custom+`"]}`)
+
+	for name, body := range map[string]string{
+		"empty object": `{}`,
+		"null list":    `{"sources":null}`,
+		"null body":    `null`,
+		"empty body":   ``,
+		"other field":  `{"source":["https://other.example.com/index.json"]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, recorder := newContext(http.MethodPost, "/api/plugins/marketplace/sources", strings.NewReader(body), nil)
+			SaveMarketplaceSources(c)
+			require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
+
+			var response struct {
+				Scope string `json:"scope"`
+				Code  int32  `json:"code"`
+			}
+			require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
+			assert.Equal(t, "plugin", response.Scope)
+			assert.Equal(t, int32(55116), response.Code)
+
+			assert.Equal(t, []string{custom}, settings.PluginSettings.MarketplaceSources)
+			conf, err := ini.LoadSources(ini.LoadOptions{Loose: true, AllowShadows: true}, confPath)
+			require.NoError(t, err)
+			assert.Equal(t, []string{custom}, conf.Section("plugin").Key("MarketplaceSources").ValueWithShadows())
+		})
+	}
+
+	response := saveMarketplaceSources(t, `{"sources":[]}`)
+	require.Len(t, response.Sources, 1)
+	assert.Empty(t, settings.PluginSettings.MarketplaceSources)
+}

@@ -1,6 +1,8 @@
 package plugin
 
 import (
+	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -233,17 +235,25 @@ func ProbeMarketplaceSource(c *gin.Context) {
 }
 
 // SaveMarketplaceSources replaces the catalog list and drops the cache. The
-// official catalog cannot be left out, only moved.
+// official catalog cannot be left out, only moved. A body without a sources
+// list is refused, so a client that leaves it out cannot remove every custom
+// catalog by accident.
 func SaveMarketplaceSources(c *gin.Context) {
 	var body struct {
-		Sources []string `json:"sources"`
+		// A pointer tells a missing list from an empty one: the list is
+		// replaced, so only an explicit [] removes every custom catalog.
+		Sources *[]string `json:"sources"`
 	}
-	if err := c.ShouldBindJSON(&body); err != nil {
+	if err := c.ShouldBindJSON(&body); err != nil && !errors.Is(err, io.EOF) {
 		cosy.ErrHandler(c, err)
 		return
 	}
+	if body.Sources == nil {
+		c.AbortWithStatusJSON(http.StatusBadRequest, plugin.ErrSourcesMissing)
+		return
+	}
 
-	sources, err := normalizeSources(body.Sources)
+	sources, err := normalizeSources(*body.Sources)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
