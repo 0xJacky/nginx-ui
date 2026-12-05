@@ -80,6 +80,7 @@ async function load() {
 
   loading.value = true
   error.value = ''
+  fieldErrors.value = {}
   try {
     const data = await pluginApi.getSettings(id)
     schema.value = data.schema ?? props.plugin?.settings_schema ?? null

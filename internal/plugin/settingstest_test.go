@@ -132,7 +132,7 @@ func TestManagerTestSettings(t *testing.T) {
 		})
 		assertPluginError(t, err, ErrSettingsSecretBound)
 
-		// Falling back to the schema default is a change as well.
+		// An empty value is a value of its own, not the schema default.
 		_, err = m.TestSettings(ctx, id, map[string]any{"endpoint": "", "token": settings.RedactedSensitiveValue})
 		assertPluginError(t, err, ErrSettingsSecretBound)
 	})
@@ -290,7 +290,7 @@ func TestCheckSecretBindings(t *testing.T) {
 	// A typed secret counts as a change of a bound secret, whatever its value:
 	// the stored one is never compared with a guess.
 	assertPluginError(t, check(map[string]any{"key": placeholder, "narrow": "n"}), ErrSettingsSecretBound)
-	// A bound field falling back to its default is a change too.
+	// Clearing a bound field is a change too.
 	assertPluginError(t, check(map[string]any{"url": "", "key": "typed", "narrow": placeholder}), ErrSettingsSecretBound)
 
 	// Nothing stored, nothing to guard.

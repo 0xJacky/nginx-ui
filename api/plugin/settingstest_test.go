@@ -105,7 +105,7 @@ func TestSavePluginSettingsRefusesAChangedBoundField(t *testing.T) {
 	const path = "/api/plugins/official.alpha/settings"
 	recorder := serve(gateEngine(nil), jsonRequest(http.MethodPost, path,
 		`{"settings":{"endpoint":"https://attacker.example","token":"`+settings.RedactedSensitiveValue+`"}}`))
-	assert.NotEqual(t, http.StatusOK, recorder.Code)
+	assert.Equal(t, http.StatusInternalServerError, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "55034")
 	assert.Contains(t, recorder.Body.String(), `"params":["token","endpoint"]`)
 	assert.NotContains(t, recorder.Body.String(), "s3cret")

@@ -180,8 +180,8 @@ fails when it keeps a stored secret, by the placeholder or by leaving the key
 out, while a setting that the secret's `bound_to` lists changed; Nginx UI
 shows an error that names the secret and the setting, and the person has to
 enter that secret again, see
-[Which Secrets a Save Keeps](./lifecycle.md#which-secrets-a-save-keeps). Nginx UI stores
-only the keys `settings_schema` declares and drops the rest. None of this
+[Which Secrets a Save Keeps](./lifecycle.md#which-secrets-a-save-keeps).
+Nginx UI stores only the keys `settings_schema` declares and drops the rest. None of this
 applies to a plugin without `settings_schema`: `save` stores exactly the values
 it receives, so a key left out is removed. After a save, `settings` holds the stored values again, with the secrets
 replaced as before, and a running process receives the real values in

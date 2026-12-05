@@ -152,11 +152,12 @@ that can change the destination of the secret: a host, a port, a proxy, a
 region that picks the endpoint. For a test, leaving `bound_to` out is the safe
 default.
 
-A setting counts as changed when its value differs from the saved one, each
-falling back to the schema `default` when it has no value; empty values (no
-value, `""`, an empty list) are equal. A bound setting that is itself a
-secret counts as changed as soon as a value is typed for it, whatever the
-value: Nginx UI never compares a typed secret with the stored one.
+A setting counts as changed when its value differs from the saved one. A
+missing value counts as the schema `default`; `""` and an empty list are
+values of their own and equal only to each other and to a missing value
+without a default. A bound setting that is itself a secret counts as changed
+as soon as a value is typed for it, whatever the value: Nginx UI never
+compares a typed secret with the stored one.
 
 #### Which Secrets a Save Keeps
 
@@ -165,8 +166,14 @@ lists. With the manifest above, a save that changes `url` while it sends the
 placeholder for `api_key`, or leaves `api_key` out, is refused with error
 `55034`, which names the secret and the setting, and nothing is stored. The
 generated form shows the error on the secret field and asks the person to
-enter the secret again. A save that carries a newly typed secret, or `""` to
-clear it, is always accepted.
+enter the secret again. A newly typed secret, or `""` to clear it, is always
+accepted for that secret; when several stored secrets are bound to the changed
+setting, each one has to be typed again.
+
+A cluster controller that syncs settings to its nodes sends its stored values,
+secrets included, so a sync is refused only when the controller stores no
+value for a bound secret that a node does store. Enter the secret on the
+controller, or turn off settings sync for the plugin.
 
 A secret without `bound_to` is not bound on save: saving works as before, and
 any setting may change while the stored secret is kept. So the two rules

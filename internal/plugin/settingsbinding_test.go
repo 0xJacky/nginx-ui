@@ -54,7 +54,8 @@ func TestCheckSaveSecretBindings(t *testing.T) {
 	// stored secret, so both are refused with a changed url.
 	assertSecretBound(t, check(map[string]any{"url": "https://other.example", "narrow": placeholder}), "narrow", "url")
 	assertSecretBound(t, check(map[string]any{"url": "https://other.example"}), "narrow", "url")
-	// Falling back to the schema default is a change as well.
+	// Clearing the bound field is a change as well: "" is what the plugin
+	// would get, not the default.
 	assertSecretBound(t, check(map[string]any{"url": "", "narrow": placeholder}), "narrow", "url")
 
 	// A typed secret is always accepted, even one equal to the stored value:
@@ -75,6 +76,19 @@ func TestCheckSaveSecretBindings(t *testing.T) {
 	candidate, err := normalizeSettings(schema, submitted, empty)
 	require.NoError(t, err)
 	require.NoError(t, checkSaveSecretBindings(schema, submitted, candidate, empty))
+
+	// A bound field without a stored value counts as its schema default, the
+	// value the settings form shows and sends back.
+	defaulted := map[string]any{"timeout": float64(5), "narrow": "n"}
+	checkDefaulted := func(submitted map[string]any) error {
+		candidate, err := normalizeSettings(schema, submitted, defaulted)
+		require.NoError(t, err)
+		return checkSaveSecretBindings(schema, submitted, candidate, defaulted)
+	}
+	require.NoError(t, checkDefaulted(map[string]any{"url": "https://default.example", "narrow": placeholder}))
+	require.NoError(t, checkDefaulted(map[string]any{"narrow": placeholder}))
+	assertSecretBound(t, checkDefaulted(map[string]any{"url": "https://other.example", "narrow": placeholder}), "narrow", "url")
+	assertSecretBound(t, checkDefaulted(map[string]any{"url": "", "narrow": placeholder}), "narrow", "url")
 
 	// Without a schema there is nothing to bind.
 	require.NoError(t, checkSaveSecretBindings(nil, map[string]any{"url": "x"}, map[string]any{"url": "x"}, stored))
@@ -166,6 +180,25 @@ func TestManagerSaveSettingsSecretBinding(t *testing.T) {
 		stored := storedPluginSettings(t, id)
 		assert.Equal(t, "https://other.example", stored["endpoint"])
 		assert.Equal(t, "typed-token", stored["token"])
+	})
+
+	t.Run("a bound field without a stored value counts as its default", func(t *testing.T) {
+		const defaulted = "official.gamma"
+		ctx := context.Background()
+		_, err := m.Install(ctx, buildTestPackage(t, settingsTestManifest(defaulted, nil), nil), InstallOptions{Enable: true})
+		require.NoError(t, err)
+		// Only the token is stored; the endpoint is the schema default.
+		require.NoError(t, m.SaveSettings(ctx, defaulted, map[string]any{"token": "s3cret-Tok/en+"}))
+		require.NotContains(t, storedPluginSettings(t, defaulted), "endpoint")
+
+		// The form shows the default and sends it back.
+		require.NoError(t, m.SaveSettings(ctx, defaulted, map[string]any{
+			"endpoint": "https://example.com",
+			"token":    placeholder,
+			"retries":  float64(2),
+		}))
+		err = m.SaveSettings(ctx, defaulted, map[string]any{"endpoint": "https://attacker.example", "token": placeholder})
+		assertSecretBound(t, err, "token", "endpoint")
 	})
 
 	t.Run("a secret without bound_to saves as before", func(t *testing.T) {

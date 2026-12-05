@@ -179,4 +179,4 @@ var testClient = &http.Client{
 
 目標不是 URL 時同樣適用，例如郵件伺服器或資料庫：比較主機、連接埠和 TLS 模式。
 
-[設定測試](./lifecycle.md#testing-settings)會替你執行這條規則，因此「測試連線」按鈕不需要你自己的介面。同時請為機密宣告 `bound_to`：這樣，修改目標卻保留已儲存機密的儲存也會被拒絕，參見[儲存會保留哪些金鑰](./lifecycle.md#which-secrets-a-save-keeps)。
+[設定測試](./lifecycle.md#testing-settings)會替你執行這條規則，因此「測試連線」按鈕不需要你自己的介面。同時請為機密宣告 `bound_to`：這樣，修改目標卻保留已儲存機密的儲存也會被拒絕，參見[儲存時的機密綁定](./lifecycle.md#which-secrets-a-save-keeps)。
