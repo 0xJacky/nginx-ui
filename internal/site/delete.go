@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"runtime"
 
+	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -89,7 +90,13 @@ func Delete(ctx context.Context, name string, opts ...MutateOption) (err error) 
 	certModel := model.Cert{Filename: name}
 	_ = certModel.Remove()
 
-	return nginx.Remove(availablePath)
+	if err = nginx.Remove(availablePath); err != nil {
+		return
+	}
+
+	event.PublishSiteDeleted(name)
+
+	return
 }
 
 func dispatchSyncDelete(ctx context.Context, name string) {

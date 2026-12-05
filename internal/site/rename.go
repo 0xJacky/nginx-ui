@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -139,6 +140,7 @@ func Rename(ctx context.Context, oldName string, newName string, opts ...MutateO
 	})
 
 	startSync(func() { syncRename(ctx, oldName, newName) })
+	event.PublishSiteRenamed(oldName, newName)
 
 	return
 }

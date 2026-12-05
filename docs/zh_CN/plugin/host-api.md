@@ -239,6 +239,8 @@ Nginx UI 以 `events.on` 通知发送每个事件，通知永远不需要回复�
 | `site.saved` | 网站配置已保存。 |
 | `site.enabled` | 网站已启用。 |
 | `site.disabled` | 网站已禁用。 |
+| `site.deleted` | 网站已删除。`data` 携带网站的 `name`。 |
+| `site.renamed` | 网站已重命名。`data` 携带 `old_name` 和 `new_name`。 |
 | `nginx.reloaded` | nginx 已重载。 |
 | `nginx.reload_failed` | nginx 重载失败。 |
 | `node.status_changed` | 集群节点的状态发生变化。 |

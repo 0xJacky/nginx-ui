@@ -17,6 +17,8 @@ const (
 	EventSiteSaved         = "site.saved"
 	EventSiteEnabled       = "site.enabled"
 	EventSiteDisabled      = "site.disabled"
+	EventSiteDeleted       = "site.deleted"
+	EventSiteRenamed       = "site.renamed"
 	EventNginxReloaded     = "nginx.reloaded"
 	EventNginxReloadFailed = "nginx.reload_failed"
 	EventNodeStatusChanged = "node.status_changed"
