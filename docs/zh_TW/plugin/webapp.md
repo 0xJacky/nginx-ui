@@ -132,13 +132,13 @@ const socket = registry.wsUrl ? new WebSocket(registry.wsUrl('/events')) : undef
 | `""` | 空字串，也就是清除機密。 |
 | 其他任何字串 | 該字串，作為新的機密。 |
 
-如果儲存後某個 `required` 欄位沒有值，儲存會失敗，並且不儲存任何內容：它被傳送為 `""` 或空清單，或者在沒有已儲存的值時被省略或以預留位置內容傳送。`default` 不算作值。如果儲存透過預留位置內容或省略鍵保留了已儲存的機密，而該機密的 `bound_to` 列出的某個設定項被修改了，儲存也會失敗；Nginx UI 會顯示一個指出該機密和設定項的錯誤，使用者需要重新輸入這個機密，參見[儲存會保留哪些金鑰](./lifecycle.md#which-secrets-a-save-keeps)。Nginx UI 只儲存 `settings_schema` 宣告的鍵，其餘的鍵會被捨棄。以上規則都不適用於沒有 `settings_schema` 的外掛：`save` 會原樣儲存收到的值，因此省略的鍵會被刪除。儲存之後，`settings` 重新變為已儲存的值，機密照舊被取代，執行中的進程則透過 [`plugin.configure`](./lifecycle.md#settings) 收到真實的值。
+如果儲存後某個 `required` 欄位沒有值，儲存會失敗，並且不儲存任何內容：它被傳送為 `""` 或空清單，或者在沒有已儲存的值時被省略或以預留位置內容傳送。`default` 不算作值。如果儲存透過預留位置內容或省略鍵保留了已儲存的機密，而該機密的 `bound_to` 列出的某個設定項被修改了，儲存也會失敗；Nginx UI 會顯示一個指出該機密和設定項的錯誤，使用者需要重新輸入這個機密，參見[儲存會保留哪些機密](./lifecycle.md#which-secrets-a-save-keeps)。Nginx UI 只儲存 `settings_schema` 宣告的鍵，其餘的鍵會被捨棄。以上規則都不適用於沒有 `settings_schema` 的外掛：`save` 會原樣儲存收到的值，因此省略的鍵會被刪除。儲存之後，`settings` 重新變為已儲存的值，機密照舊被取代，執行中的進程則透過 [`plugin.configure`](./lifecycle.md#settings) 收到真實的值。
 
 因此，值為預留位置內容的欄位應顯示為已設定，絕不要把它當作可讀的文字顯示；除非使用者輸入了新的機密，否則把預留位置內容原樣傳回。預留位置內容只對 `save` 有意義，並且只在宣告為 `secret` 的欄位中有意義：其他型別的欄位會把它當作文字儲存。面板發往外掛自己的 [HTTP 介面](./http.md)的請求，其請求本文會被 Nginx UI 原樣轉發，因此外掛在那裡收到的預留位置內容只是一個普通字串，參見[使用已儲存的機密](./permissions.md#using-a-stored-secret)。
 
 儲存要通過與安裝或啟用外掛相同的檢查。已登入的帳號啟用了雙因素驗證（一次性密碼或 Passkey）時，儲存需要安全工作階段：頁面沒有有效的安全工作階段時，Nginx UI 會要求完成雙因素驗證，然後重新傳送這次儲存。沒有啟用雙因素驗證的帳號不會被要求驗證，具有 `api:write` 範圍的服務權杖以及向節點同步設定的叢集控制端也不會。不要把已儲存的值當作有人通過了雙因素驗證的證明。公開展示拒絕一切儲存。
 
-清單宣告了 `settings_schema.test` 時，元件還會收到 `test(settings)`。它請求進程[測試這些設定](./lifecycle.md#testing-settings)但不儲存，並以 `{ ok, message, field? }` 完成。它從不拒絕：呼叫失敗、測試被拒絕或外掛出錯，都會以 `ok: false` 完成。把 `settings` 中的金鑰保留為預留位置內容，即可用已儲存的金鑰測試。如果測試因金鑰綁定的設定項被修改而被拒絕，`field` 會指出該金鑰，面板可以據此請使用者重新輸入。清單沒有宣告測試或 Nginx UI 版本較舊時，`test` 為 `undefined`，所以顯示「測試」按鈕前要先檢查它：
+清單宣告了 `settings_schema.test` 時，元件還會收到 `test(settings)`。它請求進程[測試這些設定](./lifecycle.md#testing-settings)但不儲存，並以 `{ ok, message, field? }` 完成。它從不拒絕：呼叫失敗、測試被拒絕或外掛出錯，都會以 `ok: false` 完成。把 `settings` 中的機密保留為預留位置內容，即可用已儲存的機密測試。如果測試因機密綁定的設定項被修改而被拒絕，`field` 會指出該機密，面板可以據此請使用者重新輸入。清單沒有宣告測試或 Nginx UI 版本較舊時，`test` 為 `undefined`，所以顯示「測試」按鈕前要先檢查它：
 
 ```vue
 <script setup lang="ts">
@@ -160,7 +160,7 @@ async function runTest() {
 </template>
 ```
 
-不要自己新增用已儲存金鑰做測試的 HTTP 端點，原因參見[測試設定](./lifecycle.md#testing-settings)。
+不要自己新增用已儲存機密做測試的 HTTP 端點，原因參見[測試設定](./lifecycle.md#testing-settings)。
 
 ### 宿主對話框 {#host-dialogs}
 

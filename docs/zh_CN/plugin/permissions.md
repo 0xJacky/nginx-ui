@@ -179,4 +179,4 @@ var testClient = &http.Client{
 
 目标不是 URL 时同样适用，例如邮件服务器或数据库：比较主机、端口和 TLS 模式。
 
-[设置测试](./lifecycle.md#testing-settings)会替你执行这条规则，因此“测试连接”按钮不需要你自己的接口。同时请为机密声明 `bound_to`：这样，修改目标却保留已存储机密的保存也会被拒绝，参见[保存时的机密绑定](./lifecycle.md#which-secrets-a-save-keeps)。
+[设置测试](./lifecycle.md#testing-settings)会替你执行这条规则，因此“测试连接”按钮不需要你自己的接口。同时请为机密声明 `bound_to`：这样，修改目标却保留已存储机密的保存也会被拒绝，参见[保存会保留哪些机密](./lifecycle.md#which-secrets-a-save-keeps)。

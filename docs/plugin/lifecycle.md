@@ -156,8 +156,9 @@ A setting counts as changed when its value differs from the saved one. A
 missing value counts as the schema `default`; `""` and an empty list are
 values of their own and equal only to each other and to a missing value
 without a default. A bound setting that is itself a secret counts as changed
-as soon as a value is typed for it, whatever the value: Nginx UI never
-compares a typed secret with the stored one.
+as soon as a value is typed for it, whatever the value (only `""` while
+nothing is stored counts as unchanged): Nginx UI never compares a typed
+secret with the stored one.
 
 #### Which Secrets a Save Keeps
 
@@ -171,8 +172,8 @@ accepted for that secret; when several stored secrets are bound to the changed
 setting, each one has to be typed again.
 
 A cluster controller that syncs settings to its nodes sends its stored values,
-secrets included, so a sync is refused only when the controller stores no
-value for a bound secret that a node does store. Enter the secret on the
+secrets included, so a sync is refused only when the controller has no value
+at all for a bound secret that a node does store, and a bound setting differs. Enter the secret on the
 controller, or turn off settings sync for the plugin.
 
 A secret without `bound_to` is not bound on save: saving works as before, and
