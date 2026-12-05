@@ -360,10 +360,11 @@ func TestSitesListReusesARecentListing(t *testing.T) {
 // starts a new listing.
 func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
 	previous := sitesListTimeout
-	sitesListTimeout = 200 * time.Millisecond
+	sitesListTimeout = time.Second
 	t.Cleanup(func() { sitesListTimeout = previous })
 
 	stuck := make(chan struct{})
+	started := make(chan struct{})
 	release := sync.OnceFunc(func() { close(stuck) })
 	t.Cleanup(release)
 	var calls atomic.Int32
@@ -371,6 +372,7 @@ func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
 	fresh := []protocol.HostSite{{Name: "fresh.test"}}
 	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
 		if calls.Add(1) == 1 {
+			close(started)
 			<-stuck
 			return stale, nil
 		}
@@ -382,7 +384,9 @@ func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
 	const callers = 4
 	errs := make([]error, callers)
 	var wg sync.WaitGroup
-	for i := range callers {
+	wg.Go(func() { _, errs[0] = backend.SitesList() })
+	<-started
+	for i := 1; i < callers; i++ {
 		wg.Go(func() { _, errs[i] = backend.SitesList() })
 	}
 	wg.Wait()

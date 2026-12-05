@@ -276,7 +276,8 @@ Because the names are read from the files, a listing is reused for 5 seconds:
 calls made within that time, by any plugin, get the same result. A call waits
 at most one minute for a listing, and fails with an internal error when the
 listing takes longer, for example on an SFTP host that stopped answering; the
-next call starts a new listing.
+next call starts a new listing, unless two earlier listings that took too long
+are still running, in which case calls fail at once until one of them returns.
 
 `host.certs.list` (`certs.read`) returns the certificates, never with their
 private keys:

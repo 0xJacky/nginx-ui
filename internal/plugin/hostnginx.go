@@ -337,7 +337,7 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 	if listing != nil && time.Since(listing.started) >= sitesListTimeout {
 		if b.sitesAbandoned >= maxAbandonedSitesListings {
 			b.sitesMu.Unlock()
-			return nil, errSitesListTimeout
+			return nil, fmt.Errorf("%w: earlier listings are still running", errSitesListTimeout)
 		}
 		b.sitesAbandoned++
 		listing = nil
