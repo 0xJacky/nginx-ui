@@ -116,3 +116,65 @@ Nginx UI 会把这个列表展示给安装插件的人。它仅供参考，不�
 通过环境变量把凭据传给库的插件（很多 DNS 库从环境变量读取凭据）必须在调用结束后立即恢复原来的值，使使用不同凭据的两次调用互不可见，并且绝不能把它们写入任何持久化位置。
 
 Nginx UI 也遵守同样的要求：它加密存储机密，绝不把已存储的机密发回浏览器，也绝不在日志中写入机密的值。
+
+### 使用已存储的机密 {#using-a-stored-secret}
+
+用户保存机密时，是为一个目标保存的：与它一起存储的那个地址。插件中使用已存储机密的接口，例如它的某个 [HTTP 接口](./http.md)或 MCP 工具，绝不能把这个机密发往调用者提供的目标。否则调用者可以填入自己的服务器，从到达那里的请求中读出机密，尽管 Nginx UI 从不向他们显示它。对于插件的 HTTP 接口，Nginx UI 会转发每个已通过身份验证的调用者的请求，包括服务令牌，并且不要求二次验证。
+
+常见的情形是[设置面板](./webapp.md#settings-panel)中的“测试连接”按钮。它在保存之前就把表单发给插件，其中已存储的机密以占位内容 `__NGINX_UI_REDACTED__` 代替。请这样处理这类请求：
+
+- 只有当请求中的目标就是已保存的目标时，才使用已存储的机密：规范化之后协议、主机、端口和路径都相同，TLS 选项也相同，例如跳过证书验证的开关。
+- 对于其他任何目标，要求请求本身带上机密，没有带上就拒绝请求。
+- 拒绝重定向，或者至少绝不带着机密跟随重定向：重定向会把请求带到一个没有人保存过的目标。
+
+```go
+const placeholder = "__NGINX_UI_REDACTED__"
+
+type target struct {
+	URL           string `json:"url"`
+	Token         string `json:"token"`
+	SkipTLSVerify bool   `json:"skip_tls_verify"`
+}
+
+// destination reduces a URL to what decides where a request goes.
+func destination(raw string) (string, error) {
+	defaults := map[string]string{"http": "80", "https": "443"}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || defaults[u.Scheme] == "" {
+		return "", errors.New("url: not an http or https address")
+	}
+	port := u.Port()
+	if port == "" {
+		port = defaults[u.Scheme]
+	}
+	host := net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+	return u.Scheme + "://" + host + path.Clean("/"+u.Path), nil
+}
+
+// tokenFor returns the token a connection test may send to req.URL.
+func tokenFor(req, saved target) (string, error) {
+	if req.Token != placeholder {
+		return req.Token, nil // entered for this test, possibly empty
+	}
+	got, err := destination(req.URL)
+	if err != nil {
+		return "", err
+	}
+	want, _ := destination(saved.URL)
+	same := got == want && req.SkipTLSVerify == saved.SkipTLSVerify
+	if !same || saved.Token == "" {
+		return "", errors.New("token: enter the token to test this address")
+	}
+	return saved.Token, nil
+}
+
+// testClient answers a redirect instead of following it with the token.
+var testClient = &http.Client{
+	Timeout: 10 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+```
+
+目标不是 URL 时同样适用，例如邮件服务器或数据库：比较主机、端口和 TLS 模式。

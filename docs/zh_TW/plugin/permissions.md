@@ -116,3 +116,65 @@ Nginx UI 會把這份清單顯示給安裝外掛的人。它僅供參考，不�
 透過環境變數把認證傳給函式庫的外掛（很多 DNS 函式庫從環境變數讀取認證）必須在呼叫結束後立即還原原本的值，使使用不同認證的兩次呼叫互不可見，並且絕不能把它們寫入任何持久化位置。
 
 Nginx UI 也遵守同樣的要求：它加密儲存機密，絕不把已儲存的機密傳回瀏覽器，也絕不在日誌中寫入機密的值。
+
+### 使用已儲存的機密 {#using-a-stored-secret}
+
+使用者儲存機密時，是為一個目標儲存的：與它一起儲存的那個位址。外掛中使用已儲存機密的介面，例如它的某個 [HTTP 介面](./http.md)或 MCP 工具，絕不能把這個機密傳往呼叫者提供的目標。否則呼叫者可以填入自己的伺服器，從到達那裡的請求中讀出機密，儘管 Nginx UI 從不向他們顯示它。對於外掛的 HTTP 介面，Nginx UI 會轉發每個已通過身分驗證的呼叫者的請求，包括服務權杖，並且不要求雙因素驗證。
+
+常見的情形是[設定面板](./webapp.md#settings-panel)中的「測試連線」按鈕。它在儲存之前就把表單傳給外掛，其中已儲存的機密以預留位置內容 `__NGINX_UI_REDACTED__` 代替。請這樣處理這類請求：
+
+- 只有當請求中的目標就是已儲存的目標時，才使用已儲存的機密：正規化之後協定、主機、連接埠和路徑都相同，TLS 選項也相同，例如略過憑證驗證的開關。
+- 對於其他任何目標，要求請求本身帶上機密，沒有帶上就拒絕請求。
+- 拒絕重新導向，或者至少絕不帶著機密跟隨重新導向：重新導向會把請求帶到一個沒有人儲存過的目標。
+
+```go
+const placeholder = "__NGINX_UI_REDACTED__"
+
+type target struct {
+	URL           string `json:"url"`
+	Token         string `json:"token"`
+	SkipTLSVerify bool   `json:"skip_tls_verify"`
+}
+
+// destination reduces a URL to what decides where a request goes.
+func destination(raw string) (string, error) {
+	defaults := map[string]string{"http": "80", "https": "443"}
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || defaults[u.Scheme] == "" {
+		return "", errors.New("url: not an http or https address")
+	}
+	port := u.Port()
+	if port == "" {
+		port = defaults[u.Scheme]
+	}
+	host := net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+	return u.Scheme + "://" + host + path.Clean("/"+u.Path), nil
+}
+
+// tokenFor returns the token a connection test may send to req.URL.
+func tokenFor(req, saved target) (string, error) {
+	if req.Token != placeholder {
+		return req.Token, nil // entered for this test, possibly empty
+	}
+	got, err := destination(req.URL)
+	if err != nil {
+		return "", err
+	}
+	want, _ := destination(saved.URL)
+	same := got == want && req.SkipTLSVerify == saved.SkipTLSVerify
+	if !same || saved.Token == "" {
+		return "", errors.New("token: enter the token to test this address")
+	}
+	return saved.Token, nil
+}
+
+// testClient answers a redirect instead of following it with the token.
+var testClient = &http.Client{
+	Timeout: 10 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+```
+
+目標不是 URL 時同樣適用，例如郵件伺服器或資料庫：比較主機、連接埠和 TLS 模式。
