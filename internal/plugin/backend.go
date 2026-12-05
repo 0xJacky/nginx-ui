@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
@@ -33,6 +34,17 @@ type hostBackend struct {
 	// writer and confDir replace the nginx of the host in tests.
 	writer  configWriter
 	confDir func() string
+	// sitesMu guards the listing of the sites that is running, which the
+	// SitesList calls made meanwhile wait for, and the last result, which
+	// calls reuse for sitesListReuse.
+	sitesMu      sync.Mutex
+	sitesListing *sitesListing
+	// sitesAbandoned counts the listings that timed out and still run.
+	sitesAbandoned int
+	sitesAt        time.Time
+	sitesCache     []protocol.HostSite
+	// listSitesFunc replaces the listing of the sites in tests.
+	listSitesFunc func() ([]protocol.HostSite, error)
 }
 
 // hostBackend returns the host API implementation of this manager.

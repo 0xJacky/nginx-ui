@@ -36,6 +36,8 @@ type fakeHostBackend struct {
 	configs  map[string]string
 	sites    []protocol.HostSite
 	certs    []protocol.HostCert
+	// sitesListed counts the calls of SitesList.
+	sitesListed int
 }
 
 func (f *fakeHostBackend) Log(pluginID string, p protocol.HostLogParams) {
@@ -185,7 +187,12 @@ func (f *fakeHostBackend) NginxConfigGet(path string) (string, error) {
 	return f.configs[path], nil
 }
 
-func (f *fakeHostBackend) SitesList() ([]protocol.HostSite, error) { return f.sites, nil }
+func (f *fakeHostBackend) SitesList() ([]protocol.HostSite, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sitesListed++
+	return f.sites, nil
+}
 
 func (f *fakeHostBackend) CertsList() ([]protocol.HostCert, error) { return f.certs, nil }
 
@@ -504,11 +511,63 @@ func TestHostAPINginxSnippets(t *testing.T) {
 	assert.Equal(t, protocol.CodePermissionDenied, perr.Code)
 }
 
+// TestHostAPISitesListNeedsSitesRead asserts that the sites and their server
+// names are behind sites.read alone: no other permission opens
+// host.sites.list, and a refused call never reaches the backend.
+func TestHostAPISitesListNeedsSitesRead(t *testing.T) {
+	backend := &fakeHostBackend{
+		sites: []protocol.HostSite{{
+			Name: "secret.test", Status: "enabled", URLs: []string{}, ConfigFile: "sites-available/secret.test",
+			ServerNames: []string{"secret.test", "*.secret.test"},
+		}},
+	}
+	ctx := testContext(t)
+
+	var others []string
+	for _, permission := range knownPermissions {
+		if permission != protocol.PermissionSitesRead {
+			others = append(others, permission)
+		}
+	}
+	others = append(others, protocol.PermissionCredentialsReadPrefix+"dns")
+	require.NotContains(t, others, protocol.PermissionSitesRead)
+
+	for name, permissions := range map[string][]string{"no permission": nil, "every other permission": others} {
+		t.Run(name, func(t *testing.T) {
+			client := hostPipe(t, permissions, backend)
+
+			var result json.RawMessage
+			err := client.Call(ctx, protocol.MethodHostSitesList, nil, &result)
+			perr, ok := jsonrpc.AsProtocolError(err)
+			require.True(t, ok, "host.sites.list should fail with a protocol error")
+			assert.Equal(t, protocol.CodePermissionDenied, perr.Code)
+			assert.Empty(t, result)
+			assert.NotContains(t, perr.Message, "secret.test")
+			assert.Empty(t, perr.Data)
+		})
+	}
+	backend.mu.Lock()
+	assert.Zero(t, backend.sitesListed, "a refused call must not list the sites")
+	backend.mu.Unlock()
+
+	// With sites.read the same backend answers, server names included.
+	client := hostPipe(t, []string{protocol.PermissionSitesRead}, backend)
+	var raw json.RawMessage
+	require.NoError(t, client.Call(ctx, protocol.MethodHostSitesList, nil, &raw))
+	assert.JSONEq(t, `{"sites":[{"name":"secret.test","status":"enabled","urls":[],"config_file":"sites-available/secret.test","server_names":["secret.test","*.secret.test"]}]}`, string(raw))
+	backend.mu.Lock()
+	assert.Equal(t, 1, backend.sitesListed)
+	backend.mu.Unlock()
+}
+
 func TestHostAPIReadOnlyNginxData(t *testing.T) {
 	backend := &fakeHostBackend{
 		configs: map[string]string{"nginx.conf": "events {}"},
-		sites:   []protocol.HostSite{{Name: "a", Status: "enabled", URLs: []string{"https://a.test"}, ConfigFile: "sites-available/a"}},
-		certs:   []protocol.HostCert{{ID: "1", Name: "a", Domains: []string{"a.test"}}},
+		sites: []protocol.HostSite{{
+			Name: "a", Status: "enabled", URLs: []string{"https://a.test"}, ConfigFile: "sites-available/a",
+			ServerNames: []string{"a.test", "*.a.test"},
+		}},
+		certs: []protocol.HostCert{{ID: "1", Name: "a", Domains: []string{"a.test"}}},
 	}
 	client := hostPipe(t, []string{protocol.PermissionNginxConfigRead, protocol.PermissionSitesRead, protocol.PermissionCertsRead}, backend)
 	ctx := testContext(t)

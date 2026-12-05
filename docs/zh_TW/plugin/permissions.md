@@ -32,7 +32,7 @@ outline: [2, 3]
 | `log.files` | 用 `host.logs.list` 列出 nginx 日誌檔案、接收 `log.paths_changed` 事件，並讀取這些檔案及其輪替副本。 |
 | `nginx.snippet` | 用 `host.nginx.snippet.*` 維護 nginx 設定片段。每次變更時 Nginx UI 都會測試設定並重新載入 nginx。 |
 | `nginx.config.read` | 用 `host.nginx.config.list` 和 `get` 讀取 nginx 設定檔。 |
-| `sites.read` | 用 `host.sites.list` 列出站點。 |
+| `sites.read` | 用 `host.sites.list` 列出站點及其 server_name。 |
 | `certs.read` | 用 `host.certs.list` 列出憑證，不包含私鑰。 |
 | `credentials.read:<kind>` | 用 `host.credentials.get` 讀取某一類已儲存的認證，例如 `credentials.read:dns`。 |
 

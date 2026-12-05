@@ -41,6 +41,15 @@ func includeFullPath(base, pattern string) string {
 // backslash in a literal path as an escape and look up a different name, so
 // literal paths are checked as they are.
 func resolveIncludePattern(pattern string) ([]string, error) {
+	return resolveIncludePatternWithin(pattern, nil)
+}
+
+// resolveIncludePatternWithin is resolveIncludePattern for a caller that
+// reads only some directories: a glob lists a directory only when allowDir,
+// if set, accepts it first, and the directories it refuses match nothing.
+// Go's matcher, which nginx for Windows uses, lists directories on its own,
+// so allowDir is not asked there.
+func resolveIncludePatternWithin(pattern string, allowDir func(dir string) bool) ([]string, error) {
 	if !strings.ContainsAny(pattern, "*?[") {
 		if _, err := nginx.Lstat(pattern); err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
@@ -58,7 +67,7 @@ func resolveIncludePattern(pattern string) ([]string, error) {
 	if runtime.GOOS == "windows" {
 		return nginx.Glob(translated)
 	}
-	return globLikeGlibc(translated)
+	return globLikeGlibc(translated, allowDir)
 }
 
 // globLikeGlibc expands a pattern (already in Go's bracket syntax) the way
@@ -75,7 +84,10 @@ func resolveIncludePattern(pattern string) ([]string, error) {
 // and the path is never cleaned, so ".." is followed by the kernel exactly as
 // nginx's open() follows it. Like glibc without GLOB_PERIOD, a wildcard does
 // not match a leading "." unless the component starts with a literal ".".
-func globLikeGlibc(pattern string) ([]string, error) {
+//
+// A directory allowDir, when set, refuses is never listed and matches
+// nothing.
+func globLikeGlibc(pattern string, allowDir func(dir string) bool) ([]string, error) {
 	components := strings.Split(strings.TrimPrefix(pattern, "/"), "/")
 	for _, component := range components {
 		if hasGlobMeta(component) {
@@ -106,6 +118,9 @@ func globLikeGlibc(pattern string) ([]string, error) {
 				readPath := dir
 				if readPath == "" {
 					readPath = "."
+				}
+				if allowDir != nil && !allowDir(readPath) {
+					continue
 				}
 				entries, err := nginx.ReadDir(readPath)
 				if err != nil {

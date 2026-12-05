@@ -43,7 +43,7 @@ manifest:
 | `log.files` | Listing the nginx log files with `host.logs.list`, receiving the `log.paths_changed` event, and reading those files and their rotated copies. |
 | `nginx.snippet` | Keeping nginx configuration snippets with `host.nginx.snippet.*`. Nginx UI tests the configuration and reloads nginx for every change. |
 | `nginx.config.read` | Reading the nginx configuration files with `host.nginx.config.list` and `get`. |
-| `sites.read` | Listing the sites with `host.sites.list`. |
+| `sites.read` | Listing the sites and their server names with `host.sites.list`. |
 | `certs.read` | Listing the certificates, without their private keys, with `host.certs.list`. |
 | `credentials.read:<kind>` | Reading stored credentials of one kind with `host.credentials.get`, for example `credentials.read:dns`. |
 

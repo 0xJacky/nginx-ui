@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -243,9 +245,254 @@ func TestSitesList(t *testing.T) {
 	sites, err := (&hostBackend{}).SitesList()
 	require.NoError(t, err)
 	assert.Equal(t, []protocol.HostSite{
-		{Name: "a.test", Status: "enabled", URLs: []string{}, ConfigFile: "sites-available/a.test"},
-		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test"},
+		{Name: "a.test", Status: "enabled", URLs: []string{}, ConfigFile: "sites-available/a.test", ServerNames: []string{}},
+		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test", ServerNames: []string{}},
 	}, sites)
+}
+
+func TestSitesListServerNames(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	outside := t.TempDir()
+	writeConfTree(t, outside, map[string]string{"names.conf": "server_name outside.test;"})
+	writeConfTree(t, dir, map[string]string{
+		"snippets/names.conf": "server_name included.test *.included.test;",
+		"sites-available/names.test": `server {
+    listen 80;
+    server_name names.test www.names.test;
+}
+server {
+    listen 443 ssl;
+    server_name names.test ~^(?<sub>.+)\.names\.test$ _;
+    include snippets/names.conf;
+    include snippets/missing.conf;
+    include ` + filepath.ToSlash(filepath.Join(outside, "names.conf")) + `;
+}`,
+		"sites-available/none.test": "server { listen 80; }",
+		// Larger than the file host.nginx.config.get returns.
+		"sites-available/large.test": "server { server_name large.test; }\n" + strings.Repeat("#", maxConfigFileBytes),
+	})
+
+	sites, err := (&hostBackend{}).SitesList()
+	require.NoError(t, err)
+	names := map[string][]string{}
+	for _, s := range sites {
+		names[s.Name] = s.ServerNames
+	}
+	assert.Equal(t, map[string][]string{
+		"names.test": {"names.test", "www.names.test", `~^(?<sub>.+)\.names\.test$`, "_", "included.test", "*.included.test"},
+		"none.test":  {},
+		"large.test": {},
+	}, names)
+
+	// A plugin always receives an array, never null.
+	encoded, err := json.Marshal(protocol.HostSitesListResult{Sites: sites})
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "null")
+	assert.Contains(t, string(encoded), `"server_names":[]`)
+}
+
+// TestSitesListConcurrentCalls asserts that listings made at the same time,
+// which share one walk of the site files, all get the whole result.
+func TestSitesListConcurrentCalls(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	writeConfTree(t, dir, map[string]string{
+		"sites-available/a.test": "server { server_name a.test; }",
+		"sites-available/b.test": "server { server_name b.test *.b.test; }",
+	})
+	want := []protocol.HostSite{
+		{Name: "a.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/a.test", ServerNames: []string{"a.test"}},
+		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test", ServerNames: []string{"b.test", "*.b.test"}},
+	}
+
+	backend := &hostBackend{}
+	const callers = 16
+	results := make([][]protocol.HostSite, callers)
+	errs := make([]error, callers)
+	var wg sync.WaitGroup
+	for i := range callers {
+		wg.Go(func() { results[i], errs[i] = backend.SitesList() })
+	}
+	wg.Wait()
+	for i := range callers {
+		require.NoError(t, errs[i])
+		assert.Equal(t, want, results[i])
+	}
+}
+
+// TestSitesListReusesARecentListing asserts that a listing is reused for
+// sitesListReuse and made again after it.
+func TestSitesListReusesARecentListing(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	writeConfTree(t, dir, map[string]string{"sites-available/a.test": "server { server_name a.test; }"})
+
+	backend := &hostBackend{}
+	names := func() []string {
+		t.Helper()
+		sites, err := backend.SitesList()
+		require.NoError(t, err)
+		require.Len(t, sites, 1)
+		return sites[0].ServerNames
+	}
+	require.Equal(t, []string{"a.test"}, names())
+
+	writeConfTree(t, dir, map[string]string{"sites-available/a.test": "server { server_name b.test; }"})
+	assert.Equal(t, []string{"a.test"}, names(), "a recent listing is reused")
+
+	backend.sitesMu.Lock()
+	backend.sitesAt = backend.sitesAt.Add(-sitesListReuse)
+	backend.sitesMu.Unlock()
+	assert.Equal(t, []string{"b.test"}, names(), "an older listing is made again")
+}
+
+// TestSitesListGivesUpOnAStuckListing asserts that a listing that never
+// finishes, such as one waiting on a file system that stopped answering,
+// fails the calls waiting for it after sitesListTimeout instead of holding
+// them, and those of every later caller, forever, and that the next call
+// starts a new listing.
+func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
+	previous := sitesListTimeout
+	sitesListTimeout = time.Second
+	t.Cleanup(func() { sitesListTimeout = previous })
+
+	stuck := make(chan struct{})
+	started := make(chan struct{})
+	release := sync.OnceFunc(func() { close(stuck) })
+	t.Cleanup(release)
+	var calls atomic.Int32
+	stale := []protocol.HostSite{{Name: "stale.test"}}
+	fresh := []protocol.HostSite{{Name: "fresh.test"}}
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			close(started)
+			<-stuck
+			return stale, nil
+		}
+		return fresh, nil
+	}}
+
+	// Every call made while the first listing is stuck waits for it and
+	// fails once it is sitesListTimeout old.
+	const callers = 4
+	errs := make([]error, callers)
+	var wg sync.WaitGroup
+	wg.Go(func() { _, errs[0] = backend.SitesList() })
+	<-started
+	for i := 1; i < callers; i++ {
+		wg.Go(func() { _, errs[i] = backend.SitesList() })
+	}
+	wg.Wait()
+	for _, err := range errs {
+		require.ErrorIs(t, err, errSitesListTimeout)
+	}
+	require.EqualValues(t, 1, calls.Load(), "the waiting calls share the stuck listing")
+	backend.sitesMu.Lock()
+	first := backend.sitesListing
+	backend.sitesMu.Unlock()
+
+	// The next call does not wait for the stuck listing but makes its own.
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, fresh, sites)
+	require.EqualValues(t, 2, calls.Load())
+
+	// The stuck listing, finishing late, does not replace the newer result.
+	release()
+	<-first.done
+	sites, err = backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, fresh, sites)
+	backend.sitesMu.Lock()
+	assert.Zero(t, backend.sitesAbandoned)
+	backend.sitesMu.Unlock()
+}
+
+// TestSitesListBoundsTheAbandonedListings asserts that listings that keep
+// hanging are not started without end: once maxAbandonedSitesListings of
+// them still run, a call fails at once, and a new listing is started again
+// when one of them returns.
+func TestSitesListBoundsTheAbandonedListings(t *testing.T) {
+	previous := sitesListTimeout
+	sitesListTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { sitesListTimeout = previous })
+
+	stuck := make(chan struct{})
+	release := sync.OnceFunc(func() { close(stuck) })
+	t.Cleanup(release)
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		calls.Add(1)
+		<-stuck
+		return []protocol.HostSite{}, nil
+	}}
+
+	for range maxAbandonedSitesListings + 1 {
+		_, err := backend.SitesList()
+		require.ErrorIs(t, err, errSitesListTimeout)
+	}
+	require.EqualValues(t, maxAbandonedSitesListings+1, calls.Load())
+
+	// The current listing is old too, but no other one is started.
+	time.Sleep(sitesListTimeout)
+	started := time.Now()
+	_, err := backend.SitesList()
+	require.ErrorIs(t, err, errSitesListTimeout)
+	assert.Less(t, time.Since(started), sitesListTimeout, "the call fails at once")
+	require.EqualValues(t, maxAbandonedSitesListings+1, calls.Load())
+
+	release()
+	require.Eventually(t, func() bool {
+		backend.sitesMu.Lock()
+		defer backend.sitesMu.Unlock()
+		return backend.sitesAbandoned == 0 && backend.sitesListing == nil
+	}, time.Second, 5*time.Millisecond)
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Empty(t, sites)
+}
+
+// TestSitesListRecoversAPanic asserts that a panic while listing, which runs
+// outside the recovery of the JSON-RPC handler, fails the call instead of
+// the process, and that the next call lists the sites again.
+func TestSitesListRecoversAPanic(t *testing.T) {
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			panic("broken site")
+		}
+		return []protocol.HostSite{{Name: "a.test"}}, nil
+	}}
+	_, err := backend.SitesList()
+	require.ErrorContains(t, err, "broken site")
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, []protocol.HostSite{{Name: "a.test"}}, sites)
+}
+
+// TestSitesListDoesNotKeepAFailedListing asserts that an error is returned
+// to the calls that waited for the listing and that the next call lists the
+// sites again.
+func TestSitesListDoesNotKeepAFailedListing(t *testing.T) {
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			return nil, errors.New("lost the target")
+		}
+		return []protocol.HostSite{{Name: "a.test"}}, nil
+	}}
+	_, err := backend.SitesList()
+	require.Error(t, err)
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, []protocol.HostSite{{Name: "a.test"}}, sites)
 }
 
 func TestCertsListLeavesTheKeyOut(t *testing.T) {

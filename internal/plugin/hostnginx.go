@@ -36,12 +36,33 @@ const (
 	maxSnippetBytes = 256 << 10
 	// maxSnippetsPerPlugin bounds the snippets of one plugin.
 	maxSnippetsPerPlugin = 32
-	// maxConfigFileBytes bounds what host.nginx.config.get returns.
+	// maxConfigFileBytes bounds what host.nginx.config.get returns, and the
+	// site file host.sites.list reads the server names of.
 	maxConfigFileBytes = 1 << 20
 	// maxConfigFiles and maxConfigDepth bound the walk of host.nginx.config.list.
 	maxConfigFiles = 5000
+	// sitesListReuse is how long host.sites.list answers with the listing it
+	// made last, so that a plugin calling it in a loop cannot keep the host
+	// reading the site files.
+	sitesListReuse = 5 * time.Second
 	maxConfigDepth = 8
 )
+
+// sitesListTimeout is how long a host.sites.list call waits for the
+// listing of the sites. A listing still running then, such as one stuck on
+// a file system that stopped answering, fails the calls that wait for it,
+// and the next call starts a new one instead of waiting for it too.
+var sitesListTimeout = time.Minute
+
+// errSitesListTimeout fails a host.sites.list call whose listing did not
+// finish within sitesListTimeout.
+var errSitesListTimeout = errors.New("listing the sites timed out")
+
+// maxAbandonedSitesListings bounds the listings that timed out and still
+// run. While that many have not returned, a call fails at once instead of
+// starting another, so a file system that keeps hanging cannot pile up a
+// goroutine, and on a local mount an OS thread, per sitesListTimeout.
+const maxAbandonedSitesListings = 2
 
 var snippetNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
@@ -285,8 +306,89 @@ func (b *hostBackend) NginxConfigGet(rel string) (string, error) {
 	return string(content), nil
 }
 
+// sitesListing is one listing of the sites, which every SitesList call
+// made while it runs waits for.
+type sitesListing struct {
+	started time.Time
+	done    chan struct{}
+	sites   []protocol.HostSite
+	err     error
+}
+
 // SitesList lists the sites, sorted by name.
+//
+// The server names are read from the site files and the files they include,
+// so a listing costs I/O. The calls made while one listing runs, by any
+// plugin, wait for it and share its result instead of starting their own, and
+// the calls made within sitesListReuse of a listing get that listing. A call
+// waits at most sitesListTimeout from the start of the listing; a listing
+// older than that is left to finish on its own, its result unused, and the
+// next call starts a new one, unless maxAbandonedSitesListings of them
+// still run. The result is shared, so callers must not
+// modify it.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
+	b.sitesMu.Lock()
+	if b.sitesCache != nil && time.Since(b.sitesAt) < sitesListReuse {
+		sites := b.sitesCache
+		b.sitesMu.Unlock()
+		return sites, nil
+	}
+	listing := b.sitesListing
+	if listing != nil && time.Since(listing.started) >= sitesListTimeout {
+		if b.sitesAbandoned >= maxAbandonedSitesListings {
+			b.sitesMu.Unlock()
+			return nil, fmt.Errorf("%w: earlier listings are still running", errSitesListTimeout)
+		}
+		b.sitesAbandoned++
+		listing = nil
+	}
+	if listing == nil {
+		listing = &sitesListing{started: time.Now(), done: make(chan struct{})}
+		b.sitesListing = listing
+		go b.runSitesListing(listing)
+	}
+	b.sitesMu.Unlock()
+
+	timer := time.NewTimer(time.Until(listing.started.Add(sitesListTimeout)))
+	defer timer.Stop()
+	select {
+	case <-listing.done:
+		return listing.sites, listing.err
+	case <-timer.C:
+		return nil, errSitesListTimeout
+	}
+}
+
+// runSitesListing makes listing and keeps its result for reuse, unless a
+// newer listing replaced it in the meantime. It runs in a goroutine of its
+// own, outside the recovery of the JSON-RPC handler, so a panic is
+// recovered here and fails the listing instead of the process.
+func (b *hostBackend) runSitesListing(listing *sitesListing) {
+	defer func() {
+		if r := recover(); r != nil {
+			listing.sites, listing.err = nil, fmt.Errorf("listing the sites panicked: %v", r)
+		}
+		b.sitesMu.Lock()
+		if b.sitesListing == listing {
+			b.sitesListing = nil
+			if listing.err == nil {
+				b.sitesCache, b.sitesAt = listing.sites, time.Now()
+			}
+		} else {
+			b.sitesAbandoned--
+		}
+		b.sitesMu.Unlock()
+		close(listing.done)
+	}()
+
+	list := b.listSites
+	if b.listSitesFunc != nil {
+		list = b.listSitesFunc
+	}
+	listing.sites, listing.err = list()
+}
+
+func (b *hostBackend) listSites() ([]protocol.HostSite, error) {
 	dir := filepath.Join(b.nginxConfDir(), "sites-available")
 	entries, err := nginx.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -310,6 +412,10 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 			Status:     string(site.GetSiteStatus(name)),
 			URLs:       urls,
 			ConfigFile: "sites-available/" + name,
+			// A file that is not a regular file of at most
+			// maxConfigFileBytes, which host.nginx.config.get would not
+			// return either, has no names.
+			ServerNames: site.ReadServerNames(filepath.Join(dir, name), maxConfigFileBytes),
 		})
 	}
 	slices.SortFunc(sites, func(a, b protocol.HostSite) int { return strings.Compare(a.Name, b.Name) })
