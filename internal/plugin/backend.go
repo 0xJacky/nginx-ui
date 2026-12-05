@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
@@ -35,8 +36,12 @@ type hostBackend struct {
 	writer  configWriter
 	confDir func() string
 	// sites lets the SitesList calls made while one is running share its
-	// result.
-	sites singleflight.Group
+	// result, and sitesMu guards the last result, which calls reuse for
+	// sitesListReuse.
+	sites      singleflight.Group
+	sitesMu    sync.Mutex
+	sitesAt    time.Time
+	sitesCache []protocol.HostSite
 }
 
 // hostBackend returns the host API implementation of this manager.

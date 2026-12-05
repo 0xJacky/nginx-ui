@@ -268,6 +268,9 @@ than 1 MiB has no names. A site without names has an empty `server_names`,
 and an Nginx UI older than this field leaves it out, so treat a missing member
 as an empty list.
 
+Because the names are read from the files, a listing is reused for 5 seconds:
+calls made within that time, by any plugin, get the same result.
+
 `host.certs.list` (`certs.read`) returns the certificates, never with their
 private keys:
 

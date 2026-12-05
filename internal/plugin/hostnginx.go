@@ -41,6 +41,10 @@ const (
 	maxConfigFileBytes = 1 << 20
 	// maxConfigFiles and maxConfigDepth bound the walk of host.nginx.config.list.
 	maxConfigFiles = 5000
+	// sitesListReuse is how long host.sites.list answers with the listing it
+	// made last, so that a plugin calling it in a loop cannot keep the host
+	// reading the site files.
+	sitesListReuse = 5 * time.Second
 	maxConfigDepth = 8
 )
 
@@ -290,10 +294,28 @@ func (b *hostBackend) NginxConfigGet(rel string) (string, error) {
 //
 // The server names are read from the site files and the files they include,
 // so a listing costs I/O. The calls made while one listing runs, by any
-// plugin, wait for it and share its result instead of starting their own.
-// The result is shared, so callers must not modify it.
+// plugin, wait for it and share its result instead of starting their own, and
+// the calls made within sitesListReuse of a listing get that listing. The
+// result is shared, so callers must not modify it.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
-	sites, err, _ := b.sites.Do("", func() (any, error) { return b.listSites() })
+	b.sitesMu.Lock()
+	if b.sitesCache != nil && time.Since(b.sitesAt) < sitesListReuse {
+		sites := b.sitesCache
+		b.sitesMu.Unlock()
+		return sites, nil
+	}
+	b.sitesMu.Unlock()
+
+	sites, err, _ := b.sites.Do("", func() (any, error) {
+		sites, err := b.listSites()
+		if err != nil {
+			return nil, err
+		}
+		b.sitesMu.Lock()
+		b.sitesCache, b.sitesAt = sites, time.Now()
+		b.sitesMu.Unlock()
+		return sites, nil
+	})
 	if err != nil {
 		return nil, err
 	}

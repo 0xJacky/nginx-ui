@@ -324,6 +324,34 @@ func TestSitesListConcurrentCalls(t *testing.T) {
 	}
 }
 
+// TestSitesListReusesARecentListing asserts that a listing is reused for
+// sitesListReuse and made again after it.
+func TestSitesListReusesARecentListing(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	writeConfTree(t, dir, map[string]string{"sites-available/a.test": "server { server_name a.test; }"})
+
+	backend := &hostBackend{}
+	names := func() []string {
+		t.Helper()
+		sites, err := backend.SitesList()
+		require.NoError(t, err)
+		require.Len(t, sites, 1)
+		return sites[0].ServerNames
+	}
+	require.Equal(t, []string{"a.test"}, names())
+
+	writeConfTree(t, dir, map[string]string{"sites-available/a.test": "server { server_name b.test; }"})
+	assert.Equal(t, []string{"a.test"}, names(), "a recent listing is reused")
+
+	backend.sitesMu.Lock()
+	backend.sitesAt = backend.sitesAt.Add(-sitesListReuse)
+	backend.sitesMu.Unlock()
+	assert.Equal(t, []string{"b.test"}, names(), "an older listing is made again")
+}
+
 func TestCertsListLeavesTheKeyOut(t *testing.T) {
 	db := setupPluginTestDB(t)
 	require.NoError(t, db.AutoMigrate(&model.Cert{}))
