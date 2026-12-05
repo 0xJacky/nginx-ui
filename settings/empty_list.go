@@ -15,7 +15,10 @@ import (
 // leaves the elements stored before in app.ini, and the next load brings them
 // back. A list saved empty is stored as its key without a value instead, and
 // such a key loads as an empty list, also for a list whose default has
-// elements. Only a missing key leaves a list at its default.
+// elements. Only a missing key leaves a list at its default. Every save
+// writes an empty list this way, so a list that has or gets a default with
+// elements reads an empty list as that default through a getter, as
+// Ingress.GetAllowedBackends does.
 
 type listSetting struct {
 	section string

@@ -240,3 +240,15 @@ func TestSaveClearsListKeyInPlace(t *testing.T) {
 	assert.Equal(t, before.Section("cert").KeyStrings(), after.Section("cert").KeyStrings())
 	assert.Empty(t, after.Section("cert").Key("RecursiveNameservers").String())
 }
+
+// A list stored as repeated keys whose first line has no value still loads
+// the values of the other lines.
+func TestInitLoadsRepeatedListWithEmptyFirstLine(t *testing.T) {
+	confPath := useIsolatedSettings(t)
+	require.NoError(t, os.WriteFile(confPath,
+		[]byte("[auth]\nIPWhiteList =\nIPWhiteList = 192.168.1.1\n"), 0o600))
+	AuthSettings.IPWhiteList = nil
+
+	Init(confPath)
+	assert.Equal(t, []string{"192.168.1.1"}, AuthSettings.IPWhiteList)
+}

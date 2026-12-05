@@ -45,11 +45,13 @@ func TestAllowedBackendsEmptyMeansDefault(t *testing.T) {
 	}
 }
 
-// A list with elements is used as it is, and the default handed out for an
-// empty one cannot be changed through the returned slice.
+// A list with elements is used as it is, and neither it nor the default
+// handed out for an empty one can be changed through the returned slice.
 func TestGetAllowedBackends(t *testing.T) {
 	ingress := Ingress{AllowedBackends: []string{"10.0.0.0/8"}}
 	assert.Equal(t, []string{"10.0.0.0/8"}, ingress.GetAllowedBackends())
+	ingress.GetAllowedBackends()[0] = "0.0.0.0/0"
+	assert.Equal(t, []string{"10.0.0.0/8"}, ingress.AllowedBackends)
 
 	ingress.AllowedBackends = nil
 	got := ingress.GetAllowedBackends()

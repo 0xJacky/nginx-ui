@@ -41,10 +41,11 @@ func (s *Ingress) GetReconcileInterval() time.Duration {
 
 // GetAllowedBackends returns the CIDRs ingress backends may point to. An
 // empty AllowedBackends, whether written as an empty key in app.ini or saved
-// empty, means the default rather than no backend at all.
+// empty, means the default rather than no backend at all. The result is a
+// copy.
 func (s *Ingress) GetAllowedBackends() []string {
 	if len(s.AllowedBackends) == 0 {
 		return slices.Clone(defaultIngressAllowedBackends)
 	}
-	return s.AllowedBackends
+	return slices.Clone(s.AllowedBackends)
 }
