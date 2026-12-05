@@ -110,7 +110,10 @@ func (m *Manager) TestSettings(ctx context.Context, id string, values map[string
 	}
 	defer m.settingsTests.Delete(id)
 
-	callCtx, cancel := context.WithTimeout(ctx, settingsTestTimeout(schema.Test))
+	// The plugin is never told that a call was abandoned, so the slot stays
+	// taken until the call returns or times out, even when the caller goes
+	// away. Otherwise aborting and retrying would pile tests up.
+	callCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settingsTestTimeout(schema.Test))
 	defer cancel()
 
 	caller, release, err := m.Acquire(callCtx, id)

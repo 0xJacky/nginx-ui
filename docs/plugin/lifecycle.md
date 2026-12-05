@@ -119,7 +119,7 @@ Nginx UI offers the test instead. A plugin opts in by declaring
 
 The call travels on standard input and output. Nginx UI waits
 `settings_schema.test.timeout_seconds` for the answer (15 seconds when left
-out, 60 at most) and runs one test per plugin at a time.
+out or 0, 60 at most) and runs one test per plugin at a time.
 
 ::: danger Never echo a secret
 `message` reaches the browser. Never put a credential, a request header, a

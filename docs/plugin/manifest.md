@@ -259,7 +259,7 @@ plugin. The values reach the process in the handshake and in every
 | `settings[].options` | `{ "value", "label" }` choices, required for `select`. |
 | `settings[].required` | The field must be filled in. |
 | `settings[].bound_to` | For a `secret`: the keys of the settings it is bound to in a [settings test](./lifecycle.md#which-secrets-a-test-may-use). Every other setting when left out. |
-| `test` | Declares that the process serves [`plugin.settings.test`](./lifecycle.md#testing-settings): `{ "timeout_seconds": 15 }`, 1 to 60, 15 when left out. Needs a `server` block. |
+| `test` | Declares that the process serves [`plugin.settings.test`](./lifecycle.md#testing-settings): `{ "timeout_seconds": 15 }`, at most 60; 0 or left out means 15. Needs a `server` block. |
 
 A `list` field holds an array of strings and is shown as an editable list. A
 `secret` field is never sent back to the browser: the form shows a

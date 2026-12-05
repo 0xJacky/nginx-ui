@@ -213,9 +213,10 @@ func TestManagerTestSettingsTimeoutAndBusy(t *testing.T) {
 	const id = "official.alpha"
 	installSettingsTestPlugin(t, m, settingsTestManifest(id, &protocol.SettingsTest{TimeoutSeconds: 1}))
 
+	callerCtx, abandon := context.WithCancel(ctx)
 	done := make(chan error, 1)
 	go func() {
-		_, err := m.TestSettings(ctx, id, map[string]any{"mode": "hang"})
+		_, err := m.TestSettings(callerCtx, id, map[string]any{"mode": "hang"})
 		done <- err
 	}()
 	require.Eventually(t, func() bool {
@@ -223,6 +224,9 @@ func TestManagerTestSettingsTimeoutAndBusy(t *testing.T) {
 		return running
 	}, 10*time.Second, 10*time.Millisecond)
 
+	// A caller that goes away does not free the slot: the plugin may still be
+	// running the test.
+	abandon()
 	_, err := m.TestSettings(ctx, id, map[string]any{})
 	assertPluginError(t, err, ErrSettingsTestBusy)
 
@@ -286,11 +290,36 @@ func TestCheckSecretBindings(t *testing.T) {
 	// A typed secret counts as a change of a bound secret, whatever its value:
 	// the stored one is never compared with a guess.
 	assertPluginError(t, check(map[string]any{"key": placeholder, "narrow": "n"}), ErrSettingsSecretBound)
+	// A bound field falling back to its default is a change too.
+	assertPluginError(t, check(map[string]any{"url": "", "key": "typed", "narrow": placeholder}), ErrSettingsSecretBound)
+
 	// Nothing stored, nothing to guard.
 	empty := map[string]any{}
 	candidate, err := normalizeSettings(schema, map[string]any{"url": "https://x.example"}, empty)
 	require.NoError(t, err)
 	require.NoError(t, checkSecretBindings(schema, map[string]any{"url": "https://x.example"}, candidate, empty))
+}
+
+func TestCheckSecretBindingsOfOtherFieldTypes(t *testing.T) {
+	schema := &protocol.SettingsSchema{Settings: []protocol.SettingsField{
+		{Key: "tls", Type: "bool", Default: true},
+		{Key: "region", Type: "select", Options: []protocol.SettingsOption{{Value: "eu", Label: "EU"}, {Value: "us", Label: "US"}}},
+		{Key: "servers", Type: "list"},
+		{Key: "key", Type: "secret"},
+	}}
+	stored := map[string]any{"tls": true, "region": "eu", "servers": []any{"a:53"}, "key": "k"}
+	placeholder := settings.RedactedSensitiveValue
+
+	check := func(submitted map[string]any) error {
+		candidate, err := normalizeSettings(schema, submitted, stored)
+		require.NoError(t, err)
+		return checkSecretBindings(schema, submitted, candidate, stored)
+	}
+
+	require.NoError(t, check(map[string]any{"tls": true, "region": "eu", "servers": []any{"a:53"}, "key": placeholder}))
+	assertPluginError(t, check(map[string]any{"tls": false, "key": placeholder}), ErrSettingsSecretBound)
+	assertPluginError(t, check(map[string]any{"region": "us", "key": placeholder}), ErrSettingsSecretBound)
+	assertPluginError(t, check(map[string]any{"servers": []any{"evil:53"}, "key": placeholder}), ErrSettingsSecretBound)
 }
 
 func TestScrubSettingsTestMessage(t *testing.T) {

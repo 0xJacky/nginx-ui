@@ -330,8 +330,8 @@ func TestPluginSettings(c *gin.Context) {
 		return
 	}
 
-	// The test is cancelled with the request: nothing is stored, so there is
-	// nothing to finish once the caller has gone.
+	// The manager keeps the call running to its timeout even when the caller
+	// goes away, so the one-test-per-plugin limit holds.
 	outcome, err := plugin.GetManager().TestSettings(c.Request.Context(), id, body.Settings)
 	if err != nil {
 		cosy.ErrHandler(c, err)
