@@ -260,16 +260,22 @@ read with `host.nginx.config.get`.
 blocks of the site, so a plugin that needs the domains of a site does not need
 `nginx.config.read`. The names are as written in the configuration, wildcard
 names such as `*.example.com`, regular expressions such as `~^www\d+\.example\.com$`
-and `_` included, each once, in configuration order, at most 1024 per site. Files the site includes
-are followed when they lie inside the nginx configuration directory, within
-the same depth and size limits as configuration validation; an include that
-is missing or points outside that directory is skipped. A site file larger
-than 1 MiB has no names. A site without names has an empty `server_names`,
+and `_` included, each once, in configuration order, at most 1024 per site. The includes of
+the site at its top level and in `http` and `server` blocks are followed when
+the files they name lie inside the nginx configuration directory, within the
+same depth and size limits as configuration validation; an include that is
+missing or points outside that directory is skipped, and a wildcard in it only
+lists directories inside it. Includes in other blocks, such as `location`,
+cannot add the name of a server and are not read. A site file larger than
+1 MiB, or one that leads outside the configuration directory, has no names. A site without names has an empty `server_names`,
 and an Nginx UI older than this field leaves it out, so treat a missing member
 as an empty list.
 
 Because the names are read from the files, a listing is reused for 5 seconds:
-calls made within that time, by any plugin, get the same result.
+calls made within that time, by any plugin, get the same result. A call waits
+at most one minute for a listing, and fails with an internal error when the
+listing takes longer, for example on an SFTP host that stopped answering; the
+next call starts a new listing.
 
 `host.certs.list` (`certs.read`) returns the certificates, never with their
 private keys:

@@ -283,8 +283,7 @@ type includeWalker struct {
 	// blocks holds the directives of the blocks that are open at the
 	// statement being read, outermost first, across the files of the walk.
 	blocks []string
-	visit  func(statement []string, block string, depth int)
-	allow  func(path string) bool
+	opts   IncludeWalk
 }
 
 // VisitStatementsWithIncludes calls visit for every statement of a
@@ -310,14 +309,24 @@ type IncludeWalk struct {
 	// of an included file are in the block their include is in.
 	Visit func(statement []string, block string, depth int)
 	// Allow, when set, is asked about every file an include matches before
-	// the file is read. A file it refuses is skipped.
-	Allow func(path string) bool
+	// the file is read. It returns the path to read the file by, which lets
+	// it hand back the path it checked, such as the one with symbolic links
+	// resolved, so that the file read is the file it allowed; false skips
+	// the file.
+	Allow func(path string) (read string, ok bool)
+	// AllowDir, when set, is asked about every directory a glob in an
+	// include would list, before it is listed. A directory it refuses is not
+	// listed and matches nothing.
+	AllowDir func(dir string) bool
+	// Follow, when set, is asked about the block of every include, as
+	// Visit receives it, and only the includes it accepts are followed.
+	Follow func(block string) bool
 }
 
 // Run walks content, the configuration at path, as
 // VisitStatementsWithIncludes does.
 func (walk IncludeWalk) Run(path string, content []byte) {
-	walker := includeWalker{base: includeBasePath(), active: make(map[string]bool), visit: walk.Visit, allow: walk.Allow}
+	walker := includeWalker{base: includeBasePath(), active: make(map[string]bool), opts: walk}
 	walker.walk(path, content, 0)
 }
 
@@ -344,8 +353,9 @@ func (walker *includeWalker) walk(path string, content []byte, depth int) {
 			if len(walker.blocks) > 0 {
 				block = walker.blocks[len(walker.blocks)-1]
 			}
-			walker.visit(statement, block, depth)
-			if len(statement) == 2 && strings.EqualFold(statement[0], "include") && depth < maxConfigIncludeDepth {
+			walker.opts.Visit(statement, block, depth)
+			if len(statement) == 2 && strings.EqualFold(statement[0], "include") && depth < maxConfigIncludeDepth &&
+				(walker.opts.Follow == nil || walker.opts.Follow(block)) {
 				walker.include(statement[1], depth+1)
 			}
 		}
@@ -373,7 +383,7 @@ func (walker *includeWalker) include(pattern string, depth int) {
 	if strings.Contains(pattern, "$") {
 		return
 	}
-	matches, err := resolveIncludePattern(includeFullPath(walker.base, pattern))
+	matches, err := resolveIncludePatternWithin(includeFullPath(walker.base, pattern), walker.opts.AllowDir)
 	if err != nil {
 		return
 	}
@@ -381,8 +391,11 @@ func (walker *includeWalker) include(pattern string, depth int) {
 		if walker.files >= maxConfigIncludeFiles {
 			return
 		}
-		if walker.allow != nil && !walker.allow(match) {
-			continue
+		if walker.opts.Allow != nil {
+			var ok bool
+			if match, ok = walker.opts.Allow(match); !ok {
+				continue
+			}
 		}
 		included, err := readIncludedFile(match, maxConfigIncludeBytes-walker.bytes)
 		if err != nil {

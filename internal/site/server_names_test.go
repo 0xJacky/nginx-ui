@@ -264,3 +264,71 @@ func TestServerNamesWhenTheConfDirIsTheRoot(t *testing.T) {
 	writeServerNamesFile(t, path, content)
 	assert.Empty(t, ServerNames(path, []byte(content)))
 }
+
+// TestServerNamesFollowOnlyIncludesThatCanHoldServerNames asserts that the
+// includes of a location, or of any other block that cannot hold a server
+// block or the server_name of one, are not read.
+func TestServerNamesFollowOnlyIncludesThatCanHoldServerNames(t *testing.T) {
+	dir := useServerNamesConfDir(t)
+	writeServerNamesFile(t, filepath.Join(dir, "snippets", "server.conf"), "server {\n    server_name nested.test;\n}\n")
+	writeServerNamesFile(t, filepath.Join(dir, "snippets", "names.conf"), "server_name included.test;\n")
+
+	names := siteServerNames(t, dir, `
+include snippets/server.conf;
+http {
+    include snippets/server.conf;
+}
+server {
+    include snippets/names.conf;
+    location / {
+        include snippets/server.conf;
+    }
+    if ($host) {
+        include snippets/server.conf;
+    }
+    server_name example.test;
+}
+map $host $name {
+    include snippets/server.conf;
+}
+`)
+	assert.Equal(t, []string{"nested.test", "included.test", "example.test"}, names)
+}
+
+func TestReadServerNames(t *testing.T) {
+	dir := useServerNamesConfDir(t)
+	content := "server {\n    server_name example.test;\n}\n"
+	path := filepath.Join(dir, "sites-available", "example")
+	writeServerNamesFile(t, path, content)
+
+	assert.Equal(t, []string{"example.test"}, ReadServerNames(path, 1<<20))
+	// Larger than the limit, missing, or a directory: no names.
+	assert.Empty(t, ReadServerNames(path, int64(len(content)-1)))
+	assert.NotNil(t, ReadServerNames(filepath.Join(dir, "sites-available", "missing"), 1<<20))
+	assert.Empty(t, ReadServerNames(filepath.Join(dir, "sites-available", "missing"), 1<<20))
+	assert.Empty(t, ReadServerNames(filepath.Join(dir, "sites-available"), 1<<20))
+}
+
+// TestReadServerNamesChecksTheSiteFileBeforeReadingIt asserts that a site
+// file outside the configuration directory is never read: its names are
+// not returned even though, read, it would hold some.
+func TestReadServerNamesChecksTheSiteFileBeforeReadingIt(t *testing.T) {
+	dir := useServerNamesConfDir(t)
+	content := "server {\n    server_name example.test;\n}\n"
+	outside := filepath.Join(t.TempDir(), "example")
+	writeServerNamesFile(t, outside, content)
+	assert.Empty(t, ReadServerNames(outside, 1<<20))
+
+	if runtime.GOOS != "windows" {
+		require.NoError(t, os.MkdirAll(filepath.Join(dir, "sites-available"), 0o755))
+		linked := filepath.Join(dir, "sites-available", "example")
+		require.NoError(t, os.Symlink(outside, linked))
+		assert.Empty(t, ReadServerNames(linked, 1<<20))
+
+		// A link that stays inside is read by the file it leads to.
+		inside := filepath.Join(dir, "sites-available", "inside")
+		writeServerNamesFile(t, inside, content)
+		require.NoError(t, os.Symlink(inside, filepath.Join(dir, "sites-available", "alias")))
+		assert.Equal(t, []string{"example.test"}, ReadServerNames(filepath.Join(dir, "sites-available", "alias"), 1<<20))
+	}
+}

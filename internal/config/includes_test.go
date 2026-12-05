@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -161,9 +162,9 @@ func TestIncludeWalkSkipsTheFilesAllowRefuses(t *testing.T) {
 	writeIncludeTestFile(t, filepath.Join(root, "snippets", "c.inc"), "listen 82;\n")
 
 	var asked []string
-	walk := IncludeWalk{Allow: func(path string) bool {
+	walk := IncludeWalk{Allow: func(path string) (string, bool) {
 		asked = append(asked, filepath.Base(path))
-		return filepath.Base(path) != "b.conf"
+		return path, filepath.Base(path) != "b.conf"
 	}}
 	got := collectIncludedBlocks(walk, "", "include snippets/*.conf;\nlisten 83;\n")
 	want := []string{
@@ -177,5 +178,71 @@ func TestIncludeWalkSkipsTheFilesAllowRefuses(t *testing.T) {
 	// The refused file is never read, so neither is what it includes.
 	if want := []string{"a.conf", "b.conf"}; !reflect.DeepEqual(asked, want) {
 		t.Fatalf("asked = %#v, want %#v", asked, want)
+	}
+}
+
+// TestIncludeWalkReadsThePathAllowReturns asserts that a file is read by the
+// path Allow hands back, not by the one the include matched, so the file
+// read is the one Allow checked.
+func TestIncludeWalkReadsThePathAllowReturns(t *testing.T) {
+	root := useDataValidationRoot(t)
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "matched.conf"), "listen 80;\n")
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "checked.conf"), "listen 81;\n")
+
+	walk := IncludeWalk{Allow: func(path string) (string, bool) {
+		return filepath.Join(filepath.Dir(path), "checked.conf"), filepath.Base(path) == "matched.conf"
+	}}
+	got := collectIncludedBlocks(walk, "", "include snippets/matched.conf;\n")
+	want := []string{
+		"0::include snippets/matched.conf",
+		"1::listen 81",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("statements = %#v, want %#v", got, want)
+	}
+}
+
+// TestIncludeWalkListsOnlyTheDirectoriesAllowDirAccepts asserts that a glob
+// never lists a directory AllowDir refuses, so nothing it holds is matched.
+func TestIncludeWalkListsOnlyTheDirectoriesAllowDirAccepts(t *testing.T) {
+	root := useDataValidationRoot(t)
+	writeIncludeTestFile(t, filepath.Join(root, "a", "x.conf"), "listen 80;\n")
+	writeIncludeTestFile(t, filepath.Join(root, "b", "x.conf"), "listen 81;\n")
+
+	var asked []string
+	walk := IncludeWalk{AllowDir: func(dir string) bool {
+		asked = append(asked, filepath.Base(dir))
+		return filepath.Base(dir) != "b"
+	}}
+	got := collectIncludedBlocks(walk, "", "include */*.conf;\n")
+	want := []string{
+		"0::include */*.conf",
+		"1::listen 80",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("statements = %#v, want %#v", got, want)
+	}
+	if !slices.Contains(asked, filepath.Base(root)) || !slices.Contains(asked, "b") {
+		t.Fatalf("asked = %#v, want the conf dir and b among them", asked)
+	}
+}
+
+// TestIncludeWalkFollowsOnlyTheIncludesFollowAccepts asserts that Follow
+// decides, by block, which includes are expanded.
+func TestIncludeWalkFollowsOnlyTheIncludesFollowAccepts(t *testing.T) {
+	root := useDataValidationRoot(t)
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "a.conf"), "listen 80;\n")
+
+	walk := IncludeWalk{Follow: func(block string) bool { return block != "location" }}
+	got := collectIncludedBlocks(walk, "", "server {\n    include snippets/a.conf;\n    location / {\n        include snippets/a.conf;\n    }\n}\n")
+	want := []string{
+		"0::server",
+		"0:server:include snippets/a.conf",
+		"1:server:listen 80",
+		"0:server:location /",
+		"0:location:include snippets/a.conf",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("statements = %#v, want %#v", got, want)
 	}
 }

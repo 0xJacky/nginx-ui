@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -350,6 +351,80 @@ func TestSitesListReusesARecentListing(t *testing.T) {
 	backend.sitesAt = backend.sitesAt.Add(-sitesListReuse)
 	backend.sitesMu.Unlock()
 	assert.Equal(t, []string{"b.test"}, names(), "an older listing is made again")
+}
+
+// TestSitesListGivesUpOnAStuckListing asserts that a listing that never
+// finishes, such as one waiting on a file system that stopped answering,
+// fails the calls waiting for it after sitesListTimeout instead of holding
+// them, and those of every later caller, forever, and that the next call
+// starts a new listing.
+func TestSitesListGivesUpOnAStuckListing(t *testing.T) {
+	previous := sitesListTimeout
+	sitesListTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { sitesListTimeout = previous })
+
+	stuck := make(chan struct{})
+	release := sync.OnceFunc(func() { close(stuck) })
+	t.Cleanup(release)
+	var calls atomic.Int32
+	stale := []protocol.HostSite{{Name: "stale.test"}}
+	fresh := []protocol.HostSite{{Name: "fresh.test"}}
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			<-stuck
+			return stale, nil
+		}
+		return fresh, nil
+	}}
+
+	// Every call made while the first listing is stuck waits for it and
+	// fails once it is sitesListTimeout old.
+	const callers = 4
+	errs := make([]error, callers)
+	var wg sync.WaitGroup
+	for i := range callers {
+		wg.Go(func() { _, errs[i] = backend.SitesList() })
+	}
+	wg.Wait()
+	for _, err := range errs {
+		require.ErrorIs(t, err, errSitesListTimeout)
+	}
+	require.EqualValues(t, 1, calls.Load(), "the waiting calls share the stuck listing")
+
+	// The next call does not wait for the stuck listing but makes its own.
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, fresh, sites)
+	require.EqualValues(t, 2, calls.Load())
+
+	// The stuck listing, finishing late, does not replace the newer result.
+	release()
+	require.Eventually(t, func() bool {
+		backend.sitesMu.Lock()
+		defer backend.sitesMu.Unlock()
+		return backend.sitesListing == nil
+	}, time.Second, 10*time.Millisecond)
+	sites, err = backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, fresh, sites)
+}
+
+// TestSitesListDoesNotKeepAFailedListing asserts that an error is returned
+// to the calls that waited for the listing and that the next call lists the
+// sites again.
+func TestSitesListDoesNotKeepAFailedListing(t *testing.T) {
+	var calls atomic.Int32
+	backend := &hostBackend{listSitesFunc: func() ([]protocol.HostSite, error) {
+		if calls.Add(1) == 1 {
+			return nil, errors.New("lost the target")
+		}
+		return []protocol.HostSite{{Name: "a.test"}}, nil
+	}}
+	_, err := backend.SitesList()
+	require.Error(t, err)
+	sites, err := backend.SitesList()
+	require.NoError(t, err)
+	assert.Equal(t, []protocol.HostSite{{Name: "a.test"}}, sites)
 }
 
 func TestCertsListLeavesTheKeyOut(t *testing.T) {

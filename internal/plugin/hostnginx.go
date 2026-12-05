@@ -48,6 +48,16 @@ const (
 	maxConfigDepth = 8
 )
 
+// sitesListTimeout is how long a host.sites.list call waits for the
+// listing of the sites. A listing still running then, such as one stuck on
+// a file system that stopped answering, fails the calls that wait for it,
+// and the next call starts a new one instead of waiting for it too.
+var sitesListTimeout = time.Minute
+
+// errSitesListTimeout fails a host.sites.list call whose listing did not
+// finish within sitesListTimeout.
+var errSitesListTimeout = errors.New("listing the sites timed out")
+
 var snippetNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
 // configWriter writes a generated nginx file, tests the configuration and
@@ -290,13 +300,25 @@ func (b *hostBackend) NginxConfigGet(rel string) (string, error) {
 	return string(content), nil
 }
 
+// sitesListing is one listing of the sites, which every SitesList call
+// made while it runs waits for.
+type sitesListing struct {
+	started time.Time
+	done    chan struct{}
+	sites   []protocol.HostSite
+	err     error
+}
+
 // SitesList lists the sites, sorted by name.
 //
 // The server names are read from the site files and the files they include,
 // so a listing costs I/O. The calls made while one listing runs, by any
 // plugin, wait for it and share its result instead of starting their own, and
-// the calls made within sitesListReuse of a listing get that listing. The
-// result is shared, so callers must not modify it.
+// the calls made within sitesListReuse of a listing get that listing. A call
+// waits at most sitesListTimeout from the start of the listing; a listing
+// older than that is left to finish on its own, its result unused, and the
+// next call starts a new one. The result is shared, so callers must not
+// modify it.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 	b.sitesMu.Lock()
 	if b.sitesCache != nil && time.Since(b.sitesAt) < sitesListReuse {
@@ -304,22 +326,42 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 		b.sitesMu.Unlock()
 		return sites, nil
 	}
+	listing := b.sitesListing
+	if listing == nil || time.Since(listing.started) >= sitesListTimeout {
+		listing = &sitesListing{started: time.Now(), done: make(chan struct{})}
+		b.sitesListing = listing
+		go b.runSitesListing(listing)
+	}
 	b.sitesMu.Unlock()
 
-	sites, err, _ := b.sites.Do("", func() (any, error) {
-		sites, err := b.listSites()
-		if err != nil {
-			return nil, err
-		}
-		b.sitesMu.Lock()
-		b.sitesCache, b.sitesAt = sites, time.Now()
-		b.sitesMu.Unlock()
-		return sites, nil
-	})
-	if err != nil {
-		return nil, err
+	timer := time.NewTimer(time.Until(listing.started.Add(sitesListTimeout)))
+	defer timer.Stop()
+	select {
+	case <-listing.done:
+		return listing.sites, listing.err
+	case <-timer.C:
+		return nil, errSitesListTimeout
 	}
-	return sites.([]protocol.HostSite), nil
+}
+
+// runSitesListing makes listing and keeps its result for reuse, unless a
+// newer listing replaced it in the meantime.
+func (b *hostBackend) runSitesListing(listing *sitesListing) {
+	list := b.listSites
+	if b.listSitesFunc != nil {
+		list = b.listSitesFunc
+	}
+	listing.sites, listing.err = list()
+
+	b.sitesMu.Lock()
+	if b.sitesListing == listing {
+		b.sitesListing = nil
+		if listing.err == nil {
+			b.sitesCache, b.sitesAt = listing.sites, time.Now()
+		}
+	}
+	b.sitesMu.Unlock()
+	close(listing.done)
 }
 
 func (b *hostBackend) listSites() ([]protocol.HostSite, error) {
@@ -342,27 +384,18 @@ func (b *hostBackend) listSites() ([]protocol.HostSite, error) {
 			urls = []string{}
 		}
 		sites = append(sites, protocol.HostSite{
-			Name:        name,
-			Status:      string(site.GetSiteStatus(name)),
-			URLs:        urls,
-			ConfigFile:  "sites-available/" + name,
-			ServerNames: siteServerNames(filepath.Join(dir, name)),
+			Name:       name,
+			Status:     string(site.GetSiteStatus(name)),
+			URLs:       urls,
+			ConfigFile: "sites-available/" + name,
+			// A file that is not a regular file of at most
+			// maxConfigFileBytes, which host.nginx.config.get would not
+			// return either, has no names.
+			ServerNames: site.ReadServerNames(filepath.Join(dir, name), maxConfigFileBytes),
 		})
 	}
 	slices.SortFunc(sites, func(a, b protocol.HostSite) int { return strings.Compare(a.Name, b.Name) })
 	return sites, nil
-}
-
-// siteServerNames returns the names of the server_name directives of one
-// site file, never nil. A file that is not a regular file of at most
-// maxConfigFileBytes, which host.nginx.config.get would not return either,
-// has none.
-func siteServerNames(file string) []string {
-	content, err := nginx.ReadRegularFile(file, maxConfigFileBytes)
-	if err != nil {
-		return []string{}
-	}
-	return site.ServerNames(file, content)
 }
 
 // CertsList lists the certificates without their private keys, sorted by

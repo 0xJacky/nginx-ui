@@ -17,7 +17,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/spf13/cast"
-	"golang.org/x/sync/singleflight"
 	"gorm.io/gorm"
 )
 
@@ -35,13 +34,15 @@ type hostBackend struct {
 	// writer and confDir replace the nginx of the host in tests.
 	writer  configWriter
 	confDir func() string
-	// sites lets the SitesList calls made while one is running share its
-	// result, and sitesMu guards the last result, which calls reuse for
-	// sitesListReuse.
-	sites      singleflight.Group
-	sitesMu    sync.Mutex
-	sitesAt    time.Time
-	sitesCache []protocol.HostSite
+	// sitesMu guards the listing of the sites that is running, which the
+	// SitesList calls made meanwhile wait for, and the last result, which
+	// calls reuse for sitesListReuse.
+	sitesMu      sync.Mutex
+	sitesListing *sitesListing
+	sitesAt      time.Time
+	sitesCache   []protocol.HostSite
+	// listSitesFunc replaces the listing of the sites in tests.
+	listSitesFunc func() ([]protocol.HostSite, error)
 }
 
 // hostBackend returns the host API implementation of this manager.
