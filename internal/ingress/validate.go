@@ -61,8 +61,8 @@ var validKeyTypes = map[string]struct{}{
 }
 
 // Validate checks a spec without rendering it: names, hosts (IDNA), backend
-// addresses against settings.IngressSettings.AllowedBackends, routes, TLS and
-// policy values.
+// addresses against settings.IngressSettings.GetAllowedBackends(), routes,
+// TLS and policy values.
 func Validate(spec *model.IngressSpec) error {
 	if spec == nil {
 		return cosy.WrapErrorWithParams(ErrInvalidHost, "at least one host is required")
@@ -256,11 +256,12 @@ func parseServerAddress(address string) (netip.AddrPort, error) {
 	return addr, nil
 }
 
-// allowedBackendPrefixes parses settings.IngressSettings.AllowedBackends.
+// allowedBackendPrefixes parses settings.IngressSettings.GetAllowedBackends.
 // Entries may be CIDRs or single addresses; invalid entries are skipped.
 func allowedBackendPrefixes() []netip.Prefix {
-	prefixes := make([]netip.Prefix, 0, len(settings.IngressSettings.AllowedBackends))
-	for _, entry := range settings.IngressSettings.AllowedBackends {
+	allowed := settings.IngressSettings.GetAllowedBackends()
+	prefixes := make([]netip.Prefix, 0, len(allowed))
+	for _, entry := range allowed {
 		entry = strings.TrimSpace(entry)
 		if prefix, err := netip.ParsePrefix(entry); err == nil {
 			prefixes = append(prefixes, prefix.Masked())

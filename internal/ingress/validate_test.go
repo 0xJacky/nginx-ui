@@ -145,6 +145,24 @@ func TestValidateUsesAllowedBackendsSetting(t *testing.T) {
 	require.NoError(t, Validate(&spec))
 }
 
+// An empty AllowedBackends means the default loopback backends, not none.
+func TestValidateEmptyAllowedBackendsUsesTheDefault(t *testing.T) {
+	setupRender(t, true)
+	for name, empty := range map[string][]string{"empty": {}, "nil": nil} {
+		t.Run(name, func(t *testing.T) {
+			settingsBackends(t, empty)
+
+			spec := basicSpec("app.example.com")
+			require.NoError(t, Validate(&spec))
+			spec.Backends[0].Servers[0].Address = "[::1]:8080"
+			require.NoError(t, Validate(&spec))
+
+			spec.Backends[0].Servers[0].Address = "10.1.2.3:80"
+			requireCode(t, Validate(&spec), ErrBackendNotAllowed)
+		})
+	}
+}
+
 func TestHostToASCII(t *testing.T) {
 	tests := map[string]string{
 		"Example.COM":          "example.com",

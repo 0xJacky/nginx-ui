@@ -58,4 +58,5 @@ export default {
   55113: () => $gettext('No local package found for this plugin'),
   55114: () => $gettext('No plugin package is available for {0}'),
   55115: () => $gettext('The marketplace has no more trusted package of this plugin'),
+  55116: () => $gettext('The marketplace source list is missing from the request'),
 }

@@ -270,6 +270,7 @@ ReconcileIntervalMinutes = 5
 
 `AllowedBackends` 列出 backend server 可以指向的 CIDR 或地址，这些地址上的任意端口都允许。
 它是受保护的设置：只能在 `app.ini` 或环境变量（`NGINX_UI_INGRESS_ALLOWED_BACKENDS`）中修改，不能通过 API 修改。
+不写这个键或写成空的 `AllowedBackends =` 时使用默认值。
 
 ## 错误
 
