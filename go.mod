@@ -14,7 +14,7 @@ require (
 	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.6
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/caarlos0/env/v11 v11.4.2
-	github.com/casdoor/casdoor-go-sdk v1.60.0
+	github.com/casdoor/casdoor-go-sdk v1.61.0
 	github.com/cloudflare/cloudflare-go/v7 v7.15.0
 	github.com/coreos/go-oidc/v3 v3.21.0
 	github.com/creack/pty v1.1.24
@@ -27,19 +27,19 @@ require (
 	github.com/gin-contrib/cors v1.7.11
 	github.com/gin-contrib/static v1.1.10
 	github.com/gin-gonic/gin v1.12.0
-	github.com/go-acme/lego/v5 v5.7.0
+	github.com/go-acme/lego/v5 v5.8.2
 	github.com/go-co-op/gocron/v2 v2.23.2
 	github.com/go-gormigrate/gormigrate/v2 v2.1.7
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-resty/resty/v2 v2.17.2
 	github.com/go-telegram-bot-api/telegram-bot-api v4.6.4+incompatible
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
-	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.224
+	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.225
 	github.com/klauspost/compress v1.20.5
-	github.com/mark3labs/mcp-go v1.6.0
+	github.com/mark3labs/mcp-go v1.7.0
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/miekg/dns v1.1.73
 	github.com/minio/minio-go/v7 v7.4.1
@@ -54,12 +54,12 @@ require (
 	github.com/pretty66/websocketproxy v0.0.0-20220507015215-930b3a686308
 	github.com/samber/lo v1.53.0
 	github.com/sashabaranov/go-openai v1.44.0
-	github.com/shirou/gopsutil/v4 v4.26.10
+	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/spf13/cast v1.10.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.220
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.224
 	github.com/tufanbarisyildirim/gonginx v0.0.0-20260220081509-8e17ce617db3
-	github.com/ulikunitz/xz v0.5.17
+	github.com/ulikunitz/xz v0.5.18
 	github.com/uozi-tech/cosy v1.35.5
 	github.com/uozi-tech/cosy-driver-sqlite v0.2.2
 	github.com/urfave/cli/v3 v3.14.0
@@ -105,7 +105,7 @@ require (
 	github.com/distribution/reference v0.6.0 // indirect
 	github.com/docker/go-connections v0.8.0 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
-	github.com/ebitengine/purego v0.11.2 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.4 // indirect
@@ -159,7 +159,7 @@ require (
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.33 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
-	github.com/power-devops/perfstat v0.0.0-20260805114148-88456608a4f6 // indirect
+	github.com/power-devops/perfstat v0.0.0-20260916203055-22a1a467d9f0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.65.0 // indirect
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
