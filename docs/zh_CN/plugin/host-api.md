@@ -190,10 +190,12 @@ outline: [2, 3]
 `host.sites.list`（`sites.read`）返回站点：
 
 ```json
-{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com" } ] }
+{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com", "server_names": ["example.com", "www.example.com"] } ] }
 ```
 
 `status` 为 `enabled`、`disabled` 或 `maintenance`，`config_file` 可以用 `host.nginx.config.get` 读取。
+
+`server_names` 是站点 server 块中 `server_name` 指令的名称，需要站点域名的插件因此不必申请 `nginx.config.read`。名称与配置中的写法一致，包括 `*.example.com` 这样的通配符名称、`~^www\d+\.example\.com$` 这样的正则表达式和 `_`，每个名称只出现一次，按配置中的顺序排列，每个站点最多 1024 个。站点 include 的文件位于 nginx 配置目录内时会被跟随，深度和大小限制与配置校验相同；不存在或指向该目录之外的 include 会被跳过。超过 1 MiB 的站点文件没有名称。站点没有名称时 `server_names` 为空数组；早于此字段的 Nginx UI 不会返回它，缺少该成员时按空列表处理。
 
 `host.certs.list`（`certs.read`）返回证书，从不包含私钥：
 

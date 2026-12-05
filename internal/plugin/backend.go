@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
@@ -33,6 +34,8 @@ type hostBackend struct {
 	// writer and confDir replace the nginx of the host in tests.
 	writer  configWriter
 	confDir func() string
+	// sitesMu lets one SitesList run at a time.
+	sitesMu sync.Mutex
 }
 
 // hostBackend returns the host API implementation of this manager.

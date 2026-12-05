@@ -36,7 +36,8 @@ const (
 	maxSnippetBytes = 256 << 10
 	// maxSnippetsPerPlugin bounds the snippets of one plugin.
 	maxSnippetsPerPlugin = 32
-	// maxConfigFileBytes bounds what host.nginx.config.get returns.
+	// maxConfigFileBytes bounds what host.nginx.config.get returns, and the
+	// site file host.sites.list reads the server names of.
 	maxConfigFileBytes = 1 << 20
 	// maxConfigFiles and maxConfigDepth bound the walk of host.nginx.config.list.
 	maxConfigFiles = 5000
@@ -287,6 +288,12 @@ func (b *hostBackend) NginxConfigGet(rel string) (string, error) {
 
 // SitesList lists the sites, sorted by name.
 func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
+	// The server names are read from the site files and the files they
+	// include. One listing at a time keeps plugins that list in parallel from
+	// multiplying that work.
+	b.sitesMu.Lock()
+	defer b.sitesMu.Unlock()
+
 	dir := filepath.Join(b.nginxConfDir(), "sites-available")
 	entries, err := nginx.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -306,14 +313,27 @@ func (b *hostBackend) SitesList() ([]protocol.HostSite, error) {
 			urls = []string{}
 		}
 		sites = append(sites, protocol.HostSite{
-			Name:       name,
-			Status:     string(site.GetSiteStatus(name)),
-			URLs:       urls,
-			ConfigFile: "sites-available/" + name,
+			Name:        name,
+			Status:      string(site.GetSiteStatus(name)),
+			URLs:        urls,
+			ConfigFile:  "sites-available/" + name,
+			ServerNames: siteServerNames(filepath.Join(dir, name)),
 		})
 	}
 	slices.SortFunc(sites, func(a, b protocol.HostSite) int { return strings.Compare(a.Name, b.Name) })
 	return sites, nil
+}
+
+// siteServerNames returns the names of the server_name directives of one
+// site file, never nil. A file that is not a regular file of at most
+// maxConfigFileBytes, which host.nginx.config.get would not return either,
+// has none.
+func siteServerNames(file string) []string {
+	content, err := nginx.ReadRegularFile(file, maxConfigFileBytes)
+	if err != nil {
+		return []string{}
+	}
+	return site.ServerNames(file, content)
 }
 
 // CertsList lists the certificates without their private keys, sorted by

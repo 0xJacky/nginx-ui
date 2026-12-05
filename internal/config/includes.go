@@ -280,7 +280,11 @@ type includeWalker struct {
 	active map[string]bool
 	bytes  int
 	files  int
-	visit  func(statement []string, depth int)
+	// blocks holds the directives of the blocks that are open at the
+	// statement being read, outermost first, across the files of the walk.
+	blocks []string
+	visit  func(statement []string, block string, depth int)
+	allow  func(path string) bool
 }
 
 // VisitStatementsWithIncludes calls visit for every statement of a
@@ -294,7 +298,26 @@ type includeWalker struct {
 // and expansion stops at include cycles and at the limits the include
 // validation applies.
 func VisitStatementsWithIncludes(path string, content []byte, visit func(statement []string, depth int)) {
-	walker := includeWalker{base: includeBasePath(), active: make(map[string]bool), visit: visit}
+	IncludeWalk{Visit: func(statement []string, _ string, depth int) { visit(statement, depth) }}.Run(path, content)
+}
+
+// IncludeWalk is VisitStatementsWithIncludes for a caller that needs the
+// block a statement is in, or that follows only some of the included files.
+type IncludeWalk struct {
+	// Visit is called for every statement, as VisitStatementsWithIncludes
+	// calls its visit. block is the directive of the innermost block the
+	// statement is in, as written, and "" outside every block. The statements
+	// of an included file are in the block their include is in.
+	Visit func(statement []string, block string, depth int)
+	// Allow, when set, is asked about every file an include matches before
+	// the file is read. A file it refuses is skipped.
+	Allow func(path string) bool
+}
+
+// Run walks content, the configuration at path, as
+// VisitStatementsWithIncludes does.
+func (walk IncludeWalk) Run(path string, content []byte) {
+	walker := includeWalker{base: includeBasePath(), active: make(map[string]bool), visit: walk.Visit, allow: walk.Allow}
 	walker.walk(path, content, 0)
 }
 
@@ -310,13 +333,37 @@ func (walker *includeWalker) walk(path string, content []byte, depth int) {
 	walker.files++
 	walker.bytes += len(content)
 
-	_ = visitConfigStatementsAsNginx(content, func(statement []string) error {
-		if len(statement) == 0 {
-			return nil
+	// Nginx reads a file as a whole, so a file closes only the blocks it
+	// opened and leaves none of them open for the file that includes it.
+	opened := len(walker.blocks)
+	defer func() { walker.blocks = walker.blocks[:opened] }()
+
+	_ = visitConfigBlocksAsNginx(content, func(statement []string, terminator rune) error {
+		if len(statement) > 0 {
+			block := ""
+			if len(walker.blocks) > 0 {
+				block = walker.blocks[len(walker.blocks)-1]
+			}
+			walker.visit(statement, block, depth)
+			if len(statement) == 2 && strings.EqualFold(statement[0], "include") && depth < maxConfigIncludeDepth {
+				walker.include(statement[1], depth+1)
+			}
 		}
-		walker.visit(statement, depth)
-		if len(statement) == 2 && strings.EqualFold(statement[0], "include") && depth < maxConfigIncludeDepth {
-			walker.include(statement[1], depth+1)
+		switch terminator {
+		case '{':
+			// The body of a *_by_lua_block is skipped with its closing
+			// brace, so that block is never seen open.
+			if !isLuaBlockDirective(statement) {
+				directive := ""
+				if len(statement) > 0 {
+					directive = statement[0]
+				}
+				walker.blocks = append(walker.blocks, directive)
+			}
+		case '}':
+			if len(walker.blocks) > opened {
+				walker.blocks = walker.blocks[:len(walker.blocks)-1]
+			}
 		}
 		return nil
 	})
@@ -333,6 +380,9 @@ func (walker *includeWalker) include(pattern string, depth int) {
 	for _, match := range matches {
 		if walker.files >= maxConfigIncludeFiles {
 			return
+		}
+		if walker.allow != nil && !walker.allow(match) {
+			continue
 		}
 		included, err := readIncludedFile(match, maxConfigIncludeBytes-walker.bytes)
 		if err != nil {

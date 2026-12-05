@@ -2025,7 +2025,12 @@ type HostSite struct {
 	Urls []string `protobuf:"bytes,3,rep,name=urls,proto3" json:"urls,omitempty"`
 	// Configuration file of the site relative to the nginx configuration
 	// directory, readable with host.nginx.config.get.
-	ConfigFile    string `protobuf:"bytes,4,opt,name=config_file,json=configFile,proto3" json:"config_file,omitempty"`
+	ConfigFile string `protobuf:"bytes,4,opt,name=config_file,json=configFile,proto3" json:"config_file,omitempty"`
+	// The names of the server_name directives of the site, as written in the
+	// configuration: wildcard names, regular expressions and "_" included.
+	// Included files inside the nginx configuration directory are followed.
+	// Without duplicates, in configuration order. Never null.
+	ServerNames   []string `protobuf:"bytes,5,rep,name=server_names,json=serverNames,proto3" json:"server_names,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2086,6 +2091,13 @@ func (x *HostSite) GetConfigFile() string {
 		return x.ConfigFile
 	}
 	return ""
+}
+
+func (x *HostSite) GetServerNames() []string {
+	if x != nil {
+		return x.ServerNames
+	}
+	return nil
 }
 
 // HostCertsListRequest is the params of host.certs.list. It is empty.
@@ -2389,13 +2401,14 @@ const file_nginxui_plugin_v1_host_proto_rawDesc = "" +
 	"\acontent\x18\x01 \x01(\tR\acontent\"\x16\n" +
 	"\x14HostSitesListRequest\"J\n" +
 	"\x15HostSitesListResponse\x121\n" +
-	"\x05sites\x18\x01 \x03(\v2\x1b.nginxui.plugin.v1.HostSiteR\x05sites\"k\n" +
+	"\x05sites\x18\x01 \x03(\v2\x1b.nginxui.plugin.v1.HostSiteR\x05sites\"\x8e\x01\n" +
 	"\bHostSite\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x12\n" +
 	"\x04urls\x18\x03 \x03(\tR\x04urls\x12\x1f\n" +
 	"\vconfig_file\x18\x04 \x01(\tR\n" +
-	"configFile\"\x16\n" +
+	"configFile\x12!\n" +
+	"\fserver_names\x18\x05 \x03(\tR\vserverNames\"\x16\n" +
 	"\x14HostCertsListRequest\"J\n" +
 	"\x15HostCertsListResponse\x121\n" +
 	"\x05certs\x18\x01 \x03(\v2\x1b.nginxui.plugin.v1.HostCertR\x05certs\"\x81\x02\n" +

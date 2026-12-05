@@ -250,11 +250,23 @@ and symbolic links are left out, and a file is at most 1 MiB.
 `host.sites.list` (`sites.read`) returns the sites:
 
 ```json
-{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com" } ] }
+{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com", "server_names": ["example.com", "www.example.com"] } ] }
 ```
 
 `status` is `enabled`, `disabled` or `maintenance`, and `config_file` can be
 read with `host.nginx.config.get`.
+
+`server_names` holds the names of the `server_name` directives in the server
+blocks of the site, so a plugin that needs the domains of a site does not need
+`nginx.config.read`. The names are as written in the configuration, wildcard
+names such as `*.example.com`, regular expressions such as `~^www\d+\.example\.com$`
+and `_` included, each once, in configuration order, at most 1024 per site. Files the site includes
+are followed when they lie inside the nginx configuration directory, within
+the same depth and size limits as configuration validation; an include that
+is missing or points outside that directory is skipped. A site file larger
+than 1 MiB has no names. A site without names has an empty `server_names`,
+and an Nginx UI older than this field leaves it out, so treat a missing member
+as an empty list.
 
 `host.certs.list` (`certs.read`) returns the certificates, never with their
 private keys:

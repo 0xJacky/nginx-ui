@@ -190,10 +190,12 @@ outline: [2, 3]
 `host.sites.list`（`sites.read`）回傳站點：
 
 ```json
-{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com" } ] }
+{ "sites": [ { "name": "example.com", "status": "enabled", "urls": ["https://example.com"], "config_file": "sites-available/example.com", "server_names": ["example.com", "www.example.com"] } ] }
 ```
 
 `status` 為 `enabled`、`disabled` 或 `maintenance`，`config_file` 可以用 `host.nginx.config.get` 讀取。
+
+`server_names` 是站點 server 區塊中 `server_name` 指令的名稱，需要站點網域的外掛因此不必申請 `nginx.config.read`。名稱與設定中的寫法一致，包括 `*.example.com` 這樣的萬用字元名稱、`~^www\d+\.example\.com$` 這樣的正規表示式和 `_`，每個名稱只出現一次，依設定中的順序排列，每個站點最多 1024 個。站點 include 的檔案位於 nginx 設定目錄內時會被跟隨，深度和大小限制與設定驗證相同；不存在或指向該目錄之外的 include 會被略過。超過 1 MiB 的站點檔案沒有名稱。站點沒有名稱時 `server_names` 為空陣列；早於此欄位的 Nginx UI 不會回傳它，缺少該成員時視為空清單。
 
 `host.certs.list`（`certs.read`）回傳憑證，從不包含私鑰：
 

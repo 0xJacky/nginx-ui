@@ -91,3 +91,91 @@ func TestVisitStatementsWithIncludesStopsAtCyclesAndDepth(t *testing.T) {
 		t.Fatalf("deepest include level = %d, want %d", deepest, maxConfigIncludeDepth)
 	}
 }
+
+func collectIncludedBlocks(walk IncludeWalk, path, content string) []string {
+	var statements []string
+	walk.Visit = func(statement []string, block string, depth int) {
+		statements = append(statements, fmt.Sprintf("%d:%s:%s", depth, block, strings.Join(statement, " ")))
+	}
+	walk.Run(path, []byte(content))
+	return statements
+}
+
+func TestIncludeWalkReportsTheBlockOfEachStatement(t *testing.T) {
+	root := useDataValidationRoot(t)
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "names.conf"), "server_name included.test;\n")
+	// A file that closes more blocks than it opens, and one that leaves a
+	// block open, must not change the blocks of the file that includes them.
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "closing.conf"), "}\n}\nlisten 81;\n")
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "open.conf"), "location / {\nreturn 204;\n")
+
+	content := `map $host $backend {
+    server_name one;
+}
+server {
+    include snippets/names.conf;
+    content_by_lua_block {
+        local closing = "}"
+        ngx.say("server_name lua.test;")
+    }
+    location / {
+        if ($request_method = POST) {
+            return 405;
+        }
+        proxy_pass http://127.0.0.1;
+    }
+    include snippets/closing.conf;
+    include snippets/open.conf;
+    server_name example.test;
+}
+listen 80;`
+	got := collectIncludedBlocks(IncludeWalk{}, "", content)
+	want := []string{
+		"0::map $host $backend",
+		"0:map:server_name one",
+		"0::server",
+		"0:server:include snippets/names.conf",
+		"1:server:server_name included.test",
+		"0:server:content_by_lua_block",
+		"0:server:location /",
+		"0:location:if ($request_method = POST)",
+		"0:if:return 405",
+		"0:location:proxy_pass http://127.0.0.1",
+		"0:server:include snippets/closing.conf",
+		"1:server:listen 81",
+		"0:server:include snippets/open.conf",
+		"1:server:location /",
+		"1:location:return 204",
+		"0:server:server_name example.test",
+		"0::listen 80",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("statements = %#v, want %#v", got, want)
+	}
+}
+
+func TestIncludeWalkSkipsTheFilesAllowRefuses(t *testing.T) {
+	root := useDataValidationRoot(t)
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "a.conf"), "listen 80;\n")
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "b.conf"), "listen 81;\ninclude snippets/c.inc;\n")
+	writeIncludeTestFile(t, filepath.Join(root, "snippets", "c.inc"), "listen 82;\n")
+
+	var asked []string
+	walk := IncludeWalk{Allow: func(path string) bool {
+		asked = append(asked, filepath.Base(path))
+		return filepath.Base(path) != "b.conf"
+	}}
+	got := collectIncludedBlocks(walk, "", "include snippets/*.conf;\nlisten 83;\n")
+	want := []string{
+		"0::include snippets/*.conf",
+		"1::listen 80",
+		"0::listen 83",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("statements = %#v, want %#v", got, want)
+	}
+	// The refused file is never read, so neither is what it includes.
+	if want := []string{"a.conf", "b.conf"}; !reflect.DeepEqual(asked, want) {
+		t.Fatalf("asked = %#v, want %#v", asked, want)
+	}
+}

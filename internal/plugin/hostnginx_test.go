@@ -243,9 +243,53 @@ func TestSitesList(t *testing.T) {
 	sites, err := (&hostBackend{}).SitesList()
 	require.NoError(t, err)
 	assert.Equal(t, []protocol.HostSite{
-		{Name: "a.test", Status: "enabled", URLs: []string{}, ConfigFile: "sites-available/a.test"},
-		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test"},
+		{Name: "a.test", Status: "enabled", URLs: []string{}, ConfigFile: "sites-available/a.test", ServerNames: []string{}},
+		{Name: "b.test", Status: "disabled", URLs: []string{}, ConfigFile: "sites-available/b.test", ServerNames: []string{}},
 	}, sites)
+}
+
+func TestSitesListServerNames(t *testing.T) {
+	db := setupPluginTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Site{}, &model.Namespace{}))
+	dir := t.TempDir()
+	useNginxConfDir(t, dir)
+	outside := t.TempDir()
+	writeConfTree(t, outside, map[string]string{"names.conf": "server_name outside.test;"})
+	writeConfTree(t, dir, map[string]string{
+		"snippets/names.conf": "server_name included.test *.included.test;",
+		"sites-available/names.test": `server {
+    listen 80;
+    server_name names.test www.names.test;
+}
+server {
+    listen 443 ssl;
+    server_name names.test ~^(?<sub>.+)\.names\.test$ _;
+    include snippets/names.conf;
+    include snippets/missing.conf;
+    include ` + filepath.ToSlash(filepath.Join(outside, "names.conf")) + `;
+}`,
+		"sites-available/none.test": "server { listen 80; }",
+		// Larger than the file host.nginx.config.get returns.
+		"sites-available/large.test": "server { server_name large.test; }\n" + strings.Repeat("#", maxConfigFileBytes),
+	})
+
+	sites, err := (&hostBackend{}).SitesList()
+	require.NoError(t, err)
+	names := map[string][]string{}
+	for _, s := range sites {
+		names[s.Name] = s.ServerNames
+	}
+	assert.Equal(t, map[string][]string{
+		"names.test": {"names.test", "www.names.test", `~^(?<sub>.+)\.names\.test$`, "_", "included.test", "*.included.test"},
+		"none.test":  {},
+		"large.test": {},
+	}, names)
+
+	// A plugin always receives an array, never null.
+	encoded, err := json.Marshal(protocol.HostSitesListResult{Sites: sites})
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "null")
+	assert.Contains(t, string(encoded), `"server_names":[]`)
 }
 
 func TestCertsListLeavesTheKeyOut(t *testing.T) {

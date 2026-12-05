@@ -163,6 +163,11 @@ type HostSite struct {
 	Status     string   `json:"status"`
 	URLs       []string `json:"urls"`
 	ConfigFile string   `json:"config_file"`
+	// ServerNames holds the names of the server_name directives of the
+	// site as written in the configuration, wildcard names, regular
+	// expressions and "_" included, without duplicates and in configuration
+	// order. It is never nil.
+	ServerNames []string `json:"server_names"`
 }
 
 // HostCertsListResult is the reply to host.certs.list.
