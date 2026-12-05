@@ -370,7 +370,23 @@ type SettingsSchema struct {
 	Header   string          `json:"header,omitempty"`
 	Footer   string          `json:"footer,omitempty"`
 	Settings []SettingsField `json:"settings"`
+	// Test declares that the plugin serves plugin.settings.test. Nil means it
+	// does not, and the host never sends the method.
+	Test *SettingsTest `json:"test,omitempty"`
 }
+
+// SettingsTest tunes plugin.settings.test. Every field is optional.
+type SettingsTest struct {
+	// TimeoutSeconds is how long the host waits for the answer. 0 means
+	// DefaultSettingsTestTimeoutSeconds.
+	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
+}
+
+// Bounds of SettingsTest.TimeoutSeconds.
+const (
+	DefaultSettingsTestTimeoutSeconds = 15
+	MaxSettingsTestTimeoutSeconds     = 60
+)
 
 // SettingsField is one entry of SettingsSchema.
 type SettingsField struct {
@@ -381,6 +397,11 @@ type SettingsField struct {
 	Default     any              `json:"default,omitempty"`
 	Options     []SettingsOption `json:"options,omitempty"`
 	Required    bool             `json:"required,omitempty"`
+	// BoundTo lists the keys of the settings a secret is bound to, for a
+	// secret field only. plugin.settings.test receives the stored secret only
+	// while every one of them still has its saved value. Empty means every
+	// other setting.
+	BoundTo []string `json:"bound_to,omitempty"`
 }
 
 // SettingsOption is a choice for a select field.

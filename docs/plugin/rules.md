@@ -186,6 +186,16 @@ of strings; warning for a default that does not fit its type.
 
 A `select` field has no options.
 
+### settings-test
+
+<Badge type="info" text="lint" /> <Badge type="danger" text="error" />
+
+`settings_schema.test` is declared without a `server` block or with a
+`timeout_seconds` outside 0 to 60, or a `bound_to` list is on a field that is
+not a `secret`, names the field itself, names a key that is not a setting or
+lists a key twice. Nginx UI also refuses to install such a manifest. See
+[Testing Settings](./lifecycle.md#testing-settings).
+
 ### event-permission
 
 <Badge type="info" text="lint" /> <Badge type="warning" text="warning" />

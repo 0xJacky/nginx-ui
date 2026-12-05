@@ -5,9 +5,12 @@ const (
 	MethodInitialize  = "plugin.initialize"  // request
 	MethodInitialized = "plugin.initialized" // notification
 	MethodConfigure   = "plugin.configure"   // request
-	MethodPing        = "plugin.ping"        // request
-	MethodShutdown    = "plugin.shutdown"    // request
-	MethodExit        = "plugin.exit"        // notification
+	// MethodSettingsTest asks a plugin whose manifest declares
+	// settings_schema.test to test candidate settings without applying them.
+	MethodSettingsTest = "plugin.settings.test" // request
+	MethodPing         = "plugin.ping"          // request
+	MethodShutdown     = "plugin.shutdown"      // request
+	MethodExit         = "plugin.exit"          // notification
 )
 
 // Capability dns01 methods (host -> plugin).

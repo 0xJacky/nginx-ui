@@ -155,7 +155,7 @@ and output for the life of the process.
 | Traffic | Transport |
 | --- | --- |
 | The handshake, `plugin.initialized`, `plugin.shutdown`, `plugin.exit` | Standard input and output, always |
-| `plugin.configure` and the health checks | Standard input and output |
+| `plugin.configure`, `plugin.settings.test` and the health checks | Standard input and output |
 | Host API calls and their answers | Standard input and output |
 | Events and scheduled calls | Standard input and output |
 | Capability calls (`dns01.*`, `http.handle`, `notify.*`, `probe.check`, `mcp.call`, `storage.*`, `deploy.*`, `blocklist.fetch`, `discovery.resolve`) | gRPC while the channel works, otherwise standard input and output |

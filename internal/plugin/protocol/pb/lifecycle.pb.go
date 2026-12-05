@@ -442,6 +442,110 @@ func (*PluginConfigureResponse) Descriptor() ([]byte, []int) {
 	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{6}
 }
 
+// PluginSettingsTestRequest is the params of plugin.settings.test.
+type PluginSettingsTestRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Candidate settings values, complete: the host has already put the stored
+	// secrets in place of the redaction placeholder. Free-form JSON object
+	// keyed by setting key. The plugin MUST NOT apply them or keep them.
+	Settings      *structpb.Struct `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginSettingsTestRequest) Reset() {
+	*x = PluginSettingsTestRequest{}
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginSettingsTestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginSettingsTestRequest) ProtoMessage() {}
+
+func (x *PluginSettingsTestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginSettingsTestRequest.ProtoReflect.Descriptor instead.
+func (*PluginSettingsTestRequest) Descriptor() ([]byte, []int) {
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PluginSettingsTestRequest) GetSettings() *structpb.Struct {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+// PluginSettingsTestResponse is the result of plugin.settings.test.
+type PluginSettingsTestResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Whether the candidate settings work.
+	Ok bool `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	// Short text for the person. It MUST NOT contain a credential, a request
+	// header or a response body.
+	Message       string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginSettingsTestResponse) Reset() {
+	*x = PluginSettingsTestResponse{}
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginSettingsTestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginSettingsTestResponse) ProtoMessage() {}
+
+func (x *PluginSettingsTestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginSettingsTestResponse.ProtoReflect.Descriptor instead.
+func (*PluginSettingsTestResponse) Descriptor() ([]byte, []int) {
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *PluginSettingsTestResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *PluginSettingsTestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 // PluginPingRequest is the params of plugin.ping. It is empty.
 type PluginPingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -451,7 +555,7 @@ type PluginPingRequest struct {
 
 func (x *PluginPingRequest) Reset() {
 	*x = PluginPingRequest{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[7]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -463,7 +567,7 @@ func (x *PluginPingRequest) String() string {
 func (*PluginPingRequest) ProtoMessage() {}
 
 func (x *PluginPingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[7]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -476,7 +580,7 @@ func (x *PluginPingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginPingRequest.ProtoReflect.Descriptor instead.
 func (*PluginPingRequest) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{7}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{9}
 }
 
 // PluginPingResponse is the result of plugin.ping. It is empty.
@@ -488,7 +592,7 @@ type PluginPingResponse struct {
 
 func (x *PluginPingResponse) Reset() {
 	*x = PluginPingResponse{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[8]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +604,7 @@ func (x *PluginPingResponse) String() string {
 func (*PluginPingResponse) ProtoMessage() {}
 
 func (x *PluginPingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[8]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +617,7 @@ func (x *PluginPingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginPingResponse.ProtoReflect.Descriptor instead.
 func (*PluginPingResponse) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{8}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{10}
 }
 
 // PluginShutdownRequest is the params of plugin.shutdown. It is empty.
@@ -525,7 +629,7 @@ type PluginShutdownRequest struct {
 
 func (x *PluginShutdownRequest) Reset() {
 	*x = PluginShutdownRequest{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[9]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -537,7 +641,7 @@ func (x *PluginShutdownRequest) String() string {
 func (*PluginShutdownRequest) ProtoMessage() {}
 
 func (x *PluginShutdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[9]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -550,7 +654,7 @@ func (x *PluginShutdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginShutdownRequest.ProtoReflect.Descriptor instead.
 func (*PluginShutdownRequest) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{9}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{11}
 }
 
 // PluginShutdownResponse is the result of plugin.shutdown. It is empty.
@@ -562,7 +666,7 @@ type PluginShutdownResponse struct {
 
 func (x *PluginShutdownResponse) Reset() {
 	*x = PluginShutdownResponse{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[10]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -574,7 +678,7 @@ func (x *PluginShutdownResponse) String() string {
 func (*PluginShutdownResponse) ProtoMessage() {}
 
 func (x *PluginShutdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[10]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -587,7 +691,7 @@ func (x *PluginShutdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginShutdownResponse.ProtoReflect.Descriptor instead.
 func (*PluginShutdownResponse) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{10}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{12}
 }
 
 // PluginExitRequest is the params of plugin.exit. It is empty.
@@ -599,7 +703,7 @@ type PluginExitRequest struct {
 
 func (x *PluginExitRequest) Reset() {
 	*x = PluginExitRequest{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[11]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -611,7 +715,7 @@ func (x *PluginExitRequest) String() string {
 func (*PluginExitRequest) ProtoMessage() {}
 
 func (x *PluginExitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[11]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,7 +728,7 @@ func (x *PluginExitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginExitRequest.ProtoReflect.Descriptor instead.
 func (*PluginExitRequest) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{11}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{13}
 }
 
 // PluginExitResponse is never sent on stdio; plugin.exit is a notification.
@@ -636,7 +740,7 @@ type PluginExitResponse struct {
 
 func (x *PluginExitResponse) Reset() {
 	*x = PluginExitResponse{}
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[12]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -648,7 +752,7 @@ func (x *PluginExitResponse) String() string {
 func (*PluginExitResponse) ProtoMessage() {}
 
 func (x *PluginExitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[12]
+	mi := &file_nginxui_plugin_v1_lifecycle_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -661,7 +765,7 @@ func (x *PluginExitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginExitResponse.ProtoReflect.Descriptor instead.
 func (*PluginExitResponse) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{12}
+	return file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP(), []int{14}
 }
 
 var File_nginxui_plugin_v1_lifecycle_proto protoreflect.FileDescriptor
@@ -696,18 +800,24 @@ const file_nginxui_plugin_v1_lifecycle_proto_rawDesc = "" +
 	"\x19PluginInitializedResponse\"M\n" +
 	"\x16PluginConfigureRequest\x123\n" +
 	"\bsettings\x18\x01 \x01(\v2\x17.google.protobuf.StructR\bsettings\"\x19\n" +
-	"\x17PluginConfigureResponse\"\x13\n" +
+	"\x17PluginConfigureResponse\"P\n" +
+	"\x19PluginSettingsTestRequest\x123\n" +
+	"\bsettings\x18\x01 \x01(\v2\x17.google.protobuf.StructR\bsettings\"F\n" +
+	"\x1aPluginSettingsTestResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\x13\n" +
 	"\x11PluginPingRequest\"\x14\n" +
 	"\x12PluginPingResponse\"\x17\n" +
 	"\x15PluginShutdownRequest\"\x18\n" +
 	"\x16PluginShutdownResponse\"\x13\n" +
 	"\x11PluginExitRequest\"\x14\n" +
-	"\x12PluginExitResponse2\xcd\x05\n" +
+	"\x12PluginExitResponse2\xd5\x06\n" +
 	"\x06Plugin\x12|\n" +
 	"\n" +
 	"Initialize\x12*.nginxui.plugin.v1.PluginInitializeRequest\x1a+.nginxui.plugin.v1.PluginInitializeResponse\"\x15\xaa\xb8\x19\x11plugin.initialize\x12\x84\x01\n" +
 	"\vInitialized\x12+.nginxui.plugin.v1.PluginInitializedRequest\x1a,.nginxui.plugin.v1.PluginInitializedResponse\"\x1a\xaa\xb8\x19\x12plugin.initialized\xb0\xb8\x19\x01\x12x\n" +
-	"\tConfigure\x12).nginxui.plugin.v1.PluginConfigureRequest\x1a*.nginxui.plugin.v1.PluginConfigureResponse\"\x14\xaa\xb8\x19\x10plugin.configure\x12d\n" +
+	"\tConfigure\x12).nginxui.plugin.v1.PluginConfigureRequest\x1a*.nginxui.plugin.v1.PluginConfigureResponse\"\x14\xaa\xb8\x19\x10plugin.configure\x12\x85\x01\n" +
+	"\fSettingsTest\x12,.nginxui.plugin.v1.PluginSettingsTestRequest\x1a-.nginxui.plugin.v1.PluginSettingsTestResponse\"\x18\xaa\xb8\x19\x14plugin.settings.test\x12d\n" +
 	"\x04Ping\x12$.nginxui.plugin.v1.PluginPingRequest\x1a%.nginxui.plugin.v1.PluginPingResponse\"\x0f\xaa\xb8\x19\vplugin.ping\x12t\n" +
 	"\bShutdown\x12(.nginxui.plugin.v1.PluginShutdownRequest\x1a).nginxui.plugin.v1.PluginShutdownResponse\"\x13\xaa\xb8\x19\x0fplugin.shutdown\x12h\n" +
 	"\x04Exit\x12$.nginxui.plugin.v1.PluginExitRequest\x1a%.nginxui.plugin.v1.PluginExitResponse\"\x13\xaa\xb8\x19\vplugin.exit\xb0\xb8\x19\x01BBZ@github.com/nginxui/plugin-spec/gen/go/nginxui/plugin/v1;pluginv1b\x06proto3"
@@ -724,44 +834,49 @@ func file_nginxui_plugin_v1_lifecycle_proto_rawDescGZIP() []byte {
 	return file_nginxui_plugin_v1_lifecycle_proto_rawDescData
 }
 
-var file_nginxui_plugin_v1_lifecycle_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_nginxui_plugin_v1_lifecycle_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_nginxui_plugin_v1_lifecycle_proto_goTypes = []any{
-	(*HostInfo)(nil),                  // 0: nginxui.plugin.v1.HostInfo
-	(*PluginInitializeRequest)(nil),   // 1: nginxui.plugin.v1.PluginInitializeRequest
-	(*PluginInitializeResponse)(nil),  // 2: nginxui.plugin.v1.PluginInitializeResponse
-	(*PluginInitializedRequest)(nil),  // 3: nginxui.plugin.v1.PluginInitializedRequest
-	(*PluginInitializedResponse)(nil), // 4: nginxui.plugin.v1.PluginInitializedResponse
-	(*PluginConfigureRequest)(nil),    // 5: nginxui.plugin.v1.PluginConfigureRequest
-	(*PluginConfigureResponse)(nil),   // 6: nginxui.plugin.v1.PluginConfigureResponse
-	(*PluginPingRequest)(nil),         // 7: nginxui.plugin.v1.PluginPingRequest
-	(*PluginPingResponse)(nil),        // 8: nginxui.plugin.v1.PluginPingResponse
-	(*PluginShutdownRequest)(nil),     // 9: nginxui.plugin.v1.PluginShutdownRequest
-	(*PluginShutdownResponse)(nil),    // 10: nginxui.plugin.v1.PluginShutdownResponse
-	(*PluginExitRequest)(nil),         // 11: nginxui.plugin.v1.PluginExitRequest
-	(*PluginExitResponse)(nil),        // 12: nginxui.plugin.v1.PluginExitResponse
-	(*structpb.Struct)(nil),           // 13: google.protobuf.Struct
+	(*HostInfo)(nil),                   // 0: nginxui.plugin.v1.HostInfo
+	(*PluginInitializeRequest)(nil),    // 1: nginxui.plugin.v1.PluginInitializeRequest
+	(*PluginInitializeResponse)(nil),   // 2: nginxui.plugin.v1.PluginInitializeResponse
+	(*PluginInitializedRequest)(nil),   // 3: nginxui.plugin.v1.PluginInitializedRequest
+	(*PluginInitializedResponse)(nil),  // 4: nginxui.plugin.v1.PluginInitializedResponse
+	(*PluginConfigureRequest)(nil),     // 5: nginxui.plugin.v1.PluginConfigureRequest
+	(*PluginConfigureResponse)(nil),    // 6: nginxui.plugin.v1.PluginConfigureResponse
+	(*PluginSettingsTestRequest)(nil),  // 7: nginxui.plugin.v1.PluginSettingsTestRequest
+	(*PluginSettingsTestResponse)(nil), // 8: nginxui.plugin.v1.PluginSettingsTestResponse
+	(*PluginPingRequest)(nil),          // 9: nginxui.plugin.v1.PluginPingRequest
+	(*PluginPingResponse)(nil),         // 10: nginxui.plugin.v1.PluginPingResponse
+	(*PluginShutdownRequest)(nil),      // 11: nginxui.plugin.v1.PluginShutdownRequest
+	(*PluginShutdownResponse)(nil),     // 12: nginxui.plugin.v1.PluginShutdownResponse
+	(*PluginExitRequest)(nil),          // 13: nginxui.plugin.v1.PluginExitRequest
+	(*PluginExitResponse)(nil),         // 14: nginxui.plugin.v1.PluginExitResponse
+	(*structpb.Struct)(nil),            // 15: google.protobuf.Struct
 }
 var file_nginxui_plugin_v1_lifecycle_proto_depIdxs = []int32{
 	0,  // 0: nginxui.plugin.v1.PluginInitializeRequest.host:type_name -> nginxui.plugin.v1.HostInfo
-	13, // 1: nginxui.plugin.v1.PluginInitializeRequest.settings:type_name -> google.protobuf.Struct
-	13, // 2: nginxui.plugin.v1.PluginConfigureRequest.settings:type_name -> google.protobuf.Struct
-	1,  // 3: nginxui.plugin.v1.Plugin.Initialize:input_type -> nginxui.plugin.v1.PluginInitializeRequest
-	3,  // 4: nginxui.plugin.v1.Plugin.Initialized:input_type -> nginxui.plugin.v1.PluginInitializedRequest
-	5,  // 5: nginxui.plugin.v1.Plugin.Configure:input_type -> nginxui.plugin.v1.PluginConfigureRequest
-	7,  // 6: nginxui.plugin.v1.Plugin.Ping:input_type -> nginxui.plugin.v1.PluginPingRequest
-	9,  // 7: nginxui.plugin.v1.Plugin.Shutdown:input_type -> nginxui.plugin.v1.PluginShutdownRequest
-	11, // 8: nginxui.plugin.v1.Plugin.Exit:input_type -> nginxui.plugin.v1.PluginExitRequest
-	2,  // 9: nginxui.plugin.v1.Plugin.Initialize:output_type -> nginxui.plugin.v1.PluginInitializeResponse
-	4,  // 10: nginxui.plugin.v1.Plugin.Initialized:output_type -> nginxui.plugin.v1.PluginInitializedResponse
-	6,  // 11: nginxui.plugin.v1.Plugin.Configure:output_type -> nginxui.plugin.v1.PluginConfigureResponse
-	8,  // 12: nginxui.plugin.v1.Plugin.Ping:output_type -> nginxui.plugin.v1.PluginPingResponse
-	10, // 13: nginxui.plugin.v1.Plugin.Shutdown:output_type -> nginxui.plugin.v1.PluginShutdownResponse
-	12, // 14: nginxui.plugin.v1.Plugin.Exit:output_type -> nginxui.plugin.v1.PluginExitResponse
-	9,  // [9:15] is the sub-list for method output_type
-	3,  // [3:9] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	15, // 1: nginxui.plugin.v1.PluginInitializeRequest.settings:type_name -> google.protobuf.Struct
+	15, // 2: nginxui.plugin.v1.PluginConfigureRequest.settings:type_name -> google.protobuf.Struct
+	15, // 3: nginxui.plugin.v1.PluginSettingsTestRequest.settings:type_name -> google.protobuf.Struct
+	1,  // 4: nginxui.plugin.v1.Plugin.Initialize:input_type -> nginxui.plugin.v1.PluginInitializeRequest
+	3,  // 5: nginxui.plugin.v1.Plugin.Initialized:input_type -> nginxui.plugin.v1.PluginInitializedRequest
+	5,  // 6: nginxui.plugin.v1.Plugin.Configure:input_type -> nginxui.plugin.v1.PluginConfigureRequest
+	7,  // 7: nginxui.plugin.v1.Plugin.SettingsTest:input_type -> nginxui.plugin.v1.PluginSettingsTestRequest
+	9,  // 8: nginxui.plugin.v1.Plugin.Ping:input_type -> nginxui.plugin.v1.PluginPingRequest
+	11, // 9: nginxui.plugin.v1.Plugin.Shutdown:input_type -> nginxui.plugin.v1.PluginShutdownRequest
+	13, // 10: nginxui.plugin.v1.Plugin.Exit:input_type -> nginxui.plugin.v1.PluginExitRequest
+	2,  // 11: nginxui.plugin.v1.Plugin.Initialize:output_type -> nginxui.plugin.v1.PluginInitializeResponse
+	4,  // 12: nginxui.plugin.v1.Plugin.Initialized:output_type -> nginxui.plugin.v1.PluginInitializedResponse
+	6,  // 13: nginxui.plugin.v1.Plugin.Configure:output_type -> nginxui.plugin.v1.PluginConfigureResponse
+	8,  // 14: nginxui.plugin.v1.Plugin.SettingsTest:output_type -> nginxui.plugin.v1.PluginSettingsTestResponse
+	10, // 15: nginxui.plugin.v1.Plugin.Ping:output_type -> nginxui.plugin.v1.PluginPingResponse
+	12, // 16: nginxui.plugin.v1.Plugin.Shutdown:output_type -> nginxui.plugin.v1.PluginShutdownResponse
+	14, // 17: nginxui.plugin.v1.Plugin.Exit:output_type -> nginxui.plugin.v1.PluginExitResponse
+	11, // [11:18] is the sub-list for method output_type
+	4,  // [4:11] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_nginxui_plugin_v1_lifecycle_proto_init() }
@@ -776,7 +891,7 @@ func file_nginxui_plugin_v1_lifecycle_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nginxui_plugin_v1_lifecycle_proto_rawDesc), len(file_nginxui_plugin_v1_lifecycle_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

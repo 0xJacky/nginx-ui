@@ -155,6 +155,12 @@ outline: [2, 3]
 
 `select` 字段没有选项。
 
+### settings-test
+
+<Badge type="info" text="lint" /> <Badge type="danger" text="error" />
+
+声明了 `settings_schema.test` 却没有 `server` 块，或 `timeout_seconds` 不在 0 到 60 之间；或者 `bound_to` 写在了非 `secret` 字段上、指向字段自身、指向不存在的设置项、或重复列出同一个键。Nginx UI 也会拒绝安装这样的清单。
+
 ### event-permission
 
 <Badge type="info" text="lint" /> <Badge type="warning" text="warning" />

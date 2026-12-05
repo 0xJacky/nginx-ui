@@ -258,10 +258,16 @@ plugin. The values reach the process in the handshake and in every
 | `settings[].default` | Default value. For `list`, an array of strings. |
 | `settings[].options` | `{ "value", "label" }` choices, required for `select`. |
 | `settings[].required` | The field must be filled in. |
+| `settings[].bound_to` | For a `secret`: the keys of the settings it is bound to in a [settings test](./lifecycle.md#which-secrets-a-test-may-use). Every other setting when left out. |
+| `test` | Declares that the process serves [`plugin.settings.test`](./lifecycle.md#testing-settings): `{ "timeout_seconds": 15 }`, 1 to 60, 15 when left out. Needs a `server` block. |
 
 A `list` field holds an array of strings and is shown as an editable list. A
 `secret` field is never sent back to the browser: the form shows a
 placeholder, and saving the placeholder unchanged keeps the stored value.
+
+With `test`, the generated form gets a Test button that runs
+[`plugin.settings.test`](./lifecycle.md#testing-settings) with the values in
+the form, stored secrets included, without saving them.
 
 A plugin with a browser bundle can replace the generated form with its own
 component, see [Browser Bundle](./webapp.md#settings-panel).

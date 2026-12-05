@@ -43,5 +43,22 @@ type ConfigureParams struct {
 	Settings map[string]any `json:"settings"`
 }
 
+// SettingsTestParams is the payload of plugin.settings.test.
+type SettingsTestParams struct {
+	// Settings are complete candidate values: the host has already put the
+	// stored secrets in place of the redaction placeholder. The plugin must
+	// neither apply nor keep them.
+	Settings map[string]any `json:"settings"`
+}
+
+// SettingsTestResult is the reply to plugin.settings.test.
+type SettingsTestResult struct {
+	// OK reports whether the candidate settings work.
+	OK bool `json:"ok"`
+	// Message is a short text for the person. It must not contain a
+	// credential, a request header or a response body.
+	Message string `json:"message,omitempty"`
+}
+
 // EmptyResult is the reply to methods that have nothing to return.
 type EmptyResult struct{}

@@ -9,11 +9,15 @@ const props = defineProps<{
   /** The stored values, what Discard goes back to. */
   saved: Record<string, unknown>
   saving?: boolean
+  /** The plugin declares settings_schema.test. */
+  canTest?: boolean
+  testing?: boolean
 }>()
 
 const emit = defineEmits<{
   save: []
   discard: []
+  test: []
 }>()
 
 const values = defineModel<Record<string, unknown>>('values', {
@@ -133,6 +137,16 @@ const rules = computed(() => {
     <p v-if="props.schema.footer" class="text-gray-500">
       {{ t(props.schema.footer) }}
     </p>
+
+    <AButton
+      v-if="props.canTest"
+      :loading="props.testing"
+      :disabled="props.saving"
+      class="mb-4"
+      @click="emit('test')"
+    >
+      {{ $gettext('Test') }}
+    </AButton>
 
     <div v-if="changedCount > 0" class="save-bar">
       <span class="save-bar-text">

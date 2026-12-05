@@ -200,6 +200,38 @@ cluster controller that syncs settings to its nodes. Do not take a saved value
 as proof that someone passed a second factor. The public demo refuses every
 save.
 
+When the manifest declares `settings_schema.test`, the component also receives
+`test(settings)`. It asks the process to
+[test the settings](./lifecycle.md#testing-settings) without storing them and
+resolves with `{ ok, message, field? }`. It never rejects: a failed call, a
+refused test or a plugin error all resolve with `ok: false`. Leave a secret as
+the placeholder in `settings` to test with the stored one. `test` is
+`undefined` when the manifest declares no test or on an older Nginx UI, so
+check for it before showing a Test button:
+
+```vue
+<script setup lang="ts">
+import type { SettingsPanelProps } from '@nginxui/plugin-sdk'
+import { ref } from 'vue'
+
+const props = defineProps<SettingsPanelProps>()
+const result = ref<string>()
+
+async function runTest() {
+  const outcome = await props.test!({ ...props.settings })
+  result.value = outcome.ok ? 'Connected' : outcome.message
+}
+</script>
+
+<template>
+  <button v-if="props.test" @click="runTest">Test</button>
+  <p v-if="result">{{ result }}</p>
+</template>
+```
+
+Do not add an HTTP endpoint of your own that tests with the stored secret:
+see [Testing Settings](./lifecycle.md#testing-settings) for why.
+
 ### Host Dialogs
 
 `window.NginxUI.shared.ui` exposes dialogs of Nginx UI a bundle can reuse.

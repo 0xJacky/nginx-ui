@@ -50,6 +50,7 @@ func TestProxyForwardsOtherPluginRoutesForServiceTokens(t *testing.T) {
 		{http.MethodPost, "/api/plugins/demo/disable"},
 		{http.MethodPost, "/api/plugins/demo/channel"},
 		{http.MethodPost, "/api/plugins/demo/settings"},
+		{http.MethodPost, "/api/plugins/demo/settings/test"},
 		{http.MethodDelete, "/api/plugins/demo"},
 	} {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {

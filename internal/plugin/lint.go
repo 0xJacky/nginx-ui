@@ -127,6 +127,9 @@ func Lint(path string) (*LintReport, error) {
 	lintPermissionReasons(manifest, report)
 	lintScreenshots(manifest, report)
 	lintSettingsSchema(manifest.SettingsSchema, report)
+	for _, problem := range settingsTestProblems(manifest) {
+		report.add(LevelError, RuleSettingsTest, "%s", problem)
+	}
 	lintDocs(dir, report)
 
 	return report, nil

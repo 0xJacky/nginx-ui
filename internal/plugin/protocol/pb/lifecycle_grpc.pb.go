@@ -19,12 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Plugin_Initialize_FullMethodName  = "/nginxui.plugin.v1.Plugin/Initialize"
-	Plugin_Initialized_FullMethodName = "/nginxui.plugin.v1.Plugin/Initialized"
-	Plugin_Configure_FullMethodName   = "/nginxui.plugin.v1.Plugin/Configure"
-	Plugin_Ping_FullMethodName        = "/nginxui.plugin.v1.Plugin/Ping"
-	Plugin_Shutdown_FullMethodName    = "/nginxui.plugin.v1.Plugin/Shutdown"
-	Plugin_Exit_FullMethodName        = "/nginxui.plugin.v1.Plugin/Exit"
+	Plugin_Initialize_FullMethodName   = "/nginxui.plugin.v1.Plugin/Initialize"
+	Plugin_Initialized_FullMethodName  = "/nginxui.plugin.v1.Plugin/Initialized"
+	Plugin_Configure_FullMethodName    = "/nginxui.plugin.v1.Plugin/Configure"
+	Plugin_SettingsTest_FullMethodName = "/nginxui.plugin.v1.Plugin/SettingsTest"
+	Plugin_Ping_FullMethodName         = "/nginxui.plugin.v1.Plugin/Ping"
+	Plugin_Shutdown_FullMethodName     = "/nginxui.plugin.v1.Plugin/Shutdown"
+	Plugin_Exit_FullMethodName         = "/nginxui.plugin.v1.Plugin/Exit"
 )
 
 // PluginClient is the client API for Plugin service.
@@ -42,6 +43,10 @@ type PluginClient interface {
 	// Pushes the latest settings values, e.g. after the person saved the
 	// settings form.
 	Configure(ctx context.Context, in *PluginConfigureRequest, opts ...grpc.CallOption) (*PluginConfigureResponse, error)
+	// Asks the plugin to test candidate settings without applying them, e.g.
+	// for a "test connection" button of the settings form. Optional: the host
+	// sends it only to a plugin whose manifest declares settings_schema.test.
+	SettingsTest(ctx context.Context, in *PluginSettingsTestRequest, opts ...grpc.CallOption) (*PluginSettingsTestResponse, error)
 	// Liveness probe.
 	Ping(ctx context.Context, in *PluginPingRequest, opts ...grpc.CallOption) (*PluginPingResponse, error)
 	// Asks the plugin to finish in-flight work. The host sends plugin.exit
@@ -83,6 +88,16 @@ func (c *pluginClient) Configure(ctx context.Context, in *PluginConfigureRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PluginConfigureResponse)
 	err := c.cc.Invoke(ctx, Plugin_Configure_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *pluginClient) SettingsTest(ctx context.Context, in *PluginSettingsTestRequest, opts ...grpc.CallOption) (*PluginSettingsTestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PluginSettingsTestResponse)
+	err := c.cc.Invoke(ctx, Plugin_SettingsTest_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -134,6 +149,10 @@ type PluginServer interface {
 	// Pushes the latest settings values, e.g. after the person saved the
 	// settings form.
 	Configure(context.Context, *PluginConfigureRequest) (*PluginConfigureResponse, error)
+	// Asks the plugin to test candidate settings without applying them, e.g.
+	// for a "test connection" button of the settings form. Optional: the host
+	// sends it only to a plugin whose manifest declares settings_schema.test.
+	SettingsTest(context.Context, *PluginSettingsTestRequest) (*PluginSettingsTestResponse, error)
 	// Liveness probe.
 	Ping(context.Context, *PluginPingRequest) (*PluginPingResponse, error)
 	// Asks the plugin to finish in-flight work. The host sends plugin.exit
@@ -159,6 +178,9 @@ func (UnimplementedPluginServer) Initialized(context.Context, *PluginInitialized
 }
 func (UnimplementedPluginServer) Configure(context.Context, *PluginConfigureRequest) (*PluginConfigureResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Configure not implemented")
+}
+func (UnimplementedPluginServer) SettingsTest(context.Context, *PluginSettingsTestRequest) (*PluginSettingsTestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SettingsTest not implemented")
 }
 func (UnimplementedPluginServer) Ping(context.Context, *PluginPingRequest) (*PluginPingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Ping not implemented")
@@ -244,6 +266,24 @@ func _Plugin_Configure_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Plugin_SettingsTest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PluginSettingsTestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PluginServer).SettingsTest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Plugin_SettingsTest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PluginServer).SettingsTest(ctx, req.(*PluginSettingsTestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Plugin_Ping_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PluginPingRequest)
 	if err := dec(in); err != nil {
@@ -316,6 +356,10 @@ var Plugin_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Configure",
 			Handler:    _Plugin_Configure_Handler,
+		},
+		{
+			MethodName: "SettingsTest",
+			Handler:    _Plugin_SettingsTest_Handler,
 		},
 		{
 			MethodName: "Ping",
