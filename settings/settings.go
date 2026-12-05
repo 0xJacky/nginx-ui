@@ -92,6 +92,12 @@ func Init(confPath string) {
 	migrate(confPath)
 	restrictConfFileAccess(confPath)
 
+	// MapTo leaves a list stored empty at its default, so empty it first.
+	// The environment is parsed after and still overrides it.
+	if conf, err := ini.LoadSources(confLoadOptions, confPath); err == nil {
+		emptyListsStoredEmpty(conf)
+	}
+
 	settings.Init(confPath)
 
 	// Set Default Port
@@ -156,10 +162,7 @@ func Save() (err error) {
 // saveLocked writes the live settings to app.ini. previous holds the settings
 // from before the change being saved, or is nil when none was made.
 func saveLocked(previous *settingsSnapshot) (err error) {
-	// "fix" unable to save empty slice
-	if len(CertSettings.RecursiveNameservers) == 0 {
-		settings.Conf.Section("cert").Key("RecursiveNameservers").SetValue("")
-	}
+	clearEmptyListKeys(settings.Conf)
 
 	settings.ReflectFrom("app", settings.AppSettings)
 	settings.ReflectFrom("server", settings.ServerSettings)

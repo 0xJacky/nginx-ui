@@ -11,7 +11,8 @@ const (
 type Ingress struct {
 	// AllowedBackends lists the CIDRs ingress backend servers may point to.
 	// An ingress is a remote-controlled proxy_pass, so this keeps a bad or
-	// compromised controller from aiming nginx at arbitrary hosts.
+	// compromised controller from aiming nginx at arbitrary hosts. Saved or
+	// stored empty, it allows no backend; only a missing key means the default.
 	AllowedBackends []string `json:"allowed_backends" binding:"omitempty,dive,cidr" ini:",,allowshadow" protected:"true"`
 	// ReconcileIntervalMinutes is how often generated files are compared with
 	// the spec and rewritten when they drifted.

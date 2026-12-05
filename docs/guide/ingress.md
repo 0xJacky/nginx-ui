@@ -358,7 +358,9 @@ ReconcileIntervalMinutes = 5
 `AllowedBackends` lists the CIDRs or addresses backend servers may point to;
 any port on those addresses is allowed. It is a protected setting: it can only
 be changed in `app.ini` or the environment
-(`NGINX_UI_INGRESS_ALLOWED_BACKENDS`), not through the API.
+(`NGINX_UI_INGRESS_ALLOWED_BACKENDS`), not through the API. An empty
+`AllowedBackends =` allows no backend; only leaving the key out gives the
+default.
 
 ## Errors
 
