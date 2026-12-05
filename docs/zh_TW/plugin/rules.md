@@ -155,6 +155,12 @@ outline: [2, 3]
 
 `select` 欄位沒有選項。
 
+### settings-test
+
+<Badge type="info" text="lint" /> <Badge type="danger" text="error" />
+
+宣告了 `settings_schema.test` 卻沒有 `server` 區塊，或 `timeout_seconds` 不在 0 到 60 之間；或者 `bound_to` 寫在非 `secret` 欄位上、指向欄位本身、指向不存在的設定項，或重複列出同一個鍵。Nginx UI 也會拒絕安裝這樣的清單。參見[測試設定](./lifecycle.md#testing-settings)。
+
 ### event-permission
 
 <Badge type="info" text="lint" /> <Badge type="warning" text="warning" />

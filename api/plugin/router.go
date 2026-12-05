@@ -27,6 +27,9 @@ func InitRouter(r *gin.RouterGroup) {
 		o.POST("/plugins/:id/disable", DisablePlugin)
 		o.POST("/plugins/:id/channel", SetPluginChannel)
 		o.POST("/plugins/:id/settings", SavePluginSettings)
+		// Testing settings hands the stored secrets to the plugin, so it
+		// needs exactly what saving them needs.
+		o.POST("/plugins/:id/settings/test", TestPluginSettings)
 	}
 }
 

@@ -91,6 +91,14 @@ func runTestPlugin(mode string) {
 		case protocol.MethodConfigure:
 			fmt.Fprintln(os.Stderr, "plugin configured")
 			pluginReply(msg.ID, protocol.EmptyResult{})
+		case protocol.MethodSettingsTest:
+			if mode != pluginModeSettingsTest {
+				pluginReplyError(msg.ID, protocol.CodeMethodNotFound, "unknown method "+msg.Method)
+				continue
+			}
+			if result, err, reply := testPluginSettingsTest(msg.Params); reply {
+				pluginAnswer(msg.ID, result, err)
+			}
 		case protocol.MethodPing:
 			if mode == pluginModeDeaf {
 				continue

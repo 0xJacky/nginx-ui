@@ -129,6 +129,9 @@ var sensitiveRoutes = map[string]routeRedaction{
 	// Plugin settings carry secret fields in plain text on write. The answer
 	// holds the redaction placeholder instead.
 	"POST /api/plugins/:id/settings": redactRequest,
+	// A settings test carries the same values. Its answer is scrubbed of the
+	// secrets by the host, it is redacted here as well.
+	"POST /api/plugins/:id/settings/test": redactBoth,
 
 	// The forms of plugin backed features hold credentials under names the
 	// plugin picks, so the field name check cannot be relied on.

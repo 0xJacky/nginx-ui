@@ -7,13 +7,15 @@ outline: [2, 3]
 This page follows a plugin process from start to exit. It applies to plugins
 with a `server` block; a plugin without one has no process.
 
-Nginx UI drives the lifecycle with six methods:
+Nginx UI drives the lifecycle with six methods, and a seventh a plugin may
+opt into:
 
 | Method | Kind | Purpose |
 | --- | --- | --- |
 | `plugin.initialize` | request | Handshake: versions, capabilities, settings, permissions. |
 | `plugin.initialized` | notification | The handshake succeeded; the plugin may call the host API. |
 | `plugin.configure` | request | The settings changed. |
+| `plugin.settings.test` | request | Test candidate settings without applying them. Optional, see [Testing Settings](#testing-settings). |
 | `plugin.ping` | request | Health check. |
 | `plugin.shutdown` | request | Finish the work in progress and prepare to exit. |
 | `plugin.exit` | notification | Exit now. |
@@ -79,6 +81,113 @@ The plugin answers `{}` once later calls use the new values. The settings of
 the handshake are not repeated as a `plugin.configure` call, although
 Nginx UI may send one right after the handshake. `host.settings.get` returns
 the current settings at any time.
+
+### Testing Settings
+
+A settings form never holds a stored secret: Nginx UI sends the browser a
+placeholder instead (see [Settings](./manifest.md#settings)). A "Test" button
+in the form therefore cannot send the secret itself, and a plugin should not
+offer an HTTP endpoint that falls back to the stored secret while it takes
+the rest, such as the address to connect to, from the request. Such an
+endpoint lets a caller send the stored secret to an address of their choice.
+
+Nginx UI offers the test instead. A plugin opts in by declaring
+`settings_schema.test` in its manifest and serving `plugin.settings.test`:
+
+```json
+{
+  "jsonrpc": "2.0", "id": 7, "method": "plugin.settings.test",
+  "params": { "settings": { "url": "https://api.example.com", "api_key": "the stored key", "timeout": 30 } }
+}
+```
+
+```json
+{ "jsonrpc": "2.0", "id": 7, "result": { "ok": false, "message": "The API answered 401 Unauthorized." } }
+```
+
+- `settings` is complete: Nginx UI has put the stored secrets in place of the
+  placeholder and the schema defaults in place of missing values. Use the
+  values for this test only. Do not apply them, keep them or write them to
+  the log.
+- `ok` reports whether the settings work. `message` is a short text for the
+  person, shown as it is.
+- To point at one setting, answer the error `-32003` with
+  `data.field` set to its key, see [Errors](./protocol.md#errors). Nginx UI
+  shows it as a failed test.
+- `-32601` (method not found) tells Nginx UI the process cannot test; the
+  person sees that the plugin cannot test its settings.
+
+The call travels on standard input and output. Nginx UI waits
+`settings_schema.test.timeout_seconds` for the answer (15 seconds when left
+out or 0, 60 at most) and runs one test per plugin at a time.
+
+::: danger Never echo a secret
+`message` reaches the browser. Never put a credential, a request header, a
+request or response body, or a URL that carries a credential into it. Nginx UI
+removes the secret values it knows from the message (as they are and in their
+URL, Base64 and JSON forms), strips control characters and cuts it to 512
+characters, but it cannot recognise a part or another transformation of a
+secret. Report what went wrong in your own words, such as "401 Unauthorized"
+or "connection refused".
+:::
+
+#### Which Secrets a Test May Use
+
+A test runs with what the browser sent. A secret the browser left as the
+placeholder is filled in from the stored settings **only while every setting
+the secret is bound to still has its saved value**. Otherwise the test is
+refused and the person is asked to enter the secret again. So a test can
+never pair a stored secret with an address the settings do not already hold.
+
+A secret is bound to every other setting unless its `bound_to` lists the
+settings that decide where it is sent:
+
+```json [plugin.json]
+{ "key": "api_key", "type": "secret", "display_name": "API key", "bound_to": ["url"] }
+```
+
+With this, the person may change `timeout` and test with the stored key, but
+a test with a changed `url` needs the key typed in again. List every setting
+that can change the destination of the secret: a host, a port, a proxy, a
+region that picks the endpoint. For a test, leaving `bound_to` out is the safe
+default.
+
+A setting counts as changed when its value differs from the saved one. A
+missing value counts as the schema `default`; `""` and an empty list are
+values of their own and equal only to each other and to a missing value
+without a default. A bound setting that is itself a secret counts as changed
+as soon as a value is typed for it, whatever the value (only `""` while
+nothing is stored counts as unchanged): Nginx UI never compares a typed
+secret with the stored one.
+
+#### Which Secrets a Save Keeps
+
+Saving applies the same rule, but only to the settings a secret's `bound_to`
+lists. With the manifest above, a save that changes `url` while it sends the
+placeholder for `api_key`, or leaves `api_key` out, is refused with error
+`55034`, which names the secret and the setting, and nothing is stored. The
+generated form shows the error on the secret field and asks the person to
+enter the secret again. A newly typed secret, or `""` to clear it, is always
+accepted for that secret; when several stored secrets are bound to the changed
+setting, each one has to be typed again.
+
+A cluster controller that syncs settings to its nodes sends its stored values,
+secrets included, so a sync is refused only when the controller has no value
+at all for a bound secret that a node does store, and a bound setting differs. Enter the secret on the
+controller, or turn off settings sync for the plugin.
+
+A secret without `bound_to` is not bound on save: saving works as before, and
+any setting may change while the stored secret is kept. So the two rules
+differ only when `bound_to` is left out:
+
+| `bound_to` | Test with the stored secret | Save that keeps the stored secret |
+| --- | --- | --- |
+| Left out | Refused when any other setting changed | Allowed |
+| Lists keys | Refused when a listed setting changed | Refused when a listed setting changed |
+
+Declare `bound_to` to close this path on save too. Without it, someone who may
+save the settings can still point the stored secret at an address of their
+choice by saving it, although a test with the same change is refused.
 
 ## Health Checks
 

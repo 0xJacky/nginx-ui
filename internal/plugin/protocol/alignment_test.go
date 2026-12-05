@@ -31,6 +31,8 @@ var alignments = []alignment{
 	{reflect.TypeFor[protocol.InitializeParams](), "PluginInitializeRequest"},
 	{reflect.TypeFor[protocol.InitializeResult](), "PluginInitializeResponse"},
 	{reflect.TypeFor[protocol.ConfigureParams](), "PluginConfigureRequest"},
+	{reflect.TypeFor[protocol.SettingsTestParams](), "PluginSettingsTestRequest"},
+	{reflect.TypeFor[protocol.SettingsTestResult](), "PluginSettingsTestResponse"},
 
 	// host.go
 	{reflect.TypeFor[protocol.HostLogParams](), "HostLogRequest"},
@@ -150,6 +152,7 @@ var alignments = []alignment{
 	{reflect.TypeFor[protocol.DNS01ProviderMethod](), "DNS01ProviderMethod"},
 	{reflect.TypeFor[protocol.ManifestHTTP](), "ManifestHTTP"},
 	{reflect.TypeFor[protocol.SettingsSchema](), "SettingsSchema"},
+	{reflect.TypeFor[protocol.SettingsTest](), "SettingsTest"},
 	{reflect.TypeFor[protocol.SettingsField](), "SettingsField"},
 	{reflect.TypeFor[protocol.SettingsOption](), "SettingsOption"},
 	{reflect.TypeFor[protocol.ManifestNotify](), "ManifestNotify"},
@@ -240,6 +243,7 @@ func TestMethodNamesMatchProto(t *testing.T) {
 	requests := []string{
 		protocol.MethodInitialize,
 		protocol.MethodConfigure,
+		protocol.MethodSettingsTest,
 		protocol.MethodPing,
 		protocol.MethodShutdown,
 		protocol.MethodDNS01Present,

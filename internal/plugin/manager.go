@@ -303,6 +303,10 @@ type Manager struct {
 
 	// partners is the signed partner keyring, see partners.go.
 	partners partnerStore
+
+	// settingsTests holds the ids of the plugins with a settings test in
+	// flight, see settingstest.go.
+	settingsTests sync.Map
 }
 
 var (
@@ -996,7 +1000,8 @@ func (m *Manager) Settings(id string) (*protocol.SettingsSchema, map[string]any,
 
 // SaveSettings validates the submitted values against the schema, keeps the
 // stored secret when the placeholder comes back and pushes the result into a
-// running plugin.
+// running plugin. A stored secret is not kept while a setting its bound_to
+// lists changes, see checkSaveSecretBindings.
 func (m *Manager) SaveSettings(ctx context.Context, id string, values map[string]any) error {
 	if !settings.PluginSettings.Enabled {
 		return ErrPluginsDisabled
@@ -1026,6 +1031,9 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, values map[string
 	}
 
 	next, err := normalizeSettings(manifest.SettingsSchema, values, stored)
+	if err == nil {
+		err = checkSaveSecretBindings(manifest.SettingsSchema, values, next, stored)
+	}
 	if err != nil {
 		m.opMu.Unlock()
 		return err
@@ -1063,6 +1071,15 @@ func schemaFields(schema *protocol.SettingsSchema) []protocol.SettingsField {
 
 // mergedSettings layers the stored values over the schema defaults.
 func mergedSettings(manifest *protocol.Manifest, row *model.Plugin) map[string]any {
+	var stored map[string]any
+	if row != nil {
+		stored = row.Settings
+	}
+	return layerSettings(manifest, stored)
+}
+
+// layerSettings layers values over the schema defaults.
+func layerSettings(manifest *protocol.Manifest, values map[string]any) map[string]any {
 	merged := map[string]any{}
 	if manifest != nil {
 		for _, field := range schemaFields(manifest.SettingsSchema) {
@@ -1071,10 +1088,8 @@ func mergedSettings(manifest *protocol.Manifest, row *model.Plugin) map[string]a
 			}
 		}
 	}
-	if row != nil {
-		for key, value := range row.Settings {
-			merged[key] = value
-		}
+	for key, value := range values {
+		merged[key] = value
 	}
 	return merged
 }

@@ -42,6 +42,10 @@ var (
 	ErrDelegatedTrust             = e.New(55030, "a service token can only install plugins signed with an official or partner key, this package is {0}")
 	ErrDelegatedAuthorKey         = e.New(55031, "a service token cannot name the key that signed a plugin package")
 	ErrDelegatedApproval          = e.New(55032, "a service token cannot approve plugin permissions, an administrator has to")
+	ErrSettingsTestUnsupported    = e.New(55033, "this plugin cannot test its settings")
+	ErrSettingsSecretBound        = e.New(55034, "enter {0} again to use it with a changed {1}")
+	ErrSettingsTestBusy           = e.New(55035, "a settings test of this plugin is still running")
+	ErrSettingsTestTooLarge       = e.New(55036, "the settings are too large to test")
 
 	// Capability errors continue at 55201, apart from the lifecycle and the
 	// marketplace codes.

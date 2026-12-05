@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -302,6 +303,41 @@ func SavePluginSettings(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, settingsResponse{Schema: schema, Values: values})
+}
+
+// TestPluginSettings asks the plugin to test candidate settings without
+// storing them. The body has the shape of SavePluginSettings. The answer is
+// only ever the bounded outcome, never the settings themselves.
+func TestPluginSettings(c *gin.Context) {
+	id, ok := pluginID(c)
+	if !ok {
+		return
+	}
+
+	// The manager checks the size of the merged settings too; this stops a
+	// large body before it is decoded.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, plugin.MaxSettingsTestBytes)
+	var body struct {
+		Settings map[string]any `json:"settings"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			cosy.ErrHandler(c, plugin.ErrSettingsTestTooLarge)
+			return
+		}
+		cosy.ErrHandler(c, err)
+		return
+	}
+
+	// The manager keeps the call running to its timeout even when the caller
+	// goes away, so the one-test-per-plugin limit holds.
+	outcome, err := plugin.GetManager().TestSettings(c.Request.Context(), id, body.Settings)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, outcome)
 }
 
 // GetPluginUsage lists what depends on a plugin on this node, so the UI can
