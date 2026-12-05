@@ -309,6 +309,8 @@ answered:
 | `site.saved` | A site configuration was saved. |
 | `site.enabled` | A site was enabled. |
 | `site.disabled` | A site was disabled. |
+| `site.deleted` | A site was deleted. `data` carries its `name`. |
+| `site.renamed` | A site was renamed. `data` carries `old_name` and `new_name`. |
 | `nginx.reloaded` | nginx reloaded. |
 | `nginx.reload_failed` | An nginx reload failed. |
 | `node.status_changed` | A cluster node's status changed. |

@@ -239,6 +239,8 @@ Nginx UI 以 `events.on` 通知傳送每個事件，通知永遠不需要回覆�
 | `site.saved` | 網站設定已儲存。 |
 | `site.enabled` | 網站已啟用。 |
 | `site.disabled` | 網站已停用。 |
+| `site.deleted` | 網站已刪除。`data` 帶有網站的 `name`。 |
+| `site.renamed` | 網站已重新命名。`data` 帶有 `old_name` 與 `new_name`。 |
 | `nginx.reloaded` | nginx 已重新載入。 |
 | `nginx.reload_failed` | nginx 重新載入失敗。 |
 | `node.status_changed` | 叢集節點的狀態發生變化。 |

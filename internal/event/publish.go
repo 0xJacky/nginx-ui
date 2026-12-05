@@ -51,6 +51,20 @@ func PublishSiteDisabled(name string) {
 	Publish(Event{Type: TypeSiteDisabled, Data: map[string]any{"name": name}})
 }
 
+// PublishSiteDeleted reports that a site was deleted. It carries the name
+// only: the configuration is gone by the time a subscriber sees the event.
+func PublishSiteDeleted(name string) {
+	Publish(Event{Type: TypeSiteDeleted, Data: map[string]any{"name": name}})
+}
+
+// PublishSiteRenamed reports that a site was renamed from oldName to newName.
+func PublishSiteRenamed(oldName, newName string) {
+	Publish(Event{Type: TypeSiteRenamed, Data: map[string]any{
+		"old_name": oldName,
+		"new_name": newName,
+	}})
+}
+
 // PublishNginxReloaded reports the outcome of an Nginx reload. A failed
 // attempt fires TypeNginxReloadFailed instead, so plugins can subscribe to
 // only the outcome they care about.

@@ -24,6 +24,8 @@ const (
 	TypeSiteSaved         Type = "site.saved"
 	TypeSiteEnabled       Type = "site.enabled"
 	TypeSiteDisabled      Type = "site.disabled"
+	TypeSiteDeleted       Type = "site.deleted"
+	TypeSiteRenamed       Type = "site.renamed"
 	TypeNginxReloaded     Type = "nginx.reloaded"
 	TypeNginxReloadFailed Type = "nginx.reload_failed"
 	TypeNodeStatusChanged Type = "node.status_changed"

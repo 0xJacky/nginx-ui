@@ -74,6 +74,20 @@ func TestPublishSiteEnabledAndDisabled(t *testing.T) {
 	assert.Equal(t, map[string]any{"name": "example.conf"}, e.Data)
 }
 
+func TestPublishSiteDeleted(t *testing.T) {
+	e := captureOne(t, func() { PublishSiteDeleted("example.conf") })
+
+	assert.Equal(t, TypeSiteDeleted, e.Type)
+	assert.Equal(t, map[string]any{"name": "example.conf"}, e.Data)
+}
+
+func TestPublishSiteRenamed(t *testing.T) {
+	e := captureOne(t, func() { PublishSiteRenamed("old.conf", "new.conf") })
+
+	assert.Equal(t, TypeSiteRenamed, e.Type)
+	assert.Equal(t, map[string]any{"old_name": "old.conf", "new_name": "new.conf"}, e.Data)
+}
+
 func TestPublishNginxReloaded(t *testing.T) {
 	e := captureOne(t, func() { PublishNginxReloaded(true, "reloaded") })
 	assert.Equal(t, TypeNginxReloaded, e.Type)
