@@ -50,7 +50,9 @@ func serviceTokenSnippetAPI(t *testing.T) (*gin.Engine, string, string) {
 
 	db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.MCPServiceToken{}, &model.Config{}, &model.ConfigBackup{}, &model.Node{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.MCPServiceToken{}, &model.Config{}, &model.ConfigBackup{}, &model.Node{}))
+	// A service token only works while its creator is an enabled user.
+	require.NoError(t, db.Create(&model.User{Model: model.Model{ID: 1}, Name: "admin", Status: true}).Error)
 	model.Use(db)
 	query.Use(db)
 	query.SetDefault(db)

@@ -22,6 +22,8 @@ import (
 
 const ServiceTokenPrincipalKey = "ServiceTokenPrincipal"
 
+var errServiceTokenCreatorInactive = errors.New("service token creator is not an active user")
+
 type ServiceTokenPrincipal struct {
 	PublicID  string
 	Name      string
@@ -81,7 +83,24 @@ func CreateServiceToken(name string, scopes []string, expiresAt *time.Time, crea
 		ExpiresAt: expiresAt,
 		CreatorID: creatorID,
 	}
-	if err := model.UseDB().Create(record).Error; err != nil {
+	// The token is inserted before the creator is checked, in one
+	// transaction: the insert takes the write lock first, so a disable or
+	// delete of the creator either commits before the check sees it or waits
+	// and then revokes the new token with the others.
+	err = model.UseDB().Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(record).Error; err != nil {
+			return err
+		}
+		active, err := serviceTokenCreatorActive(tx, creatorID)
+		if err != nil {
+			return err
+		}
+		if !active {
+			return errServiceTokenCreatorInactive
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, "", err
 	}
 	return record, formatServiceToken(publicID, secret), nil
@@ -133,6 +152,40 @@ func RevokeServiceToken(publicID string) error {
 	return nil
 }
 
+// RevokeServiceTokensByCreator revokes every service token a user created. A
+// token carries the authority of the administrator who issued it, so it ends
+// with that account: callers that disable, delete, enable or recover a user
+// pass the transaction of that change, and the tokens stay revoked when the
+// account becomes active again.
+func RevokeServiceTokensByCreator(tx *gorm.DB, creatorID uint64) error {
+	if tx == nil {
+		return errors.New("database unavailable")
+	}
+	// A new session keeps the transaction but drops the conditions and the
+	// Unscoped flag the caller's statement may carry.
+	return tx.Session(&gorm.Session{NewDB: true}).Model(&model.MCPServiceToken{}).
+		Where("creator_id = ? AND revoked_at IS NULL", creatorID).
+		Update("revoked_at", time.Now()).Error
+}
+
+// serviceTokenCreatorActive reports whether the user who created a service
+// token is enabled and has not been deleted. A disabled, soft deleted or
+// permanently deleted user matches no row, and so does a token without a
+// creator. Like the session check, it reads the database on every call, so a
+// change made by another process is seen at once.
+func serviceTokenCreatorActive(tx *gorm.DB, creatorID uint64) (bool, error) {
+	if creatorID == 0 {
+		return false, nil
+	}
+	var creator struct{ ID uint64 }
+	err := tx.Model(&model.User{}).Select("id").
+		Where("id = ? AND status = ?", creatorID, true).Take(&creator).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal, error) {
 	publicID, secret, err := parseServiceToken(rawToken)
 	if err != nil {
@@ -155,6 +208,21 @@ func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal,
 	}
 	if len(record.Verifier) != len(expected) || subtle.ConstantTimeCompare(record.Verifier, expected) != 1 {
 		return nil, errors.New("service token is invalid")
+	}
+	// The token is only as valid as the account that issued it. The check
+	// follows the secret comparison, so only the holder of a real token
+	// learns anything about the creator.
+	active, err := serviceTokenCreatorActive(database, record.CreatorID)
+	if err != nil {
+		return nil, errors.New("service token creator is unavailable")
+	}
+	if !active {
+		// Revoke the token for good, as the session check deletes the
+		// sessions of a disabled user: the account may have been changed by
+		// another process, and enabling it later must not revive the token.
+		// It is refused whether or not this write succeeds.
+		_ = database.Model(&record).Update("revoked_at", now).Error
+		return nil, errServiceTokenCreatorInactive
 	}
 	if err := database.Model(&record).Update("last_used_at", now).Error; err != nil {
 		return nil, err

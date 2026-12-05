@@ -46,8 +46,6 @@ func setupProxyAuthorizationTest(t *testing.T) proxyAuthorizationTestState {
 	t.Cleanup(func() {
 		settings.NodeSettings.Secret = oldSecret
 		cosysettings.AppSettings.JwtSecret = oldJWT
-		internaluser.InvalidateUserCache(1)
-		internaluser.InvalidateUserCache(2)
 	})
 	admin := &model.User{Name: "proxy-mfa-admin", OTPSecret: []byte("enrolled-mfa"), Status: true}
 	require.NoError(t, db.Create(admin).Error)
@@ -57,6 +55,10 @@ func setupProxyAuthorizationTest(t *testing.T) proxyAuthorizationTestState {
 	require.NoError(t, db.Create(plain).Error)
 	plainPayload, err := internaluser.GenerateJWT(plain)
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		internaluser.InvalidateUserCache(admin.ID)
+		internaluser.InvalidateUserCache(plain.ID)
+	})
 	return proxyAuthorizationTestState{writeToken: writeToken, readToken: readToken, jwt: payload.Token, plainJWT: plainPayload.Token, secureSession: internaluser.SetSecureSessionID(admin.ID)}
 }
 

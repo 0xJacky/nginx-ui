@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -32,9 +33,23 @@ func setupServiceTokenTest(t *testing.T) *gorm.DB {
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	require.NoError(t, err)
-	require.NoError(t, database.AutoMigrate(&model.MCPServiceToken{}))
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.MCPServiceToken{}))
 	model.Use(database)
+	// The enabled administrators the tests issue tokens for.
+	for _, id := range []uint64{1, 7, 42} {
+		createServiceTokenCreator(t, database, id)
+	}
 	return database
+}
+
+// createServiceTokenCreator stores an enabled user that can own service tokens.
+func createServiceTokenCreator(t *testing.T, database *gorm.DB, id uint64) {
+	t.Helper()
+	require.NoError(t, database.Create(&model.User{
+		Model:  model.Model{ID: id},
+		Name:   fmt.Sprintf("creator-%d", id),
+		Status: true,
+	}).Error)
 }
 
 func TestServiceTokenStoredAsKeyedVerifierAndDisplayedOnce(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -17,6 +18,7 @@ import (
 	cSettings "github.com/uozi-tech/cosy/settings"
 	"github.com/urfave/cli/v3"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 func generateRandomPassword(length int) (string, error) {
@@ -75,7 +77,7 @@ func ResetInitUserPassword(ctx context.Context, command *cli.Command) error {
 		return err
 	}
 
-	if err = updateInitUserPassword(string(pwdBytes)); err != nil {
+	if err = updateInitUserPassword(string(pwdBytes), !user.Status); err != nil {
 		return err
 	}
 
@@ -85,11 +87,23 @@ func ResetInitUserPassword(ctx context.Context, command *cli.Command) error {
 	return nil
 }
 
-func updateInitUserPassword(password string) error {
-	u := query.User
-	_, err := u.Where(u.ID.Eq(1)).Updates(&model.User{
-		Password: password,
-		Status:   true,
+// updateInitUserPassword sets the password of the initial user and enables
+// it. When the user was disabled, the service tokens it created are revoked
+// in the same transaction: they ended with the account, and enabling it again
+// must not bring them back. A database the server has not migrated to service
+// tokens yet has none to revoke, and the reset must still work there.
+func updateInitUserPassword(password string, wasDisabled bool) error {
+	return model.UseDB().Transaction(func(tx *gorm.DB) error {
+		u := query.Use(tx).User
+		if _, err := u.Where(u.ID.Eq(1)).Updates(&model.User{
+			Password: password,
+			Status:   true,
+		}); err != nil {
+			return err
+		}
+		if !wasDisabled || !tx.Migrator().HasTable(&model.MCPServiceToken{}) {
+			return nil
+		}
+		return internalmcp.RevokeServiceTokensByCreator(tx, 1)
 	})
-	return err
 }

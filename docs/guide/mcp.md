@@ -49,6 +49,10 @@ Tokens are displayed only once. Store them in a secret manager and set an
 expiration date whenever possible. Credentials in URL query parameters are
 rejected to prevent leakage through logs and browser history.
 
+A token is bound to the user who created it. When that user is disabled or
+deleted, its tokens are revoked, and they stay revoked if the account is
+enabled or recovered later: the user has to create new tokens.
+
 ### Resources
 
 Resources are readable information provided by MCP, such as Nginx status.

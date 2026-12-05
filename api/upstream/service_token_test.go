@@ -37,7 +37,9 @@ func serviceTokenUpstreamAPI(t *testing.T) (*gin.Engine, string, string) {
 		settings.NodeSettings.InstanceID = originalInstanceID
 	})
 
-	require.NoError(t, model.UseDB().AutoMigrate(&model.MCPServiceToken{}))
+	require.NoError(t, model.UseDB().AutoMigrate(&model.User{}, &model.MCPServiceToken{}))
+	// A service token only works while its creator is an enabled user.
+	require.NoError(t, model.UseDB().Create(&model.User{Model: model.Model{ID: 1}, Name: "admin", Status: true}).Error)
 	_, token, err := internalmcp.CreateServiceToken("ci", []string{model.APITokenScopeWrite}, nil, 1)
 	require.NoError(t, err)
 

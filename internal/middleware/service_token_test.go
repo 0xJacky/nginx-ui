@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -30,8 +31,16 @@ func setupAPIServiceTokenTest(t *testing.T) (readToken, writeToken, mcpToken str
 
 	database, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, database.AutoMigrate(&model.MCPServiceToken{}))
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.MCPServiceToken{}))
 	model.Use(database)
+	// A service token only works while its creator is an enabled user.
+	for _, id := range []uint64{11, 12, 13} {
+		require.NoError(t, database.Create(&model.User{
+			Model:  model.Model{ID: id},
+			Name:   fmt.Sprintf("token-creator-%d", id),
+			Status: true,
+		}).Error)
+	}
 
 	_, readToken, err = internalmcp.CreateServiceToken("reader", []string{model.APITokenScopeRead}, nil, 11)
 	require.NoError(t, err)
