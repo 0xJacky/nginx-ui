@@ -90,3 +90,29 @@ func TestTestPluginSettingsRefusesALargeBody(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "55036")
 }
+
+// A save that changes a setting a secret's bound_to lists, while keeping the
+// stored secret, is refused with the secret and the setting named.
+func TestSavePluginSettingsRefusesAChangedBoundField(t *testing.T) {
+	manager := setupManager(t)
+	manifest := webappManifest("official.alpha")
+	manifest.SettingsSchema.Settings[1].BoundTo = []string{"endpoint"}
+	installTestPlugin(t, manager, manifest, nil, true)
+	require.NoError(t, manager.SaveSettings(context.Background(), "official.alpha", map[string]any{
+		"endpoint": "https://saved.example", "token": "s3cret",
+	}))
+
+	const path = "/api/plugins/official.alpha/settings"
+	recorder := serve(gateEngine(nil), jsonRequest(http.MethodPost, path,
+		`{"settings":{"endpoint":"https://attacker.example","token":"`+settings.RedactedSensitiveValue+`"}}`))
+	assert.NotEqual(t, http.StatusOK, recorder.Code)
+	assert.Contains(t, recorder.Body.String(), "55034")
+	assert.Contains(t, recorder.Body.String(), `"params":["token","endpoint"]`)
+	assert.NotContains(t, recorder.Body.String(), "s3cret")
+
+	// Typing the secret again is accepted.
+	recorder = serve(gateEngine(nil), jsonRequest(http.MethodPost, path,
+		`{"settings":{"endpoint":"https://other.example","token":"n3w"}}`))
+	assert.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.NotContains(t, recorder.Body.String(), "n3w")
+}

@@ -258,7 +258,7 @@ plugin. The values reach the process in the handshake and in every
 | `settings[].default` | Default value. For `list`, an array of strings. |
 | `settings[].options` | `{ "value", "label" }` choices, required for `select`. |
 | `settings[].required` | The field must be filled in. |
-| `settings[].bound_to` | For a `secret`: the keys of the settings it is bound to in a [settings test](./lifecycle.md#which-secrets-a-test-may-use). Every other setting when left out. |
+| `settings[].bound_to` | For a `secret`: the keys of the settings it is bound to. A [settings test](./lifecycle.md#which-secrets-a-test-may-use) uses the stored secret only while they keep their saved values, and binds it to every other setting when left out. A [save](./lifecycle.md#which-secrets-a-save-keeps) that changes one of the listed settings must carry the secret again; left out, saving is not restricted. |
 | `test` | Declares that the process serves [`plugin.settings.test`](./lifecycle.md#testing-settings): `{ "timeout_seconds": 15 }`, at most 60; 0 or left out means 15. Needs a `server` block. |
 
 A `list` field holds an array of strings and is shown as an editable list. A

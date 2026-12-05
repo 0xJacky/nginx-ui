@@ -175,7 +175,12 @@ reaches the browser as stored, and so does every value of a plugin without
 
 A save fails, and nothing is stored, when a `required` field ends up without
 a value: sent as `""` or an empty list, or left out or sent as the placeholder
-while nothing is stored for it. A `default` does not count. Nginx UI stores
+while nothing is stored for it. A `default` does not count. A save also
+fails when it keeps a stored secret, by the placeholder or by leaving the key
+out, while a setting that the secret's `bound_to` lists changed; Nginx UI
+shows an error that names the secret and the setting, and the person has to
+enter that secret again, see
+[Which Secrets a Save Keeps](./lifecycle.md#which-secrets-a-save-keeps). Nginx UI stores
 only the keys `settings_schema` declares and drops the rest. None of this
 applies to a plugin without `settings_schema`: `save` stores exactly the values
 it receives, so a key left out is removed. After a save, `settings` holds the stored values again, with the secrets
@@ -205,7 +210,9 @@ When the manifest declares `settings_schema.test`, the component also receives
 [test the settings](./lifecycle.md#testing-settings) without storing them and
 resolves with `{ ok, message, field? }`. It never rejects: a failed call, a
 refused test or a plugin error all resolve with `ok: false`. Leave a secret as
-the placeholder in `settings` to test with the stored one. `test` is
+the placeholder in `settings` to test with the stored one. When the test is
+refused because a setting the secret is bound to changed, `field` names that
+secret, so the panel can ask for it again. `test` is
 `undefined` when the manifest declares no test or on an older Nginx UI, so
 check for it before showing a Test button:
 

@@ -32,7 +32,7 @@ export default {
   55031: () => $gettext('A service token cannot name the key that signed a plugin package'),
   55032: () => $gettext('A service token cannot approve plugin permissions, an administrator has to'),
   55033: () => $gettext('This plugin cannot test its settings'),
-  55034: () => $gettext('Enter {0} again to test with a changed {1}'),
+  55034: () => $gettext('Enter {0} again to use it with a changed {1}'),
   55035: () => $gettext('A settings test of this plugin is still running'),
   55036: () => $gettext('The settings are too large to test'),
   55201: () => $gettext('Storage backend {0} is not available'),

@@ -400,8 +400,10 @@ type SettingsField struct {
 	Required    bool             `json:"required,omitempty"`
 	// BoundTo lists the keys of the settings a secret is bound to, for a
 	// secret field only. plugin.settings.test receives the stored secret only
-	// while every one of them still has its saved value. Empty means every
-	// other setting.
+	// while every setting it is bound to still has its saved value; empty
+	// means every other setting. Saving keeps the stored secret only while
+	// every setting listed here keeps its saved value; empty leaves saving
+	// unrestricted. A newly entered secret is always accepted.
 	BoundTo []string `json:"bound_to,omitempty"`
 }
 

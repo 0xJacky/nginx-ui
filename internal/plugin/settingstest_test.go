@@ -276,7 +276,7 @@ func TestCheckSecretBindings(t *testing.T) {
 	check := func(submitted map[string]any) error {
 		candidate, err := normalizeSettings(schema, submitted, stored)
 		require.NoError(t, err)
-		return checkSecretBindings(schema, submitted, candidate, stored)
+		return checkTestSecretBindings(schema, submitted, candidate, stored)
 	}
 
 	// Unchanged settings keep both secrets.
@@ -297,7 +297,7 @@ func TestCheckSecretBindings(t *testing.T) {
 	empty := map[string]any{}
 	candidate, err := normalizeSettings(schema, map[string]any{"url": "https://x.example"}, empty)
 	require.NoError(t, err)
-	require.NoError(t, checkSecretBindings(schema, map[string]any{"url": "https://x.example"}, candidate, empty))
+	require.NoError(t, checkTestSecretBindings(schema, map[string]any{"url": "https://x.example"}, candidate, empty))
 }
 
 func TestCheckSecretBindingsOfOtherFieldTypes(t *testing.T) {
@@ -313,7 +313,7 @@ func TestCheckSecretBindingsOfOtherFieldTypes(t *testing.T) {
 	check := func(submitted map[string]any) error {
 		candidate, err := normalizeSettings(schema, submitted, stored)
 		require.NoError(t, err)
-		return checkSecretBindings(schema, submitted, candidate, stored)
+		return checkTestSecretBindings(schema, submitted, candidate, stored)
 	}
 
 	require.NoError(t, check(map[string]any{"tls": true, "region": "eu", "servers": []any{"a:53"}, "key": placeholder}))

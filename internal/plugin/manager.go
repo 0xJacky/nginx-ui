@@ -1000,7 +1000,8 @@ func (m *Manager) Settings(id string) (*protocol.SettingsSchema, map[string]any,
 
 // SaveSettings validates the submitted values against the schema, keeps the
 // stored secret when the placeholder comes back and pushes the result into a
-// running plugin.
+// running plugin. A stored secret is not kept while a setting its bound_to
+// lists changes, see checkSaveSecretBindings.
 func (m *Manager) SaveSettings(ctx context.Context, id string, values map[string]any) error {
 	if !settings.PluginSettings.Enabled {
 		return ErrPluginsDisabled
@@ -1030,6 +1031,9 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, values map[string
 	}
 
 	next, err := normalizeSettings(manifest.SettingsSchema, values, stored)
+	if err == nil {
+		err = checkSaveSecretBindings(manifest.SettingsSchema, values, next, stored)
+	}
 	if err != nil {
 		m.opMu.Unlock()
 		return err

@@ -362,7 +362,9 @@ func (*PluginInitializedResponse) Descriptor() ([]byte, []int) {
 // PluginConfigureRequest is the params of plugin.configure.
 type PluginConfigureRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Latest settings values. Free-form JSON object keyed by setting key.
+	// Latest settings values. Free-form JSON object keyed by setting key. The
+	// host refuses a save that changes a setting listed in the bound_to of a
+	// secret while keeping the stored secret, see SettingsField.bound_to.
 	Settings      *structpb.Struct `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -447,7 +449,10 @@ type PluginSettingsTestRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Candidate settings values, complete: the host has already put the stored
 	// secrets in place of the redaction placeholder. Free-form JSON object
-	// keyed by setting key. The plugin MUST NOT apply them or keep them.
+	// keyed by setting key. The plugin MUST NOT apply them or keep them. The
+	// host uses a stored secret only while every setting it is bound to keeps
+	// its saved value (SettingsField.bound_to, every other setting by
+	// default); otherwise it refuses the test and never sends it.
 	Settings      *structpb.Struct `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

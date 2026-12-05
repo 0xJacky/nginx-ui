@@ -5,7 +5,7 @@ import PluginSlot from '@/components/PluginSlot'
 import { getErrorMessage } from '@/lib/http'
 import { usePluginStore } from '@/plugin'
 import SchemaForm from './SchemaForm.vue'
-import { cloneSettings, translatePluginText } from './settingsForm'
+import { boundSecretRefusal, cloneSettings, translatePluginText } from './settingsForm'
 
 const props = defineProps<{
   plugin?: PluginInfo
@@ -25,6 +25,8 @@ const schema = ref<SettingsSchema | null>(null)
 const values = ref<Record<string, unknown>>({})
 /** What the server stores, the form compares against it. */
 const savedValues = ref<Record<string, unknown>>({})
+/** Messages shown on single fields of the generated form, by setting key. */
+const fieldErrors = ref<Record<string, string>>({})
 
 function applyValues(next: Record<string, unknown> | undefined) {
   testResult.value = null
@@ -34,6 +36,35 @@ function applyValues(next: Record<string, unknown> | undefined) {
 
 function discard() {
   values.value = cloneSettings(savedValues.value)
+}
+
+// A field message answers the values it was given; any edit makes it stale.
+watch(values, () => {
+  fieldErrors.value = {}
+}, { deep: true })
+
+function fieldLabel(key: string): string {
+  const field = schema.value?.settings?.find(item => item.key === key)
+  return field
+    ? translatePluginText(field.display_name)
+    : key
+}
+
+/**
+ * A save or a test that would keep a stored secret while a setting it is bound
+ * to changed is refused. Mark the secret field so the person enters it again.
+ * Returns the key of the secret, or '' for any other error.
+ */
+function markBoundSecret(e: unknown): string {
+  const refusal = boundSecretRefusal(e)
+  if (!refusal || !schema.value?.settings?.some(item => item.key === refusal.secret))
+    return ''
+  fieldErrors.value = {
+    [refusal.secret]: $gettext('Enter this secret again to use it with the changed %{field}', {
+      field: fieldLabel(refusal.field),
+    }),
+  }
+  return refusal.secret
 }
 
 /** A plugin may replace the generated form with its own component. */
@@ -80,7 +111,11 @@ async function save(next?: Record<string, unknown>) {
     message.success($gettext('Plugin settings saved'))
   }
   catch (e) {
-    error.value = getErrorMessage(e, $gettext('Failed to save the plugin settings'))
+    // The generated form shows this refusal on the secret field instead.
+    const marked = markBoundSecret(e) && !customPanel.value
+    error.value = marked
+      ? ''
+      : getErrorMessage(e, $gettext('Failed to save the plugin settings'))
   }
   finally {
     saving.value = false
@@ -122,6 +157,7 @@ async function test(next?: Record<string, unknown>): Promise<PluginSettingsTestR
     outcome = {
       ok: false,
       message: getErrorMessage(e, $gettext('Failed to test the plugin settings')),
+      field: markBoundSecret(e) || undefined,
     }
   }
   finally {
@@ -133,12 +169,9 @@ async function test(next?: Record<string, unknown>): Promise<PluginSettingsTestR
 
 const testFieldLabel = computed(() => {
   const key = testResult.value?.field
-  if (!key)
-    return ''
-  const field = schema.value?.settings?.find(item => item.key === key)
-  return field
-    ? translatePluginText(field.display_name)
-    : key
+  return key
+    ? fieldLabel(key)
+    : ''
 })
 
 watch(() => [props.active, props.plugin?.id] as const, ([active, id]) => {
@@ -172,6 +205,7 @@ watch(() => [props.active, props.plugin?.id] as const, ([active, id]) => {
       :saving="saving"
       :testing="testing"
       :can-test="canTest"
+      :field-errors="fieldErrors"
       @save="save()"
       @discard="discard"
       @test="test()"

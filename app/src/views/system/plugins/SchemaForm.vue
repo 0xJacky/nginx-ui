@@ -12,6 +12,8 @@ const props = defineProps<{
   /** The plugin declares settings_schema.test. */
   canTest?: boolean
   testing?: boolean
+  /** Messages the server tied to single settings, by key. */
+  fieldErrors?: Record<string, string>
 }>()
 
 const emit = defineEmits<{
@@ -88,6 +90,8 @@ const rules = computed(() => {
       :name="field.key"
       :extra="t(field.help_text) || undefined"
       :required="field.required"
+      :validate-status="props.fieldErrors?.[field.key] ? 'error' : undefined"
+      :help="props.fieldErrors?.[field.key] || undefined"
     >
       <template #label>
         <span class="field-label">

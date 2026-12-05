@@ -10,9 +10,9 @@ package plugin
 // never pushed with plugin.configure and never returned to the caller.
 //
 // A stored secret is only merged while every setting it is bound to still has
-// its saved value. Without that rule a caller could pair the stored secret
-// with a destination of their choice and have the plugin send it there
-// without leaving a trace in the stored settings.
+// its saved value (settingsbinding.go). Without that rule a caller could pair
+// the stored secret with a destination of their choice and have the plugin
+// send it there without leaving a trace in the stored settings.
 
 import (
 	"context"
@@ -20,7 +20,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,7 +30,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/uozi-tech/cosy"
 )
 
 const (
@@ -63,7 +61,7 @@ type SettingsTestOutcome struct {
 //
 // The plugin must declare settings_schema.test, and a stored secret is only
 // used while the settings it is bound to are unchanged, see
-// checkSecretBindings. A plugin failure is an outcome, not an error.
+// checkTestSecretBindings. A plugin failure is an outcome, not an error.
 func (m *Manager) TestSettings(ctx context.Context, id string, values map[string]any) (*SettingsTestOutcome, error) {
 	if !settings.PluginSettings.Enabled {
 		return nil, ErrPluginsDisabled
@@ -96,7 +94,7 @@ func (m *Manager) TestSettings(ctx context.Context, id string, values map[string
 	if err != nil {
 		return nil, err
 	}
-	if err = checkSecretBindings(schema, values, candidate, stored); err != nil {
+	if err = checkTestSecretBindings(schema, values, candidate, stored); err != nil {
 		return nil, err
 	}
 	merged := layerSettings(manifest, candidate)
@@ -183,91 +181,6 @@ func schemaKey(schema *protocol.SettingsSchema, key string) string {
 		}
 	}
 	return ""
-}
-
-// checkSecretBindings refuses a test that would use a stored secret together
-// with a changed setting the secret is bound to.
-//
-// submitted is what the caller sent, candidate is its normalized form and
-// stored is what the database holds. A secret is bound to the settings its
-// bound_to lists, and to every other setting when the list is empty.
-func checkSecretBindings(schema *protocol.SettingsSchema, submitted, candidate, stored map[string]any) error {
-	fields := schemaFields(schema)
-	for _, secret := range fields {
-		if secret.Type != settingsTypeSecret || isEmptySetting(stored[secret.Key]) {
-			continue
-		}
-		if !keepsStoredSecret(submitted, secret.Key) {
-			// The caller typed the secret, there is nothing stored to guard.
-			continue
-		}
-		for _, field := range fields {
-			if field.Key == secret.Key {
-				continue
-			}
-			if len(secret.BoundTo) > 0 && !slices.Contains(secret.BoundTo, field.Key) {
-				continue
-			}
-			if settingChanged(field, submitted, candidate, stored) {
-				return cosy.WrapErrorWithParams(ErrSettingsSecretBound, secret.Key, field.Key)
-			}
-		}
-	}
-	return nil
-}
-
-// keepsStoredSecret reports whether the caller left a secret to the host: the
-// redaction placeholder came back, or the key is missing.
-func keepsStoredSecret(submitted map[string]any, key string) bool {
-	raw, present := submitted[key]
-	if !present {
-		return true
-	}
-	text, ok := raw.(string)
-	return ok && text == settings.RedactedSensitiveValue
-}
-
-// settingChanged reports whether a test would run with another value of the
-// setting than the saved one.
-func settingChanged(field protocol.SettingsField, submitted, candidate, stored map[string]any) bool {
-	if field.Type == settingsTypeSecret {
-		// A typed secret always counts as changed. Comparing it with the
-		// stored one would tell a caller whether a guess is right.
-		if keepsStoredSecret(submitted, field.Key) {
-			return false
-		}
-		return !isEmptySetting(submitted[field.Key]) || !isEmptySetting(stored[field.Key])
-	}
-	return comparableSetting(effectiveSetting(field, candidate)) != comparableSetting(effectiveSetting(field, stored))
-}
-
-// effectiveSetting is the value the plugin gets for a field: the one of
-// values, else the default of the schema.
-func effectiveSetting(field protocol.SettingsField, values map[string]any) any {
-	if value, ok := values[field.Key]; ok && value != nil {
-		return value
-	}
-	return field.Default
-}
-
-// comparableSetting is a form of a setting value two equal values share.
-// Every empty value compares equal, as in the settings form.
-func comparableSetting(value any) string {
-	if isEmptySetting(value) {
-		return ""
-	}
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		// Never equal to anything, so the secret is not merged.
-		return "\x00unencodable"
-	}
-	return string(encoded)
-}
-
-// isEmptySetting reports whether a value is missing, an empty string or an
-// empty list.
-func isEmptySetting(value any) bool {
-	return value == nil || value == "" || isEmptyList(value)
 }
 
 // secretValues collects the secret strings of the given settings, without

@@ -44,8 +44,9 @@ export interface SettingsField {
   required?: boolean
   /**
    * For a secret: the settings it is bound to. A settings test uses the
-   * stored secret only while they keep their saved values. Empty means every
-   * other setting.
+   * stored secret only while they keep their saved values; empty means every
+   * other setting. A save that changes a listed setting must carry the secret
+   * again; empty leaves saving unrestricted.
    */
   bound_to?: string[]
 }

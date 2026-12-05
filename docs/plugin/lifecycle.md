@@ -149,9 +149,37 @@ settings that decide where it is sent:
 With this, the person may change `timeout` and test with the stored key, but
 a test with a changed `url` needs the key typed in again. List every setting
 that can change the destination of the secret: a host, a port, a proxy, a
-region that picks the endpoint. Leaving `bound_to` out is the safe default.
+region that picks the endpoint. For a test, leaving `bound_to` out is the safe
+default.
 
-Saving is not affected: `bound_to` applies to tests only.
+A setting counts as changed when its value differs from the saved one, each
+falling back to the schema `default` when it has no value; empty values (no
+value, `""`, an empty list) are equal. A bound setting that is itself a
+secret counts as changed as soon as a value is typed for it, whatever the
+value: Nginx UI never compares a typed secret with the stored one.
+
+#### Which Secrets a Save Keeps
+
+Saving applies the same rule, but only to the settings a secret's `bound_to`
+lists. With the manifest above, a save that changes `url` while it sends the
+placeholder for `api_key`, or leaves `api_key` out, is refused with error
+`55034`, which names the secret and the setting, and nothing is stored. The
+generated form shows the error on the secret field and asks the person to
+enter the secret again. A save that carries a newly typed secret, or `""` to
+clear it, is always accepted.
+
+A secret without `bound_to` is not bound on save: saving works as before, and
+any setting may change while the stored secret is kept. So the two rules
+differ only when `bound_to` is left out:
+
+| `bound_to` | Test with the stored secret | Save that keeps the stored secret |
+| --- | --- | --- |
+| Left out | Refused when any other setting changed | Allowed |
+| Lists keys | Refused when a listed setting changed | Refused when a listed setting changed |
+
+Declare `bound_to` to close this path on save too. Without it, someone who may
+save the settings can still point the stored secret at an address of their
+choice by saving it, although a test with the same change is refused.
 
 ## Health Checks
 

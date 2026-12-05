@@ -2570,8 +2570,16 @@ type SettingsField struct {
 	Options  []*SettingsOption `protobuf:"bytes,6,rep,name=options,proto3" json:"options,omitempty"`
 	Required bool              `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
 	// Keys of the settings a secret is bound to, for a "secret" field only.
-	// plugin.settings.test receives the stored secret only while every one of
-	// them still has its saved value. Empty means every other setting.
+	// The host uses a stored secret only together with the saved values of the
+	// settings it is bound to; a newly entered secret is always accepted.
+	//
+	// * plugin.settings.test receives the stored secret only while every
+	//   setting it is bound to still has its saved value. Empty means every
+	//   other setting.
+	// * Saving keeps the stored secret only while every setting listed here
+	//   keeps its saved value; otherwise the host refuses the save and the
+	//   person enters the secret again. This applies only to the keys listed:
+	//   with an empty list, saving is not restricted.
 	BoundTo       []string `protobuf:"bytes,8,rep,name=bound_to,json=boundTo,proto3" json:"bound_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

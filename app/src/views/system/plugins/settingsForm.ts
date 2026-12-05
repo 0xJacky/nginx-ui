@@ -31,3 +31,30 @@ export function translatePluginText(text: string | undefined): string {
     ? $gettext(text)
     : ''
 }
+
+/**
+ * The error code a save or a test answers with when it would keep a stored
+ * secret while a setting the secret is bound to changed.
+ */
+const boundSecretErrorCode = 55034
+
+/** A save or a test refused until the person enters a secret again. */
+export interface BoundSecretRefusal {
+  /** Key of the secret to enter again. */
+  secret: string
+  /** Key of the changed setting the secret is bound to. */
+  field: string
+}
+
+/** Reads such a refusal out of a failed request, so the form can mark the secret. */
+export function boundSecretRefusal(error: unknown): BoundSecretRefusal | null {
+  if (!error || typeof error !== 'object')
+    return null
+  const { scope, code, params } = error as { scope?: unknown, code?: unknown, params?: unknown }
+  if (scope !== 'plugin' || Number(code) !== boundSecretErrorCode || !Array.isArray(params))
+    return null
+  const [secret, field] = params as unknown[]
+  return typeof secret === 'string' && secret && typeof field === 'string' && field
+    ? { secret, field }
+    : null
+}

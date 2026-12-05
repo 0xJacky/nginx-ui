@@ -194,7 +194,7 @@ outline: [2, 3]
 | `settings[].default` | 默认值。`list` 类型为字符串数组。 |
 | `settings[].options` | `{ "value", "label" }` 选项，`select` 类型必填。 |
 | `settings[].required` | 该字段必须填写。 |
-| `settings[].bound_to` | 仅用于 `secret`：在[设置测试](./lifecycle.md#which-secrets-a-test-may-use)中它所绑定的设置项的键。不填时为其他所有设置项。 |
+| `settings[].bound_to` | 仅用于 `secret`：它所绑定的设置项的键。只有当这些设置项都保持已保存的值时，[设置测试](./lifecycle.md#which-secrets-a-test-may-use)才会使用已存储的密钥；不填时绑定其他所有设置项。修改了所列设置项的[保存](./lifecycle.md#which-secrets-a-save-keeps)必须重新带上密钥；不填时保存不受限制。 |
 | `test` | 声明进程实现了 [`plugin.settings.test`](./lifecycle.md#testing-settings)：`{ "timeout_seconds": 15 }`，最多 60；为 0 或不填时为 15。需要 `server` 块。 |
 
 `list` 字段保存字符串数组，显示为可编辑的列表。`secret` 字段的值永远不会发回浏览器：表单显示占位内容，原样保存占位内容会保留已存储的值。
