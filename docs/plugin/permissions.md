@@ -267,3 +267,9 @@ var testClient = &http.Client{
 
 The same rule holds for a destination that is not a URL, such as a mail
 server or a database: compare the host, the port and the TLS mode.
+
+A [settings test](./lifecycle.md#testing-settings) applies this rule for you,
+so a "Test connection" button needs no endpoint of your own. Declare
+`bound_to` on the secret as well: a save that changes the destination while
+keeping the stored secret is then refused too, see
+[Which Secrets a Save Keeps](./lifecycle.md#which-secrets-a-save-keeps).

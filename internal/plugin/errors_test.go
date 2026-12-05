@@ -43,6 +43,7 @@ func TestErrorScopeCodesAreUnique(t *testing.T) {
 		ErrCallTimeout, ErrRPC, ErrSettingsInvalid, ErrHostVersionTooOld, ErrPluginIDMismatch,
 		ErrContentInvalid, ErrPluginVersionMismatch, ErrUnsignedPackage, ErrTrustDowngrade, ErrPluginConflict,
 		ErrChannelInvalid, ErrReservedID, ErrUnknownSigner,
+		ErrSettingsTestUnsupported, ErrSettingsSecretBound, ErrSettingsTestBusy, ErrSettingsTestTooLarge,
 	}
 
 	seen := make(map[int32]struct{}, len(scoped))

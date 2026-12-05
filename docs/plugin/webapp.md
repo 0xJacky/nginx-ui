@@ -175,8 +175,13 @@ reaches the browser as stored, and so does every value of a plugin without
 
 A save fails, and nothing is stored, when a `required` field ends up without
 a value: sent as `""` or an empty list, or left out or sent as the placeholder
-while nothing is stored for it. A `default` does not count. Nginx UI stores
-only the keys `settings_schema` declares and drops the rest. None of this
+while nothing is stored for it. A `default` does not count. A save also
+fails when it keeps a stored secret, by the placeholder or by leaving the key
+out, while a setting that the secret's `bound_to` lists changed; Nginx UI
+shows an error that names the secret and the setting, and the person has to
+enter that secret again, see
+[Which Secrets a Save Keeps](./lifecycle.md#which-secrets-a-save-keeps).
+Nginx UI stores only the keys `settings_schema` declares and drops the rest. None of this
 applies to a plugin without `settings_schema`: `save` stores exactly the values
 it receives, so a key left out is removed. After a save, `settings` holds the stored values again, with the secrets
 replaced as before, and a running process receives the real values in
@@ -199,6 +204,40 @@ is not asked, and neither is a service token with the `api:write` scope or a
 cluster controller that syncs settings to its nodes. Do not take a saved value
 as proof that someone passed a second factor. The public demo refuses every
 save.
+
+When the manifest declares `settings_schema.test`, the component also receives
+`test(settings)`. It asks the process to
+[test the settings](./lifecycle.md#testing-settings) without storing them and
+resolves with `{ ok, message, field? }`. It never rejects: a failed call, a
+refused test or a plugin error all resolve with `ok: false`. Leave a secret as
+the placeholder in `settings` to test with the stored one. When the test is
+refused because a setting the secret is bound to changed, `field` names that
+secret, so the panel can ask for it again. `test` is
+`undefined` when the manifest declares no test or on an older Nginx UI, so
+check for it before showing a Test button:
+
+```vue
+<script setup lang="ts">
+import type { SettingsPanelProps } from '@nginxui/plugin-sdk'
+import { ref } from 'vue'
+
+const props = defineProps<SettingsPanelProps>()
+const result = ref<string>()
+
+async function runTest() {
+  const outcome = await props.test!({ ...props.settings })
+  result.value = outcome.ok ? 'Connected' : outcome.message
+}
+</script>
+
+<template>
+  <button v-if="props.test" @click="runTest">Test</button>
+  <p v-if="result">{{ result }}</p>
+</template>
+```
+
+Do not add an HTTP endpoint of your own that tests with the stored secret:
+see [Testing Settings](./lifecycle.md#testing-settings) for why.
 
 ### Host Dialogs
 

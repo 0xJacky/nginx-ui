@@ -106,7 +106,7 @@ SDK 實作了本頁的全部內容。不使用 SDK 撰寫外掛，或者想了�
 | 流量 | 傳輸方式 |
 | --- | --- |
 | 交握、`plugin.initialized`、`plugin.shutdown`、`plugin.exit` | 一律使用標準輸入輸出 |
-| `plugin.configure` 和健康檢查 | 標準輸入輸出 |
+| `plugin.configure`、`plugin.settings.test` 和健康檢查 | 標準輸入輸出 |
 | 宿主 API 呼叫及其回覆 | 標準輸入輸出 |
 | 事件和排程呼叫 | 標準輸入輸出 |
 | 能力呼叫（`dns01.*`、`http.handle`、`notify.*`、`probe.check`、`mcp.call`、`storage.*`、`deploy.*`、`blocklist.fetch`、`discovery.resolve`） | 通道正常時使用 gRPC，否則使用標準輸入輸出 |

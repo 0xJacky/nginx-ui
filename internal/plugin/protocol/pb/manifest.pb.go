@@ -94,7 +94,11 @@ type Manifest struct {
 	// permission.
 	PermissionReasons map[string]string `protobuf:"bytes,32,rep,name=permission_reasons,json=permissionReasons,proto3" json:"permission_reasons,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Images of the plugin in use for catalog listings, in display order.
-	Screenshots   []*ManifestScreenshot `protobuf:"bytes,33,rep,name=screenshots,proto3" json:"screenshots,omitempty"`
+	Screenshots []*ManifestScreenshot `protobuf:"bytes,33,rep,name=screenshots,proto3" json:"screenshots,omitempty"`
+	// Who the plugin is by. Informational: the catalog lists a community
+	// plugin by the GitHub owner of its repository, and the submission checks
+	// warn when this differs.
+	Author        string `protobuf:"bytes,34,opt,name=author,proto3" json:"author,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -358,6 +362,13 @@ func (x *Manifest) GetScreenshots() []*ManifestScreenshot {
 		return x.Screenshots
 	}
 	return nil
+}
+
+func (x *Manifest) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
 }
 
 // ManifestScreenshot is one image of a catalog listing. The paths are
@@ -2429,10 +2440,13 @@ func (x *MCPTool) GetInputSchema() *structpb.Struct {
 
 // SettingsSchema drives the auto-rendered settings form.
 type SettingsSchema struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Header        string                 `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
-	Footer        string                 `protobuf:"bytes,2,opt,name=footer,proto3" json:"footer,omitempty"`
-	Settings      []*SettingsField       `protobuf:"bytes,3,rep,name=settings,proto3" json:"settings,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Header   string                 `protobuf:"bytes,1,opt,name=header,proto3" json:"header,omitempty"`
+	Footer   string                 `protobuf:"bytes,2,opt,name=footer,proto3" json:"footer,omitempty"`
+	Settings []*SettingsField       `protobuf:"bytes,3,rep,name=settings,proto3" json:"settings,omitempty"`
+	// Declares that the plugin serves plugin.settings.test. Absent means it
+	// does not, and the host never sends the method.
+	Test          *SettingsTest `protobuf:"bytes,4,opt,name=test,proto3" json:"test,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2488,6 +2502,60 @@ func (x *SettingsSchema) GetSettings() []*SettingsField {
 	return nil
 }
 
+func (x *SettingsSchema) GetTest() *SettingsTest {
+	if x != nil {
+		return x.Test
+	}
+	return nil
+}
+
+// SettingsTest tunes plugin.settings.test. Every field is optional.
+type SettingsTest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How long the host waits for the answer, in seconds. 0 means 15, the
+	// largest value is 60.
+	TimeoutSeconds int32 `protobuf:"varint,1,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SettingsTest) Reset() {
+	*x = SettingsTest{}
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsTest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsTest) ProtoMessage() {}
+
+func (x *SettingsTest) ProtoReflect() protoreflect.Message {
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsTest.ProtoReflect.Descriptor instead.
+func (*SettingsTest) Descriptor() ([]byte, []int) {
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *SettingsTest) GetTimeoutSeconds() int32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
 // SettingsField is one entry of SettingsSchema.
 type SettingsField struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2499,15 +2567,27 @@ type SettingsField struct {
 	// Default value. Any JSON value matching type.
 	Default *structpb.Value `protobuf:"bytes,5,opt,name=default,proto3" json:"default,omitempty"`
 	// Choices of a select field.
-	Options       []*SettingsOption `protobuf:"bytes,6,rep,name=options,proto3" json:"options,omitempty"`
-	Required      bool              `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
+	Options  []*SettingsOption `protobuf:"bytes,6,rep,name=options,proto3" json:"options,omitempty"`
+	Required bool              `protobuf:"varint,7,opt,name=required,proto3" json:"required,omitempty"`
+	// Keys of the settings a secret is bound to, for a "secret" field only. A
+	// newly entered secret is always accepted. A stored secret is treated
+	// differently by a test and by a save:
+	//
+	// * plugin.settings.test receives the stored secret only while every
+	//   setting it is bound to still has its saved value. Empty means every
+	//   other setting.
+	// * Saving keeps the stored secret only while every setting listed here
+	//   keeps its saved value; otherwise the host refuses the save and the
+	//   person enters the secret again. This applies only to the keys listed:
+	//   with an empty list, saving is not restricted.
+	BoundTo       []string `protobuf:"bytes,8,rep,name=bound_to,json=boundTo,proto3" json:"bound_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingsField) Reset() {
 	*x = SettingsField{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2519,7 +2599,7 @@ func (x *SettingsField) String() string {
 func (*SettingsField) ProtoMessage() {}
 
 func (x *SettingsField) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2532,7 +2612,7 @@ func (x *SettingsField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsField.ProtoReflect.Descriptor instead.
 func (*SettingsField) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{35}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SettingsField) GetKey() string {
@@ -2584,6 +2664,13 @@ func (x *SettingsField) GetRequired() bool {
 	return false
 }
 
+func (x *SettingsField) GetBoundTo() []string {
+	if x != nil {
+		return x.BoundTo
+	}
+	return nil
+}
+
 // SettingsOption is a choice of a select field.
 type SettingsOption struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2595,7 +2682,7 @@ type SettingsOption struct {
 
 func (x *SettingsOption) Reset() {
 	*x = SettingsOption{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2607,7 +2694,7 @@ func (x *SettingsOption) String() string {
 func (*SettingsOption) ProtoMessage() {}
 
 func (x *SettingsOption) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2620,7 +2707,7 @@ func (x *SettingsOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsOption.ProtoReflect.Descriptor instead.
 func (*SettingsOption) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{36}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SettingsOption) GetValue() string {
@@ -2641,7 +2728,7 @@ var File_nginxui_plugin_v1_manifest_proto protoreflect.FileDescriptor
 
 const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\n" +
-	" nginxui/plugin/v1/manifest.proto\x12\x11nginxui.plugin.v1\x1a\x1cgoogle/protobuf/struct.proto\"\xa4\x0e\n" +
+	" nginxui/plugin/v1/manifest.proto\x12\x11nginxui.plugin.v1\x1a\x1cgoogle/protobuf/struct.proto\"\xbc\x0e\n" +
 	"\bManifest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -2677,7 +2764,8 @@ const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\x04i18n\x18\x1e \x03(\v2%.nginxui.plugin.v1.Manifest.I18nEntryR\x04i18n\x12\x1c\n" +
 	"\tconflicts\x18\x1f \x03(\tR\tconflicts\x12a\n" +
 	"\x12permission_reasons\x18  \x03(\v22.nginxui.plugin.v1.Manifest.PermissionReasonsEntryR\x11permissionReasons\x12G\n" +
-	"\vscreenshots\x18! \x03(\v2%.nginxui.plugin.v1.ManifestScreenshotR\vscreenshots\x1aX\n" +
+	"\vscreenshots\x18! \x03(\v2%.nginxui.plugin.v1.ManifestScreenshotR\vscreenshots\x12\x16\n" +
+	"\x06author\x18\" \x01(\tR\x06author\x1aX\n" +
 	"\tI18nEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x125\n" +
 	"\x05value\x18\x02 \x01(\v2\x1f.nginxui.plugin.v1.ManifestI18nR\x05value:\x028\x01\x1aD\n" +
@@ -2837,11 +2925,14 @@ const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\aMCPTool\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12:\n" +
-	"\finput_schema\x18\x03 \x01(\v2\x17.google.protobuf.StructR\vinputSchema\"~\n" +
+	"\finput_schema\x18\x03 \x01(\v2\x17.google.protobuf.StructR\vinputSchema\"\xb3\x01\n" +
 	"\x0eSettingsSchema\x12\x16\n" +
 	"\x06header\x18\x01 \x01(\tR\x06header\x12\x16\n" +
 	"\x06footer\x18\x02 \x01(\tR\x06footer\x12<\n" +
-	"\bsettings\x18\x03 \x03(\v2 .nginxui.plugin.v1.SettingsFieldR\bsettings\"\x80\x02\n" +
+	"\bsettings\x18\x03 \x03(\v2 .nginxui.plugin.v1.SettingsFieldR\bsettings\x123\n" +
+	"\x04test\x18\x04 \x01(\v2\x1f.nginxui.plugin.v1.SettingsTestR\x04test\"7\n" +
+	"\fSettingsTest\x12'\n" +
+	"\x0ftimeout_seconds\x18\x01 \x01(\x05R\x0etimeoutSeconds\"\x9b\x02\n" +
 	"\rSettingsField\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12!\n" +
@@ -2849,7 +2940,8 @@ const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\thelp_text\x18\x04 \x01(\tR\bhelpText\x120\n" +
 	"\adefault\x18\x05 \x01(\v2\x16.google.protobuf.ValueR\adefault\x12;\n" +
 	"\aoptions\x18\x06 \x03(\v2!.nginxui.plugin.v1.SettingsOptionR\aoptions\x12\x1a\n" +
-	"\brequired\x18\a \x01(\bR\brequired\"<\n" +
+	"\brequired\x18\a \x01(\bR\brequired\x12\x19\n" +
+	"\bbound_to\x18\b \x03(\tR\aboundTo\"<\n" +
 	"\x0eSettingsOption\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05labelBBZ@github.com/nginxui/plugin-spec/gen/go/nginxui/plugin/v1;pluginv1b\x06proto3"
@@ -2866,7 +2958,7 @@ func file_nginxui_plugin_v1_manifest_proto_rawDescGZIP() []byte {
 	return file_nginxui_plugin_v1_manifest_proto_rawDescData
 }
 
-var file_nginxui_plugin_v1_manifest_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_nginxui_plugin_v1_manifest_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_nginxui_plugin_v1_manifest_proto_goTypes = []any{
 	(*Manifest)(nil),            // 0: nginxui.plugin.v1.Manifest
 	(*ManifestScreenshot)(nil),  // 1: nginxui.plugin.v1.ManifestScreenshot
@@ -2903,19 +2995,20 @@ var file_nginxui_plugin_v1_manifest_proto_goTypes = []any{
 	(*ManifestMCP)(nil),         // 32: nginxui.plugin.v1.ManifestMCP
 	(*MCPTool)(nil),             // 33: nginxui.plugin.v1.MCPTool
 	(*SettingsSchema)(nil),      // 34: nginxui.plugin.v1.SettingsSchema
-	(*SettingsField)(nil),       // 35: nginxui.plugin.v1.SettingsField
-	(*SettingsOption)(nil),      // 36: nginxui.plugin.v1.SettingsOption
-	nil,                         // 37: nginxui.plugin.v1.Manifest.I18nEntry
-	nil,                         // 38: nginxui.plugin.v1.Manifest.PermissionReasonsEntry
-	nil,                         // 39: nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
-	nil,                         // 40: nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
-	nil,                         // 41: nginxui.plugin.v1.ManifestServer.ExecutablesEntry
-	nil,                         // 42: nginxui.plugin.v1.ManifestWebapp.SharedEntry
-	nil,                         // 43: nginxui.plugin.v1.ManifestWebapp.ChunksEntry
-	nil,                         // 44: nginxui.plugin.v1.ManifestPage.TitleEntry
-	nil,                         // 45: nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
-	(*structpb.Struct)(nil),     // 46: google.protobuf.Struct
-	(*structpb.Value)(nil),      // 47: google.protobuf.Value
+	(*SettingsTest)(nil),        // 35: nginxui.plugin.v1.SettingsTest
+	(*SettingsField)(nil),       // 36: nginxui.plugin.v1.SettingsField
+	(*SettingsOption)(nil),      // 37: nginxui.plugin.v1.SettingsOption
+	nil,                         // 38: nginxui.plugin.v1.Manifest.I18nEntry
+	nil,                         // 39: nginxui.plugin.v1.Manifest.PermissionReasonsEntry
+	nil,                         // 40: nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
+	nil,                         // 41: nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
+	nil,                         // 42: nginxui.plugin.v1.ManifestServer.ExecutablesEntry
+	nil,                         // 43: nginxui.plugin.v1.ManifestWebapp.SharedEntry
+	nil,                         // 44: nginxui.plugin.v1.ManifestWebapp.ChunksEntry
+	nil,                         // 45: nginxui.plugin.v1.ManifestPage.TitleEntry
+	nil,                         // 46: nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
+	(*structpb.Struct)(nil),     // 47: google.protobuf.Struct
+	(*structpb.Value)(nil),      // 48: google.protobuf.Value
 }
 var file_nginxui_plugin_v1_manifest_proto_depIdxs = []int32{
 	3,  // 0: nginxui.plugin.v1.Manifest.server:type_name -> nginxui.plugin.v1.ManifestServer
@@ -2934,23 +3027,23 @@ var file_nginxui_plugin_v1_manifest_proto_depIdxs = []int32{
 	25, // 13: nginxui.plugin.v1.Manifest.blocklist:type_name -> nginxui.plugin.v1.ManifestBlocklist
 	27, // 14: nginxui.plugin.v1.Manifest.discovery:type_name -> nginxui.plugin.v1.ManifestDiscovery
 	29, // 15: nginxui.plugin.v1.Manifest.log_sink:type_name -> nginxui.plugin.v1.ManifestLogSink
-	37, // 16: nginxui.plugin.v1.Manifest.i18n:type_name -> nginxui.plugin.v1.Manifest.I18nEntry
-	38, // 17: nginxui.plugin.v1.Manifest.permission_reasons:type_name -> nginxui.plugin.v1.Manifest.PermissionReasonsEntry
+	38, // 16: nginxui.plugin.v1.Manifest.i18n:type_name -> nginxui.plugin.v1.Manifest.I18nEntry
+	39, // 17: nginxui.plugin.v1.Manifest.permission_reasons:type_name -> nginxui.plugin.v1.Manifest.PermissionReasonsEntry
 	1,  // 18: nginxui.plugin.v1.Manifest.screenshots:type_name -> nginxui.plugin.v1.ManifestScreenshot
-	39, // 19: nginxui.plugin.v1.ManifestI18n.permission_reasons:type_name -> nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
-	40, // 20: nginxui.plugin.v1.ManifestI18n.screenshot_captions:type_name -> nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
-	41, // 21: nginxui.plugin.v1.ManifestServer.executables:type_name -> nginxui.plugin.v1.ManifestServer.ExecutablesEntry
+	40, // 19: nginxui.plugin.v1.ManifestI18n.permission_reasons:type_name -> nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
+	41, // 20: nginxui.plugin.v1.ManifestI18n.screenshot_captions:type_name -> nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
+	42, // 21: nginxui.plugin.v1.ManifestServer.executables:type_name -> nginxui.plugin.v1.ManifestServer.ExecutablesEntry
 	4,  // 22: nginxui.plugin.v1.ManifestServer.resources:type_name -> nginxui.plugin.v1.ManifestResources
-	42, // 23: nginxui.plugin.v1.ManifestWebapp.shared:type_name -> nginxui.plugin.v1.ManifestWebapp.SharedEntry
+	43, // 23: nginxui.plugin.v1.ManifestWebapp.shared:type_name -> nginxui.plugin.v1.ManifestWebapp.SharedEntry
 	6,  // 24: nginxui.plugin.v1.ManifestWebapp.pages:type_name -> nginxui.plugin.v1.ManifestPage
-	43, // 25: nginxui.plugin.v1.ManifestWebapp.chunks:type_name -> nginxui.plugin.v1.ManifestWebapp.ChunksEntry
-	44, // 26: nginxui.plugin.v1.ManifestPage.title:type_name -> nginxui.plugin.v1.ManifestPage.TitleEntry
+	44, // 25: nginxui.plugin.v1.ManifestWebapp.chunks:type_name -> nginxui.plugin.v1.ManifestWebapp.ChunksEntry
+	45, // 26: nginxui.plugin.v1.ManifestPage.title:type_name -> nginxui.plugin.v1.ManifestPage.TitleEntry
 	11, // 27: nginxui.plugin.v1.ManifestDNS01.providers:type_name -> nginxui.plugin.v1.DNS01Provider
 	12, // 28: nginxui.plugin.v1.DNS01Provider.links:type_name -> nginxui.plugin.v1.DNS01ProviderLinks
 	13, // 29: nginxui.plugin.v1.DNS01Provider.form:type_name -> nginxui.plugin.v1.DNS01ProviderForm
 	14, // 30: nginxui.plugin.v1.DNS01ProviderForm.fields:type_name -> nginxui.plugin.v1.DNS01ProviderField
 	15, // 31: nginxui.plugin.v1.DNS01ProviderForm.methods:type_name -> nginxui.plugin.v1.DNS01ProviderMethod
-	45, // 32: nginxui.plugin.v1.DNS01ProviderMethod.values:type_name -> nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
+	46, // 32: nginxui.plugin.v1.DNS01ProviderMethod.values:type_name -> nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
 	18, // 33: nginxui.plugin.v1.ManifestNotify.channels:type_name -> nginxui.plugin.v1.NotifyChannel
 	30, // 34: nginxui.plugin.v1.NotifyChannel.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
 	20, // 35: nginxui.plugin.v1.ManifestProbe.kinds:type_name -> nginxui.plugin.v1.ProbeKind
@@ -2965,16 +3058,17 @@ var file_nginxui_plugin_v1_manifest_proto_depIdxs = []int32{
 	30, // 44: nginxui.plugin.v1.DiscoveryProvider.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
 	31, // 45: nginxui.plugin.v1.ConfigurationSchema.fields:type_name -> nginxui.plugin.v1.ConfigurationField
 	33, // 46: nginxui.plugin.v1.ManifestMCP.tools:type_name -> nginxui.plugin.v1.MCPTool
-	46, // 47: nginxui.plugin.v1.MCPTool.input_schema:type_name -> google.protobuf.Struct
-	35, // 48: nginxui.plugin.v1.SettingsSchema.settings:type_name -> nginxui.plugin.v1.SettingsField
-	47, // 49: nginxui.plugin.v1.SettingsField.default:type_name -> google.protobuf.Value
-	36, // 50: nginxui.plugin.v1.SettingsField.options:type_name -> nginxui.plugin.v1.SettingsOption
-	2,  // 51: nginxui.plugin.v1.Manifest.I18nEntry.value:type_name -> nginxui.plugin.v1.ManifestI18n
-	52, // [52:52] is the sub-list for method output_type
-	52, // [52:52] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	47, // 47: nginxui.plugin.v1.MCPTool.input_schema:type_name -> google.protobuf.Struct
+	36, // 48: nginxui.plugin.v1.SettingsSchema.settings:type_name -> nginxui.plugin.v1.SettingsField
+	35, // 49: nginxui.plugin.v1.SettingsSchema.test:type_name -> nginxui.plugin.v1.SettingsTest
+	48, // 50: nginxui.plugin.v1.SettingsField.default:type_name -> google.protobuf.Value
+	37, // 51: nginxui.plugin.v1.SettingsField.options:type_name -> nginxui.plugin.v1.SettingsOption
+	2,  // 52: nginxui.plugin.v1.Manifest.I18nEntry.value:type_name -> nginxui.plugin.v1.ManifestI18n
+	53, // [53:53] is the sub-list for method output_type
+	53, // [53:53] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_nginxui_plugin_v1_manifest_proto_init() }
@@ -2988,7 +3082,7 @@ func file_nginxui_plugin_v1_manifest_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nginxui_plugin_v1_manifest_proto_rawDesc), len(file_nginxui_plugin_v1_manifest_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   46,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

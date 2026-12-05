@@ -86,11 +86,14 @@ var knownLogFormats = []string{protocol.LogFormatCombined, protocol.LogFormatRaw
 
 // knownSettingsTypes lists the field types the settings form can render.
 var knownSettingsTypes = []string{
-	settingsTypeText, "bool", "number", "select", "secret", "textarea", settingsTypeList,
+	settingsTypeText, "bool", "number", "select", settingsTypeSecret, "textarea", settingsTypeList,
 }
 
 const (
 	settingsTypeText = "text"
+	// settingsTypeSecret is stored in plain text and never sent back to the
+	// browser, which gets the redaction placeholder instead.
+	settingsTypeSecret = "secret"
 	// settingsTypeList holds a list of single line strings.
 	settingsTypeList = "list"
 )
@@ -188,7 +191,13 @@ func ValidateManifest(m *protocol.Manifest) error {
 	if problems := permissionReasonProblems(m); len(problems) > 0 {
 		return invalidManifest("%s", problems[0])
 	}
-	return validateSettingsSchema(m.SettingsSchema)
+	if err := validateSettingsSchema(m.SettingsSchema); err != nil {
+		return err
+	}
+	if problems := settingsTestProblems(m); len(problems) > 0 {
+		return invalidManifest("%s", problems[0])
+	}
+	return nil
 }
 
 // conflictProblems lists every way the conflicts declaration is invalid,
@@ -941,6 +950,54 @@ func validateSettingsSchema(schema *protocol.SettingsSchema) error {
 		}
 	}
 	return nil
+}
+
+// settingsTestProblems lists every way settings_schema.test and the bound_to
+// lists of the secret fields are invalid, empty when they are fine.
+func settingsTestProblems(m *protocol.Manifest) []string {
+	schema := m.SettingsSchema
+	if schema == nil {
+		return nil
+	}
+
+	var problems []string
+	if test := schema.Test; test != nil {
+		if m.Server == nil {
+			problems = append(problems, "settings_schema.test needs a server block")
+		}
+		if test.TimeoutSeconds < 0 || test.TimeoutSeconds > protocol.MaxSettingsTestTimeoutSeconds {
+			problems = append(problems, fmt.Sprintf("settings_schema.test.timeout_seconds must be between 0 and %d",
+				protocol.MaxSettingsTestTimeoutSeconds))
+		}
+	}
+
+	keys := make(map[string]struct{}, len(schema.Settings))
+	for _, field := range schema.Settings {
+		keys[field.Key] = struct{}{}
+	}
+	for _, field := range schema.Settings {
+		if len(field.BoundTo) == 0 {
+			continue
+		}
+		if field.Type != settingsTypeSecret {
+			problems = append(problems, fmt.Sprintf("settings_schema key %q is not a secret, only a secret takes bound_to", field.Key))
+			continue
+		}
+		seen := make(map[string]struct{}, len(field.BoundTo))
+		for _, key := range field.BoundTo {
+			switch _, known := keys[key]; {
+			case key == field.Key:
+				problems = append(problems, fmt.Sprintf("settings_schema key %q is bound to itself", field.Key))
+			case !known:
+				problems = append(problems, fmt.Sprintf("settings_schema key %q is bound to %q, which is not a setting", field.Key, key))
+			}
+			if _, dup := seen[key]; dup {
+				problems = append(problems, fmt.Sprintf("settings_schema key %q lists %q twice in bound_to", field.Key, key))
+			}
+			seen[key] = struct{}{}
+		}
+	}
+	return problems
 }
 
 // isStringList reports whether a decoded JSON value is an array of strings.

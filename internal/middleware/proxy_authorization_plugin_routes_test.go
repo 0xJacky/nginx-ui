@@ -154,6 +154,7 @@ var pluginManagementRoutes = []struct{ method, path string }{
 	{http.MethodPost, "/api/plugins/demo/disable"},
 	{http.MethodPost, "/api/plugins/demo/channel"},
 	{http.MethodPost, "/api/plugins/demo/settings"},
+	{http.MethodPost, "/api/plugins/demo/settings/test"},
 	{http.MethodDelete, "/api/plugins/demo"},
 	{http.MethodPost, "/api/plugins/demo/sync"},
 	{http.MethodPost, "/api/plugins/demo/sync_policy"},

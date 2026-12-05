@@ -28,6 +28,7 @@ const (
 	RuleSettingsKey         = "settings-key"
 	RuleSettingsType        = "settings-type"
 	RuleSettingsOptions     = "settings-options"
+	RuleSettingsTest        = "settings-test"
 	RuleEventPermission     = "event-permission"
 	RuleReservedNamespace   = "reserved-namespace"
 	RuleNetworkPermission   = "network-permission"
@@ -166,6 +167,7 @@ var AllRules = []string{
 	RuleSettingsKey,
 	RuleSettingsType,
 	RuleSettingsOptions,
+	RuleSettingsTest,
 	RuleEventPermission,
 	RuleReservedNamespace,
 	RuleNetworkPermission,
