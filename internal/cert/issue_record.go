@@ -19,6 +19,9 @@ const issueInterruptedMessage = "Issuance interrupted before completion."
 // PersistCertDraft inserts or updates a Cert row representing an in-flight issuance.
 // The row is keyed by (filename, key_type). All user-submitted config is captured
 // up-front so a failure preserves enough state for a one-click retry.
+//
+// An issuance turns automatic renewal on, unless payload.KeepRenewalState is
+// set and the renewal of the existing record is off or paused.
 func PersistCertDraft(name string, payload *ConfigPayload) (*model.Cert, error) {
 	db := model.UseDB()
 	if db == nil {
@@ -65,6 +68,14 @@ func PersistCertDraft(name string, payload *ConfigPayload) (*model.Cert, error) 
 		}
 	}
 
+	// FirstOrCreate left the stored renewal state in seed: the one of the
+	// existing row, or AutoCertEnabled for a row it just created.
+	autoCert := model.AutoCertEnabled
+	if payload.KeepRenewalState &&
+		(seed.AutoCert == model.AutoCertDisabled || seed.AutoCert == model.AutoCertPaused) {
+		autoCert = seed.AutoCert
+	}
+
 	// Refresh all user-submitted config and reset issuance state to pending.
 	// Use struct + Select so GORM applies the `serializer:json` tag for Domains
 	// AND writes the zero-valued LastError ("") instead of skipping it.
@@ -75,7 +86,7 @@ func PersistCertDraft(name string, payload *ConfigPayload) (*model.Cert, error) 
 		Profile:          payload.Profile,
 		DnsCredentialID:  payload.DNSCredentialID,
 		ACMEUserID:       payload.ACMEUserID,
-		AutoCert:         model.AutoCertEnabled,
+		AutoCert:         autoCert,
 		MustStaple:       payload.MustStaple,
 		ChallengeConfig:  payload.ChallengeConfig,
 		EnableCommonName: payload.EnableCommonName,

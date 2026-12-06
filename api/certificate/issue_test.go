@@ -1,6 +1,7 @@
 package certificate
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -95,6 +96,70 @@ func TestPersistCertDraftReusesExistingRow(t *testing.T) {
 	var count int64
 	require.NoError(t, db.Model(&model.Cert{}).Where("name = ?", "example.com").Count(&count).Error)
 	assert.Equal(t, int64(1), count, "should reuse, not duplicate")
+}
+
+// The reissue of an advisory fix sends keep_renewal_state: the user asked for
+// a new certificate, not for automatic renewal to come back on. Every other
+// issuance turns the renewal on, as before.
+func TestPersistCertDraftKeepsRenewalStateOnlyWhenAsked(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing int // auto_cert of the stored record, 0 with no record
+		create   bool
+		keep     bool
+		want     int
+	}{
+		{"off stays off", model.AutoCertDisabled, true, true, model.AutoCertDisabled},
+		{"paused stays paused", model.AutoCertPaused, true, true, model.AutoCertPaused},
+		{"on stays on", model.AutoCertEnabled, true, true, model.AutoCertEnabled},
+		{"a record that never renewed is turned on", 0, true, true, model.AutoCertEnabled},
+		{"a synced record is turned on", model.AutoCertSync, true, true, model.AutoCertEnabled},
+		{"a new record is turned on", 0, false, true, model.AutoCertEnabled},
+		{"ordinary issuance turns off back on", model.AutoCertDisabled, true, false, model.AutoCertEnabled},
+		{"ordinary issuance resumes paused", model.AutoCertPaused, true, false, model.AutoCertEnabled},
+		{"ordinary issuance of a new record", 0, false, false, model.AutoCertEnabled},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := setupCertTestDB(t)
+			var existingID uint64
+			if tt.create {
+				existing := model.Cert{
+					Name:            "example.com",
+					Filename:        "example.com",
+					KeyType:         certcrypto.EC256,
+					Domains:         []string{"example.com"},
+					ChallengeMethod: "http01",
+					AutoCert:        tt.existing,
+					MustStaple:      true,
+				}
+				require.NoError(t, db.Create(&existing).Error)
+				existingID = existing.ID
+			}
+
+			// The message the issue websocket receives.
+			payload := &cert.ConfigPayload{}
+			message := `{"server_name":["example.com"],"challenge_method":"http01","key_type":"P256","must_staple":false}`
+			if tt.keep {
+				message = `{"server_name":["example.com"],"challenge_method":"http01","key_type":"P256","must_staple":false,"keep_renewal_state":true}`
+			}
+			require.NoError(t, json.Unmarshal([]byte(message), payload))
+			assert.Equal(t, tt.keep, payload.KeepRenewalState)
+
+			got, err := persistCertDraft("example.com", payload)
+			require.NoError(t, err)
+			if tt.create {
+				assert.Equal(t, existingID, got.ID)
+			}
+			assert.Equal(t, tt.want, got.AutoCert)
+			assert.False(t, got.MustStaple)
+			assert.Equal(t, model.CertStatusPending, got.Status)
+
+			var fromDB model.Cert
+			require.NoError(t, db.First(&fromDB, got.ID).Error)
+			assert.Equal(t, tt.want, fromDB.AutoCert)
+		})
+	}
 }
 
 func TestPersistCertDraftUsesIPIdentifierAsName(t *testing.T) {

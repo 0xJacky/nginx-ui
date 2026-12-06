@@ -323,7 +323,11 @@ export function guidedAction(finding: Pick<CertAdvisoryFinding, 'rule_id' | 'cer
   }
 }
 
-/** Options to issue a certificate again with OCSP Must Staple turned off. */
+/**
+ * Options to issue a certificate again with OCSP Must Staple turned off. The
+ * fix asks for a new certificate only, so automatic renewal that is off or
+ * paused stays that way.
+ */
 export function reissueOptions(cert: Cert): AutoCertOptions {
   const isDelegated = !!cert.delegated_node_id
   return {
@@ -342,6 +346,7 @@ export function reissueOptions(cert: Cert): AutoCertOptions {
     challenge_config: cert.challenge_config,
     enable_common_name: cert.enable_common_name,
     revoke_old: cert.revoke_old,
+    keep_renewal_state: true,
   }
 }
 

@@ -273,6 +273,23 @@ describe('actions', () => {
     expect(delegated.name).toBe('b.conf')
     expect(delegated.delegated_node_id).toBe(4)
   })
+
+  test('a reissue asks the server to keep the automatic renewal state', () => {
+    // Renewal the user switched off, or paused with its site, must not come
+    // back on because the certificate was issued again.
+    for (const auto_cert of [-1, -2, 1]) {
+      const options = reissueOptions({
+        name: 'a.example.com',
+        filename: 'a.example.com',
+        domains: ['a.example.com'],
+        auto_cert,
+        must_staple: true,
+      } as Cert)
+      expect(options.keep_renewal_state).toBe(true)
+      // The issue websocket sends the options as they are.
+      expect(JSON.parse(JSON.stringify(options)).keep_renewal_state).toBe(true)
+    }
+  })
 })
 
 describe('ignores', () => {
