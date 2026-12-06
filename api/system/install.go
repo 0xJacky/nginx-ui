@@ -6,7 +6,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
-	"github.com/0xJacky/Nginx-UI/internal/middleware"
+	"github.com/0xJacky/Nginx-UI/internal/demo"
 	internalSystem "github.com/0xJacky/Nginx-UI/internal/system"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -57,10 +57,10 @@ type InstallJson struct {
 // installMFARequired is the global MFA policy an installation saves. New
 // installations require MFA unless the wizard switch or the environment
 // turns it off. The environment wins, as it overrides app.ini on every boot.
-// The demo keeps its value: enrolment is refused there and nobody could sign
-// in.
+// The demo leaves the value unchanged: enrolment is refused there and nobody
+// could sign in.
 func installMFARequired(requested *bool) bool {
-	if middleware.DemoMode() || settings.MFARequiredSetByEnv() {
+	if demo.Enabled() || settings.MFARequiredSetByEnv() {
 		return settings.AuthSettings.MFARequired
 	}
 	if requested != nil {

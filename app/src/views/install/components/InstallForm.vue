@@ -137,7 +137,7 @@ async function onSubmit() {
           {{ $gettext('This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable.') }}
         </template>
         <template v-else>
-          {{ $gettext('After installation, every account enrolls an authenticator app or a passkey at its first sign-in. You can change this later in Preference.') }}
+          {{ $gettext('After installation, every account sets up an authenticator app at its first sign-in and gets recovery codes. You can change this later in Preference.') }}
         </template>
       </ATypographyText>
     </AFormItem>

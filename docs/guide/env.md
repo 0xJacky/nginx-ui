@@ -36,7 +36,9 @@ Applicable for version v2.0.0-beta.37 and above.
 | MFARequiredForSSO     | NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO  |
 
 New installations require MFA for all users. Set `NGINX_UI_AUTH_MFA_REQUIRED=false`
-before the first start to opt out. See [MFA policy and recovery](./mfa#new-installations).
+before the first start to opt out. Like every variable here, it is read on every start and
+overrides `app.ini`, so remove it later if you want to manage the policy in Preference.
+See [MFA policy and recovery](./mfa#new-installations).
 
 ## Casdoor
 | Configuration Setting | Environment Variable              |
@@ -178,10 +180,11 @@ In skip installation mode, you can set the following environment variables to cr
 - NGINX_UI_PREDEFINED_USER_NAME
 - NGINX_UI_PREDEFINED_USER_PASSWORD
 
-When Nginx UI creates this user on the first start, it also turns on
-**Require MFA for all users**, so the first sign-in enrolls a second factor.
-Set `NGINX_UI_AUTH_MFA_REQUIRED=false` to opt out. Later starts leave the
-setting alone.
+When Nginx UI creates this user on the first start of a new installation (a
+database nobody has used yet), it also turns on **Require MFA for all users**,
+so the first sign-in enrolls a second factor. Set
+`NGINX_UI_AUTH_MFA_REQUIRED=false` to opt out. Later starts, and existing
+databases, leave the setting alone.
 
 ## Host SSH Control
 

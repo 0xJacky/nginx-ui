@@ -33,7 +33,7 @@ func setupRegisterPredefinedUserTest(t *testing.T) {
 	dbPath := filepath.Join(confDir, "test.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Passkey{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Passkey{}, &model.AuthToken{}, &model.MCPServiceToken{}))
 	model.Use(db)
 	query.Use(db)
 	query.SetDefault(db)
@@ -128,6 +128,45 @@ func TestRegisterPredefinedUserRequiresMFAOnFirstProvisioning(t *testing.T) {
 			require.NoError(t, cSettings.Reload())
 			require.NoError(t, cSettings.MapTo("auth", appSettings.AuthSettings))
 			require.True(t, appSettings.AuthSettings.MFARequired)
+		})
+	}
+}
+
+// An existing deployment can still have an initial account without a password,
+// for example one whose admin signs in through SSO. Adding the predefined
+// credentials later sets the password but must not change the MFA policy.
+func TestRegisterPredefinedUserLeavesMFAPolicyOnUsedDatabase(t *testing.T) {
+	for name, seed := range map[string]func(t *testing.T){
+		"another user": func(t *testing.T) {
+			require.NoError(t, query.User.Create(&model.User{Model: model.Model{ID: 2}, Name: "operator"}))
+		},
+		"enrolled factor": func(t *testing.T) {
+			_, err := query.User.Where(query.User.ID.Eq(1)).Update(query.User.OTPSecret, []byte("otp-enabled"))
+			require.NoError(t, err)
+		},
+		"passkey": func(t *testing.T) {
+			require.NoError(t, model.UseDB().Create(&model.Passkey{UserID: 1, Name: "key", RawID: "raw"}).Error)
+		},
+		"sign-in session": func(t *testing.T) {
+			require.NoError(t, model.UseDB().Create(&model.AuthToken{UserID: 1, Token: "token"}).Error)
+		},
+		"service token": func(t *testing.T) {
+			require.NoError(t, model.UseDB().Create(&model.MCPServiceToken{PublicID: "ci", Name: "ci", Verifier: []byte("v"), Scopes: []string{"api:read"}, CreatorID: 1}).Error)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setupRegisterPredefinedUserTest(t)
+			require.NoError(t, query.User.Create(&model.User{Model: model.Model{ID: 1}, Name: "admin"}))
+			seed(t)
+			t.Setenv("NGINX_UI_PREDEFINED_USER_NAME", "admin")
+			t.Setenv("NGINX_UI_PREDEFINED_USER_PASSWORD", "my-secret-password")
+
+			registerPredefinedUser(context.Background())
+
+			user, err := query.User.Where(query.User.ID.Eq(1)).First()
+			require.NoError(t, err)
+			require.NotEmpty(t, user.Password, "the credentials are still applied")
+			require.False(t, appSettings.AuthSettings.MFARequired)
 		})
 	}
 }

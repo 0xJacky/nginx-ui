@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { readMFANudgeDismissed, shouldShowMFANudge, writeMFANudgeDismissed } from '@/lib/auth/mfaNudge'
+import { onNodeScopeReset } from '@/lib/node/nodeScope'
 import { useGlobalStore, useUserStore } from '@/pinia'
 
 const router = useRouter()
@@ -8,7 +9,22 @@ const globalStore = useGlobalStore()
 const { info, twoFAStatus } = storeToRefs(userStore)
 const { isDemo } = storeToRefs(globalStore)
 
-void globalStore.ensureDemoFlag()
+// Stays hidden until the demo probe answers, so the demo, where enrolment is
+// refused, never flashes it. A node switch resets the flag, so probe again.
+const isDemoResolved = ref(false)
+
+function probeDemo() {
+  isDemoResolved.value = false
+  void globalStore.ensureDemoFlag().then(() => {
+    isDemoResolved.value = true
+  })
+}
+
+probeDemo()
+onUnmounted(onNodeScopeReset(() => {
+  // Let the store drop its probe first.
+  void nextTick(probeDemo)
+}))
 
 function browserStorage(): Storage | undefined {
   try {
@@ -31,7 +47,7 @@ watch(userId, id => {
 const isVisible = computed(() => shouldShowMFANudge({
   status: twoFAStatus.value,
   userId: userId.value,
-  isDemo: isDemo.value,
+  isDemo: !isDemoResolved.value || isDemo.value,
   dismissed: dismissed.value,
 }))
 
@@ -83,8 +99,9 @@ function openPolicy() {
 .mfa-nudge {
   margin: 20px 20px 0;
 
+  // The page content has no side padding on phones either.
   @media (max-width: 512px) {
-    margin: 12px 12px 0;
+    margin: 12px 0 0;
   }
 }
 </style>

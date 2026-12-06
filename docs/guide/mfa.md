@@ -17,9 +17,11 @@ The authentication settings contain two switches:
 New installations turn on **Require MFA for all users** by default. This
 covers the install wizard, where the switch is on unless you turn it off, and
 the first start of a [skip installation](./config-node#skipinstallation)
-deployment, when Nginx UI creates the predefined user. The first sign-in after
-installation goes straight into enrolling a TOTP authenticator or a passkey,
-and shows the recovery codes once. Accounts created later enroll the same way.
+deployment, when Nginx UI creates the predefined user in a database nobody
+has used yet. The first sign-in after
+installation goes straight into enrolling a TOTP authenticator (or a passkey,
+once [WebAuthn](./config-webauthn) is configured), and shows the recovery codes
+once. Accounts created later enroll the same way.
 
 Existing installations are not changed when they upgrade. Their stored setting
 stays as it is, and an `app.ini` without the key keeps MFA optional.
@@ -27,9 +29,17 @@ stays as it is, and an `app.ini` without the key keeps MFA optional.
 To opt out on a new installation, turn the switch off in the install wizard or
 set `NGINX_UI_AUTH_MFA_REQUIRED=false` before the first start. The environment
 variable is read on every start and overrides `app.ini`, so it also wins over
-the wizard switch. After installation, administrators with a verified factor
-can change the setting in Preference > Auth > MFA Policy. The demo keeps the
-setting off, because enrollment is refused there.
+the wizard switch, and keeps winning after installation: while it is set, a
+change in Preference > Auth > MFA Policy lasts only until the next restart.
+Remove the variable once the installation is done if you may want to turn the
+policy on later. Without it, administrators with a verified factor can change
+the setting in Preference > Auth > MFA Policy. The demo leaves the setting
+unchanged, because enrollment is refused there.
+
+A skip installation deployment without a persistent volume for its database
+and `app.ini` starts as a new installation on every start, so it asks for
+enrollment again each time. Persist `/etc/nginx-ui`, or set the opt-out
+variable.
 
 The setting only applies to interactive sign-in. Service tokens, MCP clients
 and node credentials between cluster nodes keep working without MFA. Scripts

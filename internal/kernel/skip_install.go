@@ -78,9 +78,9 @@ func registerPredefinedUser(ctx context.Context) {
 
 	pwd, _ := bcrypt.GenerateFromPassword([]byte(pUser.Password), bcrypt.DefaultCost)
 
-	provisioned := false
+	newInstall := false
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		provisioned = true
+		newInstall = true
 		// Create the initial user when the database is empty
 		err = u.Create(&model.User{
 			Model: model.Model{
@@ -90,7 +90,11 @@ func registerPredefinedUser(ctx context.Context) {
 			Password: string(pwd),
 		})
 	} else if user.Password == "" {
-		provisioned = true
+		// InitUser always creates the empty admin first, so this is also how
+		// a new installation looks. An older deployment can still have an
+		// empty password (SSO-only admin, or one upgraded from before
+		// predefined users), so only a database nobody has used counts.
+		newInstall = unusedDatabase(user)
 		// The initial user already exists but has no password, apply the
 		// predefined credentials. This happens when InitUser created the empty
 		// admin user before registerPredefinedUser runs.
@@ -105,16 +109,46 @@ func registerPredefinedUser(ctx context.Context) {
 		return
 	}
 
-	if provisioned {
+	if newInstall {
 		requireMFAForNewInstall()
 	}
 }
 
+// unusedDatabase reports whether the database holds nothing but the empty
+// initial account: no other users, no second factor, no sessions and no
+// service tokens. Any doubt answers false, leaving the policy as it is.
+func unusedDatabase(initial *model.User) bool {
+	if initial.ID != 1 || initial.EnabledOTP() {
+		return false
+	}
+	db := model.UseDB()
+	for _, check := range []struct {
+		model any
+		where string
+	}{
+		{&model.User{}, "id <> 1"},
+		{&model.Passkey{}, ""},
+		{&model.AuthToken{}, ""},
+		{&model.MCPServiceToken{}, ""},
+	} {
+		var count int64
+		tx := db.Unscoped().Model(check.model)
+		if check.where != "" {
+			tx = tx.Where(check.where)
+		}
+		if err := tx.Count(&count).Error; err != nil || count > 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // requireMFAForNewInstall turns on "Require MFA for all users" when skip
-// install provisions the first account, the same default the install wizard
-// gives. Later boots find the account provisioned and never get here, so an
-// operator's later choice stays. The environment variable opts out, and the
-// demo keeps it off because enrolment is refused there.
+// install provisions the first account of a new installation, the same
+// default the install wizard gives. Later boots find the account provisioned
+// and never get here, so an operator's later choice stays. The environment
+// variable opts out, and the demo leaves the policy unchanged because
+// enrolment is refused there.
 func requireMFAForNewInstall() {
 	if demo.Enabled() || settings.MFARequiredSetByEnv() || settings.AuthSettings.MFARequired {
 		return
@@ -123,7 +157,10 @@ func requireMFAForNewInstall() {
 		settings.AuthSettings.MFARequired = settings.NewInstallMFARequired()
 	})
 	if err != nil {
-		logger.Error("Failed to require MFA for the new installation:", err)
+		// Update only rolls back values app.ini cannot store. Keep the live
+		// policy in line with what the next boot will load.
+		settings.AuthSettings.MFARequired = false
+		logger.Error("Failed to save Require MFA for all users for the new installation:", err)
 		return
 	}
 	logger.Info("Require MFA for all users is on for this new installation; set " +

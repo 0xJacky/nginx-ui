@@ -27,10 +27,16 @@ var AuthSettings = &Auth{
 }
 
 // MFARequiredSetByEnv reports whether the environment decides
-// Auth.MFARequired. It is parsed on every boot and overrides app.ini.
+// Auth.MFARequired. It is parsed on every boot and overrides app.ini. Both
+// NGINX_UI_AUTH_MFA_REQUIRED and the unprefixed AUTH_MFA_REQUIRED that cosy
+// also reads count; an empty value is ignored by the parser, so here too.
 func MFARequiredSetByEnv() bool {
-	value, ok := os.LookupEnv(MFARequiredEnv)
-	return ok && strings.TrimSpace(value) != ""
+	for _, name := range settingEnvVars("auth", "MFARequired") {
+		if strings.TrimSpace(os.Getenv(name)) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // NewInstallMFARequired is the "Require MFA for all users" policy a new

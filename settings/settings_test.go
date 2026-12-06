@@ -285,3 +285,14 @@ func TestNewInstallMFARequiredDefaultsOnWithoutTouchingExistingConfig(t *testing
 	assert.False(t, AuthSettings.MFARequired, "upgrading keeps the stored behaviour")
 	assert.True(t, NewInstallMFARequired())
 }
+
+// cosy also parses every section without the NGINX_UI_ prefix, so the
+// unprefixed variable decides the policy too and must count as an opt-out.
+func TestMFARequiredSetByUnprefixedEnv(t *testing.T) {
+	t.Setenv(MFARequiredEnv, "")
+	t.Setenv("AUTH_MFA_REQUIRED", "false")
+	assert.True(t, MFARequiredSetByEnv())
+
+	t.Setenv("AUTH_MFA_REQUIRED", " ")
+	assert.False(t, MFARequiredSetByEnv())
+}

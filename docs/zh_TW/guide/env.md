@@ -37,7 +37,8 @@
 | MFARequiredForSSO   | NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO  |
 
 新安裝的實例預設開啟「要求所有使用者啟用 MFA」。如需關閉，請在首次啟動前設定
-`NGINX_UI_AUTH_MFA_REQUIRED=false`。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
+`NGINX_UI_AUTH_MFA_REQUIRED=false`。與其他環境變數一樣，它在每次啟動時都會覆寫 `app.ini`，
+如果之後想在偏好設定中管理此政策，請移除此變數。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
 
 ## Casdoor
 

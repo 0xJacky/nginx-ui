@@ -56,7 +56,7 @@ http {
 
 ### 首次登录时的两步验证
 
-安装向导默认开启“对所有用户强制启用 MFA”。安装完成后，首次登录会要求绑定 TOTP 验证器应用或 Passkey，
+安装向导默认开启“对所有用户强制启用 MFA”。安装完成后，首次登录会要求绑定 TOTP 验证器应用，
 并显示恢复代码，请将其保存在 Nginx UI 以外的地方。如需跳过，可以在安装向导中关闭该开关，或设置
 `NGINX_UI_AUTH_MFA_REQUIRED=false`。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
 
