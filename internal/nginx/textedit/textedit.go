@@ -15,20 +15,53 @@ type Span struct {
 // line takes the whole line (including its line ending) with it, so removing a
 // directive does not leave a blank line behind.
 func RemoveSpans(src string, spans []Span) string {
-	expanded := make([]Span, 0, len(spans))
-	for _, s := range spans {
+	raw := mergeSpans(spans)
+	if len(raw) == 0 {
+		return src
+	}
+	expanded := make([]Span, 0, len(raw))
+	for _, s := range raw {
 		expanded = append(expanded, expandToLine(src, s))
 	}
-	sort.Slice(expanded, func(i, j int) bool { return expanded[i].Start > expanded[j].Start })
-
-	for i, s := range expanded {
-		// Overlapping ranges can only come from the same line; skip the inner one.
-		if i > 0 && s.End > expanded[i-1].Start {
-			continue
+	merged := mergeSpans(expanded)
+	for i, s := range merged {
+		if s.End == 0 || src[s.End-1] != '\n' {
+			merged[i] = expandToLine(src, s)
 		}
+	}
+	merged = mergeSpans(merged)
+
+	for i := len(merged) - 1; i >= 0; i-- {
+		s := merged[i]
 		src = src[:s.Start] + src[s.End:]
 	}
 	return src
+}
+
+func mergeSpans(spans []Span) []Span {
+	sorted := make([]Span, 0, len(spans))
+	for _, s := range spans {
+		if s.Start < s.End {
+			sorted = append(sorted, s)
+		}
+	}
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].Start != sorted[j].Start {
+			return sorted[i].Start < sorted[j].Start
+		}
+		return sorted[i].End < sorted[j].End
+	})
+	merged := make([]Span, 0, len(sorted))
+	for _, s := range sorted {
+		if n := len(merged); n > 0 && s.Start <= merged[n-1].End {
+			if s.End > merged[n-1].End {
+				merged[n-1].End = s.End
+			}
+			continue
+		}
+		merged = append(merged, s)
+	}
+	return merged
 }
 
 func expandToLine(src string, s Span) Span {
@@ -116,13 +149,31 @@ func InsertLines(src string, block *Statement, root bool, anchor *Statement, lin
 		}
 		return src + prefix + strings.Join(lines, eol) + eol
 	}
+	if containsComment(lines) {
+		parentIndent, _ := lineIndent(src, block.Start)
+		var b strings.Builder
+		b.WriteString(eol)
+		for _, line := range lines {
+			b.WriteString(indent)
+			b.WriteString(line)
+			b.WriteString(eol)
+		}
+		if rest := strings.TrimSpace(src[pos:bodyEnd]); rest != "" {
+			b.WriteString(indent)
+			b.WriteString(rest)
+			b.WriteString(eol)
+		}
+		b.WriteString(parentIndent)
+		return src[:pos] + b.String() + src[bodyEnd:]
+	}
 	return src[:pos] + " " + strings.Join(lines, " ") + src[pos:]
 }
 
 // InsertBefore adds lines in front of the directive st, above the comments
 // attached to it. When st starts its own line the new lines take its indent
 // and the line ending of its line; when it shares a line with other text, as
-// in "server { deny all; }", they are put on that line.
+// in "server { deny all; }", they are put on that line unless one of the
+// inserted lines contains a comment that would swallow the rest of the line.
 func InsertBefore(src string, st *Statement, lines []string) string {
 	pos := st.Start
 	if len(st.Comments) > 0 {
@@ -131,6 +182,21 @@ func InsertBefore(src string, st *Statement, lines []string) string {
 
 	indent, ownLine := lineIndent(src, pos)
 	if !ownLine {
+		if containsComment(lines) {
+			eol := lineEnding(src)
+			lineStart := strings.LastIndexByte(src[:pos], '\n') + 1
+			child := leadingWhitespace(src[lineStart:pos]) + indentUnit(src)
+			var b strings.Builder
+			b.WriteString(eol)
+			for _, line := range lines {
+				b.WriteString(child)
+				b.WriteString(line)
+				b.WriteString(eol)
+			}
+			b.WriteString(child)
+			prefix := strings.TrimRight(src[:pos], " \t")
+			return prefix + b.String() + src[pos:]
+		}
 		return src[:pos] + strings.Join(lines, " ") + " " + src[pos:]
 	}
 
@@ -188,4 +254,21 @@ func indentUnit(src string) string {
 		return "\t"
 	}
 	return "    "
+}
+
+func containsComment(lines []string) bool {
+	for _, line := range lines {
+		if strings.ContainsRune(line, '#') {
+			return true
+		}
+	}
+	return false
+}
+
+func leadingWhitespace(s string) string {
+	i := 0
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+		i++
+	}
+	return s[:i]
 }

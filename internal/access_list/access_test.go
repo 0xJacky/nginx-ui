@@ -282,3 +282,14 @@ func TestSummarize(t *testing.T) {
 	mode, _ = Summarize("server {")
 	assert.Empty(t, mode)
 }
+
+func TestApplyServerListOnSingleLineACMELocationStaysParseable(t *testing.T) {
+	content := "server {\n    listen 80;\n    location ^~ /.well-known/acme-challenge/ { root /var/www/html; }\n}\n"
+	out, err := Apply(content, []Change{{Server: 0, Mode: ModeList, Slug: "lan"}})
+	require.NoError(t, err)
+
+	states, err := State(out)
+	require.NoError(t, err, "broken config:\n%s", out)
+	assert.Equal(t, ModeList, states[0].Mode)
+	assert.Equal(t, ModeACME, states[0].Locations[0].Mode)
+}
