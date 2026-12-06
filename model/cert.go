@@ -189,13 +189,19 @@ func (c *Cert) Remove() error {
 		return nil
 	}
 
-	if err := db.Model(&Cert{}).Where("filename", c.Filename).Pluck("id", &ids).Error; err != nil {
-		return err
+	// A loaded record deletes only itself: GORM adds its primary key to the
+	// conditions below. The records of another key type share the Filename
+	// and stay, so their advisory records must stay too. Only a record that
+	// just names a configuration (ID 0) deletes all of them.
+	if c.ID == 0 {
+		if err := db.Model(&Cert{}).Where("filename", c.Filename).Pluck("id", &ids).Error; err != nil {
+			return err
+		}
 	}
 	if err := db.Where("filename", c.Filename).Delete(c).Error; err != nil {
 		return err
 	}
-	forgetCertAdvisoryRecords(append(ids, c.ID))
+	forgetCertAdvisoryRecords(ids)
 	return nil
 }
 

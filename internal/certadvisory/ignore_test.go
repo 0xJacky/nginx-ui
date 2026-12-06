@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/uozi-tech/cosy"
@@ -133,4 +134,64 @@ func codeOf(t *testing.T, err error) int32 {
 	var cosyErr *cosy.Error
 	require.True(t, errors.As(err, &cosyErr), "%v is not a cosy error", err)
 	return cosyErr.Code
+}
+
+// The certificates of one configuration (one per key type) share Filename.
+// Revoking one removes a loaded record, which deletes only that record, so
+// the ignores and notices of the other one must stay.
+func TestRemoveKeepsAdvisoryRecordsOfSiblingCerts(t *testing.T) {
+	env := setupTest(t)
+	pair := func(keyType certcrypto.KeyType) *model.Cert {
+		c := managedCert("pair.example.com")
+		c.Filename = "pair.example.com"
+		c.KeyType = keyType
+		c.AutoCert = model.AutoCertDisabled
+		return env.create(t, c)
+	}
+	rsa, ec := pair(certcrypto.RSA2048), pair(certcrypto.EC256)
+
+	for _, c := range []*model.Cert{rsa, ec} {
+		_, err := AddIgnore(IgnoreRequest{CertID: c.ID, RuleID: RuleAutoRenewalDisabled, Reason: "renewed elsewhere"}, 1)
+		require.NoError(t, err)
+		require.NoError(t, env.db.Create(&model.CertAdvisoryNotice{
+			CertID: c.ID, RuleID: RuleAutoRenewalDisabled, FirstSeenAt: testNow,
+		}).Error)
+	}
+
+	require.NoError(t, rsa.Remove())
+
+	var certs []*model.Cert
+	require.NoError(t, env.db.Find(&certs).Error)
+	require.Len(t, certs, 1, "only the removed record is gone")
+	assert.Equal(t, ec.ID, certs[0].ID)
+
+	var ignores []*model.CertAdvisoryIgnore
+	require.NoError(t, env.db.Find(&ignores).Error)
+	require.Len(t, ignores, 1, "the ignore of the surviving certificate stays")
+	assert.Equal(t, ec.ID, ignores[0].CertID)
+	var notices []*model.CertAdvisoryNotice
+	require.NoError(t, env.db.Find(&notices).Error)
+	require.Len(t, notices, 1, "the notice of the surviving certificate stays")
+	assert.Equal(t, ec.ID, notices[0].CertID)
+	assert.True(t, findingOf(t, evaluateAll(t), ec.ID, RuleAutoRenewalDisabled).Ignored)
+
+	// Deleting a configuration removes every certificate of it by Filename,
+	// and their advisory records with them.
+	other := env.create(t, stapledManualCert("other.example.com"))
+	_, err := AddIgnore(IgnoreRequest{CertID: other.ID, RuleID: RuleMustStapleUnsupported}, 1)
+	require.NoError(t, err)
+	third := pair(certcrypto.RSA2048)
+	_, err = AddIgnore(IgnoreRequest{CertID: third.ID, RuleID: model.CertAdvisoryRuleAll}, 1)
+	require.NoError(t, err)
+
+	require.NoError(t, (&model.Cert{Filename: "pair.example.com"}).Remove())
+
+	require.NoError(t, env.db.Find(&certs).Error)
+	require.Len(t, certs, 1)
+	assert.Equal(t, other.ID, certs[0].ID)
+	require.NoError(t, env.db.Find(&ignores).Error)
+	require.Len(t, ignores, 1, "only the ignore of the other configuration stays")
+	assert.Equal(t, other.ID, ignores[0].CertID)
+	require.NoError(t, env.db.Find(&notices).Error)
+	assert.Empty(t, notices)
 }
