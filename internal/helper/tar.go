@@ -24,7 +24,11 @@ func UnTar(dst, src string) (err error) {
 	}
 	defer gr.Close()
 
-	cleanDst := filepath.Clean(dst)
+	cleanDst, err := filepath.Abs(dst)
+	if err != nil {
+		return errors.Wrap(err, "unTar resolve dst error")
+	}
+	cleanDst = filepath.Clean(cleanDst)
 	tr := tar.NewReader(gr)
 
 	for {
@@ -59,13 +63,16 @@ func UnTar(dst, src string) (err error) {
 
 func safeTarTargetPath(cleanDst, entryName string) (string, bool) {
 	// Normalize Windows-style separators so traversal entries are rejected on all platforms.
-	normalized := strings.ReplaceAll(entryName, "\\", "/")
-	if strings.HasPrefix(normalized, "/") || filepath.IsAbs(entryName) {
+	normalized := filepath.FromSlash(strings.ReplaceAll(entryName, "\\", "/"))
+	if !filepath.IsLocal(normalized) {
 		return "", false
 	}
-	target := filepath.Join(cleanDst, filepath.FromSlash(normalized))
-	rel, err := filepath.Rel(cleanDst, target)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+	target := filepath.Join(cleanDst, normalized)
+	prefix := cleanDst
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
+	}
+	if target != cleanDst && !strings.HasPrefix(target, prefix) {
 		return "", false
 	}
 	return target, true
