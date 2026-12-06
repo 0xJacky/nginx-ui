@@ -15,6 +15,7 @@ Object.assign(globalThis, {
 
 const {
   advisoryDocsUrl,
+  advisoryRefresh,
   advisoryTitle,
   advisoryTodo,
   advisoryWhy,
@@ -289,6 +290,89 @@ describe('actions', () => {
       // The issue websocket sends the options as they are.
       expect(JSON.parse(JSON.stringify(options)).keep_renewal_state).toBe(true)
     }
+  })
+})
+
+describe('editor refresh after an advisory changed', () => {
+  // The record as the editor loaded it, and as the server returns it later.
+  const loaded = {
+    must_staple: true,
+    ssl_certificate: 'CERT-1',
+    ssl_certificate_key: 'KEY-1',
+  }
+  function serverCert(patch: Partial<Cert> = {}): Cert {
+    return {
+      id: 1,
+      auto_cert: -1,
+      state: 'manual',
+      advisories: [],
+      ...loaded,
+      ...patch,
+    } as unknown as Cert
+  }
+
+  test('an unsaved certificate and key survive an ignore', () => {
+    // Pasted a certificate renewed elsewhere, then clicked Ignore before saving.
+    const shown = { ...loaded, ssl_certificate: 'PASTED-CERT', ssl_certificate_key: 'PASTED-KEY' }
+    const refresh = advisoryRefresh(shown, loaded, serverCert())
+
+    expect('ssl_certificate' in refresh.data).toBe(false)
+    expect('ssl_certificate_key' in refresh.data).toBe(false)
+    const page = {
+      ...shown,
+      ...refresh.data,
+    }
+    expect(page.ssl_certificate).toBe('PASTED-CERT')
+    expect(page.ssl_certificate_key).toBe('PASTED-KEY')
+    // The save bar still lists the edits: the baseline is what the server stores.
+    expect(refresh.baseline.ssl_certificate).toBe('CERT-1')
+    expect(refresh.baseline.ssl_certificate_key).toBe('KEY-1')
+    // The advisory state itself is taken over.
+    expect(refresh.data.advisories).toEqual([])
+    expect(refresh.data.auto_cert).toBe(-1)
+  })
+
+  test('an edited certificate keeps the key it was shown with', () => {
+    const shown = { ...loaded, ssl_certificate: 'PASTED-CERT' }
+    const refresh = advisoryRefresh(shown, loaded, serverCert({ ssl_certificate: 'CERT-2', ssl_certificate_key: 'KEY-2' }))
+
+    const page = {
+      ...shown,
+      ...refresh.data,
+    }
+    expect(page.ssl_certificate).toBe('PASTED-CERT')
+    expect(page.ssl_certificate_key).toBe('KEY-1')
+    expect(refresh.baseline.ssl_certificate).toBe('CERT-2')
+    expect(refresh.baseline.ssl_certificate_key).toBe('KEY-2')
+  })
+
+  test('untouched files follow a reissue', () => {
+    const refresh = advisoryRefresh({ ...loaded }, loaded, serverCert({
+      must_staple: false,
+      ssl_certificate: 'CERT-2',
+      ssl_certificate_key: 'KEY-2',
+    }))
+
+    expect(refresh.data.ssl_certificate).toBe('CERT-2')
+    expect(refresh.data.ssl_certificate_key).toBe('KEY-2')
+    expect(refresh.data.must_staple).toBe(false)
+    expect(refresh.baseline).toEqual({ must_staple: false, ssl_certificate: 'CERT-2', ssl_certificate_key: 'KEY-2' })
+  })
+
+  test('files that were never loaded count as untouched', () => {
+    const refresh = advisoryRefresh({ ssl_certificate: '' }, {}, serverCert())
+    expect(refresh.data.ssl_certificate).toBe('CERT-1')
+    expect(refresh.data.ssl_certificate_key).toBe('KEY-1')
+  })
+
+  test('an unsaved OCSP Must Staple switch is kept, an untouched one follows the fix', () => {
+    const edited = advisoryRefresh({ ...loaded, must_staple: false }, loaded, serverCert({ must_staple: true }))
+    expect('must_staple' in edited.data).toBe(false)
+    expect(edited.baseline.must_staple).toBe(true)
+
+    const untouched = advisoryRefresh({ ...loaded }, loaded, serverCert({ must_staple: false }))
+    expect(untouched.data.must_staple).toBe(false)
+    expect(untouched.baseline.must_staple).toBe(false)
   })
 })
 

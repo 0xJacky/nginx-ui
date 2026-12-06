@@ -11,6 +11,7 @@ import type {
   CertAdvisorySeverity,
 } from '@/api/cert_advisory'
 import { CERT_ADVISORY_RULE_ALL } from '@/api/cert_advisory'
+import { collectChangedPaths } from '@/utils/changedPaths'
 
 // Pure helpers of the certificate migration guide: ordering, texts, links and
 // the ignore scopes. Components stay thin so these can be tested on their own.
@@ -347,6 +348,66 @@ export function reissueOptions(cert: Cert): AutoCertOptions {
     enable_common_name: cert.enable_common_name,
     revoke_old: cert.revoke_old,
     keep_renewal_state: true,
+  }
+}
+
+// ---- Editor refresh --------------------------------------------------------
+
+/** The fields of the editor form a fix or a reissue changes on the server. */
+export type AdvisoryEditableFields = Pick<Cert, 'must_staple' | 'ssl_certificate' | 'ssl_certificate_key'>
+
+export interface AdvisoryRefresh {
+  /** What the editor takes over from the server. */
+  data: Partial<Cert>
+  /** The stored values of the form fields, which unsaved edits are compared with. */
+  baseline: AdvisoryEditableFields
+}
+
+function hasUnsavedEdit(saved: unknown, shown: unknown) {
+  return collectChangedPaths(saved, shown).length > 0
+}
+
+/**
+ * What the certificate editor takes over after an advisory was fixed, ignored
+ * or the certificate reissued. `saved` holds the values of the form fields as
+ * they were last loaded or saved.
+ *
+ * The status of the certificate always follows the server. A form field
+ * follows it only while it has no unsaved edit, so a pasted certificate or key
+ * is never replaced by what the server stores. The certificate and its key
+ * are kept or taken over together: they only work as a pair.
+ */
+export function advisoryRefresh(
+  shown: Partial<AdvisoryEditableFields>,
+  saved: Partial<Record<keyof AdvisoryEditableFields, unknown>>,
+  fresh: Cert,
+): AdvisoryRefresh {
+  const data: Partial<Cert> = {
+    advisories: fresh.advisories,
+    auto_cert: fresh.auto_cert,
+    state: fresh.state,
+    days_left: fresh.days_left,
+    renew_at: fresh.renew_at,
+    certificate_info: fresh.certificate_info,
+  }
+  if (!hasUnsavedEdit(saved.must_staple, shown.must_staple))
+    data.must_staple = fresh.must_staple
+
+  const filesEdited = hasUnsavedEdit(saved.ssl_certificate, shown.ssl_certificate)
+    || hasUnsavedEdit(saved.ssl_certificate_key, shown.ssl_certificate_key)
+  if (!filesEdited) {
+    // A reissue replaces the files.
+    data.ssl_certificate = fresh.ssl_certificate
+    data.ssl_certificate_key = fresh.ssl_certificate_key
+  }
+
+  return {
+    data,
+    baseline: {
+      must_staple: fresh.must_staple,
+      ssl_certificate: fresh.ssl_certificate,
+      ssl_certificate_key: fresh.ssl_certificate_key,
+    },
   }
 }
 

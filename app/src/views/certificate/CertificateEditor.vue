@@ -9,6 +9,7 @@ import { getErrorMessage } from '@/lib/http'
 import { useGlobalStore } from '@/pinia'
 import { collectChangedPaths } from '@/utils/changedPaths'
 import { PreferenceSaveBar } from '@/views/preference/components/Shell'
+import { advisoryRefresh } from './certAdvisory'
 import { isAcmeCert } from './certState'
 import CertAdvisoryAlerts from './components/advisory/CertAdvisoryAlerts.vue'
 import AutoCertManagement from './components/AutoCertManagement.vue'
@@ -304,8 +305,9 @@ async function switchAutoRenewal(enabled: boolean) {
 
 // ---- Advisories ------------------------------------------------------------
 
-// A fix changes a few fields on the server. Only those are taken over, so
-// edits that are not saved yet stay on the page.
+// A fix changes a few fields on the server. Only those are taken over, and a
+// form field only while it has no unsaved edit, so edits that are not saved
+// yet stay on the page.
 async function refreshAdvisories() {
   const target = id.value
   let r: Cert
@@ -317,24 +319,11 @@ async function refreshAdvisories() {
   }
   if (target !== id.value)
     return
-  const changed = {
-    advisories: r.advisories,
-    must_staple: r.must_staple,
-    auto_cert: r.auto_cert,
-    state: r.state,
-    days_left: r.days_left,
-    renew_at: r.renew_at,
-    certificate_info: r.certificate_info,
-    // A reissue replaces the files.
-    ssl_certificate: r.ssl_certificate,
-    ssl_certificate_key: r.ssl_certificate_key,
-  } satisfies Partial<Cert>
-  Object.assign(data.value, changed)
+  const refresh = advisoryRefresh(data.value, baseline.value, r)
+  Object.assign(data.value, refresh.data)
   baseline.value = {
     ...baseline.value,
-    must_staple: clone(r.must_staple),
-    ssl_certificate: clone(r.ssl_certificate),
-    ssl_certificate_key: clone(r.ssl_certificate_key),
+    ...clone(refresh.baseline),
   }
 }
 
