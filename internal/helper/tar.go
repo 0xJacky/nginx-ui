@@ -3,79 +3,94 @@ package helper
 import (
 	"archive/tar"
 	"compress/gzip"
-	"github.com/pkg/errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/pkg/errors"
 )
 
 func UnTar(dst, src string) (err error) {
 	fr, err := os.Open(src)
 	if err != nil {
-		err = errors.Wrap(err, "unTar open src error")
-		return
+		return errors.Wrap(err, "unTar open src error")
 	}
 	defer fr.Close()
 
 	gr, err := gzip.NewReader(fr)
 	if err != nil {
-		err = errors.Wrap(err, "unTar gzip.NewReader error")
-		return
+		return errors.Wrap(err, "unTar gzip.NewReader error")
 	}
 	defer gr.Close()
 
+	cleanDst := filepath.Clean(dst)
 	tr := tar.NewReader(gr)
 
 	for {
-		err = func() (err error) {
-			hdr, err := tr.Next()
+		hdr, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return errors.Wrap(err, "unTar tr.Next() error")
+		}
+		if hdr == nil {
+			continue
+		}
 
-			switch {
-			case err == io.EOF:
-				return
-			case err != nil:
-				return errors.Wrap(err, "unTar tr.Next() error")
-			case hdr == nil:
-				return
-			case strings.Contains(hdr.Name, ".."):
-				return
+		dstFileDir, ok := safeTarTargetPath(cleanDst, hdr.Name)
+		if !ok {
+			continue
+		}
+
+		switch hdr.Typeflag {
+		case tar.TypeDir:
+			if err = os.MkdirAll(dstFileDir, 0o755); err != nil {
+				return errors.Wrap(err, "unTar os.MkdirAll error")
 			}
-
-			dstFileDir := filepath.Join(dst, hdr.Name)
-
-			switch hdr.Typeflag {
-			case tar.TypeDir:
-				if b := ExistDir(dstFileDir); !b {
-					if err = os.MkdirAll(dstFileDir, 0755); err != nil {
-						return errors.Wrap(err, "unTar os.MkdirAll error")
-					}
-				}
-			case tar.TypeReg:
-				file, err := os.OpenFile(dstFileDir, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, os.ModePerm)
-				if err != nil {
-					return errors.Wrap(err, "unTar os.OpenFile error")
-				}
-				defer file.Close()
-				_, err = file.Seek(0, io.SeekEnd)
-				if err != nil {
-					return errors.Wrap(err, "unTar file.Truncate(0) error")
-				}
-				_, err = io.Copy(file, tr)
-				if err != nil {
-					return errors.Wrap(err, "unTar io.Copy error")
-				}
+		case tar.TypeReg:
+			if err = extractTarRegFile(dstFileDir, hdr, tr); err != nil {
+				return err
 			}
-			return
-		}()
-		if err == io.EOF {
-			break
 		}
 	}
-	if err == io.EOF {
-		err = nil
+}
+
+func safeTarTargetPath(cleanDst, entryName string) (string, bool) {
+	// Normalize Windows-style separators so traversal entries are rejected on all platforms.
+	normalized := strings.ReplaceAll(entryName, "\\", "/")
+	if strings.HasPrefix(normalized, "/") || filepath.IsAbs(entryName) {
+		return "", false
 	}
-	return
+	target := filepath.Join(cleanDst, filepath.FromSlash(normalized))
+	rel, err := filepath.Rel(cleanDst, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", false
+	}
+	return target, true
+}
+
+func extractTarRegFile(dstPath string, hdr *tar.Header, tr *tar.Reader) error {
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0o755); err != nil {
+		return errors.Wrap(err, "unTar os.MkdirAll error")
+	}
+	mode := hdr.FileInfo().Mode().Perm()
+	if mode == 0 {
+		mode = 0o644
+	}
+	file, err := os.OpenFile(dstPath, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, mode)
+	if err != nil {
+		return errors.Wrap(err, "unTar os.OpenFile error")
+	}
+	if _, err = io.Copy(file, tr); err != nil {
+		_ = file.Close()
+		return errors.Wrap(err, "unTar io.Copy error")
+	}
+	if err = file.Close(); err != nil {
+		return errors.Wrap(err, "unTar file.Close error")
+	}
+	return nil
 }
 
 func ExistDir(dirname string) bool {
