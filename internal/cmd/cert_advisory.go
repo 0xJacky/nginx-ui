@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +17,8 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
+	"github.com/gin-gonic/gin"
+	cLogger "github.com/uozi-tech/cosy/logger"
 	"github.com/urfave/cli/v3"
 )
 
@@ -23,7 +27,26 @@ import (
 const ExitCodeAdvisoryFindings = 3
 
 // openCertDatabase loads the settings and opens the database. Test seam.
-var openCertDatabase = initCertCommand
+var openCertDatabase = openCertAdvisoryDatabase
+
+// openCertAdvisoryDatabase opens the database for the advisory commands.
+// Their standard output is a report that other programs read (audit --json),
+// and both loggers write to os.Stdout: GORM every statement when RunMode is
+// debug, the migrations included, and the application logger whatever is
+// below an error, such as the debug lines of the configuration scan. They are
+// pointed at standard error while they are set up. The report is written to
+// command.Writer, which the CLI bound to standard output before the action.
+func openCertAdvisoryDatabase(command *cli.Command) error {
+	stdout := os.Stdout
+	os.Stdout = os.Stderr
+	defer func() { os.Stdout = stdout }()
+
+	cLogger.DefaultGormLogger.Writer = log.New(os.Stderr, "\r\n", log.LstdFlags)
+	// The logger built at package load holds the real standard output and
+	// serves until initCertCommand has read the settings. Build one now.
+	cLogger.Init(gin.DebugMode)
+	return initCertCommand(command)
+}
 
 // certAdvisoryReport has the shape of GET /api/cert_advisories.
 type certAdvisoryReport struct {

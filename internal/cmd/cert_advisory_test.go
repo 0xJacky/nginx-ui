@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
@@ -232,6 +234,111 @@ func TestCertAuditJSON(t *testing.T) {
 	assert.Equal(t, certadvisory.Counts{Ignored: 1}, report.Counts)
 	require.Len(t, report.Findings, 1)
 	assert.True(t, report.Findings[0].Ignored)
+}
+
+// certAuditDebugChildEnv holds the app.ini of the child process that runs the
+// real "cert audit --json": opening the database goes through the settings
+// and the migrations, which are process-wide, and only a process has a
+// standard output to check.
+const certAuditDebugChildEnv = "NGINX_UI_TEST_CERT_AUDIT_DEBUG_CHILD"
+
+// runCertAuditChild runs "cert audit --json" with the app.ini at confPath in
+// a child process and returns what it wrote and its exit status.
+func runCertAuditChild(t *testing.T, confPath string) (stdout, stderr string, status int) {
+	t.Helper()
+	cmd := exec.Command(os.Args[0], "-test.run=^TestCertAuditJSONIsValidWhenRunModeIsDebug$")
+	// Settings from the environment of the developer must not reach the child.
+	for _, entry := range os.Environ() {
+		if !strings.HasPrefix(entry, settings.EnvPrefix) {
+			cmd.Env = append(cmd.Env, entry)
+		}
+	}
+	cmd.Env = append(cmd.Env, certAuditDebugChildEnv+"="+confPath)
+	var out, errOut bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	err := cmd.Run()
+	var exitErr *exec.ExitError
+	if err != nil && !errors.As(err, &exitErr) {
+		require.NoError(t, err)
+	}
+	return out.String(), errOut.String(), cmd.ProcessState.ExitCode()
+}
+
+// With RunMode = debug, the default of app.example.ini, GORM logs every
+// statement and the application logger its debug lines, both to standard
+// output. The report there must stay parseable.
+func TestCertAuditJSONIsValidWhenRunModeIsDebug(t *testing.T) {
+	if confPath := os.Getenv(certAuditDebugChildEnv); confPath != "" {
+		root := &cli.Command{
+			Name:     "nginx-ui",
+			Flags:    []cli.Flag{&cli.StringFlag{Name: "config"}},
+			Commands: []*cli.Command{CertCommand},
+			// Keep the exit status as the error, to exit below.
+			ExitErrHandler: func(context.Context, *cli.Command, error) {},
+		}
+		err := root.Run(context.Background(), []string{"nginx-ui", "--config", confPath, "cert", "audit", "--json"})
+		if code := exitCode(err); code != 0 && code != ExitCodeAdvisoryFindings {
+			fmt.Fprintln(os.Stderr, "cert audit failed:", err)
+		}
+		// Exit before the test binary prints its own summary to standard output.
+		os.Exit(exitCode(err))
+	}
+
+	dir := t.TempDir()
+	// The Nginx configuration directory has no sites-available, which the
+	// scan of the certificate usage reports in a debug line.
+	confDir := filepath.Join(dir, "nginx")
+	require.NoError(t, os.MkdirAll(confDir, 0o755))
+	confPath := filepath.Join(dir, "app.ini")
+	require.NoError(t, os.WriteFile(confPath, []byte(
+		"[app]\nPageSize = 20\n[server]\nPort = 9000\nRunMode = debug\n"+
+			// As in setupAdvisoryCLI: the node level rule never reports, whatever the date.
+			"[cert]\nRenewalInterval = 20\n[nginx]\nConfigDir = "+confDir+"\n"), 0o600))
+
+	requireReport := func(stdout string) certAdvisoryReport {
+		t.Helper()
+		var raw map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal([]byte(stdout), &raw), "standard output must hold the report only:\n%s", stdout)
+		assert.ElementsMatch(t, []string{"rules", "findings", "ignores", "counts"}, mapKeys(raw))
+		var report certAdvisoryReport
+		require.NoError(t, json.Unmarshal([]byte(stdout), &report))
+		return report
+	}
+
+	// A new database: every migration statement is logged.
+	stdout, stderr, status := runCertAuditChild(t, confPath)
+	require.Equal(t, 0, status, "stdout:\n%s\nstderr:\n%s", stdout, stderr)
+	assert.Empty(t, requireReport(stdout).Findings)
+	assert.Contains(t, stderr, "cert_advisory_ignores", "the statements are logged, so the run was in debug mode")
+
+	// A managed certificate with a finding: evaluating it scans the
+	// configurations, which logs through the application logger.
+	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "database.db")), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
+	require.NoError(t, err)
+	require.NoError(t, db.Create(&model.Cert{
+		Name:               "staple.example.com",
+		Filename:           "staple.example.com",
+		Domains:            []string{"staple.example.com"},
+		ChallengeMethod:    model.CertChallengeMethodHTTP01,
+		AutoCert:           model.AutoCertEnabled,
+		MustStaple:         true,
+		SSLCertificatePath: filepath.Join(confDir, "ssl", "staple.example.com", "fullchain.cer"),
+	}).Error)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
+
+	stdout, stderr, status = runCertAuditChild(t, confPath)
+	require.Equal(t, ExitCodeAdvisoryFindings, status, "stdout:\n%s\nstderr:\n%s", stdout, stderr)
+	// Only the findings of the certificate: a node level rule depends on the date.
+	var ruleIDs []string
+	for _, finding := range requireReport(stdout).Findings {
+		if finding.CertID != 0 {
+			ruleIDs = append(ruleIDs, finding.RuleID)
+		}
+	}
+	assert.Equal(t, []string{certadvisory.RuleMustStapleUnsupported}, ruleIDs)
+	assert.Contains(t, stderr, "Skipping certificate usage scan", "the debug line is logged, on standard error")
 }
 
 func mapKeys(m map[string]json.RawMessage) []string {
