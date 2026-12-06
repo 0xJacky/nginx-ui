@@ -45,6 +45,10 @@ var CertCommand = &cli.Command{
 				&cli.StringFlag{Name: "key-type", Usage: "optional private key type override"},
 			},
 		},
+		certAuditCommand(),
+		certIgnoreCommand(),
+		certUnignoreCommand(),
+		certFixCommand(),
 	},
 }
 

@@ -73,6 +73,21 @@ nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates import \
 
 专用证书命令会从输出中移除证书与私钥 PEM 内容，避免 CI 日志泄露密钥材料。
 
+检查证书的[迁移建议](./cert-migration.md)（例如 CA 已不再签发的设置），并忽略或修复它们：
+
+```bash
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates audit --include-ignored
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates ignore \
+  --cert 7 --rule ca_discontinued --reason "moving to another CA"
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates unignore --id 3
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates fix \
+  --cert 7 --rule must_staple_unsupported
+```
+
+至少有一条建议需要处理时，`certificates audit` 以状态 `3` 退出，可用于在流水线中拦截。`--cert` 接受证书 ID，`--all-certs`
+表示对所有证书忽略某条建议。在节点本机上，`nginx-ui cert audit`、`cert ignore`、`cert unignore` 和 `cert fix`
+无需服务运行、也无需令牌即可完成同样的操作，详见迁移指南中的[命令行](./cert-migration.md#命令行)一节。
+
 查看和控制 Nginx：
 
 ```bash

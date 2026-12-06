@@ -27,7 +27,8 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'Install on Kubernetes', link: '/guide/install-kubernetes' },
             { text: 'Install on OpenWrt', link: '/guide/install-openwrt' },
             { text: 'Install on Unraid', link: '/guide/install-unraid' },
-            { text: 'Upgrading to v3', link: '/guide/upgrade-v3' }
+            { text: 'Upgrading to v3', link: '/guide/upgrade-v3' },
+            { text: 'Certificate Migration Guide', link: '/guide/cert-migration' }
           ]
         },
         {
