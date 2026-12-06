@@ -34,7 +34,8 @@ func setupRegisterPredefinedUserTest(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	require.NoError(t, err)
 	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Passkey{}, &model.AuthToken{}, &model.MCPServiceToken{},
-		&model.Site{}, &model.Cert{}, &model.Node{}, &model.ConfigBackup{}, &model.Notification{}))
+		&model.Site{}, &model.Cert{}, &model.Node{}, &model.ConfigBackup{}, &model.Notification{},
+		&model.Stream{}, &model.Namespace{}, &model.DnsCredential{}, &model.AutoBackup{}))
 	model.Use(db)
 	query.Use(db)
 	query.SetDefault(db)
@@ -221,4 +222,21 @@ func TestRegisterPredefinedUserKeepsMFAOffInDemo(t *testing.T) {
 	registerPredefinedUser(context.Background())
 
 	require.False(t, appSettings.AuthSettings.MFARequired)
+}
+
+// The policy is saved before the credentials. When writing the credentials
+// failed on the first boot, the next boot applies them and keeps the policy.
+func TestRegisterPredefinedUserRetriesCredentialsAfterPolicySaved(t *testing.T) {
+	setupRegisterPredefinedUserTest(t)
+	appSettings.AuthSettings.MFARequired = true
+	require.NoError(t, query.User.Create(&model.User{Model: model.Model{ID: 1}, Name: "admin"}))
+	t.Setenv("NGINX_UI_PREDEFINED_USER_NAME", "admin")
+	t.Setenv("NGINX_UI_PREDEFINED_USER_PASSWORD", "my-secret-password")
+
+	registerPredefinedUser(context.Background())
+
+	user, err := query.User.Where(query.User.ID.Eq(1)).First()
+	require.NoError(t, err)
+	require.NoError(t, bcrypt.CompareHashAndPassword([]byte(user.Password), []byte("my-secret-password")))
+	require.True(t, appSettings.AuthSettings.MFARequired)
 }

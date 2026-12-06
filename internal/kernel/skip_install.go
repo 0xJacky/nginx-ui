@@ -87,7 +87,9 @@ func registerPredefinedUser(ctx context.Context) {
 	// also how a new installation looks. An older deployment can still have
 	// one (SSO-only admin, or one upgraded from before predefined users), so
 	// only a database nobody has used counts as new. The policy is saved
-	// before the credentials: if that fails, the next boot tries again.
+	// before the credentials, so if writing the credentials fails, the next
+	// boot still finds the empty password and the policy already on. A failed
+	// policy save leaves MFA optional and is logged.
 	if notFound {
 		user = nil
 	}
@@ -145,6 +147,10 @@ func unusedDatabase(initial *model.User) bool {
 		{&model.Node{}, ""},
 		{&model.ConfigBackup{}, ""},
 		{&model.Notification{}, ""},
+		{&model.Stream{}, ""},
+		{&model.Namespace{}, ""},
+		{&model.DnsCredential{}, ""},
+		{&model.AutoBackup{}, ""},
 	} {
 		var count int64
 		tx := db.Unscoped().Model(check.model)

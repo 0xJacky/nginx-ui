@@ -190,8 +190,8 @@
 - NGINX_UI_PREDEFINED_USER_NAME
 - NGINX_UI_PREDEFINED_USER_PASSWORD
 
-Nginx UI 在首次启动创建该用户时，会同时开启“对所有用户强制启用 MFA”，首次登录时需要先绑定第二因素。
-设置 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以关闭。之后的启动不会再修改该设置。
+新安装的实例（尚未使用过的数据库）在首次启动创建该用户时，Nginx UI 会同时开启“对所有用户强制启用 MFA”，
+首次登录时需要先绑定第二因素。设置 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以关闭。之后的启动以及已有数据库不会修改该设置。
 
 ## 通过 SSH 控制宿主机
 
