@@ -731,6 +731,21 @@ msgstr "複製"
 msgid "Delete"
 msgstr "刪除"
 
+msgid "Your account has no second factor"
+msgstr ""
+
+msgid ""
+"Sensitive actions are only confirmed with step-up verification for accounts "
+"that have an authenticator app or a passkey. Set one up, then consider "
+"turning on 'Require MFA for all users' so every account must enroll."
+msgstr ""
+
+msgid "Set up 2FA"
+msgstr ""
+
+msgid "Require MFA for all users"
+msgstr "要求所有使用者啟用 MFA"
+
 msgid "Post-sync Action"
 msgstr "同步後動作"
 
@@ -7999,6 +8014,17 @@ msgstr "使用者名稱 (*)"
 msgid "Password (*)"
 msgstr "密碼 (*)"
 
+msgid "Require MFA for all users (recommended)"
+msgstr ""
+
+msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
+msgstr ""
+
+msgid ""
+"After installation, every account enrolls an authenticator app or a passkey "
+"at its first sign-in. You can change this later in Preference."
+msgstr ""
+
 msgid "System restored successfully."
 msgstr "系統已成功恢復。"
 
@@ -10989,9 +11015,6 @@ msgid ""
 "or passkey."
 msgstr ""
 "要求下次登入時使用 MFA。使用者必須註冊自己的 Authenticator 或 Passkey。"
-
-msgid "Require MFA for all users"
-msgstr "要求所有使用者啟用 MFA"
 
 msgid "Require local MFA for SSO sign-in"
 msgstr "要求 SSO 登入時使用本機 MFA"
