@@ -1266,6 +1266,53 @@ msgstr "인증서 동기화 성공"
 msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "인증서 %{cert_name}을(를) %{node_name}에 성공적으로 동기화했습니다"
 
+msgid "Certificate Cannot Renew"
+msgstr ""
+
+msgid ""
+"Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
+"issues"
+msgstr ""
+
+msgid "Certificate Authority Discontinued"
+msgstr ""
+
+msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
+msgstr ""
+
+msgid "Certificate Auto Renewal Disabled"
+msgstr ""
+
+msgid "Automatic renewal of certificate %{name} is turned off"
+msgstr ""
+
+msgid "Client Certificate Usage Removed"
+msgstr ""
+
+msgid ""
+"Certificate %{name} is an upstream client certificate, but its CA no longer "
+"issues client authentication"
+msgstr ""
+
+msgid "Certificate Validation Unavailable"
+msgstr ""
+
+msgid ""
+"No enabled plugin provides the DNS provider %{provider} of certificate %"
+"{name}"
+msgstr ""
+
+msgid "The DNS credential of certificate %{name} is missing"
+msgstr ""
+
+msgid "Certificate Renewal Interval Too Long"
+msgstr ""
+
+msgid ""
+"The renewal interval of %{days} days is too long for the %{validity} day "
+"certificates Let's Encrypt issues from %{date}"
+msgstr ""
+
 msgid "Sync Config Error"
 msgstr "구성 동기화 오류"
 
@@ -2007,6 +2054,11 @@ msgid ""
 msgstr ""
 "이 노드가 자체 DNS 자격 증명으로 도메인을 검증하고 인증서를 직접 갱신합니다."
 
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so the option is off."
+msgstr ""
+
 msgid "Failed to get performance data"
 msgstr "성능 데이터를 가져오지 못했습니다"
 
@@ -2432,6 +2484,24 @@ msgstr "저장 디렉터리 생성 실패 {0}: {1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "저장 경로 {0}에 접근할 수 없습니다: {1}"
 
+msgid "Unknown certificate advisory: {0}"
+msgstr ""
+
+msgid "Ignoring every advisory needs a certificate"
+msgstr ""
+
+msgid "{0} applies to the node, ignore it without a certificate"
+msgstr ""
+
+msgid "{0} has no automatic fix"
+msgstr ""
+
+msgid "The certificate has no {0} advisory"
+msgstr ""
+
+msgid "Database is not initialized"
+msgstr "데이터베이스가 초기화되지 않았습니다"
+
 msgid "Filename is empty"
 msgstr "파일 이름이 비어 있습니다"
 
@@ -2512,9 +2582,6 @@ msgstr "인증서는 자체 서명된 인증서가 아닙니다"
 
 msgid "Certificate name is required"
 msgstr "인증서 이름이 필요합니다"
-
-msgid "Database is not initialized"
-msgstr "데이터베이스가 초기화되지 않았습니다"
 
 msgid "Invalid key type: {0}"
 msgstr "잘못된 키 유형: {0}"
@@ -5791,6 +5858,143 @@ msgstr "등록 상태"
 msgid "Register"
 msgstr "등록"
 
+msgid "Other certificate authority"
+msgstr ""
+
+msgid "OCSP Must Staple is no longer issued"
+msgstr ""
+
+msgid "Buypass no longer issues certificates"
+msgstr ""
+
+msgid "Automatic renewal is off"
+msgstr ""
+
+msgid "Client authentication usage is no longer issued"
+msgstr ""
+
+msgid "DNS-01 validation is unavailable"
+msgstr ""
+
+msgid "Renewal threshold is too long for shorter lifetimes"
+msgstr ""
+
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so renewing such a certificate fails."
+msgstr ""
+
+msgid ""
+"Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
+"renewing such a certificate fails."
+msgstr ""
+
+msgid ""
+"Buypass stopped issuing certificates on %{date}, so renewing a certificate "
+"through it fails."
+msgstr ""
+
+msgid ""
+"Buypass stopped issuing certificates, so renewing a certificate through it "
+"fails."
+msgstr ""
+
+msgid ""
+"Nginx UI does not renew the certificate, so it expires unless it is renewed "
+"another way."
+msgstr ""
+
+msgid ""
+"Public certificate authorities stop including TLS client authentication in "
+"the certificates they issue. Upstream servers that check it may reject the "
+"certificate after its next renewal."
+msgstr ""
+
+msgid ""
+"The certificate is validated through DNS, but its DNS credential is missing "
+"or no enabled plugin provides its DNS provider, so the next renewal fails."
+msgstr ""
+
+msgid ""
+"Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
+"renewal threshold above half of that renews them far earlier than needed."
+msgstr ""
+
+msgid ""
+"Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
+"half of the lifetime renews certificates far earlier than needed."
+msgstr ""
+
+msgid "Turn off OCSP Must Staple and issue the certificate again."
+msgstr ""
+
+msgid ""
+"Choose an ACME user of another certificate authority for the certificate, "
+"then issue it again."
+msgstr ""
+
+msgid ""
+"Turn automatic renewal back on, or ignore this advisory if the certificate "
+"is renewed elsewhere."
+msgstr ""
+
+msgid ""
+"Make the upstream servers accept a certificate without client "
+"authentication, or use a client certificate from a private CA in these "
+"configurations."
+msgstr ""
+
+msgid ""
+"Add the DNS credential again and select it in the certificate, or enable the "
+"plugin that provides the DNS provider."
+msgstr ""
+
+msgid ""
+"Set the certificate renewal threshold in Preferences to %{days} days or less."
+msgstr ""
+
+msgid "Lower the certificate renewal threshold in Preferences."
+msgstr ""
+
+msgid "Takes effect on %{date}"
+msgstr ""
+
+msgid "Upcoming"
+msgstr ""
+
+msgid "Active since %{date}"
+msgstr ""
+
+msgid "Active"
+msgstr "활성"
+
+msgid "Turn off and reissue"
+msgstr ""
+
+msgid "Turn on automatic renewal"
+msgstr ""
+
+msgid "Change ACME user"
+msgstr ""
+
+msgid "Open plugins"
+msgstr ""
+
+msgid "Open DNS credentials"
+msgstr ""
+
+msgid "Open certificate settings"
+msgstr ""
+
+msgid "This advisory for this certificate"
+msgstr ""
+
+msgid "Every advisory for this certificate"
+msgstr ""
+
+msgid "This advisory for all certificates"
+msgstr ""
+
 msgid "Advanced options"
 msgstr "고급 옵션"
 
@@ -5888,6 +6092,9 @@ msgstr "30일 이내 만료"
 msgid "Renewal failed"
 msgstr "갱신 실패"
 
+msgid "Needs action"
+msgstr ""
+
 msgid "Failed to scan certificates"
 msgstr "인증서 스캔에 실패했습니다"
 
@@ -5911,6 +6118,9 @@ msgstr "인증서 발급"
 
 msgid "Search by name or domain"
 msgstr "이름 또는 도메인으로 검색"
+
+msgid "Migration guide"
+msgstr ""
 
 msgid "Discover Certificates"
 msgstr "인증서 탐색"
@@ -6008,6 +6218,112 @@ msgstr[0] "%{count} 개의 구성에서 사용됨"
 
 msgid "System Initial User"
 msgstr "시스템 초기 사용자"
+
+msgid "Certificate issued successfully"
+msgstr "인증서가 성공적으로 발급되었습니다"
+
+msgid "OCSP Must Staple turned off, issuing the certificate again"
+msgstr ""
+
+msgid "Advisory fixed"
+msgstr ""
+
+msgid "Ignore"
+msgstr ""
+
+msgid "Issue Certificate Again"
+msgstr ""
+
+msgid "Used as a client certificate by %{count} configuration"
+msgid_plural "Used as a client certificate by %{count} configurations"
+msgstr[0] ""
+
+msgid ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificate."
+msgid_plural ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificates."
+msgstr[0] ""
+
+msgid ""
+"The current certificate still includes client authentication; renewed ones "
+"will not."
+msgstr ""
+
+msgid "The current certificate already has no client authentication."
+msgstr ""
+
+msgid "No enabled plugin provides the DNS provider %{provider}."
+msgstr ""
+
+msgid "The DNS credential of this certificate no longer exists."
+msgstr ""
+
+msgid "Advisory ignored"
+msgstr ""
+
+msgid "Ignore advisory"
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid ""
+"Ignored advisories no longer count as needing action and send no "
+"notifications. They can be restored in the migration guide."
+msgstr ""
+
+msgid "Optional, e.g. renewed outside Nginx UI"
+msgstr ""
+
+msgid "What to do:"
+msgstr ""
+
+msgid "Learn more"
+msgstr "자세히 알아보기"
+
+msgid "Advisory restored"
+msgstr ""
+
+msgid "Certificate migration guide"
+msgstr ""
+
+msgid ""
+"Certificate authorities change their rules from time to time. The "
+"certificates below are affected; follow the steps so they keep renewing."
+msgstr ""
+
+msgid "Showing the advisories of %{name}"
+msgstr ""
+
+msgid "Show all"
+msgstr ""
+
+msgid "This node"
+msgstr ""
+
+msgid "This certificate needs no action"
+msgstr ""
+
+msgid "No certificate needs action"
+msgstr ""
+
+msgid "Ignored (%{count})"
+msgstr ""
+
+msgid "Every advisory"
+msgstr ""
+
+msgid "Ignored on %{date}"
+msgstr ""
+
+msgid "Hides %{count} advisory"
+msgid_plural "Hides %{count} advisories"
+msgstr[0] ""
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "이 Auto Cert 항목은 유효하지 않습니다. 제거해 주세요."
@@ -6389,9 +6705,6 @@ msgstr "인증서 갱신"
 
 msgid "Renew"
 msgstr "갱신"
-
-msgid "Certificate issued successfully"
-msgstr "인증서가 성공적으로 발급되었습니다"
 
 msgid "Retry"
 msgstr "다시 시도"
@@ -8177,9 +8490,6 @@ msgstr ""
 "다. Nginx UI는 각 항목을 관리되는 사이트와 upstream으로 렌더링하고, 인증서를 "
 "발행하며, 여기에서 상태를 보고합니다. 각 컨트롤러에서 변경하세요. 여기에서 수"
 "행한 편집은 다음 리컨사이ﻞ에 의해 덮어쓰기됩니다."
-
-msgid "Learn more"
-msgstr "자세히 알아보기"
 
 msgid "No ingresses yet"
 msgstr "아직 Ingress 가 없습니다"
@@ -11274,9 +11584,6 @@ msgstr "액세스 토큰이 클립보드에 복사되었습니다"
 
 msgid "Failed to copy access token"
 msgstr "액세스 토큰을 복사하지 못했습니다"
-
-msgid "Active"
-msgstr "활성"
 
 msgid "Tokens"
 msgstr "토큰"

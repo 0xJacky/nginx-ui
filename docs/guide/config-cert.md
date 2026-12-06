@@ -47,6 +47,10 @@ For short-lived ACME certificates, Nginx UI uses the server-provided ACME Renewa
 available. If ARI is unavailable, or if the configured threshold is not shorter than the certificate lifetime, Nginx UI
 uses the midpoint of the certificate lifetime to avoid an immediate renewal loop.
 
+Keep the threshold at most half of the certificate lifetime. Let's Encrypt shortens its default lifetime to 64 days on
+2027-02-10 and to 45 days on 2028-02-16, and Nginx UI reports a threshold that is too long for an upcoming lifetime; see
+[Certificate Migration Guide](./cert-migration.md#renewal-interval-too-long).
+
 ## HTTPChallengePort
 
 - Version：`>= v2.0.0-beta.37`

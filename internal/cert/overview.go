@@ -42,6 +42,10 @@ const (
 	FilterExpiring ListFilter = "expiring"
 	FilterFailed   ListFilter = "failed"
 	FilterExpired  ListFilter = "expired"
+	// FilterAdvisory selects certificates with an advisory no ignore covers.
+	// Advisories live outside the overview, so MatchesFilter leaves this
+	// filter to the caller.
+	FilterAdvisory ListFilter = "advisory"
 )
 
 // Overview holds the values derived from a certificate record and its file.
@@ -169,6 +173,8 @@ func (o Overview) MatchesFilter(filter ListFilter, info *Info, now time.Time) bo
 		return o.RenewalFailed && o.State != StateIssuing
 	case FilterExpired:
 		return info != nil && !info.NotAfter.IsZero() && now.After(info.NotAfter)
+	case FilterAdvisory:
+		return false
 	default:
 		return true
 	}
@@ -177,7 +183,7 @@ func (o Overview) MatchesFilter(filter ListFilter, info *Info, now time.Time) bo
 // ParseListFilter maps a query value to a filter, falling back to all.
 func ParseListFilter(value string) ListFilter {
 	switch ListFilter(value) {
-	case FilterExpiring, FilterFailed, FilterExpired:
+	case FilterExpiring, FilterFailed, FilterExpired, FilterAdvisory:
 		return ListFilter(value)
 	default:
 		return FilterAll

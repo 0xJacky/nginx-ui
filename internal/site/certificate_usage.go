@@ -32,6 +32,11 @@ type CertificateUsage struct {
 // certificate of a list against it, so the configuration files are read once.
 type CertificateUsageIndex struct {
 	byPath map[string][]CertificateUsage
+	// upstreamByPath maps the client certificates presented to upstreams
+	// through proxy_ssl_certificate, grpc_ssl_certificate and
+	// uwsgi_ssl_certificate. It is kept apart from byPath, which answers
+	// which configurations serve or trust a certificate.
+	upstreamByPath map[string][]CertificateUsage
 	// fileInfos caches the stat result of every configured certificate path,
 	// filled on the first lookup that needs to compare files.
 	fileInfos map[string]os.FileInfo
@@ -48,7 +53,10 @@ type certificateUsageSource struct {
 // BuildCertificateUsageIndex reads every site and stream configuration and
 // records the certificate files each one loads.
 func BuildCertificateUsageIndex() *CertificateUsageIndex {
-	index := &CertificateUsageIndex{byPath: make(map[string][]CertificateUsage)}
+	index := &CertificateUsageIndex{
+		byPath:         make(map[string][]CertificateUsage),
+		upstreamByPath: make(map[string][]CertificateUsage),
+	}
 	remoteSites, remoteStreams := remoteDeployStates()
 
 	sources := []certificateUsageSource{
@@ -103,8 +111,12 @@ func (index *CertificateUsageIndex) scan(source certificateUsageSource) {
 			status = config.Status(remoteStatus(enabled))
 		}
 		usage := CertificateUsage{Kind: source.kind, Name: name, Status: status}
-		for _, certPath := range cert.UsedCertificatePaths(string(content)) {
+		used, upstreamClient := cert.CertificateUsagePaths(string(content))
+		for _, certPath := range used {
 			index.byPath[certPath] = append(index.byPath[certPath], usage)
+		}
+		for _, certPath := range upstreamClient {
+			index.upstreamByPath[certPath] = append(index.upstreamByPath[certPath], usage)
 		}
 	}
 }
@@ -145,8 +157,25 @@ func remoteDeployStates() (sites, streams map[string]bool) {
 // Lookup returns the sites and streams that load the certificate file, either
 // by its path or by another path pointing at the same file.
 func (index *CertificateUsageIndex) Lookup(certPath string) []CertificateUsage {
+	if index == nil {
+		return make([]CertificateUsage, 0)
+	}
+	return index.lookup(index.byPath, certPath)
+}
+
+// LookupUpstreamClient returns the sites and streams that present the
+// certificate file to upstream servers as their client certificate, either by
+// its path or by another path pointing at the same file.
+func (index *CertificateUsageIndex) LookupUpstreamClient(certPath string) []CertificateUsage {
+	if index == nil {
+		return make([]CertificateUsage, 0)
+	}
+	return index.lookup(index.upstreamByPath, certPath)
+}
+
+func (index *CertificateUsageIndex) lookup(byPath map[string][]CertificateUsage, certPath string) []CertificateUsage {
 	usages := make([]CertificateUsage, 0)
-	if index == nil || certPath == "" {
+	if certPath == "" {
 		return usages
 	}
 	certPath = filepath.Clean(certPath)
@@ -161,12 +190,15 @@ func (index *CertificateUsageIndex) Lookup(certPath string) []CertificateUsage {
 			usages = append(usages, item)
 		}
 	}
-	add(index.byPath[certPath])
+	add(byPath[certPath])
+	if len(byPath) == 0 {
+		return usages
+	}
 
 	if certInfo, err := nginx.Stat(certPath); err == nil {
 		for path, info := range index.statConfiguredPaths() {
-			if path != certPath && os.SameFile(info, certInfo) {
-				add(index.byPath[path])
+			if _, ok := byPath[path]; ok && path != certPath && os.SameFile(info, certInfo) {
+				add(byPath[path])
 			}
 		}
 	}
@@ -199,10 +231,15 @@ func (index *CertificateUsageIndex) statConfiguredPaths() map[string]os.FileInfo
 	if index.fileInfos != nil {
 		return index.fileInfos
 	}
-	index.fileInfos = make(map[string]os.FileInfo, len(index.byPath))
-	for path := range index.byPath {
-		if info, err := nginx.Stat(path); err == nil {
-			index.fileInfos[path] = info
+	index.fileInfos = make(map[string]os.FileInfo, len(index.byPath)+len(index.upstreamByPath))
+	for _, byPath := range []map[string][]CertificateUsage{index.byPath, index.upstreamByPath} {
+		for path := range byPath {
+			if _, ok := index.fileInfos[path]; ok {
+				continue
+			}
+			if info, err := nginx.Stat(path); err == nil {
+				index.fileInfos[path] = info
+			}
 		}
 	}
 	return index.fileInfos

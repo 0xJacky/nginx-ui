@@ -1,8 +1,9 @@
 import type { TableColumnsType } from 'antdv-next'
 import type { Cert } from '@/api/cert'
-import { InfoCircleOutlined } from '@antdv-next/icons'
+import { ExclamationCircleFilled, InfoCircleOutlined } from '@antdv-next/icons'
 import { Tag, Tooltip } from 'antdv-next'
 import dayjs from 'dayjs'
+import { advisoryTitle, worstSeverity } from '../certAdvisory'
 import { certRenewalMethodLabel, certStateLabel, certStateTone, splitVisible } from '../certState'
 import { renderCertUsage } from '../certUsage'
 
@@ -12,6 +13,7 @@ import { renderCertUsage } from '../certUsage'
 // 1440px window next to the open sidebar without scrolling sideways.
 
 type EditCert = (record: Cert) => void
+type OpenAdvisories = (record: Cert) => void
 
 function toneColor(record: Cert) {
   return `var(--ant-color-${{
@@ -57,31 +59,76 @@ function actionsColumn(): TableColumnsType<Cert>[number] {
   }
 }
 
+// A compact mark for a certificate with advisories, colored by the most
+// urgent one. It opens the migration guide on that certificate.
+function renderAdvisories(record: Cert, onAdvisories?: OpenAdvisories) {
+  const advisories = record.advisories ?? []
+  const severity = worstSeverity(advisories)
+  if (!severity)
+    return null
+  const titles = [
+    ...new Set(advisories.map(finding => advisoryTitle(finding.rule_id))),
+  ]
+  return (
+    <Tooltip
+      title={(
+        <div>
+          <div>{$gettext('Needs action')}</div>
+          <ul class="m-0 ps-4">
+            {titles.map(title => <li>{title}</li>)}
+          </ul>
+        </div>
+      )}
+    >
+      <span
+        class="cert-advisory-mark"
+        role="button"
+        tabindex={0}
+        aria-label={$gettext('Needs action')}
+        style={{ color: `var(--ant-color-${severity})` }}
+        onClick={() => onAdvisories?.(record)}
+        onKeydown={(event: KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onAdvisories?.(record)
+          }
+        }}
+      >
+        <ExclamationCircleFilled />
+      </span>
+    </Tooltip>
+  )
+}
+
 // A certificate issued for a node names that node, since it does not serve
 // any configuration of this instance.
-function renderName(record: Cert, onEdit: EditCert) {
+function renderName(record: Cert, onEdit: EditCert, onAdvisories?: OpenAdvisories) {
   const link = <a onClick={() => onEdit(record)}>{record.name || record.domains?.[0] || '-'}</a>
-  if (!record.delegated_node_id)
+  const advisories = renderAdvisories(record, onAdvisories)
+  if (!record.delegated_node_id && !advisories)
     return link
   const node = record.delegated_node_name || `#${record.delegated_node_id}`
   return (
     <div class="cert-name">
       {link}
-      <Tooltip title={$gettext('Issued by this instance for %{node} and renewed here', { node })}>
-        <Tag class="m-0" color="geekblue" variant="filled">{$gettext('For %{node}', { node })}</Tag>
-      </Tooltip>
+      {advisories}
+      {!!record.delegated_node_id && (
+        <Tooltip title={$gettext('Issued by this instance for %{node} and renewed here', { node })}>
+          <Tag class="m-0" color="geekblue" variant="filled">{$gettext('For %{node}', { node })}</Tag>
+        </Tooltip>
+      )}
     </div>
   )
 }
 
-export function certListColumns(onEdit: EditCert): TableColumnsType<Cert> {
+export function certListColumns(onEdit: EditCert, onAdvisories?: OpenAdvisories): TableColumnsType<Cert> {
   return [
     {
       title: $gettext('Name'),
       dataIndex: 'name',
       ellipsis: true,
       width: 200,
-      render: (_: unknown, record: Cert) => renderName(record, onEdit),
+      render: (_: unknown, record: Cert) => renderName(record, onEdit, onAdvisories),
     },
     {
       title: $gettext('Domains'),
@@ -134,14 +181,14 @@ export function certListColumns(onEdit: EditCert): TableColumnsType<Cert> {
 
 // Phones get one column with the status and expiry under the name, so the
 // status stays visible without scrolling sideways.
-export function certListNarrowColumns(onEdit: EditCert): TableColumnsType<Cert> {
+export function certListNarrowColumns(onEdit: EditCert, onAdvisories?: OpenAdvisories): TableColumnsType<Cert> {
   return [
     {
       title: $gettext('Name'),
       dataIndex: 'name',
       render: (_: unknown, record: Cert) => (
         <div class="min-w-0">
-          {renderName(record, onEdit)}
+          {renderName(record, onEdit, onAdvisories)}
           <div class="cert-narrow-meta">
             {renderState(record)}
             {record.certificate_info?.not_after && <span class="cert-narrow-expiry">{expiryDate(record)}</span>}

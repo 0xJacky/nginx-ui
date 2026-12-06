@@ -1,0 +1,227 @@
+# 憑證遷移指南
+
+憑證頒發機構（CA）與 CA/Browser Forum 的規則持續在變動。有些變動會讓憑證直接無法續期，有些則需要在生效前調整設定。Nginx UI
+會以已知的變動逐一檢查它管理的憑證，每項適用的變動都會列為一則**建議**，並說明處理方式。
+
+## 在哪裡查看
+
+- **憑證清單**：**需要處理**篩選會列出至少有一則建議的憑證，遷移指南則列出所有建議與修復方式。針對節點本身的建議（例如續期門檻）也會顯示在這裡。
+- **憑證編輯器**：顯示該憑證的建議。
+- **通知**：每則新建議只會通知一次，請見[通知](#通知)。
+- **命令列**：`nginx-ui cert audit` 與 `nginx-ui ctl certificates audit`，請見[命令列](#命令列)。
+
+每則建議都有嚴重程度與狀態：
+
+| 嚴重程度 | 意義 |
+| --- | --- |
+| 錯誤 | 憑證已經無法續期。 |
+| 警告 | 憑證目前仍可使用，但需要在變動生效前或憑證到期前處理。 |
+
+變動已生效的建議顯示為**已生效**；尚未生效的顯示為**即將生效**，並附上生效日期。
+
+## 檢查範圍
+
+只會檢查 Nginx UI 透過 ACME 簽發的憑證，也就是由它自行申請與續期的憑證。上傳或匯入的憑證、自簽憑證，以及從其他節點同步而來的憑證都不會檢查，因為
+Nginx UI 不負責續期它們。
+
+| 建議 | 嚴重程度 | 修復方式 |
+| --- | --- | --- |
+| [不再簽發 OCSP Must-Staple](#must-staple-unsupported) | 錯誤 | 一鍵修復 |
+| [Buypass 已停止簽發憑證](#ca-discontinued) | 錯誤 | 引導修復 |
+| [自動續期已關閉](#auto-renewal-disabled) | 警告 | 一鍵修復 |
+| [不再簽發用戶端驗證用途](#client-auth-eku-removed) | 警告 | 手動處理 |
+| [DNS-01 驗證無法使用](#validation-unavailable) | 警告 | 引導修復 |
+| [續期門檻對較短的有效期而言過長](#renewal-interval-too-long) | 警告 | 引導修復 |
+
+## 不再簽發 OCSP Must-Staple {#must-staple-unsupported}
+
+**影響範圍**：由 Let's Encrypt 簽發、且開啟了 **OCSP Must-Staple** 的憑證。
+
+**原因**：自 2025-05-07 起，Let's Encrypt 會拒絕所有要求 OCSP Must-Staple 的新訂單與續期請求，錯誤訊息為
+`OCSP must-staple extension is no longer available`。Let's Encrypt 的 OCSP 服務已於 2025-08-06 終止。詳見
+[Let's Encrypt 的公告](https://letsencrypt.org/2024/12/05/ending-ocsp/)。
+
+**處理方式**：點選**修復**（或執行 `nginx-ui cert fix --cert <憑證> --rule must_staple_unsupported`），為該憑證關閉 OCSP
+Must-Staple。目前使用中的憑證在重新簽發前仍帶有此擴充，因此修復後請在憑證編輯器中點選**立即續期**。
+
+**若忽略**：每次續期都會失敗，憑證最終會到期。
+
+## Buypass 已停止簽發憑證 {#ca-discontinued}
+
+**影響範圍**：ACME 帳戶使用 Buypass ACME 目錄（正式或測試環境）的憑證。
+
+**原因**：Buypass 已停止簽發 TLS 憑證，最後一批憑證於 2025-10-31 簽發，其 ACME 目錄現在會回應 `404`。詳見
+[Buypass 的公告](https://www.buypass.com/products/tls-ssl-certificates/discontinues-issuance-of-tls-ssl-certificates)。
+
+**處理方式**：為憑證選擇其他 CA 的 ACME 帳戶（若尚未建立，請先在**憑證 > ACME 使用者**中新增），再重新簽發憑證。
+
+**若忽略**：每次續期都會失敗，憑證最終會到期。
+
+## 自動續期已關閉 {#auto-renewal-disabled}
+
+**影響範圍**：關閉了自動續期的憑證。因所屬網站設定被停用而暫停的續期不會回報，它們會在設定重新啟用後恢復。
+
+**原因**：憑證有效期越來越短，手動續期的憑證需要越來越頻繁地續期：
+
+- CA/Browser Forum 規定的憑證最長有效期：自 2026-03-15 起為 200 天，自 2027-03-15 起為 100 天，自 2029-03-15 起為 47 天。
+- Let's Encrypt 憑證的預設有效期將於 2027-02-10 改為 64 天，2028-02-16 改為 45 天。詳見 Let's Encrypt 的
+  [即將推出的功能](https://letsencrypt.org/upcoming-features/)與[憑證設定檔](https://letsencrypt.org/docs/profiles/)。
+
+**處理方式**：點選**修復**（或執行 `nginx-ui cert fix --cert <憑證> --rule auto_renewal_disabled`），重新開啟自動續期。
+
+**若忽略**：每次憑證到期前都必須自行手動續期。
+
+## 不再簽發用戶端驗證用途 {#client-auth-eku-removed}
+
+**影響範圍**：由 ZeroSSL、Let's Encrypt 或 Google Trust Services 簽發，且被網站或 Stream 設定透過 `proxy_ssl_certificate`、
+`grpc_ssl_certificate` 或 `uwsgi_ssl_certificate` 作為用戶端憑證提供給上游的憑證。建議中會列出相關設定，並說明目前的憑證是否仍帶有用戶端驗證用途。
+
+**原因**：這些 CA 已不再簽發帶有 TLS Client Authentication 延伸金鑰用途（EKU）的憑證：
+
+| CA | 起始時間 |
+| --- | --- |
+| ZeroSSL | 2025-10-14（[公告](https://help.zerossl.com/hc/en-us/articles/30908943042077)） |
+| Let's Encrypt | 2026-02-11（[公告](https://letsencrypt.org/2025/05/14/ending-tls-client-authentication/)） |
+| Google Trust Services | 自 2026-04-13 當週起拒絕要求此用途的 CSR（[公告](https://developers.google.com/public-key-infrastructure/updates/may2025-clientauth)） |
+
+因此下次續期取得的憑證只能用於伺服器驗證，會驗證用戶端憑證的上游可能拒絕它。
+
+**處理方式**：這需要在 Nginx UI 之外處理。申請一張專門用於用戶端驗證的憑證，例如由上游信任的私有 CA 簽發，再將建議中列出的指令改為指向這張憑證。憑證不再被當作用戶端憑證使用後，這則建議就會消失。
+
+**若忽略**：下次續期後，連往這些上游的連線可能失敗。
+
+## DNS-01 驗證無法使用 {#validation-unavailable}
+
+**影響範圍**：DNS 憑據已被刪除或從未設定的 DNS-01 憑證，以及其 DNS 服務商沒有任何已安裝並啟用的外掛提供的 DNS-01 憑證（例如
+[DNS-01 外掛](./config-plugin.md#dns-01-外掛)被停用或移除）。HTTP-01 憑證不在檢查範圍內。
+
+**原因**：每次續期都會重新驗證網域，無法完成驗證的憑證就無法續期。CA 沿用先前驗證結果的期限也在縮短，詳見 Let's Encrypt 的
+[即將推出的功能](https://letsencrypt.org/upcoming-features/)。
+
+**處理方式**：依引導為憑證選擇一個既有的 DNS 憑據。若是服務商缺失，請安裝並啟用提供該服務商的外掛。
+
+**若忽略**：下次續期會失敗。
+
+## 續期門檻對較短的有效期而言過長 {#renewal-interval-too-long}
+
+**影響範圍**：這則建議針對節點，而非某張憑證。當節點上有使用預設設定檔的 Let's Encrypt 憑證，且
+[憑證續期門檻](./config-cert.md#certrenewalinterval)（`RenewalInterval`）超過即將實施的 Let's Encrypt 有效期的一半時，就會回報。它會在新有效期生效前 90 天出現。
+
+**原因**：Let's Encrypt 憑證的預設有效期將於 2027-02-10 改為 64 天，2028-02-16 改為 45 天（詳見 Let's Encrypt 的
+[即將推出的功能](https://letsencrypt.org/upcoming-features/)與[憑證設定檔](https://letsencrypt.org/docs/profiles/)）。門檻是開始續期時憑證剩餘的有效天數，因此門檻超過有效期的一半時，憑證在有效期還沒過半時就會續期。預設的 30 天適用於 64 天的憑證，但不適用於 45 天的憑證。
+
+**處理方式**：在**偏好設定 > 證書**中調低**憑證續簽門檻**（或修改 `app.ini` 中 `[cert]` 區段的 `RenewalInterval`），最多為新有效期的一半：64 天的憑證為 32 天，45 天的憑證為 22 天。
+
+**若忽略**：憑證續期會比實際需要更頻繁。這則建議只能以「所有憑證」的範圍忽略，無法針對單張憑證忽略。
+
+## 忽略建議
+
+若某則建議不適用於你，可以將它忽略。忽略有三種範圍：
+
+| 範圍 | 涵蓋內容 |
+| --- | --- |
+| 一張憑證的一則建議 | 該憑證的這則建議。 |
+| 一張憑證的所有建議 | 為該憑證回報的所有內容。 |
+| 所有憑證的一則建議 | 所有憑證（包含日後新增的）的這則建議。節點層級的建議 `renewal_interval_too_long` 也以這種方式忽略。 |
+
+忽略是永久的：它會一直保留到你手動恢復為止，憑證續期後也不會失效，只有刪除憑證時才會一併刪除。被忽略的建議不計入**需要處理**，不會觸發通知，也不影響
+`audit` 的結束狀態。選擇顯示已忽略的建議時仍會列出它們，修復功能也照常可用。
+
+## 通知
+
+Nginx UI 會在啟動時以及之後每六小時檢查一次建議。每張憑證的每則新建議只會依嚴重程度發送一次錯誤或警告通知，只要它持續存在就不會重複通知。建議消失後若再次出現，會重新通知。被忽略的建議永遠不會通知。
+
+[DNS-01 驗證](#validation-unavailable)建議中「沒有已啟用的外掛提供該 DNS 服務商」這種情況，要在首次發現至少一小時後的檢查中仍然存在才會通知，因此外掛仍在安裝（例如剛升級完）或正在重新啟動時不會誤報。
+
+## 命令列
+
+### 離線：`nginx-ui cert`
+
+這些命令直接讀取節點的資料庫，因此無論 Nginx UI 是否正在執行都能使用。請在節點上執行，並指定此安裝的設定檔：
+
+```shell
+nginx-ui --config /usr/local/etc/nginx-ui/app.ini cert audit
+```
+
+在官方 Docker 映像中，設定檔為 `/etc/nginx-ui/app.ini`：
+
+```shell
+docker exec nginx-ui nginx-ui --config /etc/nginx-ui/app.ini cert audit
+```
+
+`cert audit` 會印出一張表格，每則建議一列，接著列出每則建議的處理方式與本頁對應章節的連結（命令輸出為英文）：
+
+```text
+CERTIFICATE              RULE                       SEVERITY  STATE             FIX     SUMMARY
+example.com (#1)         must_staple_unsupported    error     since 2025-05-07  auto    Let's Encrypt rejects every order that asks for OCSP Must-Staple, so this certificate cannot renew.
+                         auto_renewal_disabled      warning   active            auto    Certificate lifetimes are getting shorter, so a certificate that is not renewed automatically expires sooner.
+legacy.example.org (#2)  ca_discontinued            error     since 2025-10-31  guided  Buypass stopped issuing TLS certificates and its ACME directories are gone, so this certificate cannot renew.
+(node)                   renewal_interval_too_long  warning   from 2027-02-10   guided  The renewal threshold is more than half of the shorter Let's Encrypt lifetime, so certificates renew before half of it has passed.
+```
+
+| 選項 | 作用 |
+| --- | --- |
+| `--json` | 輸出與 `GET /api/cert_advisories` 相同的結構：`rules`、`findings`、`ignores` 與 `counts`。 |
+| `--rule <id>` | 只回報這則建議，可重複使用以指定多則。 |
+| `--include-ignored` | 一併列出已忽略的建議。 |
+
+`cert audit` 的結束狀態：
+
+| 狀態 | 意義 |
+| --- | --- |
+| `0` | 沒有需要處理的建議，已忽略的建議不計入。 |
+| `3` | 至少有一則建議需要處理。 |
+| `1` | 稽核無法完成，例如規則名稱未知或資料庫無法讀取。 |
+
+因此可以作為 cron 或 CI 中的檢查：
+
+```shell
+nginx-ui --config /usr/local/etc/nginx-ui/app.ini cert audit --rule must_staple_unsupported
+if [ $? -eq 3 ]; then
+  echo "a certificate can no longer renew" >&2
+fi
+```
+
+::: warning 離線時不檢查 DNS 服務商
+DNS 服務商由外掛提供，而外掛只有在服務執行時才會載入。因此 `cert audit` 無法判斷 DNS-01 憑證的服務商是否由某個外掛提供，它會略過
+[DNS-01 驗證無法使用](#validation-unavailable)中的這部分檢查，而不是為每張這樣的憑證都回報一則建議，並在標準錯誤輸出中說明。DNS 憑據缺失的情況仍會回報。需要完整檢查時，請使用
+`nginx-ui ctl certificates audit`。
+:::
+
+忽略與恢復建議。`--cert` 可以是 `audit` 中列出的憑證 ID 或名稱（請如上方一樣加上 `--config`）：
+
+```shell
+# 一張憑證的一則建議
+nginx-ui cert ignore --cert example.com --rule auto_renewal_disabled --reason "renewed by another tool"
+# 一張憑證的所有建議
+nginx-ui cert ignore --cert 7 --rule '*'
+# 所有憑證的一則建議，節點層級的建議也使用這種形式
+nginx-ui cert ignore --all-certs --rule renewal_interval_too_long
+
+# 以相同的選擇條件恢復，或使用忽略紀錄的 ID
+nginx-ui cert unignore --cert example.com --rule auto_renewal_disabled
+nginx-ui cert unignore --id 3
+```
+
+對支援一鍵修復的兩則建議執行修復：
+
+```shell
+nginx-ui cert fix --cert example.com --rule must_staple_unsupported
+nginx-ui cert fix --cert example.com --rule auto_renewal_disabled
+```
+
+修復 Must-Staple 後，命令會提醒你憑證仍需重新簽發。
+
+### 透過 API：`nginx-ui ctl certificates`
+
+同樣的操作也可以對正在執行的實例進行，端點與權杖的設定請見[命令列介面](/guide/cli)（英文）。`audit` 需要 `api:read` 權杖，其他命令需要 `api:write`。
+
+```shell
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates audit --include-ignored
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates ignore --cert 7 --rule ca_discontinued --reason "moving to another CA"
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates unignore --id 3
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates fix --cert 7 --rule must_staple_unsupported
+```
+
+這些命令以 JSON 格式輸出 API 回應。`audit` 包含 DNS 服務商檢查，結束狀態與 `cert audit` 相同：至少有一則建議需要處理時為 `3`。與
+`cert` 不同的是，這裡的 `--cert` 只接受憑證 ID，`audit` 也沒有表格輸出與 `--rule` 篩選，請自行篩選 JSON，例如使用 `jq`。

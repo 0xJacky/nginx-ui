@@ -19,6 +19,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/uozi-tech/cosy"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 // delegatedDirName below the ssl directory holds the certificates this
@@ -214,8 +215,14 @@ func RemoveDelegated(ctx context.Context, c *model.Cert, removeRemote bool) erro
 	if dir := filepath.Dir(c.SSLCertificatePath); c.SSLCertificatePath != "" && nginx.IsUnderDirectory(dir, delegatedRoot) {
 		_ = nginx.Remove(dir)
 	}
-	_, err := query.Cert.Where(query.Cert.ID.Eq(c.ID)).Delete()
-	return err
+	if _, err := query.Cert.Where(query.Cert.ID.Eq(c.ID)).Delete(); err != nil {
+		return err
+	}
+	// The daily advisory check purges whatever is left behind.
+	if err := model.DeleteCertAdvisoryRecords(model.UseDB(), c.ID); err != nil {
+		logger.Warnf("Removing the advisory records of certificate %d failed: %v", c.ID, err)
+	}
+	return nil
 }
 
 // nodeRequest sends a signed JSON request to a node. A node that does not

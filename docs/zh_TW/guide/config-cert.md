@@ -36,6 +36,9 @@ DNS-01 的傳播檢查已移至 [DNS-01 外掛](#dns-01-挑戰)，外掛有自�
 對於短期 ACME 證書，Nginx UI 會優先使用伺服器提供的 ACME 續簽資訊（ARI）排程。如果 ARI 不可用，或者設定的門檻
 不小於證書的完整有效期，Nginx UI 會在證書有效期中點續簽，避免新證書立即進入續簽循環。
 
+門檻最好不超過憑證有效期的一半。Let's Encrypt 的預設有效期將於 2027-02-10 縮短為 64 天，2028-02-16 縮短為 45 天；門檻對即將實施的有效期過長時，Nginx UI
+會提出提示，詳見[憑證遷移指南](./cert-migration.md#renewal-interval-too-long)。
+
 ## HTTPChallengePort
 
 - 版本：`>= v2.0.0-beta.37`

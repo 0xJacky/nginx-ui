@@ -8,6 +8,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/certificate"
+	"github.com/uozi-tech/cosy/logger"
 	"gorm.io/gorm/clause"
 )
 
@@ -179,11 +180,32 @@ func (c *Cert) Updates(n *Cert) error {
 }
 
 func (c *Cert) Remove() error {
+	ids := []uint64{c.ID}
 	if c.Filename == "" {
-		return db.Delete(c).Error
+		if err := db.Delete(c).Error; err != nil {
+			return err
+		}
+		forgetCertAdvisoryRecords(ids)
+		return nil
 	}
 
-	return db.Where("filename", c.Filename).Delete(c).Error
+	if err := db.Model(&Cert{}).Where("filename", c.Filename).Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	if err := db.Where("filename", c.Filename).Delete(c).Error; err != nil {
+		return err
+	}
+	forgetCertAdvisoryRecords(append(ids, c.ID))
+	return nil
+}
+
+// forgetCertAdvisoryRecords removes the advisory records of deleted
+// certificates. The certificates are gone either way, and the daily advisory
+// check purges what is left, so a failure is only logged.
+func forgetCertAdvisoryRecords(ids []uint64) {
+	if err := DeleteCertAdvisoryRecords(db, ids...); err != nil {
+		logger.Warnf("Removing the advisory records of deleted certificates failed: %v", err)
+	}
 }
 
 // PauseAutoCert stops auto-renewal for the certificates of a configuration

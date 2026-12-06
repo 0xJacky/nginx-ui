@@ -123,4 +123,29 @@ describe('certificate list columns', () => {
     ;(link.props?.onClick as () => void)()
     expect(opened).toEqual([7])
   })
+
+  test('a certificate with advisories gets a mark that opens the guide on it', () => {
+    const guided: number[] = []
+    const columns = certListColumns(() => undefined, record => guided.push(record.id)) as Column[]
+    const cell = columns[0].render?.(undefined, {
+      id: 9,
+      name: 'stapled.example.com',
+      advisories: [
+        { cert_id: 9, rule_id: 'auto_renewal_disabled', severity: 'warning' },
+        { cert_id: 9, rule_id: 'must_staple_unsupported', severity: 'error' },
+      ],
+    } as Cert, 0) as VNode
+    const children = cell.children as VNode[]
+    // The tooltip wraps the mark.
+    const mark = (children[1].children as VNode[])[0]
+    expect((mark.props?.style as Record<string, string>).color).toBe('var(--ant-color-error)')
+    ;(mark.props?.onClick as () => void)()
+    expect(guided).toEqual([9])
+  })
+
+  test('a certificate without advisories keeps the plain name link', () => {
+    const columns = certListColumns(() => undefined, () => undefined) as Column[]
+    const cell = columns[0].render?.(undefined, { id: 3, name: 'fine.example.com', advisories: [] } as unknown as Cert, 0) as VNode
+    expect(cell.type).toBe('a')
+  })
 })
