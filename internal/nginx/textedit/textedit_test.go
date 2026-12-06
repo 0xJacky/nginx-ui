@@ -80,6 +80,58 @@ func TestRemoveSpansKeepsSurroundingText(t *testing.T) {
 	assert.Equal(t, "a;\n    b;\nc;\n", RemoveSpans(src, []Span{{Start: 13, End: 15}}))
 }
 
+func TestRemoveSpansRemovesAllAdjacentDirectivesOnSameLine(t *testing.T) {
+	src := "server {\n    a; b;\n}\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	children := roots[0].Children
+	require.Len(t, children, 2)
+
+	got := RemoveSpans(src, []Span{
+		{Start: children[0].Start, End: children[0].End},
+		{Start: children[1].Start, End: children[1].End},
+	})
+	assert.Equal(t, "server {\n}\n", got)
+}
+
+func TestRemoveSpansNestedSpansRemoveOuter(t *testing.T) {
+	src := "server {\n    a; b; c;\n}\n"
+	got := RemoveSpans(src, []Span{
+		{Start: 13, End: 18}, // "a; b;"
+		{Start: 16, End: 18}, // "b;" nested inside
+	})
+	assert.Equal(t, "server {\n    c;\n}\n", got)
+}
+
+func TestInsertLinesCommentInSingleLineBlockPreservesValidSyntax(t *testing.T) {
+	src := "server {\n    location ^~ /.well-known/acme-challenge/ { root /var/www/html; }\n}\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	loc := roots[0].Children[0]
+
+	out := InsertLines(src, loc, false, nil, []string{"# keep reachable", "allow all;"})
+	parsed, err := Parse(out)
+	require.NoError(t, err, "output must remain valid Nginx syntax:\n%s", out)
+	require.Len(t, parsed[0].Children[0].Children, 2)
+	assert.Equal(t, "allow", parsed[0].Children[0].Children[0].Name)
+	assert.Equal(t, "root", parsed[0].Children[0].Children[1].Name)
+}
+
+func TestInsertBeforeCommentOnSameLinePreservesValidSyntax(t *testing.T) {
+	src := "server { listen 80; deny all; }\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	target := roots[0].Children[1]
+
+	out := InsertBefore(src, target, []string{"# office", "allow 10.0.0.0/8;"})
+	parsed, err := Parse(out)
+	require.NoError(t, err, "output must remain valid Nginx syntax:\n%s", out)
+	require.Len(t, parsed[0].Children, 3)
+	assert.Equal(t, "listen", parsed[0].Children[0].Name)
+	assert.Equal(t, "allow", parsed[0].Children[1].Name)
+	assert.Equal(t, "deny", parsed[0].Children[2].Name)
+}
+
 func TestInsertAndRemovePreserveCRLF(t *testing.T) {
 	src := "server {\r\n    listen 80;\r\n    server_name example.com;\r\n}\r\n"
 	roots, err := Parse(src)
