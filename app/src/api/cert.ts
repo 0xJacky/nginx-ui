@@ -1,5 +1,6 @@
 import type { AutoCertChallengeMethod } from './auto_cert'
 import type { AcmeUser } from '@/api/acme_user'
+import type { CertAdvisoryFinding } from '@/api/cert_advisory'
 import type { ModelBase } from '@/api/curd'
 import type { DnsCredential } from '@/api/dns_credential'
 import type { ConfigStatus, PrivateKeyType } from '@/constants'
@@ -20,10 +21,13 @@ export type CertState = 'valid' | 'expiring' | 'expired' | 'failed' | 'issuing' 
 /** How the certificate gets its next version. */
 export type CertRenewalMethod = 'dns01' | 'http01' | 'upload' | 'self_signed' | 'sync'
 
-/** Segments of the certificate list. */
-export type CertListFilter = 'all' | 'expiring' | 'failed' | 'expired'
+/** Segments of the certificate list. `advisory` lists the certificates that need action. */
+export type CertListFilter = 'all' | 'expiring' | 'failed' | 'expired' | 'advisory'
 
-export type CertListCounts = Record<CertListFilter, number>
+export interface CertListCounts extends Record<Exclude<CertListFilter, 'advisory'>, number> {
+  /** Certificates with at least one advisory no ignore covers. */
+  needs_action: number
+}
 
 export interface SelfSignedCertConfig {
   ip_addresses: string[]
@@ -80,6 +84,8 @@ export interface Cert extends ModelBase {
   /** Where the node keeps the certificate files. */
   remote_ssl_certificate_path?: string
   remote_ssl_certificate_key_path?: string
+  /** Advisories no ignore covers; only certificates issued through ACME by Nginx UI get any. */
+  advisories?: CertAdvisoryFinding[]
 }
 
 export interface CertificateDeploymentStatus {

@@ -93,6 +93,34 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('Sync Certificate Success'),
     content: (args: any) => $gettext('Sync Certificate %{cert_name} to %{node_name} successfully', args),
   },
+  'Certificate Cannot Renew': {
+    title: () => $gettext('Certificate Cannot Renew'),
+    content: (args: any) => $gettext('Certificate %{name} requests OCSP Must-Staple, which Let\'s Encrypt no longer issues', args),
+  },
+  'Certificate Authority Discontinued': {
+    title: () => $gettext('Certificate Authority Discontinued'),
+    content: (args: any) => $gettext('Certificate %{name} uses Buypass, which no longer issues certificates', args),
+  },
+  'Certificate Auto Renewal Disabled': {
+    title: () => $gettext('Certificate Auto Renewal Disabled'),
+    content: (args: any) => $gettext('Automatic renewal of certificate %{name} is turned off', args),
+  },
+  'Client Certificate Usage Removed': {
+    title: () => $gettext('Client Certificate Usage Removed'),
+    content: (args: any) => $gettext('Certificate %{name} is an upstream client certificate, but its CA no longer issues client authentication', args),
+  },
+  'Certificate Validation Unavailable': {
+    title: () => $gettext('Certificate Validation Unavailable'),
+    content: (args: any) => $gettext('No enabled plugin provides the DNS provider %{provider} of certificate %{name}', args),
+  },
+  'Certificate Validation Unavailable_1': {
+    title: () => $gettext('Certificate Validation Unavailable'),
+    content: (args: any) => $gettext('The DNS credential of certificate %{name} is missing', args),
+  },
+  'Certificate Renewal Interval Too Long': {
+    title: () => $gettext('Certificate Renewal Interval Too Long'),
+    content: (args: any) => $gettext('The renewal interval of %{days} days is too long for the %{validity} day certificates Let\'s Encrypt issues from %{date}', args),
+  },
   'Sync Config Error': {
     title: () => $gettext('Sync Config Error'),
     content: (args: any) => $gettext('Sync config %{config_name} to %{node_name} failed', args),

@@ -10,6 +10,7 @@ import { useGlobalStore } from '@/pinia'
 import { collectChangedPaths } from '@/utils/changedPaths'
 import { PreferenceSaveBar } from '@/views/preference/components/Shell'
 import { isAcmeCert } from './certState'
+import CertAdvisoryAlerts from './components/advisory/CertAdvisoryAlerts.vue'
 import AutoCertManagement from './components/AutoCertManagement.vue'
 import CertificateActions from './components/CertificateActions.vue'
 import CertificateDeployTargets from './components/CertificateDeployTargets.vue'
@@ -301,6 +302,42 @@ async function switchAutoRenewal(enabled: boolean) {
   }
 }
 
+// ---- Advisories ------------------------------------------------------------
+
+// A fix changes a few fields on the server. Only those are taken over, so
+// edits that are not saved yet stay on the page.
+async function refreshAdvisories() {
+  const target = id.value
+  let r: Cert
+  try {
+    r = await cert.getItem(target)
+  }
+  catch {
+    return
+  }
+  if (target !== id.value)
+    return
+  const changed = {
+    advisories: r.advisories,
+    must_staple: r.must_staple,
+    auto_cert: r.auto_cert,
+    state: r.state,
+    days_left: r.days_left,
+    renew_at: r.renew_at,
+    certificate_info: r.certificate_info,
+    // A reissue replaces the files.
+    ssl_certificate: r.ssl_certificate,
+    ssl_certificate_key: r.ssl_certificate_key,
+  } satisfies Partial<Cert>
+  Object.assign(data.value, changed)
+  baseline.value = {
+    ...baseline.value,
+    must_staple: clone(r.must_staple),
+    ssl_certificate: clone(r.ssl_certificate),
+    ssl_certificate_key: clone(r.ssl_certificate_key),
+  }
+}
+
 // ---- Save ------------------------------------------------------------------
 
 const saving = ref(false)
@@ -453,6 +490,13 @@ function handleBack() {
         />
       </AFlex>
     </div>
+
+    <CertAdvisoryAlerts
+      v-if="!isNew && data.advisories?.length"
+      class="mt-4"
+      :advisories="data.advisories"
+      @changed="refreshAdvisories"
+    />
 
     <CertificateFacts
       v-if="!isNew && data.id"

@@ -1,11 +1,15 @@
 <script setup lang="tsx">
 import type { Cert, CertListCounts, CertListFilter, DiscoveredCertificatePair } from '@/api/cert'
-import { CloudUploadOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@antdv-next/icons'
+import type { CertAdvisoryCounts, CertAdvisorySeverity } from '@/api/cert_advisory'
+import { CloudUploadOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
 import { useMediaQuery, watchDebounced } from '@vueuse/core'
 import { Tag } from 'antdv-next'
 import cert from '@/api/cert'
+import certAdvisory from '@/api/cert_advisory'
 import { useGlobalStore } from '@/pinia'
+import { worstSeverity } from '../certAdvisory'
 import { isAcmeCert } from '../certState'
+import CertAdvisoryGuide from '../components/advisory/CertAdvisoryGuide.vue'
 import WildcardCertificate from '../components/DNSIssueCertificate.vue'
 import RetryCert from '../components/RetryCert.vue'
 import { certListColumns, certListNarrowColumns } from './listColumns'
@@ -27,7 +31,14 @@ const counts = ref<CertListCounts>({
   expiring: 0,
   failed: 0,
   expired: 0,
+  needs_action: 0,
 })
+
+function countOf(value: CertListFilter) {
+  return value === 'advisory'
+    ? counts.value.needs_action
+    : counts.value[value]
+}
 
 let listSeq = 0
 
@@ -59,6 +70,39 @@ async function loadList() {
 
 function refresh() {
   void loadList()
+  void loadAdvisoryCounts()
+}
+
+// ---- Migration guide -------------------------------------------------------
+
+// Findings, the node level one included, so the entry shows even when no
+// certificate is affected.
+const advisoryCounts = ref<CertAdvisoryCounts>({
+  needs_action: 0,
+  ignored: 0,
+})
+const advisorySeverity = ref<CertAdvisorySeverity>()
+const guideOpen = ref(false)
+const guideCertId = ref<number>()
+
+async function loadAdvisoryCounts() {
+  try {
+    const r = await certAdvisory.get_list()
+    advisoryCounts.value = r.counts
+    advisorySeverity.value = worstSeverity(r.findings.filter(f => !f.ignored))
+  }
+  catch {
+    // The request layer already shows the error.
+  }
+}
+
+const showGuideEntry = computed(() => advisoryCounts.value.needs_action > 0
+  || advisoryCounts.value.ignored > 0
+  || counts.value.needs_action > 0)
+
+function openGuide(record?: Cert) {
+  guideCertId.value = record?.id
+  guideOpen.value = true
 }
 
 watch(filter, () => {
@@ -71,7 +115,10 @@ watchDebounced(keyword, () => {
   void loadList()
 }, { debounce: 300 })
 
-onMounted(loadList)
+onMounted(() => {
+  void loadList()
+  void loadAdvisoryCounts()
+})
 
 const filterOptions = computed(() => [
   {
@@ -89,6 +136,10 @@ const filterOptions = computed(() => [
   {
     value: 'expired',
     label: $gettext('Expired'),
+  },
+  {
+    value: 'advisory',
+    label: $gettext('Needs action'),
   },
 ])
 
@@ -113,8 +164,8 @@ const isNarrow = useMediaQuery('(max-width: 575px)')
 
 // Computed, so the titles follow a language switch.
 const tableColumns = computed(() => isNarrow.value
-  ? certListNarrowColumns(editCert)
-  : certListColumns(editCert))
+  ? certListNarrowColumns(editCert, openGuide)
+  : certListColumns(editCert, openGuide))
 
 const globalStore = useGlobalStore()
 
@@ -272,11 +323,29 @@ async function importSelectedDiscoveredCerts() {
           <template #labelRender="option">
             <span>
               {{ option.label }}
-              <span class="cert-filter-count">{{ counts[option.value as CertListFilter] }}</span>
+              <span class="cert-filter-count">{{ countOf(option.value as CertListFilter) }}</span>
             </span>
           </template>
         </ASegmented>
       </div>
+      <AButton
+        v-if="showGuideEntry"
+        class="cert-guide-entry"
+        :aria-label="$gettext('Migration guide')"
+        @click="openGuide()"
+      >
+        <template #icon>
+          <SafetyCertificateOutlined />
+        </template>
+        <span class="certificate-action-label">{{ $gettext('Migration guide') }}</span>
+        <ABadge
+          v-if="advisoryCounts.needs_action > 0"
+          class="ms-2"
+          size="small"
+          :color="advisorySeverity === 'error' ? undefined : 'var(--ant-color-warning)'"
+          :count="advisoryCounts.needs_action"
+        />
+      </AButton>
       <AButton class="cert-refresh" :aria-label="$gettext('Reload')" :loading="loading" @click="refresh">
         <template #icon>
           <ReloadOutlined />
@@ -309,6 +378,11 @@ async function importSelectedDiscoveredCerts() {
     <WildcardCertificate
       ref="refWildcard"
       @issued="refresh"
+    />
+    <CertAdvisoryGuide
+      v-model:open="guideOpen"
+      v-model:focus-cert-id="guideCertId"
+      @changed="refresh"
     />
     <AModal
       v-model:open="discoveryVisible"
@@ -364,8 +438,22 @@ async function importSelectedDiscoveredCerts() {
   color: var(--ant-color-text-tertiary);
 }
 
+.cert-guide-entry {
+  margin-inline-start: auto;
+}
+
+.cert-guide-entry + .cert-refresh {
+  margin-inline-start: 0;
+}
+
 .cert-refresh {
   margin-inline-start: auto;
+}
+
+:deep(.cert-advisory-mark) {
+  display: inline-flex;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .cert-muted {
