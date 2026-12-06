@@ -15,7 +15,7 @@ require (
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/casdoor/casdoor-go-sdk v1.61.0
-	github.com/cloudflare/cloudflare-go/v7 v7.15.0
+	github.com/cloudflare/cloudflare-go/v7 v7.16.0
 	github.com/coreos/go-oidc/v3 v3.21.0
 	github.com/creack/pty v1.1.24
 	github.com/dgraph-io/ristretto/v2 v2.4.2
@@ -41,7 +41,7 @@ require (
 	github.com/klauspost/compress v1.20.5
 	github.com/mark3labs/mcp-go v1.7.0
 	github.com/mattn/go-sqlite3 v1.14.53
-	github.com/miekg/dns v1.1.73
+	github.com/miekg/dns v1.1.74
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/minio/selfupdate v0.6.0
 	github.com/nikoksr/notify v1.6.0
@@ -57,7 +57,7 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/spf13/cast v1.10.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.224
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.225
 	github.com/tufanbarisyildirim/gonginx v0.0.0-20260220081509-8e17ce617db3
 	github.com/ulikunitz/xz v0.5.18
 	github.com/uozi-tech/cosy v1.35.5
