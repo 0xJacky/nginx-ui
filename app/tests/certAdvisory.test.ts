@@ -291,6 +291,35 @@ describe('actions', () => {
       expect(JSON.parse(JSON.stringify(options)).keep_renewal_state).toBe(true)
     }
   })
+
+  test('a reissue runs where the certificate record is', () => {
+    // With a node selected, the issue dialog sends a DNS-01 request to the
+    // main node unless verify_on is 'node'. The main node would store a new
+    // record for it, with automatic renewal on.
+    const onNode = reissueOptions({
+      name: 'a.example.com',
+      filename: 'a.example.com',
+      domains: ['a.example.com'],
+      challenge_method: 'dns01',
+      dns_credential_id: 3,
+      auto_cert: -1,
+      must_staple: true,
+    } as Cert)
+    expect(onNode.verify_on).toBe('node')
+    expect(onNode.delegated_node_id).toBeUndefined()
+
+    // A certificate the main node issued for a node is reissued by the main node.
+    const delegated = reissueOptions({
+      name: 'b.example.com',
+      filename: 'node:4/b.conf',
+      delegated_node_id: 4,
+      delegated_config_name: 'b.conf',
+      domains: ['b.example.com'],
+      challenge_method: 'dns01',
+    } as Cert)
+    expect(delegated.verify_on).toBeUndefined()
+    expect(delegated.delegated_node_id).toBe(4)
+  })
 })
 
 describe('editor refresh after an advisory changed', () => {

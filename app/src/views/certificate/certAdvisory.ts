@@ -337,6 +337,13 @@ export function reissueOptions(cert: Cert): AutoCertOptions {
       ? cert.delegated_config_name || cert.name
       : cert.filename || cert.name,
     delegated_node_id: cert.delegated_node_id || undefined,
+    // While a node is selected, DNS-01 is issued on the main node by default,
+    // as a new certificate the main node keeps renewing for that node. The
+    // record, its DNS credential and its renewal state are on the node the
+    // certificate was read from, so the reissue runs there.
+    verify_on: isDelegated
+      ? undefined
+      : 'node',
     domains: cert.domains,
     key_type: cert.key_type,
     challenge_method: cert.challenge_method,
