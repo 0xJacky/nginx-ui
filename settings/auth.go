@@ -1,5 +1,10 @@
 package settings
 
+import (
+	"os"
+	"strings"
+)
+
 type Auth struct {
 	MFARequired                 bool     `json:"mfa_required"`
 	MFARequiredForSSO           bool     `json:"mfa_required_for_sso"`
@@ -12,8 +17,34 @@ type Auth struct {
 
 const DefaultSecureSessionTimeoutMinutes = 10
 
+// MFARequiredEnv is the environment variable parsed into Auth.MFARequired.
+var MFARequiredEnv = EnvPrefix + "AUTH_MFA_REQUIRED"
+
 var AuthSettings = &Auth{
 	BanThresholdMinutes:         10,
 	MaxAttempts:                 10,
 	SecureSessionTimeoutMinutes: DefaultSecureSessionTimeoutMinutes,
+}
+
+// MFARequiredSetByEnv reports whether the environment decides
+// Auth.MFARequired. It is parsed on every boot and overrides app.ini. Both
+// NGINX_UI_AUTH_MFA_REQUIRED and the unprefixed AUTH_MFA_REQUIRED that cosy
+// also reads count; an empty value is ignored by the parser, so here too.
+func MFARequiredSetByEnv() bool {
+	for _, name := range settingEnvVars("auth", "MFARequired") {
+		if strings.TrimSpace(os.Getenv(name)) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// NewInstallMFARequired is the "Require MFA for all users" policy a new
+// installation starts with. It is on unless the environment sets it, so an
+// existing app.ini, which is never passed through here, keeps its value.
+func NewInstallMFARequired() bool {
+	if MFARequiredSetByEnv() {
+		return AuthSettings.MFARequired
+	}
+	return true
 }

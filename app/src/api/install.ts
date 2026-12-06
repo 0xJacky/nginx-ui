@@ -4,6 +4,8 @@ export interface InstallRequest {
   email: string
   username: string
   password: string
+  // Require MFA for all users. Omitted means on.
+  mfa_required?: boolean
 }
 
 function installSecretHeaders(installSecret: string) {
@@ -15,6 +17,10 @@ function installSecretHeaders(installSecret: string) {
 export interface InstallLockResponse {
   lock: boolean
   timeout: boolean
+  // Only reported before installation.
+  mfa_required?: boolean
+  // The environment decides the MFA policy, so the wizard switch is ignored.
+  mfa_required_env?: boolean
 }
 
 const install = {

@@ -14,6 +14,10 @@ const publicApi = {
   getICP(): Promise<PublicNodeInfo> {
     return http.get('/icp_settings')
   },
+  // The node this browser signed in to, whichever node is selected.
+  getLocalNodeInfo(): Promise<PublicNodeInfo> {
+    return http.get('/icp_settings', { skipNodeProxy: true })
+  },
 }
 
 export default publicApi

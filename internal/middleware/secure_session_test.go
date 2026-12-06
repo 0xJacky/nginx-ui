@@ -10,6 +10,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -144,6 +145,27 @@ func TestVerifiedNodePrincipalBypassesInternalSecureSessionOnly(t *testing.T) {
 	recorder = httptest.NewRecorder()
 	adminRouter.ServeHTTP(recorder, request)
 	require.Equal(t, http.StatusForbidden, recorder.Code)
+}
+
+// Cluster requests reach a child as a node principal, which never signs in
+// interactively, so a child installed with MFA required keeps serving them.
+func TestNodePrincipalIgnoresGlobalMFAPolicy(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	previous := settings.AuthSettings.MFARequired
+	settings.AuthSettings.MFARequired = true
+	t.Cleanup(func() { settings.AuthSettings.MFARequired = previous })
+
+	principal := &nodeauth.Principal{CredentialID: "credential", AuthMethod: model.NodeAuthMethodPaired}
+	router := gin.New()
+	router.POST("/internal", func(c *gin.Context) {
+		c.Set(nodeauth.GinPrincipalKey, principal)
+		c.Next()
+	}, RequireSecureSession(), func(c *gin.Context) {
+		c.Status(http.StatusNoContent)
+	})
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/internal", nil))
+	require.Equal(t, http.StatusNoContent, recorder.Code)
 }
 
 func TestEnsureSecureSessionCookie(t *testing.T) {

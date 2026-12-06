@@ -58,11 +58,20 @@ lifetime. Values must be positive; missing, zero, and negative values use the
 
 ## MFARequired
 - Type: `bool`
-- Default: `false`
+- Default: `false`, but new installations save `true`
+- Environment variable: `NGINX_UI_AUTH_MFA_REQUIRED`
 
 Requires TOTP or a usable passkey for every account at its next sign-in.
 Existing sessions remain active. Individual account requirements remain in
 effect when this global setting is disabled.
+
+The install wizard, and a skip installation deployment that creates its
+[predefined user](./env#predefined-user) in an unused database, turn this on
+unless `NGINX_UI_AUTH_MFA_REQUIRED=false` is set or the wizard switch is turned
+off. Writing `MFARequired = false` into a pre-seeded `app.ini` does not opt out,
+because Nginx UI saves every key on its first start; use the environment
+variable. Existing installations keep their value when they upgrade. See
+[MFA policy and recovery](./mfa#new-installations).
 
 ## MFARequiredForSSO
 - Type: `bool`

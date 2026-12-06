@@ -8,6 +8,8 @@ import InstallHeader from './InstallHeader.vue'
 import TimeoutAlert from './TimeoutAlert.vue'
 
 const installTimeout = ref(false)
+const mfaRequiredDefault = ref(true)
+const mfaRequiredByEnv = ref(false)
 const activeTab = ref('1')
 const step = ref(1)
 const installSecret = ref('')
@@ -42,6 +44,9 @@ function init() {
     if (r.timeout) {
       installTimeout.value = true
     }
+
+    mfaRequiredDefault.value = r.mfa_required ?? true
+    mfaRequiredByEnv.value = !!r.mfa_required_env
   })
 }
 
@@ -226,7 +231,13 @@ const steps = computed(() => {
               class="max-w-400px mx-auto"
             >
               <template #contentRender="{ item }">
-                <InstallForm v-if="item.key === '1'" :install-secret="installSecret" :frontend-debug="isFrontendDebugMode" />
+                <InstallForm
+                  v-if="item.key === '1'"
+                  :install-secret="installSecret"
+                  :frontend-debug="isFrontendDebugMode"
+                  :mfa-required-default="mfaRequiredDefault"
+                  :mfa-required-by-env="mfaRequiredByEnv"
+                />
                 <SystemRestoreContent
                   v-else
                   :install-secret="installSecret"

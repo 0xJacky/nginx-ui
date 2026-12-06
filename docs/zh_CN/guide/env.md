@@ -33,6 +33,12 @@
 | IPWhiteList         | NGINX_UI_AUTH_IP_WHITE_LIST         |
 | BanThresholdMinutes | NGINX_UI_AUTH_BAN_THRESHOLD_MINUTES |
 | MaxAttempts         | NGINX_UI_AUTH_MAX_ATTEMPTS          |
+| MFARequired         | NGINX_UI_AUTH_MFA_REQUIRED          |
+| MFARequiredForSSO   | NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO  |
+
+新安装的实例默认开启“对所有用户强制启用 MFA”。如需关闭，请在首次启动前设置
+`NGINX_UI_AUTH_MFA_REQUIRED=false`。与其他环境变量一样，它在每次启动时都会覆盖 `app.ini`，
+如果之后想在偏好设置中管理该策略，请移除此变量。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
 
 ## Casdoor
 
@@ -183,6 +189,9 @@
 
 - NGINX_UI_PREDEFINED_USER_NAME
 - NGINX_UI_PREDEFINED_USER_PASSWORD
+
+新安装的实例（尚未使用过的数据库）在首次启动创建该用户时，Nginx UI 会同时开启“对所有用户强制启用 MFA”，
+首次登录时需要先绑定第二因素。设置 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以关闭。之后的启动以及已有数据库不会修改该设置。
 
 ## 通过 SSH 控制宿主机
 
