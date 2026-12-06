@@ -33,6 +33,11 @@
 | IPWhiteList         | NGINX_UI_AUTH_IP_WHITE_LIST         |
 | BanThresholdMinutes | NGINX_UI_AUTH_BAN_THRESHOLD_MINUTES |
 | MaxAttempts         | NGINX_UI_AUTH_MAX_ATTEMPTS          |
+| MFARequired         | NGINX_UI_AUTH_MFA_REQUIRED          |
+| MFARequiredForSSO   | NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO  |
+
+新安裝的實例預設開啟「要求所有使用者啟用 MFA」。如需關閉，請在首次啟動前設定
+`NGINX_UI_AUTH_MFA_REQUIRED=false`。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
 
 ## Casdoor
 
@@ -183,6 +188,9 @@
 
 - NGINX_UI_PREDEFINED_USER_NAME
 - NGINX_UI_PREDEFINED_USER_PASSWORD
+
+Nginx UI 在首次啟動建立此使用者時，會同時開啟「要求所有使用者啟用 MFA」，首次登入時需要先綁定第二因素。
+設定 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以關閉。之後的啟動不會再修改此設定。
 
 ## 透過 SSH 控制宿主機
 

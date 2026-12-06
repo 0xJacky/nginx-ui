@@ -62,6 +62,13 @@ You can obtain it in different ways depending on how you installed Nginx UI:
 
 The secret is only valid during the first-run setup window and will be removed after setup completes or expires.
 
+### Two-factor authentication on the first sign-in
+
+The install wizard turns on **Require MFA for all users** by default. After installation, the first
+sign-in asks you to enroll a TOTP authenticator app or a passkey and shows recovery codes. Save them
+somewhere outside Nginx UI. To skip this, turn the switch off in the wizard or set
+`NGINX_UI_AUTH_MFA_REQUIRED=false`. See [MFA policy and recovery](./mfa#new-installations).
+
 ## Install with Homebrew
 
 For macOS and Linux users, you can install Nginx UI using Homebrew, which provides the easiest installation experience.

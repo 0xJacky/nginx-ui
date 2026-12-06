@@ -28,3 +28,21 @@ IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
 - 默认值：`10`
 
 默认情况下，用户可以在 10 分钟内尝试登录 10 次。
+
+## MFARequired
+- 类型：`bool`
+- 默认值：`false`，新安装的实例会保存为 `true`
+- 环境变量：`NGINX_UI_AUTH_MFA_REQUIRED`
+
+要求每个账户在下次登录时使用 TOTP 或可用的 Passkey。已有会话不受影响。关闭此全局设置后，
+针对单个账户的 MFA 要求仍然有效。
+
+安装向导以及跳过安装模式的首次启动会开启此项，除非设置了 `NGINX_UI_AUTH_MFA_REQUIRED=false`
+或在安装向导中关闭了开关。已有实例升级后保持原值。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
+
+## MFARequiredForSSO
+- 类型：`bool`
+- 默认值：`false`
+- 环境变量：`NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO`
+
+开启后，OIDC 和 Casdoor 登录也需要本地 MFA：已绑定的账户需要验证，需要 MFA 的账户需要先完成绑定。

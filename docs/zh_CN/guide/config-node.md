@@ -24,6 +24,9 @@
 默认情况下，如果您启用了跳过安装模式，而没有在服务器部分设置 `App.JwtSecret` 和 `Node.Secret` 选项，
 Nginx UI 将为这两个选项生成一个随机的 UUID 值。
 
+首次启动创建[预定义用户](./env)时，Nginx UI 还会像安装向导一样开启 `Auth.MFARequired`。
+设置 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以关闭。
+
 ## ICPNumber
 - 类型: `string`
 - 版本: `>= v2.0.0-beta.42`

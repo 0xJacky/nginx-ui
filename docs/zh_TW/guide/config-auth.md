@@ -27,3 +27,21 @@ IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
 - Default: `10`
 
 預設情況下，如果使用者在 10 分鐘內登入失敗 10 次，使用者將被禁止登入 10 分鐘。
+
+## MFARequired
+- 類型：`bool`
+- 預設值：`false`，新安裝的實例會儲存為 `true`
+- 環境變數：`NGINX_UI_AUTH_MFA_REQUIRED`
+
+要求每個帳戶在下次登入時使用 TOTP 或可用的通行金鑰。現有工作階段不受影響。關閉此全域設定後，
+針對個別帳戶的 MFA 要求仍然有效。
+
+安裝精靈以及跳過安裝模式的首次啟動會開啟此項，除非設定了 `NGINX_UI_AUTH_MFA_REQUIRED=false`
+或在安裝精靈中關閉了開關。現有實例升級後保持原值。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
+
+## MFARequiredForSSO
+- 類型：`bool`
+- 預設值：`false`
+- 環境變數：`NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO`
+
+開啟後，OIDC 與 Casdoor 登入也需要本機 MFA：已綁定的帳戶需要驗證，需要 MFA 的帳戶需要先完成綁定。

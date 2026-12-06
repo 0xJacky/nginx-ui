@@ -54,6 +54,12 @@ http {
 
 這個 Secret 只在首次安裝視窗期間有效；安裝完成或逾時後會自動刪除。
 
+### 首次登入時的兩步驟驗證
+
+安裝精靈預設開啟「要求所有使用者啟用 MFA」。安裝完成後，首次登入會要求綁定 TOTP 驗證器應用程式或通行金鑰，
+並顯示復原代碼，請將其保存在 Nginx UI 以外的地方。如需略過，可以在安裝精靈中關閉此開關，或設定
+`NGINX_UI_AUTH_MFA_REQUIRED=false`。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
+
 ## 使用 Homebrew 安裝
 
 對於 macOS 和 Linux 使用者，您可以使用 Homebrew 安裝 Nginx UI，這是最簡單的安裝方式。

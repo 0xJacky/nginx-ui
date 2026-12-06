@@ -32,6 +32,11 @@ Applicable for version v2.0.0-beta.37 and above.
 | BanThresholdMinutes   | NGINX_UI_AUTH_BAN_THRESHOLD_MINUTES |
 | MaxAttempts           | NGINX_UI_AUTH_MAX_ATTEMPTS          |
 | SecureSessionTimeoutMinutes | NGINX_UI_AUTH_SECURE_SESSION_TIMEOUT_MINUTES |
+| MFARequired           | NGINX_UI_AUTH_MFA_REQUIRED          |
+| MFARequiredForSSO     | NGINX_UI_AUTH_MFA_REQUIRED_FOR_SSO  |
+
+New installations require MFA for all users. Set `NGINX_UI_AUTH_MFA_REQUIRED=false`
+before the first start to opt out. See [MFA policy and recovery](./mfa#new-installations).
 
 ## Casdoor
 | Configuration Setting | Environment Variable              |
@@ -172,6 +177,11 @@ In skip installation mode, you can set the following environment variables to cr
 
 - NGINX_UI_PREDEFINED_USER_NAME
 - NGINX_UI_PREDEFINED_USER_PASSWORD
+
+When Nginx UI creates this user on the first start, it also turns on
+**Require MFA for all users**, so the first sign-in enrolls a second factor.
+Set `NGINX_UI_AUTH_MFA_REQUIRED=false` to opt out. Later starts leave the
+setting alone.
 
 ## Host SSH Control
 

@@ -3,10 +3,15 @@ import type { FormInstance } from 'antdv-next'
 import { LockOutlined, MailOutlined, UserOutlined } from '@antdv-next/icons'
 import install from '@/api/install'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   installSecret: string
   frontendDebug?: boolean
-}>()
+  mfaRequiredDefault?: boolean
+  mfaRequiredByEnv?: boolean
+}>(), {
+  mfaRequiredDefault: true,
+  mfaRequiredByEnv: false,
+})
 const emit = defineEmits<{
   (e: 'installSuccess'): void
 }>()
@@ -20,6 +25,12 @@ const modelRef = reactive({
   email: '',
   username: '',
   password: '',
+  mfa_required: props.mfaRequiredDefault,
+})
+
+// The lock check that reports the default may answer after the form is shown.
+watch(() => props.mfaRequiredDefault, value => {
+  modelRef.mfa_required = value
 })
 
 const rulesRef = reactive({
@@ -112,6 +123,23 @@ async function onSubmit() {
           <LockOutlined />
         </template>
       </AInputPassword>
+    </AFormItem>
+    <AFormItem name="mfa_required">
+      <AFlex align="center" justify="space-between" gap="middle">
+        <span>{{ $gettext('Require MFA for all users (recommended)') }}</span>
+        <ASwitch
+          v-model:checked="modelRef.mfa_required"
+          :disabled="mfaRequiredByEnv"
+        />
+      </AFlex>
+      <ATypographyText type="secondary" class="mt-1 block text-xs">
+        <template v-if="mfaRequiredByEnv">
+          {{ $gettext('This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable.') }}
+        </template>
+        <template v-else>
+          {{ $gettext('After installation, every account enrolls an authenticator app or a passkey at its first sign-in. You can change this later in Preference.') }}
+        </template>
+      </ATypographyText>
     </AFormItem>
     <AFormItem>
       <AButton

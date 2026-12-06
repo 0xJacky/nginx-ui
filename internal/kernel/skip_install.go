@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/0xJacky/Nginx-UI/internal/demo"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -77,7 +78,9 @@ func registerPredefinedUser(ctx context.Context) {
 
 	pwd, _ := bcrypt.GenerateFromPassword([]byte(pUser.Password), bcrypt.DefaultCost)
 
+	provisioned := false
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		provisioned = true
 		// Create the initial user when the database is empty
 		err = u.Create(&model.User{
 			Model: model.Model{
@@ -87,6 +90,7 @@ func registerPredefinedUser(ctx context.Context) {
 			Password: string(pwd),
 		})
 	} else if user.Password == "" {
+		provisioned = true
 		// The initial user already exists but has no password, apply the
 		// predefined credentials. This happens when InitUser created the empty
 		// admin user before registerPredefinedUser runs.
@@ -98,5 +102,30 @@ func registerPredefinedUser(ctx context.Context) {
 
 	if err != nil {
 		logger.Error(err)
+		return
 	}
+
+	if provisioned {
+		requireMFAForNewInstall()
+	}
+}
+
+// requireMFAForNewInstall turns on "Require MFA for all users" when skip
+// install provisions the first account, the same default the install wizard
+// gives. Later boots find the account provisioned and never get here, so an
+// operator's later choice stays. The environment variable opts out, and the
+// demo keeps it off because enrolment is refused there.
+func requireMFAForNewInstall() {
+	if demo.Enabled() || settings.MFARequiredSetByEnv() || settings.AuthSettings.MFARequired {
+		return
+	}
+	err := settings.Update(func() {
+		settings.AuthSettings.MFARequired = settings.NewInstallMFARequired()
+	})
+	if err != nil {
+		logger.Error("Failed to require MFA for the new installation:", err)
+		return
+	}
+	logger.Info("Require MFA for all users is on for this new installation; set " +
+		settings.MFARequiredEnv + "=false to opt out")
 }

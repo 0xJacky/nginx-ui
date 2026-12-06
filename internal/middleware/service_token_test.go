@@ -83,6 +83,29 @@ func TestAPIServiceTokenScopesAndInteractiveBoundary(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/read", mcpToken).Code)
 }
 
+// New installations require MFA for all users. Service tokens never sign in
+// interactively, so the policy must not change what they can reach, even when
+// their creators have no second factor (the fixture's creators have none).
+func TestAPIServiceTokensIgnoreGlobalMFAPolicy(t *testing.T) {
+	readToken, writeToken, _ := setupAPIServiceTokenTest(t)
+	previous := settings.AuthSettings.MFARequired
+	settings.AuthSettings.MFARequired = true
+	t.Cleanup(func() { settings.AuthSettings.MFARequired = previous })
+
+	router := gin.New()
+	router.GET("/read", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.POST("/write", AuthRequired(), RequireSecureSession(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.POST("/interactive", AuthRequired(), RequireInteractiveUser(), RequireSecureSession(), func(c *gin.Context) {
+		c.Status(http.StatusNoContent)
+	})
+
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/read", readToken).Code)
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/read", writeToken).Code)
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodPost, "/write", writeToken).Code)
+	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodPost, "/write", readToken).Code)
+	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodPost, "/interactive", writeToken).Code)
+}
+
 func TestAPIServiceTokenPolicyUsesMatchedRouteBeforeProxy(t *testing.T) {
 	readToken, writeToken, _ := setupAPIServiceTokenTest(t)
 

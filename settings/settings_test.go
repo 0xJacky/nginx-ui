@@ -2,6 +2,7 @@ package settings
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -246,4 +247,41 @@ func TestOfficialDockerRestartsThroughS6WithoutDockerSocket(t *testing.T) {
 	Init("../app.example.ini")
 
 	assert.Equal(t, "nginx -s stop", NginxSettings.RestartCmd)
+}
+
+// The opt-out documented for new installations is the environment variable
+// that sets the policy itself, so its name has to match what the parser reads.
+func TestMFARequiredEnvMatchesParsedSetting(t *testing.T) {
+	confPath := filepath.Join(t.TempDir(), "app.ini")
+	assert.NoError(t, os.WriteFile(confPath, []byte("[app]\n[server]\nPort = 9000\n[auth]\nMFARequired = true\n"), 0600))
+	previous := AuthSettings.MFARequired
+	t.Cleanup(func() { AuthSettings.MFARequired = previous })
+
+	t.Setenv(MFARequiredEnv, "false")
+	Init(confPath)
+	assert.Equal(t, "NGINX_UI_AUTH_MFA_REQUIRED", MFARequiredEnv)
+	assert.True(t, MFARequiredSetByEnv())
+	assert.False(t, AuthSettings.MFARequired, "the environment overrides app.ini")
+	assert.False(t, NewInstallMFARequired(), "a new installation honors the opt-out")
+
+	t.Setenv(MFARequiredEnv, "true")
+	Init(confPath)
+	assert.True(t, AuthSettings.MFARequired)
+	assert.True(t, NewInstallMFARequired())
+}
+
+// Without the environment variable a new installation requires MFA, while an
+// existing app.ini that never stored the key keeps the old default.
+func TestNewInstallMFARequiredDefaultsOnWithoutTouchingExistingConfig(t *testing.T) {
+	confPath := filepath.Join(t.TempDir(), "app.ini")
+	assert.NoError(t, os.WriteFile(confPath, []byte("[app]\n[server]\nPort = 9000\n[auth]\nMaxAttempts = 10\n"), 0600))
+	previous := AuthSettings.MFARequired
+	t.Cleanup(func() { AuthSettings.MFARequired = previous })
+	AuthSettings.MFARequired = false
+
+	t.Setenv(MFARequiredEnv, "")
+	Init(confPath)
+	assert.False(t, MFARequiredSetByEnv(), "an empty variable is not an opt-out")
+	assert.False(t, AuthSettings.MFARequired, "upgrading keeps the stored behaviour")
+	assert.True(t, NewInstallMFARequired())
 }

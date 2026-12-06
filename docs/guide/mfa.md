@@ -12,6 +12,38 @@ The authentication settings contain two switches:
 - **Require local MFA for SSO sign-in** also applies local MFA verification and
   required enrollment to OIDC and Casdoor sign-in. It is off by default.
 
+## New installations
+
+New installations turn on **Require MFA for all users** by default. This
+covers the install wizard, where the switch is on unless you turn it off, and
+the first start of a [skip installation](./config-node#skipinstallation)
+deployment, when Nginx UI creates the predefined user. The first sign-in after
+installation goes straight into enrolling a TOTP authenticator or a passkey,
+and shows the recovery codes once. Accounts created later enroll the same way.
+
+Existing installations are not changed when they upgrade. Their stored setting
+stays as it is, and an `app.ini` without the key keeps MFA optional.
+
+To opt out on a new installation, turn the switch off in the install wizard or
+set `NGINX_UI_AUTH_MFA_REQUIRED=false` before the first start. The environment
+variable is read on every start and overrides `app.ini`, so it also wins over
+the wizard switch. After installation, administrators with a verified factor
+can change the setting in Preference > Auth > MFA Policy. The demo keeps the
+setting off, because enrollment is refused there.
+
+The setting only applies to interactive sign-in. Service tokens, MCP clients
+and node credentials between cluster nodes keep working without MFA. Scripts
+that sign in with a password on a fresh installation now receive the
+enrollment step instead of a token: use an
+[access token](./cli#create-an-access-token) or set the opt-out variable.
+
+While MFA is optional, an account without a second factor sees a reminder
+banner with links to enroll and to this setting. Each user can dismiss it in
+their browser. Step-up verification for sensitive operations only applies to
+accounts that have a usable factor.
+
+## Per-user requirements
+
 User management can require MFA for an individual account. Global enforcement
 takes precedence. Removing global enforcement preserves individual requirements
 and existing credentials. Policy changes apply at the next sign-in and do not
@@ -43,8 +75,9 @@ pre-authentication and sensitive-operation sessions, and closes interactive
 WebSocket connections. The user's MFA policy is preserved. Required accounts
 must enroll again at their next sign-in.
 
-If the only administrator loses every factor and recovery code, run this
-command on the host using the configuration of the affected instance:
+If the only administrator loses every factor and recovery code, for example
+right after a new installation, run this command on the host using the
+configuration of the affected instance:
 
 ```sh
 nginx-ui --config /path/to/app.ini reset-mfa --username admin

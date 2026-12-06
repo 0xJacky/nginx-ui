@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -30,11 +31,14 @@ func setupInstallHandlerTest(t *testing.T) string {
 	confPath := filepath.Join(confDir, "app.ini")
 	require.NoError(t, os.WriteFile(confPath, []byte("[app]\n[server]\nPort = 9000\n"), 0644))
 
+	t.Setenv(appSettings.MFARequiredEnv, "")
 	appSettings.Init(confPath)
 	cSettings.ConfPath = confPath
 	cSettings.AppSettings.JwtSecret = ""
 	appSettings.NodeSettings.SkipInstallation = false
 	appSettings.NodeSettings.Secret = ""
+	appSettings.NodeSettings.Demo = false
+	appSettings.AuthSettings.MFARequired = false
 
 	dbPath := filepath.Join(confDir, "install.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
@@ -57,6 +61,8 @@ func setupInstallHandlerTest(t *testing.T) string {
 		cSettings.AppSettings.JwtSecret = ""
 		appSettings.NodeSettings.SkipInstallation = false
 		appSettings.NodeSettings.Secret = ""
+		appSettings.NodeSettings.Demo = false
+		appSettings.AuthSettings.MFARequired = false
 	})
 
 	return confDir
@@ -92,11 +98,16 @@ func TestInstallNginxUIConsumesInstallSecret(t *testing.T) {
 
 func postInstall(t *testing.T, email string) *httptest.ResponseRecorder {
 	t.Helper()
-	body, err := json.Marshal(InstallJson{
+	return postInstallJSON(t, InstallJson{
 		Email:    email,
 		Username: "new-admin",
 		Password: "Passw0rd123",
 	})
+}
+
+func postInstallJSON(t *testing.T, payload any) *httptest.ResponseRecorder {
+	t.Helper()
+	body, err := json.Marshal(payload)
 	require.NoError(t, err)
 
 	w := httptest.NewRecorder()
@@ -142,4 +153,107 @@ func TestInstallNginxUIDoesNotRegisterACMEUserWhenRejected(t *testing.T) {
 
 	time.Sleep(50 * time.Millisecond)
 	require.Zero(t, calls.Load())
+}
+
+// storedMFARequired reads the policy back from app.ini, which is what the
+// next boot loads.
+func storedMFARequired(t *testing.T, confDir string) string {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join(confDir, "app.ini"))
+	require.NoError(t, err)
+	for _, line := range strings.Split(string(content), "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(key) == "MFARequired" {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
+func TestInstallNginxUIRequiresMFAByDefault(t *testing.T) {
+	confDir := setupInstallHandlerTest(t)
+
+	// An older wizard, or a scripted install, does not send the field.
+	w := postInstallJSON(t, map[string]string{
+		"email":    "admin@example.com",
+		"username": "new-admin",
+		"password": "Passw0rd123",
+	})
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	require.True(t, appSettings.AuthSettings.MFARequired)
+	require.Equal(t, "true", storedMFARequired(t, confDir))
+}
+
+func TestInstallNginxUIHonorsWizardMFAOptOut(t *testing.T) {
+	confDir := setupInstallHandlerTest(t)
+
+	disabled := false
+	w := postInstallJSON(t, InstallJson{
+		Email:       "admin@example.com",
+		Username:    "new-admin",
+		Password:    "Passw0rd123",
+		MFARequired: &disabled,
+	})
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	require.False(t, appSettings.AuthSettings.MFARequired)
+	require.Equal(t, "false", storedMFARequired(t, confDir))
+}
+
+func TestInstallNginxUIHonorsEnvironmentMFAOptOut(t *testing.T) {
+	setupInstallHandlerTest(t)
+	// The environment is parsed at boot and overrides app.ini, so it also
+	// wins over the wizard switch.
+	t.Setenv(appSettings.MFARequiredEnv, "false")
+	appSettings.AuthSettings.MFARequired = false
+
+	enabled := true
+	w := postInstallJSON(t, InstallJson{
+		Email:       "admin@example.com",
+		Username:    "new-admin",
+		Password:    "Passw0rd123",
+		MFARequired: &enabled,
+	})
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	require.False(t, appSettings.AuthSettings.MFARequired)
+}
+
+func TestInstallNginxUIKeepsMFAOffInDemo(t *testing.T) {
+	setupInstallHandlerTest(t)
+	// Enrolment is refused on the demo, so requiring it would lock everyone out.
+	appSettings.NodeSettings.Demo = true
+
+	w := postInstall(t, "admin@example.com")
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	require.False(t, appSettings.AuthSettings.MFARequired)
+}
+
+func TestInstallLockCheckReportsMFADefaultOnlyBeforeInstall(t *testing.T) {
+	setupInstallHandlerTest(t)
+
+	check := func() map[string]any {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodGet, "/install", nil)
+		InstallLockCheck(c)
+		require.Equal(t, http.StatusOK, w.Code)
+		var body map[string]any
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+		return body
+	}
+
+	body := check()
+	require.Equal(t, false, body["lock"])
+	require.Equal(t, true, body["mfa_required"])
+	require.Equal(t, false, body["mfa_required_env"])
+
+	t.Setenv(appSettings.MFARequiredEnv, "false")
+	body = check()
+	require.Equal(t, false, body["mfa_required"])
+	require.Equal(t, true, body["mfa_required_env"])
+
+	cSettings.AppSettings.JwtSecret = "installed"
+	body = check()
+	require.Equal(t, true, body["lock"])
+	require.NotContains(t, body, "mfa_required")
+	require.NotContains(t, body, "mfa_required_env")
 }
