@@ -394,6 +394,20 @@ describe('editor refresh after an advisory changed', () => {
     expect(refresh.data.ssl_certificate_key).toBe('KEY-1')
   })
 
+  test('a file the server no longer returns resets the page and the baseline', () => {
+    // The certificate file became unreadable: the API leaves the field out.
+    const refresh = advisoryRefresh({ ...loaded }, loaded, serverCert({ ssl_certificate: undefined }))
+    expect('ssl_certificate' in refresh.data).toBe(true)
+    expect(refresh.data.ssl_certificate).toBeUndefined()
+    // The baseline carries the key, so the editor does not keep the old text
+    // as saved and report an edit nobody made.
+    expect('ssl_certificate' in refresh.baseline).toBe(true)
+    expect({
+      ...loaded,
+      ...refresh.baseline,
+    }.ssl_certificate).toBeUndefined()
+  })
+
   test('an unsaved OCSP Must Staple switch is kept, an untouched one follows the fix', () => {
     const edited = advisoryRefresh({ ...loaded, must_staple: false }, loaded, serverCert({ must_staple: true }))
     expect('must_staple' in edited.data).toBe(false)

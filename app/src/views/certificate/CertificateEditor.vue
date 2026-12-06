@@ -321,9 +321,11 @@ async function refreshAdvisories() {
     return
   const refresh = advisoryRefresh(data.value, baseline.value, r)
   Object.assign(data.value, refresh.data)
+  // The values are plain strings and a boolean. A field the server left out
+  // must reset its baseline too, so no JSON copy, which would drop it.
   baseline.value = {
     ...baseline.value,
-    ...clone(refresh.baseline),
+    ...refresh.baseline,
   }
 }
 
