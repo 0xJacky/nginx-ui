@@ -1,30 +1,25 @@
 <script setup lang="ts">
+import publicApi from '@/api/public'
 import { readMFANudgeDismissed, shouldShowMFANudge, writeMFANudgeDismissed } from '@/lib/auth/mfaNudge'
-import { onNodeScopeReset } from '@/lib/node/nodeScope'
-import { useGlobalStore, useUserStore } from '@/pinia'
+import { useUserStore } from '@/pinia'
 
 const router = useRouter()
 const userStore = useUserStore()
-const globalStore = useGlobalStore()
 const { info, twoFAStatus } = storeToRefs(userStore)
-const { isDemo } = storeToRefs(globalStore)
 
-// Stays hidden until the demo probe answers, so the demo, where enrolment is
-// refused, never flashes it. A node switch resets the flag, so probe again.
+// The 2FA status and the demo flag both describe the node this browser
+// signed in to, not the selected node. The banner stays hidden until the
+// probe answers, so the demo, where enrolment is refused, never flashes it.
 const isDemoResolved = ref(false)
-
-function probeDemo() {
-  isDemoResolved.value = false
-  void globalStore.ensureDemoFlag().then(() => {
+const isDemo = ref(false)
+publicApi.getLocalNodeInfo()
+  .then(nodeInfo => {
+    isDemo.value = nodeInfo.demo === true
+  })
+  .catch(() => {})
+  .finally(() => {
     isDemoResolved.value = true
   })
-}
-
-probeDemo()
-onUnmounted(onNodeScopeReset(() => {
-  // Let the store drop its probe first.
-  void nextTick(probeDemo)
-}))
 
 function browserStorage(): Storage | undefined {
   try {

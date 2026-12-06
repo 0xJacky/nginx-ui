@@ -33,7 +33,8 @@ func setupRegisterPredefinedUserTest(t *testing.T) {
 	dbPath := filepath.Join(confDir, "test.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Passkey{}, &model.AuthToken{}, &model.MCPServiceToken{}))
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.Passkey{}, &model.AuthToken{}, &model.MCPServiceToken{},
+		&model.Site{}, &model.Cert{}, &model.Node{}, &model.ConfigBackup{}, &model.Notification{}))
 	model.Use(db)
 	query.Use(db)
 	query.SetDefault(db)
@@ -149,6 +150,9 @@ func TestRegisterPredefinedUserLeavesMFAPolicyOnUsedDatabase(t *testing.T) {
 		},
 		"sign-in session": func(t *testing.T) {
 			require.NoError(t, model.UseDB().Create(&model.AuthToken{UserID: 1, Token: "token"}).Error)
+		},
+		"managed site": func(t *testing.T) {
+			require.NoError(t, model.UseDB().Create(&model.Site{Path: "/etc/nginx/sites-available/example"}).Error)
 		},
 		"service token": func(t *testing.T) {
 			require.NoError(t, model.UseDB().Create(&model.MCPServiceToken{PublicID: "ci", Name: "ci", Verifier: []byte("v"), Scopes: []string{"api:read"}, CreatorID: 1}).Error)

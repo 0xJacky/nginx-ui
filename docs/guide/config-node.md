@@ -25,5 +25,6 @@ multiple servers using the same configuration file or environment variables.
 By default, if you enable the skip install mode but do not set the `App.JwtSecret` and `Node.Secret` options
 in the server section, Nginx UI will generate a random UUID value for these two options.
 
-When the [predefined user](./env#predefined-user) is created on the first start, Nginx UI also turns on
-`Auth.MFARequired`, as the install wizard does. Set `NGINX_UI_AUTH_MFA_REQUIRED=false` to opt out.
+When the [predefined user](./env#predefined-user) is created in an unused database, Nginx UI also turns on
+`Auth.MFARequired`, as the install wizard does. Set `NGINX_UI_AUTH_MFA_REQUIRED=false` to opt out; an
+`MFARequired = false` line in a shared `app.ini` does not.

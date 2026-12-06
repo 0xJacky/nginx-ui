@@ -22,5 +22,5 @@
 預設情況下，如果您啟用了跳過安裝模式但未在伺服器部分設定 `App.JwtSecret` 和 `Node.Secret` 選項，
 Nginx UI 將為這兩個選項生成一個隨機的 UUID 值。
 
-首次啟動建立[預定義使用者](./env)時，Nginx UI 也會像安裝精靈一樣開啟 `Auth.MFARequired`。
-設定 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以關閉。
+在未使用過的資料庫中建立[預定義使用者](./env)時，Nginx UI 也會像安裝精靈一樣開啟 `Auth.MFARequired`。
+設定 `NGINX_UI_AUTH_MFA_REQUIRED=false` 可以關閉；共用 `app.ini` 中的 `MFARequired = false` 無法關閉此項。

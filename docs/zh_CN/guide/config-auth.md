@@ -37,8 +37,9 @@ IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
 要求每个账户在下次登录时使用 TOTP 或可用的 Passkey。已有会话不受影响。关闭此全局设置后，
 针对单个账户的 MFA 要求仍然有效。
 
-安装向导以及跳过安装模式的首次启动会开启此项，除非设置了 `NGINX_UI_AUTH_MFA_REQUIRED=false`
-或在安装向导中关闭了开关。已有实例升级后保持原值。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
+安装向导，以及在未使用过的数据库中创建预定义用户的跳过安装模式部署，会开启此项，除非设置了
+`NGINX_UI_AUTH_MFA_REQUIRED=false` 或在安装向导中关闭了开关。在预置的 `app.ini` 中写入
+`MFARequired = false` 不能关闭此项，因为 Nginx UI 首次启动时会保存所有配置项；请使用环境变量。已有实例升级后保持原值。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
 
 ## MFARequiredForSSO
 - 类型：`bool`

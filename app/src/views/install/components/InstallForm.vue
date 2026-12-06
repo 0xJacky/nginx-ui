@@ -136,8 +136,11 @@ async function onSubmit() {
         <template v-if="mfaRequiredByEnv">
           {{ $gettext('This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable.') }}
         </template>
-        <template v-else>
+        <template v-else-if="modelRef.mfa_required">
           {{ $gettext('After installation, every account sets up an authenticator app at its first sign-in and gets recovery codes. You can change this later in Preference.') }}
+        </template>
+        <template v-else>
+          {{ $gettext('Accounts without a second factor sign in with a password only, and sensitive actions are not confirmed for them. You can turn this on later in Preference.') }}
         </template>
       </ATypographyText>
     </AFormItem>

@@ -78,9 +78,24 @@ func registerPredefinedUser(ctx context.Context) {
 
 	pwd, _ := bcrypt.GenerateFromPassword([]byte(pUser.Password), bcrypt.DefaultCost)
 
-	newInstall := false
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		newInstall = true
+	notFound := errors.Is(err, gorm.ErrRecordNotFound)
+	if !notFound && user.Password != "" {
+		return
+	}
+
+	// InitUser always creates the empty admin first, so an empty password is
+	// also how a new installation looks. An older deployment can still have
+	// one (SSO-only admin, or one upgraded from before predefined users), so
+	// only a database nobody has used counts as new. The policy is saved
+	// before the credentials: if that fails, the next boot tries again.
+	if notFound {
+		user = nil
+	}
+	if unusedDatabase(user) {
+		requireMFAForNewInstall()
+	}
+
+	if notFound {
 		// Create the initial user when the database is empty
 		err = u.Create(&model.User{
 			Model: model.Model{
@@ -89,15 +104,9 @@ func registerPredefinedUser(ctx context.Context) {
 			Name:     pUser.Name,
 			Password: string(pwd),
 		})
-	} else if user.Password == "" {
-		// InitUser always creates the empty admin first, so this is also how
-		// a new installation looks. An older deployment can still have an
-		// empty password (SSO-only admin, or one upgraded from before
-		// predefined users), so only a database nobody has used counts.
-		newInstall = unusedDatabase(user)
+	} else {
 		// The initial user already exists but has no password, apply the
-		// predefined credentials. This happens when InitUser created the empty
-		// admin user before registerPredefinedUser runs.
+		// predefined credentials.
 		_, err = u.Where(u.ID.Eq(1)).Updates(&model.User{
 			Name:     pUser.Name,
 			Password: string(pwd),
@@ -106,22 +115,21 @@ func registerPredefinedUser(ctx context.Context) {
 
 	if err != nil {
 		logger.Error(err)
-		return
-	}
-
-	if newInstall {
-		requireMFAForNewInstall()
 	}
 }
 
 // unusedDatabase reports whether the database holds nothing but the empty
-// initial account: no other users, no second factor, no sessions and no
-// service tokens. Any doubt answers false, leaving the policy as it is.
+// initial account (or no account at all): no other users, no second factor,
+// no sessions or service tokens, and nothing managed yet. Any doubt answers
+// false, leaving the policy as it is.
 func unusedDatabase(initial *model.User) bool {
-	if initial.ID != 1 || initial.EnabledOTP() {
+	if initial != nil && (initial.ID != 1 || initial.EnabledOTP()) {
 		return false
 	}
 	db := model.UseDB()
+	if db == nil {
+		return false
+	}
 	for _, check := range []struct {
 		model any
 		where string
@@ -130,6 +138,13 @@ func unusedDatabase(initial *model.User) bool {
 		{&model.Passkey{}, ""},
 		{&model.AuthToken{}, ""},
 		{&model.MCPServiceToken{}, ""},
+		// Sessions expire and are deleted, so an SSO-only admin can leave
+		// none behind. What it managed stays.
+		{&model.Site{}, ""},
+		{&model.Cert{}, ""},
+		{&model.Node{}, ""},
+		{&model.ConfigBackup{}, ""},
+		{&model.Notification{}, ""},
 	} {
 		var count int64
 		tx := db.Unscoped().Model(check.model)

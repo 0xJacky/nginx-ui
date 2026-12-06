@@ -296,3 +296,13 @@ func TestMFARequiredSetByUnprefixedEnv(t *testing.T) {
 	t.Setenv("AUTH_MFA_REQUIRED", " ")
 	assert.False(t, MFARequiredSetByEnv())
 }
+
+// packageDefaultAuth is the Auth value before any test or app.ini touches it.
+var packageDefaultAuth = *AuthSettings
+
+// Existing installations whose app.ini lacks the key load the package default.
+// New installations get MFA by saving it, never through this default.
+func TestMFARequiredPackageDefaultStaysOff(t *testing.T) {
+	assert.False(t, packageDefaultAuth.MFARequired)
+	assert.False(t, packageDefaultAuth.MFARequiredForSSO)
+}

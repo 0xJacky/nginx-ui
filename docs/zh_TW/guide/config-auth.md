@@ -36,8 +36,9 @@ IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
 要求每個帳戶在下次登入時使用 TOTP 或可用的通行金鑰。現有工作階段不受影響。關閉此全域設定後，
 針對個別帳戶的 MFA 要求仍然有效。
 
-安裝精靈以及跳過安裝模式的首次啟動會開啟此項，除非設定了 `NGINX_UI_AUTH_MFA_REQUIRED=false`
-或在安裝精靈中關閉了開關。現有實例升級後保持原值。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
+安裝精靈，以及在未使用過的資料庫中建立預定義使用者的跳過安裝模式部署，會開啟此項，除非設定了
+`NGINX_UI_AUTH_MFA_REQUIRED=false` 或在安裝精靈中關閉了開關。在預先準備的 `app.ini` 中寫入
+`MFARequired = false` 無法關閉此項，因為 Nginx UI 首次啟動時會儲存所有設定項；請使用環境變數。現有實例升級後保持原值。詳見 [MFA 政策與復原](/guide/mfa#new-installations)（英文）。
 
 ## MFARequiredForSSO
 - 類型：`bool`
