@@ -5,6 +5,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -64,6 +65,22 @@ func GetCertInfo(sslCertificatePath string) (info *Info, err error) {
 	}
 
 	return certificateInfo(cert), nil
+}
+
+// HasClientAuthUsage reports whether the leaf certificate of the file carries
+// the TLS client authentication extended key usage, which a certificate needs
+// to be presented to an upstream that verifies clients.
+func HasClientAuthUsage(sslCertificatePath string) (bool, error) {
+	leaf, err := getCertificate(sslCertificatePath)
+	if err != nil {
+		return false, err
+	}
+	// Without the extension the certificate is not restricted to any usage.
+	if len(leaf.ExtKeyUsage) == 0 && len(leaf.UnknownExtKeyUsage) == 0 {
+		return true, nil
+	}
+	return slices.Contains(leaf.ExtKeyUsage, x509.ExtKeyUsageClientAuth) ||
+		slices.Contains(leaf.ExtKeyUsage, x509.ExtKeyUsageAny), nil
 }
 
 func getCertificate(sslCertificatePath string) (*x509.Certificate, error) {

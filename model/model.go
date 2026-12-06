@@ -38,6 +38,8 @@ func GenerateAllModel() []any {
 		User{},
 		AuthToken{},
 		Cert{},
+		CertAdvisoryIgnore{},
+		CertAdvisoryNotice{},
 		LLMSession{},
 		LLMModel{},
 		Site{},
