@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { SettingsFailure } from './settingsForm'
 import type { PluginInfo, PluginSettingsTestResult, SettingsSchema } from '@/api/plugin'
 import pluginApi from '@/api/plugin'
 import PluginSlot from '@/components/PluginSlot'
 import { getErrorMessage } from '@/lib/http'
 import { usePluginStore } from '@/plugin'
 import SchemaForm from './SchemaForm.vue'
-import { boundSecretRefusal, cloneSettings, translatePluginText } from './settingsForm'
+import { cloneSettings, settingsFailure, settingsSaveError, translatePluginText } from './settingsForm'
 
 const props = defineProps<{
   plugin?: PluginInfo
@@ -55,8 +56,7 @@ function fieldLabel(key: string): string {
  * to changed is refused. Mark the secret field so the person enters it again.
  * Returns the key of the secret, or '' for any other error.
  */
-function markBoundSecret(e: unknown): string {
-  const refusal = boundSecretRefusal(e)
+function markBoundSecret({ refusal }: SettingsFailure): string {
   if (!refusal || !schema.value?.settings?.some(item => item.key === refusal.secret))
     return ''
   fieldErrors.value = {
@@ -97,8 +97,11 @@ async function load() {
 /**
  * Secret fields come back as a placeholder. Sending it back unchanged is what
  * tells the backend to keep the value it already stores.
+ *
+ * The panel shows a failure itself and then rejects, so a custom panel learns
+ * that nothing was stored. The error names the secret to enter again, if any.
  */
-async function save(next?: Record<string, unknown>) {
+async function save(next?: Record<string, unknown>): Promise<void> {
   const id = props.plugin?.id
   if (!id)
     return
@@ -106,21 +109,29 @@ async function save(next?: Record<string, unknown>) {
   saving.value = true
   error.value = ''
   try {
-    const data = await pluginApi.saveSettings(id, next ?? values.value)
+    const data = await pluginApi.saveSettings(id, next ?? values.value, { skipErrHandling: true })
     schema.value = data.schema ?? schema.value
     applyValues(data.values)
     message.success($gettext('Plugin settings saved'))
   }
   catch (e) {
+    const fallback = $gettext('Failed to save the plugin settings')
+    const failure = await settingsFailure(e, fallback)
+    const secret = markBoundSecret(failure)
     // The generated form shows this refusal on the secret field instead.
-    const marked = markBoundSecret(e) && !customPanel.value
-    error.value = marked
+    error.value = secret && !customPanel.value
       ? ''
-      : getErrorMessage(e, $gettext('Failed to save the plugin settings'))
+      : failure.message
+    throw settingsSaveError(failure.message, fallback, secret)
   }
   finally {
     saving.value = false
   }
+}
+
+/** The generated form has nothing to do with a failure the panel already shows. */
+function saveForm() {
+  save().catch(() => {})
 }
 
 /** Only a plugin that declares settings_schema.test can be asked. */
@@ -143,7 +154,7 @@ async function test(next?: Record<string, unknown>): Promise<PluginSettingsTestR
   testing.value = true
   let outcome: PluginSettingsTestResult
   try {
-    const result = await pluginApi.testSettings(id, next ?? values.value)
+    const result = await pluginApi.testSettings(id, next ?? values.value, { skipErrHandling: true })
     outcome = {
       ok: !!result?.ok,
       message: typeof result?.message === 'string'
@@ -155,10 +166,11 @@ async function test(next?: Record<string, unknown>): Promise<PluginSettingsTestR
     }
   }
   catch (e) {
+    const failure = await settingsFailure(e, $gettext('Failed to test the plugin settings'))
     outcome = {
       ok: false,
-      message: getErrorMessage(e, $gettext('Failed to test the plugin settings')),
-      field: markBoundSecret(e) || undefined,
+      message: failure.message,
+      field: markBoundSecret(failure) || undefined,
     }
   }
   finally {
@@ -207,7 +219,7 @@ watch(() => [props.active, props.plugin?.id] as const, ([active, id]) => {
       :testing="testing"
       :can-test="canTest"
       :field-errors="fieldErrors"
-      @save="save()"
+      @save="saveForm()"
       @discard="discard"
       @test="test()"
     />

@@ -588,8 +588,8 @@ const plugin = {
     return http.get(pluginPath(id, '/settings'))
   },
 
-  saveSettings(id: string, values: Record<string, unknown>): Promise<PluginSettingsResponse> {
-    return http.post(pluginPath(id, '/settings'), { settings: values })
+  saveSettings(id: string, values: Record<string, unknown>, config?: HttpConfig): Promise<PluginSettingsResponse> {
+    return http.post(pluginPath(id, '/settings'), { settings: values }, config)
   },
 
   /**
@@ -597,8 +597,8 @@ const plugin = {
    * left as the redaction placeholder is filled in by the server, but only
    * while the settings it is bound to are unchanged.
    */
-  testSettings(id: string, values: Record<string, unknown>): Promise<PluginSettingsTestResult> {
-    return http.post(pluginPath(id, '/settings/test'), { settings: values })
+  testSettings(id: string, values: Record<string, unknown>, config?: HttpConfig): Promise<PluginSettingsTestResult> {
+    return http.post(pluginPath(id, '/settings/test'), { settings: values }, config)
   },
 
   getUsage(id: string): Promise<PluginUsage> {

@@ -187,6 +187,15 @@ it receives, so a key left out is removed. After a save, `settings` holds the st
 replaced as before, and a running process receives the real values in
 [`plugin.configure`](./lifecycle.md#settings).
 
+`save` resolves once the values are stored. When the save fails it rejects
+with an `Error` whose `message` says what failed. Nginx UI already shows that
+text above the panel, unless the person dismissed the second factor prompt, so
+the panel does not need to repeat it. When the save was refused because a
+setting a secret is bound to changed, the error's `field` names that secret,
+so the panel can ask for it again. Catch the rejection even when the panel has
+nothing to add, or the browser logs it as unhandled. On an older Nginx UI,
+`save` resolves even when the save fails.
+
 So show a field whose value is the placeholder as set, never as text to read,
 and pass the placeholder back unless the person entered a new secret. The
 placeholder means something only to `save`, and only in a field declared
