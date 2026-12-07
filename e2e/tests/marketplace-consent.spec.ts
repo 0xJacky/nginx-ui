@@ -123,8 +123,25 @@ test('a new installation asks once and sends nothing until answered', async ({ p
   await expect(page.getByTestId('marketplace-off')).toBeVisible()
   await expect(page.locator('.ant-message-error')).toHaveCount(0)
 
-  // The choice can be changed later next to the marketplace switch.
+  // A settings save cannot allow the requests, whatever it sends: the answer
+  // is only recorded through the consent endpoint.
+  const save = await page.request.post('/api/settings/plugin', {
+    headers: await authHeaders(page),
+    data: { marketplace_enabled: true, marketplace_consent: 'accepted' },
+  })
+  expect(save.ok(), await save.text()).toBe(true)
+  const afterSave = await consentStatus(page)
+  expect(afterSave.state).toBe('declined')
+  expect(afterSave.enabled).toBe(false)
+  expect(afterSave.allowed).toBe(false)
+  expect(await catalogCode(page, request)).toBe(55101)
+
+  // The switch is read-only while the requests are declined; the choice is
+  // changed in the disclosure, opened next to it.
   await page.goto('/#/preference?tab=plugin')
+  const marketplaceSwitch = page.getByTestId('marketplace-switch')
+  await expect(marketplaceSwitch).toBeDisabled()
+  await expect(marketplaceSwitch).toHaveAttribute('aria-checked', 'false')
   const review = page.getByTestId('marketplace-consent-review')
   await expect(review).toBeVisible()
   await review.click()

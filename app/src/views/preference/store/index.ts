@@ -334,8 +334,8 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       if (hasMFAPolicyChanged)
         void useUserStore().refreshTwoFAStatus()
 
-      // The marketplace switch is also the answer to the marketplace
-      // disclosure, so the prompt, the notice and the plugins page follow it.
+      // The plugins page, the prompt and the notice read the stored answer
+      // again; an older node still saves the marketplace switch here.
       if (sections.includes('plugin'))
         void useMarketplaceConsent().refresh()
 
@@ -381,9 +381,10 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
     copyPaths(snapshot.value, data.value, paths)
   }
 
-  // Applies an answer to the marketplace disclosure that was recorded
-  // outside the settings save. The loaded switch is brought in line, so a
-  // later save does not send the old value back and undo the answer.
+  // Applies an answer to the marketplace disclosure, which is recorded
+  // outside the settings save. The loaded switch is brought in line with the
+  // node, so the page does not count it as an unsaved change. The node keeps
+  // its switch whatever a save sends back.
   function syncMarketplaceConsent(status: Pick<MarketplaceConsentStatus, 'enabled' | 'state'>) {
     const saved = snapshot.value?.plugin
     const edited = data.value.plugin

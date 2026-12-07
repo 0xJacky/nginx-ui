@@ -1,18 +1,39 @@
 <script setup lang="ts">
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
+import { useGlobalApp } from '@/composables/useGlobalApp'
 import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
-import { marketplaceConsentView } from '@/lib/plugin/marketplaceConsent'
+import { getErrorMessage } from '@/lib/http'
+import { isTwoFactorCancelled } from '@/lib/http/error'
+import { marketplaceConsentView, marketplaceSwitchState } from '@/lib/plugin/marketplaceConsent'
 import TrustedPublishers from '../components/TrustedPublishers.vue'
 import useSystemSettingsStore from '../store'
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)
 
-// The marketplace switch is how the answer to the marketplace disclosure is
-// changed later. The row under it shows the stored answer and opens the
-// disclosure, where a node that was never asked can be answered for.
+// The answer to the marketplace disclosure is only recorded through the
+// consent endpoint, so the settings save leaves the marketplace switch alone.
+// The switch shows whether requests are sent. While they are, turning it off
+// declines them right away. Otherwise it is read-only, and the row under it
+// opens the disclosure, where they are allowed after reading it. An older
+// node without the consent endpoint keeps the switch as a saved setting.
+const { message } = useGlobalApp()
 const consent = useMarketplaceConsent()
 const consentView = computed(() => marketplaceConsentView(consent.status.value))
+const marketplaceSwitch = computed(() => marketplaceSwitchState(consent.status.value))
+
+async function onMarketplaceSwitch(checked: boolean | string | number) {
+  if (checked)
+    return
+  try {
+    await consent.decline()
+    message.success($gettext('Marketplace requests are turned off'))
+  }
+  catch (e) {
+    if (!isTwoFactorCancelled(e))
+      message.error(getErrorMessage(e, $gettext('Failed to save your choice')))
+  }
+}
 
 const consentTag = computed(() => {
   switch (consentView.value) {
@@ -45,7 +66,7 @@ const consentDescription = computed(() => {
     case 'prompt':
       return $gettext('Nothing is sent to the marketplace until an administrator has reviewed its requests and allowed them.')
     case 'off':
-      return $gettext('Nothing is sent to the marketplace.')
+      return $gettext('Nothing is sent to the marketplace. To turn it on, review the requests and allow them.')
     default:
       return $gettext('What the marketplace sends to the internet, and when.')
   }
@@ -128,14 +149,22 @@ const cpuLimit = limitModel('cpu_percent')
     <SettingPanel :title="$gettext('Marketplace')">
       <SettingRow
         :title="$gettext('Enable Marketplace')"
-        :description="$gettext('The marketplace sends requests to the internet, also in the background. Turning it on allows them, turning it off stops them all.')"
+        :description="marketplaceSwitch.mode === 'answer'
+          ? $gettext('The marketplace sends requests to the internet, also in the background. Turning it off stops them right away. To turn it on, review the requests below and allow them.')
+          : $gettext('The marketplace sends requests to the internet, also in the background. Turning it on allows them, turning it off stops them all.')"
         path="plugin.marketplace_enabled"
       >
-        <!-- A node nobody has answered for is answered in the dialog below,
-             where the requests are described; the switch changes it later. -->
         <ASwitch
+          v-if="marketplaceSwitch.mode === 'answer'"
+          :checked="marketplaceSwitch.checked"
+          :disabled="!marketplaceSwitch.editable"
+          :loading="consent.saving.value"
+          data-testid="marketplace-switch"
+          @change="onMarketplaceSwitch"
+        />
+        <ASwitch
+          v-else
           v-model:checked="data.plugin.marketplace_enabled"
-          :disabled="consentView === 'prompt'"
         />
       </SettingRow>
       <SettingRow
@@ -150,7 +179,7 @@ const cpuLimit = limitModel('cpu_percent')
           </ATag>
         </template>
         <AButton data-testid="marketplace-consent-review" @click="consent.review()">
-          {{ consentView === 'prompt' ? $gettext('Review and decide') : $gettext('Review') }}
+          {{ consentView === 'allowed' ? $gettext('Review') : $gettext('Review and decide') }}
         </AButton>
       </SettingRow>
       <SettingRow

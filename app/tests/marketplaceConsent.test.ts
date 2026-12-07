@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { catalogHosts, marketplaceConsentView, marketplaceDocsUrl, mayLoadMarketplace } from '../src/lib/plugin/marketplaceConsent'
+import { catalogHosts, marketplaceConsentView, marketplaceDocsUrl, marketplaceSwitchState, mayLoadMarketplace } from '../src/lib/plugin/marketplaceConsent'
 
 describe('marketplaceConsentView', () => {
   test('asks while an administrator still has to answer', () => {
@@ -28,6 +28,24 @@ describe('mayLoadMarketplace', () => {
   test('loads for an allowed node and for an older node that has no consent state', () => {
     expect(mayLoadMarketplace({ allowed: true, prompt: false })).toBe(true)
     expect(mayLoadMarketplace(undefined)).toBe(true)
+  })
+})
+
+describe('marketplaceSwitchState', () => {
+  test('is read-only and off after the requests were declined or turned off', () => {
+    expect(marketplaceSwitchState({ allowed: false, prompt: false })).toEqual({ mode: 'answer', checked: false, editable: false })
+  })
+
+  test('is read-only and off while an administrator still has to answer', () => {
+    expect(marketplaceSwitchState({ allowed: false, prompt: true })).toEqual({ mode: 'answer', checked: false, editable: false })
+  })
+
+  test('can be turned off while the requests are allowed', () => {
+    expect(marketplaceSwitchState({ allowed: true, prompt: false })).toEqual({ mode: 'answer', checked: true, editable: true })
+  })
+
+  test('stays a saved setting for an older node without the consent endpoint', () => {
+    expect(marketplaceSwitchState(undefined)).toEqual({ mode: 'setting' })
   })
 })
 

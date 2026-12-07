@@ -31,6 +31,28 @@ export function mayLoadMarketplace(status?: ConsentFlags): boolean {
   return view === 'allowed' || view === 'unknown'
 }
 
+/**
+ * How the marketplace switch in the preferences behaves for a node.
+ * - `setting`: an older node without the consent endpoint. The switch is a
+ *   setting saved with the rest of the page, as before.
+ * - `answer`: the switch shows whether marketplace requests are sent. The
+ *   settings save leaves it alone; it only changes with an answer recorded
+ *   through the consent endpoint. It can be turned off while the requests are
+ *   allowed, which declines them right away. Otherwise it is read-only and
+ *   the requests are allowed in the disclosure, after reading it.
+ */
+export type MarketplaceSwitchState
+  = | { mode: 'setting' }
+    | { mode: 'answer', checked: boolean, editable: boolean }
+
+export function marketplaceSwitchState(status?: ConsentFlags): MarketplaceSwitchState {
+  const view = marketplaceConsentView(status)
+  if (view === 'unknown')
+    return { mode: 'setting' }
+  const allowed = view === 'allowed'
+  return { mode: 'answer', checked: allowed, editable: allowed }
+}
+
 // The documentation describes the marketplace requests in these languages,
 // each under its own heading; every other language reads the English page.
 const DOCS_SECTIONS: Record<string, string> = {

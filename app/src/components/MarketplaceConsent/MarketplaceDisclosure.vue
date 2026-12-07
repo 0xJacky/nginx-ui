@@ -75,7 +75,7 @@ const hosts = computed(() => {
         {{ $gettext('If you do not, Nginx UI sends none of these requests. Plugins still install from uploaded files and from the offline packages directory. Certificates that use DNS-01 need the DNS-01 plugin, which the official Docker image includes and other installations then have to install from a file.') }}
       </li>
       <li>
-        {{ $gettext('You can change this at any time in Preferences > Plugins > Enable Marketplace.') }}
+        {{ $gettext('You can change this at any time in Preferences > Plugins > Marketplace Requests.') }}
       </li>
     </ul>
 

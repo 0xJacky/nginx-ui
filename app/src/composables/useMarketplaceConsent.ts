@@ -109,6 +109,20 @@ async function decide(decision: MarketplaceConsentDecision) {
   }
 }
 
+/**
+ * Turns the marketplace of the selected node off from its switch in the
+ * preferences. It records the same answer as "Don't allow" in the dialog.
+ */
+async function decline() {
+  saving.value = true
+  try {
+    apply(await saveMarketplaceConsent('decline'), false)
+  }
+  finally {
+    saving.value = false
+  }
+}
+
 /** Dismisses the one-time notice of the signed-in node. */
 async function acknowledge() {
   apply(await acknowledgeMarketplaceNotice({ local: true }), true)
@@ -141,6 +155,7 @@ export function useMarketplaceConsent() {
     review,
     close,
     decide,
+    decline,
     acknowledge,
     ensureAllowed,
   }
