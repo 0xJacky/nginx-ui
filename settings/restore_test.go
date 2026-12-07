@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -272,4 +273,55 @@ InsecureSkipVerify = true
 	assert.Equal(t, "legacy-jwt", config.Section("server").Key("JwtSecret").String())
 	assert.Equal(t, "https://legacy-mirror.example", config.Section("server").Key("GithubProxy").String())
 	assert.Equal(t, "true", config.Section("server").Key("InsecureSkipVerify").String())
+}
+
+// A restore keeps the answer this node gave to the marketplace disclosure,
+// also when it restores everything else from a backup of the same instance.
+// A backup from before the answer, or from before the disclosure existed,
+// does not make a node that declined send marketplace requests again.
+func TestBuildRestoreConfigKeepsTheMarketplaceAnswerOfTheDestination(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		backup string
+	}{
+		{"backup from before the disclosure", "[plugin]\nMarketplaceEnabled = true\n"},
+		{"backup that allowed the requests", "[plugin]\nMarketplaceEnabled = true\nMarketplaceConsent = accepted\n"},
+		{"backup without a plugin section", "[server]\nPort = 9443\n"},
+	} {
+		for _, portable := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s portable=%t", tc.name, portable), func(t *testing.T) {
+				currentPath := writeRestoreConfigFixture(t, "current.ini",
+					"[plugin]\nMarketplaceEnabled = false\nMarketplaceConsent = declined\n")
+				backupPath := writeRestoreConfigFixture(t, "backup.ini", tc.backup)
+
+				merged, skipped, err := BuildRestoreConfig(backupPath, currentPath, portable)
+				require.NoError(t, err)
+
+				config, err := ini.Load(merged)
+				require.NoError(t, err)
+				assert.Equal(t, MarketplaceConsentDeclined, config.Section("plugin").Key("MarketplaceConsent").String())
+				assert.Contains(t, skipped, "plugin.MarketplaceConsent")
+			})
+		}
+	}
+}
+
+// A full restore onto a configuration that holds no answer yet, or that
+// cannot be read, takes the answer of the backup as before.
+func TestBuildRestoreConfigTakesTheMarketplaceAnswerOfTheBackupWhenTheDestinationHasNone(t *testing.T) {
+	backupPath := writeRestoreConfigFixture(t, "backup.ini", "[plugin]\nMarketplaceConsent = acknowledged\n")
+	for name, currentPath := range map[string]string{
+		"no answer":      writeRestoreConfigFixture(t, "current.ini", "[server]\nPort = 9000\n"),
+		"no config file": filepath.Join(t.TempDir(), "missing.ini"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			merged, skipped, err := BuildRestoreConfig(backupPath, currentPath, false)
+			require.NoError(t, err)
+
+			config, err := ini.Load(merged)
+			require.NoError(t, err)
+			assert.Equal(t, MarketplaceConsentAcknowledged, config.Section("plugin").Key("MarketplaceConsent").String())
+			assert.NotContains(t, skipped, "plugin.MarketplaceConsent")
+		})
+	}
 }
