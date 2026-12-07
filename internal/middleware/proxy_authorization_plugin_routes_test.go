@@ -159,6 +159,7 @@ var pluginManagementRoutes = []struct{ method, path string }{
 	{http.MethodPost, "/api/plugins/demo/sync"},
 	{http.MethodPost, "/api/plugins/demo/sync_policy"},
 	{http.MethodPost, "/api/plugins/marketplace/install"},
+	{http.MethodPost, "/api/plugins/marketplace/consent"},
 	{http.MethodPost, "/api/plugins/marketplace/sources"},
 	{http.MethodPost, "/api/plugins/marketplace/sources/probe"},
 	{http.MethodPost, "/api/plugins/demo/update"},

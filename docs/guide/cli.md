@@ -68,7 +68,9 @@ signed by a trusted publisher included), name a signing key in
 `author_public_key`, approve the permissions a plugin asks for (a plugin whose
 permissions are not approved yet stays disabled until an administrator approves
 them), push a `community` plugin to cluster nodes or make it sync automatically,
-change the marketplace sources, or change the settings that decide what can be
+change the marketplace sources, answer the
+[marketplace requests](./config-plugin.md#marketplace-requests) question or
+dismiss its notice, or change the settings that decide what can be
 installed: `developer_mode`, `allow_community_plugins`,
 `allow_insecure_download_url`, `allow_uploads`, `trusted_public_keys`,
 `marketplace_enabled`, `marketplace_sources` and `default_sync_policy` in the

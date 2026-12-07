@@ -12,6 +12,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/pkgsign"
+	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/process"
 	"github.com/0xJacky/Nginx-UI/internal/sitecheck"
 	"github.com/0xJacky/Nginx-UI/internal/system"
@@ -39,6 +40,10 @@ type settingsSection[T any] struct {
 	// which plugin code this node installs, which a service token may not
 	// do, see authorizeInstallTrust.
 	trustChanged func(payload, current *T) bool
+	// onApply runs inside the settings update, right after the payload was
+	// written into the live settings, to derive values the payload cannot
+	// set itself.
+	onApply func(previous, current *T)
 	// afterSave applies the side effects of a change once it is persisted.
 	afterSave func(previous, current T)
 }
@@ -72,6 +77,9 @@ func (s settingsSection[T]) bind(payload *T) *sectionSave {
 		apply: func() {
 			previous = *target
 			cSettings.ProtectedFill(target, payload)
+			if s.onApply != nil {
+				s.onApply(&previous, target)
+			}
 		},
 		afterSave: func() {
 			if s.afterSave != nil {
@@ -425,6 +433,15 @@ var pluginSection = settingsSection[settings.Plugin]{
 	target:       func() *settings.Plugin { return settings.PluginSettings },
 	validate:     validatePluginSettings,
 	trustChanged: pluginTrustChanged,
+	// The marketplace switch is the way to change the answer to the
+	// marketplace disclosure later. Only an administrator gets here with a
+	// changed switch: trustChanged refuses a service token.
+	onApply: plugin.ApplyMarketplaceSwitch,
+	afterSave: func(previous, current settings.Plugin) {
+		if previous.MarketplaceAllowed() != current.MarketplaceAllowed() {
+			plugin.GetManager().MarketplaceAccessChanged(previous.MarketplaceAllowed())
+		}
+	},
 }
 
 // validatePluginSettings rejects a trusted publisher whose key does not parse

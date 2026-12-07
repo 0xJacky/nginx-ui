@@ -1,4 +1,5 @@
 import type { AxiosRequestConfig } from 'axios'
+import type { MarketplaceConsentState } from '@/api/plugin_marketplace'
 import { http } from '@uozi-admin/request'
 
 export const PROTECTED_VALUE_PLACEHOLDER = '__NGINX_UI_REDACTED__'
@@ -206,6 +207,8 @@ export interface PluginSettings {
   dir: string
   default_sync_policy: string
   marketplace_enabled: boolean
+  /** Answer to the marketplace disclosure, read only: the settings save never writes it. */
+  marketplace_consent?: MarketplaceConsentState
   marketplace_sources: string[]
   trusted_public_keys: string[]
   allow_community_plugins: boolean

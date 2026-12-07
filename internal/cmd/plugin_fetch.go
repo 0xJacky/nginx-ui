@@ -66,6 +66,10 @@ func FetchPlugin(ctx context.Context, command *cli.Command) error {
 		destination = "."
 	}
 
+	// The operator runs this command to download from the catalog, so it does
+	// not wait for the marketplace disclosure the server asks about.
+	ctx = plugin.WithOperatorRequest(ctx)
+
 	marketplace := manager.Marketplace()
 	wantVersion := command.String("version")
 	platforms := splitPlatforms(command.String("platform"))
@@ -118,7 +122,8 @@ func ListMarketplacePlugins(ctx context.Context, command *cli.Command) error {
 		return err
 	}
 
-	entries, err := manager.Marketplace().Search(ctx, plugin.CatalogFilter{
+	// Listing the catalog on the command line is the operator's own request.
+	entries, err := manager.Marketplace().Search(plugin.WithOperatorRequest(ctx), plugin.CatalogFilter{
 		Keyword:  command.String("keyword"),
 		Category: command.String("category"),
 		Refresh:  command.Bool("refresh"),

@@ -179,6 +179,9 @@ func useMarketplace(t *testing.T, sources ...string) {
 
 	settings.PluginSettings.Enabled = true
 	settings.PluginSettings.MarketplaceEnabled = true
+	// An administrator allowed the marketplace requests; the consent tests
+	// cover every other answer.
+	settings.PluginSettings.MarketplaceConsent = settings.MarketplaceConsentAccepted
 	settings.PluginSettings.MarketplaceSources = sources
 	settings.PluginSettings.AllowCommunityPlugins = true
 	// httptest only speaks plain http.
@@ -1044,6 +1047,8 @@ func TestGithubProxyRefusalFallsBackToDirect(t *testing.T) {
 	}))
 	t.Cleanup(proxy.Close)
 
+	// The requests only leave once the marketplace is allowed.
+	useMarketplace(t)
 	previousProxy := settings.HTTPSettings.GithubProxy
 	settings.HTTPSettings.GithubProxy = proxy.URL
 	previousHosts := githubHosts

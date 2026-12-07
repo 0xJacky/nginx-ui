@@ -3,6 +3,7 @@ import { throttle } from 'lodash'
 import { storeToRefs } from 'pinia'
 import settings from '@/api/settings'
 import Breadcrumb from '@/components/Breadcrumb'
+import MarketplaceConsent from '@/components/MarketplaceConsent'
 import MFANudgeBanner from '@/components/MFANudgeBanner'
 import { useRouteHashScroll } from '@/composables/useRouteHashScroll'
 import { useSettingsStore, useUserStore, useWebSocketEventBusStore } from '@/pinia'
@@ -121,6 +122,7 @@ provide('breadList', breadList)
           <Breadcrumb show-node compact />
         </div>
         <MFANudgeBanner />
+        <MarketplaceConsent />
         <div class="router-view">
           <RouterView v-slot="{ Component, route }">
             <Transition name="slide-fade" @after-enter="handleRouteEnter">

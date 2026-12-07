@@ -51,12 +51,19 @@ func InitMarketplaceRouter(r *gin.RouterGroup) {
 	// "sources" and "install" never resolve to a plugin id.
 	r.GET("/plugins/marketplace", GetMarketplaceList)
 	r.GET("/plugins/marketplace/sources", GetMarketplaceSources)
+	r.GET("/plugins/marketplace/consent", GetMarketplaceConsent)
+	// Dismissing the notice changes no behaviour, so it needs no step-up.
+	r.POST("/plugins/marketplace/consent/acknowledge", middleware.RejectInDemo(),
+		middleware.RequireInteractiveUserOrProxy(), AcknowledgeMarketplaceNotice)
 	r.GET("/plugins/updates", GetPluginUpdates)
 	r.GET("/plugins/marketplace/:id", GetMarketplacePlugin)
 
 	o := r.Group("", middleware.RequireSecureSession(), middleware.RejectInDemo())
 	{
 		o.POST("/plugins/marketplace/install", InstallFromMarketplace)
+		// Only an administrator answers the marketplace disclosure. A service
+		// token may not: it could otherwise allow requests nobody agreed to.
+		o.POST("/plugins/marketplace/consent", middleware.RequireInteractiveUserOrProxy(), SaveMarketplaceConsent)
 		// A catalog names the key its community packages are trusted by, so
 		// choosing catalogs is kept to administrators: a service token could
 		// otherwise add one that vouches for its own key.

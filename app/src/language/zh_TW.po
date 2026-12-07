@@ -731,6 +731,169 @@ msgstr "複製"
 msgid "Delete"
 msgstr "刪除"
 
+msgid "Plugin marketplace requests"
+msgstr "外掛市集請求"
+
+msgid "Allow plugin marketplace requests?"
+msgstr "允許外掛市集請求嗎？"
+
+msgid "Marketplace requests are allowed"
+msgstr "已允許市集請求"
+
+msgid "Marketplace requests are turned off"
+msgstr "已關閉市集請求"
+
+msgid "Failed to save your choice"
+msgstr "儲存您的選擇失敗"
+
+msgid "Failed to dismiss the notice"
+msgstr "關閉提示失敗"
+
+msgid "Nginx UI contacts the plugin marketplace"
+msgstr "Nginx UI 會連線到外掛市集"
+
+msgid ""
+"This installation contacts the plugin marketplace at plugins.nginxui.com "
+"once a day and when you open the Plugins page, and downloads the DNS-01 "
+"plugin when a certificate needs it and it is missing. It did so before this "
+"notice existed, and nothing changes unless you turn it off. The requests "
+"carry no instance ID or account, but the servers see your public IP address."
+msgstr ""
+"此實例每天一次以及在您開啟外掛頁面時連線到 plugins.nginxui.com 上的外掛市集；"
+"當憑證需要 DNS-01 外掛而它尚未安裝時，還會下載該外掛。在有這則提示之前就是如"
+"此，除非您將其關閉，否則一切照舊。這些請求不帶實例 ID 或帳號，但伺服器能看到"
+"您的公用 IP 位址。"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "Details"
+msgstr "細節"
+
+msgid "Plugin settings"
+msgstr "外掛設定"
+
+msgid "This choice is for the node %{name}."
+msgstr "此選擇套用於節點 %{name}。"
+
+msgid "Nothing is sent to the marketplace until you choose."
+msgstr "在您做出選擇之前，不會向市集送出任何請求。"
+
+msgid "Turn off marketplace requests"
+msgstr "關閉市集請求"
+
+msgid "Don't allow"
+msgstr "不允許"
+
+msgid "Allow"
+msgstr "允許"
+
+msgid ""
+"The plugin marketplace is an online catalog. Using it means Nginx UI sends "
+"requests to the internet, also in the background. This is what they are."
+msgstr ""
+"外掛市集是一個線上目錄。使用它代表 Nginx UI 會向網際網路送出請求，包括在背景"
+"送出。以下是這些請求的說明。"
+
+msgid "What is contacted"
+msgstr "連線到哪些位址"
+
+msgid ""
+"The plugin catalogs: %{hosts}. The official catalog also serves the list of "
+"partner signing keys."
+msgstr "外掛目錄：%{hosts}。官方目錄還提供合作夥伴簽署金鑰清單。"
+
+msgid ""
+"The addresses a catalog lists for plugin descriptions and packages. For the "
+"official catalog they are on GitHub. Nginx UI fetches GitHub files through "
+"the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
+"changed it, and directly from GitHub when the proxy refuses."
+msgstr ""
+"目錄中列出的外掛說明和安裝套件位址。官方目錄的這些檔案託管在 GitHub 上。"
+"Nginx UI 透過偏好設定中的 GitHub 代理取得 GitHub 上的檔案，未修改時為 "
+"cloud.nginxui.com；代理拒絕請求時則直接連線到 GitHub。"
+
+msgid ""
+"While the marketplace is open, your browser loads plugin icons and "
+"screenshots directly from the catalog hosts, plugin-media.nginxui.com and "
+"GitHub."
+msgstr ""
+"開啟市集時，您的瀏覽器會直接從目錄所在的主機、plugin-media.nginxui.com 和 "
+"GitHub 載入外掛圖示和螢幕截圖。"
+
+msgid "When requests are sent"
+msgstr "何時送出請求"
+
+msgid ""
+"About 5 minutes after Nginx UI starts and then once a day: to refresh the "
+"catalog, check the installed plugins for updates and, if automatic updates "
+"are on, install them."
+msgstr ""
+"Nginx UI 啟動約 5 分鐘後，以及此後每天一次：重新整理目錄、檢查已安裝外掛的更"
+"新；開啟自動更新時還會安裝這些更新。"
+
+msgid ""
+"When Nginx UI starts and once a day: to refresh the partner key list, to "
+"install the DNS-01 plugin when a certificate uses DNS-01 and the plugin is "
+"missing, and to update an official plugin that stopped working after an "
+"Nginx UI upgrade."
+msgstr ""
+"Nginx UI 啟動時以及每天一次：重新整理合作夥伴金鑰清單；有憑證使用 DNS-01 而缺"
+"少 DNS-01 外掛時安裝該外掛；更新在 Nginx UI 升級後無法執行的官方外掛。"
+
+msgid ""
+"When you open the Plugins page or the marketplace, view a plugin, install or "
+"update one, test a catalog address, or sync plugins to cluster nodes."
+msgstr ""
+"當您開啟外掛頁面或市集、檢視外掛、安裝或更新外掛、測試目錄位址，或把外掛同步"
+"到叢集節點時。"
+
+msgid "What the requests carry"
+msgstr "請求帶有什麼"
+
+msgid ""
+"They are plain downloads of files over HTTPS (GET requests), or over HTTP "
+"only if you allowed insecure download addresses."
+msgstr ""
+"這些請求只是透過 HTTPS 進行的一般檔案下載（GET 請求）；只有在您允許了不安全的"
+"下載位址時才會使用 HTTP。"
+
+msgid ""
+"Nginx UI adds no instance ID, no account and no list of your installed "
+"plugins."
+msgstr "Nginx UI 不會附加實例 ID、帳號或已安裝外掛的清單。"
+
+msgid ""
+"Like any request, they show the server your public IP address, and a "
+"download shows which plugin and version was requested."
+msgstr ""
+"與任何請求一樣，伺服器能看到您的公用 IP 位址；下載時，伺服器還能看到請求的是"
+"哪個外掛的哪個版本。"
+
+msgid "Your choice"
+msgstr "您的選擇"
+
+msgid "If you allow them, the marketplace works as described above."
+msgstr "如果允許，市集將依照上面的說明運作。"
+
+msgid ""
+"If you do not, Nginx UI sends none of these requests. Plugins still install "
+"from uploaded files and from the offline packages directory. Certificates "
+"that use DNS-01 need the DNS-01 plugin, which the official Docker image "
+"includes and other installations then have to install from a file."
+msgstr ""
+"如果不允許，Nginx UI 不會送出上述任何請求。仍然可以透過上傳的檔案和離線 "
+"packages 目錄安裝外掛。使用 DNS-01 的憑證需要 DNS-01 外掛：官方 Docker 映像檔"
+"已內建該外掛，其他安裝方式則需要透過檔案安裝。"
+
+msgid ""
+"You can change this at any time in Preferences > Plugins > Enable "
+"Marketplace."
+msgstr "您可以隨時在 偏好設定 > 外掛 > 啟用市集 中變更。"
+
+msgid "Read more in the documentation"
+msgstr "在文件中瞭解更多"
+
 msgid "Your account has no second factor"
 msgstr ""
 
@@ -3386,6 +3549,12 @@ msgstr "市集中已沒有此外掛的其他可信套件"
 msgid "The marketplace source list is missing from the request"
 msgstr ""
 
+msgid "Plugin marketplace requests wait for an administrator to allow them"
+msgstr "外掛市集請求需要等待管理員允許"
+
+msgid "The marketplace consent decision is invalid"
+msgstr "對市集請求的答覆無效"
+
 msgid "Task not found"
 msgstr "找不到任務"
 
@@ -5264,9 +5433,6 @@ msgstr ""
 
 msgid "Deny"
 msgstr "拒絕"
-
-msgid "Allow"
-msgstr "允許"
 
 msgid "Use list"
 msgstr "使用清單"
@@ -7445,9 +7611,6 @@ msgstr "無需填寫，伺服器將使用自身的憑證。"
 msgid "Optional"
 msgstr "選填"
 
-msgid "Details"
-msgstr "細節"
-
 msgid "%{count} changed"
 msgstr "已修改 %{count} 項"
 
@@ -9495,6 +9658,19 @@ msgstr "套用於新安裝的外掛。自動會讓外掛始終安裝在子節點
 
 msgid "Enable Marketplace"
 msgstr "啟用市集"
+
+msgid ""
+"The marketplace sends requests to the internet, also in the background. "
+"Turning it on allows them, turning it off stops them all."
+msgstr ""
+"市集會向網際網路送出請求，包括在背景送出。開啟即允許這些請求，關閉則全部停"
+"止。"
+
+msgid "Marketplace Requests"
+msgstr "市集請求"
+
+msgid "What the marketplace sends to the internet, and when."
+msgstr "市集向網際網路送出什麼請求，以及何時送出。"
 
 msgid "Sources"
 msgstr "來源"
@@ -11616,8 +11792,37 @@ msgstr "與聊天模型相同"
 msgid "Advanced"
 msgstr "進階"
 
+msgid "Allowed"
+msgstr "已允許"
+
+msgid "Waiting for an answer"
+msgstr "等待答覆"
+
+msgid ""
+"An administrator allowed the requests the marketplace sends to the internet."
+msgstr "管理員已允許市集向網際網路送出請求。"
+
+msgid ""
+"Allowed because this installation already used the marketplace before Nginx "
+"UI started asking."
+msgstr "已允許，因為在 Nginx UI 開始詢問之前，此實例就已在使用市集。"
+
+msgid ""
+"Nothing is sent to the marketplace until an administrator has reviewed its "
+"requests and allowed them."
+msgstr "在管理員檢視並允許這些請求之前，不會向市集送出任何請求。"
+
+msgid "Nothing is sent to the marketplace."
+msgstr "不會向市集送出任何請求。"
+
 msgid "Marketplace"
 msgstr "市集"
+
+msgid "Review and decide"
+msgstr "檢視並決定"
+
+msgid "Review"
+msgstr "檢視"
 
 msgid "Official catalog"
 msgstr "官方目錄"
@@ -13214,6 +13419,24 @@ msgstr "所有分類"
 
 msgid "All sources"
 msgstr "所有來源"
+
+msgid "The marketplace waits for your permission"
+msgstr "市集正在等待您的許可"
+
+msgid ""
+"Loading the catalog sends requests to the internet. Nothing is sent until an "
+"administrator has read what they are and allowed them."
+msgstr ""
+"載入目錄會向網際網路送出請求。在管理員閱讀說明並允許之前，不會送出任何請求。"
+
+msgid "The marketplace is turned off"
+msgstr "市集已關閉"
+
+msgid ""
+"No request is sent to the plugin catalogs. Plugins install from uploaded "
+"files and from the offline packages directory."
+msgstr ""
+"不會向外掛目錄送出任何請求。可以透過上傳的檔案和離線 packages 目錄安裝外掛。"
 
 msgid "The marketplace is unavailable"
 msgstr "市集暫時無法使用"

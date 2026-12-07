@@ -27,4 +27,10 @@ var (
 	ErrReplaceUnavailable = marketplaceErrors.New(55115, "the marketplace has no more trusted package of this plugin")
 	// ErrSourcesMissing refuses a source list save whose body has no list.
 	ErrSourcesMissing = marketplaceErrors.New(55116, "the marketplace source list is missing from the request")
+	// ErrMarketplaceConsentRequired holds every marketplace request back
+	// until an administrator has answered the marketplace disclosure.
+	ErrMarketplaceConsentRequired = marketplaceErrors.New(55117, "plugin marketplace requests wait for an administrator to allow them")
+	// ErrConsentDecisionInvalid refuses an answer to the disclosure that is
+	// not one of the known decisions.
+	ErrConsentDecisionInvalid = marketplaceErrors.New(55118, "the marketplace consent decision is invalid")
 )

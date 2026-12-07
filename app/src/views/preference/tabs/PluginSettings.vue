@@ -1,10 +1,66 @@
 <script setup lang="ts">
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
+import { marketplaceConsentView } from '@/lib/plugin/marketplaceConsent'
 import TrustedPublishers from '../components/TrustedPublishers.vue'
 import useSystemSettingsStore from '../store'
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)
+
+// The marketplace switch is how the answer to the marketplace disclosure is
+// changed later. The row under it shows the stored answer and opens the
+// disclosure, where a node that was never asked can be answered for.
+const consent = useMarketplaceConsent()
+const consentView = computed(() => marketplaceConsentView(consent.status.value))
+
+const consentTag = computed(() => {
+  switch (consentView.value) {
+    case 'allowed':
+      return {
+        color: 'success',
+        label: $gettext('Allowed'),
+      }
+    case 'prompt':
+      return {
+        color: 'warning',
+        label: $gettext('Waiting for an answer'),
+      }
+    case 'off':
+      return {
+        color: 'default',
+        label: $gettext('Off'),
+      }
+    default:
+      return undefined
+  }
+})
+
+const consentDescription = computed(() => {
+  switch (consentView.value) {
+    case 'allowed':
+      return consent.status.value?.state === 'accepted'
+        ? $gettext('An administrator allowed the requests the marketplace sends to the internet.')
+        : $gettext('Allowed because this installation already used the marketplace before Nginx UI started asking.')
+    case 'prompt':
+      return $gettext('Nothing is sent to the marketplace until an administrator has reviewed its requests and allowed them.')
+    case 'off':
+      return $gettext('Nothing is sent to the marketplace.')
+    default:
+      return $gettext('What the marketplace sends to the internet, and when.')
+  }
+})
+
+// An answer given in the dialog changes the switch on the node, so the loaded
+// settings follow it.
+watch(() => consent.status.value, status => {
+  if (status)
+    systemSettingsStore.syncMarketplaceConsent(status)
+})
+
+onMounted(() => {
+  void consent.refresh()
+})
 
 const syncPolicyOptions = computed(() => [
   {
@@ -72,9 +128,30 @@ const cpuLimit = limitModel('cpu_percent')
     <SettingPanel :title="$gettext('Marketplace')">
       <SettingRow
         :title="$gettext('Enable Marketplace')"
+        :description="$gettext('The marketplace sends requests to the internet, also in the background. Turning it on allows them, turning it off stops them all.')"
         path="plugin.marketplace_enabled"
       >
-        <ASwitch v-model:checked="data.plugin.marketplace_enabled" />
+        <!-- A node nobody has answered for is answered in the dialog below,
+             where the requests are described; the switch changes it later. -->
+        <ASwitch
+          v-model:checked="data.plugin.marketplace_enabled"
+          :disabled="consentView === 'prompt'"
+        />
+      </SettingRow>
+      <SettingRow
+        v-if="consent.status.value"
+        :title="$gettext('Marketplace Requests')"
+        :description="consentDescription"
+        path="plugin.marketplace_consent"
+      >
+        <template #tags>
+          <ATag v-if="consentTag" :color="consentTag.color" class="me-0 font-normal">
+            {{ consentTag.label }}
+          </ATag>
+        </template>
+        <AButton data-testid="marketplace-consent-review" @click="consent.review()">
+          {{ consentView === 'prompt' ? $gettext('Review and decide') : $gettext('Review') }}
+        </AButton>
       </SettingRow>
       <SettingRow
         :title="$gettext('Sources')"

@@ -25,11 +25,52 @@
 
 插件运行前会列出它申请的权限，在你批准之前一直保持停用。详见 [签名与信任](/zh_CN/plugin/signing)。
 
+## 插件市场请求
+
+插件市场是一个在线目录，使用它意味着 Nginx UI 会向互联网发送请求，其中一部分在后台进行。新安装的实例在管理员阅读说明并允许之前，不会发送其中任何请求。
+
+### 访问哪些地址
+
+- 插件目录：官方目录 `https://plugins.nginxui.com/v1/index.json`，以及 [MarketplaceSources](#marketplacesources) 中的每个目录。Nginx UI 还会读取官方目录旁的 `partners.json` 及其签名，即合作伙伴签名密钥列表。
+- 目录中列出的插件说明（readme）和安装包地址。官方目录的这些文件托管在 GitHub 上。Nginx UI 通过 [GithubProxy](./config-http.md#githubproxy) 获取 GitHub 上的文件，该选项为空时使用 `https://cloud.nginxui.com/`；代理拒绝请求时改为直接访问 GitHub。
+- 打开插件市场时，您的浏览器会直接从目录所在的主机、`plugin-media.nginxui.com` 和 GitHub 加载插件图标和截图。
+
+### 何时发送
+
+- Nginx UI 启动约 5 分钟后，以及此后每天一次：刷新目录、检查已安装插件的更新；开启 [AutoUpdate](#autoupdate) 时还会安装这些更新。
+- Nginx UI 启动时以及每天一次：刷新合作伙伴密钥列表；有证书使用 DNS-01 而 [DNS-01 插件](#dns-01-插件) 缺失时安装该插件；更新在 Nginx UI 升级后无法运行的 `official` 插件。
+- 当您打开插件页面或其中的市场标签页、查看插件、安装或更新插件、测试目录地址，或把插件同步到集群节点时。
+
+### 请求携带什么
+
+这些请求只是普通的文件下载：HTTPS GET 请求，仅在开启 [AllowInsecureDownloadURL](#allowinsecuredownloadurl) 时才会使用 HTTP。Nginx UI 不会附加实例 ID、账号或已安装插件的列表。与任何请求一样，服务器能看到您的公网 IP 地址；下载安装包时，服务器还能看到请求的是哪个插件的哪个版本。
+
+### 您的选择
+
+在新安装的实例上，第一位登录的管理员会被询问一次。在此之前不会发送任何请求，后台任务也不会。
+
+- **允许**：插件市场按上面的说明工作。
+- **不允许**：这会关闭 [MarketplaceEnabled](#marketplaceenabled)。Nginx UI 不再发送上述任何请求。仍然可以通过安装包文件和离线 `packages` 目录安装插件。使用 DNS-01 的证书需要 DNS-01 插件：官方 Docker 镜像已内置该插件，其他安装方式需要通过文件安装。
+
+答复保存在 [MarketplaceConsent](#marketplaceconsent) 中。您可以随时通过 **偏好设置 > 插件** 中的 **启用市场** 开关更改；开关下方的 **市场请求** 一行显示已保存的答复和这份说明。只有登录 Web 界面的管理员可以答复。服务令牌不能答复，也不能更改该开关。
+
+在 Nginx UI 开始询问之前就已在运行的实例会保持原有行为，它所依赖的功能不会中断。这类实例会把这份说明显示一次，作为一条可以关闭的提示。
+
+插件市场已关闭的实例保持关闭，也不会被询问。
+
+对于无人值守的部署，可以设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，无需询问即允许这些请求；或设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 关闭插件市场。只要还没有管理员答复，该变量就算作答复；管理员已选择不允许时，它不会推翻这一选择。只有环境变量算作答复。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因为这个默认值是 Nginx UI 自己写入文件的。
+
+在集群中，每个节点都有自己的答复，因为每个节点各自发送请求。尚未答复的节点，在您选中它后，会在其插件页面的市场标签页显示这个问题。只要主控节点拥有适用于该节点平台的安装包，向这类节点同步插件仍然可用：主控节点会直接推送安装包，而不是让节点自行下载。
+
+`nginx-ui plugin fetch` 和 `nginx-ui plugin marketplace list` 命令在每次运行时都会访问目录，与答复无关：运行命令本身就是发起请求。
+
 ## DNS-01 插件
 
 从 v3.0.0 起，DNS-01 证书使用的 DNS 服务商不再内置在 Nginx UI 中，而是由官方插件 `com.nginxui.dns01` 提供，安装后约占用 60 MB。
 
 当有证书使用 DNS-01 验证而该插件尚未安装时，Nginx UI 会在启动时以及每天自动安装它。安装包依次从离线 `packages` 目录、[BundledDir](#bundleddir) 和插件市场获取，并且只接受 `official` 级别的安装包。官方 Docker 镜像内置了该插件，容器首次启动时会自动安装并启用。
+
+只有在[允许插件市场请求](#插件市场请求)时才会使用插件市场。在尚无人答复的新安装实例上，或插件市场已关闭时，不会下载该插件：证书页面会提示 DNS-01 插件缺失，从那里安装时会先询问是否允许。
 
 卸载该插件后，除非仍有证书需要 DNS-01，否则不会被重新安装。
 
@@ -80,7 +121,29 @@
 - 类型：`boolean`
 - 默认值：`true`
 
-开启插件市场。关闭后只能通过文件和离线目录安装插件。
+开启插件市场。关闭后 Nginx UI 不发送任何[插件市场请求](#插件市场请求)，只能通过文件和离线目录安装插件。
+
+插件市场还需要一个允许其请求的答复，见 [MarketplaceConsent](#marketplaceconsent)。在 **偏好设置 > 插件** 中打开此开关即为允许，关闭则撤回。
+
+## MarketplaceConsent
+
+- 类型：`string`
+- 默认值：空
+- 可选值：`pending`、`accepted`、`declined`、`implied`、`acknowledged`
+
+对[插件市场请求](#插件市场请求)这一问题的答复。它由 Nginx UI 保存，通常不需要自己设置：
+
+| 值 | 含义 | 是否发送请求 |
+| --- | --- | --- |
+| `pending` | 新安装的实例，尚无人答复。 | 否 |
+| `accepted` | 管理员已允许，或在无人答复时设置了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`。 | 是 |
+| `declined` | 管理员不允许，或插件市场原本就已关闭。 | 否 |
+| `implied` | 实例在 Nginx UI 开始询问之前就已在运行，提示尚未关闭。 | 是 |
+| `acknowledged` | 与 `implied` 相同，提示已关闭。 | 是 |
+
+只有同时开启 [MarketplaceEnabled](#marketplaceenabled) 时才会发送请求。缺少此项时，Nginx UI 会在下次启动时确定它的值：插件市场已关闭时为 `declined`，已使用过的实例为 `implied`，新安装的实例为 `pending`。其他任何值都按 `pending` 处理。
+
+此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`。
 
 ## MarketplaceSources
 

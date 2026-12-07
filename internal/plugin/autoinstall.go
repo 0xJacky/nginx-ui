@@ -93,8 +93,8 @@ func (m *Manager) installDNS01Plugin(ctx context.Context) (*Info, error) {
 		m.log.Warnf("[plugin:%s] bundled package: %v", OfficialDNS01PluginID, err)
 	}
 
-	if !settings.PluginSettings.MarketplaceEnabled {
-		return nil, ErrMarketplaceDisabled
+	if err = marketplaceGate(ctx); err != nil {
+		return nil, err
 	}
 	marketplace := m.Marketplace()
 	entries, err := marketplace.Catalog(ctx, false)
@@ -170,7 +170,7 @@ func settingType(manifest *protocol.Manifest, key string) string {
 // behind, so a node does not lose a capability after an update. The new
 // package has to be signed with an official plugin key.
 func (m *Manager) repairIncompatiblePlugins(ctx context.Context) {
-	if !settings.PluginSettings.MarketplaceEnabled {
+	if marketplaceGate(ctx) != nil {
 		return
 	}
 

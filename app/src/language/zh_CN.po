@@ -727,6 +727,169 @@ msgstr "复制"
 msgid "Delete"
 msgstr "删除"
 
+msgid "Plugin marketplace requests"
+msgstr "插件市场请求"
+
+msgid "Allow plugin marketplace requests?"
+msgstr "允许插件市场请求吗？"
+
+msgid "Marketplace requests are allowed"
+msgstr "已允许市场请求"
+
+msgid "Marketplace requests are turned off"
+msgstr "已关闭市场请求"
+
+msgid "Failed to save your choice"
+msgstr "保存您的选择失败"
+
+msgid "Failed to dismiss the notice"
+msgstr "关闭提示失败"
+
+msgid "Nginx UI contacts the plugin marketplace"
+msgstr "Nginx UI 会访问插件市场"
+
+msgid ""
+"This installation contacts the plugin marketplace at plugins.nginxui.com "
+"once a day and when you open the Plugins page, and downloads the DNS-01 "
+"plugin when a certificate needs it and it is missing. It did so before this "
+"notice existed, and nothing changes unless you turn it off. The requests "
+"carry no instance ID or account, but the servers see your public IP address."
+msgstr ""
+"此实例每天一次以及在您打开插件页面时访问 plugins.nginxui.com 上的插件市场；当"
+"证书需要 DNS-01 插件而它尚未安装时，还会下载该插件。在有这条提示之前就是如"
+"此，除非您将其关闭，否则一切照旧。这些请求不携带实例 ID 或账号，但服务器能看"
+"到您的公网 IP 地址。"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Plugin settings"
+msgstr "插件设置"
+
+msgid "This choice is for the node %{name}."
+msgstr "此选择作用于节点 %{name}。"
+
+msgid "Nothing is sent to the marketplace until you choose."
+msgstr "在您做出选择之前，不会向市场发送任何请求。"
+
+msgid "Turn off marketplace requests"
+msgstr "关闭市场请求"
+
+msgid "Don't allow"
+msgstr "不允许"
+
+msgid "Allow"
+msgstr "允许"
+
+msgid ""
+"The plugin marketplace is an online catalog. Using it means Nginx UI sends "
+"requests to the internet, also in the background. This is what they are."
+msgstr ""
+"插件市场是一个在线目录。使用它意味着 Nginx UI 会向互联网发送请求，包括在后台"
+"发送。以下是这些请求的说明。"
+
+msgid "What is contacted"
+msgstr "访问哪些地址"
+
+msgid ""
+"The plugin catalogs: %{hosts}. The official catalog also serves the list of "
+"partner signing keys."
+msgstr "插件目录：%{hosts}。官方目录还提供合作伙伴签名密钥列表。"
+
+msgid ""
+"The addresses a catalog lists for plugin descriptions and packages. For the "
+"official catalog they are on GitHub. Nginx UI fetches GitHub files through "
+"the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
+"changed it, and directly from GitHub when the proxy refuses."
+msgstr ""
+"目录中列出的插件说明和安装包地址。官方目录的这些文件托管在 GitHub 上。Nginx "
+"UI 通过偏好设置中的 GitHub 代理获取 GitHub 上的文件，未修改时为 "
+"cloud.nginxui.com；代理拒绝请求时则直接访问 GitHub。"
+
+msgid ""
+"While the marketplace is open, your browser loads plugin icons and "
+"screenshots directly from the catalog hosts, plugin-media.nginxui.com and "
+"GitHub."
+msgstr ""
+"打开市场时，您的浏览器会直接从目录所在的主机、plugin-media.nginxui.com 和 "
+"GitHub 加载插件图标和截图。"
+
+msgid "When requests are sent"
+msgstr "何时发送请求"
+
+msgid ""
+"About 5 minutes after Nginx UI starts and then once a day: to refresh the "
+"catalog, check the installed plugins for updates and, if automatic updates "
+"are on, install them."
+msgstr ""
+"Nginx UI 启动约 5 分钟后，以及此后每天一次：刷新目录、检查已安装插件的更新；"
+"开启自动更新时还会安装这些更新。"
+
+msgid ""
+"When Nginx UI starts and once a day: to refresh the partner key list, to "
+"install the DNS-01 plugin when a certificate uses DNS-01 and the plugin is "
+"missing, and to update an official plugin that stopped working after an "
+"Nginx UI upgrade."
+msgstr ""
+"Nginx UI 启动时以及每天一次：刷新合作伙伴密钥列表；有证书使用 DNS-01 而 "
+"DNS-01 插件缺失时安装该插件；更新在 Nginx UI 升级后无法运行的官方插件。"
+
+msgid ""
+"When you open the Plugins page or the marketplace, view a plugin, install or "
+"update one, test a catalog address, or sync plugins to cluster nodes."
+msgstr ""
+"当您打开插件页面或市场、查看插件、安装或更新插件、测试目录地址，或把插件同步"
+"到集群节点时。"
+
+msgid "What the requests carry"
+msgstr "请求携带什么"
+
+msgid ""
+"They are plain downloads of files over HTTPS (GET requests), or over HTTP "
+"only if you allowed insecure download addresses."
+msgstr ""
+"这些请求只是通过 HTTPS 进行的普通文件下载（GET 请求）；只有在您允许了不安全的"
+"下载地址时才会使用 HTTP。"
+
+msgid ""
+"Nginx UI adds no instance ID, no account and no list of your installed "
+"plugins."
+msgstr "Nginx UI 不会附加实例 ID、账号或已安装插件的列表。"
+
+msgid ""
+"Like any request, they show the server your public IP address, and a "
+"download shows which plugin and version was requested."
+msgstr ""
+"与任何请求一样，服务器能看到您的公网 IP 地址；下载时，服务器还能看到请求的是"
+"哪个插件的哪个版本。"
+
+msgid "Your choice"
+msgstr "您的选择"
+
+msgid "If you allow them, the marketplace works as described above."
+msgstr "如果允许，市场将按上面的说明工作。"
+
+msgid ""
+"If you do not, Nginx UI sends none of these requests. Plugins still install "
+"from uploaded files and from the offline packages directory. Certificates "
+"that use DNS-01 need the DNS-01 plugin, which the official Docker image "
+"includes and other installations then have to install from a file."
+msgstr ""
+"如果不允许，Nginx UI 不会发送上述任何请求。仍然可以通过上传的文件和离线 "
+"packages 目录安装插件。使用 DNS-01 的证书需要 DNS-01 插件：官方 Docker 镜像已"
+"内置该插件，其他安装方式则需要通过文件安装。"
+
+msgid ""
+"You can change this at any time in Preferences > Plugins > Enable "
+"Marketplace."
+msgstr "您可以随时在 偏好设置 > 插件 > 启用市场 中更改。"
+
+msgid "Read more in the documentation"
+msgstr "在文档中了解更多"
+
 msgid "Your account has no second factor"
 msgstr ""
 
@@ -3382,6 +3545,12 @@ msgstr "市场中已没有此插件的其他可信安装包"
 msgid "The marketplace source list is missing from the request"
 msgstr ""
 
+msgid "Plugin marketplace requests wait for an administrator to allow them"
+msgstr "插件市场请求需要等待管理员允许"
+
+msgid "The marketplace consent decision is invalid"
+msgstr "对市场请求的答复无效"
+
 msgid "Task not found"
 msgstr "未找到任务"
 
@@ -5258,9 +5427,6 @@ msgstr ""
 
 msgid "Deny"
 msgstr "拒绝"
-
-msgid "Allow"
-msgstr "允许"
 
 msgid "Use list"
 msgstr "使用列表"
@@ -7438,9 +7604,6 @@ msgstr "无需填写，服务器将使用自身的凭证。"
 msgid "Optional"
 msgstr "可选"
 
-msgid "Details"
-msgstr "详情"
-
 msgid "%{count} changed"
 msgstr "已修改 %{count} 项"
 
@@ -9486,6 +9649,18 @@ msgstr "应用于新安装的插件。自动会让插件始终安装在子节点
 
 msgid "Enable Marketplace"
 msgstr "启用市场"
+
+msgid ""
+"The marketplace sends requests to the internet, also in the background. "
+"Turning it on allows them, turning it off stops them all."
+msgstr ""
+"市场会向互联网发送请求，包括在后台发送。开启即允许这些请求，关闭则全部停止。"
+
+msgid "Marketplace Requests"
+msgstr "市场请求"
+
+msgid "What the marketplace sends to the internet, and when."
+msgstr "市场向互联网发送什么请求，以及何时发送。"
 
 msgid "Sources"
 msgstr "来源"
@@ -11606,8 +11781,37 @@ msgstr "与聊天模型相同"
 msgid "Advanced"
 msgstr "高级"
 
+msgid "Allowed"
+msgstr "已允许"
+
+msgid "Waiting for an answer"
+msgstr "等待答复"
+
+msgid ""
+"An administrator allowed the requests the marketplace sends to the internet."
+msgstr "管理员已允许市场向互联网发送请求。"
+
+msgid ""
+"Allowed because this installation already used the marketplace before Nginx "
+"UI started asking."
+msgstr "已允许，因为在 Nginx UI 开始询问之前，此实例就已在使用市场。"
+
+msgid ""
+"Nothing is sent to the marketplace until an administrator has reviewed its "
+"requests and allowed them."
+msgstr "在管理员查看并允许这些请求之前，不会向市场发送任何请求。"
+
+msgid "Nothing is sent to the marketplace."
+msgstr "不会向市场发送任何请求。"
+
 msgid "Marketplace"
 msgstr "市场"
+
+msgid "Review and decide"
+msgstr "查看并决定"
+
+msgid "Review"
+msgstr "查看"
 
 msgid "Official catalog"
 msgstr "官方目录"
@@ -13203,6 +13407,24 @@ msgstr "所有分类"
 
 msgid "All sources"
 msgstr "所有来源"
+
+msgid "The marketplace waits for your permission"
+msgstr "市场正在等待您的许可"
+
+msgid ""
+"Loading the catalog sends requests to the internet. Nothing is sent until an "
+"administrator has read what they are and allowed them."
+msgstr ""
+"加载目录会向互联网发送请求。在管理员阅读说明并允许之前，不会发送任何请求。"
+
+msgid "The marketplace is turned off"
+msgstr "市场已关闭"
+
+msgid ""
+"No request is sent to the plugin catalogs. Plugins install from uploaded "
+"files and from the offline packages directory."
+msgstr ""
+"不会向插件目录发送任何请求。可以通过上传的文件和离线 packages 目录安装插件。"
 
 msgid "The marketplace is unavailable"
 msgstr "市场暂时不可用"
