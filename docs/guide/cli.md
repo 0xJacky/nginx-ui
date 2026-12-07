@@ -77,7 +77,8 @@ installed: `developer_mode`, `allow_community_plugins`,
 plugin section, and `github_proxy` in the http section, which serves the
 catalogs and packages hosted on GitHub. Through `X-Node-ID`, a token cannot
 install, update, enable or sync plugins on a remote node, change its marketplace
-sources, or save its plugin settings or GitHub proxy; disabling, uninstalling
+sources, answer its marketplace requests question or dismiss its notice, or save
+its plugin settings or GitHub proxy; disabling, uninstalling
 and the other plugin routes are still relayed.
 
 ## Configure the client
