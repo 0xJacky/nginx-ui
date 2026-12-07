@@ -1,4 +1,3 @@
-import type { AutoCertOptions } from '../src/api/auto_cert'
 import type { Cert } from '../src/api/cert'
 import type { IssueTargetOptions } from '../src/views/site/site_edit/components/Cert/issueTarget'
 import { describe, expect, test } from 'bun:test'
@@ -14,6 +13,7 @@ Object.assign(globalThis, {
 const { resolveIssueTarget } = await import('../src/views/site/site_edit/components/Cert/issueTarget')
 const { buildWebSocketUrlWithQuery } = await import('../src/lib/websocket/url')
 const { reissueOptions } = await import('../src/views/certificate/certAdvisory')
+const { recordIssueOptions } = await import('../src/views/certificate/issueOptions')
 
 const LOCAL = 0
 const SELECTED_NODE = 3
@@ -44,30 +44,12 @@ function route(configName: string, options: IssueTargetOptions, selectedNodeId: 
   }
 }
 
-// The options "Renew now" in the certificate editor sends (CertificateEditor.vue).
-function renewOptions(cert: Partial<Cert>): AutoCertOptions {
-  const isDelegated = !!cert.delegated_node_id
-  return {
-    name: isDelegated
-      ? cert.delegated_config_name || cert.name
-      : cert.filename || cert.name,
-    delegated_node_id: cert.delegated_node_id || undefined,
-    domains: cert.domains ?? [],
-    key_type: cert.key_type!,
-    challenge_method: cert.challenge_method!,
-    dns_credential_id: cert.dns_credential_id,
-  }
-}
-
-// The options "Retry" in the certificate list sends (RetryCert.vue).
-function retryOptions(cert: Partial<Cert>): AutoCertOptions {
-  return {
-    name: cert.filename || cert.name,
-    domains: cert.domains ?? [],
-    key_type: cert.key_type!,
-    challenge_method: cert.challenge_method!,
-    dns_credential_id: cert.dns_credential_id,
-  }
+// The options the three entries of an existing record send: "Renew now" in
+// the certificate editor and "Retry" in the certificate list send the shared
+// options as they are, the migration guide reissues with OCSP Must Staple off.
+const entries = {
+  'Renew now and Retry': (cert: Partial<Cert>) => recordIssueOptions(cert as Cert),
+  'the reissue of the migration guide': (cert: Partial<Cert>) => reissueOptions(cert as Cert),
 }
 
 const ordinaryHttp: Partial<Cert> = {
@@ -99,11 +81,8 @@ const delegated: Partial<Cert> = {
 describe('issue target on this instance', () => {
   test('an ordinary record is issued here', () => {
     for (const cert of [ordinaryHttp, ordinaryDns]) {
-      for (const options of [
-        renewOptions(cert),
-        retryOptions(cert),
-        reissueOptions(cert as Cert),
-      ]) {
+      for (const build of Object.values(entries)) {
+        const options = build(cert)
         expect(route(options.name!, options, LOCAL)).toEqual({
           path: '/api/domain/a.conf/cert',
           forwardedTo: null,
@@ -113,10 +92,8 @@ describe('issue target on this instance', () => {
   })
 
   test('a certificate issued for a node is issued here for that node', () => {
-    for (const options of [
-      renewOptions(delegated),
-      reissueOptions(delegated as Cert),
-    ]) {
+    for (const build of Object.values(entries)) {
+      const options = build(delegated)
       expect(route(options.name!, options, LOCAL)).toEqual({
         path: '/api/nodes/4/domain/b.conf/cert',
         forwardedTo: null,
@@ -124,8 +101,20 @@ describe('issue target on this instance', () => {
     }
   })
 
+  test('the file name of a certificate issued for a node never becomes the configuration name', () => {
+    // The record is stored as node:<id>/<name>, which is no configuration
+    // and, with its slash, matches no issue route.
+    for (const build of Object.values(entries)) {
+      const options = build(delegated)
+      expect(options.name).toBe('b.conf')
+      expect(options.delegated_node_id).toBe(4)
+      for (const selectedNodeId of [LOCAL, SELECTED_NODE])
+        expect(route(options.name!, options, selectedNodeId).path).toBe('/api/nodes/4/domain/b.conf/cert')
+    }
+  })
+
   test('the request carries the short token and the secure session', () => {
-    const options = renewOptions(delegated)
+    const options = recordIssueOptions(delegated as Cert)
     const url = issueUrl(options.name!, options, LOCAL)
     expect(url.protocol).toBe('wss:')
     expect(url.searchParams.get('token')).toBe('short-token')
@@ -135,11 +124,8 @@ describe('issue target on this instance', () => {
 
 describe('issue target with a node selected', () => {
   test('an HTTP-01 record of the node is issued on the node', () => {
-    for (const options of [
-      renewOptions(ordinaryHttp),
-      retryOptions(ordinaryHttp),
-      reissueOptions(ordinaryHttp as Cert),
-    ]) {
+    for (const build of Object.values(entries)) {
+      const options = build(ordinaryHttp)
       expect(route(options.name!, options, SELECTED_NODE)).toEqual({
         path: '/api/domain/a.conf/cert',
         forwardedTo: '3',
@@ -147,14 +133,18 @@ describe('issue target with a node selected', () => {
     }
   })
 
-  test('the migration guide reissues a DNS-01 record of the node on the node', () => {
-    const options = reissueOptions(ordinaryDns as Cert)
-    expect(options.verify_on).toBe('node')
-    expect(route(options.name!, options, SELECTED_NODE)).toEqual({
-      path: '/api/domain/a.conf/cert',
-      forwardedTo: '3',
+  // The record, its DNS credential and its ACME account are the node's. On
+  // the main node the same ids name other credentials, or none.
+  for (const [entry, build] of Object.entries(entries)) {
+    test(`a DNS-01 record of the node is issued on the node: ${entry}`, () => {
+      const options = build(ordinaryDns)
+      expect(route(options.name!, options, SELECTED_NODE)).toEqual({
+        path: '/api/domain/a.conf/cert',
+        forwardedTo: '3',
+      })
+      expect(options.verify_on).toBe('node')
     })
-  })
+  }
 
   test('a new DNS-01 certificate is issued on the main node for the node by default', () => {
     for (const verify_on of [undefined, 'main'] as const) {
@@ -186,8 +176,8 @@ describe('issue target with a node selected', () => {
 // certificate it issued for C. With B selected, the record, its DNS
 // credential and node 4 are B's: on A, node 4 is unknown or another machine.
 describe('issue target for a certificate the selected node issued for its own node', () => {
-  test('"Renew now" is forwarded to the selected node, which issues it for its node', () => {
-    const options = renewOptions(delegated)
+  test('"Renew now" and "Retry" are forwarded to the selected node, which issues it for its node', () => {
+    const options = recordIssueOptions(delegated as Cert)
     expect(route(options.name!, options, SELECTED_NODE)).toEqual({
       path: '/api/nodes/4/domain/b.conf/cert',
       forwardedTo: '3',
@@ -207,7 +197,7 @@ describe('issue target for a certificate the selected node issued for its own no
   test('verify_on does not send it to the main node', () => {
     for (const verify_on of [undefined, 'main', 'node'] as const) {
       const options = {
-        ...renewOptions(delegated),
+        ...recordIssueOptions(delegated as Cert),
         verify_on,
       }
       expect(route(options.name!, options, SELECTED_NODE)).toEqual({
@@ -220,7 +210,7 @@ describe('issue target for a certificate the selected node issued for its own no
   test('the node of the record is never replaced by the selected node', () => {
     // Node ids are per instance: the selected node can have the id its own
     // node has on it.
-    const options = renewOptions({ ...delegated, delegated_node_id: SELECTED_NODE })
+    const options = recordIssueOptions({ ...delegated, delegated_node_id: SELECTED_NODE } as Cert)
     expect(route(options.name!, options, SELECTED_NODE)).toEqual({
       path: '/api/nodes/3/domain/b.conf/cert',
       forwardedTo: '3',

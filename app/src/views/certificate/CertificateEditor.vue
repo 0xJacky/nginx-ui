@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Ref } from 'vue'
-import type { AutoCertOptions } from '@/api/auto_cert'
 import type { Cert, SelfSignedCertPayload } from '@/api/cert'
 import { EditOutlined, EllipsisOutlined } from '@antdv-next/icons'
 import cert, { toSelfSignedPayload } from '@/api/cert'
@@ -23,6 +22,7 @@ import CertificateSyncCard from './components/CertificateSyncCard.vue'
 import RemoveCert from './components/RemoveCert.vue'
 import RenewCert from './components/RenewCert.vue'
 import SelfSignedCertManagement from './components/SelfSignedCertManagement.vue'
+import { recordIssueOptions } from './issueOptions'
 import { useCertStore } from './store'
 
 const { message } = useGlobalApp()
@@ -241,23 +241,7 @@ function cancelRename() {
 const isDelegated = computed(() => !!data.value.delegated_node_id)
 const delegatedNode = computed(() => data.value.delegated_node_name || `#${data.value.delegated_node_id}`)
 
-const renewOptions = computed<AutoCertOptions>(() => ({
-  // A certificate issued for a node is renewed for its configuration there.
-  name: isDelegated.value
-    ? data.value.delegated_config_name || data.value.name
-    : data.value.filename || data.value.name,
-  delegated_node_id: data.value.delegated_node_id || undefined,
-  domains: data.value.domains,
-  key_type: data.value.key_type,
-  challenge_method: data.value.challenge_method,
-  profile: data.value.profile,
-  dns_credential_id: data.value.dns_credential_id,
-  acme_user_id: data.value.acme_user_id,
-  must_staple: data.value.must_staple,
-  challenge_config: data.value.challenge_config,
-  enable_common_name: data.value.enable_common_name,
-  revoke_old: data.value.revoke_old,
-}))
+const renewOptions = computed(() => recordIssueOptions(data.value))
 
 const removeCert = useTemplateRef('removeCert')
 
