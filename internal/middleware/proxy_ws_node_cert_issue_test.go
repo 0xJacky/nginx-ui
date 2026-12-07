@@ -36,8 +36,9 @@ func TestWebSocketProxyRoutesNodeCertIssueToSelectedNode(t *testing.T) {
 	state := setupProxyAuthorizationTest(t)
 	const route = "/api/nodes/:id/domain/:name/cert"
 
-	// Mounted the way router.InitRouter mounts the certificate WebSocket
-	// routes on every instance.
+	// The authentication, proxy and secure session middleware that
+	// router.InitRouter puts in front of the certificate WebSocket routes on
+	// every instance. The handler is a stand-in: issuing is not exercised.
 	mount := func(instance string, checkOrigin func(*http.Request) bool) *gin.Engine {
 		upgrader := websocket.Upgrader{CheckOrigin: checkOrigin}
 		engine := gin.New()
