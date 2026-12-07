@@ -19,8 +19,9 @@ func GetMarketplaceConsent(c *gin.Context) {
 
 // SaveMarketplaceConsent records the answer of an administrator to the
 // marketplace disclosure: "accept" allows the requests and turns the
-// marketplace on, "decline" turns it off. The route keeps service tokens out
-// and asks for the same step-up as the marketplace switch in the settings.
+// marketplace on, "decline" turns it off. It is the only route that records
+// the answer: the settings save leaves the marketplace switch alone. The route
+// keeps service tokens out and asks for the step-up of a secure session.
 func SaveMarketplaceConsent(c *gin.Context) {
 	var body struct {
 		Decision string `json:"decision"`

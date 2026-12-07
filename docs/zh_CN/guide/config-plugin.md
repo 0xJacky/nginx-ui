@@ -144,7 +144,7 @@
 
 只有同时开启 [MarketplaceEnabled](#marketplaceenabled) 时才会发送请求。缺少此项时，Nginx UI 会在下次启动时确定它的值：插件市场已关闭或实例为新安装时为 `pending`，已使用过的实例为 `implied`，设置了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` 的新安装实例为 `accepted`。公开演示站为 `acknowledged`。其他任何值都按 `pending` 处理。
 
-此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`，包括管理员在 Web 界面中给出的答复。恢复备份时会保留本节点的答复，完整恢复也是如此。
+此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`，包括管理员在 Web 界面中给出的答复。恢复备份时会保留本节点的值，完整恢复也是如此，因此恢复本身永远不会允许这些请求。尚未答复的节点仍会询问；已选择不允许的节点在备份打开 [MarketplaceEnabled](#marketplaceenabled) 时会再次询问。
 
 ## MarketplaceSources
 

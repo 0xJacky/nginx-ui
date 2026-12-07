@@ -144,7 +144,7 @@ The answer to the [marketplace requests](#marketplace-requests) question. Nginx 
 
 Requests are only sent while [MarketplaceEnabled](#marketplaceenabled) is on as well. When the key is missing, Nginx UI decides the value on its next start: `pending` when the marketplace is off or the installation is new, `implied` for an installation that has been used, and `accepted` for a new one with `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`. The public demo gets `acknowledged`. Any other value counts as `pending`.
 
-This option can only be set in `app.ini` or with its environment variable. The environment variable overrides `app.ini` on every start, including an answer an administrator gave in the web UI. Restoring a backup keeps the answer of this node, also when the backup is restored in full.
+This option can only be set in `app.ini` or with its environment variable. The environment variable overrides `app.ini` on every start, including an answer an administrator gave in the web UI. Restoring a backup keeps the value of this node, also when the backup is restored in full, so a restore never allows the requests on its own. A node that has not answered yet still asks, and one that declined asks again when the backup turns [MarketplaceEnabled](#marketplaceenabled) on.
 
 ## MarketplaceSources
 

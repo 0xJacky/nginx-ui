@@ -144,7 +144,7 @@
 
 只有同時開啟 [MarketplaceEnabled](#marketplaceenabled) 時才會送出請求。缺少此項時，Nginx UI 會在下次啟動時決定它的值：外掛市集已關閉或實例為新安裝時為 `pending`，已使用過的實例為 `implied`，設定了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` 的新安裝實例為 `accepted`。公開展示站為 `acknowledged`。其他任何值都視為 `pending`。
 
-此選項只能在 `app.ini` 中或透過對應的環境變數設定。環境變數在每次啟動時都會覆寫 `app.ini`，包括管理員在 Web 介面中給出的答覆。還原備份時會保留本節點的答覆，完整還原也是如此。
+此選項只能在 `app.ini` 中或透過對應的環境變數設定。環境變數在每次啟動時都會覆寫 `app.ini`，包括管理員在 Web 介面中給出的答覆。還原備份時會保留本節點的值，完整還原也是如此，因此還原本身永遠不會允許這些請求。尚未答覆的節點仍會詢問；已選擇不允許的節點在備份開啟 [MarketplaceEnabled](#marketplaceenabled) 時會再次詢問。
 
 ## MarketplaceSources
 

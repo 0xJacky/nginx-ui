@@ -32,12 +32,15 @@ var restoreOnlyProtectedFields = map[string]map[string]struct{}{
 	},
 }
 
-// destinationAnswers lists settings that record an answer an administrator
-// gave on this node, which a restore keeps from the destination even when it
-// restores everything else from a backup of the same instance. The answer to
-// the marketplace disclosure is recorded only through its consent endpoint,
-// so a backup from before that answer, or from before the disclosure existed,
-// does not turn a node that declined back into one that sends requests.
+// destinationAnswers lists settings that hold this node's answer to a
+// question, which a restore keeps from the destination even when it restores
+// everything else from a backup of the same instance. That includes a
+// question nobody has answered yet: the answer to the marketplace disclosure
+// is recorded only through its consent endpoint, so a backup from before that
+// answer, or from before the disclosure existed, does not turn a node that
+// declined or was never asked into one that sends requests. The marketplace
+// switch itself is restored from the backup; with an answer that does not
+// allow the requests, a switch restored on makes the node ask again.
 var destinationAnswers = []struct{ section, key string }{
 	{"plugin", "MarketplaceConsent"},
 }
