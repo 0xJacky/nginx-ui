@@ -135,18 +135,18 @@ func (m *Manager) RecordConsent(decision string) (ConsentStatus, error) {
 		return ConsentStatus{}, err
 	}
 	if changed {
-		m.MarketplaceAccessChanged(wasAllowed)
+		m.marketplaceAccessChanged(wasAllowed)
 	}
 	return m.GetConsentStatus(), nil
 }
 
-// MarketplaceAccessChanged applies a change of the marketplace switch or of
-// the consent. What was read from the catalogs is dropped either way. When
+// marketplaceAccessChanged applies a recorded answer. What was read from the
+// catalogs is dropped either way. When
 // the requests have just become allowed, the work the boot would have done is
 // started in the background: the partner keyring refresh and the install of
 // the DNS-01 plugin when a certificate needs it. The daily maintenance job is
 // always scheduled and asks the gate itself.
-func (m *Manager) MarketplaceAccessChanged(wasAllowed bool) {
+func (m *Manager) marketplaceAccessChanged(wasAllowed bool) {
 	m.Marketplace().ClearCache()
 	if wasAllowed || !settings.PluginSettings.Enabled || !settings.PluginSettings.MarketplaceAllowed() {
 		return
@@ -169,21 +169,4 @@ func SetStartAfterConsentForTesting(start func(*Manager)) (restore func()) {
 	previous := startAfterConsent
 	startAfterConsent = start
 	return func() { startAfterConsent = previous }
-}
-
-// ApplyMarketplaceSwitch keeps the consent in line with the marketplace
-// switch when an administrator saves the plugin settings: turning it on next
-// to the disclosure is the answer yes, turning it off is the answer no. A
-// save that leaves the switch alone leaves the consent alone, so saving other
-// settings never answers for the administrator. It runs inside the settings
-// update that applies the save.
-func ApplyMarketplaceSwitch(previous, current *settings.Plugin) {
-	if previous.MarketplaceEnabled == current.MarketplaceEnabled {
-		return
-	}
-	if current.MarketplaceEnabled {
-		current.MarketplaceConsent = settings.MarketplaceConsentAccepted
-		return
-	}
-	current.MarketplaceConsent = settings.MarketplaceConsentDeclined
 }

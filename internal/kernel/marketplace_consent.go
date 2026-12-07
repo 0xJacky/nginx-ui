@@ -41,7 +41,7 @@ func classifyMarketplaceConsent(context.Context) {
 		if marketplaceAllowedByEnv() {
 			settings.PluginSettings.MarketplaceEnabled = false
 			logger.Warn(settings.MarketplaceEnabledEnv + "=true is ignored: an administrator did not allow " +
-				"plugin marketplace requests. Turn the marketplace on in Preferences > Plugins to allow them")
+				"plugin marketplace requests. Review and allow them under Marketplace Requests in Preferences > Plugins")
 		}
 	}
 

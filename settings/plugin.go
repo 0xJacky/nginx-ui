@@ -30,7 +30,8 @@ const (
 	// nobody had answered.
 	MarketplaceConsentAccepted = "accepted"
 	// MarketplaceConsentDeclined is an administrator refusing them, in the
-	// prompt or by turning the marketplace switch off.
+	// prompt or by turning the marketplace switch off, which records the same
+	// answer through the consent endpoint.
 	MarketplaceConsentDeclined = "declined"
 	// MarketplaceConsentImplied is an installation that already ran before
 	// the disclosure existed. It keeps sending the requests it sent before
@@ -58,12 +59,17 @@ type Plugin struct {
 	// DefaultSyncPolicy is applied to newly installed plugins: manual or auto.
 	DefaultSyncPolicy string `json:"default_sync_policy"`
 
+	// MarketplaceEnabled is the marketplace switch. The settings API leaves
+	// it as it is: in the web UI it changes with the answer to the
+	// marketplace disclosure, which only the consent endpoint records.
+	// app.ini and the environment still set it.
 	MarketplaceEnabled bool `json:"marketplace_enabled"`
 	// MarketplaceConsent is the answer to the marketplace disclosure, one of
 	// the MarketplaceConsent* values. No marketplace request is sent unless
 	// MarketplaceEnabled is on and this allows it, see MarketplaceAllowed.
-	// The settings API never writes it: the consent endpoint and the
-	// marketplace switch do.
+	// The settings API never writes it, and a restore keeps the one of the
+	// destination: an administrator records it through the consent endpoint,
+	// and the boot decides it for an installation that has none.
 	MarketplaceConsent string `json:"marketplace_consent" protected:"true"`
 	// MarketplaceSources lists the catalog URLs in merge order. The official
 	// one is always read, in front of the others when it is not listed.

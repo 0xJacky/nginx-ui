@@ -406,31 +406,6 @@ func TestConsentIsReversible(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// The marketplace switch in the settings is the way to change the answer
-// later; a save that leaves the switch alone answers nothing.
-func TestApplyMarketplaceSwitch(t *testing.T) {
-	for _, tc := range []struct {
-		name            string
-		before, after   bool
-		consent, wanted string
-	}{
-		{"turning it on answers yes", false, true, settings.MarketplaceConsentDeclined, settings.MarketplaceConsentAccepted},
-		{"turning it off answers no", true, false, settings.MarketplaceConsentAccepted, settings.MarketplaceConsentDeclined},
-		{"turning it off before answering", true, false, settings.MarketplaceConsentPending, settings.MarketplaceConsentDeclined},
-		{"turning it off after an upgrade", true, false, settings.MarketplaceConsentImplied, settings.MarketplaceConsentDeclined},
-		{"an untouched switch keeps a pending prompt", true, true, settings.MarketplaceConsentPending, settings.MarketplaceConsentPending},
-		{"an untouched switch keeps the notice", true, true, settings.MarketplaceConsentImplied, settings.MarketplaceConsentImplied},
-		{"an untouched switch stays off", false, false, settings.MarketplaceConsentDeclined, settings.MarketplaceConsentDeclined},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			previous := &settings.Plugin{MarketplaceEnabled: tc.before, MarketplaceConsent: tc.consent}
-			current := &settings.Plugin{MarketplaceEnabled: tc.after, MarketplaceConsent: tc.consent}
-			ApplyMarketplaceSwitch(previous, current)
-			assert.Equal(t, tc.wanted, current.MarketplaceConsent)
-		})
-	}
-}
-
 // The command line downloads the operator runs by hand, such as the one that
 // bundles plugins into the Docker image, are not held back by the disclosure
 // or the switch.
@@ -534,6 +509,96 @@ func TestOnlyGetURLBuildsRequests(t *testing.T) {
 				}
 				return true
 			})
+		}
+	}
+}
+
+// The answer to the marketplace disclosure is recorded only through the
+// consent endpoint, RecordConsent, and decided by the boot for an
+// installation that has none. Nothing else in the code base assigns it, and
+// the marketplace switch, which is half of whether requests are sent, is only
+// set by those two and put back by the settings save. A new writer fails
+// here until it is added on purpose. Writers through reflection, such as the
+// settings save and a restore, are covered by their own tests.
+func TestOnlyTheConsentPathsWriteTheMarketplaceAnswer(t *testing.T) {
+	allowed := map[string]map[string]bool{
+		"MarketplaceConsent": {
+			"internal/plugin/consent.go RecordConsent":                       true,
+			"internal/kernel/marketplace_consent.go storeMarketplaceConsent": true,
+		},
+		"MarketplaceEnabled": {
+			"internal/plugin/consent.go RecordConsent": true,
+			// Keeps an administrator's "declined" against the variable.
+			"internal/kernel/marketplace_consent.go classifyMarketplaceConsent": true,
+			// Puts back what the page sent.
+			"api/settings/section.go keepMarketplaceAnswer": true,
+		},
+	}
+
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	require.NoError(t, err)
+	found := map[string]map[string]bool{"MarketplaceConsent": {}, "MarketplaceEnabled": {}}
+	fileSet := token.NewFileSet()
+	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			name := entry.Name()
+			if path != root && (strings.HasPrefix(name, ".") || name == "node_modules" || name == "app" ||
+				name == "docs" || name == "e2e" || name == "vendor") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		file, err := parser.ParseFile(fileSet, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		relative, _ := filepath.Rel(root, path)
+		relative = filepath.ToSlash(relative)
+		for _, declaration := range file.Decls {
+			function, ok := declaration.(*ast.FuncDecl)
+			if !ok || function.Body == nil {
+				continue
+			}
+			ast.Inspect(function.Body, func(node ast.Node) bool {
+				var targets []ast.Expr
+				switch statement := node.(type) {
+				case *ast.AssignStmt:
+					targets = statement.Lhs
+				case *ast.UnaryExpr:
+					// &x.MarketplaceConsent hands the field to a writer.
+					if statement.Op == token.AND {
+						targets = []ast.Expr{statement.X}
+					}
+				}
+				for _, target := range targets {
+					selector, ok := target.(*ast.SelectorExpr)
+					if !ok {
+						continue
+					}
+					field := selector.Sel.Name
+					if _, watched := found[field]; !watched {
+						continue
+					}
+					writer := relative + " " + function.Name.Name
+					found[field][writer] = true
+					assert.True(t, allowed[field][writer],
+						"%s writes %s; the marketplace answer is recorded through RecordConsent", writer, field)
+				}
+				return true
+			})
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	for field, writers := range allowed {
+		for writer := range writers {
+			assert.True(t, found[field][writer], "%s no longer writes %s; update this list", writer, field)
 		}
 	}
 }
