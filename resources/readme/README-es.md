@@ -36,14 +36,6 @@ Si este proyecto le resulta útil, considere patrocinarnos para apoyar el desarr
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-ea4aaa?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/nginxui)
 [![Afdian](https://img.shields.io/badge/爱发电-Support-946ce6?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K)](https://afdian.com/a/nginxui)
 
-### Patrocinadores
-
-<a href="https://www.axisnow.io/" target="_blank">
-  <img src="../axisnow-logo.png" alt="AxisNow" width="220px">
-</a>
-
-Proteja y acelere sitios web y API con un rendimiento de acceso consistente en China continental y en todo el mundo, y extienda la aceleración y la seguridad a aplicaciones nativas y móviles mediante SDK de cliente — **CDN privada autoalojada｜CDN anti-DDoS por suscripción｜Una red CDN autogestionada y flexible.**
-
 ### Grupo oficial de la comunidad
 
 Únase al grupo oficial de la comunidad de Nginx UI en WeChat para hablar con otros usuarios sobre uso, despliegue y resolución de problemas.

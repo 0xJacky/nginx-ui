@@ -36,14 +36,6 @@
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub-Sponsors-ea4aaa?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/nginxui)
 [![Afdian](https://img.shields.io/badge/爱发电-Support-946ce6?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K)](https://afdian.com/a/nginxui)
 
-### スポンサー企業
-
-<a href="https://www.axisnow.io/" target="_blank">
-  <img src="../axisnow-logo.png" alt="AxisNow" width="220px">
-</a>
-
-中国本土および世界各地で一貫したアクセス性能を提供し、Web サイトと API を保護・加速。クライアント SDK によりネイティブ／モバイルアプリにも加速とセキュリティを拡張 — **セルフホスト型プライベート CDN｜サブスクリプション型アンチ DDoS CDN｜柔軟に組み合わせ可能な自律制御 CDN ネットワーク。**
-
 ### 公式コミュニティグループ
 
 Nginx UI 公式 WeChat コミュニティグループへぜひご参加ください。利用方法、デプロイ構成、トラブルシューティングについて他のユーザーと交流できます。
