@@ -20,17 +20,27 @@ export function resolveIssueTarget(
   options: IssueTargetOptions,
   selectedNodeId: number,
 ): IssueTarget {
+  // A certificate issued for a node belongs to the instance its record was
+  // read from: this instance, or the selected node when that node manages
+  // nodes of its own. The node id, the DNS credential and the ACME account of
+  // the record are only valid there, so the request goes where the record is
+  // and that instance issues the certificate for its node.
+  if (options.delegated_node_id) {
+    return {
+      endpoint: `/api/nodes/${options.delegated_node_id}/domain/${configName}/cert`,
+      skipNodeProxy: false,
+    }
+  }
+
   // With a node selected, DNS-01 can run on this main node instead, which
   // then sends the certificate to the node and keeps renewing it.
-  // A certificate this instance issued for a node is renewed for it too.
-  const nodeId = options.delegated_node_id || selectedNodeId
-  const onMainNode = !!options.delegated_node_id || (nodeId > 0
+  const onMainNode = selectedNodeId > 0
     && options.challenge_method === AutoCertChallengeMethod.dns01
-    && (options.verify_on ?? 'main') === 'main')
+    && (options.verify_on ?? 'main') === 'main'
 
   return {
     endpoint: onMainNode
-      ? `/api/nodes/${nodeId}/domain/${configName}/cert`
+      ? `/api/nodes/${selectedNodeId}/domain/${configName}/cert`
       : `/api/domain/${configName}/cert`,
     skipNodeProxy: onMainNode,
   }

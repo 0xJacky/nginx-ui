@@ -181,3 +181,49 @@ describe('issue target with a node selected', () => {
     }
   })
 })
+
+// Main node A manages node 3 (B); B manages its own node 4 (C) and holds a
+// certificate it issued for C. With B selected, the record, its DNS
+// credential and node 4 are B's: on A, node 4 is unknown or another machine.
+describe('issue target for a certificate the selected node issued for its own node', () => {
+  test('"Renew now" is forwarded to the selected node, which issues it for its node', () => {
+    const options = renewOptions(delegated)
+    expect(route(options.name!, options, SELECTED_NODE)).toEqual({
+      path: '/api/nodes/4/domain/b.conf/cert',
+      forwardedTo: '3',
+    })
+  })
+
+  test('the reissue of the migration guide is forwarded to the selected node', () => {
+    const options = reissueOptions(delegated as Cert)
+    expect(options.must_staple).toBe(false)
+    expect(options.keep_renewal_state).toBe(true)
+    expect(route(options.name!, options, SELECTED_NODE)).toEqual({
+      path: '/api/nodes/4/domain/b.conf/cert',
+      forwardedTo: '3',
+    })
+  })
+
+  test('verify_on does not send it to the main node', () => {
+    for (const verify_on of [undefined, 'main', 'node'] as const) {
+      const options = {
+        ...renewOptions(delegated),
+        verify_on,
+      }
+      expect(route(options.name!, options, SELECTED_NODE)).toEqual({
+        path: '/api/nodes/4/domain/b.conf/cert',
+        forwardedTo: '3',
+      })
+    }
+  })
+
+  test('the node of the record is never replaced by the selected node', () => {
+    // Node ids are per instance: the selected node can have the id its own
+    // node has on it.
+    const options = renewOptions({ ...delegated, delegated_node_id: SELECTED_NODE })
+    expect(route(options.name!, options, SELECTED_NODE)).toEqual({
+      path: '/api/nodes/3/domain/b.conf/cert',
+      forwardedTo: '3',
+    })
+  })
+})
