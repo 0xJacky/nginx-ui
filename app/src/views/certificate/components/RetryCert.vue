@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { AutoCertOptions } from '@/api/auto_cert'
 import type { Cert } from '@/api/cert'
+import { recordIssueOptions } from '../issueOptions'
 import IssueCertModal from './IssueCertModal.vue'
 
 const props = defineProps<{
@@ -14,19 +14,7 @@ const emit = defineEmits<{
 const { message } = App.useApp()
 const refModal = useTemplateRef('refModal')
 
-const issueOptions = computed<AutoCertOptions>(() => ({
-  name: props.cert.filename || props.cert.name,
-  domains: props.cert.domains,
-  key_type: props.cert.key_type,
-  challenge_method: props.cert.challenge_method,
-  profile: props.cert.profile,
-  dns_credential_id: props.cert.dns_credential_id,
-  acme_user_id: props.cert.acme_user_id,
-  must_staple: props.cert.must_staple,
-  challenge_config: props.cert.challenge_config,
-  enable_common_name: props.cert.enable_common_name,
-  revoke_old: props.cert.revoke_old,
-}))
+const issueOptions = computed(() => recordIssueOptions(props.cert))
 
 function openAndRetry() {
   // refModal is bound to a component rendered alongside this button,

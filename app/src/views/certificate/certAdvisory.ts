@@ -12,6 +12,7 @@ import type {
 } from '@/api/cert_advisory'
 import { CERT_ADVISORY_RULE_ALL } from '@/api/cert_advisory'
 import { collectChangedPaths } from '@/utils/changedPaths'
+import { recordIssueOptions } from './issueOptions'
 
 // Pure helpers of the certificate migration guide: ordering, texts, links and
 // the ignore scopes. Components stay thin so these can be tested on their own.
@@ -327,33 +328,13 @@ export function guidedAction(finding: Pick<CertAdvisoryFinding, 'rule_id' | 'cer
 /**
  * Options to issue a certificate again with OCSP Must Staple turned off. The
  * fix asks for a new certificate only, so automatic renewal that is off or
- * paused stays that way.
+ * paused stays that way. Where the request goes is decided for every issuance
+ * over an existing record alike, see recordIssueOptions.
  */
 export function reissueOptions(cert: Cert): AutoCertOptions {
-  const isDelegated = !!cert.delegated_node_id
   return {
-    // A certificate issued for a node is reissued for its configuration there.
-    name: isDelegated
-      ? cert.delegated_config_name || cert.name
-      : cert.filename || cert.name,
-    delegated_node_id: cert.delegated_node_id || undefined,
-    // While a node is selected, DNS-01 is issued on the main node by default,
-    // as a new certificate the main node keeps renewing for that node. The
-    // record, its DNS credential and its renewal state are on the node the
-    // certificate was read from, so the reissue runs there.
-    verify_on: isDelegated
-      ? undefined
-      : 'node',
-    domains: cert.domains,
-    key_type: cert.key_type,
-    challenge_method: cert.challenge_method,
-    profile: cert.profile,
-    dns_credential_id: cert.dns_credential_id,
-    acme_user_id: cert.acme_user_id,
+    ...recordIssueOptions(cert),
     must_staple: false,
-    challenge_config: cert.challenge_config,
-    enable_common_name: cert.enable_common_name,
-    revoke_old: cert.revoke_old,
     keep_renewal_state: true,
   }
 }
