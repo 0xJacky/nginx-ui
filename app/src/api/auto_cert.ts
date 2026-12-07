@@ -96,8 +96,10 @@ export interface AutoCertOptions {
    */
   verify_on?: 'main' | 'node'
   /**
-   * Node a certificate of this instance was issued for. Renewing it reissues
-   * it for that node, `name` being the configuration there.
+   * Node the certificate was issued for by the instance that holds its record
+   * (this instance, or the selected node), as that instance numbers its nodes.
+   * Renewing it reissues it there for that node, `name` being the
+   * configuration on the node.
    */
   delegated_node_id?: number
   /**
