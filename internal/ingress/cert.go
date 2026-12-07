@@ -757,6 +757,7 @@ func keepCertRenewed(certModel *model.Cert, payload *cert.ConfigPayload) error {
 	updates := map[string]any{}
 	if row.AutoCert != model.AutoCertEnabled {
 		updates["auto_cert"] = model.AutoCertEnabled
+		updates["auto_cert_disabled_by"] = model.AutoCertDisabledByUser
 	}
 	if strings.TrimSpace(row.SSLCertificatePath) == "" {
 		updates["ssl_certificate_path"] = payload.GetCertificatePath()
@@ -771,9 +772,18 @@ func keepCertRenewed(certModel *model.Cert, payload *cert.ConfigPayload) error {
 }
 
 // setCertRenewal turns the auto renewal of the cert records query selects on
-// or off.
+// or off. Records it switches off are marked as switched off by the ingress
+// controller, so they are not taken for a choice of the user. Records that
+// are in the wanted state already are left alone and keep their mark.
 func setCertRenewal(query *gorm.DB, autoCert int) error {
-	return query.Model(&model.Cert{}).Where("auto_cert <> ?", autoCert).Update("auto_cert", autoCert).Error
+	disabledBy := model.AutoCertDisabledByUser
+	if autoCert == model.AutoCertDisabled {
+		disabledBy = model.AutoCertDisabledByIngress
+	}
+	return query.Model(&model.Cert{}).Where("auto_cert <> ?", autoCert).Updates(map[string]any{
+		"auto_cert":             autoCert,
+		"auto_cert_disabled_by": disabledBy,
+	}).Error
 }
 
 // disableIngressCertRenewal stops the renewal of the certificates an ACME

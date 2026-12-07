@@ -70,35 +70,41 @@ func PersistCertDraft(name string, payload *ConfigPayload) (*model.Cert, error) 
 
 	// FirstOrCreate left the stored renewal state in seed: the one of the
 	// existing row, or AutoCertEnabled for a row it just created.
-	autoCert := model.AutoCertEnabled
+	// A renewal that is turned on forgets who switched it off; a state that
+	// is kept keeps that too.
+	autoCert, disabledBy := model.AutoCertEnabled, model.AutoCertDisabledByUser
 	if payload.KeepRenewalState &&
 		(seed.AutoCert == model.AutoCertDisabled || seed.AutoCert == model.AutoCertPaused) {
 		autoCert = seed.AutoCert
+		if seed.AutoCert == model.AutoCertDisabled {
+			disabledBy = seed.AutoCertDisabledBy
+		}
 	}
 
 	// Refresh all user-submitted config and reset issuance state to pending.
 	// Use struct + Select so GORM applies the `serializer:json` tag for Domains
 	// AND writes the zero-valued LastError ("") instead of skipping it.
 	updates := &model.Cert{
-		Name:             certificateName,
-		Domains:          payload.ServerName,
-		ChallengeMethod:  payload.ChallengeMethod,
-		Profile:          payload.Profile,
-		DnsCredentialID:  payload.DNSCredentialID,
-		ACMEUserID:       payload.ACMEUserID,
-		AutoCert:         autoCert,
-		MustStaple:       payload.MustStaple,
-		ChallengeConfig:  payload.ChallengeConfig,
-		EnableCommonName: payload.EnableCommonName,
-		RevokeOld:        payload.RevokeOld,
-		Status:           model.CertStatusPending,
-		LastError:        "",
-		LastAttemptAt:    &now,
+		Name:               certificateName,
+		Domains:            payload.ServerName,
+		ChallengeMethod:    payload.ChallengeMethod,
+		Profile:            payload.Profile,
+		DnsCredentialID:    payload.DNSCredentialID,
+		ACMEUserID:         payload.ACMEUserID,
+		AutoCert:           autoCert,
+		AutoCertDisabledBy: disabledBy,
+		MustStaple:         payload.MustStaple,
+		ChallengeConfig:    payload.ChallengeConfig,
+		EnableCommonName:   payload.EnableCommonName,
+		RevokeOld:          payload.RevokeOld,
+		Status:             model.CertStatusPending,
+		LastError:          "",
+		LastAttemptAt:      &now,
 	}
 	if err := db.Model(&model.Cert{}).Where("id = ?", seed.ID).
 		Select(
 			"name", "domains", "challenge_method", "profile", "dns_credential_id", "acme_user_id",
-			"auto_cert", "must_staple", "challenge_config", "enable_common_name",
+			"auto_cert", "auto_cert_disabled_by", "must_staple", "challenge_config", "enable_common_name",
 			"revoke_old", "status", "last_error", "last_attempt_at",
 		).
 		Updates(updates).Error; err != nil {

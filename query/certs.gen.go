@@ -69,6 +69,7 @@ func newCert(db *gorm.DB, opts ...gen.DOOption) cert {
 	_cert.DelegatedConfigName = field.NewString(tableName, "delegated_config_name")
 	_cert.RemoteSSLCertificatePath = field.NewString(tableName, "remote_ssl_certificate_path")
 	_cert.RemoteSSLCertificateKeyPath = field.NewString(tableName, "remote_ssl_certificate_key_path")
+	_cert.AutoCertDisabledBy = field.NewString(tableName, "auto_cert_disabled_by")
 	_cert.DnsCredential = certBelongsToDnsCredential{
 		db: db.Session(&gorm.Session{}),
 
@@ -131,6 +132,7 @@ type cert struct {
 	DelegatedConfigName          field.String
 	RemoteSSLCertificatePath     field.String
 	RemoteSSLCertificateKeyPath  field.String
+	AutoCertDisabledBy           field.String
 	DnsCredential                certBelongsToDnsCredential
 
 	ACMEUser certBelongsToACMEUser
@@ -191,6 +193,7 @@ func (c *cert) updateTableName(table string) *cert {
 	c.DelegatedConfigName = field.NewString(table, "delegated_config_name")
 	c.RemoteSSLCertificatePath = field.NewString(table, "remote_ssl_certificate_path")
 	c.RemoteSSLCertificateKeyPath = field.NewString(table, "remote_ssl_certificate_key_path")
+	c.AutoCertDisabledBy = field.NewString(table, "auto_cert_disabled_by")
 
 	c.fillFieldMap()
 
@@ -207,7 +210,7 @@ func (c *cert) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (c *cert) fillFieldMap() {
-	c.fieldMap = make(map[string]field.Expr, 43)
+	c.fieldMap = make(map[string]field.Expr, 44)
 	c.fieldMap["id"] = c.ID
 	c.fieldMap["created_at"] = c.CreatedAt
 	c.fieldMap["updated_at"] = c.UpdatedAt
@@ -249,6 +252,7 @@ func (c *cert) fillFieldMap() {
 	c.fieldMap["delegated_config_name"] = c.DelegatedConfigName
 	c.fieldMap["remote_ssl_certificate_path"] = c.RemoteSSLCertificatePath
 	c.fieldMap["remote_ssl_certificate_key_path"] = c.RemoteSSLCertificateKeyPath
+	c.fieldMap["auto_cert_disabled_by"] = c.AutoCertDisabledBy
 
 }
 

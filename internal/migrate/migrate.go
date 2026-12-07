@@ -20,6 +20,7 @@ var Migrations = []*gormigrate.Migration{
 	CreateCertDeployTables,
 	CreateBlocklistSourcesTable,
 	CreateUpstreamDiscoveriesTable,
+	AddAutoCertDisabledByToCerts,
 }
 
 var BeforeAutoMigrate = []*gormigrate.Migration{

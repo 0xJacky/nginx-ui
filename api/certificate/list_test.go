@@ -202,6 +202,25 @@ func TestSetCertAutoRenewal(t *testing.T) {
 		t.Fatalf("auto_cert = %d, want disabled", stored.AutoCert)
 	}
 
+	// The endpoint is the user's switch: it clears what was recorded about a
+	// renewal Nginx UI switched off itself, in both directions.
+	for _, body := range []string{`{"enabled":false}`, `{"enabled":true}`} {
+		if err := db.Model(&model.Cert{}).Where("id = ?", acme.ID).Updates(map[string]any{
+			"auto_cert": model.AutoCertDisabled, "auto_cert_disabled_by": model.AutoCertDisabledByIngress,
+		}).Error; err != nil {
+			t.Fatalf("mark record: %v", err)
+		}
+		if code := post(acme.ID, body); code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", code)
+		}
+		if err := db.First(&stored, acme.ID).Error; err != nil {
+			t.Fatalf("load record: %v", err)
+		}
+		if stored.AutoCertDisabledBy != model.AutoCertDisabledByUser {
+			t.Fatalf("auto_cert_disabled_by = %q after %s, want it cleared", stored.AutoCertDisabledBy, body)
+		}
+	}
+
 	if code := post(selfSigned.ID, `{"enabled":false}`); code == http.StatusOK {
 		t.Fatal("a self-signed certificate must not switch through this endpoint")
 	}

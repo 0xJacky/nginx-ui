@@ -204,7 +204,8 @@ func CanSwitchAutoRenewal(c *model.Cert) bool {
 	}
 }
 
-// SetAutoRenewal turns automatic renewal of an ACME certificate on or off.
+// SetAutoRenewal turns automatic renewal of an ACME certificate on or off on
+// behalf of the user.
 func SetAutoRenewal(c *model.Cert, enabled bool) error {
 	if !CanSwitchAutoRenewal(c) {
 		return ErrAutoRenewalNotSupported
@@ -219,9 +220,15 @@ func SetAutoRenewal(c *model.Cert, enabled bool) error {
 	if enabled {
 		state = model.AutoCertEnabled
 	}
-	if err := db.Model(&model.Cert{}).Where("id = ?", c.ID).Update("auto_cert", state).Error; err != nil {
+	// The switch is the user's own choice in both directions, so it replaces
+	// whatever was recorded about an earlier switch by Nginx UI.
+	if err := db.Model(&model.Cert{}).Where("id = ?", c.ID).Updates(map[string]any{
+		"auto_cert":             state,
+		"auto_cert_disabled_by": model.AutoCertDisabledByUser,
+	}).Error; err != nil {
 		return err
 	}
 	c.AutoCert = state
+	c.AutoCertDisabledBy = model.AutoCertDisabledByUser
 	return nil
 }

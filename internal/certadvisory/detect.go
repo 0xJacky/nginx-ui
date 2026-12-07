@@ -28,9 +28,11 @@ func detectCADiscontinued(ctx *Context, _ *Rule, c *model.Cert) *detection {
 }
 
 // detectAutoRenewalDisabled reports renewals the user switched off. Paused
-// renewals belong to a disabled configuration and resume with it.
+// renewals belong to a disabled configuration and resume with it. Renewals
+// Nginx UI switched off itself are not the user's choice and turning them
+// back on would renew a superseded, orphaned or imported certificate.
 func detectAutoRenewalDisabled(_ *Context, _ *Rule, c *model.Cert) *detection {
-	if c.AutoCert != model.AutoCertDisabled {
+	if c.AutoCert != model.AutoCertDisabled || c.AutoRenewalDisabledBySystem() {
 		return nil
 	}
 	return &detection{Details: map[string]any{}}

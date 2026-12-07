@@ -31,6 +31,21 @@ const (
 // configuration was disabled; enabling the configuration resumes it.
 const AutoCertPaused = -2
 
+// AutoCertDisabledBy values tell who set AutoCert to AutoCertDisabled. They
+// mean nothing in any other renewal state.
+const (
+	// AutoCertDisabledByUser is a renewal the user switched off. Records that
+	// were switched off before the column existed carry it too, because
+	// nothing tells who switched those off.
+	AutoCertDisabledByUser = ""
+	// AutoCertDisabledByIngress is a renewal the ingress controller switched
+	// off: the record of a superseded key type or of a deleted ingress.
+	AutoCertDisabledByIngress = "ingress"
+	// AutoCertDisabledByImport is a renewal an import of existing files over
+	// the record switched off.
+	AutoCertDisabledByImport = "import"
+)
+
 type CertDomains []string
 
 type CertificateResource struct {
@@ -96,11 +111,25 @@ type Cert struct {
 	DelegatedConfigName         string `json:"delegated_config_name"`
 	RemoteSSLCertificatePath    string `json:"remote_ssl_certificate_path"`
 	RemoteSSLCertificateKeyPath string `json:"remote_ssl_certificate_key_path"`
+	// AutoCertDisabledBy records who set AutoCert to AutoCertDisabled, one of
+	// the AutoCertDisabledBy values. Every write that sets AutoCert to
+	// AutoCertDisabled or to AutoCertEnabled maintains it: Nginx UI sets its
+	// own value when it switches the renewal off itself, and a switch by the
+	// user, in either direction, clears it. Pausing, resuming and handing a
+	// record over to another node start from AutoCertEnabled, where it is
+	// empty already.
+	AutoCertDisabledBy string `json:"-"`
 }
 
 // IsDelegated reports whether the certificate was issued for another node.
 func (c *Cert) IsDelegated() bool {
 	return c.DelegatedNodeID != 0
+}
+
+// AutoRenewalDisabledBySystem reports whether Nginx UI switched the renewal
+// of the certificate off itself, as opposed to the user.
+func (c *Cert) AutoRenewalDisabledBySystem() bool {
+	return c.AutoCert == AutoCertDisabled && c.AutoCertDisabledBy != AutoCertDisabledByUser
 }
 
 func FirstCert(confName string) (c Cert, err error) {
