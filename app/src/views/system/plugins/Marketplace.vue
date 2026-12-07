@@ -202,12 +202,11 @@ watch([debouncedKeyword, category, source], () => load())
 // preferences, so the catalog follows it.
 const isReady = ref(false)
 
+// The inventory reloads the update check and its own catalog copy.
 watch(() => consent.status.value?.allowed, (allowed, previous) => {
   if (!isReady.value || allowed === previous)
     return
-  void refreshAll()
-  if (allowed)
-    void inventory.reloadCatalog()
+  void load()
 })
 
 onMounted(async () => {
@@ -258,13 +257,14 @@ onMounted(async () => {
       </ASegmented>
 
       <div class="ml-auto flex flex-wrap gap-2">
-        <AButton :loading="loading" @click="refreshAll(true)">
+        <!-- Refreshing and checking the sources both read the catalogs. -->
+        <AButton :loading="loading" :disabled="isBlocked" @click="refreshAll(true)">
           <template #icon>
             <ReloadOutlined />
           </template>
           {{ $gettext('Refresh') }}
         </AButton>
-        <AButton @click="sourcesOpen = true">
+        <AButton :disabled="isBlocked" @click="sourcesOpen = true">
           <template #icon>
             <SettingOutlined />
           </template>

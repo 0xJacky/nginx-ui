@@ -26,19 +26,33 @@ import (
 //     turned the marketplace on in the environment. That also answers on a
 //     later boot, as long as nobody has answered in the meantime.
 func classifyMarketplaceConsent(context.Context) {
-	var consent string
 	switch settings.PluginSettings.MarketplaceConsent {
 	case "":
-		consent = initialMarketplaceConsent()
+		storeMarketplaceConsent(initialMarketplaceConsent())
 	case settings.MarketplaceConsentPending:
-		if !marketplaceAllowedByEnv() {
-			return
+		if marketplaceAllowedByEnv() {
+			storeMarketplaceConsent(settings.MarketplaceConsentAccepted)
 		}
-		consent = settings.MarketplaceConsentAccepted
-	default:
-		return
+	case settings.MarketplaceConsentDeclined:
+		// The variable turns the switch back on at every boot. It does not
+		// overrule the administrator who said no, and it must not make the
+		// prompt come back either, so the stored answer keeps the switch off.
+		if marketplaceAllowedByEnv() {
+			settings.PluginSettings.MarketplaceEnabled = false
+			logger.Warn(settings.MarketplaceEnabledEnv + "=true is ignored: an administrator did not allow " +
+				"plugin marketplace requests. Turn the marketplace on in Preferences > Plugins to allow them")
+		}
 	}
 
+	if settings.PluginSettings.Enabled && settings.PluginSettings.MarketplaceEnabled &&
+		!settings.PluginSettings.MarketplaceConsentGiven() {
+		logger.Info("Plugin marketplace requests wait for an administrator to allow them; set " +
+			settings.MarketplaceEnabledEnv + "=true to allow them or =false to turn the marketplace off without being asked")
+	}
+}
+
+// storeMarketplaceConsent saves the answer the boot decided on.
+func storeMarketplaceConsent(consent string) {
 	err := settings.Update(func() {
 		settings.PluginSettings.MarketplaceConsent = consent
 	})
@@ -48,12 +62,7 @@ func classifyMarketplaceConsent(context.Context) {
 		settings.PluginSettings.MarketplaceConsent = consent
 		logger.Error("Failed to save the marketplace consent of this installation:", err)
 	}
-
-	switch consent {
-	case settings.MarketplaceConsentPending:
-		logger.Info("Plugin marketplace requests wait for an administrator to allow them; set " +
-			settings.MarketplaceEnabledEnv + "=true to allow them or =false to turn the marketplace off without being asked")
-	case settings.MarketplaceConsentAccepted:
+	if consent == settings.MarketplaceConsentAccepted {
 		logger.Info("Plugin marketplace requests are allowed by " + settings.MarketplaceEnabledEnv)
 	}
 }

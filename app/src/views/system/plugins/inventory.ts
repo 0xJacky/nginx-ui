@@ -113,11 +113,22 @@ export function providePluginInventory(): PluginInventory {
       pause()
   })
 
+  // The update badges and the offers follow the answer while the page is
+  // open: they appear once the requests are allowed and go when they stop.
+  const isConsentLoaded = ref(false)
+  watch(() => consent.status.value?.allowed, (allowed, previous) => {
+    if (!isConsentLoaded.value || allowed === previous)
+      return
+    void reloadUpdates()
+    void reloadCatalog()
+  })
+
   onMounted(() => {
     void reload()
     void loadNodes()
     // The catalog and the update check wait for the consent state.
     void consent.refresh().then(() => {
+      isConsentLoaded.value = true
       void reloadUpdates()
       void reloadCatalog()
     })

@@ -33,30 +33,31 @@ The marketplace is an online catalog, so using it means Nginx UI sends requests 
 
 - The plugin catalogs: the official catalog `https://plugins.nginxui.com/v1/index.json` and every catalog in [MarketplaceSources](#marketplacesources). Next to the official catalog, Nginx UI also reads `partners.json` and its signature, the list of partner signing keys.
 - The addresses a catalog lists for the description (readme) and the packages of a plugin. For the official catalog they are on GitHub. Nginx UI fetches files on GitHub through the [GithubProxy](./config-http.md#githubproxy), which is `https://cloud.nginxui.com/` when the option is empty, and directly from GitHub when the proxy refuses the request.
-- While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, `plugin-media.nginxui.com` and GitHub.
+- While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, `plugin-media.nginxui.com`, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose.
 
 ### When
 
 - About 5 minutes after Nginx UI starts and then once a day, to refresh the catalog, check the installed plugins for updates and, with [AutoUpdate](#autoupdate) on, install them.
 - When Nginx UI starts and once a day, to refresh the partner key list, to install the [DNS-01 plugin](#dns-01-plugin) when a certificate uses DNS-01 and the plugin is missing, and to update an `official` plugin that no longer runs after an Nginx UI upgrade.
 - When you open the Plugins page or its Marketplace tab, view a plugin, install or update one, test a catalog address, or sync plugins to cluster nodes.
+- With the sync policy `auto` for a plugin, whenever a node is behind, which is checked every 10 minutes: the node installs the plugin from the marketplace, and when that fails the controller reads the catalog and may download the package for the platform of the node.
 
 ### What the requests carry
 
-They are plain downloads of files: HTTPS GET requests, or HTTP ones only with [AllowInsecureDownloadURL](#allowinsecuredownloadurl) on. Nginx UI adds no instance ID, no account and no list of your installed plugins. Like any request, they show the server your public IP address, and the download of a package shows which plugin and version was requested.
+They are plain downloads of files: GET requests over HTTPS. Plain HTTP is only used for a catalog or [GithubProxy](./config-http.md#githubproxy) address you set with `http://`, or for downloads with [AllowInsecureDownloadURL](#allowinsecuredownloadurl) on. Nginx UI adds no instance ID, no account and no list of your installed plugins. Like any request, they show the server your public IP address, and the download of a package shows which plugin and version was requested.
 
 ### Your choice
 
 On a new installation, the first administrator who signs in is asked once. Until then nothing is sent, also not by the background jobs.
 
 - **Allow**: the marketplace works as described above.
-- **Don't allow**: this turns [MarketplaceEnabled](#marketplaceenabled) off. Nginx UI sends none of the requests above. Plugins still install from a package file and from the offline `packages` directory. Certificates that use DNS-01 need the DNS-01 plugin: the official Docker image includes it, other installations then install it from a file.
+- **Don't allow**: this turns [MarketplaceEnabled](#marketplaceenabled) off. Nginx UI sends none of the requests above, and the API endpoints that read the catalog answer with the error `plugin marketplace is disabled`. Plugins still install from a package file and from the offline `packages` directory. Certificates that use DNS-01 need the DNS-01 plugin: the official Docker image includes it, other installations then install it from a file.
 
 The answer is stored in [MarketplaceConsent](#marketplaceconsent). You can change it at any time with the **Enable Marketplace** switch in **Preferences > Plugins**; the **Marketplace Requests** row below it shows the stored answer and this description. Only an administrator signed in to the web UI can answer. A service token cannot, and it cannot change the switch either.
 
 An installation that was already running before Nginx UI started asking keeps working as before, so nothing it relies on stops. It shows this description once as a notice that can be dismissed.
 
-An installation whose marketplace is turned off stays off and is not asked.
+An installation whose marketplace is turned off stays off and is not asked. Earlier versions still read the catalog with the marketplace off when someone opened the Marketplace tab, viewed a plugin, checked for updates or tested a catalog address; now the switch stops these requests too, and the Marketplace tab says that it is turned off. A controller with the marketplace off cannot check the catalog for a withdrawn version before it pushes a plugin to a node.
 
 For an unattended deployment, set `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` to allow the requests without the prompt, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` to turn the marketplace off. The variable answers as long as no administrator has answered; it does not overrule an administrator who did not allow the requests. Only the environment variable counts as an answer. A `MarketplaceEnabled = true` line in `app.ini` does not, because Nginx UI writes that default into the file itself.
 

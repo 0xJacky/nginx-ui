@@ -303,6 +303,8 @@ export interface MarketplaceConsentOptions {
   local?: boolean
 }
 
+// The callers report a failure themselves, so the shared handler stays out
+// of it. The step-up prompt of a guarded call still runs.
 function consentConfig(options?: MarketplaceConsentOptions) {
   return { skipNodeProxy: options?.local === true, skipErrHandling: true }
 }
@@ -317,12 +319,12 @@ export function saveMarketplaceConsent(
   decision: MarketplaceConsentDecision,
   options?: MarketplaceConsentOptions,
 ): Promise<MarketplaceConsentStatus> {
-  return http.post('/plugins/marketplace/consent', { decision }, { skipNodeProxy: options?.local === true })
+  return http.post('/plugins/marketplace/consent', { decision }, consentConfig(options))
 }
 
 /** Dismisses the one-time notice of a node that ran before the disclosure. */
 export function acknowledgeMarketplaceNotice(options?: MarketplaceConsentOptions): Promise<MarketplaceConsentStatus> {
-  return http.post('/plugins/marketplace/consent/acknowledge', undefined, { skipNodeProxy: options?.local === true })
+  return http.post('/plugins/marketplace/consent/acknowledge', undefined, consentConfig(options))
 }
 
 export function getMarketplaceSources(): Promise<MarketplaceSourcesResponse> {

@@ -2,9 +2,13 @@ package plugin
 
 import (
 	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -459,5 +463,65 @@ func TestOperatorRequestPassesTheGate(t *testing.T) {
 			_, err = mp.Search(context.Background(), CatalogFilter{})
 			assert.True(t, isMarketplaceGateError(err))
 		})
+	}
+}
+
+// With the plugin system off there is no marketplace, so nobody is asked and
+// no notice shows.
+func TestNoPromptWhileThePluginSystemIsOff(t *testing.T) {
+	for _, consent := range []string{settings.MarketplaceConsentPending, settings.MarketplaceConsentImplied} {
+		t.Run(consent, func(t *testing.T) {
+			fixture := newConsentFixture(t)
+			setConsent(true, consent)
+			settings.PluginSettings.Enabled = false
+
+			status := fixture.manager.GetConsentStatus()
+			assert.False(t, status.Prompt)
+			assert.False(t, status.Notice)
+		})
+	}
+}
+
+// Every request this package sends is built in getURL, where the gate sits.
+// A new call site that builds its own request would leave the node without
+// asking the gate, so it fails here until it goes through getURL.
+func TestOnlyGetURLBuildsRequests(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	require.NoError(t, err)
+
+	fileSet := token.NewFileSet()
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fileSet, name, nil, 0)
+		require.NoError(t, err)
+
+		for _, declaration := range file.Decls {
+			function, ok := declaration.(*ast.FuncDecl)
+			if !ok || function.Body == nil {
+				continue
+			}
+			ast.Inspect(function.Body, func(node ast.Node) bool {
+				call, ok := node.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				selector, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				pkg, ok := selector.X.(*ast.Ident)
+				if !ok || pkg.Name != "http" {
+					return true
+				}
+				switch selector.Sel.Name {
+				case "NewRequest", "NewRequestWithContext", "Get", "Head", "Post", "PostForm":
+					assert.Equal(t, "getURL", function.Name.Name,
+						"%s builds a request in %s; send it through getURL", name, function.Name.Name)
+				}
+				return true
+			})
+		}
 	}
 }

@@ -32,7 +32,7 @@ const hosts = computed(() => {
         {{ $gettext('The addresses a catalog lists for plugin descriptions and packages. For the official catalog they are on GitHub. Nginx UI fetches GitHub files through the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you changed it, and directly from GitHub when the proxy refuses.') }}
       </li>
       <li>
-        {{ $gettext('While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, plugin-media.nginxui.com and GitHub.') }}
+        {{ $gettext('While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, plugin-media.nginxui.com, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose.') }}
       </li>
     </ul>
 
@@ -47,12 +47,15 @@ const hosts = computed(() => {
       <li>
         {{ $gettext('When you open the Plugins page or the marketplace, view a plugin, install or update one, test a catalog address, or sync plugins to cluster nodes.') }}
       </li>
+      <li>
+        {{ $gettext('With automatic cluster sync on for a plugin: whenever a node is behind, which is checked every 10 minutes.') }}
+      </li>
     </ul>
 
     <h4>{{ $gettext('What the requests carry') }}</h4>
     <ul>
       <li>
-        {{ $gettext('They are plain downloads of files over HTTPS (GET requests), or over HTTP only if you allowed insecure download addresses.') }}
+        {{ $gettext('They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is only used for a catalog or proxy address you set with http://, or for downloads after you allowed insecure download addresses.') }}
       </li>
       <li>
         {{ $gettext('Nginx UI adds no instance ID, no account and no list of your installed plugins.') }}

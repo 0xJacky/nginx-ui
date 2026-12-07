@@ -97,7 +97,7 @@ function openSettings() {
   >
     <template #description>
       <div>
-        {{ $gettext('This installation contacts the plugin marketplace at plugins.nginxui.com once a day and when you open the Plugins page, and downloads the DNS-01 plugin when a certificate needs it and it is missing. It did so before this notice existed, and nothing changes unless you turn it off. The requests carry no instance ID or account, but the servers see your public IP address.') }}
+        {{ $gettext('This installation contacts the plugin marketplace at plugins.nginxui.com once a day and when you open the Plugins page, and downloads the DNS-01 plugin when a certificate needs it and it is missing. Installations that existed before this notice was added keep doing so unless you turn it off. The requests carry no instance ID or account, but the servers see your public IP address.') }}
       </div>
       <AFlex class="mt-2" wrap="wrap" gap="small">
         <AButton size="small" type="primary" :loading="dismissing" @click="dismissNotice">

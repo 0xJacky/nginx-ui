@@ -242,17 +242,24 @@ func TestMarketplaceEnvAnswersAPendingInstallationLater(t *testing.T) {
 		assert.False(t, appSettings.PluginSettings.MarketplaceAllowed())
 	})
 
-	// The variable does not overrule an administrator who said no.
+	// The variable does not overrule an administrator who said no, and it
+	// does not bring the prompt back at every boot either: the switch stays
+	// off, so the prompt appears once.
 	t.Run("declined stays declined", func(t *testing.T) {
 		confPath := setupMarketplaceConsentTest(t, "MarketplaceEnabled = false\nMarketplaceConsent = declined")
 		createInitialUser(t, "my-secret-password")
 		t.Setenv(appSettings.MarketplaceEnabledEnv, "true")
-		reloadPluginSettings(t, confPath)
 
-		classifyMarketplaceConsent(context.Background())
+		for range 2 {
+			reloadPluginSettings(t, confPath)
+			require.True(t, appSettings.PluginSettings.MarketplaceEnabled, "the environment turns the switch on")
 
-		assert.Equal(t, appSettings.MarketplaceConsentDeclined, appSettings.PluginSettings.MarketplaceConsent)
-		assert.False(t, appSettings.PluginSettings.MarketplaceAllowed())
+			classifyMarketplaceConsent(context.Background())
+
+			assert.Equal(t, appSettings.MarketplaceConsentDeclined, appSettings.PluginSettings.MarketplaceConsent)
+			assert.False(t, appSettings.PluginSettings.MarketplaceEnabled, "nobody is asked again")
+			assert.False(t, appSettings.PluginSettings.MarketplaceAllowed())
+		}
 	})
 }
 

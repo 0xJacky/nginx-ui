@@ -88,6 +88,8 @@ func (m *Manager) GetConsentStatus() ConsentStatus {
 		state = settings.MarketplaceConsentPending
 	}
 	given := settings.PluginSettings.MarketplaceConsentGiven()
+	// With the plugin system off there is no marketplace to ask about.
+	inUse := settings.PluginSettings.Enabled && enabled
 	return ConsentStatus{
 		State:   state,
 		Enabled: enabled,
@@ -96,8 +98,8 @@ func (m *Manager) GetConsentStatus() ConsentStatus {
 		// One that is on without an answer that allows it is asked, which
 		// also covers a switch turned back on by hand or by a restored
 		// app.ini after the requests were declined.
-		Prompt:  enabled && !given,
-		Notice:  enabled && state == settings.MarketplaceConsentImplied,
+		Prompt:  inUse && !given,
+		Notice:  inUse && state == settings.MarketplaceConsentImplied,
 		Sources: m.Marketplace().Sources(),
 	}
 }

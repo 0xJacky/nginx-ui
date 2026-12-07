@@ -33,30 +33,31 @@
 
 - 外掛目錄：官方目錄 `https://plugins.nginxui.com/v1/index.json`，以及 [MarketplaceSources](#marketplacesources) 中的每個目錄。Nginx UI 還會讀取官方目錄旁的 `partners.json` 及其簽章，也就是合作夥伴簽署金鑰清單。
 - 目錄中列出的外掛說明（readme）和安裝套件位址。官方目錄的這些檔案託管在 GitHub 上。Nginx UI 透過 [GithubProxy](./config-http.md#githubproxy) 取得 GitHub 上的檔案，該選項為空時使用 `https://cloud.nginxui.com/`；代理拒絕請求時改為直接連線到 GitHub。
-- 開啟外掛市集時，您的瀏覽器會直接從目錄所在的主機、`plugin-media.nginxui.com` 和 GitHub 載入外掛圖示和螢幕截圖。
+- 開啟外掛市集時，您的瀏覽器會直接從目錄所在的主機、`plugin-media.nginxui.com`、外掛安裝套件所在的主機和 GitHub 載入外掛圖示和螢幕截圖。外掛的說明和版本說明還可能顯示來自作者所選任意主機的圖片。
 
 ### 何時送出
 
 - Nginx UI 啟動約 5 分鐘後，以及此後每天一次：重新整理目錄、檢查已安裝外掛的更新；開啟 [AutoUpdate](#autoupdate) 時還會安裝這些更新。
 - Nginx UI 啟動時以及每天一次：重新整理合作夥伴金鑰清單；有憑證使用 DNS-01 而 [DNS-01 外掛](#dns-01-外掛) 缺少時安裝該外掛；更新在 Nginx UI 升級後無法執行的 `official` 外掛。
 - 當您開啟外掛頁面或其中的市集分頁、檢視外掛、安裝或更新外掛、測試目錄位址，或把外掛同步到叢集節點時。
+- 外掛的同步策略為 `auto` 時，每當有節點落後（每 10 分鐘檢查一次）：節點會從外掛市集安裝該外掛；安裝失敗時，主控節點會讀取目錄，並可能下載適用於該節點平台的安裝套件。
 
 ### 請求帶有什麼
 
-這些請求只是一般的檔案下載：HTTPS GET 請求，只有在開啟 [AllowInsecureDownloadURL](#allowinsecuredownloadurl) 時才會使用 HTTP。Nginx UI 不會附加實例 ID、帳號或已安裝外掛的清單。與任何請求一樣，伺服器能看到您的公用 IP 位址；下載安裝套件時，伺服器還能看到請求的是哪個外掛的哪個版本。
+這些請求只是一般的檔案下載：透過 HTTPS 送出的 GET 請求。只有當您用 `http://` 設定了目錄或 [GithubProxy](./config-http.md#githubproxy) 位址，或開啟了 [AllowInsecureDownloadURL](#allowinsecuredownloadurl) 後下載時，才會使用明文 HTTP。Nginx UI 不會附加實例 ID、帳號或已安裝外掛的清單。與任何請求一樣，伺服器能看到您的公用 IP 位址；下載安裝套件時，伺服器還能看到請求的是哪個外掛的哪個版本。
 
 ### 您的選擇
 
 在新安裝的實例上，第一位登入的管理員會被詢問一次。在此之前不會送出任何請求，背景工作也不會。
 
 - **允許**：外掛市集依照上面的說明運作。
-- **不允許**：這會關閉 [MarketplaceEnabled](#marketplaceenabled)。Nginx UI 不再送出上述任何請求。仍然可以透過安裝套件檔案和離線 `packages` 目錄安裝外掛。使用 DNS-01 的憑證需要 DNS-01 外掛：官方 Docker 映像檔已內建該外掛，其他安裝方式需要透過檔案安裝。
+- **不允許**：這會關閉 [MarketplaceEnabled](#marketplaceenabled)。Nginx UI 不再送出上述任何請求，讀取目錄的 API 端點會回傳錯誤 `plugin marketplace is disabled`。仍然可以透過安裝套件檔案和離線 `packages` 目錄安裝外掛。使用 DNS-01 的憑證需要 DNS-01 外掛：官方 Docker 映像檔已內建該外掛，其他安裝方式需要透過檔案安裝。
 
 答覆儲存在 [MarketplaceConsent](#marketplaceconsent) 中。您可以隨時透過 **偏好設定 > 外掛** 中的 **啟用市集** 開關變更；開關下方的 **市集請求** 一列顯示已儲存的答覆和這份說明。只有登入 Web 介面的管理員可以答覆。服務權杖不能答覆，也不能變更該開關。
 
 在 Nginx UI 開始詢問之前就已在執行的實例會維持原有行為，它所依賴的功能不會中斷。這類實例會把這份說明顯示一次，作為一則可以關閉的提示。
 
-外掛市集已關閉的實例維持關閉，也不會被詢問。
+外掛市集已關閉的實例維持關閉，也不會被詢問。在更早的版本中，即使外掛市集已關閉，開啟市集分頁、檢視外掛、檢查更新或測試目錄位址時仍會讀取目錄；現在該開關也會阻止這些請求，市集分頁會提示市集已關閉。外掛市集已關閉的主控節點在向節點推送外掛前，無法透過目錄檢查該版本是否已被撤回。
 
 對於無人值守的部署，可以設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，不經詢問即允許這些請求；或設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 關閉外掛市集。只要還沒有管理員答覆，該變數就算作答覆；管理員已選擇不允許時，它不會推翻這個選擇。只有環境變數算作答覆。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因為這個預設值是 Nginx UI 自己寫入檔案的。
 

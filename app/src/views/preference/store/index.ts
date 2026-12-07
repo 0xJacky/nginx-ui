@@ -385,16 +385,18 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
   // outside the settings save. The loaded switch is brought in line, so a
   // later save does not send the old value back and undo the answer.
   function syncMarketplaceConsent(status: Pick<MarketplaceConsentStatus, 'enabled' | 'state'>) {
-    // Nothing changed on the node: an unsaved edit of the switch is kept.
     const saved = snapshot.value?.plugin
-    if (saved && saved.marketplace_enabled === status.enabled && saved.marketplace_consent === status.state)
+    const edited = data.value.plugin
+    if (!saved || !edited)
       return
-    for (const target of [data.value, snapshot.value]) {
-      if (!target?.plugin)
-        continue
-      target.plugin.marketplace_enabled = status.enabled
-      target.plugin.marketplace_consent = status.state
+    // The switch only follows when it changed on the node, so an unsaved
+    // edit survives an answer that left it alone, such as a dismissed notice.
+    if (saved.marketplace_enabled !== status.enabled) {
+      saved.marketplace_enabled = status.enabled
+      edited.marketplace_enabled = status.enabled
     }
+    saved.marketplace_consent = status.state
+    edited.marketplace_consent = status.state
   }
 
   return {
