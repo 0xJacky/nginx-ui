@@ -66,8 +66,17 @@ answer `404`. See the
 
 ## Automatic renewal is off {#auto-renewal-disabled}
 
-**Who is affected**: certificates whose automatic renewal was switched off. Renewals that are paused because the site
-configuration of the certificate is disabled are not reported; they resume with the configuration.
+**Who is affected**: certificates whose automatic renewal you switched off. Not reported are:
+
+- renewals that are paused because the site configuration of the certificate is disabled; they resume with the
+  configuration;
+- renewals Nginx UI switched off itself: the certificate of an [ingress](./ingress.md) that was deleted or that a
+  certificate of another key type replaced, and a certificate that existing files were imported over. Turning such a
+  renewal back on would renew a certificate nothing uses, or write over the imported files.
+
+Nginx UI records who switched a renewal off since the version that introduced these advisories. A renewal it switched
+off itself before that is reported like one you switched off. If such a certificate should not renew,
+[ignore the advisory](#ignoring-advisories) or delete the certificate.
 
 **Why**: certificate lifetimes are getting shorter, so a certificate renewed by hand has to be renewed more and more
 often:

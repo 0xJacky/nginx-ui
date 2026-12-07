@@ -14,6 +14,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
+	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -253,4 +254,53 @@ func TestAutoCertRefusesManagedSiteUnlessForced(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 	require.NoError(t, db.Where("filename = ?", "ingress-web").First(&row).Error)
 	assert.Equal(t, model.AutoCertDisabled, row.AutoCert)
+}
+
+// Both switches of the site editor are the user's own, so they clear what
+// was recorded about a renewal Nginx UI switched off itself.
+func TestAutoCertSwitchMakesTheRenewalStateTheUsers(t *testing.T) {
+	db := setupManagedSiteAPITest(t, "plain.example.com", "", true)
+	serve := func(method string, body any) *httptest.ResponseRecorder {
+		router := gin.New()
+		router.POST("/api/auto_cert/:name", AddDomainToAutoCert)
+		router.DELETE("/api/auto_cert/:name", RemoveDomainFromAutoCert)
+		payload, err := json.Marshal(body)
+		require.NoError(t, err)
+		request := httptest.NewRequest(method, "/api/auto_cert/plain.example.com", bytes.NewReader(payload))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		return response
+	}
+	record := &model.Cert{
+		Name: "plain.example.com", Filename: "plain.example.com", KeyType: certcrypto.RSA2048,
+		Domains: []string{"plain.example.com"}, ChallengeMethod: model.CertChallengeMethodHTTP01,
+		AutoCert: model.AutoCertDisabled, AutoCertDisabledBy: model.AutoCertDisabledByImport,
+	}
+	require.NoError(t, db.Create(record).Error)
+
+	// Switched off by the user while it is off already.
+	response := serve(http.MethodDelete, nil)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	var row model.Cert
+	require.NoError(t, db.First(&row, record.ID).Error)
+	assert.Equal(t, model.AutoCertDisabled, row.AutoCert)
+	assert.Equal(t, model.AutoCertDisabledByUser, row.AutoCertDisabledBy)
+
+	// Switched on by the user.
+	require.NoError(t, db.Model(&row).Update("auto_cert_disabled_by", model.AutoCertDisabledByImport).Error)
+	response = serve(http.MethodPost, gin.H{
+		"domains": []string{"plain.example.com"}, "challenge_method": "http01", "key_type": "2048",
+	})
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	require.NoError(t, db.First(&row, record.ID).Error)
+	assert.Equal(t, model.AutoCertEnabled, row.AutoCert)
+	assert.Equal(t, model.AutoCertDisabledByUser, row.AutoCertDisabledBy)
+
+	// And off again.
+	response = serve(http.MethodDelete, nil)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	require.NoError(t, db.First(&row, record.ID).Error)
+	assert.Equal(t, model.AutoCertDisabled, row.AutoCert)
+	assert.Equal(t, model.AutoCertDisabledByUser, row.AutoCertDisabledBy)
 }

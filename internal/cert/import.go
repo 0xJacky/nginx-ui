@@ -90,8 +90,8 @@ func ImportExistingCertificate(opts ImportCertificateOptions) (*model.Cert, erro
 			return nil, err
 		}
 		certModel = imported
-	} else if err := db.Model(certModel).
-		Select(
+	} else {
+		columns := []string{
 			"name",
 			"domains",
 			"ssl_certificate_path",
@@ -99,9 +99,17 @@ func ImportExistingCertificate(opts ImportCertificateOptions) (*model.Cert, erro
 			"fingerprint",
 			"key_type",
 			"auto_cert",
-		).
-		Updates(imported).Error; err != nil {
-		return nil, err
+		}
+		// Only an import that switches the renewal off itself is recorded
+		// as its origin. A renewal that was off already keeps what is
+		// recorded about it, so the user's own choice stays the user's.
+		if certModel.AutoCert != model.AutoCertDisabled {
+			imported.AutoCertDisabledBy = model.AutoCertDisabledByImport
+			columns = append(columns, "auto_cert_disabled_by")
+		}
+		if err := db.Model(certModel).Select(columns).Updates(imported).Error; err != nil {
+			return nil, err
+		}
 	}
 
 	if err := db.First(certModel, certModel.ID).Error; err != nil {
