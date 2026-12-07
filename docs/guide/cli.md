@@ -132,6 +132,25 @@ nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates import \
 The dedicated certificate commands omit certificate and private-key PEM data
 from their output so CI logs do not capture key material.
 
+Check certificates for [advisories](./cert-migration.md), such as settings a
+certificate authority no longer issues, and ignore or fix them:
+
+```bash
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates audit --include-ignored
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates ignore \
+  --cert 7 --rule ca_discontinued --reason "moving to another CA"
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates unignore --id 3
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates fix \
+  --cert 7 --rule must_staple_unsupported
+```
+
+`certificates audit` exits with status `3` when at least one advisory needs
+action, so it can gate a pipeline. `--cert` takes a certificate ID, and
+`--all-certs` ignores a rule for every certificate. On the node itself,
+`nginx-ui cert audit`, `cert ignore`, `cert unignore` and `cert fix` do the same
+without a running server or a token; see
+[Command Line](./cert-migration.md#command-line) in the migration guide.
+
 Inspect and control Nginx:
 
 ```bash

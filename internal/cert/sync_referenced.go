@@ -101,10 +101,14 @@ type certificateDirectives struct {
 	// caPaths are the CA bundles of ssl_client_certificate and
 	// ssl_trusted_certificate.
 	caPaths []string
+	// upstreamClientPaths are the client certificates Nginx presents to
+	// upstreams through proxy_ssl_certificate, grpc_ssl_certificate and
+	// uwsgi_ssl_certificate.
+	upstreamClientPaths []string
 }
 
 func scanCertificateDirectives(content string) certificateDirectives {
-	var certValues, keyValues, caValues []string
+	var certValues, keyValues, caValues, upstreamValues []string
 	config.VisitStatementsWithIncludes("", []byte(content), func(statement []string, _ int) {
 		if len(statement) != 2 {
 			return
@@ -116,13 +120,16 @@ func scanCertificateDirectives(content string) certificateDirectives {
 			keyValues = append(keyValues, statement[1])
 		case "ssl_client_certificate", "ssl_trusted_certificate":
 			caValues = append(caValues, statement[1])
+		case "proxy_ssl_certificate", "grpc_ssl_certificate", "uwsgi_ssl_certificate":
+			upstreamValues = append(upstreamValues, statement[1])
 		}
 	})
 
 	return certificateDirectives{
-		certPaths: resolveDirectivePaths(certValues),
-		keyPaths:  resolveDirectivePaths(keyValues),
-		caPaths:   resolveDirectivePaths(caValues),
+		certPaths:           resolveDirectivePaths(certValues),
+		keyPaths:            resolveDirectivePaths(keyValues),
+		caPaths:             resolveDirectivePaths(caValues),
+		upstreamClientPaths: resolveDirectivePaths(upstreamValues),
 	}
 }
 
@@ -171,6 +178,23 @@ func ConfiguredCertificatePaths(content string) []string {
 func UsedCertificatePaths(content string) []string {
 	directives := scanCertificateDirectives(content)
 	return lo.Uniq(lo.Compact(append(directives.certPaths, directives.caPaths...)))
+}
+
+// UpstreamClientCertificatePaths returns the client certificates a
+// configuration presents to upstream servers through proxy_ssl_certificate,
+// grpc_ssl_certificate and uwsgi_ssl_certificate, including the ones of its
+// included files, resolved like Nginx resolves them.
+func UpstreamClientCertificatePaths(content string) []string {
+	return lo.Uniq(lo.Compact(scanCertificateDirectives(content).upstreamClientPaths))
+}
+
+// CertificateUsagePaths returns UsedCertificatePaths and
+// UpstreamClientCertificatePaths of a configuration from a single scan.
+func CertificateUsagePaths(content string) (used, upstreamClient []string) {
+	directives := scanCertificateDirectives(content)
+	used = lo.Uniq(lo.Compact(append(directives.certPaths, directives.caPaths...)))
+	upstreamClient = lo.Uniq(lo.Compact(directives.upstreamClientPaths))
+	return used, upstreamClient
 }
 
 // loadsCertificate reports whether a configuration loads the certificate file.

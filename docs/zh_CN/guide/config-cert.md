@@ -38,6 +38,9 @@ DNS-01 的传播检查已移至 [DNS-01 插件](#dns-01-挑战)，插件有自�
 对于短期 ACME 证书，Nginx UI 会优先使用服务器提供的 ACME 续签信息（ARI）计划。如果 ARI 不可用，或者配置的阈值
 不小于证书的完整有效期，Nginx UI 会在证书有效期中点续签，避免新证书立即进入续签循环。
 
+阈值最好不超过证书有效期的一半。Let's Encrypt 的默认有效期将于 2027-02-10 缩短为 64 天，2028-02-16 缩短为 45 天；阈值对即将实行的有效期过长时，Nginx UI
+会给出提示，详见[证书迁移指南](./cert-migration.md#renewal-interval-too-long)。
+
 ## HTTPChallengePort
 
 - 版本：`>= v2.0.0-beta.37`

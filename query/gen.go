@@ -24,6 +24,8 @@ var (
 	BanIP                    *banIP
 	BlocklistSource          *blocklistSource
 	Cert                     *cert
+	CertAdvisoryIgnore       *certAdvisoryIgnore
+	CertAdvisoryNotice       *certAdvisoryNotice
 	CertDeployTarget         *certDeployTarget
 	CertDeployment           *certDeployment
 	Config                   *config
@@ -62,6 +64,8 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	BanIP = &Q.BanIP
 	BlocklistSource = &Q.BlocklistSource
 	Cert = &Q.Cert
+	CertAdvisoryIgnore = &Q.CertAdvisoryIgnore
+	CertAdvisoryNotice = &Q.CertAdvisoryNotice
 	CertDeployTarget = &Q.CertDeployTarget
 	CertDeployment = &Q.CertDeployment
 	Config = &Q.Config
@@ -101,6 +105,8 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		BanIP:                    newBanIP(db, opts...),
 		BlocklistSource:          newBlocklistSource(db, opts...),
 		Cert:                     newCert(db, opts...),
+		CertAdvisoryIgnore:       newCertAdvisoryIgnore(db, opts...),
+		CertAdvisoryNotice:       newCertAdvisoryNotice(db, opts...),
 		CertDeployTarget:         newCertDeployTarget(db, opts...),
 		CertDeployment:           newCertDeployment(db, opts...),
 		Config:                   newConfig(db, opts...),
@@ -141,6 +147,8 @@ type Query struct {
 	BanIP                    banIP
 	BlocklistSource          blocklistSource
 	Cert                     cert
+	CertAdvisoryIgnore       certAdvisoryIgnore
+	CertAdvisoryNotice       certAdvisoryNotice
 	CertDeployTarget         certDeployTarget
 	CertDeployment           certDeployment
 	Config                   config
@@ -184,6 +192,8 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		BanIP:                    q.BanIP.clone(db),
 		BlocklistSource:          q.BlocklistSource.clone(db),
 		Cert:                     q.Cert.clone(db),
+		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.clone(db),
+		CertAdvisoryNotice:       q.CertAdvisoryNotice.clone(db),
 		CertDeployTarget:         q.CertDeployTarget.clone(db),
 		CertDeployment:           q.CertDeployment.clone(db),
 		Config:                   q.Config.clone(db),
@@ -232,6 +242,8 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		BanIP:                    q.BanIP.replaceDB(db),
 		BlocklistSource:          q.BlocklistSource.replaceDB(db),
 		Cert:                     q.Cert.replaceDB(db),
+		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.replaceDB(db),
+		CertAdvisoryNotice:       q.CertAdvisoryNotice.replaceDB(db),
 		CertDeployTarget:         q.CertDeployTarget.replaceDB(db),
 		CertDeployment:           q.CertDeployment.replaceDB(db),
 		Config:                   q.Config.replaceDB(db),
@@ -270,6 +282,8 @@ type queryCtx struct {
 	BanIP                    *banIPDo
 	BlocklistSource          *blocklistSourceDo
 	Cert                     *certDo
+	CertAdvisoryIgnore       *certAdvisoryIgnoreDo
+	CertAdvisoryNotice       *certAdvisoryNoticeDo
 	CertDeployTarget         *certDeployTargetDo
 	CertDeployment           *certDeploymentDo
 	Config                   *configDo
@@ -308,6 +322,8 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		BanIP:                    q.BanIP.WithContext(ctx),
 		BlocklistSource:          q.BlocklistSource.WithContext(ctx),
 		Cert:                     q.Cert.WithContext(ctx),
+		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.WithContext(ctx),
+		CertAdvisoryNotice:       q.CertAdvisoryNotice.WithContext(ctx),
 		CertDeployTarget:         q.CertDeployTarget.WithContext(ctx),
 		CertDeployment:           q.CertDeployment.WithContext(ctx),
 		Config:                   q.Config.WithContext(ctx),

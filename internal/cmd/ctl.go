@@ -447,7 +447,7 @@ func ctlCertificatesCommand() *cli.Command {
 		Name:    "certificates",
 		Aliases: []string{"certs"},
 		Usage:   "Manage certificates through the API",
-		Commands: []*cli.Command{
+		Commands: append([]*cli.Command{
 			{Name: "list", Usage: "List certificates", Action: func(ctx context.Context, command *cli.Command) error {
 				return executeCtlRequestRedactingFields(
 					ctx,
@@ -484,7 +484,7 @@ func ctlCertificatesCommand() *cli.Command {
 					)
 				},
 			},
-		},
+		}, ctlCertAdvisoryCommands()...),
 	}
 }
 

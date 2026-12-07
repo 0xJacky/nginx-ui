@@ -1243,6 +1243,55 @@ msgstr "同步憑證成功"
 msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "證書 %{cert_name} 已成功同步至 %{node_name}"
 
+msgid "Certificate Cannot Renew"
+msgstr "憑證無法續期"
+
+msgid ""
+"Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
+"issues"
+msgstr "憑證 %{name} 要求 OCSP 強制裝訂，Let's Encrypt 已不再簽發此類憑證"
+
+msgid "Certificate Authority Discontinued"
+msgstr "憑證頒發機構已停止服務"
+
+msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
+msgstr "憑證 %{name} 使用 Buypass，該機構已不再簽發憑證"
+
+msgid "Certificate Auto Renewal Disabled"
+msgstr "憑證自動續期已關閉"
+
+msgid "Automatic renewal of certificate %{name} is turned off"
+msgstr "憑證 %{name} 的自動續期已關閉"
+
+msgid "Client Certificate Usage Removed"
+msgstr "用戶端憑證用途已移除"
+
+msgid ""
+"Certificate %{name} is an upstream client certificate, but its CA no longer "
+"issues client authentication"
+msgstr "憑證 %{name} 用作上游用戶端憑證，但其 CA 已不再簽發用戶端身分驗證用途"
+
+msgid "Certificate Validation Unavailable"
+msgstr "憑證無法驗證"
+
+msgid ""
+"No enabled plugin provides the DNS provider %{provider} of certificate %"
+"{name}"
+msgstr "沒有已啟用的外掛提供憑證 %{name} 的 DNS 服務商 %{provider}"
+
+msgid "The DNS credential of certificate %{name} is missing"
+msgstr "憑證 %{name} 的 DNS 認證不存在"
+
+msgid "Certificate Renewal Interval Too Long"
+msgstr "憑證續簽門檻過長"
+
+msgid ""
+"The renewal interval of %{days} days is too long for the %{validity} day "
+"certificates Let's Encrypt issues from %{date}"
+msgstr ""
+"自 %{date} 起 Let's Encrypt 簽發的憑證有效期為 %{validity} 天，%{days} 天的續"
+"簽門檻過長"
+
 msgid "Sync Config Error"
 msgstr "同步設定錯誤"
 
@@ -1954,6 +2003,13 @@ msgid ""
 "certificate itself."
 msgstr "本節點使用自己的 DNS 憑證驗證網域，並自行續期憑證。"
 
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so the option is off."
+msgstr ""
+"自 %{date} 起，Let's Encrypt 拒絕要求 OCSP 強制裝訂的憑證請求，因此該選項已關"
+"閉。"
+
 msgid "Failed to get performance data"
 msgstr "無法取得效能資料"
 
@@ -2372,6 +2428,24 @@ msgstr "建立儲存目錄失敗 {0}：{1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "無法存取儲存路徑 {0}：{1}"
 
+msgid "Unknown certificate advisory: {0}"
+msgstr "未知的憑證提示：{0}"
+
+msgid "Ignoring every advisory needs a certificate"
+msgstr "忽略全部提示時必須指定憑證"
+
+msgid "{0} applies to the node, ignore it without a certificate"
+msgstr "{0} 作用於節點，請在不指定憑證的情況下忽略"
+
+msgid "{0} has no automatic fix"
+msgstr "{0} 沒有自動修復"
+
+msgid "The certificate has no {0} advisory"
+msgstr "該憑證沒有 {0} 提示"
+
+msgid "Database is not initialized"
+msgstr "資料庫未初始化"
+
 msgid "Filename is empty"
 msgstr "檔名空白"
 
@@ -2452,9 +2526,6 @@ msgstr "憑證不是自行簽署的憑證"
 
 msgid "Certificate name is required"
 msgstr "憑證名稱為必填項"
-
-msgid "Database is not initialized"
-msgstr "資料庫未初始化"
 
 msgid "Invalid key type: {0}"
 msgstr "無效的金鑰類型: {0}"
@@ -5611,6 +5682,155 @@ msgstr "註冊狀態"
 msgid "Register"
 msgstr "註冊"
 
+msgid "Other certificate authority"
+msgstr "其他憑證頒發機構"
+
+msgid "OCSP Must Staple is no longer issued"
+msgstr "OCSP 強制裝訂已不再簽發"
+
+msgid "Buypass no longer issues certificates"
+msgstr "Buypass 已不再簽發憑證"
+
+msgid "Automatic renewal is off"
+msgstr "自動續期已關閉"
+
+msgid "Client authentication usage is no longer issued"
+msgstr "用戶端身分驗證用途已不再簽發"
+
+msgid "DNS-01 validation is unavailable"
+msgstr "DNS-01 驗證無法使用"
+
+msgid "Renewal threshold is too long for shorter lifetimes"
+msgstr "續簽門檻相對更短的有效期過長"
+
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so renewing such a certificate fails."
+msgstr ""
+"自 %{date} 起，Let's Encrypt 拒絕要求 OCSP 強制裝訂的憑證請求，此類憑證續期會"
+"失敗。"
+
+msgid ""
+"Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
+"renewing such a certificate fails."
+msgstr "Let's Encrypt 拒絕要求 OCSP 強制裝訂的憑證請求，此類憑證續期會失敗。"
+
+msgid ""
+"Buypass stopped issuing certificates on %{date}, so renewing a certificate "
+"through it fails."
+msgstr "Buypass 已於 %{date} 停止簽發憑證，透過它續期憑證會失敗。"
+
+msgid ""
+"Buypass stopped issuing certificates, so renewing a certificate through it "
+"fails."
+msgstr "Buypass 已停止簽發憑證，透過它續期憑證會失敗。"
+
+msgid ""
+"Nginx UI does not renew the certificate, so it expires unless it is renewed "
+"another way."
+msgstr "Nginx UI 不會續期此憑證，除非透過其他方式續期，否則它會過期。"
+
+msgid ""
+"Public certificate authorities stop including TLS client authentication in "
+"the certificates they issue. Upstream servers that check it may reject the "
+"certificate after its next renewal."
+msgstr ""
+"公共憑證頒發機構簽發的憑證將不再包含 TLS 用戶端身分驗證。檢查該用途的上游伺服"
+"器可能會在憑證下次續期後拒絕它。"
+
+msgid ""
+"The certificate is validated through DNS, but its DNS credential is missing "
+"or no enabled plugin provides its DNS provider, so the next renewal fails."
+msgstr ""
+"此憑證透過 DNS 驗證，但其 DNS 認證不存在，或沒有已啟用的外掛提供其 DNS 服務"
+"商，下次續期會失敗。"
+
+msgid ""
+"Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
+"renewal threshold above half of that renews them far earlier than needed."
+msgstr ""
+"自 %{date} 起簽發的 Let's Encrypt 憑證有效期為 %{days} 天。續簽門檻超過其一半"
+"時，憑證會遠早於需要的時間續期。"
+
+msgid ""
+"Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
+"half of the lifetime renews certificates far earlier than needed."
+msgstr ""
+"Let's Encrypt 正在縮短憑證有效期。續簽門檻超過有效期一半時，憑證會遠早於需要"
+"的時間續期。"
+
+msgid "Turn off OCSP Must Staple and issue the certificate again."
+msgstr "關閉 OCSP 強制裝訂，然後重新簽發憑證。"
+
+msgid ""
+"Choose an ACME user of another certificate authority for the certificate, "
+"then issue it again."
+msgstr "為憑證選擇其他憑證頒發機構的 ACME 使用者，然後重新簽發。"
+
+msgid ""
+"Turn automatic renewal back on, or ignore this advisory if the certificate "
+"is renewed elsewhere."
+msgstr "重新開啟自動續期；如果憑證在其他地方續期，可以忽略此提示。"
+
+msgid ""
+"Make the upstream servers accept a certificate without client "
+"authentication, or use a client certificate from a private CA in these "
+"configurations."
+msgstr ""
+"讓上游伺服器接受不含用戶端身分驗證的憑證，或在這些設定中改用私有 CA 簽發的用"
+"戶端憑證。"
+
+msgid ""
+"Add the DNS credential again and select it in the certificate, or enable the "
+"plugin that provides the DNS provider."
+msgstr "重新新增 DNS 認證並在憑證中選擇它，或啟用提供該 DNS 服務商的外掛。"
+
+msgid ""
+"Set the certificate renewal threshold in Preferences to %{days} days or less."
+msgstr "在偏好設定中將憑證續簽門檻設為 %{days} 天或更少。"
+
+msgid "Lower the certificate renewal threshold in Preferences."
+msgstr "在偏好設定中調低憑證續簽門檻。"
+
+msgid "Takes effect on %{date}"
+msgstr "將於 %{date} 生效"
+
+msgid "Upcoming"
+msgstr "即將生效"
+
+msgid "Active since %{date}"
+msgstr "自 %{date} 起已生效"
+
+msgid "Active"
+msgstr "生效中"
+
+msgid "Turn off and reissue"
+msgstr "關閉並重新簽發"
+
+msgid "Turn on automatic renewal"
+msgstr "開啟自動續期"
+
+msgid "Change ACME user"
+msgstr "更換 ACME 使用者"
+
+msgid "Open plugins"
+msgstr "開啟外掛"
+
+msgid "Open DNS credentials"
+msgstr "開啟 DNS 認證"
+
+msgid "Open certificate settings"
+msgstr "開啟憑證設定"
+
+msgid "This advisory for this certificate"
+msgstr "此憑證的這條提示"
+
+msgid "Every advisory for this certificate"
+msgstr "此憑證的全部提示"
+
+msgid "This advisory for all certificates"
+msgstr "所有憑證的這條提示"
+
 msgid "Advanced options"
 msgstr "進階選項"
 
@@ -5706,6 +5926,9 @@ msgstr "30 天內到期"
 msgid "Renewal failed"
 msgstr "續期失敗"
 
+msgid "Needs action"
+msgstr "需要處理"
+
 msgid "Failed to scan certificates"
 msgstr "掃描憑證失敗"
 
@@ -5729,6 +5952,9 @@ msgstr "簽發證書"
 
 msgid "Search by name or domain"
 msgstr "依名稱或網域搜尋"
+
+msgid "Migration guide"
+msgstr "遷移指南"
 
 msgid "Discover Certificates"
 msgstr "探索憑證"
@@ -5826,6 +6052,114 @@ msgstr[0] "被 %{count} 個配置使用"
 
 msgid "System Initial User"
 msgstr "系統初始使用者"
+
+msgid "Certificate issued successfully"
+msgstr "憑證簽發成功"
+
+msgid "OCSP Must Staple turned off, issuing the certificate again"
+msgstr "已關閉 OCSP 強制裝訂，正在重新簽發憑證"
+
+msgid "Advisory fixed"
+msgstr "提示已修復"
+
+msgid "Ignore"
+msgstr "忽略"
+
+msgid "Issue Certificate Again"
+msgstr "重新簽發憑證"
+
+msgid "Used as a client certificate by %{count} configuration"
+msgid_plural "Used as a client certificate by %{count} configurations"
+msgstr[0] "有 %{count} 個設定將其用作用戶端憑證"
+
+msgid ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificate."
+msgid_plural ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificates."
+msgstr[0] "續簽門檻為 %{threshold} 天，影響 %{count} 個 Let's Encrypt 憑證。"
+
+msgid ""
+"The current certificate still includes client authentication; renewed ones "
+"will not."
+msgstr "目前憑證仍包含用戶端身分驗證，續期後的憑證將不再包含。"
+
+msgid "The current certificate already has no client authentication."
+msgstr "目前憑證已不包含用戶端身分驗證。"
+
+msgid "No enabled plugin provides the DNS provider %{provider}."
+msgstr "沒有已啟用的外掛提供 DNS 服務商 %{provider}。"
+
+msgid "The DNS credential of this certificate no longer exists."
+msgstr "此憑證的 DNS 認證已不存在。"
+
+msgid "Advisory ignored"
+msgstr "已忽略提示"
+
+msgid "Ignore advisory"
+msgstr "忽略提示"
+
+msgid "Scope"
+msgstr "範圍"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid ""
+"Ignored advisories no longer count as needing action and send no "
+"notifications. They can be restored in the migration guide."
+msgstr "已忽略的提示不再計入需要處理，也不會發送通知。可在遷移指南中恢復。"
+
+msgid "Optional, e.g. renewed outside Nginx UI"
+msgstr "選填，例如：在 Nginx UI 之外續期"
+
+msgid "What to do:"
+msgstr "處理方法："
+
+msgid "Learn more"
+msgstr "了解更多"
+
+msgid "Advisory restored"
+msgstr "已恢復提示"
+
+msgid "Certificate migration guide"
+msgstr "憑證遷移指南"
+
+msgid ""
+"Certificate authorities change their rules from time to time. The "
+"certificates below are affected; follow the steps so they keep renewing."
+msgstr ""
+"憑證頒發機構會不時調整規則。以下憑證受到影響，請按步驟處理，確保它們能繼續續"
+"期。"
+
+msgid "Showing the advisories of %{name}"
+msgstr "僅顯示 %{name} 的提示"
+
+msgid "Show all"
+msgstr "顯示全部"
+
+msgid "This node"
+msgstr "本節點"
+
+msgid "This certificate needs no action"
+msgstr "此憑證無需處理"
+
+msgid "No certificate needs action"
+msgstr "沒有需要處理的憑證"
+
+msgid "Ignored (%{count})"
+msgstr "已忽略（%{count}）"
+
+msgid "Every advisory"
+msgstr "全部提示"
+
+msgid "Ignored on %{date}"
+msgstr "忽略於 %{date}"
+
+msgid "Hides %{count} advisory"
+msgid_plural "Hides %{count} advisories"
+msgstr[0] "隱藏了 %{count} 條提示"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "此自動憑證項目無效，請將其移除。"
@@ -6197,9 +6531,6 @@ msgstr "更換憑證"
 
 msgid "Renew"
 msgstr "更換"
-
-msgid "Certificate issued successfully"
-msgstr "憑證簽發成功"
 
 msgid "Retry"
 msgstr "重試"
@@ -7956,9 +8287,6 @@ msgstr ""
 "Ingress 是外部控制器透過 Ingress API 發佈的反向代理項目。Nginx UI 會將每個 "
 "Ingress 轉譯為受管網站和上游，簽發憑證，並在這裡回報狀態。請在控制器中修改它"
 "們；在此處所做的修改會被下一次調和覆寫。"
-
-msgid "Learn more"
-msgstr "了解更多"
 
 msgid "No ingresses yet"
 msgstr "尚無 Ingress"
@@ -10950,9 +11278,6 @@ msgstr "存取權杖已複製到剪貼簿"
 
 msgid "Failed to copy access token"
 msgstr "複製存取權杖失敗"
-
-msgid "Active"
-msgstr "生效中"
 
 msgid "Tokens"
 msgstr "權杖"

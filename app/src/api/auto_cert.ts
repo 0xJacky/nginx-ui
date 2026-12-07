@@ -100,6 +100,11 @@ export interface AutoCertOptions {
    * it for that node, `name` being the configuration there.
    */
   delegated_node_id?: number
+  /**
+   * Issue over the existing record without turning its automatic renewal
+   * back on: a renewal that is off or paused stays so.
+   */
+  keep_renewal_state?: boolean
 }
 
 const auto_cert = {

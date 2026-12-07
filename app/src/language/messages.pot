@@ -1184,6 +1184,53 @@ msgstr ""
 msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr ""
 
+msgid "Certificate Cannot Renew"
+msgstr ""
+
+msgid ""
+"Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
+"issues"
+msgstr ""
+
+msgid "Certificate Authority Discontinued"
+msgstr ""
+
+msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
+msgstr ""
+
+msgid "Certificate Auto Renewal Disabled"
+msgstr ""
+
+msgid "Automatic renewal of certificate %{name} is turned off"
+msgstr ""
+
+msgid "Client Certificate Usage Removed"
+msgstr ""
+
+msgid ""
+"Certificate %{name} is an upstream client certificate, but its CA no longer "
+"issues client authentication"
+msgstr ""
+
+msgid "Certificate Validation Unavailable"
+msgstr ""
+
+msgid ""
+"No enabled plugin provides the DNS provider %{provider} of certificate %"
+"{name}"
+msgstr ""
+
+msgid "The DNS credential of certificate %{name} is missing"
+msgstr ""
+
+msgid "Certificate Renewal Interval Too Long"
+msgstr ""
+
+msgid ""
+"The renewal interval of %{days} days is too long for the %{validity} day "
+"certificates Let's Encrypt issues from %{date}"
+msgstr ""
+
 msgid "Sync Config Error"
 msgstr ""
 
@@ -1885,6 +1932,11 @@ msgid ""
 "certificate itself."
 msgstr ""
 
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so the option is off."
+msgstr ""
+
 msgid "Failed to get performance data"
 msgstr ""
 
@@ -2297,6 +2349,24 @@ msgstr ""
 msgid "Cannot access storage path {0}: {1}"
 msgstr ""
 
+msgid "Unknown certificate advisory: {0}"
+msgstr ""
+
+msgid "Ignoring every advisory needs a certificate"
+msgstr ""
+
+msgid "{0} applies to the node, ignore it without a certificate"
+msgstr ""
+
+msgid "{0} has no automatic fix"
+msgstr ""
+
+msgid "The certificate has no {0} advisory"
+msgstr ""
+
+msgid "Database is not initialized"
+msgstr ""
+
 msgid "Filename is empty"
 msgstr ""
 
@@ -2376,9 +2446,6 @@ msgid "Certificate is not a self-signed certificate"
 msgstr ""
 
 msgid "Certificate name is required"
-msgstr ""
-
-msgid "Database is not initialized"
 msgstr ""
 
 msgid "Invalid key type: {0}"
@@ -5454,6 +5521,143 @@ msgstr ""
 msgid "Register"
 msgstr ""
 
+msgid "Other certificate authority"
+msgstr ""
+
+msgid "OCSP Must Staple is no longer issued"
+msgstr ""
+
+msgid "Buypass no longer issues certificates"
+msgstr ""
+
+msgid "Automatic renewal is off"
+msgstr ""
+
+msgid "Client authentication usage is no longer issued"
+msgstr ""
+
+msgid "DNS-01 validation is unavailable"
+msgstr ""
+
+msgid "Renewal threshold is too long for shorter lifetimes"
+msgstr ""
+
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so renewing such a certificate fails."
+msgstr ""
+
+msgid ""
+"Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
+"renewing such a certificate fails."
+msgstr ""
+
+msgid ""
+"Buypass stopped issuing certificates on %{date}, so renewing a certificate "
+"through it fails."
+msgstr ""
+
+msgid ""
+"Buypass stopped issuing certificates, so renewing a certificate through it "
+"fails."
+msgstr ""
+
+msgid ""
+"Nginx UI does not renew the certificate, so it expires unless it is renewed "
+"another way."
+msgstr ""
+
+msgid ""
+"Public certificate authorities stop including TLS client authentication in "
+"the certificates they issue. Upstream servers that check it may reject the "
+"certificate after its next renewal."
+msgstr ""
+
+msgid ""
+"The certificate is validated through DNS, but its DNS credential is missing "
+"or no enabled plugin provides its DNS provider, so the next renewal fails."
+msgstr ""
+
+msgid ""
+"Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
+"renewal threshold above half of that renews them far earlier than needed."
+msgstr ""
+
+msgid ""
+"Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
+"half of the lifetime renews certificates far earlier than needed."
+msgstr ""
+
+msgid "Turn off OCSP Must Staple and issue the certificate again."
+msgstr ""
+
+msgid ""
+"Choose an ACME user of another certificate authority for the certificate, "
+"then issue it again."
+msgstr ""
+
+msgid ""
+"Turn automatic renewal back on, or ignore this advisory if the certificate "
+"is renewed elsewhere."
+msgstr ""
+
+msgid ""
+"Make the upstream servers accept a certificate without client "
+"authentication, or use a client certificate from a private CA in these "
+"configurations."
+msgstr ""
+
+msgid ""
+"Add the DNS credential again and select it in the certificate, or enable the "
+"plugin that provides the DNS provider."
+msgstr ""
+
+msgid ""
+"Set the certificate renewal threshold in Preferences to %{days} days or less."
+msgstr ""
+
+msgid "Lower the certificate renewal threshold in Preferences."
+msgstr ""
+
+msgid "Takes effect on %{date}"
+msgstr ""
+
+msgid "Upcoming"
+msgstr ""
+
+msgid "Active since %{date}"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Turn off and reissue"
+msgstr ""
+
+msgid "Turn on automatic renewal"
+msgstr ""
+
+msgid "Change ACME user"
+msgstr ""
+
+msgid "Open plugins"
+msgstr ""
+
+msgid "Open DNS credentials"
+msgstr ""
+
+msgid "Open certificate settings"
+msgstr ""
+
+msgid "This advisory for this certificate"
+msgstr ""
+
+msgid "Every advisory for this certificate"
+msgstr ""
+
+msgid "This advisory for all certificates"
+msgstr ""
+
 msgid "Advanced options"
 msgstr ""
 
@@ -5549,6 +5753,9 @@ msgstr ""
 msgid "Renewal failed"
 msgstr ""
 
+msgid "Needs action"
+msgstr ""
+
 msgid "Failed to scan certificates"
 msgstr ""
 
@@ -5571,6 +5778,9 @@ msgid "Issue certificate"
 msgstr ""
 
 msgid "Search by name or domain"
+msgstr ""
+
+msgid "Migration guide"
 msgstr ""
 
 msgid "Discover Certificates"
@@ -5670,6 +5880,115 @@ msgstr[1] ""
 
 msgid "System Initial User"
 msgstr ""
+
+msgid "Certificate issued successfully"
+msgstr ""
+
+msgid "OCSP Must Staple turned off, issuing the certificate again"
+msgstr ""
+
+msgid "Advisory fixed"
+msgstr ""
+
+msgid "Ignore"
+msgstr ""
+
+msgid "Issue Certificate Again"
+msgstr ""
+
+msgid "Used as a client certificate by %{count} configuration"
+msgid_plural "Used as a client certificate by %{count} configurations"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificate."
+msgid_plural ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificates."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"The current certificate still includes client authentication; renewed ones "
+"will not."
+msgstr ""
+
+msgid "The current certificate already has no client authentication."
+msgstr ""
+
+msgid "No enabled plugin provides the DNS provider %{provider}."
+msgstr ""
+
+msgid "The DNS credential of this certificate no longer exists."
+msgstr ""
+
+msgid "Advisory ignored"
+msgstr ""
+
+msgid "Ignore advisory"
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid ""
+"Ignored advisories no longer count as needing action and send no "
+"notifications. They can be restored in the migration guide."
+msgstr ""
+
+msgid "Optional, e.g. renewed outside Nginx UI"
+msgstr ""
+
+msgid "What to do:"
+msgstr ""
+
+msgid "Learn more"
+msgstr ""
+
+msgid "Advisory restored"
+msgstr ""
+
+msgid "Certificate migration guide"
+msgstr ""
+
+msgid ""
+"Certificate authorities change their rules from time to time. The "
+"certificates below are affected; follow the steps so they keep renewing."
+msgstr ""
+
+msgid "Showing the advisories of %{name}"
+msgstr ""
+
+msgid "Show all"
+msgstr ""
+
+msgid "This node"
+msgstr ""
+
+msgid "This certificate needs no action"
+msgstr ""
+
+msgid "No certificate needs action"
+msgstr ""
+
+msgid "Ignored (%{count})"
+msgstr ""
+
+msgid "Every advisory"
+msgstr ""
+
+msgid "Ignored on %{date}"
+msgstr ""
+
+msgid "Hides %{count} advisory"
+msgid_plural "Hides %{count} advisories"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr ""
@@ -6037,9 +6356,6 @@ msgid "Renew Certificate"
 msgstr ""
 
 msgid "Renew"
-msgstr ""
-
-msgid "Certificate issued successfully"
 msgstr ""
 
 msgid "Retry"
@@ -7755,9 +8071,6 @@ msgid ""
 "through the Ingress API. Nginx UI renders each one into a managed site and "
 "upstreams, issues its certificate and reports its status here. Change them "
 "in their controller; edits made here are overwritten by the next reconcile."
-msgstr ""
-
-msgid "Learn more"
 msgstr ""
 
 msgid "No ingresses yet"
@@ -10664,9 +10977,6 @@ msgid "Access token copied to clipboard"
 msgstr ""
 
 msgid "Failed to copy access token"
-msgstr ""
-
-msgid "Active"
 msgstr ""
 
 msgid "Tokens"

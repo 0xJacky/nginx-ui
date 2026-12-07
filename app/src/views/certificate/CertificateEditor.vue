@@ -9,7 +9,9 @@ import { getErrorMessage } from '@/lib/http'
 import { useGlobalStore } from '@/pinia'
 import { collectChangedPaths } from '@/utils/changedPaths'
 import { PreferenceSaveBar } from '@/views/preference/components/Shell'
+import { advisoryRefresh } from './certAdvisory'
 import { isAcmeCert } from './certState'
+import CertAdvisoryAlerts from './components/advisory/CertAdvisoryAlerts.vue'
 import AutoCertManagement from './components/AutoCertManagement.vue'
 import CertificateActions from './components/CertificateActions.vue'
 import CertificateDeployTargets from './components/CertificateDeployTargets.vue'
@@ -301,6 +303,32 @@ async function switchAutoRenewal(enabled: boolean) {
   }
 }
 
+// ---- Advisories ------------------------------------------------------------
+
+// A fix changes a few fields on the server. Only those are taken over, and a
+// form field only while it has no unsaved edit, so edits that are not saved
+// yet stay on the page.
+async function refreshAdvisories() {
+  const target = id.value
+  let r: Cert
+  try {
+    r = await cert.getItem(target)
+  }
+  catch {
+    return
+  }
+  if (target !== id.value)
+    return
+  const refresh = advisoryRefresh(data.value, baseline.value, r)
+  Object.assign(data.value, refresh.data)
+  // The values are plain strings and a boolean. A field the server left out
+  // must reset its baseline too, so no JSON copy, which would drop it.
+  baseline.value = {
+    ...baseline.value,
+    ...refresh.baseline,
+  }
+}
+
 // ---- Save ------------------------------------------------------------------
 
 const saving = ref(false)
@@ -453,6 +481,13 @@ function handleBack() {
         />
       </AFlex>
     </div>
+
+    <CertAdvisoryAlerts
+      v-if="!isNew && data.advisories?.length"
+      class="mt-4"
+      :advisories="data.advisories"
+      @changed="refreshAdvisories"
+    />
 
     <CertificateFacts
       v-if="!isNew && data.id"

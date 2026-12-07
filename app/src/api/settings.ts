@@ -267,8 +267,8 @@ export const SAVABLE_SETTINGS_SECTIONS = [
 export type SavableSettingsSection = typeof SAVABLE_SETTINGS_SECTIONS[number]
 
 const settings = {
-  get(): Promise<Settings> {
-    return http.get('/settings')
+  get(config?: AxiosRequestConfig): Promise<Settings> {
+    return http.get('/settings', config)
   },
   get_protected_value<T = string>(path: string): Promise<{ value: T }> {
     return http.get('/settings/protected', {

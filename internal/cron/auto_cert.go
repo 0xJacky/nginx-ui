@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
+	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/uozi-tech/cosy/logger"
@@ -40,6 +41,7 @@ func runCertificateHealthChecks() {
 	if _, err := site.MigrateLegacyCertificatePaths(); err != nil {
 		logger.Errorf("Certificate path migration: %v", err)
 	}
+	certadvisory.Notify()
 }
 
 // setupSelfSignedCertRenewalJob initializes the self-signed certificate renewal job

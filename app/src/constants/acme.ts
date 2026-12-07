@@ -1,3 +1,6 @@
+// Buypass is left out: it stopped issuing certificates on October 31, 2025.
+// An ACME user or setting that still names it keeps showing its URL, since
+// the fields take free text and these are only suggestions.
 export const CA_SERVER_OPTIONS = [
   {
     label: 'Let\'s Encrypt Production',
@@ -18,14 +21,6 @@ export const CA_SERVER_OPTIONS = [
   {
     label: 'Google Trust Services Test',
     value: 'https://dv.acme-v02.test-api.pki.goog/directory',
-  },
-  {
-    label: 'Buypass Production',
-    value: 'https://api.buypass.com/acme/directory',
-  },
-  {
-    label: 'Buypass Test',
-    value: 'https://api.test4.buypass.no/acme/directory',
   },
   {
     label: 'Pebble Local Test',

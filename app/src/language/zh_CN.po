@@ -1239,6 +1239,55 @@ msgstr "同步证书成功"
 msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "证书 %{cert_name} 已成功同步至 %{node_name}"
 
+msgid "Certificate Cannot Renew"
+msgstr "证书无法续期"
+
+msgid ""
+"Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
+"issues"
+msgstr "证书 %{name} 请求了 OCSP 必须装订，Let's Encrypt 已不再签发此类证书"
+
+msgid "Certificate Authority Discontinued"
+msgstr "证书颁发机构已停止服务"
+
+msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
+msgstr "证书 %{name} 使用 Buypass，该机构已不再签发证书"
+
+msgid "Certificate Auto Renewal Disabled"
+msgstr "证书自动续期已关闭"
+
+msgid "Automatic renewal of certificate %{name} is turned off"
+msgstr "证书 %{name} 的自动续期已关闭"
+
+msgid "Client Certificate Usage Removed"
+msgstr "客户端证书用途已移除"
+
+msgid ""
+"Certificate %{name} is an upstream client certificate, but its CA no longer "
+"issues client authentication"
+msgstr "证书 %{name} 用作上游客户端证书，但其 CA 已不再签发客户端身份验证用途"
+
+msgid "Certificate Validation Unavailable"
+msgstr "证书无法验证"
+
+msgid ""
+"No enabled plugin provides the DNS provider %{provider} of certificate %"
+"{name}"
+msgstr "没有已启用的插件提供证书 %{name} 的 DNS 服务商 %{provider}"
+
+msgid "The DNS credential of certificate %{name} is missing"
+msgstr "证书 %{name} 的 DNS 凭证不存在"
+
+msgid "Certificate Renewal Interval Too Long"
+msgstr "证书续签阈值过长"
+
+msgid ""
+"The renewal interval of %{days} days is too long for the %{validity} day "
+"certificates Let's Encrypt issues from %{date}"
+msgstr ""
+"自 %{date} 起 Let's Encrypt 签发的证书有效期为 %{validity} 天，%{days} 天的续"
+"签阈值过长"
+
 msgid "Sync Config Error"
 msgstr "同步配置错误"
 
@@ -1950,6 +1999,13 @@ msgid ""
 "certificate itself."
 msgstr "本节点使用自己的 DNS 凭据验证域名，并自行续期证书。"
 
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so the option is off."
+msgstr ""
+"自 %{date} 起，Let's Encrypt 拒绝要求 OCSP 必须装订的证书请求，因此该选项已关"
+"闭。"
+
 msgid "Failed to get performance data"
 msgstr "获取性能数据失败"
 
@@ -2368,6 +2424,24 @@ msgstr "创建存储目录失败 {0}：{1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "无法访问存储路径 {0}：{1}"
 
+msgid "Unknown certificate advisory: {0}"
+msgstr "未知的证书提示：{0}"
+
+msgid "Ignoring every advisory needs a certificate"
+msgstr "忽略全部提示时必须指定证书"
+
+msgid "{0} applies to the node, ignore it without a certificate"
+msgstr "{0} 作用于节点，请在不指定证书的情况下忽略"
+
+msgid "{0} has no automatic fix"
+msgstr "{0} 没有自动修复"
+
+msgid "The certificate has no {0} advisory"
+msgstr "该证书没有 {0} 提示"
+
+msgid "Database is not initialized"
+msgstr "数据库未初始化"
+
 msgid "Filename is empty"
 msgstr "文件名为空"
 
@@ -2448,9 +2522,6 @@ msgstr "证书不是自签名证书"
 
 msgid "Certificate name is required"
 msgstr "证书名称是必填项"
-
-msgid "Database is not initialized"
-msgstr "数据库未初始化"
 
 msgid "Invalid key type: {0}"
 msgstr "无效的密钥类型: {0}"
@@ -5605,6 +5676,155 @@ msgstr "注册状态"
 msgid "Register"
 msgstr "注册"
 
+msgid "Other certificate authority"
+msgstr "其他证书颁发机构"
+
+msgid "OCSP Must Staple is no longer issued"
+msgstr "OCSP 必须装订已不再签发"
+
+msgid "Buypass no longer issues certificates"
+msgstr "Buypass 已不再签发证书"
+
+msgid "Automatic renewal is off"
+msgstr "自动续期已关闭"
+
+msgid "Client authentication usage is no longer issued"
+msgstr "客户端身份验证用途已不再签发"
+
+msgid "DNS-01 validation is unavailable"
+msgstr "DNS-01 验证不可用"
+
+msgid "Renewal threshold is too long for shorter lifetimes"
+msgstr "续签阈值相对更短的有效期过长"
+
+msgid ""
+"Let's Encrypt has rejected certificate requests that ask for OCSP Must "
+"Staple since %{date}, so renewing such a certificate fails."
+msgstr ""
+"自 %{date} 起，Let's Encrypt 拒绝要求 OCSP 必须装订的证书请求，此类证书续期会"
+"失败。"
+
+msgid ""
+"Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
+"renewing such a certificate fails."
+msgstr "Let's Encrypt 拒绝要求 OCSP 必须装订的证书请求，此类证书续期会失败。"
+
+msgid ""
+"Buypass stopped issuing certificates on %{date}, so renewing a certificate "
+"through it fails."
+msgstr "Buypass 已于 %{date} 停止签发证书，通过它续期证书会失败。"
+
+msgid ""
+"Buypass stopped issuing certificates, so renewing a certificate through it "
+"fails."
+msgstr "Buypass 已停止签发证书，通过它续期证书会失败。"
+
+msgid ""
+"Nginx UI does not renew the certificate, so it expires unless it is renewed "
+"another way."
+msgstr "Nginx UI 不会续期此证书，除非通过其他方式续期，否则它会过期。"
+
+msgid ""
+"Public certificate authorities stop including TLS client authentication in "
+"the certificates they issue. Upstream servers that check it may reject the "
+"certificate after its next renewal."
+msgstr ""
+"公共证书颁发机构签发的证书将不再包含 TLS 客户端身份验证。检查该用途的上游服务"
+"器可能会在证书下次续期后拒绝它。"
+
+msgid ""
+"The certificate is validated through DNS, but its DNS credential is missing "
+"or no enabled plugin provides its DNS provider, so the next renewal fails."
+msgstr ""
+"此证书通过 DNS 验证，但其 DNS 凭证不存在，或没有已启用的插件提供其 DNS 服务"
+"商，下次续期会失败。"
+
+msgid ""
+"Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
+"renewal threshold above half of that renews them far earlier than needed."
+msgstr ""
+"自 %{date} 起签发的 Let's Encrypt 证书有效期为 %{days} 天。续签阈值超过其一半"
+"时，证书会远早于需要的时间续期。"
+
+msgid ""
+"Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
+"half of the lifetime renews certificates far earlier than needed."
+msgstr ""
+"Let's Encrypt 正在缩短证书有效期。续签阈值超过有效期一半时，证书会远早于需要"
+"的时间续期。"
+
+msgid "Turn off OCSP Must Staple and issue the certificate again."
+msgstr "关闭 OCSP 必须装订，然后重新签发证书。"
+
+msgid ""
+"Choose an ACME user of another certificate authority for the certificate, "
+"then issue it again."
+msgstr "为证书选择其他证书颁发机构的 ACME 用户，然后重新签发。"
+
+msgid ""
+"Turn automatic renewal back on, or ignore this advisory if the certificate "
+"is renewed elsewhere."
+msgstr "重新开启自动续期；如果证书在其他地方续期，可以忽略此提示。"
+
+msgid ""
+"Make the upstream servers accept a certificate without client "
+"authentication, or use a client certificate from a private CA in these "
+"configurations."
+msgstr ""
+"让上游服务器接受不含客户端身份验证的证书，或在这些配置中改用私有 CA 签发的客"
+"户端证书。"
+
+msgid ""
+"Add the DNS credential again and select it in the certificate, or enable the "
+"plugin that provides the DNS provider."
+msgstr "重新添加 DNS 凭证并在证书中选择它，或启用提供该 DNS 服务商的插件。"
+
+msgid ""
+"Set the certificate renewal threshold in Preferences to %{days} days or less."
+msgstr "在偏好设置中将证书续签阈值设为 %{days} 天或更少。"
+
+msgid "Lower the certificate renewal threshold in Preferences."
+msgstr "在偏好设置中调低证书续签阈值。"
+
+msgid "Takes effect on %{date}"
+msgstr "将于 %{date} 生效"
+
+msgid "Upcoming"
+msgstr "即将生效"
+
+msgid "Active since %{date}"
+msgstr "自 %{date} 起已生效"
+
+msgid "Active"
+msgstr "生效中"
+
+msgid "Turn off and reissue"
+msgstr "关闭并重新签发"
+
+msgid "Turn on automatic renewal"
+msgstr "开启自动续期"
+
+msgid "Change ACME user"
+msgstr "更换 ACME 用户"
+
+msgid "Open plugins"
+msgstr "打开插件"
+
+msgid "Open DNS credentials"
+msgstr "打开 DNS 凭证"
+
+msgid "Open certificate settings"
+msgstr "打开证书设置"
+
+msgid "This advisory for this certificate"
+msgstr "此证书的这条提示"
+
+msgid "Every advisory for this certificate"
+msgstr "此证书的全部提示"
+
+msgid "This advisory for all certificates"
+msgstr "所有证书的这条提示"
+
 msgid "Advanced options"
 msgstr "高级选项"
 
@@ -5700,6 +5920,9 @@ msgstr "30 天内到期"
 msgid "Renewal failed"
 msgstr "续期失败"
 
+msgid "Needs action"
+msgstr "需要处理"
+
 msgid "Failed to scan certificates"
 msgstr "扫描证书失败"
 
@@ -5723,6 +5946,9 @@ msgstr "签发证书"
 
 msgid "Search by name or domain"
 msgstr "按名称或域名搜索"
+
+msgid "Migration guide"
+msgstr "迁移指南"
 
 msgid "Discover Certificates"
 msgstr "发现证书"
@@ -5820,6 +6046,114 @@ msgstr[0] "被 %{count} 个配置使用"
 
 msgid "System Initial User"
 msgstr "系统初始用户"
+
+msgid "Certificate issued successfully"
+msgstr "证书签发成功"
+
+msgid "OCSP Must Staple turned off, issuing the certificate again"
+msgstr "已关闭 OCSP 必须装订，正在重新签发证书"
+
+msgid "Advisory fixed"
+msgstr "提示已修复"
+
+msgid "Ignore"
+msgstr "忽略"
+
+msgid "Issue Certificate Again"
+msgstr "重新签发证书"
+
+msgid "Used as a client certificate by %{count} configuration"
+msgid_plural "Used as a client certificate by %{count} configurations"
+msgstr[0] "有 %{count} 个配置将其用作客户端证书"
+
+msgid ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificate."
+msgid_plural ""
+"The renewal threshold is %{threshold} days. It applies to %{count} Let's "
+"Encrypt certificates."
+msgstr[0] "续签阈值为 %{threshold} 天，影响 %{count} 个 Let's Encrypt 证书。"
+
+msgid ""
+"The current certificate still includes client authentication; renewed ones "
+"will not."
+msgstr "当前证书仍包含客户端身份验证，续期后的证书将不再包含。"
+
+msgid "The current certificate already has no client authentication."
+msgstr "当前证书已不包含客户端身份验证。"
+
+msgid "No enabled plugin provides the DNS provider %{provider}."
+msgstr "没有已启用的插件提供 DNS 服务商 %{provider}。"
+
+msgid "The DNS credential of this certificate no longer exists."
+msgstr "此证书的 DNS 凭证已不存在。"
+
+msgid "Advisory ignored"
+msgstr "已忽略提示"
+
+msgid "Ignore advisory"
+msgstr "忽略提示"
+
+msgid "Scope"
+msgstr "范围"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid ""
+"Ignored advisories no longer count as needing action and send no "
+"notifications. They can be restored in the migration guide."
+msgstr "已忽略的提示不再计入需要处理，也不会发送通知。可在迁移指南中恢复。"
+
+msgid "Optional, e.g. renewed outside Nginx UI"
+msgstr "可选，例如：在 Nginx UI 之外续期"
+
+msgid "What to do:"
+msgstr "处理方法："
+
+msgid "Learn more"
+msgstr "了解更多"
+
+msgid "Advisory restored"
+msgstr "已恢复提示"
+
+msgid "Certificate migration guide"
+msgstr "证书迁移指南"
+
+msgid ""
+"Certificate authorities change their rules from time to time. The "
+"certificates below are affected; follow the steps so they keep renewing."
+msgstr ""
+"证书颁发机构会不时调整规则。以下证书受到影响，请按步骤处理，确保它们能继续续"
+"期。"
+
+msgid "Showing the advisories of %{name}"
+msgstr "仅显示 %{name} 的提示"
+
+msgid "Show all"
+msgstr "显示全部"
+
+msgid "This node"
+msgstr "本节点"
+
+msgid "This certificate needs no action"
+msgstr "此证书无需处理"
+
+msgid "No certificate needs action"
+msgstr "没有需要处理的证书"
+
+msgid "Ignored (%{count})"
+msgstr "已忽略（%{count}）"
+
+msgid "Every advisory"
+msgstr "全部提示"
+
+msgid "Ignored on %{date}"
+msgstr "忽略于 %{date}"
+
+msgid "Hides %{count} advisory"
+msgid_plural "Hides %{count} advisories"
+msgstr[0] "隐藏了 %{count} 条提示"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "这个证书自动续期项目是无效的，请删除。"
@@ -6191,9 +6525,6 @@ msgstr "更新证书"
 
 msgid "Renew"
 msgstr "更新"
-
-msgid "Certificate issued successfully"
-msgstr "证书签发成功"
 
 msgid "Retry"
 msgstr "重试"
@@ -7949,9 +8280,6 @@ msgstr ""
 "Ingress 是外部控制器通过 Ingress API 发布的反向代理条目。Nginx UI 会将每个 "
 "Ingress 渲染为受管网站和上游，签发证书，并在这里报告状态。请在控制器中修改它"
 "们；在此处所做的修改会被下一次调和覆盖。"
-
-msgid "Learn more"
-msgstr "了解更多"
 
 msgid "No ingresses yet"
 msgstr "暂无 Ingress"
@@ -10941,9 +11269,6 @@ msgstr "访问令牌已复制到剪贴板"
 
 msgid "Failed to copy access token"
 msgstr "复制访问令牌失败"
-
-msgid "Active"
-msgstr "生效中"
 
 msgid "Tokens"
 msgstr "令牌"
