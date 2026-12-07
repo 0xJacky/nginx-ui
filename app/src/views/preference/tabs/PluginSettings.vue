@@ -40,7 +40,7 @@ const consentDescription = computed(() => {
   switch (consentView.value) {
     case 'allowed':
       return consent.status.value?.state === 'accepted'
-        ? $gettext('An administrator allowed the requests the marketplace sends to the internet.')
+        ? $gettext('The requests the marketplace sends to the internet are allowed.')
         : $gettext('Allowed because this installation existed before Nginx UI started asking.')
     case 'prompt':
       return $gettext('Nothing is sent to the marketplace until an administrator has reviewed its requests and allowed them.')

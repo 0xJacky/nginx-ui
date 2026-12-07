@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	appSettings "github.com/0xJacky/Nginx-UI/settings"
@@ -158,7 +159,8 @@ func TestUnreadableDatabaseKeepsMarketplaceRequests(t *testing.T) {
 }
 
 // A marketplace that is off stays off and nobody is asked, on a new
-// installation and on an existing one.
+// installation and on an existing one. Nobody declined, so the answer stays
+// open for the operator who turns it on later.
 func TestMarketplaceOptOutIsNotAsked(t *testing.T) {
 	for name, tc := range map[string]struct {
 		stored, env, password string
@@ -179,11 +181,56 @@ func TestMarketplaceOptOutIsNotAsked(t *testing.T) {
 
 			classifyMarketplaceConsent(context.Background())
 
-			assert.Equal(t, appSettings.MarketplaceConsentDeclined, appSettings.PluginSettings.MarketplaceConsent)
+			assert.Equal(t, appSettings.MarketplaceConsentPending, appSettings.PluginSettings.MarketplaceConsent)
 			assert.False(t, appSettings.PluginSettings.MarketplaceEnabled)
 			assert.False(t, appSettings.PluginSettings.MarketplaceAllowed())
+			status := plugin.GetManager().GetConsentStatus()
+			assert.False(t, status.Prompt, "an opted-out installation is not asked")
+			assert.False(t, status.Notice)
 		})
 	}
+}
+
+// An operator who opted out in the environment and opts in there later is not
+// held to an answer nobody gave.
+func TestMarketplaceEnvOptOutThenOptIn(t *testing.T) {
+	for name, password := range map[string]string{"new installation": "", "existing installation": "my-secret-password"} {
+		t.Run(name, func(t *testing.T) {
+			confPath := setupMarketplaceConsentTest(t, "")
+			createInitialUser(t, password)
+
+			t.Setenv(appSettings.MarketplaceEnabledEnv, "false")
+			reloadPluginSettings(t, confPath)
+			classifyMarketplaceConsent(context.Background())
+			require.False(t, appSettings.PluginSettings.MarketplaceAllowed())
+
+			t.Setenv(appSettings.MarketplaceEnabledEnv, "true")
+			reloadPluginSettings(t, confPath)
+			classifyMarketplaceConsent(context.Background())
+
+			assert.True(t, appSettings.PluginSettings.MarketplaceEnabled)
+			assert.Equal(t, appSettings.MarketplaceConsentAccepted, appSettings.PluginSettings.MarketplaceConsent)
+			assert.True(t, appSettings.PluginSettings.MarketplaceAllowed())
+		})
+	}
+}
+
+// A new installation whose app.ini cannot be written still sends nothing in
+// this run.
+func TestNewInstallationWaitsWhenConsentCannotBeSaved(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes into a read-only directory")
+	}
+	confPath := setupMarketplaceConsentTest(t, "")
+	createInitialUser(t, "")
+	dir := filepath.Dir(confPath)
+	require.NoError(t, os.Chmod(dir, 0o500))
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+	classifyMarketplaceConsent(context.Background())
+
+	assert.Equal(t, appSettings.MarketplaceConsentPending, appSettings.PluginSettings.MarketplaceConsent)
+	assert.False(t, appSettings.PluginSettings.MarketplaceAllowed())
 }
 
 // On a new installation only the environment variable allows the requests

@@ -17,7 +17,8 @@ import (
 // answer is stored no marketplace request is sent, so this runs before the
 // plugin system starts. An answer an administrator gave is never touched.
 //
-//   - A marketplace that is off stays off and nobody is asked.
+//   - A marketplace that is off stays off and nobody is asked. Its answer is
+//     left open, so the operator can turn it on later.
 //   - An installation that was already in use keeps sending the requests it
 //     sent before, so what relies on them (the DNS-01 plugin install behind a
 //     certificate renewal, for one) keeps working, and shows the disclosure
@@ -58,9 +59,11 @@ func storeMarketplaceConsent(consent string) {
 	})
 	if err != nil {
 		// Update rolls back values app.ini cannot store. The answer still
-		// holds for this run, and the next boot classifies again.
+		// holds for this run, and the next boot classifies again. By then a
+		// new installation may look like one that was in use.
 		settings.PluginSettings.MarketplaceConsent = consent
-		logger.Error("Failed to save the marketplace consent of this installation:", err)
+		logger.Errorf("Failed to save the marketplace consent %q of this installation, the next start decides again "+
+			"and treats an installation that is in use by then as allowed: %v", consent, err)
 	}
 	if consent == settings.MarketplaceConsentAccepted {
 		logger.Info("Plugin marketplace requests are allowed by " + settings.MarketplaceEnabledEnv)
@@ -81,7 +84,10 @@ func marketplaceAllowedByEnv() bool {
 func initialMarketplaceConsent() string {
 	switch {
 	case !settings.PluginSettings.MarketplaceEnabled:
-		return settings.MarketplaceConsentDeclined
+		// Off stays off: the gate is closed and nobody is asked while the
+		// switch is off. Nobody declined either, so the operator who turned
+		// it off can still turn it on in the environment or in Preferences.
+		return settings.MarketplaceConsentPending
 	case demo.Enabled():
 		// The demo refuses every write, so nobody could answer or dismiss a
 		// notice there. Its operator runs it with the marketplace on.

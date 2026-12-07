@@ -33,7 +33,7 @@
 
 - 外掛目錄：官方目錄 `https://plugins.nginxui.com/v1/index.json`，以及 [MarketplaceSources](#marketplacesources) 中的每個目錄。Nginx UI 還會讀取官方目錄旁的 `partners.json` 及其簽章，也就是合作夥伴簽署金鑰清單。
 - 目錄中列出的外掛說明（readme）和安裝套件位址。官方目錄的這些檔案託管在 GitHub 上。Nginx UI 透過 [GithubProxy](./config-http.md#githubproxy) 取得 GitHub 上的檔案，該選項為空時使用 `https://cloud.nginxui.com/`；代理拒絕請求時改為直接連線到 GitHub。
-- 開啟外掛市集時，您的瀏覽器會直接從目錄所在的主機、`plugin-media.nginxui.com`、外掛安裝套件所在的主機和 GitHub 載入外掛圖示和螢幕截圖。外掛的說明和版本說明還可能顯示來自作者所選任意主機的圖片。
+- 開啟外掛市集時，您的瀏覽器會直接從目錄所在的主機、`plugin-media.nginxui.com`、外掛安裝套件所在的主機和 GitHub 載入外掛圖示和螢幕截圖。外掛的說明和版本說明還可能顯示來自作者所選任意主機的圖片。這些載入由您的瀏覽器發起，因此對方能看到瀏覽器的 IP 位址，並透過 Referer 看到此 Nginx UI 的位址。
 
 ### 何時送出
 
@@ -59,7 +59,7 @@
 
 外掛市集已關閉的實例維持關閉，也不會被詢問。在更早的版本中，即使外掛市集已關閉，開啟市集分頁、檢視外掛、檢查更新或測試目錄位址時仍會讀取目錄；現在該開關也會阻止這些請求，市集分頁會提示市集已關閉。外掛市集已關閉的主控節點在向節點推送外掛前，無法透過目錄檢查該版本是否已被撤回。
 
-對於無人值守的部署，可以設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，不經詢問即允許這些請求；或設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 關閉外掛市集。只要還沒有管理員答覆，該變數就算作答覆；管理員已選擇不允許時，它不會推翻這個選擇。只有環境變數算作答覆。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因為這個預設值是 Nginx UI 自己寫入檔案的。
+對於無人值守的部署，可以設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，不經詢問即允許這些請求；或設定 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 關閉外掛市集。只要還沒有管理員答覆，該變數就算作答覆，即使它先前為 `false`。管理員已在 Web 介面中選擇不允許時，它不會推翻這個選擇：外掛市集會維持關閉，直到在 **偏好設定 > 外掛** 中開啟。只有環境變數算作答覆。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因為這個預設值是 Nginx UI 自己寫入檔案的。
 
 在叢集中，每個節點都有自己的答覆，因為每個節點各自送出請求。尚未答覆的節點，在您選取它後，會在其外掛頁面的市集分頁顯示這個問題。只要主控節點擁有適用於該節點平台的安裝套件，向這類節點同步外掛仍然可用：主控節點會直接推送安裝套件，而不是讓節點自行下載。
 
@@ -136,15 +136,15 @@
 
 | 值 | 意義 | 是否送出請求 |
 | --- | --- | --- |
-| `pending` | 新安裝的實例，尚無人答覆。 | 否 |
+| `pending` | 尚無人答覆：新安裝的實例，或外掛市集原本就已關閉的實例。 | 否 |
 | `accepted` | 管理員已允許，或在無人答覆時設定了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`。 | 是 |
-| `declined` | 管理員不允許，或外掛市集原本就已關閉。 | 否 |
+| `declined` | 管理員不允許：在詢問時選擇不允許，或關閉了開關。 | 否 |
 | `implied` | 實例在 Nginx UI 開始詢問之前就已在執行，提示尚未關閉。 | 是 |
 | `acknowledged` | 與 `implied` 相同，提示已關閉。 | 是 |
 
-只有同時開啟 [MarketplaceEnabled](#marketplaceenabled) 時才會送出請求。缺少此項時，Nginx UI 會在下次啟動時決定它的值：外掛市集已關閉時為 `declined`，已使用過的實例為 `implied`，新安裝的實例為 `pending`。其他任何值都視為 `pending`。
+只有同時開啟 [MarketplaceEnabled](#marketplaceenabled) 時才會送出請求。缺少此項時，Nginx UI 會在下次啟動時決定它的值：外掛市集已關閉或實例為新安裝時為 `pending`，已使用過的實例為 `implied`，設定了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` 的新安裝實例為 `accepted`。公開展示站為 `acknowledged`。其他任何值都視為 `pending`。
 
-此選項只能在 `app.ini` 中或透過對應的環境變數設定。環境變數在每次啟動時都會覆寫 `app.ini`。
+此選項只能在 `app.ini` 中或透過對應的環境變數設定。環境變數在每次啟動時都會覆寫 `app.ini`，包括管理員在 Web 介面中給出的答覆。
 
 ## MarketplaceSources
 

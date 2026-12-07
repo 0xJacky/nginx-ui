@@ -33,7 +33,7 @@
 
 - 插件目录：官方目录 `https://plugins.nginxui.com/v1/index.json`，以及 [MarketplaceSources](#marketplacesources) 中的每个目录。Nginx UI 还会读取官方目录旁的 `partners.json` 及其签名，即合作伙伴签名密钥列表。
 - 目录中列出的插件说明（readme）和安装包地址。官方目录的这些文件托管在 GitHub 上。Nginx UI 通过 [GithubProxy](./config-http.md#githubproxy) 获取 GitHub 上的文件，该选项为空时使用 `https://cloud.nginxui.com/`；代理拒绝请求时改为直接访问 GitHub。
-- 打开插件市场时，您的浏览器会直接从目录所在的主机、`plugin-media.nginxui.com`、插件安装包所在的主机和 GitHub 加载插件图标和截图。插件的说明和发行说明还可能显示来自作者所选任意主机的图片。
+- 打开插件市场时，您的浏览器会直接从目录所在的主机、`plugin-media.nginxui.com`、插件安装包所在的主机和 GitHub 加载插件图标和截图。插件的说明和发行说明还可能显示来自作者所选任意主机的图片。这些加载由您的浏览器发起，因此对方能看到浏览器的 IP 地址，并通过 Referer 看到此 Nginx UI 的地址。
 
 ### 何时发送
 
@@ -59,7 +59,7 @@
 
 插件市场已关闭的实例保持关闭，也不会被询问。在更早的版本中，即使插件市场已关闭，打开市场标签页、查看插件、检查更新或测试目录地址时仍会读取目录；现在该开关也会阻止这些请求，市场标签页会提示市场已关闭。插件市场已关闭的主控节点在向节点推送插件前，无法通过目录检查该版本是否已被撤回。
 
-对于无人值守的部署，可以设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，无需询问即允许这些请求；或设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 关闭插件市场。只要还没有管理员答复，该变量就算作答复；管理员已选择不允许时，它不会推翻这一选择。只有环境变量算作答复。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因为这个默认值是 Nginx UI 自己写入文件的。
+对于无人值守的部署，可以设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`，无需询问即允许这些请求；或设置 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` 关闭插件市场。只要还没有管理员答复，该变量就算作答复，即使它此前为 `false`。管理员已在 Web 界面中选择不允许时，它不会推翻这一选择：插件市场会保持关闭，直到在 **偏好设置 > 插件** 中打开。只有环境变量算作答复。`app.ini` 中的 `MarketplaceEnabled = true` 不算，因为这个默认值是 Nginx UI 自己写入文件的。
 
 在集群中，每个节点都有自己的答复，因为每个节点各自发送请求。尚未答复的节点，在您选中它后，会在其插件页面的市场标签页显示这个问题。只要主控节点拥有适用于该节点平台的安装包，向这类节点同步插件仍然可用：主控节点会直接推送安装包，而不是让节点自行下载。
 
@@ -136,15 +136,15 @@
 
 | 值 | 含义 | 是否发送请求 |
 | --- | --- | --- |
-| `pending` | 新安装的实例，尚无人答复。 | 否 |
+| `pending` | 尚无人答复：新安装的实例，或插件市场原本就已关闭的实例。 | 否 |
 | `accepted` | 管理员已允许，或在无人答复时设置了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`。 | 是 |
-| `declined` | 管理员不允许，或插件市场原本就已关闭。 | 否 |
+| `declined` | 管理员不允许：在询问时选择不允许，或关闭了开关。 | 否 |
 | `implied` | 实例在 Nginx UI 开始询问之前就已在运行，提示尚未关闭。 | 是 |
 | `acknowledged` | 与 `implied` 相同，提示已关闭。 | 是 |
 
-只有同时开启 [MarketplaceEnabled](#marketplaceenabled) 时才会发送请求。缺少此项时，Nginx UI 会在下次启动时确定它的值：插件市场已关闭时为 `declined`，已使用过的实例为 `implied`，新安装的实例为 `pending`。其他任何值都按 `pending` 处理。
+只有同时开启 [MarketplaceEnabled](#marketplaceenabled) 时才会发送请求。缺少此项时，Nginx UI 会在下次启动时确定它的值：插件市场已关闭或实例为新安装时为 `pending`，已使用过的实例为 `implied`，设置了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` 的新安装实例为 `accepted`。公开演示站为 `acknowledged`。其他任何值都按 `pending` 处理。
 
-此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`。
+此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`，包括管理员在 Web 界面中给出的答复。
 
 ## MarketplaceSources
 

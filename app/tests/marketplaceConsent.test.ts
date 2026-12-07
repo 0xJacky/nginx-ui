@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { catalogHosts, marketplaceConsentView, mayLoadMarketplace } from '../src/lib/plugin/marketplaceConsent'
+import { catalogHosts, marketplaceConsentView, marketplaceDocsUrl, mayLoadMarketplace } from '../src/lib/plugin/marketplaceConsent'
 
 describe('marketplaceConsentView', () => {
   test('asks while an administrator still has to answer', () => {
@@ -28,6 +28,18 @@ describe('mayLoadMarketplace', () => {
   test('loads for an allowed node and for an older node that has no consent state', () => {
     expect(mayLoadMarketplace({ allowed: true, prompt: false })).toBe(true)
     expect(mayLoadMarketplace(undefined)).toBe(true)
+  })
+})
+
+describe('marketplaceDocsUrl', () => {
+  test('links the translated section where the documentation has one', () => {
+    expect(marketplaceDocsUrl('zh_CN')).toBe('https://nginxui.com/zh_CN/guide/config-plugin#插件市场请求')
+    expect(marketplaceDocsUrl('zh_TW')).toBe('https://nginxui.com/zh_TW/guide/config-plugin#外掛市集請求')
+  })
+
+  test('falls back to the English section', () => {
+    expect(marketplaceDocsUrl('en')).toBe('https://nginxui.com/guide/config-plugin#marketplace-requests')
+    expect(marketplaceDocsUrl('de_DE')).toBe('https://nginxui.com/guide/config-plugin#marketplace-requests')
   })
 })
 

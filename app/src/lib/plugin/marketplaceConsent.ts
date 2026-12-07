@@ -31,6 +31,18 @@ export function mayLoadMarketplace(status?: ConsentFlags): boolean {
   return view === 'allowed' || view === 'unknown'
 }
 
+// The documentation describes the marketplace requests in these languages,
+// each under its own heading; every other language reads the English page.
+const DOCS_SECTIONS: Record<string, string> = {
+  zh_CN: '/zh_CN/guide/config-plugin#插件市场请求',
+  zh_TW: '/zh_TW/guide/config-plugin#外掛市集請求',
+}
+
+/** The "Marketplace Requests" section of the documentation. */
+export function marketplaceDocsUrl(language: string): string {
+  return `https://nginxui.com${DOCS_SECTIONS[language] ?? '/guide/config-plugin#marketplace-requests'}`
+}
+
 /**
  * Hosts of the catalog URLs for the disclosure, in order and without
  * repeats. An address that is not a URL is shown as it is.

@@ -33,7 +33,7 @@ The marketplace is an online catalog, so using it means Nginx UI sends requests 
 
 - The plugin catalogs: the official catalog `https://plugins.nginxui.com/v1/index.json` and every catalog in [MarketplaceSources](#marketplacesources). Next to the official catalog, Nginx UI also reads `partners.json` and its signature, the list of partner signing keys.
 - The addresses a catalog lists for the description (readme) and the packages of a plugin. For the official catalog they are on GitHub. Nginx UI fetches files on GitHub through the [GithubProxy](./config-http.md#githubproxy), which is `https://cloud.nginxui.com/` when the option is empty, and directly from GitHub when the proxy refuses the request.
-- While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, `plugin-media.nginxui.com`, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose.
+- While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, `plugin-media.nginxui.com`, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose. These loads come from your browser, so they show its IP address and, as the referrer, the address of this Nginx UI.
 
 ### When
 
@@ -59,7 +59,7 @@ An installation that was already running before Nginx UI started asking keeps wo
 
 An installation whose marketplace is turned off stays off and is not asked. Earlier versions still read the catalog with the marketplace off when someone opened the Marketplace tab, viewed a plugin, checked for updates or tested a catalog address; now the switch stops these requests too, and the Marketplace tab says that it is turned off. A controller with the marketplace off cannot check the catalog for a withdrawn version before it pushes a plugin to a node.
 
-For an unattended deployment, set `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` to allow the requests without the prompt, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` to turn the marketplace off. The variable answers as long as no administrator has answered; it does not overrule an administrator who did not allow the requests. Only the environment variable counts as an answer. A `MarketplaceEnabled = true` line in `app.ini` does not, because Nginx UI writes that default into the file itself.
+For an unattended deployment, set `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` to allow the requests without the prompt, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` to turn the marketplace off. The variable answers as long as no administrator has answered, also after it was `false` before. It does not overrule an administrator who did not allow the requests in the web UI: the marketplace then stays off until it is turned on in **Preferences > Plugins**. Only the environment variable counts as an answer. A `MarketplaceEnabled = true` line in `app.ini` does not, because Nginx UI writes that default into the file itself.
 
 In a cluster every node has its own answer, because every node sends its own requests. A node nobody has answered for yet shows the question on the Marketplace tab of its Plugins page when you select it. Syncing a plugin to such a node still works when the controller has a package for the platform of the node: it pushes that package instead of letting the node download it.
 
@@ -136,15 +136,15 @@ The answer to the [marketplace requests](#marketplace-requests) question. Nginx 
 
 | Value | Meaning | Requests are sent |
 | --- | --- | --- |
-| `pending` | A new installation nobody has answered for yet. | No |
+| `pending` | Nobody has answered yet: a new installation, or one whose marketplace was off. | No |
 | `accepted` | An administrator allowed the requests, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` was set while nobody had answered. | Yes |
-| `declined` | An administrator did not allow them, or the marketplace was already off. | No |
+| `declined` | An administrator did not allow them, in the prompt or by turning the switch off. | No |
 | `implied` | The installation was already running before Nginx UI started asking. The notice has not been dismissed yet. | Yes |
 | `acknowledged` | Like `implied`, after the notice was dismissed. | Yes |
 
-Requests are only sent while [MarketplaceEnabled](#marketplaceenabled) is on as well. When the key is missing, Nginx UI decides the value on its next start: `declined` when the marketplace is off, `implied` for an installation that has been used, and `pending` for a new one. Any other value counts as `pending`.
+Requests are only sent while [MarketplaceEnabled](#marketplaceenabled) is on as well. When the key is missing, Nginx UI decides the value on its next start: `pending` when the marketplace is off or the installation is new, `implied` for an installation that has been used, and `accepted` for a new one with `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true`. The public demo gets `acknowledged`. Any other value counts as `pending`.
 
-This option can only be set in `app.ini` or with its environment variable. The environment variable overrides `app.ini` on every start.
+This option can only be set in `app.ini` or with its environment variable. The environment variable overrides `app.ini` on every start, including an answer an administrator gave in the web UI.
 
 ## MarketplaceSources
 

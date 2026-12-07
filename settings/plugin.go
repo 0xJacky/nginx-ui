@@ -21,13 +21,16 @@ const DefaultPluginCgroupRoot = "/sys/fs/cgroup"
 // catalogs. Empty means the boot has not classified this installation yet,
 // which counts as pending.
 const (
-	// MarketplaceConsentPending is a new installation nobody answered for:
-	// no marketplace request is sent.
+	// MarketplaceConsentPending is an installation nobody answered for: a new
+	// one, or one whose marketplace was off when it was classified. No
+	// marketplace request is sent.
 	MarketplaceConsentPending = "pending"
-	// MarketplaceConsentAccepted is an administrator allowing the requests.
+	// MarketplaceConsentAccepted is an administrator allowing the requests,
+	// or the operator turning the marketplace on in the environment while
+	// nobody had answered.
 	MarketplaceConsentAccepted = "accepted"
-	// MarketplaceConsentDeclined is an administrator refusing them, or the
-	// marketplace having been turned off before anyone was asked.
+	// MarketplaceConsentDeclined is an administrator refusing them, in the
+	// prompt or by turning the marketplace switch off.
 	MarketplaceConsentDeclined = "declined"
 	// MarketplaceConsentImplied is an installation that already ran before
 	// the disclosure existed. It keeps sending the requests it sent before

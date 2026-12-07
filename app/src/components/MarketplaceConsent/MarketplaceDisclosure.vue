@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { catalogHosts } from '@/lib/plugin/marketplaceConsent'
+import gettext from '@/gettext'
+import { catalogHosts, marketplaceDocsUrl } from '@/lib/plugin/marketplaceConsent'
 
 const props = defineProps<{
   /** Catalog URLs the node reads, the official one included. */
   sources?: readonly string[]
 }>()
 
-const docsUrl = 'https://nginxui.com/guide/config-plugin.html#marketplace-requests'
+const docsUrl = computed(() => marketplaceDocsUrl(gettext.current))
 
 // The official catalog is named even when the node did not report its sources.
 const hosts = computed(() => {
@@ -32,7 +33,7 @@ const hosts = computed(() => {
         {{ $gettext('The addresses a catalog lists for plugin descriptions and packages. For the official catalog they are on GitHub. Nginx UI fetches GitHub files through the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you changed it, and directly from GitHub when the proxy refuses.') }}
       </li>
       <li>
-        {{ $gettext('While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, plugin-media.nginxui.com, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose.') }}
+        {{ $gettext('While the marketplace is open, your browser loads plugin icons and screenshots directly from the catalog hosts, plugin-media.nginxui.com, the hosts of the plugin packages and GitHub. The description and the release notes of a plugin can also show images from any host its author chose. These loads come from your browser, so they show its IP address and, as the referrer, the address of this Nginx UI.') }}
       </li>
     </ul>
 

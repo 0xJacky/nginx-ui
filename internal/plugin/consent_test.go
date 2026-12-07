@@ -511,14 +511,26 @@ func TestOnlyGetURLBuildsRequests(t *testing.T) {
 				if !ok {
 					return true
 				}
-				pkg, ok := selector.X.(*ast.Ident)
-				if !ok || pkg.Name != "http" {
-					return true
+				// http.Get, http.NewRequest and the like, and the same
+				// methods on anything named like an HTTP client, such as
+				// client.Do or http.DefaultClient.Get.
+				receiver := ""
+				switch x := selector.X.(type) {
+				case *ast.Ident:
+					receiver = x.Name
+				case *ast.SelectorExpr:
+					receiver = x.Sel.Name
 				}
+				sends := false
 				switch selector.Sel.Name {
-				case "NewRequest", "NewRequestWithContext", "Get", "Head", "Post", "PostForm":
+				case "NewRequest", "NewRequestWithContext", "PostForm":
+					sends = receiver == "http"
+				case "Get", "Head", "Post", "Do":
+					sends = receiver == "http" || strings.Contains(strings.ToLower(receiver), "client")
+				}
+				if sends {
 					assert.Equal(t, "getURL", function.Name.Name,
-						"%s builds a request in %s; send it through getURL", name, function.Name.Name)
+						"%s sends a request in %s; send it through getURL", name, function.Name.Name)
 				}
 				return true
 			})
