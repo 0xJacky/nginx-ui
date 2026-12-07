@@ -67,9 +67,9 @@ type Plugin struct {
 	// MarketplaceConsent is the answer to the marketplace disclosure, one of
 	// the MarketplaceConsent* values. No marketplace request is sent unless
 	// MarketplaceEnabled is on and this allows it, see MarketplaceAllowed.
-	// The settings API never writes it, and a restore keeps the one of the
-	// destination: an administrator records it through the consent endpoint,
-	// and the boot decides it for an installation that has none.
+	// The settings API never writes it, and a restore keeps the value the
+	// destination has stored: an administrator records it through the consent
+	// endpoint, and the boot decides it for an installation that has none.
 	MarketplaceConsent string `json:"marketplace_consent" protected:"true"`
 	// MarketplaceSources lists the catalog URLs in merge order. The official
 	// one is always read, in front of the others when it is not listed.

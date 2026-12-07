@@ -124,7 +124,7 @@
 
 开启插件市场。关闭后 Nginx UI 不发送任何[插件市场请求](#插件市场请求)，只能通过文件和离线目录安装插件。
 
-插件市场还需要一个允许其请求的答复，见 [MarketplaceConsent](#marketplaceconsent)。在 **偏好设置 > 插件** 中，此开关跟随该答复：允许请求时打开，不允许时关闭，保存设置不会改变它。`app.ini` 和环境变量仍然可以设置它。
+插件市场还需要一个允许其请求的答复，见 [MarketplaceConsent](#marketplaceconsent)。在 **偏好设置 > 插件** 中，此开关跟随该答复：允许请求会打开它，不允许会关闭它，保存设置不会改变它。`app.ini` 和环境变量仍然可以设置它。
 
 ## MarketplaceConsent
 
@@ -144,7 +144,7 @@
 
 只有同时开启 [MarketplaceEnabled](#marketplaceenabled) 时才会发送请求。缺少此项时，Nginx UI 会在下次启动时确定它的值：插件市场已关闭或实例为新安装时为 `pending`，已使用过的实例为 `implied`，设置了 `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` 的新安装实例为 `accepted`。公开演示站为 `acknowledged`。其他任何值都按 `pending` 处理。
 
-此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`，包括管理员在 Web 界面中给出的答复。恢复备份时会保留本节点的值，完整恢复也是如此，因此恢复本身永远不会允许这些请求。尚未答复的节点仍会询问；已选择不允许的节点在备份打开 [MarketplaceEnabled](#marketplaceenabled) 时会再次询问。
+此选项只能在 `app.ini` 中或通过对应的环境变量设置。环境变量在每次启动时都会覆盖 `app.ini`，包括管理员在 Web 界面中给出的答复。恢复备份时会保留本节点已保存的值，完整恢复也是如此，因此对于尚未允许这些请求的节点，恢复不会允许它们。尚未答复的节点仍会等待答复；已选择不允许的节点在备份打开 [MarketplaceEnabled](#marketplaceenabled) 时会再次被询问。只有本节点没有保存值时，完整恢复才会采用备份中的值。
 
 ## MarketplaceSources
 
