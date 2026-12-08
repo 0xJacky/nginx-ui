@@ -26,7 +26,8 @@ func InitPrivateRouter(r *gin.RouterGroup) {
 	r.GET("upgrade/release", GetRelease)
 	r.GET("upgrade/current", GetCurrentVersion)
 	r.GET("upgrade/channel", GetUpgradeChannel)
-	r.POST("upgrade/channel", SaveUpgradeChannel)
+	// The channel picks the builds the next upgrade installs.
+	r.POST("upgrade/channel", middleware.RequireSecureSession(), SaveUpgradeChannel)
 
 	r.POST("system/port_scan", PortScan)
 

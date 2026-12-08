@@ -24,8 +24,10 @@ func InitLocalRouter(r *gin.RouterGroup) {
 	// LLM endpoints that should only run on main node
 	r.POST("llm", MakeChatCompletionRequest)
 	r.GET("code_completion/enabled", GetCodeCompletionEnabledStatus)
-	// List the models of the provider on the settings form
-	r.POST("llm/models", ListModels)
+	// List the models of the provider on the settings form. The request names
+	// the endpoint the server contacts, so it needs the secure-session step-up
+	// like the other connection tests. Demo answers it in-process.
+	r.POST("llm/models", middleware.RequireSecureSession(), ListModels)
 	// Models offered in the assistant, with their thinking levels
 	r.GET("llm/chat_models", GetChatModels)
 	r.PUT("llm/chat_models", middleware.RequireSecureSession(), middleware.RejectInDemo(), SaveChatModels)
