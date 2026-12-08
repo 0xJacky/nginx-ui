@@ -60,6 +60,40 @@ configure arguments: --prefix="/Program Files/Nginx" --conf-path='/Program Files
 	}
 }
 
+// The official Windows build reports an empty --prefix=, which must not read
+// the next argument as its value (#2208).
+func TestExtractConfigureArgEmptyValue(t *testing.T) {
+	t.Parallel()
+
+	output := `
+nginx version: nginx/1.29.7
+built by cl 19.44.35217 for x86
+configure arguments: --with-cc=cl --builddir=objs.msvc8 --with-debug --prefix= --conf-path=conf/nginx.conf --pid-path=logs/nginx.pid --http-log-path=logs/access.log --error-log-path=logs/error.log --sbin-path=nginx.exe --http-client-body-temp-path=
+`
+
+	tests := []struct {
+		flag string
+		want string
+	}{
+		{flag: "prefix", want: ""},
+		{flag: "conf-path", want: "conf/nginx.conf"},
+		{flag: "pid-path", want: "logs/nginx.pid"},
+		{flag: "http-log-path", want: "logs/access.log"},
+		{flag: "sbin-path", want: "nginx.exe"},
+		{flag: "http-client-body-temp-path", want: ""},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.flag, func(t *testing.T) {
+			t.Parallel()
+			if got := ExtractConfigureArg(output, tt.flag); got != tt.want {
+				t.Fatalf("ExtractConfigureArg(%q) = %q, want %q", tt.flag, got, tt.want)
+			}
+		})
+	}
+}
+
 // A warm lookup cache must not shadow the configured path, otherwise changing
 // the nginx binary in settings only takes effect after a restart.
 func TestGetSbinPathPrefersSettingsOverWarmCache(t *testing.T) {
@@ -119,6 +153,31 @@ configure arguments: --prefix=/opt/nginx-prefix
 		if got != results[0] {
 			t.Fatalf("GetPrefix() call %d = %q, want %q", i, got, results[0])
 		}
+	}
+}
+
+// An empty --prefix= falls back to nginx's default prefix (the directory of
+// nginx.exe on Windows) instead of naming the next argument (#2208).
+func TestGetPrefixWithEmptyPrefixArgument(t *testing.T) {
+	originalSbinPath := settings.NginxSettings.SbinPath
+	originalNginxVOutput := nginxVOutputCache.value
+	originalPrefix := nginxPrefixCache.value
+
+	t.Cleanup(func() {
+		settings.NginxSettings.SbinPath = originalSbinPath
+		nginxVOutputCache.set(originalNginxVOutput)
+		nginxPrefixCache.set(originalPrefix)
+	})
+
+	settings.NginxSettings.SbinPath = filepath.Join(t.TempDir(), "nginx.exe")
+	nginxVOutputCache.set(`
+nginx version: nginx/1.29.7
+configure arguments: --with-cc=cl --builddir=objs.msvc8 --with-debug --prefix= --conf-path=conf/nginx.conf --pid-path=logs/nginx.pid --sbin-path=nginx.exe
+`)
+	nginxPrefixCache.set("")
+
+	if got, want := GetPrefix(), defaultNginxPrefix(); got != want {
+		t.Fatalf("GetPrefix() = %q, want the default prefix %q", got, want)
 	}
 }
 

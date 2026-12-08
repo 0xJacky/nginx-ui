@@ -37,7 +37,8 @@ func resolvePath(path string) string {
 // ExtractConfigureArg returns the value of a `--flag=value` entry from
 // `nginx -V` output. The flag may be given with or without its leading dashes;
 // quoted values are unwrapped and unquoted ones end at the next ` --` or line
-// break. It returns "" when the flag is absent.
+// break. It returns "" when the flag is absent or its value is empty, as in
+// the `--prefix=` of the official Windows build.
 func ExtractConfigureArg(out, flag string) string {
 	if out == "" || flag == "" {
 		return ""
@@ -58,9 +59,11 @@ func ExtractConfigureArg(out, flag string) string {
 		return ""
 	}
 
+	// Configure arguments are separated by whitespace, so whitespace right
+	// after the "=" means the value is empty; it must not be skipped, or the
+	// next argument is read as this one's value.
 	value := out[start:]
-	value = strings.TrimLeft(value, " \t")
-	if value == "" {
+	if value == "" || strings.ContainsRune(" \t\r\n", rune(value[0])) {
 		return ""
 	}
 
