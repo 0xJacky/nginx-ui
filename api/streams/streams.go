@@ -165,7 +165,7 @@ func SaveStream(c *gin.Context) {
 	name := helper.UnescapeURL(c.Param("name"))
 
 	var json struct {
-		Content     string   `json:"content" binding:"required"`
+		Content     string   `json:"content" binding:"required,notrim"`
 		NamespaceID uint64   `json:"namespace_id"`
 		Namespace   string   `json:"namespace"`
 		SyncNodeIDs []uint64 `json:"sync_node_ids"`

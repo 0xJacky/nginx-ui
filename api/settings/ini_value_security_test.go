@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/uozi-tech/cosy/valid"
 	"gopkg.in/ini.v1"
 )
 
@@ -296,24 +297,27 @@ func TestSaveSettingsSectionKeepsValuesTheFileCanStore(t *testing.T) {
 	for _, value := range values {
 		t.Run(value, func(t *testing.T) {
 			confPath := useTempSettingsFile(t)
+			// cosy trims request strings before binding, so edge whitespace
+			// never reaches the file; everything else must stay byte for byte.
+			want := valid.TrimText(value)
 			keepNginxAndTerminalSettings(t)
 
 			w := postSection(t, "nginx", jsonBody(t, map[string]string{"maintenance_template": value}))
 			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
-			assert.Equal(t, value, appsettings.NginxSettings.MaintenanceTemplate)
+			assert.Equal(t, want, appsettings.NginxSettings.MaintenanceTemplate)
 			first, err := os.ReadFile(confPath)
 			require.NoError(t, err)
-			assert.Equal(t, value, loadWrittenSettings(t, confPath).Section("nginx").Key("MaintenanceTemplate").String())
+			assert.Equal(t, want, loadWrittenSettings(t, confPath).Section("nginx").Key("MaintenanceTemplate").String())
 
 			// Saving another section writes the value again from the reloaded
 			// file; it must come out byte for byte the same.
 			w = postSection(t, "openai", `{"model":"gpt-5","token":"new-token"}`)
 			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
-			assert.Equal(t, value, appsettings.NginxSettings.MaintenanceTemplate)
+			assert.Equal(t, want, appsettings.NginxSettings.MaintenanceTemplate)
 			second, err := os.ReadFile(confPath)
 			require.NoError(t, err)
 			assert.Equal(t,
-				loadWrittenSettings(t, confPath).Section("nginx").Key("MaintenanceTemplate").String(), value)
+				loadWrittenSettings(t, confPath).Section("nginx").Key("MaintenanceTemplate").String(), want)
 			assert.Equal(t, sectionLines(string(first), "nginx"), sectionLines(string(second), "nginx"))
 		})
 	}

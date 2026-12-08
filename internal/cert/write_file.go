@@ -12,8 +12,8 @@ import (
 type Content struct {
 	SSLCertificatePath    string `json:"ssl_certificate_path" binding:"required"`
 	SSLCertificateKeyPath string `json:"ssl_certificate_key_path" binding:"required"`
-	SSLCertificate        string `json:"ssl_certificate"`
-	SSLCertificateKey     string `json:"ssl_certificate_key"`
+	SSLCertificate        string `json:"ssl_certificate" binding:"notrim"`
+	SSLCertificateKey     string `json:"ssl_certificate_key" binding:"notrim"`
 }
 
 // MatchesFiles reports whether both files already hold exactly this content.

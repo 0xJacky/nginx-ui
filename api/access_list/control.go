@@ -17,7 +17,7 @@ import (
 // controlPayload carries the editor content. Advanced mode sends the file
 // text, basic mode sends the structured configuration it edits.
 type controlPayload struct {
-	Content *string                 `json:"content"`
+	Content *string                 `json:"content" binding:"omitempty,notrim"`
 	Config  *nginx.NgxConfig        `json:"config"`
 	Changes []internalaccess.Change `json:"changes"`
 }

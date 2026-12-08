@@ -13,26 +13,26 @@ type NgxConfig struct {
 	RootBlock string         `json:"root_block,omitempty"`
 	Upstreams []*NgxUpstream `json:"upstreams"`
 	Servers   []*NgxServer   `json:"servers"`
-	Custom    string         `json:"custom"`
+	Custom    string         `json:"custom" binding:"notrim"`
 	c         *config.Config
 }
 
 type NgxServer struct {
 	Directives []*NgxDirective `json:"directives"`
 	Locations  []*NgxLocation  `json:"locations"`
-	Comments   string          `json:"comments"`
+	Comments   string          `json:"comments" binding:"notrim"`
 }
 
 type NgxUpstream struct {
 	Name       string          `json:"name"`
 	Directives []*NgxDirective `json:"directives"`
-	Comments   string          `json:"comments"`
+	Comments   string          `json:"comments" binding:"notrim"`
 }
 
 type NgxDirective struct {
 	Directive string `json:"directive"`
 	Params    string `json:"params"`
-	Comments  string `json:"comments"`
+	Comments  string `json:"comments" binding:"notrim"`
 	// Raw, when non-empty, is the verbatim source text of the directive (including
 	// any block body). BuildConfig prefers Raw over Directive/Params so that block
 	// directives (e.g. ssl_certificate_by_lua_block) and quoted parameters survive
@@ -43,8 +43,8 @@ type NgxDirective struct {
 
 type NgxLocation struct {
 	Path     string `json:"path"`
-	Content  string `json:"content"`
-	Comments string `json:"comments"`
+	Content  string `json:"content" binding:"notrim"`
+	Comments string `json:"comments" binding:"notrim"`
 }
 
 func (d *NgxDirective) Orig() string {

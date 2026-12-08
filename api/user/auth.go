@@ -24,7 +24,7 @@ var loginFailureDelay = func() time.Duration {
 
 type LoginUser struct {
 	Name         string `json:"name" binding:"required,max=255"`
-	Password     string `json:"password" binding:"required,max=255"`
+	Password     string `json:"password" binding:"required,max=255,notrim"`
 	OTP          string `json:"otp"`
 	RecoveryCode string `json:"recovery_code"`
 }

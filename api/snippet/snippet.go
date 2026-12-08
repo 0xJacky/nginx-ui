@@ -23,7 +23,7 @@ type snippetPayload struct {
 	// Author and Variables are kept when left out.
 	Author    *string                      `json:"author"`
 	Variables map[string]template.Variable `json:"variables"`
-	Content   string                       `json:"content"`
+	Content   string                       `json:"content" binding:"notrim"`
 }
 
 // GetSnippets lists the snippets.
@@ -155,7 +155,7 @@ func GetBuiltinTemplate(c *gin.Context) {
 }
 
 type previewPayload struct {
-	Content   string                       `json:"content"`
+	Content   string                       `json:"content" binding:"notrim"`
 	Variables map[string]template.Variable `json:"variables"`
 	// FromPlugin renders content read from a plugin template with the
 	// limits of plugin templates.

@@ -58,7 +58,7 @@ func EnrollTOTP(c *gin.Context) {
 	var twoFA struct {
 		Secret   string `json:"secret" binding:"required"`
 		Passcode string `json:"passcode" binding:"required"`
-		Password string `json:"password" binding:"required"`
+		Password string `json:"password" binding:"required,notrim"`
 		Replace  bool   `json:"replace"`
 	}
 	if !cosy.BindAndValid(c, &twoFA) {

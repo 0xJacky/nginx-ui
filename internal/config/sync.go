@@ -22,7 +22,7 @@ import (
 type SyncConfigPayload struct {
 	Name      string `json:"name" binding:"required"`
 	BaseDir   string `json:"base_dir"`
-	Content   string `json:"content"`
+	Content   string `json:"content" binding:"notrim"`
 	Overwrite bool   `json:"overwrite"`
 }
 
