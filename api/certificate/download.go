@@ -24,7 +24,7 @@ type downloadCertRequest struct {
 	Format string `json:"format" binding:"required,oneof=crt key pfx zip"`
 	// Formats lists the files to pack when Format is zip.
 	Formats     []string `json:"formats" binding:"omitempty,dive,oneof=crt key pfx"`
-	PFXPassword string   `json:"pfx_password"`
+	PFXPassword string   `json:"pfx_password" binding:"notrim"`
 }
 
 func DownloadCert(c *gin.Context) {

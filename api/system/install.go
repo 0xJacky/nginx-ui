@@ -49,7 +49,7 @@ var registerDefaultACMEUser = cert.InitRegister
 type InstallJson struct {
 	Email    string `json:"email" binding:"required,email"`
 	Username string `json:"username" binding:"required,max=255"`
-	Password string `json:"password" binding:"required,max=72"`
+	Password string `json:"password" binding:"required,max=72,notrim"`
 	// MFARequired turns on "Require MFA for all users". Omitted means on.
 	MFARequired *bool `json:"mfa_required"`
 }

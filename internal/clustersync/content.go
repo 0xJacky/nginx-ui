@@ -22,7 +22,7 @@ const maxSyncFileSize = 5 << 20
 type ConfigFile struct {
 	BaseDir string `json:"base_dir"`
 	Name    string `json:"name"`
-	Content string `json:"content"`
+	Content string `json:"content" binding:"notrim"`
 }
 
 // RelativePath returns the file location relative to the Nginx config root.

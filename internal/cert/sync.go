@@ -21,8 +21,8 @@ type SyncCertificatePayload struct {
 	Name                  string             `json:"name"`
 	SSLCertificatePath    string             `json:"ssl_certificate_path"`
 	SSLCertificateKeyPath string             `json:"ssl_certificate_key_path"`
-	SSLCertificate        string             `json:"ssl_certificate"`
-	SSLCertificateKey     string             `json:"ssl_certificate_key"`
+	SSLCertificate        string             `json:"ssl_certificate" binding:"notrim"`
+	SSLCertificateKey     string             `json:"ssl_certificate_key" binding:"notrim"`
 	KeyType               certcrypto.KeyType `json:"key_type"`
 	// Delegated marks a certificate the sender issued for this node and keeps
 	// renewing, so a record of this node for the same files stops renewing.

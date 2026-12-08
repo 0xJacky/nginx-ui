@@ -416,6 +416,12 @@ func TestHostKeyEndpointsRejectUnsafeHostAddress(t *testing.T) {
 	fingerprint := gossh.FingerprintSHA256(key)
 
 	for _, address := range []string{"*", "a,*", "example.com:22 extra", "example.com\n*", " ", "example.com:22|1|x"} {
+		// cosy trims request strings before validation, so an address
+		// that is only whitespace fails the required rule instead.
+		want := http.StatusBadRequest
+		if strings.TrimSpace(address) == "" {
+			want = http.StatusNotAcceptable
+		}
 		handlers := []struct {
 			name    string
 			handler gin.HandlerFunc
@@ -429,8 +435,8 @@ func TestHostKeyEndpointsRejectUnsafeHostAddress(t *testing.T) {
 		for _, tt := range handlers {
 			t.Run(tt.name+" "+strings.NewReplacer("\n", "\\n").Replace(address), func(t *testing.T) {
 				recorder := performHostKeyRequest(t, tt.handler, tt.body)
-				if recorder.Code != http.StatusBadRequest {
-					t.Fatalf("status = %d, want %d: %s", recorder.Code, http.StatusBadRequest, recorder.Body.String())
+				if recorder.Code != want {
+					t.Fatalf("status = %d, want %d: %s", recorder.Code, want, recorder.Body.String())
 				}
 			})
 		}

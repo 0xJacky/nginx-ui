@@ -16,12 +16,12 @@ import (
 )
 
 type EditConfigJson struct {
-	Content string `json:"content" binding:"required"`
+	Content string `json:"content" binding:"required,notrim"`
 }
 
 func EditConfig(c *gin.Context) {
 	var json struct {
-		Content       string   `json:"content"`
+		Content       string   `json:"content" binding:"notrim"`
 		Path          string   `json:"path"`
 		SyncOverwrite bool     `json:"sync_overwrite"`
 		SyncNodeIds   []uint64 `json:"sync_node_ids"`

@@ -32,7 +32,7 @@ type User struct {
 	Model
 
 	Name            string        `json:"name" cosy:"add:max=255;update:omitempty,max=255;list:fussy;db_unique"`
-	Password        string        `json:"-" cosy:"json:password;add:required,max=72;update:omitempty,max=72"`
+	Password        string        `json:"-" cosy:"json:password;add:required,max=72,notrim;update:omitempty,max=72,notrim"`
 	Status          bool          `json:"status" cosy:"update:omitempty" gorm:"default:1"`
 	OTPSecret       []byte        `json:"-" gorm:"type:blob"`
 	RecoveryCodes   RecoveryCodes `json:"-" gorm:"serializer:json[aes]"`

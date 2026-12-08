@@ -225,7 +225,7 @@ func SaveNginxControlSettings(c *gin.Context) {
 }
 
 type nginxPrivateKeyPayload struct {
-	PrivateKey string `json:"private_key" binding:"required"`
+	PrivateKey string `json:"private_key" binding:"required,notrim"`
 }
 
 func SaveNginxPrivateKey(c *gin.Context) {
