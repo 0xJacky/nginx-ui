@@ -58,6 +58,15 @@ docker run -d --name nginxui-e2e-writable --platform linux/amd64 --cap-drop=ALL 
 E2E_BASE_URL=http://127.0.0.1:18111 bun run --cwd e2e test https-certificate-recommendation
 ```
 
+- `marketplace-consent.spec.ts` adapts to how the target answers the marketplace disclosure. On the demo it asserts that nobody is asked. Against the writable container above it dismisses the one-time notice of an installation from before the disclosure. The prompt of a new installation cannot be closed without an answer and would get in the way of every other spec, so it has a container of its own, started as a writable one that has not been answered for:
+
+```sh
+docker run -d --name nginxui-e2e-consent --platform linux/amd64 --cap-drop=ALL \
+  -e NGINX_UI_NODE_DEMO=false -e NGINX_UI_PLUGIN_MARKETPLACE_CONSENT=pending \
+  -p 18112:8080 nginxui-demo-e2e:local
+E2E_BASE_URL=http://127.0.0.1:18112 bun run --cwd e2e test marketplace-consent
+```
+
 Failure traces, videos, and screenshots are retained under `e2e/test-results/`. The HTML report is written to `e2e/playwright-report/`.
 
 Stop and remove the local target when finished:

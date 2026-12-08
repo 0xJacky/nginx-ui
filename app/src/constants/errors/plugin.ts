@@ -63,4 +63,6 @@ export default {
   55114: () => $gettext('No plugin package is available for {0}'),
   55115: () => $gettext('The marketplace has no more trusted package of this plugin'),
   55116: () => $gettext('The marketplace source list is missing from the request'),
+  55117: () => $gettext('Plugin marketplace requests wait for an administrator to allow them'),
+  55118: () => $gettext('The marketplace consent decision is invalid'),
 }

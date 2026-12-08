@@ -1,10 +1,87 @@
 <script setup lang="ts">
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
+import { useGlobalApp } from '@/composables/useGlobalApp'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
+import { getErrorMessage } from '@/lib/http'
+import { isTwoFactorCancelled } from '@/lib/http/error'
+import { marketplaceConsentView, marketplaceSwitchState } from '@/lib/plugin/marketplaceConsent'
 import TrustedPublishers from '../components/TrustedPublishers.vue'
 import useSystemSettingsStore from '../store'
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)
+
+// The answer to the marketplace disclosure is only recorded through the
+// consent endpoint, so the settings save leaves the marketplace switch alone.
+// The switch shows whether requests are sent. While they are, turning it off
+// declines them right away. Otherwise it is read-only, and the row under it
+// opens the disclosure, where they are allowed after reading it. An older
+// node without the consent endpoint keeps the switch as a saved setting.
+const { message } = useGlobalApp()
+const consent = useMarketplaceConsent()
+const consentView = computed(() => marketplaceConsentView(consent.status.value))
+const marketplaceSwitch = computed(() => marketplaceSwitchState(consent.status.value))
+
+async function onMarketplaceSwitch(checked: boolean | string | number) {
+  if (checked)
+    return
+  try {
+    await consent.decline()
+    message.success($gettext('Marketplace requests are turned off'))
+  }
+  catch (e) {
+    if (!isTwoFactorCancelled(e))
+      message.error(getErrorMessage(e, $gettext('Failed to save your choice')))
+  }
+}
+
+const consentTag = computed(() => {
+  switch (consentView.value) {
+    case 'allowed':
+      return {
+        color: 'success',
+        label: $gettext('Allowed'),
+      }
+    case 'prompt':
+      return {
+        color: 'warning',
+        label: $gettext('Waiting for an answer'),
+      }
+    case 'off':
+      return {
+        color: 'default',
+        label: $gettext('Off'),
+      }
+    default:
+      return undefined
+  }
+})
+
+const consentDescription = computed(() => {
+  switch (consentView.value) {
+    case 'allowed':
+      return consent.status.value?.state === 'accepted'
+        ? $gettext('The requests the marketplace sends to the internet are allowed.')
+        : $gettext('Allowed because this installation existed before Nginx UI started asking.')
+    case 'prompt':
+      return $gettext('Nothing is sent to the marketplace until an administrator has reviewed its requests and allowed them.')
+    case 'off':
+      return $gettext('Nothing is sent to the marketplace. To turn it on, review the requests and allow them.')
+    default:
+      return $gettext('What the marketplace sends to the internet, and when.')
+  }
+})
+
+// An answer given in the dialog changes the switch on the node, so the loaded
+// settings follow it.
+watch(() => consent.status.value, status => {
+  if (status)
+    systemSettingsStore.syncMarketplaceConsent(status)
+})
+
+onMounted(() => {
+  void consent.refresh()
+})
 
 const syncPolicyOptions = computed(() => [
   {
@@ -72,9 +149,38 @@ const cpuLimit = limitModel('cpu_percent')
     <SettingPanel :title="$gettext('Marketplace')">
       <SettingRow
         :title="$gettext('Enable Marketplace')"
+        :description="marketplaceSwitch.mode === 'answer'
+          ? $gettext('The marketplace sends requests to the internet, also in the background. Turning it off stops them right away. To turn it on, review the requests below and allow them.')
+          : $gettext('The marketplace sends requests to the internet, also in the background. Turning it on allows them, turning it off stops them all.')"
         path="plugin.marketplace_enabled"
       >
-        <ASwitch v-model:checked="data.plugin.marketplace_enabled" />
+        <ASwitch
+          v-if="marketplaceSwitch.mode === 'answer'"
+          :checked="marketplaceSwitch.checked"
+          :disabled="!marketplaceSwitch.editable"
+          :loading="consent.saving.value"
+          data-testid="marketplace-switch"
+          @change="onMarketplaceSwitch"
+        />
+        <ASwitch
+          v-else
+          v-model:checked="data.plugin.marketplace_enabled"
+        />
+      </SettingRow>
+      <SettingRow
+        v-if="consent.status.value"
+        :title="$gettext('Marketplace Requests')"
+        :description="consentDescription"
+        path="plugin.marketplace_consent"
+      >
+        <template #tags>
+          <ATag v-if="consentTag" :color="consentTag.color" class="me-0 font-normal">
+            {{ consentTag.label }}
+          </ATag>
+        </template>
+        <AButton data-testid="marketplace-consent-review" @click="consent.review()">
+          {{ consentView === 'allowed' ? $gettext('Review') : $gettext('Review and decide') }}
+        </AButton>
       </SettingRow>
       <SettingRow
         :title="$gettext('Sources')"

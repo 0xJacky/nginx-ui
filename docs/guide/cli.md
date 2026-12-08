@@ -68,14 +68,17 @@ signed by a trusted publisher included), name a signing key in
 `author_public_key`, approve the permissions a plugin asks for (a plugin whose
 permissions are not approved yet stays disabled until an administrator approves
 them), push a `community` plugin to cluster nodes or make it sync automatically,
-change the marketplace sources, or change the settings that decide what can be
+change the marketplace sources, answer the
+[marketplace requests](./config-plugin.md#marketplace-requests) question or
+dismiss its notice, or change the settings that decide what can be
 installed: `developer_mode`, `allow_community_plugins`,
 `allow_insecure_download_url`, `allow_uploads`, `trusted_public_keys`,
 `marketplace_enabled`, `marketplace_sources` and `default_sync_policy` in the
 plugin section, and `github_proxy` in the http section, which serves the
 catalogs and packages hosted on GitHub. Through `X-Node-ID`, a token cannot
 install, update, enable or sync plugins on a remote node, change its marketplace
-sources, or save its plugin settings or GitHub proxy; disabling, uninstalling
+sources, answer its marketplace requests question or dismiss its notice, or save
+its plugin settings or GitHub proxy; disabling, uninstalling
 and the other plugin routes are still relayed.
 
 ## Configure the client

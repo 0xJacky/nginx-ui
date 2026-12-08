@@ -109,8 +109,12 @@ func (m *Manager) platformPackage(ctx context.Context, id, version, platform str
 	if path, ok := m.localPlatformPackage(id, version, platform); ok {
 		return path, nil
 	}
-	if !settings.PluginSettings.MarketplaceEnabled {
-		return "", fmt.Errorf("%w %s: no local package and the marketplace is disabled", errNoPlatformPackage, platform)
+	if err := marketplaceGate(ctx); err != nil {
+		reason := "the marketplace is disabled"
+		if errors.Is(err, ErrMarketplaceConsentRequired) {
+			reason = "marketplace requests have not been allowed yet"
+		}
+		return "", fmt.Errorf("%w %s: no local package and %s", errNoPlatformPackage, platform, reason)
 	}
 	return m.Marketplace().cachePlatformPackage(ctx, id, version, platform)
 }
@@ -221,7 +225,7 @@ func (mp *Marketplace) cachePlatformPackage(ctx context.Context, id, version, pl
 // matrixCatalog loads the catalog for the matrix without letting a slow
 // source hold the page up. Nil means no catalog information.
 func (m *Manager) matrixCatalog(ctx context.Context) []CatalogEntry {
-	if !settings.PluginSettings.Enabled || !settings.PluginSettings.MarketplaceEnabled {
+	if !settings.PluginSettings.Enabled || marketplaceGate(ctx) != nil {
 		return nil
 	}
 	catalogCtx, cancel := context.WithTimeout(ctx, matrixTimeout)

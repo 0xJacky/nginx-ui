@@ -5,7 +5,9 @@ import { useIntervalFn } from '@vueuse/core'
 import nodeApi from '@/api/node'
 import pluginApi from '@/api/plugin'
 import { getMarketplaceList, getPluginUpdates } from '@/api/plugin_marketplace'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
 import { getErrorMessage } from '@/lib/http'
+import { mayLoadMarketplace } from '@/lib/plugin/marketplaceConsent'
 
 export interface PluginInventory {
   plugins: Ref<PluginInfo[]>
@@ -38,6 +40,7 @@ export function providePluginInventory(): PluginInventory {
   const hasNodes = ref(false)
   const loading = ref(false)
   const error = ref('')
+  const consent = useMarketplaceConsent()
 
   async function reload(silent = false) {
     if (!silent)
@@ -56,6 +59,11 @@ export function providePluginInventory(): PluginInventory {
   }
 
   async function reloadUpdates() {
+    // A node that may not send marketplace requests is not asked for them.
+    if (!mayLoadMarketplace(consent.status.value)) {
+      updates.value = []
+      return
+    }
     try {
       updates.value = await getPluginUpdates()
     }
@@ -66,6 +74,11 @@ export function providePluginInventory(): PluginInventory {
   }
 
   async function reloadCatalog() {
+    if (!mayLoadMarketplace(consent.status.value)) {
+      catalog.value = []
+      delisted.value = []
+      return
+    }
     try {
       const list = await getMarketplaceList()
       catalog.value = list.plugins
@@ -100,11 +113,25 @@ export function providePluginInventory(): PluginInventory {
       pause()
   })
 
-  onMounted(() => {
-    void reload()
+  // The update badges and the offers follow the answer while the page is
+  // open: they appear once the requests are allowed and go when they stop.
+  const isConsentLoaded = ref(false)
+  watch(() => consent.status.value?.allowed, (allowed, previous) => {
+    if (!isConsentLoaded.value || allowed === previous)
+      return
     void reloadUpdates()
     void reloadCatalog()
+  })
+
+  onMounted(() => {
+    void reload()
     void loadNodes()
+    // The catalog and the update check wait for the consent state.
+    void consent.refresh().then(() => {
+      isConsentLoaded.value = true
+      void reloadUpdates()
+      void reloadCatalog()
+    })
   })
   onUnmounted(pause)
 

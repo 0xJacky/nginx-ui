@@ -269,6 +269,64 @@ export function replacePlugin(id: string, source?: string): Promise<PluginInfo> 
   return http.post(pluginPath(id, '/replace'), { source })
 }
 
+/**
+ * Answer to the marketplace disclosure stored on a node.
+ * - `pending`: a new installation nobody answered for; nothing is requested.
+ * - `accepted` / `declined`: an administrator answered.
+ * - `implied`: the node already ran before the disclosure existed; it keeps
+ *   requesting and shows the disclosure once as a notice.
+ * - `acknowledged`: `implied` after the notice was dismissed.
+ */
+export type MarketplaceConsentState = 'pending' | 'accepted' | 'declined' | 'implied' | 'acknowledged'
+
+export interface MarketplaceConsentStatus {
+  state: MarketplaceConsentState
+  /** The marketplace switch. */
+  enabled: boolean
+  /** Whether the node sends marketplace requests. */
+  allowed: boolean
+  /** An administrator still has to answer. */
+  prompt: boolean
+  /** The one-time notice of an upgraded node has not been dismissed. */
+  notice: boolean
+  /** Catalogs the node reads, the official one included. */
+  sources: string[]
+}
+
+export type MarketplaceConsentDecision = 'accept' | 'decline'
+
+/**
+ * Options of the consent calls. `local` asks the node this browser signed in
+ * to even while a remote node is selected.
+ */
+export interface MarketplaceConsentOptions {
+  local?: boolean
+}
+
+// The callers report a failure themselves, so the shared handler stays out
+// of it. The step-up prompt of a guarded call still runs.
+function consentConfig(options?: MarketplaceConsentOptions) {
+  return { skipNodeProxy: options?.local === true, skipErrHandling: true }
+}
+
+/** How a node answers the marketplace disclosure. */
+export function getMarketplaceConsent(options?: MarketplaceConsentOptions): Promise<MarketplaceConsentStatus> {
+  return http.get('/plugins/marketplace/consent', consentConfig(options))
+}
+
+/** Records an administrator's answer to the marketplace disclosure. */
+export function saveMarketplaceConsent(
+  decision: MarketplaceConsentDecision,
+  options?: MarketplaceConsentOptions,
+): Promise<MarketplaceConsentStatus> {
+  return http.post('/plugins/marketplace/consent', { decision }, consentConfig(options))
+}
+
+/** Dismisses the one-time notice of a node that ran before the disclosure. */
+export function acknowledgeMarketplaceNotice(options?: MarketplaceConsentOptions): Promise<MarketplaceConsentStatus> {
+  return http.post('/plugins/marketplace/consent/acknowledge', undefined, consentConfig(options))
+}
+
 export function getMarketplaceSources(): Promise<MarketplaceSourcesResponse> {
   return http.get('/plugins/marketplace/sources')
 }

@@ -32,6 +32,41 @@ var restoreOnlyProtectedFields = map[string]map[string]struct{}{
 	},
 }
 
+// destinationAnswers lists settings that hold this node's answer to a
+// question, which a restore keeps from the destination even when it restores
+// everything else from a backup of the same instance. That includes a
+// question nobody has answered yet: the answer to the marketplace disclosure
+// is recorded only through its consent endpoint, so a backup from before that
+// answer, or from before the disclosure existed, does not turn a node that
+// declined or was never asked into one that sends requests. The marketplace
+// switch itself is restored from the backup; with an answer that does not
+// allow the requests, a switch restored on makes the node ask again.
+var destinationAnswers = []struct{ section, key string }{
+	{"plugin", "MarketplaceConsent"},
+}
+
+// keepDestinationAnswers copies the destinationAnswers the current
+// configuration holds into a backup restored in full. An answer the current
+// configuration does not hold is taken from the backup. A restore that
+// replaces a missing or unreadable configuration is not held back: the boot
+// then decides the answer as it does for a configuration without one.
+func keepDestinationAnswers(currentPath string, backupConfig *ini.File) []string {
+	currentConfig, err := loadRestoreConfig(currentPath)
+	if err != nil {
+		return nil
+	}
+	var kept []string
+	for _, answer := range destinationAnswers {
+		if !currentConfig.HasSection(answer.section) || !currentConfig.Section(answer.section).HasKey(answer.key) {
+			continue
+		}
+		if copied, err := copyINIKey(currentConfig, backupConfig, answer.section, answer.key); err == nil && copied {
+			kept = append(kept, answer.section+"."+answer.key)
+		}
+	}
+	return kept
+}
+
 func restoreSettingsSections() []restoreSettingsSection {
 	result := []restoreSettingsSection{
 		{
@@ -87,6 +122,8 @@ func BuildRestoreConfig(backupPath, currentPath string, preserveProtected bool) 
 			}
 		}
 		skipped = append(skipped, dropLegacyServerKeys(backupConfig)...)
+	} else {
+		skipped = append(skipped, keepDestinationAnswers(currentPath, backupConfig)...)
 	}
 
 	if err := validateRestoreConfig(backupConfig); err != nil {

@@ -228,6 +228,13 @@ export function buildSettingCatalog(): SettingCatalogEntry[] {
       path: 'plugin.marketplace_enabled',
       section: 'plugin',
       title: $gettext('Enable Marketplace'),
+      description: $gettext('The marketplace sends requests to the internet, also in the background. Turning it off stops them right away. To turn it on, review the requests below and allow them.'),
+    },
+    {
+      path: 'plugin.marketplace_consent',
+      section: 'plugin',
+      title: $gettext('Marketplace Requests'),
+      description: $gettext('What the marketplace sends to the internet, and when.'),
     },
     {
       path: 'plugin.marketplace_sources',

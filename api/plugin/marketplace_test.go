@@ -58,11 +58,13 @@ func newMarketplaceFixture(t *testing.T) *marketplaceFixture {
 
 	previousSources := settings.PluginSettings.MarketplaceSources
 	previousEnabled := settings.PluginSettings.MarketplaceEnabled
+	previousConsent := settings.PluginSettings.MarketplaceConsent
 	previousDeveloperMode := settings.PluginSettings.DeveloperMode
 	previousInsecure := settings.PluginSettings.AllowInsecureDownloadURL
 	t.Cleanup(func() {
 		settings.PluginSettings.MarketplaceSources = previousSources
 		settings.PluginSettings.MarketplaceEnabled = previousEnabled
+		settings.PluginSettings.MarketplaceConsent = previousConsent
 		settings.PluginSettings.DeveloperMode = previousDeveloperMode
 		settings.PluginSettings.AllowInsecureDownloadURL = previousInsecure
 		plugin.GetManager().Marketplace().ClearCache()
@@ -70,6 +72,9 @@ func newMarketplaceFixture(t *testing.T) *marketplaceFixture {
 
 	settings.PluginSettings.MarketplaceSources = []string{fixture.server.URL + "/index.json"}
 	settings.PluginSettings.MarketplaceEnabled = true
+	// An administrator allowed the marketplace requests; consent_test.go
+	// covers every other answer.
+	settings.PluginSettings.MarketplaceConsent = settings.MarketplaceConsentAccepted
 	settings.PluginSettings.DeveloperMode = true
 	settings.PluginSettings.AllowInsecureDownloadURL = true
 	// The manager is process wide, so a catalog from another test must go.

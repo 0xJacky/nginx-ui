@@ -690,6 +690,155 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+msgid "Plugin marketplace requests"
+msgstr ""
+
+msgid "Allow plugin marketplace requests?"
+msgstr ""
+
+msgid "Marketplace requests are allowed"
+msgstr ""
+
+msgid "Marketplace requests are turned off"
+msgstr ""
+
+msgid "Failed to save your choice"
+msgstr ""
+
+msgid "Failed to dismiss the notice"
+msgstr ""
+
+msgid "Nginx UI contacts the plugin marketplace"
+msgstr ""
+
+msgid ""
+"This installation contacts the plugin marketplace at plugins.nginxui.com "
+"once a day and when you open the Plugins page, and downloads the DNS-01 "
+"plugin when a certificate needs it and it is missing. Installations that "
+"existed before this notice was added keep doing so unless you turn it off. "
+"The requests carry no instance ID or account, but the servers see your "
+"public IP address."
+msgstr ""
+
+msgid "Got it"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Plugin settings"
+msgstr ""
+
+msgid "This choice is for the node %{name}."
+msgstr ""
+
+msgid "Nothing is sent to the marketplace until you choose."
+msgstr ""
+
+msgid "Turn off marketplace requests"
+msgstr ""
+
+msgid "Don't allow"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid ""
+"The plugin marketplace is an online catalog. Using it means Nginx UI sends "
+"requests to the internet, also in the background. This is what they are."
+msgstr ""
+
+msgid "What is contacted"
+msgstr ""
+
+msgid ""
+"The plugin catalogs: %{hosts}. The official catalog also serves the list of "
+"partner signing keys."
+msgstr ""
+
+msgid ""
+"The addresses a catalog lists for plugin descriptions and packages. For the "
+"official catalog they are on GitHub. Nginx UI fetches GitHub files through "
+"the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
+"changed it, and directly from GitHub when the proxy refuses."
+msgstr ""
+
+msgid ""
+"While the marketplace is open, your browser loads plugin icons and "
+"screenshots directly from the catalog hosts, plugin-media.nginxui.com, the "
+"hosts of the plugin packages and GitHub. The description and the release "
+"notes of a plugin can also show images from any host its author chose. These "
+"loads come from your browser, so they show its IP address and, as the "
+"referrer, the address of this Nginx UI."
+msgstr ""
+
+msgid "When requests are sent"
+msgstr ""
+
+msgid ""
+"About 5 minutes after Nginx UI starts and then once a day: to refresh the "
+"catalog, check the installed plugins for updates and, if automatic updates "
+"are on, install them."
+msgstr ""
+
+msgid ""
+"When Nginx UI starts and once a day: to refresh the partner key list, to "
+"install the DNS-01 plugin when a certificate uses DNS-01 and the plugin is "
+"missing, and to update an official plugin that stopped working after an "
+"Nginx UI upgrade."
+msgstr ""
+
+msgid ""
+"When you open the Plugins page or the marketplace, view a plugin, install or "
+"update one, test a catalog address, or sync plugins to cluster nodes."
+msgstr ""
+
+msgid ""
+"With automatic cluster sync on for a plugin: whenever a node is behind, "
+"which is checked every 10 minutes."
+msgstr ""
+
+msgid "What the requests carry"
+msgstr ""
+
+msgid ""
+"They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
+"only used for a catalog or proxy address you set with http://, or for "
+"downloads after you allowed insecure download addresses."
+msgstr ""
+
+msgid ""
+"Nginx UI adds no instance ID, no account and no list of your installed "
+"plugins."
+msgstr ""
+
+msgid ""
+"Like any request, they show the server your public IP address, and a "
+"download shows which plugin and version was requested."
+msgstr ""
+
+msgid "Your choice"
+msgstr ""
+
+msgid "If you allow them, the marketplace works as described above."
+msgstr ""
+
+msgid ""
+"If you do not, Nginx UI sends none of these requests. Plugins still install "
+"from uploaded files and from the offline packages directory. Certificates "
+"that use DNS-01 need the DNS-01 plugin, which the official Docker image "
+"includes and other installations then have to install from a file."
+msgstr ""
+
+msgid ""
+"You can change this at any time in Preferences > Plugins > Marketplace "
+"Requests."
+msgstr ""
+
+msgid "Read more in the documentation"
+msgstr ""
+
 msgid "Your account has no second factor"
 msgstr ""
 
@@ -3301,6 +3450,12 @@ msgstr ""
 msgid "The marketplace source list is missing from the request"
 msgstr ""
 
+msgid "Plugin marketplace requests wait for an administrator to allow them"
+msgstr ""
+
+msgid "The marketplace consent decision is invalid"
+msgstr ""
+
 msgid "Task not found"
 msgstr ""
 
@@ -5105,9 +5260,6 @@ msgid ""
 msgstr ""
 
 msgid "Deny"
-msgstr ""
-
-msgid "Allow"
 msgstr ""
 
 msgid "Use list"
@@ -7247,9 +7399,6 @@ msgstr ""
 msgid "Optional"
 msgstr ""
 
-msgid "Details"
-msgstr ""
-
 msgid "%{count} changed"
 msgstr ""
 
@@ -9259,6 +9408,18 @@ msgid ""
 msgstr ""
 
 msgid "Enable Marketplace"
+msgstr ""
+
+msgid ""
+"The marketplace sends requests to the internet, also in the background. "
+"Turning it off stops them right away. To turn it on, review the requests "
+"below and allow them."
+msgstr ""
+
+msgid "Marketplace Requests"
+msgstr ""
+
+msgid "What the marketplace sends to the internet, and when."
 msgstr ""
 
 msgid "Sources"
@@ -11301,7 +11462,41 @@ msgstr ""
 msgid "Advanced"
 msgstr ""
 
+msgid "Allowed"
+msgstr ""
+
+msgid "Waiting for an answer"
+msgstr ""
+
+msgid "The requests the marketplace sends to the internet are allowed."
+msgstr ""
+
+msgid ""
+"Allowed because this installation existed before Nginx UI started asking."
+msgstr ""
+
+msgid ""
+"Nothing is sent to the marketplace until an administrator has reviewed its "
+"requests and allowed them."
+msgstr ""
+
+msgid ""
+"Nothing is sent to the marketplace. To turn it on, review the requests and "
+"allow them."
+msgstr ""
+
 msgid "Marketplace"
+msgstr ""
+
+msgid ""
+"The marketplace sends requests to the internet, also in the background. "
+"Turning it on allows them, turning it off stops them all."
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Review and decide"
 msgstr ""
 
 msgid "Official catalog"
@@ -12867,6 +13062,22 @@ msgid "All categories"
 msgstr ""
 
 msgid "All sources"
+msgstr ""
+
+msgid "The marketplace waits for your permission"
+msgstr ""
+
+msgid ""
+"Loading the catalog sends requests to the internet. Nothing is sent until an "
+"administrator has read what they are and allowed them."
+msgstr ""
+
+msgid "The marketplace is turned off"
+msgstr ""
+
+msgid ""
+"No request is sent to the plugin catalogs. Plugins install from uploaded "
+"files and from the offline packages directory."
 msgstr ""
 
 msgid "The marketplace is unavailable"

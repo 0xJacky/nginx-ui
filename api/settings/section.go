@@ -39,6 +39,10 @@ type settingsSection[T any] struct {
 	// which plugin code this node installs, which a service token may not
 	// do, see authorizeInstallTrust.
 	trustChanged func(payload, current *T) bool
+	// onApply runs inside the settings update, right after the payload was
+	// written into the live settings, to derive values the payload cannot
+	// set itself.
+	onApply func(previous, current *T)
 	// afterSave applies the side effects of a change once it is persisted.
 	afterSave func(previous, current T)
 }
@@ -72,6 +76,9 @@ func (s settingsSection[T]) bind(payload *T) *sectionSave {
 		apply: func() {
 			previous = *target
 			cSettings.ProtectedFill(target, payload)
+			if s.onApply != nil {
+				s.onApply(&previous, target)
+			}
 		},
 		afterSave: func() {
 			if s.afterSave != nil {
@@ -193,8 +200,10 @@ func authorizeInstallTrust(c *gin.Context, save *sectionSave) bool {
 // pluginTrustChanged reports whether payload changes a plugin setting that
 // widens or narrows what the node installs or pushes to its nodes.
 func pluginTrustChanged(payload, current *settings.Plugin) bool {
-	// Turning the marketplace off also stops the partner keyring refresh
-	// that brings revocations of partner keys.
+	// A save never changes the marketplace switch, see keepMarketplaceAnswer,
+	// but a token that asks for another value is still refused: turning the
+	// marketplace off also stops the partner keyring refresh that brings
+	// revocations of partner keys.
 	return payload.DeveloperMode != current.DeveloperMode ||
 		payload.MarketplaceEnabled != current.MarketplaceEnabled ||
 		payload.AllowCommunityPlugins != current.AllowCommunityPlugins ||
@@ -425,6 +434,20 @@ var pluginSection = settingsSection[settings.Plugin]{
 	target:       func() *settings.Plugin { return settings.PluginSettings },
 	validate:     validatePluginSettings,
 	trustChanged: pluginTrustChanged,
+	onApply:      keepMarketplaceAnswer,
+}
+
+// keepMarketplaceAnswer makes a settings save leave the marketplace switch
+// as it is. The switch belongs to the answer to the marketplace disclosure,
+// and that answer is only recorded through the consent endpoint, where the
+// administrator has the description of the requests in front of them. A save
+// carries whatever switch value its page loaded, so taking it would let a
+// page loaded before the requests were declined allow them again. It runs
+// inside the settings update, so previous is the value a consent call that
+// ran just before it left behind, and the answer itself is a protected field
+// the save never writes.
+func keepMarketplaceAnswer(previous, current *settings.Plugin) {
+	current.MarketplaceEnabled = previous.MarketplaceEnabled
 }
 
 // validatePluginSettings rejects a trusted publisher whose key does not parse

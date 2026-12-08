@@ -2,11 +2,13 @@
 import type { SelectProps } from 'antdv-next'
 import type { PluginInfo } from '@/api/plugin'
 import type { CatalogEntry, CatalogSource } from '@/api/plugin_marketplace'
-import { ArrowUpOutlined, DisconnectOutlined, ReloadOutlined, SearchOutlined, SettingOutlined } from '@antdv-next/icons'
+import { ArrowUpOutlined, DisconnectOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined, SettingOutlined, StopOutlined } from '@antdv-next/icons'
 import { refDebounced } from '@vueuse/core'
 import { catalogEntryName, getMarketplaceList } from '@/api/plugin_marketplace'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
 import gettext from '@/gettext'
 import { getErrorMessage } from '@/lib/http'
+import { marketplaceConsentView, mayLoadMarketplace } from '@/lib/plugin/marketplaceConsent'
 import { usePluginLoader } from '@/plugin'
 import { categoryLabel, sortCategories } from './categories'
 import { usePluginInventory } from './inventory'
@@ -24,6 +26,13 @@ const router = useRouter()
 const { message } = useGlobalApp()
 const inventory = usePluginInventory()
 const pluginLoader = usePluginLoader()
+const consent = useMarketplaceConsent()
+
+// The catalog is only asked for once the node may send marketplace requests:
+// a new installation waits for an administrator, and a node whose
+// marketplace is off stays quiet.
+const consentView = computed(() => marketplaceConsentView(consent.status.value))
+const isBlocked = computed(() => !mayLoadMarketplace(consent.status.value))
 
 const loading = ref(false)
 const error = ref('')
@@ -93,6 +102,11 @@ const emptyText = computed(() => {
 })
 
 async function load(refresh = false) {
+  if (isBlocked.value) {
+    entries.value = []
+    error.value = ''
+    return
+  }
   loading.value = true
   error.value = ''
   try {
@@ -116,6 +130,10 @@ async function load(refresh = false) {
 }
 
 async function refreshAll(refresh = false) {
+  if (isBlocked.value) {
+    await load()
+    return
+  }
   if (!refresh) {
     await Promise.all([
       load(),
@@ -179,7 +197,23 @@ watch([
 }, { immediate: true })
 
 watch([debouncedKeyword, category, source], () => load())
-onMounted(() => refreshAll())
+
+// The answer can change while the page is open, from the dialog or from the
+// preferences, so the catalog follows it.
+const isReady = ref(false)
+
+// The inventory reloads the update check and its own catalog copy.
+watch(() => consent.status.value?.allowed, (allowed, previous) => {
+  if (!isReady.value || allowed === previous)
+    return
+  void load()
+})
+
+onMounted(async () => {
+  await consent.refresh()
+  isReady.value = true
+  await refreshAll()
+})
 </script>
 
 <template>
@@ -223,13 +257,14 @@ onMounted(() => refreshAll())
       </ASegmented>
 
       <div class="ml-auto flex flex-wrap gap-2">
-        <AButton :loading="loading" @click="refreshAll(true)">
+        <!-- Refreshing and checking the sources both read the catalogs. -->
+        <AButton :loading="loading" :disabled="isBlocked" @click="refreshAll(true)">
           <template #icon>
             <ReloadOutlined />
           </template>
           {{ $gettext('Refresh') }}
         </AButton>
-        <AButton @click="sourcesOpen = true">
+        <AButton :disabled="isBlocked" @click="sourcesOpen = true">
           <template #icon>
             <SettingOutlined />
           </template>
@@ -270,7 +305,37 @@ onMounted(() => refreshAll())
     </div>
 
     <ASpin :spinning="loading">
-      <div v-if="error" class="marketplace-unavailable">
+      <div v-if="consentView === 'prompt'" class="marketplace-unavailable" data-testid="marketplace-needs-consent">
+        <span class="marketplace-unavailable-icon is-info">
+          <SafetyCertificateOutlined />
+        </span>
+        <h3 class="marketplace-unavailable-title">
+          {{ $gettext('The marketplace waits for your permission') }}
+        </h3>
+        <p class="marketplace-unavailable-text">
+          {{ $gettext('Loading the catalog sends requests to the internet. Nothing is sent until an administrator has read what they are and allowed them.') }}
+        </p>
+        <AButton type="primary" @click="consent.review()">
+          {{ $gettext('Review and decide') }}
+        </AButton>
+      </div>
+
+      <div v-else-if="consentView === 'off'" class="marketplace-unavailable" data-testid="marketplace-off">
+        <span class="marketplace-unavailable-icon is-muted">
+          <StopOutlined />
+        </span>
+        <h3 class="marketplace-unavailable-title">
+          {{ $gettext('The marketplace is turned off') }}
+        </h3>
+        <p class="marketplace-unavailable-text">
+          {{ $gettext('No request is sent to the plugin catalogs. Plugins install from uploaded files and from the offline packages directory.') }}
+        </p>
+        <AButton @click="consent.review()">
+          {{ $gettext('Review and decide') }}
+        </AButton>
+      </div>
+
+      <div v-else-if="error" class="marketplace-unavailable">
         <span class="marketplace-unavailable-icon">
           <DisconnectOutlined />
         </span>
@@ -387,6 +452,16 @@ onMounted(() => refreshAll())
   color: var(--ant-color-warning);
   background: var(--ant-color-warning-bg);
   border-radius: 16px;
+}
+
+.marketplace-unavailable-icon.is-info {
+  color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+.marketplace-unavailable-icon.is-muted {
+  color: var(--ant-color-text-secondary);
+  background: var(--ant-color-fill-secondary);
 }
 
 .marketplace-unavailable-title {

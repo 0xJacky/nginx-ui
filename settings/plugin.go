@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,36 @@ const DefaultPluginMarketplaceSource = "https://plugins.nginxui.com/v1/index.jso
 // DefaultPluginCgroupRoot is the usual mount point of the cgroup v2 hierarchy.
 const DefaultPluginCgroupRoot = "/sys/fs/cgroup"
 
+// The values of Plugin.MarketplaceConsent. It records whether an administrator
+// answered the disclosure of the requests Nginx UI sends to the plugin
+// catalogs. Empty means the boot has not classified this installation yet,
+// which counts as pending.
+const (
+	// MarketplaceConsentPending is an installation nobody answered for: a new
+	// one, or one whose marketplace was off when it was classified. No
+	// marketplace request is sent.
+	MarketplaceConsentPending = "pending"
+	// MarketplaceConsentAccepted is an administrator allowing the requests,
+	// or the operator turning the marketplace on in the environment while
+	// nobody had answered.
+	MarketplaceConsentAccepted = "accepted"
+	// MarketplaceConsentDeclined is an administrator refusing them, in the
+	// prompt or by turning the marketplace switch off, which records the same
+	// answer through the consent endpoint.
+	MarketplaceConsentDeclined = "declined"
+	// MarketplaceConsentImplied is an installation that already ran before
+	// the disclosure existed. It keeps sending the requests it sent before
+	// and shows the disclosure once as a notice.
+	MarketplaceConsentImplied = "implied"
+	// MarketplaceConsentAcknowledged is MarketplaceConsentImplied after an
+	// administrator dismissed the notice.
+	MarketplaceConsentAcknowledged = "acknowledged"
+)
+
+// MarketplaceEnabledEnv is the environment variable parsed into
+// Plugin.MarketplaceEnabled.
+var MarketplaceEnabledEnv = EnvPrefix + "PLUGIN_MARKETPLACE_ENABLED"
+
 // Plugin holds the plugin system settings.
 type Plugin struct {
 	// Enabled is the master switch of the plugin system.
@@ -28,7 +59,18 @@ type Plugin struct {
 	// DefaultSyncPolicy is applied to newly installed plugins: manual or auto.
 	DefaultSyncPolicy string `json:"default_sync_policy"`
 
+	// MarketplaceEnabled is the marketplace switch. The settings API leaves
+	// it as it is: in the web UI it changes with the answer to the
+	// marketplace disclosure, which only the consent endpoint records.
+	// app.ini and the environment still set it.
 	MarketplaceEnabled bool `json:"marketplace_enabled"`
+	// MarketplaceConsent is the answer to the marketplace disclosure, one of
+	// the MarketplaceConsent* values. No marketplace request is sent unless
+	// MarketplaceEnabled is on and this allows it, see MarketplaceAllowed.
+	// The settings API never writes it, and a restore keeps the value the
+	// destination has stored: an administrator records it through the consent
+	// endpoint, and the boot decides it for an installation that has none.
+	MarketplaceConsent string `json:"marketplace_consent" protected:"true"`
 	// MarketplaceSources lists the catalog URLs in merge order. The official
 	// one is always read, in front of the others when it is not listed.
 	MarketplaceSources []string `json:"marketplace_sources" ini:",,allowshadow"`
@@ -68,6 +110,35 @@ var PluginSettings = &Plugin{
 	AllowCommunityPlugins: true,
 	AllowUploads:          true,
 	CgroupRoot:            DefaultPluginCgroupRoot,
+}
+
+// MarketplaceConsentGiven reports whether the stored answer allows marketplace
+// requests: an administrator accepted, or the installation predates the
+// disclosure. An unknown value does not.
+func (p *Plugin) MarketplaceConsentGiven() bool {
+	switch p.MarketplaceConsent {
+	case MarketplaceConsentAccepted, MarketplaceConsentImplied, MarketplaceConsentAcknowledged:
+		return true
+	}
+	return false
+}
+
+// MarketplaceAllowed reports whether Nginx UI may send requests to the plugin
+// catalogs: the marketplace is on and the disclosure was answered with yes.
+func (p *Plugin) MarketplaceAllowed() bool {
+	return p.MarketplaceEnabled && p.MarketplaceConsentGiven()
+}
+
+// MarketplaceEnabledSetByEnv reports whether the environment decides
+// Plugin.MarketplaceEnabled. It is parsed on every boot and overrides app.ini.
+// An empty value is ignored by the parser, so here too.
+func MarketplaceEnabledSetByEnv() bool {
+	for _, name := range settingEnvVars("plugin", "MarketplaceEnabled") {
+		if strings.TrimSpace(os.Getenv(name)) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // GetDir returns the absolute plugin directory: the configured one, or the

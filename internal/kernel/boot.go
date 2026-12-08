@@ -99,6 +99,10 @@ func Boot(ctx context.Context) {
 func InitAfterDatabase(ctx context.Context) {
 	syncs := []func(ctx context.Context){
 		InitUser,
+		// Before registerPredefinedUser gives the first account a password,
+		// which is how a new installation is told from an existing one, and
+		// before plugin.Init, which sends the first marketplace requests.
+		classifyMarketplaceConsent,
 		registerPredefinedUser,
 		cluster.RegisterPredefinedNodes,
 		RegisterAcmeUser,

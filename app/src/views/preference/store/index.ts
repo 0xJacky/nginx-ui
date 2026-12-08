@@ -1,9 +1,11 @@
+import type { MarketplaceConsentStatus } from '@/api/plugin_marketplace'
 import type { SavableSettingsSection, Settings } from '@/api/settings'
 import type { CosyError } from '@/lib/http/types'
 import settings, { SAVABLE_SETTINGS_SECTIONS } from '@/api/settings'
 import { use2FAModal } from '@/components/TwoFA'
 import { useMFAManagement } from '@/components/TwoFA/useMFAManagement'
 import { useGlobalApp } from '@/composables/useGlobalApp'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
 import { isTwoFactorCancelled, translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
 import { useSettingsStore, useUserStore } from '@/pinia'
@@ -332,6 +334,11 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       if (hasMFAPolicyChanged)
         void useUserStore().refreshTwoFAStatus()
 
+      // The plugins page, the prompt and the notice read the stored answer
+      // again; an older node still saves the marketplace switch here.
+      if (sections.includes('plugin'))
+        void useMarketplaceConsent().refresh()
+
       const settingsStore = useSettingsStore()
       const { server_name } = storeToRefs(settingsStore)
       if (sections.includes('node') && !settingsStore.is_remote)
@@ -374,6 +381,25 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
     copyPaths(snapshot.value, data.value, paths)
   }
 
+  // Applies an answer to the marketplace disclosure, which is recorded
+  // outside the settings save. The loaded switch is brought in line with the
+  // node, so the page does not count it as an unsaved change. The node keeps
+  // its switch whatever a save sends back.
+  function syncMarketplaceConsent(status: Pick<MarketplaceConsentStatus, 'enabled' | 'state'>) {
+    const saved = snapshot.value?.plugin
+    const edited = data.value.plugin
+    if (!saved || !edited)
+      return
+    // The switch only follows when it changed on the node, so an unsaved
+    // edit survives an answer that left it alone, such as a dismissed notice.
+    if (saved.marketplace_enabled !== status.enabled) {
+      saved.marketplace_enabled = status.enabled
+      edited.marketplace_enabled = status.enabled
+    }
+    saved.marketplace_consent = status.state
+    edited.marketplace_consent = status.state
+  }
+
   return {
     data,
     errors,
@@ -387,6 +413,7 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
     save,
     discard,
     markSaved,
+    syncMarketplaceConsent,
   }
 })
 

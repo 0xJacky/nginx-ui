@@ -330,7 +330,7 @@ func (m *Manager) warnPartners(err error) {
 // configured sources, so a node that only uses a mirror still receives the
 // revocations, and a custom source never publishes partners.
 func partnersURL() string {
-	if officialSource == "" || !settings.PluginSettings.Enabled || !settings.PluginSettings.MarketplaceEnabled {
+	if officialSource == "" || !settings.PluginSettings.Enabled || !settings.PluginSettings.MarketplaceAllowed() {
 		return ""
 	}
 	base, err := url.Parse(officialSource)
