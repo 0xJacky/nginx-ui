@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { Cert, CertListCounts, CertListFilter, DiscoveredCertificatePair } from '@/api/cert'
 import type { CertAdvisoryCounts, CertAdvisorySeverity } from '@/api/cert_advisory'
-import { CloudUploadOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
+import { ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
 import { useMediaQuery, watchDebounced } from '@vueuse/core'
 import { Tag } from 'antdv-next'
 import cert from '@/api/cert'
@@ -278,31 +278,22 @@ async function importSelectedDiscoveredCerts() {
 <template>
   <ACard :title="$gettext('Certificates')">
     <template #extra>
-      <AFlex wrap gap="small">
-        <AButton :aria-label="$gettext('Discover')" @click="openDiscovery">
-          <template #icon>
-            <SearchOutlined />
-          </template>
-          <span class="certificate-action-label">{{ $gettext('Discover') }}</span>
+      <AFlex wrap>
+        <AButton type="link" size="small" @click="openDiscovery">
+          {{ $gettext('Discover') }}
         </AButton>
 
-        <AButton :aria-label="$gettext('Import')" @click="$router.push('/certificates/import')">
-          <template #icon>
-            <CloudUploadOutlined />
-          </template>
-          <span class="certificate-action-label">{{ $gettext('Import') }}</span>
+        <AButton type="link" size="small" @click="$router.push('/certificates/import')">
+          {{ $gettext('Import') }}
         </AButton>
 
         <AButton
-          type="primary"
-          :aria-label="$gettext('Issue certificate')"
+          type="link"
+          size="small"
           :disabled="processingStatus.auto_cert_processing"
           @click="() => refWildcard.open()"
         >
-          <template #icon>
-            <PlusOutlined />
-          </template>
-          <span class="certificate-action-label">{{ $gettext('Issue certificate') }}</span>
+          {{ $gettext('Issue certificate') }}
         </AButton>
       </AFlex>
     </template>
