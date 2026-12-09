@@ -1,18 +1,19 @@
 # sergio_from_tauri <dedysobr@gmail.com>, 2025.
+# OpenAI <noreply-mt-openai@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"PO-Revision-Date: 2025-04-16 15:12+0000\n"
-"Last-Translator: sergio_from_tauri <dedysobr@gmail.com>\n"
-"Language-Team: Ukrainian "
-"<https://weblate.nginxui.com/projects/nginx-ui/frontend/uk/>\n"
+"PO-Revision-Date: 2026-12-09 06:48+0000\n"
+"Last-Translator: OpenAI <noreply-mt-openai@weblate.org>\n"
+"Language-Team: Ukrainian <https://weblate.nginxui.com/projects/nginx-ui/"
+"frontend/uk/>\n"
 "Language: uk_UA\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 5.11\n"
+"X-Generator: Weblate 2026.7.1\n"
 
 #: src/language/generate.ts:37
 msgid "[Nginx UI] ACME User: %{name}, Email: %{email}, CA Dir: %{caDir}"
@@ -184,7 +185,7 @@ msgstr "2FA"
 
 #: src/views/user/UserProfile.vue:146
 msgid "2FA Settings"
-msgstr "2FA Налаштування"
+msgstr "Налаштування 2FA"
 
 #: src/views/nginx_log/components/IndexingSettingsModal.vue:55
 msgid "4GB+ RAM recommended"
@@ -212,11 +213,11 @@ msgstr ""
 
 #: src/routes/modules/system.ts:38
 msgid "About"
-msgstr "Про программу"
+msgstr "Про програму"
 
 #: src/language/constants.ts:64
 msgid "Access Log"
-msgstr "Логи доступу"
+msgstr "Журнал доступу"
 
 #: src/constants/errors/self_check.ts:21
 msgid "Access log path not exist"
@@ -225,12 +226,12 @@ msgstr "Шлях до журналу доступу не існує"
 #: src/components/NgxConfigEditor/LogEntry.vue:90
 #: src/routes/modules/nginx_log.ts:17 src/views/nginx_log/NginxLogList.vue:43
 msgid "Access Logs"
-msgstr "Логи доступу"
+msgstr "Журнали доступу"
 
 #: src/routes/modules/certificates.ts:20 src/views/certificate/ACMEUser.vue:140
 #: src/views/certificate/components/ACMEUserSelector.vue:64
 msgid "ACME User"
-msgstr "ACME Логін"
+msgstr "Користувач ACME"
 
 #: src/views/preference/tabs/AuthSettings.vue:27
 msgid "Action"
@@ -258,7 +259,7 @@ msgstr "Активні з’єднання"
 
 #: src/views/dashboard/components/ProcessDistributionCard.vue:48
 msgid "Actual worker to configured ratio"
-msgstr "Фактичне співвідношення робочих до налаштованих"
+msgstr "Фактичне співвідношення робітників до налаштованого"
 
 #: src/components/NgxConfigEditor/NgxServer.vue:144
 #: src/components/NgxConfigEditor/NgxUpstream.vue:97 src/language/curd.ts:19
@@ -1690,43 +1691,7 @@ msgstr "Поточні активні з’єднання"
 
 #: src/components/ConfigHistory/DiffViewer.vue:57
 msgid "Current Content"
-msgstr ""
-"Поточний вміст\"\n"
-"\n"
-"Користувачі можуть надсилати асистенту вміст, який потребує перекладу.\n"
-"Асистент надасть відповідні результати перекладу та забезпечить їх "
-"відповідність до китайських мовних звичаїв.\n"
-"Ви можете регулювати свій тон та стиль, враховуючи культурні конотації та "
-"регіональні відмінності певних слів.\n"
-"Одночасно, як перекладач, ви маєте перекласти оригінальний текст згідно "
-"стандартів вірності та витонченості.\n"
-"\"Вірність\" означає точність до змісту та наміру оригінального тексту;\n"
-"\"Плавність\" означає, що переклад має бути зрозумілим та легким для "
-"сприйняття;\n"
-"\"Витонченість\" означає прагнення до культурної естетики перекладу та "
-"краси мови.\n"
-"Мета полягає у створенні перекладу, який був би вірним духу оригіналу,\n"
-"а також відповідав цільовій мові, культурі та естетичним уподобанням "
-"читачів.\n"
-"\n"
-"І необхідно дотримуватися цих правил:\n"
-"\n"
-"# Примітки:\n"
-"  - Китайська мова має дві різні системи письма: спрощену та традиційну.\n"
-"  - Переклад має бути в тій самій системі письма, що й вихідний текст.\n"
-"\n"
-"# Правила пробілів\n"
-"  - Додавати пробіл між нелатинськими (CJK/арабськими) та латинськими "
-"символами:\n"
-"    JP: \"Reactを使う\" → \"React を使う\"\n"
-"    KO: \"Node.js설치\" → \"Node.js 설치\"\n"
-"    TH: \"ติดตั้งPython3.9\" → \"ติดตั้ง Python 3.9\"\n"
-"  - Винятки: числа/одиниці/оператори (200GB 硬盘 → 200GB 硬盘)\n"
-"\n"
-"# Вихідні дані\n"
-"  - Повертати лише результат перекладу\n"
-"  - Без будь-яких пояснень, коментарів чи іншого тексту\n"
-"  - Чисте форматування"
+msgstr "Поточний вміст"
 
 #: src/views/user/UserProfile.vue:181
 msgid "Current Password"
@@ -1962,43 +1927,7 @@ msgstr "Спадаючий"
 #: src/views/site/site_edit/components/ConfigTemplate/ConfigTemplate.vue:123
 #: src/views/site/site_edit/components/ConfigTemplate/ConfigTemplate.vue:99
 msgid "Description"
-msgstr ""
-"Опис\"\n"
-"\n"
-"Користувачі можуть надсилати вміст асистенту, який потребує перекладу.\n"
-"Асистент надасть відповідні результати перекладу та забезпечить їх "
-"відповідність до китайських мовних звичок.\n"
-"Ви можете регулювати свій тон та стиль, враховуючи культурні коннотації та "
-"регіональні відмінності певних слів.\n"
-"Одночасно, як перекладач, ви повинні перекладати оригінальний текст згідно "
-"зі стандартами вірності та елегантності.\n"
-"\"Вірність\" означає точність до змісту та наміру оригінального тексту;\n"
-"\"Плавність\" означає, що переклад має бути зрозумілим та легким для "
-"сприйняття;\n"
-"\"Елегантність\" означає прагнення до культурної естетики та краси мови "
-"перекладу.\n"
-"Мета полягає у створенні перекладу, який є вірним духу оригіналу,\n"
-"а також відповідає цільовій мові, культурі та естетичним уподобанням "
-"читачів.\n"
-"\n"
-"Потрібно дотримуватися таких правил:\n"
-"\n"
-"# Примітки:\n"
-"  - Китайська мова має дві різні системи письма: спрощену та традиційну.\n"
-"  - Переклад має бути в тій самій системі письма, що й вихідний текст.\n"
-"\n"
-"# Правила пробілів:\n"
-"  - Додавати пробіл між нелатинськими (CJK/арабськими) та латинськими "
-"символами:\n"
-"    JP: \"Reactを使う\" → \"React を使う\"\n"
-"    KO: \"Node.js설치\" → \"Node.js 설치\"\n"
-"    TH: \"ติดตั้งPython3.9\" → \"ติดตั้ง Python 3.9\"\n"
-"  - Винятки: числа/одиниці/оператори (200GB 硬盘 → 200GB 硬盘)\n"
-"\n"
-"# Вихідні дані:\n"
-"  - Повертати лише результат перекладу\n"
-"  - Без будь-яких пояснень, коментарів чи іншого тексту\n"
-"  - Чисте форматування"
+msgstr "Опис"
 
 #: src/constants/errors/site.ts:3 src/constants/errors/stream.ts:3
 msgid "Destination file already exists"
