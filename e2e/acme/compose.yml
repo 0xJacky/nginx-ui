@@ -98,6 +98,13 @@ services:
       # tests/install.setup.ts signs in with a password and expects a session.
       # New installations require MFA for all users unless this opts out.
       NGINX_UI_AUTH_MFA_REQUIRED: "false"
+      # A new installation asks an administrator before the first marketplace
+      # request, and that prompt covers the page the UI specs click on. The
+      # marketplace stays off without being asked, so the stack never reaches
+      # the real plugin catalogs; the DNS-01 plugin of upgrade-dns01.spec.ts
+      # comes from the bundled package. e2e/tests/marketplace-consent.spec.ts
+      # covers the prompt itself.
+      NGINX_UI_PLUGIN_MARKETPLACE_ENABLED: "false"
     volumes:
       # nocopy keeps the volumes empty on first mount, so init-config seeds
       # /etc/nginx exactly like an empty bind mount on a fresh install.
