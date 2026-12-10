@@ -11,6 +11,7 @@ on:
       - install.sh
       - tests/install_openwrt_test.sh
       - tests/install_initd_test.sh
+      - tests/purge_spaces_test.sh
       - "resources/services/**"
       - resources/keep.openwrt
       - "packaging/openwrt/**"
@@ -25,6 +26,7 @@ on:
       - install.sh
       - tests/install_openwrt_test.sh
       - tests/install_initd_test.sh
+      - tests/purge_spaces_test.sh
       - "resources/services/**"
       - resources/keep.openwrt
       - "packaging/openwrt/**"
@@ -126,6 +128,9 @@ jobs:
 
       - name: Test init.d service paths
         run: bash tests/install_initd_test.sh
+
+      - name: Test purge paths with spaces
+        run: bash tests/purge_spaces_test.sh
 
       - name: Verify OpenWrt SDK mirror
         env:
