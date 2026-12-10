@@ -31,9 +31,6 @@ const (
 	RenewalMethodSync       RenewalMethod = "sync"
 )
 
-// ExpiringWithinDays is the window of the "expiring soon" state and filter.
-const ExpiringWithinDays = 30
-
 // ListFilter selects certificates by their state in the list.
 type ListFilter string
 
@@ -61,6 +58,9 @@ type Overview struct {
 	LastRenewalAt    *time.Time `json:"last_renewal_at,omitempty"`
 	LastRenewalError string     `json:"last_renewal_error,omitempty"`
 	RenewalFailed    bool       `json:"renewal_failed"`
+
+	// expiringSoon backs the expiring state and filter, see isExpiringSoon.
+	expiringSoon bool
 }
 
 // BuildOverview derives the overview of c. info is nil when the certificate
@@ -89,11 +89,12 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, renewalThresholdDay
 		}
 	}
 
-	o.State = overviewState(c, info, now, o.RenewalFailed)
+	o.expiringSoon = isExpiringSoon(info, o.RenewAt, now, renewalThresholdDays)
+	o.State = overviewState(c, info, now, o.RenewalFailed, o.expiringSoon)
 	return o
 }
 
-func overviewState(c *model.Cert, info *Info, now time.Time, failed bool) State {
+func overviewState(c *model.Cert, info *Info, now time.Time, failed, expiringSoon bool) State {
 	switch {
 	case c.Status == model.CertStatusPending:
 		return StateIssuing
@@ -103,7 +104,7 @@ func overviewState(c *model.Cert, info *Info, now time.Time, failed bool) State 
 		return StateNotIssued
 	case now.After(info.NotAfter):
 		return StateExpired
-	case info.NotAfter.Sub(now) <= ExpiringWithinDays*24*time.Hour:
+	case expiringSoon:
 		return StateExpiring
 	case c.AutoCert == model.AutoCertDisabled || c.AutoCert == 0:
 		return StateManual
@@ -161,14 +162,15 @@ func daysUntil(now, t time.Time) int {
 	return days
 }
 
-// MatchesFilter reports whether a certificate belongs to a list filter.
+// MatchesFilter reports whether a certificate belongs to a list filter. The
+// expiring filter uses what BuildOverview derived for the record at its time,
+// independent of the state shown.
 // Filters overlap on purpose: an expired certificate whose renewal failed
 // is counted under both.
 func (o Overview) MatchesFilter(filter ListFilter, info *Info, now time.Time) bool {
 	switch filter {
 	case FilterExpiring:
-		return info != nil && !info.NotAfter.IsZero() && !now.After(info.NotAfter) &&
-			info.NotAfter.Sub(now) <= ExpiringWithinDays*24*time.Hour
+		return o.expiringSoon
 	case FilterFailed:
 		return o.RenewalFailed && o.State != StateIssuing
 	case FilterExpired:
