@@ -77,8 +77,8 @@ func TestGetCertListFiltersByStateAndCounts(t *testing.T) {
 		cosySettings.AppSettings.PageSize = previousPageSize
 	})
 
-	// Freeze the clock so the self-signed certificates below are ten years
-	// away from expiry, then move it to make some of them expire.
+	// Freeze the clock, then move it to walk the 20-day self-signed
+	// certificates below through their lifetime.
 	now := time.Now()
 	previousNow := overviewNow
 	overviewNow = func() time.Time { return now }
@@ -129,6 +129,15 @@ func TestGetCertListFiltersByStateAndCounts(t *testing.T) {
 		ChallengeMethod: cert.HTTP01,
 	}, false)
 
+	// With the default renewal threshold of 30 days, a 20-day certificate is
+	// renewed at half of its lifetime, so it is not expiring soon while more
+	// than 10 days are left.
+	fresh := getCertList(t, "with_counts=true")
+	if fresh.Counts == nil || fresh.Counts.Expiring != 0 {
+		t.Fatalf("fresh counts = %+v, want nothing expiring", fresh.Counts)
+	}
+
+	now = now.Add(11 * 24 * time.Hour)
 	all := getCertList(t, "with_counts=true")
 	if all.Counts == nil {
 		t.Fatal("counts are missing")

@@ -127,7 +127,7 @@ const filterOptions = computed(() => [
   },
   {
     value: 'expiring',
-    label: $gettext('Expiring within 30 days'),
+    label: $gettext('Expiring soon'),
   },
   {
     value: 'failed',
