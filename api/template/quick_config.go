@@ -196,22 +196,18 @@ func buildQuickConfig(r *QuickConfigRequest) (ngxConfig *nginx.NgxConfig, err er
 	serverName := strings.Join(r.Domains, " ")
 
 	port80 := nginx.NewNgxServer()
-	port80.Directives = []*nginx.NgxDirective{
-		{Directive: "listen", Params: "80"},
-		{Directive: "listen", Params: "[::]:80"},
-		{Directive: "server_name", Params: serverName},
-	}
+	port80.Directives = append(nginx.ListenDirectives("80"),
+		&nginx.NgxDirective{Directive: "server_name", Params: serverName},
+	)
 
 	var tlsServer *nginx.NgxServer
 	if r.EnableTLS {
 		tlsServer = nginx.NewNgxServer()
-		tlsServer.Directives = []*nginx.NgxDirective{
-			{Directive: "listen", Params: "443 ssl"},
-			{Directive: "listen", Params: "[::]:443 ssl"},
-			{Directive: "server_name", Params: serverName},
-			{Directive: "ssl_certificate"},
-			{Directive: "ssl_certificate_key"},
-		}
+		tlsServer.Directives = append(nginx.ListenDirectives("443", "ssl"),
+			&nginx.NgxDirective{Directive: "server_name", Params: serverName},
+			&nginx.NgxDirective{Directive: "ssl_certificate"},
+			&nginx.NgxDirective{Directive: "ssl_certificate_key"},
+		)
 		tlsServer.Directives = append(tlsServer.Directives, app.directives...)
 		tlsServer.Locations = append(tlsServer.Locations, app.locations...)
 

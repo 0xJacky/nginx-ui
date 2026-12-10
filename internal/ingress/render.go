@@ -65,7 +65,8 @@ func (d directives) String() string {
 }
 
 // Render turns an ingress into its site and upstream files. The output is
-// deterministic: the same ingress and options always give the same bytes.
+// deterministic: the same ingress and options always give the same bytes, as
+// long as the listen address settings (see nginx.ListenParams) do not change.
 func Render(ing *model.Ingress, opts RenderOptions) (*Rendered, error) {
 	if err := ValidateName(ing.Name); err != nil {
 		return nil, err
@@ -197,11 +198,9 @@ func buildSite(ing *model.Ingress, hosts []string, opts RenderOptions) (*nginx.N
 	locations := buildRouteLocations(ing)
 
 	port80 := nginx.NewNgxServer()
-	port80.Directives = []*nginx.NgxDirective{
-		{Directive: "listen", Params: "80"},
-		{Directive: "listen", Params: "[::]:80"},
-		{Directive: "server_name", Params: serverName},
-	}
+	port80.Directives = append(nginx.ListenDirectives("80"),
+		&nginx.NgxDirective{Directive: "server_name", Params: serverName},
+	)
 	if spec.TLS.Mode == model.IngressTLSModeACME && challengeOf(&spec.TLS) == model.IngressChallengeHTTP01 {
 		challenge, err := challengeLocation()
 		if err != nil {
@@ -236,16 +235,12 @@ func buildSite(ing *model.Ingress, hosts []string, opts RenderOptions) (*nginx.N
 func buildTLSServer(spec *model.IngressSpec, serverName string, cert CertState, locations []*nginx.NgxLocation) *nginx.NgxServer {
 	server := nginx.NewNgxServer()
 	if supportsHTTP2Directive() {
+		server.Directives = append(server.Directives, nginx.ListenDirectives("443", "ssl")...)
 		server.Directives = append(server.Directives,
-			&nginx.NgxDirective{Directive: "listen", Params: "443 ssl"},
-			&nginx.NgxDirective{Directive: "listen", Params: "[::]:443 ssl"},
 			&nginx.NgxDirective{Directive: "http2", Params: "on"},
 		)
 	} else {
-		server.Directives = append(server.Directives,
-			&nginx.NgxDirective{Directive: "listen", Params: "443 ssl http2"},
-			&nginx.NgxDirective{Directive: "listen", Params: "[::]:443 ssl http2"},
-		)
+		server.Directives = append(server.Directives, nginx.ListenDirectives("443", "ssl", "http2")...)
 	}
 	server.Directives = append(server.Directives,
 		&nginx.NgxDirective{Directive: "server_name", Params: serverName},

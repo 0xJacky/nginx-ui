@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NginxControlMode, NginxSettings } from '@/api/settings'
+import type { ListenCandidate, ListenCandidates, NginxControlMode, NginxSettings } from '@/api/settings'
 import { ArrowRightOutlined, CloseOutlined, EditOutlined, SaveOutlined } from '@antdv-next/icons'
 import settingsApi from '@/api/settings'
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const systemSettingsStore = useSystemSettingsStore()
-const { data } = storeToRefs(systemSettingsStore)
+const { data, errors } = storeToRefs(systemSettingsStore)
 const { message, modal } = useGlobalApp()
 const twoFAModal = use2FAModal()
 const router = useRouter()
@@ -31,6 +31,37 @@ const hasContainerNameError = ref(false)
 let controlSnapshot: NginxSettings | null = null
 
 const currentMode = computed(() => resolveNginxControlMode(data.value.nginx))
+
+const listenCandidates = ref<ListenCandidates>()
+
+async function loadListenCandidates() {
+  try {
+    listenCandidates.value = await settingsApi.get_listen_candidates()
+  }
+  catch (error) {
+    console.error('Failed to load listen address candidates:', error)
+  }
+}
+
+void loadListenCandidates()
+
+// The candidates depend on where Nginx runs, so reload them once the control
+// mode is saved.
+watch(currentMode, () => {
+  void loadListenCandidates()
+})
+
+function listenOptions(family: ListenCandidate['family']) {
+  return (listenCandidates.value?.addresses ?? [])
+    .filter(candidate => candidate.family === family)
+    .map(candidate => ({
+      value: candidate.address,
+      label: `${candidate.address} (${candidate.interface})`,
+    }))
+}
+
+const listenIPv4Options = computed(() => listenOptions('ipv4'))
+const listenIPv6Options = computed(() => listenOptions('ipv6'))
 
 function syncEditorFromSettings() {
   selectedMode.value = resolveNginxControlMode(data.value.nginx)
@@ -177,6 +208,59 @@ async function openSSHSetup() {
       >
         <AInputNumber v-model:value="data.nginx.stub_status_port" class="w-30" />
       </SettingRow>
+    </SettingPanel>
+
+    <SettingPanel :title="$gettext('Listen Address')">
+      <SettingRow
+        :title="$gettext('Listen IPv4 address')"
+        path="nginx.listen_ipv4"
+        :error="errors?.nginx?.listen_ipv4 ? $gettext('Enter a valid IPv4 address') : undefined"
+      >
+        <template #description>
+          <div>
+            {{ $gettext('IPv4 address that the listen directives of newly generated servers bind to. Leave empty to listen on all interfaces. Existing sites are not changed.') }}
+          </div>
+        </template>
+        <AAutoComplete
+          v-model:value="data.nginx.listen_ipv4"
+          :options="listenIPv4Options"
+          :placeholder="$gettext('All interfaces')"
+          :status="errors?.nginx?.listen_ipv4 ? 'error' : undefined"
+          allow-clear
+          class="w-60"
+        />
+      </SettingRow>
+      <SettingRow
+        :title="$gettext('Listen IPv6 address')"
+        path="nginx.listen_ipv6"
+        :error="errors?.nginx?.listen_ipv6 ? $gettext('Enter a valid IPv6 address') : undefined"
+      >
+        <template #description>
+          <div>
+            {{ $gettext('IPv6 address that the listen directives of newly generated servers bind to. Leave empty to listen on all interfaces. Existing sites are not changed.') }}
+          </div>
+        </template>
+        <AAutoComplete
+          v-model:value="data.nginx.listen_ipv6"
+          :options="listenIPv6Options"
+          :placeholder="$gettext('All interfaces')"
+          :status="errors?.nginx?.listen_ipv6 ? 'error' : undefined"
+          allow-clear
+          class="w-60"
+        />
+      </SettingRow>
+      <AAlert
+        v-if="listenCandidates && !listenCandidates.detected"
+        type="info"
+        show-icon
+        :title="$gettext('Nginx runs on another machine, so its addresses cannot be detected here. Enter them manually.')"
+      />
+      <AAlert
+        v-else-if="listenCandidates?.in_container"
+        type="warning"
+        show-icon
+        :title="$gettext('Nginx UI runs in a container. The suggested addresses belong to the server only when the container uses host networking.')"
+      />
     </SettingPanel>
 
     <SettingPanel :title="$gettext('Maintenance Page')">

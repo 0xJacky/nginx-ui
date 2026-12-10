@@ -299,6 +299,18 @@ export function buildSettingCatalog(): SettingCatalogEntry[] {
       description: $gettext('Local port used to read Nginx connection statistics.'),
     },
     {
+      path: 'nginx.listen_ipv4',
+      section: 'nginx',
+      title: $gettext('Listen IPv4 address'),
+      description: $gettext('IPv4 address that the listen directives of newly generated servers bind to. Leave empty to listen on all interfaces. Existing sites are not changed.'),
+    },
+    {
+      path: 'nginx.listen_ipv6',
+      section: 'nginx',
+      title: $gettext('Listen IPv6 address'),
+      description: $gettext('IPv6 address that the listen directives of newly generated servers bind to. Leave empty to listen on all interfaces. Existing sites are not changed.'),
+    },
+    {
       path: 'nginx.maintenance_host',
       section: 'nginx',
       title: $gettext('Maintenance host'),

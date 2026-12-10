@@ -57,6 +57,51 @@ func TestNginx_GetMaintenanceBypassIP(t *testing.T) {
 	}
 }
 
+func TestNginx_GetListenIPv4(t *testing.T) {
+	tests := []struct {
+		value string
+		want  string
+	}{
+		{value: "", want: ""},
+		{value: "203.0.113.10", want: "203.0.113.10"},
+		{value: " 203.0.113.10 ", want: "203.0.113.10"},
+		{value: "::ffff:203.0.113.10", want: "203.0.113.10"},
+		{value: "2001:db8::1", want: ""},
+		{value: "203.0.113.10:80", want: ""},
+		{value: "203.0.113.10; return 200", want: ""},
+		{value: "example.com", want: ""},
+	}
+
+	for _, test := range tests {
+		nginxSettings := Nginx{ListenIPv4: test.value}
+		if got := nginxSettings.GetListenIPv4(); got != test.want {
+			t.Errorf("GetListenIPv4(%q) = %q, want %q", test.value, got, test.want)
+		}
+	}
+}
+
+func TestNginx_GetListenIPv6(t *testing.T) {
+	tests := []struct {
+		value string
+		want  string
+	}{
+		{value: "", want: ""},
+		{value: "2001:db8::1", want: "2001:db8::1"},
+		{value: " 2001:DB8:0:0::1 ", want: "2001:db8::1"},
+		{value: "203.0.113.10", want: ""},
+		{value: "::ffff:203.0.113.10", want: ""},
+		{value: "[2001:db8::1]", want: ""},
+		{value: "2001:db8::1; return 200", want: ""},
+	}
+
+	for _, test := range tests {
+		nginxSettings := Nginx{ListenIPv6: test.value}
+		if got := nginxSettings.GetListenIPv6(); got != test.want {
+			t.Errorf("GetListenIPv6(%q) = %q, want %q", test.value, got, test.want)
+		}
+	}
+}
+
 func TestNginx_GetHostKnownHostsPath_Configured(t *testing.T) {
 	n := Nginx{HostKnownHostsPath: "/custom/known_hosts"}
 	if got := n.GetHostKnownHostsPath(); got != "/custom/known_hosts" {

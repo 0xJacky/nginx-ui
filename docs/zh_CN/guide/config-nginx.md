@@ -133,6 +133,34 @@ start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 请确保您设置的端口未被其他服务占用。
 :::
 
+## 监听地址
+
+这些选项用于设置 Nginx UI 生成的 `listen` 指令所绑定的地址，适用于默认站点模板、快速配置、启用 HTTPS 时添加的 server、“启用 TLS”开关以及 Ingress。您可以在 设置 > Nginx 中进行设置；当 Nginx 与 Nginx UI 运行在同一台机器上时，界面会列出网络接口的地址供选择。
+
+当主机有多个地址，且其他服务在其中一个地址上占用了 80 或 443 端口时，这些选项非常有用。此时通配的 `listen 443 ssl;` 会因 `Address already in use` 而绑定失败，而 `listen 192.0.2.10:443 ssl;` 只占用 Nginx 自己地址上的端口。
+
+已有站点不会被修改：这些设置只作用于之后由 Nginx UI 生成的 server。
+
+::: tip 提示
+如果同一端口之前绑定在通配地址上，Nginx 需要重启（而不是重载）才能应用新的绑定地址。
+:::
+
+### ListenIPv4
+- 类型：`string`
+- 默认值：空
+- 环境变量：`NGINX_UI_NGINX_LISTEN_IPV4`
+- 示例：`192.0.2.10`
+
+生成的 `listen` 指令使用的 IPv4 地址，例如 `listen 192.0.2.10:80;` 和 `listen 192.0.2.10:443 ssl;`。留空时监听所有 IPv4 地址：`listen 80;` 和 `listen 443 ssl;`。
+
+### ListenIPv6
+- 类型：`string`
+- 默认值：空
+- 环境变量：`NGINX_UI_NGINX_LISTEN_IPV6`
+- 示例：`2001:db8::10`
+
+生成的 `listen` 指令使用的 IPv6 地址，例如 `listen [2001:db8::10]:80;`。留空时监听所有 IPv6 地址：`listen [::]:80;` 和 `listen [::]:443 ssl;`。
+
 ## 维护页面
 
 ### MaintenanceDir

@@ -10247,6 +10247,28 @@ msgstr "Порт состояния заглушки"
 msgid "Local port used to read Nginx connection statistics."
 msgstr "Локальный порт для чтения статистики соединений Nginx."
 
+msgid "Listen IPv4 address"
+msgstr "IPv4-адрес прослушивания"
+
+msgid ""
+"IPv4 address that the listen directives of newly generated servers bind to. "
+"Leave empty to listen on all interfaces. Existing sites are not changed."
+msgstr ""
+"IPv4-адрес, к которому привязываются директивы listen вновь создаваемых "
+"серверов. Оставьте пустым, чтобы слушать на всех интерфейсах. Существующие "
+"сайты не изменяются."
+
+msgid "Listen IPv6 address"
+msgstr "IPv6-адрес прослушивания"
+
+msgid ""
+"IPv6 address that the listen directives of newly generated servers bind to. "
+"Leave empty to listen on all interfaces. Existing sites are not changed."
+msgstr ""
+"IPv6-адрес, к которому привязываются директивы listen вновь создаваемых "
+"серверов. Оставьте пустым, чтобы слушать на всех интерфейсах. Существующие "
+"сайты не изменяются."
+
 msgid "Maintenance host"
 msgstr "Хост обслуживания"
 
@@ -12278,6 +12300,32 @@ msgstr ""
 msgid "Minutes"
 msgstr "Минуты"
 
+msgid "Listen Address"
+msgstr "Адрес прослушивания"
+
+msgid "Enter a valid IPv4 address"
+msgstr "Введите корректный IPv4-адрес"
+
+msgid "All interfaces"
+msgstr "Все интерфейсы"
+
+msgid "Enter a valid IPv6 address"
+msgstr "Введите корректный IPv6-адрес"
+
+msgid ""
+"Nginx runs on another machine, so its addresses cannot be detected here. "
+"Enter them manually."
+msgstr ""
+"Nginx работает на другой машине, поэтому определить его адреса здесь нельзя. "
+"Введите их вручную."
+
+msgid ""
+"Nginx UI runs in a container. The suggested addresses belong to the server "
+"only when the container uses host networking."
+msgstr ""
+"Nginx UI работает в контейнере. Предложенные адреса принадлежат серверу, "
+"только если контейнер использует сеть хоста."
+
 msgid "Maintenance Page"
 msgstr "Страница обслуживания"
 
@@ -12541,12 +12589,6 @@ msgstr ""
 
 msgid "Less safe"
 msgstr "Менее безопасно"
-
-msgid "Listen Address"
-msgstr "Адрес прослушивания"
-
-msgid "All interfaces"
-msgstr "Все интерфейсы"
 
 msgid "HTTPS"
 msgstr "HTTPS"

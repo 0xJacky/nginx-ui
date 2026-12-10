@@ -8,7 +8,8 @@ import (
 func InitRouter(r *gin.RouterGroup) {
 	r.GET("settings/server/name", GetServerName)
 	r.GET("settings", GetSettings)
-	r.GET("settings/protected", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), GetProtectedSetting)
+	r.GET("settings/nginx/listen_candidates", GetListenCandidates)
+	r.GET("settings/protected",middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), GetProtectedSetting)
 	// Demo mode itself is protected:"true", but everything around it is not:
 	// a settings write can repoint the ACME CA away from staging, swap the
 	// OpenAI base URL, or change the log directory whitelist.

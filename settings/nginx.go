@@ -56,6 +56,12 @@ type Nginx struct {
 	MaintenanceHost     string   `json:"maintenance_host"`
 	MaintenanceBypassIP string   `json:"maintenance_bypass_ip"`
 
+	// ListenIPv4 and ListenIPv6 are the addresses the listen directives of
+	// generated servers bind to. Empty means every address of the family,
+	// i.e. "listen 80;" and "listen [::]:80;".
+	ListenIPv4 string `json:"listen_ipv4" env:"LISTEN_IPV4" binding:"omitempty,ipv4"`
+	ListenIPv6 string `json:"listen_ipv6" env:"LISTEN_IPV6" binding:"omitempty,ipv6"`
+
 	// Host SSH mode fields enable nginx-ui (running in Docker) to control
 	// nginx installed natively on the same host via an SSH tunnel.
 	HostMode            string `json:"host_mode" protected:"true"`
@@ -113,6 +119,27 @@ func (n *Nginx) GetMaintenanceHost(defaultHost string) string {
 func (n *Nginx) GetMaintenanceBypassIP() string {
 	address := net.ParseIP(strings.TrimSpace(n.MaintenanceBypassIP))
 	if address == nil {
+		return ""
+	}
+	return address.String()
+}
+
+// GetListenIPv4 returns the configured IPv4 listen address, or "" to listen on
+// every IPv4 address. An invalid value is ignored, so a persisted setting can
+// never inject Nginx syntax into generated listen directives.
+func (n *Nginx) GetListenIPv4() string {
+	address := net.ParseIP(strings.TrimSpace(n.ListenIPv4))
+	if address == nil || address.To4() == nil {
+		return ""
+	}
+	return address.To4().String()
+}
+
+// GetListenIPv6 returns the configured IPv6 listen address, or "" to listen on
+// every IPv6 address. IPv4 and IPv4-mapped addresses are ignored.
+func (n *Nginx) GetListenIPv6() string {
+	address := net.ParseIP(strings.TrimSpace(n.ListenIPv6))
+	if address == nil || address.To4() != nil {
 		return ""
 	}
 	return address.String()

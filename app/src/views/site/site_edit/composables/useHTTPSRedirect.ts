@@ -1,4 +1,5 @@
 import type { NgxDirective, NgxLocation, NgxServer } from '@/api/ngx'
+import { DEFAULT_LISTEN } from './listenParams'
 
 // Matches a `return` statement that sends the client to HTTPS on the same host,
 // e.g. `return 301 https://$host$request_uri;`. The leading group keeps the
@@ -111,17 +112,17 @@ function removeHTTPSRedirects(server: NgxServer) {
 
 /**
  * Builds the 443 server for "Enable TLS" from a plain HTTP server. The copy
- * listens on 443 (IPv4 and IPv6) and carries no redirect to
- * `https://$host...`, otherwise HTTPS would redirect to itself forever.
+ * listens on httpsListen, 443 on IPv4 and IPv6 by default (see
+ * getListenDefaults), and carries no redirect to `https://$host...`,
+ * otherwise HTTPS would redirect to itself forever.
  */
-export function buildTLSServerFromHTTPServer(server: NgxServer): NgxServer {
+export function buildTLSServerFromHTTPServer(server: NgxServer, httpsListen: string[] = DEFAULT_LISTEN.https): NgxServer {
   const tlsServer = cloneServer(server)
 
   removeHTTPSRedirects(tlsServer)
 
   tlsServer.directives = [
-    { directive: 'listen', params: '443 ssl' },
-    { directive: 'listen', params: '[::]:443 ssl' },
+    ...httpsListen.map(params => ({ directive: 'listen', params })),
     ...(tlsServer.directives ?? []).filter(v => v.directive !== 'listen'),
   ]
 

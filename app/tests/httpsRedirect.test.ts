@@ -141,6 +141,25 @@ describe('buildTLSServerFromHTTPServer', () => {
     ])
   })
 
+  it('listens on the configured addresses', () => {
+    const server: NgxServer = {
+      directives: [
+        { directive: 'listen', params: '203.0.113.10:80' },
+        { directive: 'listen', params: '[::]:80' },
+        { directive: 'server_name', params: 'app.example.com' },
+      ],
+      locations: [],
+    }
+
+    const tlsServer = buildTLSServerFromHTTPServer(server, ['203.0.113.10:443 ssl', '[2001:db8::1]:443 ssl'])
+
+    expect(tlsServer.directives).toEqual([
+      { directive: 'listen', params: '203.0.113.10:443 ssl' },
+      { directive: 'listen', params: '[2001:db8::1]:443 ssl' },
+      { directive: 'server_name', params: 'app.example.com' },
+    ])
+  })
+
   it('keeps unrelated returns', () => {
     const server: NgxServer = {
       directives: [

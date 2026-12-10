@@ -21,14 +21,46 @@ func setupRender(t *testing.T, http2Directive bool) {
 	originalPort := settings.CertSettings.HTTPChallengePort
 	originalAllowed := settings.IngressSettings.AllowedBackends
 	originalHTTP2 := supportsHTTP2Directive
+	originalListenIPv4 := settings.NginxSettings.ListenIPv4
+	originalListenIPv6 := settings.NginxSettings.ListenIPv6
 	settings.CertSettings.HTTPChallengePort = "9180"
 	settings.IngressSettings.AllowedBackends = []string{"127.0.0.1/32", "::1/128"}
+	settings.NginxSettings.ListenIPv4 = ""
+	settings.NginxSettings.ListenIPv6 = ""
 	supportsHTTP2Directive = func() bool { return http2Directive }
 	t.Cleanup(func() {
 		settings.CertSettings.HTTPChallengePort = originalPort
 		settings.IngressSettings.AllowedBackends = originalAllowed
+		settings.NginxSettings.ListenIPv4 = originalListenIPv4
+		settings.NginxSettings.ListenIPv6 = originalListenIPv6
 		supportsHTTP2Directive = originalHTTP2
 	})
+}
+
+// The listens follow the listen address settings, in both HTTP/2 spellings.
+func TestRenderListenAddresses(t *testing.T) {
+	for _, http2 := range []bool{true, false} {
+		setupRender(t, http2)
+		settings.NginxSettings.ListenIPv4 = "203.0.113.10"
+		settings.NginxSettings.ListenIPv6 = "2001:db8::1"
+
+		ing := &model.Ingress{Name: "bound", Spec: basicSpec("bound.example.com")}
+		ing.Spec.TLS = model.IngressTLS{Mode: model.IngressTLSModeCert, CertID: 1}
+		rendered, err := Render(ing, RenderOptions{Cert: readyCert()})
+		require.NoError(t, err)
+
+		assert.Contains(t, rendered.SiteContent, "listen 203.0.113.10:80;")
+		assert.Contains(t, rendered.SiteContent, "listen [2001:db8::1]:80;")
+		if http2 {
+			assert.Contains(t, rendered.SiteContent, "listen 203.0.113.10:443 ssl;")
+			assert.Contains(t, rendered.SiteContent, "listen [2001:db8::1]:443 ssl;")
+		} else {
+			assert.Contains(t, rendered.SiteContent, "listen 203.0.113.10:443 ssl http2;")
+			assert.Contains(t, rendered.SiteContent, "listen [2001:db8::1]:443 ssl http2;")
+		}
+		assert.NotContains(t, rendered.SiteContent, "listen 80;")
+		assert.NotContains(t, rendered.SiteContent, "listen 443")
+	}
 }
 
 // goldenText joins the site and the upstream files the way the golden files
