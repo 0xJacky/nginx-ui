@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -244,5 +245,128 @@ func TestBuildConfig_KeepsServerLuaBlock(t *testing.T) {
 	}
 	if !strings.Contains(built, "return 204;") {
 		t.Fatalf("BuildConfig() = %q, want the location kept", built)
+	}
+}
+
+// rebuildConfig parses content and builds it again from the JSON the block
+// editor gets and sends back.
+func rebuildConfig(t *testing.T, content string) string {
+	t.Helper()
+
+	parsed, err := ParseNgxConfigByContent(content)
+	if err != nil {
+		t.Fatalf("ParseNgxConfigByContent() error = %v", err)
+	}
+	data, err := json.Marshal(parsed)
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	var edited NgxConfig
+	if err = json.Unmarshal(data, &edited); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+	built, err := edited.BuildConfig()
+	if err != nil {
+		t.Fatalf("BuildConfig() error = %v", err)
+	}
+	return built
+}
+
+// TestBuildConfig_KeepsBlocksOutsideServers guards the content of the blocks
+// that are not in a server: those of an upstream and those at the top level.
+func TestBuildConfig_KeepsBlocksOutsideServers(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+	}{
+		{
+			name: "top level Lua block",
+			content: `# runs once
+init_by_lua_block {
+    ngx.log(ngx.NOTICE, "started")
+}
+
+# one zone for all sites
+proxy_cache_path /tmp/cache levels=1:2 keys_zone=img:50m; # images
+
+server {
+    listen 80;
+}
+`,
+		},
+		{
+			name: "upstream Lua block",
+			content: `upstream app {
+    # pick a peer
+    balancer_by_lua_block {
+        local balancer = require("ngx.balancer")
+        balancer.set_current_peer("10.0.0.1", 8080)
+    }
+    keepalive 16;
+    server 0.0.0.1;
+}
+
+server {
+    listen 80;
+}
+`,
+		},
+		{
+			name: "stream block that is not alone in the file",
+			content: `load_module modules/ngx_stream_module.so;
+
+# databases
+stream {
+    # primary only
+    upstream db {
+        server 10.0.0.1:5432; # primary
+    }
+
+    server {
+        # local clients
+        listen 127.0.0.1:5432;
+        proxy_pass db; # no TLS
+    }
+}
+`,
+		},
+		{
+			name: "events and http blocks",
+			content: `events {
+    worker_connections 1024;
+}
+
+http {
+    map $http_upgrade $connection_upgrade {
+        default upgrade; # WebSocket
+        '' close;
+    }
+
+    server {
+        listen 80;
+        location / {
+            if ($request_method = POST) {
+                return 405;
+            }
+            proxy_pass http://10.0.0.1:8080;
+        }
+    }
+}
+`,
+		},
+	}
+
+	// A rebuild may change the white space, nothing else.
+	withoutSpace := func(s string) string {
+		return strings.Join(strings.Fields(s), "")
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			built := rebuildConfig(t, tt.content)
+			if withoutSpace(built) != withoutSpace(tt.content) {
+				t.Fatalf("BuildConfig() =\n%s\nwant\n%s", built, tt.content)
+			}
+		})
 	}
 }

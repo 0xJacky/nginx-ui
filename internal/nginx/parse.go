@@ -137,41 +137,13 @@ func (u *NgxUpstream) parseUpstream(directive config.IDirective) {
 		return
 	}
 	for _, us := range directive.GetBlock().GetDirectives() {
-		var params []string
-		for _, param := range us.GetParameters() {
-			params = append(params, param.Value)
-		}
 		d := &NgxDirective{
 			Directive: us.GetName(),
-			Params:    strings.Join(params, " "),
 			Comments:  buildDirectiveComment(us),
 		}
+		d.parseDirective(us, 0)
 		u.Directives = append(u.Directives, d)
 	}
-}
-
-func (c *NgxConfig) parseCustom(directive config.IDirective) {
-	if directive.GetBlock() == nil {
-		// fix #699
-		c.Custom += ";\n"
-		return
-	}
-	c.Custom += "\n{\n"
-	for _, v := range directive.GetBlock().GetDirectives() {
-		var params []string
-		for _, param := range v.GetParameters() {
-			params = append(params, param.Value)
-		}
-
-		inlineComment := ""
-		for _, inline := range v.GetInlineComment() {
-			inlineComment += inline.Value + " "
-		}
-
-		c.Custom += strings.Join(v.GetComment(), "\n") + "\n" +
-			v.GetName() + " " + strings.Join(params, " ") + ";" + inlineComment + "\n"
-	}
-	c.Custom += "}\n"
 }
 
 // buildComment drops the leading marker only. buildComments re-adds one when
@@ -238,6 +210,7 @@ func parse(block config.IBlock, ngxConfig *NgxConfig) (err error) {
 		return parse(rootBlock.GetBlock(), ngxConfig)
 	}
 
+	custom := &config.Block{}
 	for _, v := range block.GetDirectives() {
 		comments := buildComment(v.GetComment())
 		switch v.GetName() {
@@ -258,24 +231,10 @@ func parse(block config.IBlock, ngxConfig *NgxConfig) (err error) {
 			upstream.parseUpstream(v)
 			ngxConfig.Upstreams = append(ngxConfig.Upstreams, upstream)
 		default:
-			var params []string
-			for _, param := range v.GetParameters() {
-				params = append(params, param.Value)
-			}
-			ngxConfig.Custom += strings.Join(v.GetComment(), "\n") + "\n" +
-				v.GetName() + " " + strings.Join(params, " ")
-			ngxConfig.parseCustom(v)
+			custom.Directives = append(custom.Directives, v)
 		}
 	}
-	if strings.TrimSpace(ngxConfig.Custom) == "" {
-		return
-	}
-
-	custom, err := FmtCode(ngxConfig.Custom)
-	if err != nil {
-		return
-	}
-	ngxConfig.Custom = custom
+	ngxConfig.Custom = dumper.DumpBlock(custom, dumper.IndentedStyle)
 	return
 }
 
