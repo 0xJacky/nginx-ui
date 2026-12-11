@@ -60,6 +60,15 @@ export interface QuickConfigResponse {
   tokenized: NgxConfig
 }
 
+/**
+ * Params of the listen directives generated servers use, IPv4 first. They
+ * follow the listen address settings of the node.
+ */
+export interface ListenDefaults {
+  http: string[]
+  https: string[]
+}
+
 /** What identifies where a block template comes from. */
 export type TemplateSource = Pick<Template, 'origin' | 'plugin_id'>
 
@@ -84,6 +93,7 @@ const template = extendCurdApi(useCurdApi<Template>(baseUrl), {
   build_block: (name: string, data: Variable, source?: TemplateSource) => http.post(`${baseUrl}/block/${name}`, data, {
     params: blockParams(source),
   }),
+  get_listen: (): Promise<ListenDefaults> => http.get(`${baseUrl}/listen`),
   get_quick_config: (data: QuickConfigRequest): Promise<QuickConfigResponse> => http.post(`${baseUrl}/quick_config`, data),
   analyze_quick_config: (config: string): Promise<{ request: QuickConfigRequest }> => http.post(`${baseUrl}/quick_config/analyze`, { config }),
 })

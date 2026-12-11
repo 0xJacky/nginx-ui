@@ -126,6 +126,38 @@ start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 請確保您設定的連接埠未被其他服務佔用。
 :::
 
+## 監聽位址
+
+這些選項用於設定 Nginx UI 產生的 `listen` 指令所綁定的位址，適用於預設網站範本、快速設定、啟用 HTTPS 時新增的 server、「啟用 TLS」開關以及 Ingress。您可以在 設定 > Nginx 中進行設定；當 Nginx 與 Nginx UI 執行在同一台機器上時，介面會列出網路介面的位址供選擇。
+
+當主機有多個位址，且其他服務在其中一個位址上佔用了 80 或 443 連接埠時，這些選項非常有用。此時萬用的 `listen 443 ssl;` 會因 `Address already in use` 而綁定失敗，而 `listen 192.0.2.10:443 ssl;` 只佔用 Nginx 自己位址上的連接埠。
+
+既有網站不會被修改：這些設定只作用於之後由 Nginx UI 產生的 server。
+
+::: warning 警告
+只要某個連接埠上仍有任一 server 監聽某一位址族的萬用位址（IPv4 為 `listen 443 ssl;`，IPv6 為 `listen [::]:443 ssl;`），Nginx 就只會為該連接埠和該位址族綁定萬用通訊端，並透過它處理該位址族的所有具體位址（參見 [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) 的 `bind` 參數）。IPv4 與 IPv6 分別處理：殘留的 `listen 443 ssl;` 會繼續造成 IPv4 衝突，但不影響 `ListenIPv6`。因此，既有網站以及發行版內建的預設 server 也需要改用所設定的位址，例如 `listen 192.0.2.10:80;`。
+:::
+
+::: tip 提示
+如果同一連接埠之前綁定在萬用位址上，Nginx 需要重新啟動（而非重新載入）才能套用新的綁定位址。
+:::
+
+### ListenIPv4
+- 類型：`string`
+- 預設值：空
+- 環境變數：`NGINX_UI_NGINX_LISTEN_IPV4`
+- 範例：`192.0.2.10`
+
+產生的 `listen` 指令使用的 IPv4 位址，例如 `listen 192.0.2.10:80;` 和 `listen 192.0.2.10:443 ssl;`。留空時監聽所有 IPv4 位址：`listen 80;` 和 `listen 443 ssl;`。
+
+### ListenIPv6
+- 類型：`string`
+- 預設值：空
+- 環境變數：`NGINX_UI_NGINX_LISTEN_IPV6`
+- 範例：`2001:db8::10`
+
+產生的 `listen` 指令使用的 IPv6 位址，例如 `listen [2001:db8::10]:80;`。留空時監聽所有 IPv6 位址：`listen [::]:80;` 和 `listen [::]:443 ssl;`。
+
 ## 維護頁面
 
 ### MaintenanceDir

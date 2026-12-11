@@ -3,6 +3,7 @@ import type { CheckedType } from '@/types'
 import { Modal } from 'antdv-next'
 import template from '@/api/template'
 import { useSiteEditorStore } from '@/views/site/site_edit/components/SiteEditor/store'
+import { getListenDefaults } from '../../composables/listenDefaults'
 import { ensureHTTPChallengeLocation } from '../../composables/useHTTPChallenge'
 import { buildTLSServerFromHTTPServer } from '../../composables/useHTTPSRedirect'
 
@@ -34,16 +35,17 @@ function confirmChangeTLS(status: CheckedType) {
       })
       await editorStore.save()
 
-      changeTLS(status)
+      await changeTLS(status)
     },
   })
 }
 
-function changeTLS(status: CheckedType) {
+async function changeTLS(status: CheckedType) {
   if (status) {
     // Copy servers[0] into a 443 server without its HTTPS redirect, which
     // would otherwise make HTTPS redirect to itself.
-    ngxConfig.value.servers.push(buildTLSServerFromHTTPServer(ngxConfig.value.servers[0]))
+    const { https } = await getListenDefaults()
+    ngxConfig.value.servers.push(buildTLSServerFromHTTPServer(ngxConfig.value.servers[0], https))
 
     curServerIdx.value = ngxConfig.value.servers.length - 1
   }

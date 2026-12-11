@@ -723,9 +723,8 @@ func (p *HTTPSPlan) finalizeTLSServer(server *nginx.NgxServer, names []string, c
 // port-80 server.
 func (p *HTTPSPlan) generateTLSServer(source *nginx.NgxServer, names []string, certPath, keyPath string) *nginx.NgxServer {
 	server := nginx.NewNgxServer()
+	server.Directives = append(server.Directives, nginx.ListenDirectives("443", "ssl")...)
 	server.Directives = append(server.Directives,
-		&nginx.NgxDirective{Directive: "listen", Params: "443 ssl"},
-		&nginx.NgxDirective{Directive: "listen", Params: "[::]:443 ssl"},
 		&nginx.NgxDirective{Directive: "server_name", Params: strings.Join(names, " ")},
 		&nginx.NgxDirective{Directive: "ssl_certificate", Params: certPath},
 		&nginx.NgxDirective{Directive: "ssl_certificate_key", Params: keyPath},
@@ -821,9 +820,8 @@ func normalizeHTTPSDomains(domains []string) ([]string, error) {
 
 func newPlainHTTPServer(domains []string) *nginx.NgxServer {
 	server := nginx.NewNgxServer()
+	server.Directives = append(server.Directives, nginx.ListenDirectives("80")...)
 	server.Directives = append(server.Directives,
-		&nginx.NgxDirective{Directive: "listen", Params: "80"},
-		&nginx.NgxDirective{Directive: "listen", Params: "[::]:80"},
 		&nginx.NgxDirective{Directive: "server_name", Params: strings.Join(domains, " ")},
 	)
 	return server

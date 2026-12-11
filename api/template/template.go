@@ -11,35 +11,27 @@ import (
 	"github.com/uozi-tech/cosy"
 )
 
-func GetDefaultSiteTemplate(c *gin.Context) {
-	var ngxConfig *nginx.NgxConfig
+// defaultSiteConfig is the server a new site starts from.
+func defaultSiteConfig() *nginx.NgxConfig {
+	directives := nginx.ListenDirectives("80")
+	directives = append(directives,
+		&nginx.NgxDirective{Directive: "server_name"},
+		&nginx.NgxDirective{Directive: "root"},
+		&nginx.NgxDirective{Directive: "index"},
+	)
 
-	ngxConfig = &nginx.NgxConfig{
+	return &nginx.NgxConfig{
 		Servers: []*nginx.NgxServer{
 			{
-				Directives: []*nginx.NgxDirective{
-					{
-						Directive: "listen",
-						Params:    "80",
-					},
-					{
-						Directive: "listen",
-						Params:    "[::]:80",
-					},
-					{
-						Directive: "server_name",
-					},
-					{
-						Directive: "root",
-					},
-					{
-						Directive: "index",
-					},
-				},
-				Locations: []*nginx.NgxLocation{},
+				Directives: directives,
+				Locations:  []*nginx.NgxLocation{},
 			},
 		},
 	}
+}
+
+func GetDefaultSiteTemplate(c *gin.Context) {
+	ngxConfig := defaultSiteConfig()
 
 	content, err := ngxConfig.BuildConfig()
 	if err != nil {
@@ -51,6 +43,16 @@ func GetDefaultSiteTemplate(c *gin.Context) {
 		"message":   "ok",
 		"template":  content,
 		"tokenized": ngxConfig,
+	})
+}
+
+// GetListenDefaults returns the params of the listen directives generated
+// servers use, so the site editor builds HTTPS servers the same way the
+// backend does.
+func GetListenDefaults(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"http":  nginx.ListenParams("80"),
+		"https": nginx.ListenParams("443", "ssl"),
 	})
 }
 

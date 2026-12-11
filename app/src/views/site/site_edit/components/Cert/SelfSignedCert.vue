@@ -2,6 +2,7 @@
 import type { Cert } from '@/api/cert'
 import { Modal } from 'antdv-next'
 import SelfSignedCertForm from '@/views/certificate/components/SelfSignedCertForm.vue'
+import { getListenDefaults } from '../../composables/listenDefaults'
 import { useTLSDirectives } from '../../composables/useTLSDirectives'
 import { useSiteEditorStore } from '../SiteEditor/store'
 
@@ -24,10 +25,11 @@ function open() {
   refForm.value?.open()
 }
 
-function onCreated(certificate: Cert) {
+async function onCreated(certificate: Cert) {
   // Write the TLS directives into the editor first so the user can see the
   // pending diff regardless of whether they choose to save now or review.
-  ensureTLSDirectives(certificate.ssl_certificate_path, certificate.ssl_certificate_key_path)
+  const { https } = await getListenDefaults()
+  ensureTLSDirectives(certificate.ssl_certificate_path, certificate.ssl_certificate_key_path, https)
 
   modal.confirm({
     title: $gettext('Save the site configuration now?'),

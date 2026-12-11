@@ -112,6 +112,8 @@ See [MFA policy and recovery](./mfa#new-installations).
 | ContainerName         | NGINX_UI_NGINX_CONTAINER_NAME     |
 | MaintenanceDir        | NGINX_UI_NGINX_MAINTENANCE_DIR    |
 | MaintenanceTemplate   | NGINX_UI_NGINX_MAINTENANCE_TEMPLATE |
+| ListenIPv4            | NGINX_UI_NGINX_LISTEN_IPV4        |
+| ListenIPv6            | NGINX_UI_NGINX_LISTEN_IPV6        |
 
 ## Nginx Log
 

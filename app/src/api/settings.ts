@@ -98,6 +98,8 @@ export interface NginxSettings {
   maintenance_template?: string
   maintenance_host?: string
   maintenance_bypass_ip?: string
+  listen_ipv4?: string
+  listen_ipv6?: string
   host_mode?: string
 
   // Host-via-SSH mode fields
@@ -115,6 +117,19 @@ export interface NginxSettings {
   host_launchctl_path?: string
   host_config_dir?: string
   host_log_dir?: string
+}
+
+export interface ListenCandidate {
+  address: string
+  interface: string
+  family: 'ipv4' | 'ipv6'
+}
+
+export interface ListenCandidates {
+  /** False when Nginx runs on another machine, so no address is offered. */
+  detected: boolean
+  in_container: boolean
+  addresses: ListenCandidate[]
 }
 
 export type NginxControlMode = 'local' | 'external_container' | 'host_via_ssh'
@@ -297,6 +312,10 @@ const settings = {
     }, {
       skipErrHandling: true,
     })
+  },
+  /** Interface addresses offered for the listen address settings. */
+  get_listen_candidates(): Promise<ListenCandidates> {
+    return http.get('/settings/nginx/listen_candidates')
   },
   /** Name of this server, even while a remote node is selected. */
   get_server_name(): Promise<{ name: string }> {

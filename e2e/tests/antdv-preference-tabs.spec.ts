@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Locator, Page, Response } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { gotoRoute, tableRows } from './helpers'
 
@@ -19,6 +19,26 @@ const preferenceSections = [
   { key: 'logrotate', label: 'Logrotate' },
   { key: 'geolite', label: 'GeoLite' },
 ]
+
+// The listen address suggestions are the interface addresses of the host that
+// runs the target. A host without a global IPv6 address offers none, and an
+// AutoComplete without options never opens its dropdown, so pin both families.
+const listenCandidatesFixture = {
+  detected: true,
+  in_container: false,
+  addresses: [
+    { address: '192.0.2.10', interface: 'eth0', family: 'ipv4' },
+    { address: '2001:db8::10', interface: 'eth0', family: 'ipv6' },
+  ],
+}
+
+async function installListenCandidatesFixture(page: Page) {
+  await page.route('**/api/settings/nginx/listen_candidates', route => route.fulfill({ json: listenCandidatesFixture }))
+}
+
+function isListenCandidatesResponse(response: Response) {
+  return new URL(response.url()).pathname.endsWith('/api/settings/nginx/listen_candidates')
+}
 
 async function openPreferenceSection(page: Page, label: string) {
   const navItem = page.locator('.preference-nav').getByRole('button', { name: label, exact: true })
@@ -113,13 +133,20 @@ test('preference sections render every migrated panel and their controls', async
     unexpectedConsoleErrors.push(`pageerror: ${error.message}`)
   })
 
+  await installListenCandidatesFixture(page)
   await gotoRoute(page, '/preference')
   const nav = page.locator('.preference-nav')
   await expect(nav).toBeVisible()
   await expect(nav.locator('.preference-nav-item')).toHaveText(preferenceSections.map(section => section.label))
 
   for (const { key, label } of preferenceSections) {
+    // The Nginx section loads the suggestions when it mounts. Wait for them, so
+    // the listen address AutoCompletes have options before they are clicked.
+    const listenCandidatesResponse = key === 'nginx'
+      ? page.waitForResponse(isListenCandidatesResponse)
+      : undefined
     const panel = await openPreferenceSection(page, label)
+    await listenCandidatesResponse
 
     if (key === 'openai') {
       // The API type select lives in the collapsed Advanced section.

@@ -1,27 +1,8 @@
 import { storeToRefs } from 'pinia'
 import { useSiteEditorStore } from '../components/SiteEditor/store'
+import { addMissingTLSListens, DEFAULT_LISTEN } from './listenParams'
 
-function getListenPort(params: string) {
-  const firstToken = params.trim().split(/\s+/)[0]?.replace(/;$/, '')
-  if (!firstToken)
-    return ''
-
-  const ipv6Port = firstToken.match(/^\[[^\]]+\]:(\d+)$/)
-  if (ipv6Port)
-    return ipv6Port[1]
-
-  const port = firstToken.match(/(?:^|:)(\d+)$/)
-  return port?.[1] ?? ''
-}
-
-export function hasTLSListen(params: string) {
-  const tokens = params.trim().split(/\s+/).map(token => token.replace(/;$/, ''))
-  return getListenPort(params) === '443' && tokens.includes('ssl')
-}
-
-export function isIPv6Listen(params: string) {
-  return params.trim().startsWith('[')
-}
+export { hasTLSListen, isIPv6Listen } from './listenParams'
 
 // useTLSDirectives provides helpers that write SSL directives into the
 // currently edited server block.
@@ -47,25 +28,13 @@ export function useTLSDirectives() {
     curServerDirectives.value.splice(insertIndex, 0, directiveItem)
   }
 
-  function ensureTLSDirectives(sslCertificate: string, sslCertificateKey: string) {
+  // httpsListen comes from getListenDefaults, so the listens follow the listen
+  // address settings of the node.
+  function ensureTLSDirectives(sslCertificate: string, sslCertificateKey: string, httpsListen: string[] = DEFAULT_LISTEN.https) {
     if (!curServerDirectives.value)
       curServerDirectives.value = []
 
-    const hasIPv4TLSListen = curServerDirectives.value.some(v => v.directive === 'listen' && hasTLSListen(v.params) && !isIPv6Listen(v.params))
-    const hasIPv6TLSListen = curServerDirectives.value.some(v => v.directive === 'listen' && hasTLSListen(v.params) && isIPv6Listen(v.params))
-
-    if (!hasIPv6TLSListen) {
-      curServerDirectives.value.splice(0, 0, {
-        directive: 'listen',
-        params: '[::]:443 ssl',
-      })
-    }
-    if (!hasIPv4TLSListen) {
-      curServerDirectives.value.splice(0, 0, {
-        directive: 'listen',
-        params: '443 ssl',
-      })
-    }
+    addMissingTLSListens(curServerDirectives.value, httpsListen)
 
     const serverNameIdx = curDirectivesMap.value.server_name?.[0]?.idx ?? (curServerDirectives.value.length - 1)
     ensureDirective('ssl_certificate', sslCertificate, serverNameIdx + 1)
