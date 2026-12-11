@@ -135,7 +135,7 @@ start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 既有網站不會被修改：這些設定只作用於之後由 Nginx UI 產生的 server。
 
 ::: warning 警告
-只要某個連接埠上仍有任一 server 監聽萬用位址，Nginx 就只會為該連接埠綁定 `*:連接埠`，並透過這一個通訊端處理所有具體位址（參見 [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) 的 `bind` 參數）。因此，仍保留 `listen 80;` 或 `listen 443 ssl;` 的既有網站以及發行版內建的預設 server 會繼續造成衝突。請將它們的 `listen` 指令也改為同一位址，例如 `listen 192.0.2.10:80;`。
+只要某個連接埠上仍有任一 server 監聽某一位址族的萬用位址（IPv4 為 `listen 443 ssl;`，IPv6 為 `listen [::]:443 ssl;`），Nginx 就只會為該連接埠和該位址族綁定萬用通訊端，並透過它處理該位址族的所有具體位址（參見 [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) 的 `bind` 參數）。IPv4 與 IPv6 分別處理：殘留的 `listen 443 ssl;` 會繼續造成 IPv4 衝突，但不影響 `ListenIPv6`。因此，既有網站以及發行版內建的預設 server 也需要改用所設定的位址，例如 `listen 192.0.2.10:80;`。
 :::
 
 ::: tip 提示

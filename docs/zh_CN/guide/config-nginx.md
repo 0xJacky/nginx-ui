@@ -142,7 +142,7 @@ start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 已有站点不会被修改：这些设置只作用于之后由 Nginx UI 生成的 server。
 
 ::: warning 警告
-只要某个端口上仍有任意 server 监听通配地址，Nginx 就只会为该端口绑定 `*:端口`，并通过这一个套接字处理所有具体地址（参见 [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) 的 `bind` 参数）。因此，仍保留 `listen 80;` 或 `listen 443 ssl;` 的已有站点以及发行版自带的默认 server 会继续造成冲突。请将它们的 `listen` 指令也改为同一地址，例如 `listen 192.0.2.10:80;`。
+只要某个端口上仍有任意 server 监听某一地址族的通配地址（IPv4 为 `listen 443 ssl;`，IPv6 为 `listen [::]:443 ssl;`），Nginx 就只会为该端口和该地址族绑定通配套接字，并通过它处理该地址族的所有具体地址（参见 [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen) 的 `bind` 参数）。IPv4 与 IPv6 分别处理：残留的 `listen 443 ssl;` 会继续造成 IPv4 冲突，但不影响 `ListenIPv6`。因此，已有站点以及发行版自带的默认 server 也需要改用所配置的地址，例如 `listen 192.0.2.10:80;`。
 :::
 
 ::: tip 提示

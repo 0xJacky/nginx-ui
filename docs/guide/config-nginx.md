@@ -141,7 +141,7 @@ They are useful on a host with several addresses where another service holds por
 Existing sites are not changed: the settings only apply to the servers Nginx UI generates afterwards.
 
 ::: warning Warning
-When any server on a port still listens on the wildcard address, Nginx binds only `*:port` for that port and serves the specific addresses from that one socket (see the `bind` parameter of [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen)). Existing sites and the default server shipped by your distribution that keep `listen 80;` or `listen 443 ssl;` therefore keep the conflict. Change their `listen` directives to the same address as well, e.g. `listen 192.0.2.10:80;`.
+When any server on a port still listens on the wildcard address of an address family, `listen 443 ssl;` for IPv4 or `listen [::]:443 ssl;` for IPv6, Nginx binds only the wildcard socket for that port and family and serves the specific addresses of that family from it (see the `bind` parameter of [`listen`](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen)). IPv4 and IPv6 are handled separately: a remaining `listen 443 ssl;` keeps the IPv4 conflict but does not affect `ListenIPv6`. Existing sites and the default server shipped by your distribution therefore need the configured address as well, e.g. `listen 192.0.2.10:80;`.
 :::
 
 ::: tip Tip
