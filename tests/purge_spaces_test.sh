@@ -2,7 +2,7 @@
 set -e
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 root=$(mktemp -d)
-trap 'rm -rf "$root"' EXIT
+trap '/bin/rm -rf -- "$root"' EXIT
 FontRed='' FontSuffix='' RELEASE_LATEST=test
 systemctl() { return 0; }
 rc-service() { return 0; }
