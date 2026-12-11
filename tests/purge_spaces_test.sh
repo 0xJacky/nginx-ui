@@ -9,10 +9,17 @@ rc-service() { return 0; }
 rc-update() { return 0; }
 pidof() { return 1; }
 exit() { return "$1"; }
+# Delete only what lies under $root; anything else remove_nginx_ui lists
+# (such as /usr/local/bin/nginx-ui) is recorded and left alone.
 rm() {
   shift
   for item in "$@"; do
-    [[ -e "$item" ]] && /bin/rm -rf -- "$item"
+    [[ "$item" == /* ]] || item="$PWD/$item"
+    if [[ "$item" == "$root"/* ]]; then
+      if [[ -e "$item" ]]; then /bin/rm -rf -- "$item"; fi
+    else
+      printf '%s\n' "$item" >> "$root/outside"
+    fi
   done
 }
 # Replace only host-level init registration commands in the extracted function.
@@ -54,11 +61,11 @@ OPENWRT
   remove_nginx_ui >/dev/null
   if [[ ! -e archive/decoy ]]; then
     echo 'FAIL remove --purge with DATA_PATH containing spaces deleted unrelated ./archive/decoy'
-    exit 1
+    builtin exit 1
   fi
   if [[ -e "$DataPath/owned" ]]; then
     echo "FAIL remove --purge left the data path behind ($service)"
-    exit 1
+    builtin exit 1
   fi
   echo "PASS unrelated decoy survived ($service)"
 done
