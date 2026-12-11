@@ -732,16 +732,16 @@ remove_nginx_ui() {
     if [[ -n "$(pidof nginx-ui)" ]]; then
       stop_nginx_ui
     fi
-    delete_files="$BinaryPath /etc/systemd/system/nginx-ui.service /etc/systemd/system/nginx-ui.service.d"
-    if [[ "$PURGE" -eq '1' ]]; then
-        [[ -d "$DataPath" ]] && delete_files="$delete_files $DataPath"
+    delete_files=("$BinaryPath" /etc/systemd/system/nginx-ui.service /etc/systemd/system/nginx-ui.service.d)
+    if [[ "$PURGE" -eq '1' ]] && [[ -d "$DataPath" ]]; then
+        delete_files+=("$DataPath")
     fi
     systemctl disable nginx-ui 2>/dev/null || true
-    if ! ("rm" -r $delete_files 2>/dev/null); then
+    if ! ("rm" -r -- "${delete_files[@]}" 2>/dev/null); then
       echo -e "${FontRed}error: Failed to remove Nginx UI.${FontSuffix}"
       exit 1
     else
-      for file in $delete_files
+      for file in "${delete_files[@]}"
       do
         [[ -e "$file" ]] && echo "removed: $file"
       done
@@ -758,19 +758,19 @@ remove_nginx_ui() {
     if rc-service nginx-ui status | grep -qE "(started|running)"; then
       stop_nginx_ui
     fi
-    delete_files="$BinaryPath $OpenRCPath"
-    if [[ "$PURGE" -eq '1' ]]; then
-        [[ -d "$DataPath" ]] && delete_files="$delete_files $DataPath"
+    delete_files=("$BinaryPath" "$OpenRCPath")
+    if [[ "$PURGE" -eq '1' ]] && [[ -d "$DataPath" ]]; then
+        delete_files+=("$DataPath")
     fi
 
     # Remove from runlevels
     rc-update del nginx-ui default 2>/dev/null || true
 
-    if ! ("rm" -r $delete_files 2>/dev/null); then
+    if ! ("rm" -r -- "${delete_files[@]}" 2>/dev/null); then
       echo -e "${FontRed}error: Failed to remove Nginx UI.${FontSuffix}"
       exit 1
     else
-      for file in $delete_files
+      for file in "${delete_files[@]}"
       do
         [[ -e "$file" ]] && echo "removed: $file"
       done
@@ -786,18 +786,18 @@ remove_nginx_ui() {
     if [[ -f "$OpenWrtPath" ]] && "$OpenWrtPath" status >/dev/null 2>&1; then
       stop_nginx_ui
     fi
-    delete_files="$BinaryPath /usr/local/bin/nginx-ui $OpenWrtPath"
-    if [[ "$PURGE" -eq '1' ]]; then
-        [[ -d "$DataPath" ]] && delete_files="$delete_files $DataPath"
+    delete_files=("$BinaryPath" /usr/local/bin/nginx-ui "$OpenWrtPath")
+    if [[ "$PURGE" -eq '1' ]] && [[ -d "$DataPath" ]]; then
+        delete_files+=("$DataPath")
     fi
 
     [[ -f "$OpenWrtPath" ]] && "$OpenWrtPath" disable 2>/dev/null || true
 
-    if ! ("rm" -r $delete_files 2>/dev/null); then
+    if ! ("rm" -r -- "${delete_files[@]}" 2>/dev/null); then
       echo -e "${FontRed}error: Failed to remove Nginx UI.${FontSuffix}"
       exit 1
     else
-      for file in $delete_files
+      for file in "${delete_files[@]}"
       do
         [[ -e "$file" ]] && echo "removed: $file"
       done
@@ -813,9 +813,9 @@ remove_nginx_ui() {
     if [[ -n "$(pidof nginx-ui)" ]]; then
       stop_nginx_ui
     fi
-    delete_files="$BinaryPath $InitPath"
-    if [[ "$PURGE" -eq '1' ]]; then
-        [[ -d "$DataPath" ]] && delete_files="$delete_files $DataPath"
+    delete_files=("$BinaryPath" "$InitPath")
+    if [[ "$PURGE" -eq '1' ]] && [[ -d "$DataPath" ]]; then
+        delete_files+=("$DataPath")
     fi
 
     # Remove from startup based on distro
@@ -825,11 +825,11 @@ remove_nginx_ui() {
         /usr/sbin/update-rc.d -f nginx-ui remove 2>/dev/null || true
     fi
 
-    if ! ("rm" -r $delete_files 2>/dev/null); then
+    if ! ("rm" -r -- "${delete_files[@]}" 2>/dev/null); then
       echo -e "${FontRed}error: Failed to remove Nginx UI.${FontSuffix}"
       exit 1
     else
-      for file in $delete_files
+      for file in "${delete_files[@]}"
       do
         [[ -e "$file" ]] && echo "removed: $file"
       done
