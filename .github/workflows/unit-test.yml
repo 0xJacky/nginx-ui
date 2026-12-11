@@ -10,7 +10,8 @@ on:
       - go.sum
       - install.sh
       - tests/install_openwrt_test.sh
-      - resources/services/nginx-ui.openwrt
+      - tests/install_initd_test.sh
+      - "resources/services/**"
       - resources/keep.openwrt
       - "packaging/openwrt/**"
       - ".github/workflows/build.yml"
@@ -23,7 +24,8 @@ on:
       - go.sum
       - install.sh
       - tests/install_openwrt_test.sh
-      - resources/services/nginx-ui.openwrt
+      - tests/install_initd_test.sh
+      - "resources/services/**"
       - resources/keep.openwrt
       - "packaging/openwrt/**"
       - ".github/workflows/build.yml"
@@ -121,6 +123,9 @@ jobs:
 
       - name: Test installer detection and paths
         run: bash tests/install_openwrt_test.sh
+
+      - name: Test init.d service paths
+        run: bash tests/install_initd_test.sh
 
       - name: Verify OpenWrt SDK mirror
         env:
