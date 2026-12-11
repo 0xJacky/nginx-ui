@@ -1,6 +1,7 @@
 package crypto
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -36,4 +37,35 @@ func TestDecryptRejectsWrongCacheTypeWithoutPanic(t *testing.T) {
 	})
 	_, found := cache.Get(CacheKey)
 	assert.False(t, found, "an invalid typed entry should be discarded")
+}
+
+func TestConcurrentGetCryptoParamsReturnsOneKeyPair(t *testing.T) {
+	cache.InitInMemoryCache()
+	t.Cleanup(cache.Shutdown)
+
+	const callers = 40
+	start := make(chan struct{})
+	publicKeys := make(chan string, callers)
+	var wg sync.WaitGroup
+	for range callers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			params, err := GetCryptoParams()
+			if !assert.NoError(t, err) {
+				return
+			}
+			publicKeys <- params.PublicKey
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(publicKeys)
+
+	unique := make(map[string]struct{})
+	for key := range publicKeys {
+		unique[key] = struct{}{}
+	}
+	assert.Equal(t, 1, len(unique), "concurrent calls on an empty cache must share one key pair")
 }

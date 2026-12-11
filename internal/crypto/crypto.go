@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
@@ -18,6 +19,8 @@ const (
 	CacheKey = "crypto"
 	timeout  = 10 * time.Minute
 )
+
+var cryptoParamsMu sync.Mutex
 
 type Params struct {
 	PrivateKey string `json:"-"`
@@ -60,6 +63,11 @@ func GenerateRSAKeyPair() (privateKeyPEM, publicKeyPEM []byte, err error) {
 // otherwise, it returns the existing nonce and public key
 func GetCryptoParams() (params *Params, err error) {
 	// Check if the key pair exists in then cache
+	if cachedParams, ok := getCachedParams(); ok {
+		return cachedParams, nil
+	}
+	cryptoParamsMu.Lock()
+	defer cryptoParamsMu.Unlock()
 	if cachedParams, ok := getCachedParams(); ok {
 		return cachedParams, nil
 	}
