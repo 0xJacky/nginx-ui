@@ -5,15 +5,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"aead.dev/minisign"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// readPublicKey reads a public key file written by plugin key.
-func readPublicKey(t *testing.T, path string) string {
+// readKeyFile reads a key or certificate file written by plugin key.
+func readKeyFile(t *testing.T, path string) string {
 	t.Helper()
 	body, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -50,13 +52,32 @@ func TestPluginKeyInitAndPack(t *testing.T) {
 	info, err := os.Stat(filepath.Join(keys, primarySecretFile))
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	// The keys are Ed25519 keys, the only kind the developer portal accepts and
+	// Nginx UI releases built with minisign v0.3 read, and every file ends with
+	// exactly one newline.
+	for _, name := range []string{primarySecretFile, signingSecretFile} {
+		key, err := loadSigningKey(filepath.Join(keys, name))
+		require.NoError(t, err)
+		assert.Equal(t, minisign.EdDSA, key.Algorithm(), name)
+	}
+	for _, name := range []string{primaryPublicFile, signingPublicFile} {
+		lines := strings.Split(readKeyFile(t, filepath.Join(keys, name)), "\n")
+		require.Len(t, lines, 3, name)
+		assert.True(t, strings.HasPrefix(lines[0], "untrusted comment: "), name)
+		assert.True(t, strings.HasPrefix(lines[1], "RW"), name)
+		assert.Empty(t, lines[2], name)
+	}
+	for _, name := range []string{primarySecretFile, signingSecretFile, plugin.SignerFileName} {
+		body := readKeyFile(t, filepath.Join(keys, name))
+		assert.True(t, strings.HasSuffix(body, "\n") && !strings.HasSuffix(body, "\n\n"), name)
+	}
 	// A second init never overwrites the keys.
 	assert.ErrorContains(t, PluginCommand.Run(ctx, []string{"plugin", "key", "init", "--id", "com.example.cli", "--out", keys}), "already exists")
 
 	// pack finds the certificate next to the signing key and packs it.
 	signed := filepath.Join(t.TempDir(), "signed.tar.gz")
 	require.NoError(t, PluginCommand.Run(ctx, []string{"plugin", "pack", source, signed, "--key", filepath.Join(keys, signingSecretFile)}))
-	assertSignedBy(t, signed, readPublicKey(t, filepath.Join(keys, signingPublicFile)))
+	assertSignedBy(t, signed, readKeyFile(t, filepath.Join(keys, signingPublicFile)))
 	id, keyID := packagedCertificate(t, signed)
 	assert.Equal(t, "com.example.cli", id)
 	signing, err := loadSigningKey(filepath.Join(keys, signingSecretFile))
@@ -93,11 +114,11 @@ func TestPluginKeyRotateAndCertify(t *testing.T) {
 	keys := t.TempDir()
 	require.NoError(t, PluginCommand.Run(ctx, []string{"plugin", "key", "init", "--id", "com.example.cli", "--out", keys}))
 	primary := filepath.Join(keys, primarySecretFile)
-	first := readPublicKey(t, filepath.Join(keys, signingPublicFile))
+	first := readKeyFile(t, filepath.Join(keys, signingPublicFile))
 
 	assert.ErrorContains(t, PluginCommand.Run(ctx, []string{"plugin", "key", "rotate", "--id", "com.example.cli", "--primary", primary, "--out", keys}), "already exists")
 	require.NoError(t, PluginCommand.Run(ctx, []string{"plugin", "key", "rotate", "--id", "com.example.cli", "--primary", primary, "--out", keys, "--force"}))
-	assert.NotEqual(t, first, readPublicKey(t, filepath.Join(keys, signingPublicFile)))
+	assert.NotEqual(t, first, readKeyFile(t, filepath.Join(keys, signingPublicFile)))
 
 	// certify issues a certificate for an existing key, for another plugin.
 	other := t.TempDir()

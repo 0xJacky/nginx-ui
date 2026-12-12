@@ -179,7 +179,7 @@ func packagePluginID(root string) (string, error) {
 // line form, and of plugin.signer.minisig, whose trusted comment names the
 // plugin.
 func NewSignerCertificate(signingKey []byte, pluginID string, primary minisign.PrivateKey) (signer, signature []byte, err error) {
-	key, err := parsePartnerKey(signingKey)
+	key, err := parseIssuedKey(signingKey, primary)
 	if err != nil {
 		return nil, nil, fmt.Errorf("signing key: %w", err)
 	}

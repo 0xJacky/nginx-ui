@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"aead.dev/minisign"
+	"github.com/0xJacky/Nginx-UI/internal/pkgsign"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/urfave/cli/v3"
 )
@@ -28,6 +30,15 @@ const (
 
 // keyIDPattern is a minisign key id in hex.
 var keyIDPattern = regexp.MustCompile(`^[0-9A-Fa-f]{16}$`)
+
+// generatePluginKey creates the key pair of a primary or a signing key. It is
+// an Ed25519 key, as the plugin keys have always been: minisign v0.4 creates
+// SLH-DSA keys by default, which the developer portal does not accept as
+// primary keys and which Nginx UI releases built with minisign v0.3 cannot
+// read, so packages signed with one would not verify there.
+func generatePluginKey() (minisign.PublicKey, minisign.PrivateKey, error) {
+	return minisign.GenerateEdDSAKey(rand.Reader)
+}
 
 var pluginKeyCommand = &cli.Command{
 	Name:  "key",
@@ -92,7 +103,7 @@ func InitPluginKeys(_ context.Context, command *cli.Command) error {
 		return err
 	}
 
-	primaryPublic, primary, err := minisign.GenerateKey(rand.Reader)
+	primaryPublic, primary, err := generatePluginKey()
 	if err != nil {
 		return err
 	}
@@ -217,15 +228,15 @@ releases it signed as yanked. Certify a new signing key with
 
 // newCertifiedSigningKey creates a signing key in out and certifies it for id.
 func newCertifiedSigningKey(out, id string, primary minisign.PrivateKey) (minisign.PrivateKey, error) {
-	public, signing, err := minisign.GenerateKey(rand.Reader)
+	public, signing, err := generatePluginKey()
 	if err != nil {
 		return minisign.PrivateKey{}, err
 	}
-	encoded, err := public.MarshalText()
+	encoded, err := pkgsign.EncodePublicKey(public)
 	if err != nil {
 		return minisign.PrivateKey{}, err
 	}
-	signer, signature, err := plugin.NewSignerCertificate(encoded, id, primary)
+	signer, signature, err := plugin.NewSignerCertificate([]byte(encoded), id, primary)
 	if err != nil {
 		return minisign.PrivateKey{}, err
 	}
@@ -241,7 +252,7 @@ func writeKeyPair(out, publicName, secretName string, public minisign.PublicKey,
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		return err
 	}
-	encodedPublic, err := public.MarshalText()
+	encodedPublic, err := pkgsign.EncodePublicKey(public)
 	if err != nil {
 		return err
 	}
@@ -254,10 +265,12 @@ func writeKeyPair(out, publicName, secretName string, public minisign.PublicKey,
 	if err != nil {
 		return err
 	}
-	if err = os.WriteFile(filepath.Join(out, publicName), append(encodedPublic, '\n'), 0o644); err != nil {
+	// Each file ends with exactly one newline. minisign v0.4 already ends the
+	// secret key text with one, v0.3 did not.
+	if err = os.WriteFile(filepath.Join(out, publicName), []byte(encodedPublic+"\n"), 0o644); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(out, secretName), append(encodedPrivate, '\n'), 0o600)
+	return os.WriteFile(filepath.Join(out, secretName), append(bytes.TrimRight(encodedPrivate, "\r\n"), '\n'), 0o600)
 }
 
 func writeCertificate(out string, signer, signature []byte) error {
@@ -292,16 +305,18 @@ func loadKey(path, passwordEnv string) (minisign.PrivateKey, error) {
 	if err != nil {
 		return minisign.PrivateKey{}, err
 	}
+	var key minisign.PrivateKey
 	if minisign.IsEncrypted(encoded) {
-		key, err := minisign.PrivateKeyFromFile(os.Getenv(passwordEnv), path)
-		if err != nil {
+		if key, err = minisign.PrivateKeyFromFile(os.Getenv(passwordEnv), path); err != nil {
 			return minisign.PrivateKey{}, fmt.Errorf("decrypt %s with the password in %s: %w", path, passwordEnv, err)
 		}
-		return key, nil
-	}
-	var key minisign.PrivateKey
-	if err = key.UnmarshalText(encoded); err != nil {
+	} else if err = key.UnmarshalText(encoded); err != nil {
 		return minisign.PrivateKey{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	// Packages and certificates signed with an SLH-DSA key would not verify
+	// on Nginx UI releases built with minisign v0.3.
+	if err = pkgsign.RequireEd25519(key.Algorithm()); err != nil {
+		return minisign.PrivateKey{}, fmt.Errorf("%s: %w", path, err)
 	}
 	return key, nil
 }

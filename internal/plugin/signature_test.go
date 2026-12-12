@@ -99,6 +99,7 @@ func TestVerifyPackageSignatureDerivesTheTrust(t *testing.T) {
 	userPublic, user := newSigningKey(t)
 	trustKey(t, userPublic)
 	authorPublic, author := newSigningKey(t)
+	slhdsaPublic, slhdsa := newSLHDSAKey(t)
 	_, stranger := newSigningKey(t)
 
 	for name, testCase := range map[string]struct {
@@ -113,8 +114,14 @@ func TestVerifyPackageSignatureDerivesTheTrust(t *testing.T) {
 		"official plugin key": {signer: official, want: TrustOfficial},
 		"partner key":         {signer: partner, want: TrustVerified, wantPartner: "example"},
 		"user key":            {signer: &user, want: TrustCommunity, wantKey: publisherKey(t, userPublic)},
+		// The key is recorded as the catalog gave it, without surrounding
+		// whitespace, so a trailing newline of the key text never reaches the
+		// database or the nodes.
 		"catalog author key": {signer: &author, authorKey: encodeKey(t, authorPublic), want: TrustCommunity,
-			wantKey: encodeKey(t, authorPublic)},
+			wantKey: strings.TrimSpace(encodeKey(t, authorPublic))},
+		// Verifying accepts an SLH-DSA key, which minisign v0.4 reads.
+		"SLH-DSA catalog author key": {signer: &slhdsa, authorKey: encodeKey(t, slhdsaPublic), want: TrustCommunity,
+			wantKey: strings.TrimSpace(encodeKey(t, slhdsaPublic))},
 		"author key unknown":  {signer: &author, want: TrustUnsigned},
 		"unknown signer":      {signer: &stranger, want: TrustUnsigned},
 		"no signature at all": {want: TrustUnsigned},
