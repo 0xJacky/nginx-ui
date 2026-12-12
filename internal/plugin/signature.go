@@ -230,8 +230,10 @@ func verifyPackageSignature(root, authorKey string, revoked []string, keyring *p
 		return trust, nil
 	}
 	// A certified signing key stands for the primary key that issued it, which
-	// is the key the install records and the cluster passes on.
-	if signer != nil && trust.Trust == TrustCommunity && trust.AuthorKey == strings.TrimSpace(signer.Key) {
+	// is the key the install records and the cluster passes on. The keys are
+	// compared as keys: the same key can come in the text form of another
+	// minisign version, or as the key line alone from the trusted keys.
+	if signer != nil && trust.Trust == TrustCommunity && pkgsign.SameKey(trust.AuthorKey, signer.Key) {
 		trust.AuthorKey = strings.TrimSpace(signer.Primary)
 	}
 	if err = checkSums(root, sums); err != nil {

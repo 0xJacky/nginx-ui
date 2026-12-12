@@ -290,13 +290,16 @@ func TestNewPartnerCertificateChecksItsInput(t *testing.T) {
 	useNow(t, time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC))
 	release := useOfficialKey(t)
 	partnerPublic, _ := newSigningKey(t)
+	slhdsaPublic, _ := newSLHDSAKey(t)
 	encoded := []byte(encodeKey(t, partnerPublic))
 
 	// The bare key line is accepted and written in the two line form.
 	bare := encoded[bytes.IndexByte(encoded, '\n')+1:]
 	partnerFile, signature, err := NewPartnerCertificate(bare, "acme", "2026-06-01", *release)
 	require.NoError(t, err)
-	assert.Equal(t, encodeKey(t, partnerPublic)+"\n", string(partnerFile))
+	// One final newline, whether or not the minisign version ends the key
+	// text with one.
+	assert.Equal(t, strings.TrimSpace(encodeKey(t, partnerPublic))+"\n", string(partnerFile))
 	certificate, err := checkPartnerCertificate(partnerFile, signature, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "acme", certificate.Name)
@@ -307,6 +310,8 @@ func TestNewPartnerCertificateChecksItsInput(t *testing.T) {
 		"bad name":     {key: string(encoded), name: "acme corp", expires: "2027-01-01"},
 		"bad date":     {key: string(encoded), name: "acme", expires: "01/01/2027"},
 		"date in past": {key: string(encoded), name: "acme", expires: "2026-05-31"},
+		// Only Ed25519 keys, which every release can read, are certified.
+		"SLH-DSA key": {key: encodeKey(t, slhdsaPublic), name: "acme", expires: "2027-01-01"},
 	} {
 		_, _, err = NewPartnerCertificate([]byte(input.key), input.name, input.expires, *release)
 		assert.Error(t, err, name)

@@ -94,18 +94,46 @@ func TestMCPStreamableHTTPGetProtocolHeader(t *testing.T) {
 
 func TestMCPStreamableHTTPGetSessionHeader(t *testing.T) {
 	router, token, _ := setupMCPSecurityRouter(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	req := httptest.NewRequest(http.MethodGet, "/mcp", nil).WithContext(ctx)
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "text/event-stream")
-	req.Header.Set("Mcp-Session-Id", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-	recorder := httptest.NewRecorder()
 
-	router.ServeHTTP(recorder, req)
-	assert.Equal(t, http.StatusOK, recorder.Code)
-	assert.Contains(t, recorder.Header().Get("Content-Type"), "text/event-stream")
-	assert.NotContains(t, recorder.Body.String(), "event: endpoint")
+	// A client first opens a session with initialize, then listens on GET
+	// with the session id it got.
+	initialize := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"transport-test","version":"1.0.0"}}}`))
+	initialize.Header.Set("Authorization", "Bearer "+token)
+	initialize.Header.Set("Content-Type", "application/json")
+	initialize.Header.Set("Accept", "application/json, text/event-stream")
+	initialized := httptest.NewRecorder()
+	router.ServeHTTP(initialized, initialize)
+	require.Equal(t, http.StatusOK, initialized.Code, initialized.Body.String())
+	sessionID := initialized.Header().Get("Mcp-Session-Id")
+	require.NotEmpty(t, sessionID)
+
+	get := func(sessionID string) *httptest.ResponseRecorder {
+		t.Helper()
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		req := httptest.NewRequest(http.MethodGet, "/mcp", nil).WithContext(ctx)
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Accept", "text/event-stream")
+		req.Header.Set("Mcp-Session-Id", sessionID)
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, req)
+		return recorder
+	}
+
+	// The session header routes the GET to the Streamable HTTP stream, not to
+	// the legacy SSE handshake.
+	stream := get(sessionID)
+	assert.Equal(t, http.StatusOK, stream.Code, stream.Body.String())
+	assert.Contains(t, stream.Header().Get("Content-Type"), "text/event-stream")
+	assert.NotContains(t, stream.Body.String(), "event: endpoint")
+
+	// Since mcp-go v1.8.0 a GET validates the session id like a POST does. An
+	// id the server could not have issued gets 404, which tells the client to
+	// initialize again, and it must not fall back to the legacy SSE handshake.
+	malformed := get("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+	assert.Equal(t, http.StatusNotFound, malformed.Code)
+	assert.NotContains(t, malformed.Body.String(), "event: endpoint")
 }
 
 func TestMCPLegacySSETransport(t *testing.T) {

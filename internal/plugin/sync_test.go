@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -363,7 +364,8 @@ func TestSyncPluginPushesTheAuthorKeyOfACommunityPackage(t *testing.T) {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	assert.Equal(t, 1, fake.uploadCalls)
-	assert.Equal(t, authorKey, fake.uploadAuthor)
+	// The node gets the key the install recorded, without surrounding whitespace.
+	assert.Equal(t, strings.TrimSpace(authorKey), fake.uploadAuthor)
 }
 
 func TestSyncPluginRefusesToPushAWithdrawnVersion(t *testing.T) {

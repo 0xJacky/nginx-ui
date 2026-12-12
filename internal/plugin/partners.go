@@ -444,17 +444,36 @@ func checkPartnerCertificate(partner, signature []byte, keyring *partnerKeyring)
 }
 
 // parsePartnerKey reads a minisign public key, with or without the comment
-// line, and returns its id and its canonical text form.
+// line, and returns its id and its canonical text form, the two lines
+// without a trailing newline.
 func parsePartnerKey(text []byte) (partnerCertificate, error) {
-	var key minisign.PublicKey
-	if err := key.UnmarshalText(bytes.TrimSpace(text)); err != nil {
-		return partnerCertificate{}, err
-	}
-	encoded, err := key.MarshalText()
+	key, err := pkgsign.ParsePublicKey(string(text))
 	if err != nil {
 		return partnerCertificate{}, err
 	}
-	return partnerCertificate{KeyID: fmt.Sprintf("%016X", key.ID()), Key: string(encoded)}, nil
+	encoded, err := pkgsign.EncodePublicKey(key)
+	if err != nil {
+		return partnerCertificate{}, err
+	}
+	return partnerCertificate{KeyID: fmt.Sprintf("%016X", key.ID()), Key: encoded}, nil
+}
+
+// parseIssuedKey reads the public key a new certificate names, which issuer
+// signs. Both have to be Ed25519 keys, see pkgsign.RequireEd25519: a
+// certificate an older Nginx UI cannot read would leave the package without
+// a trust it can check.
+func parseIssuedKey(text []byte, issuer minisign.PrivateKey) (partnerCertificate, error) {
+	public, err := pkgsign.ParsePublicKey(string(text))
+	if err != nil {
+		return partnerCertificate{}, err
+	}
+	if err = pkgsign.RequireEd25519(public.Algorithm()); err != nil {
+		return partnerCertificate{}, err
+	}
+	if err = pkgsign.RequireEd25519(issuer.Algorithm()); err != nil {
+		return partnerCertificate{}, fmt.Errorf("issuing key %016X: %w", issuer.ID(), err)
+	}
+	return parsePartnerKey(text)
 }
 
 // parsePartnerComment reads the trusted comment of a certificate, exactly
@@ -499,7 +518,7 @@ func parsePartnerDate(value string) (time.Time, error) {
 // partner and, unless expires is empty, the last day the certificate is
 // valid.
 func NewPartnerCertificate(partnerKey []byte, name, expires string, officialKey minisign.PrivateKey) (partner, signature []byte, err error) {
-	key, err := parsePartnerKey(partnerKey)
+	key, err := parseIssuedKey(partnerKey, officialKey)
 	if err != nil {
 		return nil, nil, fmt.Errorf("partner key: %w", err)
 	}

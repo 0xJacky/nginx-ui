@@ -161,11 +161,22 @@ func marketplaceManifest(id, pluginVersion string) *protocol.Manifest {
 	}
 }
 
-// newSigningKey returns a throwaway minisign key pair.
+// newSigningKey returns a throwaway Ed25519 minisign key pair, the kind of
+// key the official, partner and plugin keys are.
 func newSigningKey(t *testing.T) (minisign.PublicKey, minisign.PrivateKey) {
+	t.Helper()
+	public, private, err := minisign.GenerateEdDSAKey(rand.Reader)
+	require.NoError(t, err)
+	return public, private
+}
+
+// newSLHDSAKey returns a throwaway SLH-DSA minisign key pair, the default key
+// of minisign 2.0, which minisign v0.4 reads.
+func newSLHDSAKey(t *testing.T) (minisign.PublicKey, minisign.PrivateKey) {
 	t.Helper()
 	public, private, err := minisign.GenerateKey(rand.Reader)
 	require.NoError(t, err)
+	require.Equal(t, minisign.SLHDSA, private.Algorithm())
 	return public, private
 }
 

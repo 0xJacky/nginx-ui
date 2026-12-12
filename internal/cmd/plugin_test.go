@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"aead.dev/minisign"
@@ -22,7 +23,7 @@ import (
 // path and the public key text.
 func writeSigningKey(t *testing.T) (string, string) {
 	t.Helper()
-	public, private, err := minisign.GenerateKey(rand.Reader)
+	public, private, err := minisign.GenerateEdDSAKey(rand.Reader)
 	require.NoError(t, err)
 	encodedPrivate, err := private.MarshalText()
 	require.NoError(t, err)
@@ -95,7 +96,7 @@ func TestPackAndSignPlugin(t *testing.T) {
 }
 
 func TestLoadSigningKeyReadsAnUnencryptedKey(t *testing.T) {
-	_, private, err := minisign.GenerateKey(rand.Reader)
+	_, private, err := minisign.GenerateEdDSAKey(rand.Reader)
 	require.NoError(t, err)
 
 	path := filepath.Join(t.TempDir(), "plugin.key")
@@ -109,6 +110,22 @@ func TestLoadSigningKeyReadsAnUnencryptedKey(t *testing.T) {
 	key, err := loadSigningKey(path)
 	require.NoError(t, err)
 	assert.Equal(t, private.ID(), key.ID())
+}
+
+func TestLoadSigningKeyRefusesAnSLHDSAKey(t *testing.T) {
+	// minisign 2.0 creates SLH-DSA keys by default. Packages and certificates
+	// signed with one would not verify on releases built with minisign v0.3.
+	_, private, err := minisign.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	encoded, err := private.MarshalText()
+	require.NoError(t, err)
+	path := filepath.Join(t.TempDir(), "plugin.key")
+	require.NoError(t, os.WriteFile(path, encoded, 0o600))
+
+	_, err = loadSigningKey(path)
+	assert.ErrorIs(t, err, pkgsign.ErrKeyNotEd25519)
+	_, err = loadKey(path, primaryPasswordEnv)
+	assert.ErrorIs(t, err, pkgsign.ErrKeyNotEd25519)
 }
 
 // captureStdout returns what run printed to standard output.
@@ -171,7 +188,9 @@ func TestCertifyPartner(t *testing.T) {
 	require.NoError(t, err)
 	signature, err := os.ReadFile(filepath.Join(out, plugin.PartnerSignatureFileName))
 	require.NoError(t, err)
-	assert.Equal(t, partnerPublic+"\n", string(partner))
+	// The partner key is written in its two line form with one final newline,
+	// whether or not the minisign version ends the key text with one.
+	assert.Equal(t, strings.TrimSpace(partnerPublic)+"\n", string(partner))
 	_, err = pkgsign.VerifyBytes(partner, signature, []string{releasePublic})
 	require.NoError(t, err)
 	var parsed minisign.Signature

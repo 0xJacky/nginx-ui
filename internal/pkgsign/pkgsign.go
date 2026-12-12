@@ -18,6 +18,7 @@ var (
 	ErrSignatureKeyUnknown       = errors.New("archive signature key is not trusted")
 	ErrTrustedSignatureKeysEmpty = errors.New("no trusted signature keys configured")
 	ErrTrustedSignatureKeysBad   = errors.New("trusted signature keys are invalid")
+	ErrKeyNotEd25519             = errors.New("the key is not an Ed25519 minisign key")
 )
 
 // VerifyFile checks signature against the file at path using the given
@@ -94,12 +95,11 @@ func VerifyFileWithReleaseKeys(path string, signature []byte) (uint64, error) {
 func ParseTrustedKeys(encodedKeys []string) (map[uint64]minisign.PublicKey, error) {
 	keys := make(map[uint64]minisign.PublicKey)
 	for _, encoded := range encodedKeys {
-		encoded = strings.TrimSpace(encoded)
-		if encoded == "" {
+		if strings.TrimSpace(encoded) == "" {
 			continue
 		}
-		var publicKey minisign.PublicKey
-		if err := publicKey.UnmarshalText([]byte(encoded)); err != nil {
+		publicKey, err := ParsePublicKey(encoded)
+		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrTrustedSignatureKeysBad, err)
 		}
 		if _, exists := keys[publicKey.ID()]; exists {
@@ -111,4 +111,58 @@ func ParseTrustedKeys(encodedKeys []string) (map[uint64]minisign.PublicKey, erro
 		return nil, ErrTrustedSignatureKeysEmpty
 	}
 	return keys, nil
+}
+
+// ParsePublicKey reads a minisign public key in text form: the key line
+// alone, or a whole public key file with its untrusted comment line. The
+// comment text, CRLF line endings and surrounding whitespace do not matter,
+// so the forms that minisign v0.3 and v0.4 write both parse.
+func ParsePublicKey(encoded string) (minisign.PublicKey, error) {
+	var publicKey minisign.PublicKey
+	if err := publicKey.UnmarshalText([]byte(strings.TrimSpace(encoded))); err != nil {
+		return minisign.PublicKey{}, err
+	}
+	return publicKey, nil
+}
+
+// EncodePublicKey returns the two line text form of a public key, the
+// untrusted comment and the key line, without a trailing newline. minisign
+// v0.4 ends its text form with a newline and v0.3 did not, so the trailing
+// whitespace is cut to keep the text this package hands out, stores and
+// writes into files the same whichever version produced it.
+func EncodePublicKey(publicKey minisign.PublicKey) (string, error) {
+	encoded, err := publicKey.MarshalText()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(string(encoded), "\r\n"), nil
+}
+
+// SameKey reports whether two public keys in text form are the same key,
+// whatever comment line, line endings or surrounding whitespace each one
+// carries. Two keys are the same when algorithm, key id and key bytes all
+// match. A text that does not parse is not the same as any key.
+func SameKey(a, b string) bool {
+	first, err := ParsePublicKey(a)
+	if err != nil {
+		return false
+	}
+	second, err := ParsePublicKey(b)
+	if err != nil {
+		return false
+	}
+	return first.Equal(second)
+}
+
+// RequireEd25519 refuses a key of any other algorithm than Ed25519 for the
+// keys Nginx UI signs with or certifies. minisign v0.4 also reads SLH-DSA
+// keys, the default of minisign 2.0, but Nginx UI releases built with
+// minisign v0.3 read neither those keys nor their signatures, and the
+// developer portal only accepts Ed25519 primary keys. Verification still
+// accepts both algorithms.
+func RequireEd25519(algorithm uint16) error {
+	if algorithm != minisign.EdDSA {
+		return fmt.Errorf("%w: create one with \"minisign -G -E\" or \"nginx-ui plugin key init\"", ErrKeyNotEd25519)
+	}
+	return nil
 }
