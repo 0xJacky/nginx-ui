@@ -522,7 +522,14 @@ const canSave = computed(() => {
 })
 
 async function saveBulkAlerts(sites: Map<number, string>, enabled: boolean) {
-  const { failedIds, syncWarnings } = await applyBulkSiteAlerts(siteNavigationApi, sites.keys(), getAlertSettings(enabled))
+  const result = await applyBulkSiteAlerts(siteNavigationApi, sites.keys(), getAlertSettings(enabled))
+  if (result.cancelled) {
+    if (result.hasSaved)
+      emit('refresh')
+    return false
+  }
+
+  const { failedIds, syncWarnings } = result
   const siteLabel = (id: number) => `${sites.get(id)} (#${id})`
   if (failedIds.length) {
     notification.error({
@@ -540,6 +547,7 @@ async function saveBulkAlerts(sites: Map<number, string>, enabled: boolean) {
   }
   if (!failedIds.length && !syncWarnings.length)
     message.success($gettext('Failure notification settings applied to all sites'))
+  return true
 }
 
 async function handleSave() {
@@ -549,7 +557,9 @@ async function handleSave() {
   saving.value = true
   try {
     if (props.bulkSites && bulkEnabled.value !== undefined) {
-      await saveBulkAlerts(props.bulkSites, bulkEnabled.value)
+      const completed = await saveBulkAlerts(props.bulkSites, bulkEnabled.value)
+      if (!completed)
+        return
     }
     else {
       await saveSite()

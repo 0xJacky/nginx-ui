@@ -127,6 +127,33 @@ describe('applyBulkSiteAlerts', () => {
     expect(calls).toEqual(['get 1', 'get 2'])
   })
 
+  test('stops on 2FA cancellation and reports whether an earlier site was saved', async () => {
+    const cancelledError = { scope: 'auth', code: 'two_factor_cancelled', message: '' }
+    for (const hasSaved of [false, true]) {
+      const { api, calls } = fakeApi()
+      const result = await applyBulkSiteAlerts({
+        ...api,
+        async updateHealthCheck(id, config) {
+          if (id === 2) {
+            calls.push('cancel 2')
+            return Promise.reject(cancelledError)
+          }
+          return api.updateHealthCheck(id, config)
+        },
+      }, [1, 2, 3], { ...alert, enabled: hasSaved })
+
+      expect(calls).toEqual(hasSaved
+        ? ['get 1', 'save 1', 'get 2', 'cancel 2']
+        : ['get 1', 'get 2', 'cancel 2'])
+      expect(result).toEqual({
+        cancelled: true,
+        hasSaved,
+        failedIds: [],
+        syncWarnings: [],
+      })
+    }
+  })
+
   test('skips writes after failed reads and continues after failed saves', async () => {
     const { api, sites, calls } = fakeApi()
     const result = await applyBulkSiteAlerts({

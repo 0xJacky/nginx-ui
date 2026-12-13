@@ -1,4 +1,5 @@
 import type { HealthCheckConfig, siteNavigationApi } from '@/api/site_navigation'
+import { isTwoFactorCancelled } from '@/lib/http/error'
 
 type HealthCheckApi = Pick<typeof siteNavigationApi, 'getHealthCheck' | 'updateHealthCheck'>
 type SiteAlert = NonNullable<HealthCheckConfig['health_check_alert']>
@@ -6,6 +7,7 @@ type SiteAlert = NonNullable<HealthCheckConfig['health_check_alert']>
 export async function applyBulkSiteAlerts(api: HealthCheckApi, ids: Iterable<number>, alert: SiteAlert) {
   const failedIds: number[] = []
   const syncWarnings: { id: number, node: string }[] = []
+  let hasSaved = false
 
   for (const id of new Set(ids)) {
     try {
@@ -33,12 +35,21 @@ export async function applyBulkSiteAlerts(api: HealthCheckApi, ids: Iterable<num
         probe_config: current.probe_config,
         health_check_alert: nextAlert,
       })
+      hasSaved = true
       for (const result of response.sync_results ?? []) {
         if (!result.success)
           syncWarnings.push({ id, node: result.node })
       }
     }
-    catch {
+    catch (error) {
+      if (isTwoFactorCancelled(error)) {
+        return {
+          cancelled: true,
+          hasSaved,
+          failedIds,
+          syncWarnings,
+        }
+      }
       failedIds.push(id)
     }
   }
