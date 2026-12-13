@@ -16,6 +16,7 @@ const settingsMode = ref(false)
 const draggableSites = ref<SiteInfo[]>([])
 const configModalVisible = ref(false)
 const configTarget = ref<SiteInfo>()
+const bulkSites = ref<Map<number, string>>()
 const healthCheckEnabled = ref(true)
 
 watch(sites, newSites => {
@@ -133,7 +134,14 @@ function cancelSettingsMode() {
 }
 
 function openConfigModal(site: SiteInfo) {
+  bulkSites.value = undefined
   configTarget.value = site
+  configModalVisible.value = true
+}
+
+function openBulkAlerts() {
+  bulkSites.value = new Map(draggableSites.value.map(site => [site.id, site.name || site.host]))
+  configTarget.value = undefined
   configModalVisible.value = true
 }
 
@@ -154,6 +162,8 @@ onUnmounted(() => {
       :health-check-enabled="healthCheckEnabled"
       :refreshing="refreshing"
       :settings-mode="settingsMode"
+      :has-sites="draggableSites.length > 0"
+      @bulk-alerts="openBulkAlerts"
       @refresh="handleRefresh"
       @toggle-settings="toggleSettingsMode"
       @save-order="saveOrder"
@@ -197,6 +207,7 @@ onUnmounted(() => {
     <SiteHealthCheckModal
       v-model:open="configModalVisible"
       :site="configTarget"
+      :bulk-sites="bulkSites"
       @refresh="loadSites"
     />
   </div>
