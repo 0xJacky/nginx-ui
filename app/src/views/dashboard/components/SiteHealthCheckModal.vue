@@ -6,9 +6,11 @@ import { CloseOutlined, PlusOutlined } from '@antdv-next/icons'
 import { listExternalNotifies } from '@/api/external_notify'
 import { siteNavigationApi } from '@/api/site_navigation'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { applyBulkSiteAlerts } from '../bulkSiteAlerts'
 
 interface Props {
   site?: SiteInfo
+  bulkSites?: Map<number, string>
 }
 
 interface Emits {
@@ -17,10 +19,13 @@ interface Emits {
 
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
-const { message } = useGlobalApp()
+const { message, notification } = useGlobalApp()
 
 const visible = defineModel<boolean>('open', { required: true })
 const testing = ref(false)
+const saving = ref(false)
+const bulkEnabled = ref<boolean>()
+const formLoaded = ref(false)
 const externalNotifies = ref<ExternalNotify[]>([])
 // Probe kinds plugins offer next to the built-in check
 const probeKinds = ref<ProbeKindInfo[]>([])
@@ -226,25 +231,35 @@ const statusCodeOptions = computed<SelectProps['options']>(() => [
   },
 ])
 
-// Load existing config when site changes
-watchEffect(async () => {
-  if (props.site) {
-    await loadExistingConfig()
-  }
-})
-
-async function loadExistingConfig() {
-  if (!props.site)
+watch(visible, async (open, _, onCleanup) => {
+  if (!open)
     return
+
+  let cancelled = false
+  onCleanup(() => {
+    cancelled = true
+  })
+  const site = props.site
+  formLoaded.value = false
+  if (props.bulkSites) {
+    resetForm()
+    bulkEnabled.value = undefined
+    externalNotifies.value = []
+  }
 
   try {
     const [config, notifyResponse, probeKindResponse] = await Promise.all([
-      siteNavigationApi.getHealthCheck(props.site.id),
+      site && siteNavigationApi.getHealthCheck(site.id),
       listExternalNotifies(),
-      siteNavigationApi.getProbeKinds().catch(() => ({ data: [] as ProbeKindInfo[] })),
+      site && siteNavigationApi.getProbeKinds().catch(() => ({ data: [] as ProbeKindInfo[] })),
     ])
+    if (cancelled)
+      return
     externalNotifies.value = (notifyResponse.data || []).filter(item => item.enabled)
-    probeKinds.value = probeKindResponse.data || []
+    formLoaded.value = true
+    if (!config)
+      return
+    probeKinds.value = probeKindResponse?.data || []
 
     // Convert backend config to frontend format
     formData.value = {
@@ -298,11 +313,17 @@ async function loadExistingConfig() {
     }
   }
   catch (error) {
+    if (cancelled)
+      return
+    if (props.bulkSites) {
+      message.error($gettext('Failed to load notification channels'))
+      return
+    }
     console.error('Failed to load health check config:', error)
     // Fallback to defaults
     resetForm()
   }
-}
+}, { immediate: true })
 
 function resetForm() {
   formData.value = {
@@ -464,6 +485,8 @@ function getServerNameDisplay(): string {
 }
 
 function getModalTitle(): string {
+  if (props.bulkSites)
+    return $gettext('Failure notifications for all sites')
   return `${$gettext('Health Check Configuration')} - ${getSiteListDisplayName()}`
 }
 
@@ -479,82 +502,137 @@ function handleCancel() {
   visible.value = false
 }
 
+function getAlertSettings(enabled: boolean) {
+  const config = formData.value
+  return {
+    enabled,
+    status_codes: config.alertStatusCodes,
+    network_errors: config.alertNetworkErrors,
+    failure_threshold: config.alertFailureThreshold,
+    recovery_enabled: config.alertRecoveryEnabled,
+    cooldown_seconds: config.alertCooldownSeconds,
+    external_notify_ids: config.externalNotifyIds,
+  }
+}
+
+const canSave = computed(() => {
+  if (!props.bulkSites)
+    return formLoaded.value
+  return props.bulkSites.size > 0 && bulkEnabled.value !== undefined && (!bulkEnabled.value || formLoaded.value)
+})
+
+async function saveBulkAlerts(sites: Map<number, string>, enabled: boolean) {
+  const result = await applyBulkSiteAlerts(siteNavigationApi, sites.keys(), getAlertSettings(enabled))
+  if (result.cancelled) {
+    if (result.hasSaved)
+      emit('refresh')
+    return false
+  }
+
+  const { failedIds, syncWarnings } = result
+  const siteLabel = (id: number) => `${sites.get(id)} (#${id})`
+  if (failedIds.length) {
+    notification.error({
+      title: $gettext('Could not update notifications for these sites'),
+      description: failedIds.map(siteLabel).join(', '),
+      duration: 0,
+    })
+  }
+  if (syncWarnings.length) {
+    notification.warning({
+      title: $gettext('Saved locally, but some nodes failed to synchronize'),
+      description: syncWarnings.map(({ id, node }) => `${siteLabel(id)} (${node})`).join(', '),
+      duration: 0,
+    })
+  }
+  if (!failedIds.length && !syncWarnings.length)
+    message.success($gettext('Failure notification settings applied to all sites'))
+  return true
+}
+
 async function handleSave() {
-  if (!props.site)
+  if (saving.value || !canSave.value)
     return
 
+  saving.value = true
   try {
-    // Convert headers array to map for backend
-    const config = { ...formData.value }
-    const headersMap: { [key: string]: string } = {}
-    config.headers.forEach(header => {
-      if (header.name && header.value) {
-        headersMap[header.name] = header.value
-      }
-    })
-
-    // Create the config object for the backend
-    const backendConfig = {
-      url: props.site.url,
-      health_check_enabled: config.enabled,
-      check_interval: config.interval,
-      timeout: config.timeout,
-      user_agent: config.userAgent,
-      max_redirects: config.maxRedirects,
-      follow_redirects: config.followRedirects,
-      check_favicon: config.checkFavicon,
-
-      // Enhanced health check config
-      health_check_config: {
-        protocol: config.protocol,
-        method: config.method,
-        path: config.path,
-        headers: headersMap,
-        body: config.body,
-        expected_status: config.expectedStatus,
-        expected_text: config.expectedText,
-        not_expected_text: config.notExpectedText,
-        validate_ssl: config.validateSSL,
-        grpc_service: config.grpcService,
-        grpc_method: config.grpcMethod,
-        dns_resolver: config.dnsResolver,
-        source_ip: config.sourceIP,
-        verify_hostname: config.verifyHostname,
-        client_cert: config.clientCert,
-        client_key: config.clientKey,
-        target_url: config.targetURL,
-        click_url: config.clickURL,
-      },
-      health_check_alert: {
-        enabled: config.alertEnabled,
-        status_codes: config.alertStatusCodes,
-        network_errors: config.alertNetworkErrors,
-        failure_threshold: config.alertFailureThreshold,
-        recovery_enabled: config.alertRecoveryEnabled,
-        cooldown_seconds: config.alertCooldownSeconds,
-        external_notify_ids: config.externalNotifyIds,
-      },
-      probe_kind: config.probeKind || undefined,
-      probe_config: config.probeKind ? config.probeConfig : undefined,
+    if (props.bulkSites && bulkEnabled.value !== undefined) {
+      const completed = await saveBulkAlerts(props.bulkSites, bulkEnabled.value)
+      if (!completed)
+        return
     }
-
-    const response = await siteNavigationApi.updateHealthCheck(props.site.id, backendConfig)
-    message.success($gettext('Health check configuration saved successfully'))
-    const failedNodes = (response.sync_results || []).filter(result => !result.success)
-    if (failedNodes.length > 0) {
-      message.warning($gettext('Saved locally, but failed to synchronize %{count} node(s)', {
-        count: String(failedNodes.length),
-      }))
+    else {
+      await saveSite()
     }
-
-    // Trigger site refresh to update display URLs
     emit('refresh')
-
     visible.value = false
   }
   catch (error) {
     console.error('Failed to save health check config:', error)
     message.error($gettext('Failed to save health check configuration'))
+  }
+  finally {
+    saving.value = false
+  }
+}
+
+async function saveSite() {
+  if (!props.site)
+    return
+
+  // Convert headers array to map for backend
+  const config = { ...formData.value }
+  const headersMap: { [key: string]: string } = {}
+  config.headers.forEach(header => {
+    if (header.name && header.value) {
+      headersMap[header.name] = header.value
+    }
+  })
+
+  // Create the config object for the backend
+  const backendConfig = {
+    url: props.site.url,
+    health_check_enabled: config.enabled,
+    check_interval: config.interval,
+    timeout: config.timeout,
+    user_agent: config.userAgent,
+    max_redirects: config.maxRedirects,
+    follow_redirects: config.followRedirects,
+    check_favicon: config.checkFavicon,
+
+    // Enhanced health check config
+    health_check_config: {
+      protocol: config.protocol,
+      method: config.method,
+      path: config.path,
+      headers: headersMap,
+      body: config.body,
+      expected_status: config.expectedStatus,
+      expected_text: config.expectedText,
+      not_expected_text: config.notExpectedText,
+      validate_ssl: config.validateSSL,
+      grpc_service: config.grpcService,
+      grpc_method: config.grpcMethod,
+      dns_resolver: config.dnsResolver,
+      source_ip: config.sourceIP,
+      verify_hostname: config.verifyHostname,
+      client_cert: config.clientCert,
+      client_key: config.clientKey,
+      target_url: config.targetURL,
+      click_url: config.clickURL,
+    },
+    health_check_alert: getAlertSettings(config.alertEnabled),
+    probe_kind: config.probeKind || undefined,
+    probe_config: config.probeKind ? config.probeConfig : undefined,
+  }
+
+  const response = await siteNavigationApi.updateHealthCheck(props.site.id, backendConfig)
+  message.success($gettext('Health check configuration saved successfully'))
+  const failedNodes = (response.sync_results || []).filter(result => !result.success)
+  if (failedNodes.length > 0) {
+    message.warning($gettext('Saved locally, but failed to synchronize %{count} node(s)', {
+      count: String(failedNodes.length),
+    }))
   }
 }
 
@@ -614,18 +692,27 @@ async function handleTest() {
 <template>
   <AModal
     v-model:open="visible" :title="getModalTitle()"
+    :closable="!saving" :mask-closable="!saving" :keyboard="!saving"
     width="800px" @cancel="handleCancel"
   >
     <div>
-      <div class="mb-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+      <AAlert
+        v-if="bulkSites"
+        class="mb-4"
+        type="info"
+        show-icon
+        :title="$ngettext('Apply once to %{count} dashboard site', 'Apply once to %{count} dashboard sites', bulkSites.size, { count: String(bulkSites.size) })"
+        :description="$gettext('Enabling replaces the alert rules and channels for each site. Disabling keeps each site’s rules and channels. Health checks and future sites are unaffected.')"
+      />
+      <div v-else class="mb-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
         <div>
           <span class="font-medium">{{ $gettext('Server Name') }}:</span>
           <span class="ml-1">{{ getServerNameDisplay() }}</span>
         </div>
       </div>
 
-      <AForm :model="formData" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
-        <div>
+      <AForm :model="formData" :disabled="saving" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
+        <div v-if="!bulkSites">
           <!-- Enable/Disable Health Check -->
           <AFormItem :label="$gettext('Enable Health Check')">
             <div class="flex items-center gap-2">
@@ -881,10 +968,19 @@ async function handleTest() {
           </ACollapse>
 
           <ADivider />
-
+        </div>
+        <div>
           <section data-testid="health-check-alert-settings">
             <AFormItem :label="$gettext('Failure Notifications')">
-              <div class="flex items-center gap-2">
+              <ARadioGroup v-if="bulkSites" v-model:value="bulkEnabled">
+                <ARadio :value="true">
+                  {{ $gettext('Enable') }}
+                </ARadio>
+                <ARadio :value="false">
+                  {{ $gettext('Disable') }}
+                </ARadio>
+              </ARadioGroup>
+              <div v-else class="flex items-center gap-2">
                 <ASwitch v-model:checked="formData.alertEnabled" data-testid="health-alert-enabled" />
                 <span class="text-sm text-gray-500 dark:text-gray-400">
                   {{ formData.alertEnabled ? $gettext('Notifications are enabled') : $gettext('Notifications are disabled') }}
@@ -892,7 +988,7 @@ async function handleTest() {
               </div>
             </AFormItem>
 
-            <template v-if="formData.alertEnabled">
+            <template v-if="bulkSites ? bulkEnabled : formData.alertEnabled">
               <AFormItem :label="$gettext('Failure Status Codes')">
                 <ASelect
                   v-model:value="formData.alertStatusCodes"
@@ -958,13 +1054,13 @@ async function handleTest() {
     </div>
 
     <template #footer>
-      <AButton @click="handleCancel">
+      <AButton :disabled="saving" @click="handleCancel">
         {{ $gettext('Cancel') }}
       </AButton>
-      <AButton type="primary" @click="handleSave">
+      <AButton type="primary" :loading="saving" :disabled="!canSave" @click="handleSave">
         {{ $gettext('Save') }}
       </AButton>
-      <AButton :loading="testing" @click="handleTest">
+      <AButton v-if="!bulkSites" :loading="testing" @click="handleTest">
         {{ $gettext('Test') }}
       </AButton>
     </template>
