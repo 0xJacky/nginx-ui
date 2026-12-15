@@ -196,7 +196,7 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 		// or another plugin through this backend. Refuse it before any header
 		// or body reaches the client.
 		ModifyResponse: func(resp *http.Response) error {
-			if !isRedirectLocationAllowed(resp.StatusCode, resp.Header.Get("Location"), requestPath, prefix) {
+			if !redirectLocationsAllowed(resp.StatusCode, resp.Header, requestPath, prefix) {
 				return plugin.ErrHTTPRedirectOutside
 			}
 			return nil
@@ -292,17 +292,18 @@ func hasDotPathSegment(path string) bool {
 	return false
 }
 
-// headerValue returns the first value of name in a plain header map, matching
-// the name case insensitively. The rpc result carries a map that a plugin
-// filled itself, so it may not use the canonical header casing.
-func headerValue(headers map[string][]string, name string) string {
-	for key, values := range headers {
-		if len(values) == 0 || !strings.EqualFold(key, name) {
-			continue
+// redirectLocationsAllowed reports whether every Location value of headers
+// may pass through. A browser follows the first Location it receives, and a
+// duplicate-tolerant client may follow any later one, so each value must stay
+// inside prefix. No Location values means the response carries no redirect and
+// stays allowed.
+func redirectLocationsAllowed(status int, headers http.Header, requestPath, prefix string) bool {
+	for _, location := range headers.Values("Location") {
+		if !isRedirectLocationAllowed(status, location, requestPath, prefix) {
+			return false
 		}
-		return values[0]
 	}
-	return ""
+	return true
 }
 
 // dialerFor resolves how to reach the plugin's http capability: a unix socket
@@ -380,9 +381,19 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 	if status == 0 {
 		status = http.StatusOK
 	}
+	// The plugin fills a plain map, so the same header may appear under several
+	// casings. Merge every value into one canonical header first, then check and
+	// write only from it: a value validated under one key must not travel under
+	// another.
+	headers := make(http.Header, len(result.Headers))
+	for key, values := range result.Headers {
+		for _, value := range values {
+			headers.Add(key, value)
+		}
+	}
 	// Check the Location before any header or body is written: an rpc plugin
 	// must not redirect out of its own route, as the unix proxy does not.
-	if !isRedirectLocationAllowed(status, headerValue(result.Headers, "Location"), requestPath, pluginHTTPPrefix(requestPath, subPath)) {
+	if !redirectLocationsAllowed(status, headers, requestPath, pluginHTTPPrefix(requestPath, subPath)) {
 		respondUnavailable(c.Writer, plugin.ErrHTTPRedirectOutside)
 		return
 	}
@@ -392,7 +403,7 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 		respondUnavailable(c.Writer, plugin.ErrPluginHandshake)
 		return
 	}
-	for key, values := range result.Headers {
+	for key, values := range headers {
 		for _, value := range values {
 			c.Writer.Header().Add(key, value)
 		}

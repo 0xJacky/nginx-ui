@@ -6,7 +6,7 @@ outline: [2, 3]
 
 帶有 `http` 能力的外掛可以在 Nginx UI 之後提供 HTTP API、頁面或 WebSocket。Nginx UI 先驗證使用者身分，再把 `/api/plugins/<外掛 ID>/http/` 下的請求轉發給外掛。外掛的瀏覽器套件透過 `registry.http` 和 `registry.wsUrl` 存取這些介面，參見[瀏覽器套件](./webapp.md#registry)。
 
-外掛的介面只能重新導向到自己 HTTP 介面前綴 `/api/plugins/<外掛 ID>/http/` 之內。如果 3xx 回應的 `Location` 離開該前綴、是絕對位址或協定相對位址，Nginx UI 會拒絕它：瀏覽器會帶著主機的標頭跟隨重新導向，可能到達 REST API 或其他外掛。這類回應會變成不帶上游回應本文的 503 錯誤。`Location` 依瀏覽器實際收到的值判斷：Nginx UI 先依 net/http 寫出標頭的方式，把 CR 和 LF 替換為空格並去掉首尾的空格和定位點，再檢查前綴。
+外掛的介面只能重新導向到自己 HTTP 介面前綴 `/api/plugins/<外掛 ID>/http/` 之內。Nginx UI 會檢查 3xx 回應中的每一個 `Location` 值，包括同一個標頭下的多個值以及以不同大小寫名稱出現的值。只要有一個值離開該前綴、是絕對位址或協定相對位址，整個回應都會被拒絕：瀏覽器會帶著主機的標頭跟隨重新導向，可能到達 REST API 或其他外掛。這類回應會變成不帶上游回應本文的 503 錯誤。每個 `Location` 都依瀏覽器實際收到的值判斷：Nginx UI 先依 net/http 寫出標頭的方式，把 CR 和 LF 替換為空格並去掉首尾的空格和定位點，再檢查前綴。
 
 ```json [plugin.json]
 "capabilities": ["http"],

@@ -6,7 +6,7 @@ outline: [2, 3]
 
 带有 `http` 能力的插件可以在 Nginx UI 之后提供 HTTP API、页面或 WebSocket。Nginx UI 先验证用户身份，再把 `/api/plugins/<插件 ID>/http/` 下的请求转发给插件。插件的浏览器包通过 `registry.http` 和 `registry.wsUrl` 访问这些接口，参见[浏览器包](./webapp.md#registry)。
 
-插件的接口只能重定向到自己 HTTP 接口前缀 `/api/plugins/<插件 ID>/http/` 之内。如果 3xx 响应的 `Location` 离开该前缀、是绝对地址或协议相对地址，Nginx UI 会拒绝它：浏览器会带着宿主的请求头跟随重定向，可能到达 REST API 或其他插件。这类响应会变成不带上游响应体的 503 错误。`Location` 按浏览器实际收到的值判断：Nginx UI 先按 net/http 写出请求头的方式，把 CR 和 LF 替换为空格并去掉首尾的空格和制表符，再检查前缀。
+插件的接口只能重定向到自己 HTTP 接口前缀 `/api/plugins/<插件 ID>/http/` 之内。Nginx UI 会检查 3xx 响应中的每一个 `Location` 值，包括同一响应头下的多个值以及以不同大小写名称出现的值。只要有一个值离开该前缀、是绝对地址或协议相对地址，整个响应都会被拒绝：浏览器会带着宿主的请求头跟随重定向，可能到达 REST API 或其他插件。这类响应会变成不带上游响应体的 503 错误。每个 `Location` 都按浏览器实际收到的值判断：Nginx UI 先按 net/http 写出请求头的方式，把 CR 和 LF 替换为空格并去掉首尾的空格和制表符，再检查前缀。
 
 ```json [plugin.json]
 "capabilities": ["http"],

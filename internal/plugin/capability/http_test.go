@@ -483,16 +483,18 @@ func TestIsRedirectLocationAllowed(t *testing.T) {
 func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
 	cases := []struct {
 		name         string
-		location     string
+		locations    []string
 		wantStatus   int
 		wantLocation string
 		wantBody     string
 	}{
-		{"relative inside prefix", "next?x=1", http.StatusTemporaryRedirect, "next?x=1", "upstream-secret"},
-		{"absolute same-origin REST API", "/api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"protocol-relative", "//evil.example/path", http.StatusServiceUnavailable, "", "55219"},
-		{"relative outside prefix", "../users", http.StatusServiceUnavailable, "", "55219"},
-		{"307 absolute URL", "https://ui.example.com/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"relative inside prefix", []string{"next?x=1"}, http.StatusTemporaryRedirect, "next?x=1", "upstream-secret"},
+		{"absolute same-origin REST API", []string{"/api/users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"protocol-relative", []string{"//evil.example/path"}, http.StatusServiceUnavailable, "", "55219"},
+		{"relative outside prefix", []string{"../users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"307 absolute URL", []string{"https://ui.example.com/api/users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"duplicate values safe then evil", []string{"next?x=1", "/api/users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"duplicate values evil then safe", []string{"/api/users", "next?x=1"}, http.StatusServiceUnavailable, "", "55219"},
 	}
 
 	for _, tc := range cases {
@@ -505,7 +507,9 @@ func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
 			}
 			dir := socketTempDir(t)
 			startUnixHTTPServer(t, dir, func(w http.ResponseWriter, _ *http.Request) {
-				w.Header().Set("Location", tc.location)
+				for _, location := range tc.locations {
+					w.Header().Add("Location", location)
+				}
 				w.WriteHeader(http.StatusTemporaryRedirect)
 				_, _ = w.Write([]byte("upstream-secret"))
 			})
@@ -523,7 +527,11 @@ func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, tc.wantStatus, resp.StatusCode)
-			assert.Equal(t, tc.wantLocation, resp.Header.Get("Location"))
+			if tc.wantLocation == "" {
+				assert.Empty(t, resp.Header.Values("Location"))
+			} else {
+				assert.Equal(t, []string{tc.wantLocation}, resp.Header.Values("Location"))
+			}
 			// The upstream body must not leak through a refused redirect, and
 			// only its own error envelope may reach the client.
 			assert.Equal(t, tc.wantBody == "upstream-secret", strings.Contains(string(body), "upstream-secret"))
@@ -537,22 +545,23 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 	cases := []struct {
 		name         string
 		status       int
-		header       string
-		location     string
+		headers      map[string][]string
 		wantStatus   int
 		wantLocation string
 		wantBody     string
 	}{
-		{"relative inside prefix", http.StatusTemporaryRedirect, "Location", "next?x=1", http.StatusTemporaryRedirect, "next?x=1", "rpc-secret"},
-		{"lowercase location header", http.StatusFound, "location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"307", http.StatusTemporaryRedirect, "Location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"308", http.StatusPermanentRedirect, "Location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"protocol-relative", http.StatusFound, "Location", "//evil.example/path", http.StatusServiceUnavailable, "", "55219"},
-		{"relative outside prefix", http.StatusFound, "Location", "../users", http.StatusServiceUnavailable, "", "55219"},
-		{"leading space hides the absolute REST API", http.StatusFound, "Location", " /api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"leading spaces hide a protocol-relative URL", http.StatusFound, "Location", "  //evil.example/path", http.StatusServiceUnavailable, "", "55219"},
-		{"leading tab hides the absolute REST API", http.StatusFound, "Location", "\t/api/users", http.StatusServiceUnavailable, "", "55219"},
-		{"leading newline hides the absolute REST API", http.StatusFound, "Location", "\n/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"relative inside prefix", http.StatusTemporaryRedirect, map[string][]string{"Location": {"next?x=1"}}, http.StatusTemporaryRedirect, "next?x=1", "rpc-secret"},
+		{"lowercase location header", http.StatusFound, map[string][]string{"location": {"/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"307", http.StatusTemporaryRedirect, map[string][]string{"Location": {"/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"308", http.StatusPermanentRedirect, map[string][]string{"Location": {"/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"protocol-relative", http.StatusFound, map[string][]string{"Location": {"//evil.example/path"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"relative outside prefix", http.StatusFound, map[string][]string{"Location": {"../users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"leading space hides the absolute REST API", http.StatusFound, map[string][]string{"Location": {" /api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"leading spaces hide a protocol-relative URL", http.StatusFound, map[string][]string{"Location": {"  //evil.example/path"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"leading tab hides the absolute REST API", http.StatusFound, map[string][]string{"Location": {"\t/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"leading newline hides the absolute REST API", http.StatusFound, map[string][]string{"Location": {"\n/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"two Location values safe then evil", http.StatusTemporaryRedirect, map[string][]string{"Location": {"/api/plugins/official.http/http/safe", "/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"two Location values evil then safe", http.StatusTemporaryRedirect, map[string][]string{"Location": {"/api/users", "/api/plugins/official.http/http/safe"}}, http.StatusServiceUnavailable, "", "55219"},
 	}
 
 	for _, tc := range cases {
@@ -560,7 +569,7 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 			caller := newFakeCaller()
 			caller.results[protocol.MethodHTTPHandle] = protocol.HTTPHandleResult{
 				Status:     tc.status,
-				Headers:    map[string][]string{tc.header: {tc.location}},
+				Headers:    tc.headers,
 				BodyBase64: base64.StdEncoding.EncodeToString([]byte("rpc-secret")),
 			}
 			host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("rpc"), caller: caller}
@@ -571,11 +580,46 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 			NewHTTPHandler(host)(c)
 
 			assert.Equal(t, tc.wantStatus, recorder.Code)
-			assert.Equal(t, tc.wantLocation, recorder.Header().Get("Location"))
+			if tc.wantLocation == "" {
+				assert.Empty(t, recorder.Header().Values("Location"))
+			} else {
+				assert.Equal(t, []string{tc.wantLocation}, recorder.Header().Values("Location"))
+			}
 			assert.Equal(t, tc.wantBody == "rpc-secret", strings.Contains(recorder.Body.String(), "rpc-secret"))
 			assert.Contains(t, recorder.Body.String(), tc.wantBody)
 			assertReleasedOnce(t, host)
 		})
+	}
+}
+
+// TestNewHTTPHandlerRPCRefusesUnsafeLocationAcrossKeyCasings checks that a
+// plugin cannot hide an unsafe Location under a casing the check did not read.
+// The result headers are a raw map, so both keys reach the handler and Go
+// randomizes their iteration order; run the request many times so both orders
+// must be refused.
+func TestNewHTTPHandlerRPCRefusesUnsafeLocationAcrossKeyCasings(t *testing.T) {
+	const iterations = 50
+	for i := 0; i < iterations; i++ {
+		caller := newFakeCaller()
+		caller.results[protocol.MethodHTTPHandle] = protocol.HTTPHandleResult{
+			Status: http.StatusFound,
+			Headers: map[string][]string{
+				"Location": {"/api/plugins/official.http/http/safe"},
+				"location": {"/api/users"},
+			},
+			BodyBase64: base64.StdEncoding.EncodeToString([]byte("rpc-secret")),
+		}
+		host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("rpc"), caller: caller}
+
+		c, recorder := newHTTPTestContext(http.MethodGet, "/api/plugins/official.http/http/echo",
+			nil, "official.http", "/echo")
+
+		NewHTTPHandler(host)(c)
+
+		assert.Equal(t, http.StatusServiceUnavailable, recorder.Code, "iteration %d", i)
+		assert.Empty(t, recorder.Header().Values("Location"), "iteration %d", i)
+		assert.NotContains(t, recorder.Body.String(), "rpc-secret", "iteration %d", i)
+		assert.Contains(t, recorder.Body.String(), "55219", "iteration %d", i)
 	}
 }
 
