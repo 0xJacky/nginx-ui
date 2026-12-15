@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { PROTECTED_VALUE_PLACEHOLDER } from '../src/api/settings'
 import {
+  configurationFieldControl,
   isConfigurationFieldEmpty,
+  isConfigurationListValue,
   parseConfigurationList,
   serializeConfigurationList,
+  updateConfigurationList,
 } from '../src/components/PluginConfigForm/configFields'
 
 describe('parseConfigurationList', () => {
@@ -58,5 +62,84 @@ describe('isConfigurationFieldEmpty', () => {
     expect(isConfigurationFieldEmpty('list', '["a",""]')).toBe(false)
     expect(isConfigurationFieldEmpty('list', 'abc')).toBe(false)
     expect(isConfigurationFieldEmpty('list', '{}')).toBe(false)
+  })
+})
+
+describe('isConfigurationListValue', () => {
+  test('accepts an absent or blank value as an empty list', () => {
+    expect(isConfigurationListValue()).toBe(true)
+    expect(isConfigurationListValue('')).toBe(true)
+    expect(isConfigurationListValue(' ')).toBe(true)
+  })
+
+  test('accepts a JSON array', () => {
+    expect(isConfigurationListValue('[]')).toBe(true)
+    expect(isConfigurationListValue('["a","b"]')).toBe(true)
+  })
+
+  test('rejects a non-array or malformed string, which is opaque to the form', () => {
+    expect(isConfigurationListValue(PROTECTED_VALUE_PLACEHOLDER)).toBe(false)
+    expect(isConfigurationListValue('abc')).toBe(false)
+    expect(isConfigurationListValue('{}')).toBe(false)
+    expect(isConfigurationListValue('null')).toBe(false)
+    expect(isConfigurationListValue('"a"')).toBe(false)
+  })
+})
+
+describe('configurationFieldControl', () => {
+  const field = (type: 'text' | 'textarea' | 'number' | 'bool' | 'list', secret = false) => ({
+    key: 'value',
+    type,
+    display_name: 'Value',
+    secret,
+  })
+
+  test('uses the list control for a valid list value', () => {
+    expect(configurationFieldControl(field('list'), '["a","b"]')).toBe('list')
+  })
+
+  test('uses the list control for absent, blank and empty-list values', () => {
+    expect(configurationFieldControl(field('list'))).toBe('list')
+    expect(configurationFieldControl(field('list'), '')).toBe('list')
+    expect(configurationFieldControl(field('list'), '[]')).toBe('list')
+    expect(configurationFieldControl(field('list', true), '[]')).toBe('list')
+  })
+
+  test('falls back to text or secret for an opaque value, which must stay verbatim', () => {
+    expect(configurationFieldControl(field('list'), PROTECTED_VALUE_PLACEHOLDER)).toBe('secret')
+    expect(configurationFieldControl(field('list', true), PROTECTED_VALUE_PLACEHOLDER)).toBe('secret')
+    expect(configurationFieldControl(field('list'), 'abc')).toBe('text')
+    expect(configurationFieldControl(field('list'), '{}')).toBe('text')
+    expect(configurationFieldControl(field('list', true), 'abc')).toBe('secret')
+  })
+
+  test('keeps the normal type precedence for non-list fields', () => {
+    expect(configurationFieldControl(field('text'), 'abc')).toBe('text')
+    expect(configurationFieldControl(field('text', true), 'abc')).toBe('secret')
+    expect(configurationFieldControl(field('number'), 'abc')).toBe('number')
+    expect(configurationFieldControl(field('bool'), 'false')).toBe('bool')
+    expect(configurationFieldControl(field('textarea'), 'abc')).toBe('textarea')
+    expect(configurationFieldControl(field('textarea', true), 'abc')).toBe('textarea')
+  })
+})
+
+describe('updateConfigurationList', () => {
+  test('stores rows as one JSON array string', () => {
+    expect(updateConfigurationList(undefined, ['a', 'b'])).toBe('["a","b"]')
+    expect(updateConfigurationList('[]', ['a'])).toBe('["a"]')
+    expect(updateConfigurationList('["old"]', ['new'])).toBe('["new"]')
+  })
+
+  test('deletes the key for zero rows of a list value', () => {
+    expect(updateConfigurationList(undefined, [])).toBeUndefined()
+    expect(updateConfigurationList('', [])).toBeUndefined()
+    expect(updateConfigurationList('[]', [])).toBeUndefined()
+    expect(updateConfigurationList('["a"]', [])).toBeUndefined()
+  })
+
+  test('preserves an opaque value verbatim instead of deleting it', () => {
+    expect(updateConfigurationList('__NGINX_UI_REDACTED__', [])).toBe('__NGINX_UI_REDACTED__')
+    expect(updateConfigurationList('abc', [])).toBe('abc')
+    expect(updateConfigurationList('{}', [])).toBe('{}')
   })
 })

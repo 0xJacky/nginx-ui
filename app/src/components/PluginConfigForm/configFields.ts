@@ -2,7 +2,7 @@ import type { ConfigurationField, ConfigurationFieldType } from '@/api/plugin'
 import { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
 
 /** The form control that edits one field. A secret reads as a masked input, a list as row inputs. */
-export type ConfigurationFieldControl = 'text' | 'textarea' | 'number' | 'bool' | 'list' | 'secret'
+export type ConfigurationFieldControl = ConfigurationFieldType | 'secret'
 
 /** A stored value reads back as the redaction placeholder instead of its plaintext. */
 export function isConfigurationValueRedacted(value?: string): boolean {
@@ -15,7 +15,9 @@ export function isConfigurationValueRedacted(value?: string): boolean {
  * typed control, which cannot parse it and would replace the stored value
  * from an unrelated edit. A latched field keeps the masked control while the
  * user edits it, so the first keystroke cannot swap the control and drop the
- * focus that later keystrokes need.
+ * focus that later keystrokes need. A list field uses the list control only
+ * for a value the list control understands; any other value falls back to the
+ * field's text or secret control, which preserves it verbatim.
  */
 export function configurationFieldControl(
   field: Pick<ConfigurationField, 'type' | 'secret'>,
@@ -30,8 +32,13 @@ export function configurationFieldControl(
     return 'number'
   if (field.type === 'textarea')
     return 'textarea'
-  if (field.type === 'list')
-    return 'list'
+  if (field.type === 'list') {
+    if (isConfigurationListValue(value))
+      return 'list'
+    return field.secret
+      ? 'secret'
+      : 'text'
+  }
   if (field.secret)
     return 'secret'
   return 'text'
@@ -175,11 +182,45 @@ export function parseConfigurationList(value?: string): string[] {
   }
 }
 
+/**
+ * Whether the list control can edit a stored value: an absent or blank value
+ * is an empty list, and a JSON array is the list encoding. A non-array string
+ * is opaque to the form. It may be a marker the host substitutes for a stored
+ * secret (the redacted marker is tested first) or a shape only the plugin
+ * understands, so it must stay verbatim rather than parse into no rows and
+ * then be emptied by the next edit.
+ */
+export function isConfigurationListValue(value?: string): boolean {
+  if (!value || !value.trim())
+    return true
+  try {
+    return Array.isArray(JSON.parse(value))
+  }
+  catch {
+    return false
+  }
+}
+
 /** Stores the rows as one config string. An empty list returns undefined so the caller deletes the key. */
 export function serializeConfigurationList(list: string[]): string | undefined {
   return list.length === 0
     ? undefined
     : JSON.stringify(list)
+}
+
+/**
+ * Decides the stored value after the list control edits `current`. Rows are
+ * stored as one JSON array string, and zero rows delete the key (undefined).
+ * A current value that is not a list value is returned verbatim, so an opaque
+ * string is never dropped by an empty row set; only a real list value may be
+ * deleted.
+ */
+export function updateConfigurationList(current: string | undefined, list: string[]): string | undefined {
+  if (list.length > 0)
+    return serializeConfigurationList(list)
+  return isConfigurationListValue(current)
+    ? undefined
+    : current
 }
 
 /** Mirrors plugin.ConfigurationValueMissing: a blank value is empty whatever the type, and a list is empty when it holds no non-blank string. Malformed values are left to the plugin. */

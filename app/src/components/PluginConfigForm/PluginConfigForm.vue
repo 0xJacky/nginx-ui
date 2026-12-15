@@ -8,7 +8,7 @@ import {
   configurationSecretDisplayValue,
   configurationSecretMultiline,
   parseConfigurationList,
-  serializeConfigurationList,
+  updateConfigurationList,
   updateConfigurationSecretValue,
 } from './configFields'
 import SecretInput from './SecretInput.vue'
@@ -58,7 +58,8 @@ watch(values, next => {
 // A redacted value renders as a masked input whatever its declared type, so
 // the placeholder never reaches a typed control that cannot parse it. A
 // latched field keeps that control while the user replaces or clears the
-// value.
+// value. The list fallback lives in configurationFieldControl, before this
+// decision, so an opaque list value never parses into no rows.
 function controlOf(field: ConfigurationField) {
   return configurationFieldControl(
     field,
@@ -114,15 +115,16 @@ function onBool(key: string, checked: boolean | string | number) {
     : 'false')
 }
 
-// A list field is one config string holding a JSON array of strings. An empty
-// list deletes the key, since an absent value is an empty field.
+// A list field is one config string holding a JSON array of strings. Zero rows
+// delete the key, since an absent value is an empty field; an opaque current
+// value stays verbatim instead of being dropped.
 function onList(key: string, list: string[]) {
   const next = { ...values.value }
-  const serialized = serializeConfigurationList(list)
-  if (serialized === undefined)
+  const updated = updateConfigurationList(values.value[key], list)
+  if (updated === undefined)
     delete next[key]
   else
-    next[key] = serialized
+    next[key] = updated
   values.value = next
 }
 </script>
