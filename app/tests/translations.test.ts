@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { watch } from 'vue'
+import loadTranslations, { fetchTranslationCatalog } from '../src/api/translations'
+import gettext from '../src/gettext'
+
+Object.assign(globalThis, { watch })
+
+const originalFetch = globalThis.fetch
+const fetchMock = mock((_input: unknown) => Promise.resolve({} as Response))
+
+afterEach(() => {
+  gettext.current = 'en'
+  globalThis.fetch = originalFetch
+  fetchMock.mockClear()
+})
+
+function useFetch(implementation: (input: unknown) => Promise<unknown>) {
+  fetchMock.mockImplementation(implementation as (input: unknown) => Promise<Response>)
+  globalThis.fetch = fetchMock as unknown as typeof fetch
+  return fetchMock
+}
+
+describe('fetchTranslationCatalog', () => {
+  test('resolves undefined on a non-OK response', async () => {
+    useFetch(() => Promise.resolve({ ok: false }))
+    expect(await fetchTranslationCatalog('zh_CN')).toBeUndefined()
+  })
+
+  test('resolves undefined when the JSON body is malformed', async () => {
+    useFetch(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.reject(new Error('invalid json')),
+    }))
+    expect(await fetchTranslationCatalog('zh_CN')).toBeUndefined()
+  })
+
+  test('resolves undefined when the JSON body is not a catalog object', async () => {
+    for (const body of [null, [], 'text']) {
+      useFetch(() => Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(body),
+      }))
+      expect(await fetchTranslationCatalog('zh_CN')).toBeUndefined()
+    }
+  })
+
+  test('resolves undefined on a network failure', async () => {
+    useFetch(() => Promise.reject(new Error('offline')))
+    expect(await fetchTranslationCatalog('zh_CN')).toBeUndefined()
+  })
+
+  test('returns a valid catalog from a successful request', async () => {
+    const calls: string[] = []
+    useFetch(input => {
+      calls.push(String(input))
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ Add: '添加' }),
+      })
+    })
+
+    expect(await fetchTranslationCatalog('zh_CN')).toEqual({ Add: '添加' })
+    expect(calls[0]).toContain('/translation/zh_CN')
+  })
+})
+
+describe('loadTranslations', () => {
+  test('never rejects and keeps the current language when the fetch fails', async () => {
+    gettext.current = 'zh_CN'
+    useFetch(() => Promise.reject(new Error('offline')))
+
+    await expect(loadTranslations({} as never)).resolves.toBeUndefined()
+    expect(gettext.current).toBe('zh_CN')
+  })
+
+  test('never rejects when the response is not ok', async () => {
+    gettext.current = 'zh_CN'
+    useFetch(() => Promise.resolve({ ok: false }))
+
+    await expect(loadTranslations({} as never)).resolves.toBeUndefined()
+    expect(gettext.current).toBe('zh_CN')
+  })
+})

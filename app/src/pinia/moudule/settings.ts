@@ -1,4 +1,5 @@
 import gettext from '@/gettext'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 
 export const useSettingsStore = defineStore('settings', {
   state: () => ({
@@ -19,8 +20,14 @@ export const useSettingsStore = defineStore('settings', {
   },
   actions: {
     set_language(lang: string) {
-      this.language = lang
-      gettext.current = lang
+      // Every caller stores a catalog code; BCP-47 tags from persisted state,
+      // the backend or another workspace pane are canonicalized first so the
+      // catalog lookup and the X-Locale header never see zh-CN for zh_CN.
+      const normalized = normalizeLanguageCode(lang)
+      if (!normalized)
+        return
+      this.language = normalized
+      gettext.current = normalized
     },
     set_theme(t: string) {
       this.theme = t

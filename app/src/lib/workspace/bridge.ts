@@ -4,6 +4,7 @@ import { watch } from 'vue'
 import loadTranslations from '@/api/translations'
 import gettext from '@/gettext'
 import { loadDayjsLocale } from '@/lib/helper/dayjsLocale'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { useSettingsStore } from '@/pinia'
 import { tabIdFromWindowName } from './paneStorage'
 import {
@@ -61,11 +62,14 @@ async function applySharedSettings(raw: string | null, router: Router) {
   if (shared.theme && shared.theme !== settings.theme)
     settings.set_theme(shared.theme)
 
-  if (shared.language && shared.language !== gettext.current) {
-    settings.set_language(shared.language)
+  // Another pane may have persisted a BCP-47 tag (zh-CN) from an older build;
+  // compare canonically so it neither skips an update nor loops storage events.
+  const sharedLanguage = normalizeLanguageCode(shared.language)
+  if (sharedLanguage && sharedLanguage !== normalizeLanguageCode(gettext.current)) {
+    settings.set_language(sharedLanguage)
     await Promise.all([
       loadTranslations(router.currentRoute.value),
-      loadDayjsLocale(shared.language),
+      loadDayjsLocale(sharedLanguage),
     ])
   }
 }

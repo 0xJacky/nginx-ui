@@ -1,15 +1,52 @@
 import type { RouteLocationNormalizedLoadedGeneric } from 'vue-router'
 import gettext from '@/gettext'
+import { applyCurdTranslations } from '@/language/curdLocale'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { setHostTranslations } from '@/plugin/translations'
 
-export default async function loadTranslations(route: RouteLocationNormalizedLoadedGeneric) {
-  if (gettext.current !== 'en') {
-    await fetch(`${import.meta.env.VITE_API_ROOT}/translation/${gettext.current}`).then(async r => {
-      setHostTranslations(gettext.current, await r.json())
-    })
+/**
+ * Fetches one host catalog. Any failure (HTTP, JSON, network) resolves
+ * undefined so callers keep the catalog and language they already show;
+ * login navigation must never be blocked by a translation request.
+ */
+export async function fetchTranslationCatalog(language: string): Promise<Record<string, unknown> | undefined> {
+  try {
+    const response = await fetch(`${import.meta.env?.VITE_API_ROOT ?? ''}/translation/${language}`)
+    if (!response.ok)
+      return undefined
+    const catalog = await response.json()
+    if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog))
+      return undefined
+    return catalog as Record<string, unknown>
+  }
+  catch {
+    console.warn(`Failed to load translation catalog: ${language}`)
+    return undefined
+  }
+}
 
-    if (route?.meta?.name)
-      document.title = `${route.meta.name?.()} | Nginx UI`
+export default async function loadTranslations(route: RouteLocationNormalizedLoadedGeneric) {
+  // The catalogs are keyed by the project codes (zh_CN, zh_TW, ...), while a
+  // persisted or user-profile language may be a BCP-47 tag such as zh-CN.
+  // Normalize before both the request and the catalog lookup.
+  const language = normalizeLanguageCode(gettext.current) || 'en'
+
+  if (language !== 'en') {
+    const catalog = await fetchTranslationCatalog(language)
+    if (catalog) {
+      setHostTranslations(language, catalog as Record<string, string>)
+
+      // A response for a language the user already left must not replace the
+      // current curd copy.
+      if (normalizeLanguageCode(gettext.current) === language)
+        applyCurdTranslations(language, catalog)
+
+      if (route?.meta?.name)
+        document.title = `${route.meta.name?.()} | Nginx UI`
+    }
+  }
+  else {
+    applyCurdTranslations('en')
   }
 
   watch(() => route, () => {
