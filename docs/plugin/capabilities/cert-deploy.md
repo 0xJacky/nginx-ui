@@ -108,10 +108,44 @@ resource exists), reject a configuration with an empty required field with
 
 ## Validating
 
-`deploy.validate` has `kind` and `config`. Check the configuration without
-contacting the target: `-32003` with `data.field` for the first problem, `{}`
-otherwise. Nginx UI calls it before saving a target and does not save one it
-rejects.
+`deploy.validate` has `kind`, `config` and an optional `certificate`. Check
+the configuration without contacting the target: `-32003` with `data.field`
+for the first problem, `{}` otherwise. Nginx UI calls it before saving a
+target and does not save one it rejects.
+
+```json
+{
+  "jsonrpc": "2.0", "id": 48, "method": "deploy.validate",
+  "params": {
+    "kind": "mycdn",
+    "config": { "cdn_domain": "cdn.example.com" },
+    "certificate": {
+      "name": "example.com",
+      "domains": ["example.com", "www.example.com"],
+      "certificate_pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n",
+      "not_after": "2026-12-20T08:15:00Z"
+    }
+  }
+}
+```
+
+`certificate` describes the certificate the target will serve, without the
+private key. Nginx UI sends it when the target is bound to one certificate,
+both when a target is saved and when a configuration is tested. It is
+absent when the target serves all certificates, when Nginx UI cannot read the
+certificate file, and when an older Nginx UI calls a plugin.
+
+Check the values against the certificate where they depend on it, such as a
+domain the target serves: answer `-32003` with `data.field` naming the field
+when the configuration names a domain the certificate does not cover. Compare
+a configured wildcard exactly with a DNS SAN and ordinary names with hostname
+verification, since a certificate covers only the wildcards it lists. A
+plugin that does not implement `deploy.validate`, or an older plugin that
+reads only `kind` and `config`, keeps working: Nginx UI falls back to the
+configuration alone.
+
+The check is advisory. Nginx UI re-reads the certificate file before every
+push, so a certificate replaced between a save and a push is checked then.
 
 ## Stored Values
 

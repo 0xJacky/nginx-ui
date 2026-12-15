@@ -16,6 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
 	"github.com/uozi-tech/cosy"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 const (
@@ -121,12 +122,27 @@ func respondTarget(ctx *cosy.Ctx[model.CertDeployTarget]) {
 	ctx.SetNextHandler(getTarget)
 }
 
+// validationContext describes the certificate a target serves to the
+// configuration check. A certificate the host cannot read is not a reason to
+// block a save: the check is advisory and the next push reports it.
+func validationContext(certModel *model.Cert) *deploy.CertificateContext {
+	if certModel == nil {
+		return nil
+	}
+	certificate, err := deploy.LoadCertificateContext(certModel)
+	if err != nil {
+		logger.Warnf("[cert-deploy] cannot read certificate %s for target validation: %v", certModel.Name, err)
+		return nil
+	}
+	return &certificate
+}
+
 // validateTarget resolves the redaction placeholders a modify may echo and
 // records which stored keys are secret, rejects placeholders on create, checks
 // the certificate binding and lets the plugin behind the kind check the
-// configuration when a target is created or its kind or values change. The
-// payload may carry only some fields on modify, so the stored ones fill the
-// gaps.
+// configuration against the bound certificate when a target is created or its
+// kind or values change. The payload may carry only some fields on modify, so
+// the stored ones fill the gaps.
 func validateTarget(ctx *cosy.Ctx[model.CertDeployTarget]) {
 	ctx.BeforeExecuteHook(func(ctx *cosy.Ctx[model.CertDeployTarget]) {
 		_, hasKind := ctx.Payload["kind"]
@@ -178,16 +194,32 @@ func validateTarget(ctx *cosy.Ctx[model.CertDeployTarget]) {
 			// Only the certificate binding changed. A target keeps its kind
 			// while the plugin behind it is disabled, so a rebind must not be
 			// blocked by a kind no source serves right now.
-			return
+			if !hasCert || !deploy.IsServed(kind) {
+				return
+			}
 		}
 		config := ctx.Model.Config
 		if !hasConfig {
 			config = ctx.OriginModel.Config
 		}
 
+		certID := ctx.OriginModel.CertID
+		if hasCert {
+			certID = ctx.Model.CertID
+		}
+		var certCtx *deploy.CertificateContext
+		if certID != 0 {
+			certModel, err := query.Cert.Where(query.Cert.ID.Eq(certID)).First()
+			if err != nil {
+				logger.Warnf("[cert-deploy] cannot load certificate %d for target validation: %v", certID, err)
+			} else {
+				certCtx = validationContext(certModel)
+			}
+		}
+
 		validateCtx, cancel := context.WithTimeout(ctx.RequestContext(), validateTimeout)
 		defer cancel()
-		if err := deploy.ValidateConfig(validateCtx, kind, config); err != nil {
+		if err := deploy.ValidateConfig(validateCtx, kind, config, certCtx); err != nil {
 			ctx.AbortWithError(err)
 		}
 	})
@@ -325,11 +357,21 @@ func testTarget(c *gin.Context) {
 		}
 	}
 
-	if err := deploy.ValidateConfig(c.Request.Context(), req.Kind, req.Config); err != nil {
+	var certCtx *deploy.CertificateContext
+	if req.CertID != 0 {
+		certModel, err := query.Cert.Where(query.Cert.ID.Eq(req.CertID)).First()
+		if err != nil {
+			logger.Warnf("[cert-deploy] cannot load certificate %d for target validation: %v", req.CertID, err)
+		} else {
+			certCtx = validationContext(certModel)
+		}
+	}
+	requestCtx := c.Request.Context()
+	if err := deploy.ValidateConfig(requestCtx, req.Kind, req.Config, certCtx); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	message, err := deploy.DryRun(c.Request.Context(), req.Kind, req.Config, req.CertID)
+	message, err := deploy.DryRun(requestCtx, req.Kind, req.Config, req.CertID)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

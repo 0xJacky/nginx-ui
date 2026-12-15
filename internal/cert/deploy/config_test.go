@@ -63,7 +63,7 @@ func (s *configSource) Kinds() []TargetKind {
 	return kinds
 }
 
-func (*configSource) Validate(context.Context, string, map[string]string) error {
+func (*configSource) Validate(context.Context, string, map[string]string, *CertificateContext) error {
 	return nil
 }
 

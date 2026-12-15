@@ -86,7 +86,29 @@ outline: [2, 3]
 
 ## 校验 {#validating}
 
-`deploy.validate` 包含 `kind` 和 `config`。在不访问目标的情况下检查配置：对第一个问题回复带 `data.field` 的 `-32003`，否则回复 `{}`。Nginx UI 在保存目标前调用它，并且不会保存被它拒绝的目标。
+`deploy.validate` 包含 `kind`、`config` 和可选的 `certificate`。在不访问目标的情况下检查配置：对第一个问题回复带 `data.field` 的 `-32003`，否则回复 `{}`。Nginx UI 在保存目标前调用它，并且不会保存被它拒绝的目标。
+
+```json
+{
+  "jsonrpc": "2.0", "id": 48, "method": "deploy.validate",
+  "params": {
+    "kind": "mycdn",
+    "config": { "cdn_domain": "cdn.example.com" },
+    "certificate": {
+      "name": "example.com",
+      "domains": ["example.com", "www.example.com"],
+      "certificate_pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n",
+      "not_after": "2026-12-20T08:15:00Z"
+    }
+  }
+}
+```
+
+`certificate` 描述目标将要提供的证书，不含私钥。当目标绑定到一个证书时，Nginx UI 会在保存目标和测试配置时发送它。当目标服务所有证书、Nginx UI 无法读取证书文件，或旧版 Nginx UI 调用插件时，该字段缺省。
+
+在配置依赖证书的地方对照证书检查这些值，例如目标提供的域名：配置中的域名不被证书覆盖时，回复 `-32003`，并在 `data.field` 中给出字段名。配置的通配符应与 DNS SAN 精确比较，普通域名应使用主机名校验，因为证书只覆盖它列出的通配符。未实现 `deploy.validate` 的插件，或只读取 `kind` 和 `config` 的旧插件仍可正常工作：Nginx UI 会退回到只检查配置。
+
+这个检查只是建议性的。Nginx UI 在每次推送前都会重新读取证书文件，因此保存与推送之间被替换的证书会在推送时接受检查。
 
 ## 存储的值 {#stored-values}
 

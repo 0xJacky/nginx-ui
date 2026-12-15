@@ -17,8 +17,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
+	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/stretchr/testify/assert"
@@ -33,10 +35,11 @@ const testKind = "plugin:test-cdn"
 // fakeSource serves testKind and fails the first failures pushes of every
 // zone, so concurrent targets do not share the failures.
 type fakeSource struct {
-	mu       sync.Mutex
-	failures int
-	failed   map[string]int
-	pushes   []fakePush
+	mu            sync.Mutex
+	failures      int
+	failed        map[string]int
+	pushes        []fakePush
+	validatedWith *CertificateContext
 }
 
 type fakePush struct {
@@ -48,10 +51,14 @@ type fakePush struct {
 func (s *fakeSource) Kinds() []TargetKind {
 	return []TargetKind{{Kind: testKind, Name: "Test CDN", Fields: []KindField{
 		{Key: "zone_id", DisplayName: "Zone ID", Required: true},
+		{Key: "tags", Type: protocol.ConfigurationFieldList, DisplayName: "Tags", Required: true},
 	}}}
 }
 
-func (s *fakeSource) Validate(_ context.Context, _ string, config map[string]string) error {
+func (s *fakeSource) Validate(_ context.Context, _ string, config map[string]string, cert *CertificateContext) error {
+	s.mu.Lock()
+	s.validatedWith = cert
+	s.mu.Unlock()
 	if config["zone_id"] == "bad" {
 		return cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, "zone_id", "unknown zone")
 	}
@@ -82,6 +89,12 @@ func (s *fakeSource) recorded() []fakePush {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]fakePush(nil), s.pushes...)
+}
+
+func (s *fakeSource) lastValidatedWith() *CertificateContext {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.validatedWith
 }
 
 var registerFakeSource = sync.OnceValue(func() *fakeSource {
@@ -165,7 +178,7 @@ func createCert(t *testing.T, db *gorm.DB, name string) *model.Cert {
 
 func createTarget(t *testing.T, db *gorm.DB, name string, certID uint64, enabled bool) *model.CertDeployTarget {
 	t.Helper()
-	target := &model.CertDeployTarget{Name: name, Kind: testKind, Config: map[string]string{"zone_id": name}, CertID: certID, Enabled: enabled}
+	target := &model.CertDeployTarget{Name: name, Kind: testKind, Config: map[string]string{"zone_id": name, "tags": `["a","b"]`}, CertID: certID, Enabled: enabled}
 	require.NoError(t, db.Create(target).Error)
 	return target
 }
@@ -202,6 +215,52 @@ func TestLoadCertificateSplitsTheChain(t *testing.T) {
 	assert.Error(t, err, "a key file is no certificate")
 	_, err = LoadCertificate(&model.Cert{Name: "bad key", SSLCertificatePath: certPath, SSLCertificateKeyPath: certPath})
 	assert.Error(t, err, "a certificate is no key")
+}
+
+func TestLoadCertificateContextReadsTheLeafOnly(t *testing.T) {
+	certPath, _ := writeCertificate(t, t.TempDir(), "example.com")
+
+	// The key is never needed, so a missing key does not matter.
+	context, err := LoadCertificateContext(&model.Cert{
+		Filename:              "example.com",
+		SSLCertificatePath:    certPath,
+		SSLCertificateKeyPath: filepath.Join(t.TempDir(), "gone.key"),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "example.com", context.Name)
+	assert.Equal(t, []string{"example.com", "www.example.com"}, context.Domains)
+	assert.Equal(t, 1, strings.Count(context.CertificatePEM, "BEGIN CERTIFICATE"))
+	assert.NotContains(t, context.CertificatePEM, "PRIVATE KEY")
+	assert.True(t, context.NotAfter.Equal(time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)))
+
+	// The name falls back to the filename, then to the first covered domain.
+	context, err = LoadCertificateContext(&model.Cert{Filename: "from-file", SSLCertificatePath: certPath})
+	require.NoError(t, err)
+	assert.Equal(t, "from-file", context.Name)
+
+	context, err = LoadCertificateContext(&model.Cert{SSLCertificatePath: certPath})
+	require.NoError(t, err)
+	assert.Equal(t, "example.com", context.Name)
+
+	_, err = LoadCertificateContext(&model.Cert{Name: "empty"})
+	assertCertErrorCode(t, err, cert.ErrCertPathIsEmpty)
+
+	_, err = LoadCertificateContext(&model.Cert{Name: "missing", SSLCertificatePath: filepath.Join(t.TempDir(), "missing.cer")})
+	assertCertErrorCode(t, err, cert.ErrReadCertificate)
+
+	corrupt := filepath.Join(t.TempDir(), "corrupt.cer")
+	require.NoError(t, os.WriteFile(corrupt, []byte("not a certificate"), 0o600))
+	_, err = LoadCertificateContext(&model.Cert{Name: "corrupt", SSLCertificatePath: corrupt})
+	assertCertErrorCode(t, err, cert.ErrInvalidCertificate)
+}
+
+func assertCertErrorCode(t *testing.T, err, want error) {
+	t.Helper()
+	got, ok := errors.AsType[*cosy.Error](err)
+	require.True(t, ok, "err = %v, want a cosy error", err)
+	wantErr, ok := errors.AsType[*cosy.Error](want)
+	require.True(t, ok)
+	assert.Equal(t, wantErr.Code, got.Code, "err = %v", err)
 }
 
 func TestRunnerRetriesAndRecordsOneOutcome(t *testing.T) {
@@ -330,11 +389,11 @@ func TestDryRunChangesNothing(t *testing.T) {
 	source := registerFakeSource()
 
 	source.reset(0)
-	_, err := DryRun(t.Context(), testKind, map[string]string{"zone_id": "z"}, 0)
+	_, err := DryRun(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": `["a","b"]`}, 0)
 	assert.Error(t, err, "without a certificate there is nothing to test with")
 
 	certModel := createCert(t, db, "example.com")
-	message, err := DryRun(t.Context(), testKind, map[string]string{"zone_id": "z"}, 0)
+	message, err := DryRun(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": `["a","b"]`}, 0)
 	require.NoError(t, err)
 	assert.Equal(t, "pushed example.com", message)
 	pushes := source.recorded()
@@ -356,7 +415,13 @@ func TestValidateConfigAndKinds(t *testing.T) {
 	require.NotEmpty(t, kinds)
 	assert.Equal(t, testKind, kinds[0].Kind)
 
-	assert.NoError(t, ValidateConfig(t.Context(), testKind, map[string]string{"zone_id": "z"}))
+	assert.NoError(t, ValidateConfig(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": `["a","b"]`}, nil))
+
+	// A required list is unfilled when it holds no non-blank string.
+	for _, tags := range []string{"[]", `[""]`, `[" "]`} {
+		assert.Error(t, ValidateConfig(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": tags}, nil), tags)
+	}
+
 	for _, tc := range []struct {
 		kind   string
 		config map[string]string
@@ -366,8 +431,24 @@ func TestValidateConfigAndKinds(t *testing.T) {
 		{"plugin:missing", map[string]string{"zone_id": "z"}},
 		{"Not A Kind", nil},
 	} {
-		assert.Error(t, ValidateConfig(t.Context(), tc.kind, tc.config), "%s %v", tc.kind, tc.config)
+		assert.Error(t, ValidateConfig(t.Context(), tc.kind, tc.config, nil), "%s %v", tc.kind, tc.config)
 	}
+}
+
+func TestValidateConfigForwardsTheCertificateContext(t *testing.T) {
+	source := registerFakeSource()
+	context := &CertificateContext{
+		Name:           "example.com",
+		Domains:        []string{"example.com"},
+		CertificatePEM: "LEAF",
+		NotAfter:       time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC),
+	}
+	require.NoError(t, ValidateConfig(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": `["a","b"]`}, context))
+	assert.Same(t, context, source.lastValidatedWith())
+
+	assert.True(t, IsServed(testKind))
+	assert.False(t, IsServed("plugin:missing"))
+	assert.False(t, IsServed("Not A Kind"))
 }
 
 func TestRecordKeepsTheLatestOutcomes(t *testing.T) {

@@ -98,6 +98,37 @@ func TestCallConvertsParamsAndResult(t *testing.T) {
 	require.NoError(t, client.Call(context.Background(), protocol.MethodDNS01Options, nil, nil))
 }
 
+func TestDeployValidateCarriesTheCertificateContext(t *testing.T) {
+	seen := make(chan protocol.DeployValidateParams, 1)
+	client := startServer(t, bridgetest.NewServer(func(_ context.Context, method string, params json.RawMessage) (any, error) {
+		var p protocol.DeployValidateParams
+		if err := json.Unmarshal(params, &p); err != nil {
+			return nil, err
+		}
+		seen <- p
+		return protocol.EmptyResult{}, nil
+	}), grpcbridge.Endpoint{})
+
+	require.NoError(t, client.Call(context.Background(), protocol.MethodDeployValidate, protocol.DeployValidateParams{
+		Kind:   "mycdn",
+		Config: map[string]string{"cdn_domain": "*.example.com"},
+		Certificate: &protocol.DeployCertificateContext{
+			Name:           "example.com",
+			Domains:        []string{"*.example.com", "www.example.com"},
+			CertificatePEM: "LEAF",
+			NotAfter:       "2030-01-02T03:04:05Z",
+		},
+	}, nil))
+
+	got := <-seen
+	require.NotNil(t, got.Certificate)
+	assert.Equal(t, "mycdn", got.Kind)
+	assert.Equal(t, "example.com", got.Certificate.Name)
+	assert.Equal(t, []string{"*.example.com", "www.example.com"}, got.Certificate.Domains)
+	assert.Equal(t, "LEAF", got.Certificate.CertificatePEM)
+	assert.Equal(t, "2030-01-02T03:04:05Z", got.Certificate.NotAfter)
+}
+
 func TestCallReturnsThePluginErrorDetail(t *testing.T) {
 	client := startServer(t, bridgetest.NewServer(newFakePlugin().handle), grpcbridge.Endpoint{})
 

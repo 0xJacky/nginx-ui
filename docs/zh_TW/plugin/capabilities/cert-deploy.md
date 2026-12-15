@@ -86,7 +86,29 @@ outline: [2, 3]
 
 ## 驗證 {#validating}
 
-`deploy.validate` 包含 `kind` 和 `config`。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
+`deploy.validate` 包含 `kind`、`config` 和可選的 `certificate`。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
+
+```json
+{
+  "jsonrpc": "2.0", "id": 48, "method": "deploy.validate",
+  "params": {
+    "kind": "mycdn",
+    "config": { "cdn_domain": "cdn.example.com" },
+    "certificate": {
+      "name": "example.com",
+      "domains": ["example.com", "www.example.com"],
+      "certificate_pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n",
+      "not_after": "2026-12-20T08:15:00Z"
+    }
+  }
+}
+```
+
+`certificate` 描述目標將要提供的憑證，不含私鑰。當目標繫結到一張憑證時，Nginx UI 會在儲存目標和測試設定時傳送它。當目標服務所有憑證、Nginx UI 無法讀取憑證檔案，或舊版 Nginx UI 呼叫外掛時，該欄位缺省。
+
+在設定依賴憑證的地方對照憑證檢查這些值，例如目標提供的網域名稱：設定中的網域名稱不被憑證涵蓋時，回覆 `-32003`，並在 `data.field` 中給出欄位名稱。設定的萬用字元應與 DNS SAN 精確比較，一般網域名稱應使用主機名稱驗證，因為憑證只涵蓋它列出的萬用字元。未實作 `deploy.validate` 的外掛，或只讀取 `kind` 和 `config` 的舊外掛仍可正常運作：Nginx UI 會退回只檢查設定。
+
+這個檢查只是建議性的。Nginx UI 在每次推送前都會重新讀取憑證檔案，因此儲存與推送之間被取代的憑證會在推送時接受檢查。
 
 ## 儲存的值 {#stored-values}
 

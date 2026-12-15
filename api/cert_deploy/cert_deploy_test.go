@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -55,6 +56,7 @@ type apiSource struct {
 	validated  int
 	pushes     []bool
 	lastConfig map[string]string
+	lastCert   *deploy.CertificateContext
 }
 
 // defaultAPITestKinds is the form the API tests start from.
@@ -94,12 +96,17 @@ func (s *apiSource) setKinds(kinds []deploy.TargetKind) {
 	s.kinds = kinds
 }
 
-func (s *apiSource) Validate(_ context.Context, _ string, config map[string]string) error {
+func (s *apiSource) Validate(_ context.Context, _ string, config map[string]string, cert *deploy.CertificateContext) error {
 	s.mu.Lock()
 	s.validated++
+	s.lastCert = cert
 	s.mu.Unlock()
 	if config["zone_id"] == "missing" {
 		return cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, "zone_id", "no such zone")
+	}
+	if domain := config["cdn_domain"]; domain != "" && cert != nil && !slices.Contains(cert.Domains, domain) {
+		return cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, "cdn_domain",
+			"the certificate does not cover it")
 	}
 	return nil
 }
@@ -137,6 +144,12 @@ func (s *apiSource) pushCount() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.pushes)
+}
+
+func (s *apiSource) lastCertificate() *deploy.CertificateContext {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastCert
 }
 
 var registerAPISource = sync.OnceValue(func() *apiSource {
@@ -1157,4 +1170,86 @@ func TestEnabledOnlyUpdatePreservesSecretKeys(t *testing.T) {
 	stored = storedTarget(t, target.ID)
 	require.Equal(t, certModel.ID, stored.CertID)
 	require.Equal(t, `["api_token"]`, stored.ConfigSecretKeys)
+}
+
+func TestTargetCertificateCoverage(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	source := registerAPISource()
+	setupDB(t)
+
+	covered := createCert(t, "example.com")
+	other := createCert(t, "other.org")
+	coveredID := strconv.FormatUint(covered.ID, 10)
+	otherID := strconv.FormatUint(other.ID, 10)
+
+	admin := &model.User{Model: model.Model{ID: 205}, Name: "admin", Status: true, OTPSecret: []byte("enabled")}
+	require.NoError(t, model.UseDB().Create(admin).Error)
+	session := internaluser.SetSecureSessionID(admin.ID)
+	router := newRouter(nil, admin)
+
+	// A configuration the bound certificate does not cover is refused, and
+	// nothing is stored.
+	recorder := request(router, http.MethodPost, "/cert_deploy_targets",
+		`{"name":"cdn","kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"outside.example"},"cert_id":`+coveredID+`,"enabled":true}`, session)
+	require.Contains(t, recorder.Body.String(), `"code":55204`)
+	require.Contains(t, recorder.Body.String(), "cdn_domain")
+	count, err := query.CertDeployTarget.Count()
+	require.NoError(t, err)
+	require.Zero(t, count)
+
+	// A covered configuration is stored.
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets",
+		`{"name":"cdn","kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"example.com"},"cert_id":`+coveredID+`,"enabled":true}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.NotNil(t, source.lastCertificate(), "a bound target validates against its certificate")
+	assert.Contains(t, source.lastCertificate().Domains, "example.com")
+	var target model.CertDeployTarget
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &target))
+	path := "/cert_deploy_targets/" + strconv.FormatUint(target.ID, 10)
+
+	// Rebinding to a certificate that does not cover the configured domain is
+	// checked even though only cert_id changed.
+	validated := source.validations()
+	recorder = request(router, http.MethodPost, path, `{"cert_id":`+otherID+`}`, session)
+	require.Contains(t, recorder.Body.String(), `"code":55204`)
+	require.Contains(t, recorder.Body.String(), "cdn_domain")
+	require.Equal(t, validated+1, source.validations())
+
+	// Unbinding to all certificates checks the configuration without a
+	// certificate, so the plugin still runs.
+	validated = source.validations()
+	recorder = request(router, http.MethodPost, path, `{"cert_id":0}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.Equal(t, validated+1, source.validations())
+	require.Nil(t, source.lastCertificate(), "an all-certificate target validates without one")
+	stored, err := query.CertDeployTarget.Where(query.CertDeployTarget.ID.Eq(target.ID)).First()
+	require.NoError(t, err)
+	require.Zero(t, stored.CertID)
+
+	// A kind no source serves keeps accepting a rebind while its plugin is
+	// disabled.
+	gone := &model.CertDeployTarget{Name: "gone", Kind: "plugin:gone", Config: map[string]string{"zone_id": "z"}, CertID: covered.ID}
+	require.NoError(t, query.CertDeployTarget.Create(gone))
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets/"+strconv.FormatUint(gone.ID, 10),
+		`{"cert_id":`+otherID+`}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+
+	// A certificate file that cannot be read does not block the save; the
+	// check falls back to the configuration alone.
+	missing := &model.Cert{Name: "missing", SSLCertificatePath: filepath.Join(t.TempDir(), "missing.cer")}
+	require.NoError(t, query.Cert.Create(missing))
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets",
+		`{"name":"missing-file","kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"outside.example"},"cert_id":`+
+			strconv.FormatUint(missing.ID, 10)+`,"enabled":true}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+
+	// Testing checks the chosen certificate too.
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"other.org"},"cert_id":`+coveredID+`}`, session)
+	require.Contains(t, recorder.Body.String(), `"code":55204`)
+	require.Contains(t, recorder.Body.String(), "cdn_domain")
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"example.com"},"cert_id":`+coveredID+`}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.Contains(t, recorder.Body.String(), "would push example.com")
 }
