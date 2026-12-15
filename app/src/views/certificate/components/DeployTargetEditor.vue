@@ -4,12 +4,12 @@ import { ExperimentOutlined } from '@antdv-next/icons'
 import { testDeployTarget } from '@/api/cert_deploy'
 import PluginConfigForm from '@/components/PluginConfigForm'
 import {
+  applyUserDeployKindChange,
   certificateOptions,
   deployKinds,
   findDeployKind,
   loadCertificateOptions,
   loadDeployKinds,
-  sanitizeDeployConfig,
 } from '../deployTargets'
 
 // The kind, form values and certificate binding of a deploy target, with a
@@ -53,13 +53,16 @@ const config = computed<Record<string, string>>({
   },
 })
 
-// Keep only the values the selected kind declares.
-watch(() => target.value.kind, value => {
-  if (findDeployKind(value))
-    target.value.config = sanitizeDeployConfig(value, target.value.config)
-})
+// Only a user picking another kind drops the values the new kind does not
+// declare and the stored placeholders, because the host requires every value
+// of the new kind. Hydrating a saved target into the model must never sanitize.
+function handleKindChange(value: string) {
+  applyUserDeployKindChange(target.value, value)
+}
 
 async function handleDryRun() {
+  // A redacted value counts as present: the host resolves its placeholder
+  // from the saved target, so an untouched field does not look missing.
   const missing = kind.value?.fields.find(field => field.required && !config.value[field.key])
   if (missing) {
     message.warning($gettext('Please fill in %{field}', { field: missing.display_name }))
@@ -72,6 +75,7 @@ async function handleDryRun() {
       kind: target.value.kind,
       config: config.value,
       cert_id: target.value.cert_id ?? 0,
+      target_id: target.value.id ?? 0,
     })
     message.success(res.message || $gettext('Dry run successful'))
   }
@@ -98,6 +102,7 @@ async function handleDryRun() {
         v-model:value="target.kind"
         :options="kindOptions"
         :placeholder="$gettext('Select a target type')"
+        @change="handleKindChange"
       />
     </AFormItem>
     <AAlert
@@ -110,8 +115,10 @@ async function handleDryRun() {
 
     <PluginConfigForm
       v-if="kind"
+      :key="target.id"
       v-model="config"
       :fields="kind.fields"
+      :clear-stored-secret="true"
     />
 
     <AFormItem

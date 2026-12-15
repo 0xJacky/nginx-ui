@@ -1,0 +1,92 @@
+import type { ConfigurationField } from '@/api/plugin'
+import { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
+
+/** The form control that edits one field. A secret reads as a masked input. */
+export type ConfigurationFieldControl = 'text' | 'textarea' | 'number' | 'bool' | 'secret'
+
+/** A stored value reads back as the redaction placeholder instead of its plaintext. */
+export function isConfigurationValueRedacted(value?: string): boolean {
+  return value === PROTECTED_VALUE_PLACEHOLDER
+}
+
+/**
+ * Picks the control for a field. Any redacted value renders as the masked
+ * secret input whatever its declared type: the placeholder must not reach a
+ * typed control, which cannot parse it and would replace the stored value
+ * from an unrelated edit.
+ */
+export function configurationFieldControl(
+  field: Pick<ConfigurationField, 'type' | 'secret'>,
+  value?: string,
+): ConfigurationFieldControl {
+  if (isConfigurationValueRedacted(value))
+    return 'secret'
+  if (field.type === 'bool')
+    return 'bool'
+  if (field.type === 'number')
+    return 'number'
+  if (field.type === 'textarea')
+    return 'textarea'
+  if (field.secret)
+    return 'secret'
+  return 'text'
+}
+
+/** The fixed mask a stored secret shows while hidden. It is rendered as an overlay and never as the input value. */
+export const CONFIGURATION_SECRET_MASK = '••••••••'
+
+/**
+ * A redacted value displays as an empty input; the overlay supplies the mask,
+ * so the mask and any text appended to it can never reach the form model.
+ */
+export function configurationSecretDisplayValue(value?: string): string | undefined {
+  if (isConfigurationValueRedacted(value))
+    return ''
+  return value
+}
+
+/** Whether the hidden-state mask overlay is visible: only for a redacted value while the input is not focused. */
+export function configurationSecretMaskVisible(value: string | undefined, isFocused: boolean): boolean {
+  return isConfigurationValueRedacted(value) && !isFocused
+}
+
+/** Placeholder of a secret input. A stored redacted value shows the fixed mask instead of a hint. */
+export function configurationSecretPlaceholder(value?: string): string | undefined {
+  if (isConfigurationValueRedacted(value))
+    return undefined
+  return value?.trim()
+    ? undefined
+    : $gettext('Please enter')
+}
+
+/**
+ * Resolves a native blank edit of a secret input. The remembered stored
+ * placeholder comes back, so an untouched echo never drops the key; only the
+ * explicit clear control sends the empty string.
+ */
+export function configurationSecretBlankValue(rememberedPlaceholder: string | undefined): string {
+  return rememberedPlaceholder ?? ''
+}
+
+/** The value of an explicit clear: the key stays present with an empty string, so the host can tell it from an untouched echo. */
+export function clearConfigurationSecretValue(): string {
+  return ''
+}
+
+/**
+ * Sent value of a secret input edit. A blank keeps a redacted value, so an
+ * untouched echo does not clear the stored credential; every other blank
+ * writes the explicit empty string rather than dropping the key; a typed
+ * value replaces it.
+ */
+export function updateConfigurationSecretValue(
+  current: string | undefined,
+  value: string | number | null | undefined,
+): string {
+  if (value === undefined || value === null || value === '') {
+    if (isConfigurationValueRedacted(current))
+      return current ?? ''
+    return clearConfigurationSecretValue()
+  }
+  return String(value)
+}

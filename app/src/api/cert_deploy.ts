@@ -71,8 +71,8 @@ export function deployTarget(targetId: number): Promise<{ data: DeployResult[] }
   return http.post(`/cert_deploy_targets/${targetId}/deploy`)
 }
 
-/** Dry run of a target configuration against a certificate, 0 picks one. */
-export function testDeployTarget(params: { kind: string, config: Record<string, string>, cert_id: number }): Promise<{ message: string }> {
+/** Dry run of a target configuration against a certificate, 0 picks one. A saved target id resolves its stored placeholders host-side. */
+export function testDeployTarget(params: { kind: string, config: Record<string, string>, cert_id: number, target_id: number }): Promise<{ message: string }> {
   return http.post('/cert_deploy_targets/test', params)
 }
 
