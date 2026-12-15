@@ -230,6 +230,18 @@ func pluginHTTPPrefix(requestPath, subPath string) string {
 	return prefix
 }
 
+// headerNewlineToSpace mirrors net/http, which replaces CR and LF in a header
+// value with a space before writing it.
+var headerNewlineToSpace = strings.NewReplacer("\r", " ", "\n", " ")
+
+// normalizeHeaderValue returns the value net/http would send to the client:
+// headerNewlineToSpace followed by textproto.TrimString, which trims spaces and
+// tabs. Validation must use this value, since a plugin can hide a leading
+// space or a newline in the raw header that the browser never receives.
+func normalizeHeaderValue(value string) string {
+	return strings.Trim(headerNewlineToSpace.Replace(value), " \t")
+}
+
 // isRedirectLocationAllowed reports whether a response may pass through with
 // its Location. A 304 and a response without Location are not redirects and
 // stay untouched. Any other 3xx Location must be a relative reference whose
@@ -240,10 +252,15 @@ func pluginHTTPPrefix(requestPath, subPath string) string {
 // plugin must not be able to redirect a request to the REST API or to another
 // plugin through the same origin.
 func isRedirectLocationAllowed(status int, location, requestPath, prefix string) bool {
-	if status == http.StatusNotModified || location == "" {
+	if status == http.StatusNotModified {
 		return true
 	}
 	if status < http.StatusMultipleChoices || status >= http.StatusBadRequest {
+		return true
+	}
+
+	location = normalizeHeaderValue(location)
+	if location == "" {
 		return true
 	}
 

@@ -15,7 +15,9 @@ An endpoint may redirect only within its own HTTP prefix,
 `Location` leaves that prefix, is absolute or is protocol-relative: the
 browser follows a redirect with the host's headers and could reach the REST
 API or another plugin. Such a response becomes a 503 error without the
-upstream body.
+upstream body. `Location` is evaluated as the browser receives it: CR and LF
+become spaces and leading and trailing spaces and tabs are trimmed first,
+matching what net/http writes.
 
 ```json [plugin.json]
 "capabilities": ["http"],

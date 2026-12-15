@@ -464,6 +464,12 @@ func TestIsRedirectLocationAllowed(t *testing.T) {
 		{"3xx without Location is untouched", http.StatusFound, "", true},
 		{"2xx Location is untouched", http.StatusOK, "/api/users", true},
 		{"malformed Location", http.StatusFound, "/a%zz", false},
+		{"leading space hides the absolute REST API", http.StatusFound, " /api/users", false},
+		{"leading spaces hide a protocol-relative URL", http.StatusFound, "  //evil.example/path", false},
+		{"leading tab hides the absolute REST API", http.StatusFound, "\t/api/users", false},
+		{"leading newline hides the absolute REST API", http.StatusFound, "\n/api/users", false},
+		{"whitespace only is no Location", http.StatusFound, " \t\r\n", true},
+		{"leading space same-prefix URL normalizes to an allowed path", http.StatusFound, " /api/plugins/official.http/http/next", true},
 	}
 
 	for _, tc := range cases {
@@ -543,6 +549,10 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 		{"308", http.StatusPermanentRedirect, "Location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
 		{"protocol-relative", http.StatusFound, "Location", "//evil.example/path", http.StatusServiceUnavailable, "", "55219"},
 		{"relative outside prefix", http.StatusFound, "Location", "../users", http.StatusServiceUnavailable, "", "55219"},
+		{"leading space hides the absolute REST API", http.StatusFound, "Location", " /api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"leading spaces hide a protocol-relative URL", http.StatusFound, "Location", "  //evil.example/path", http.StatusServiceUnavailable, "", "55219"},
+		{"leading tab hides the absolute REST API", http.StatusFound, "Location", "\t/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"leading newline hides the absolute REST API", http.StatusFound, "Location", "\n/api/users", http.StatusServiceUnavailable, "", "55219"},
 	}
 
 	for _, tc := range cases {
