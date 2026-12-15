@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core'
-import { useSettingsStore, useUserStore } from '@/pinia'
+import { isAxiosError } from 'axios'
+import { useSettingsStore } from '@/pinia'
+import { PAGE_HTTP_MESSAGE, PAGE_THEME_MESSAGE, parsePageHttpRequest, resolvePluginHttpUrl } from '@/plugin/pageBridge'
+import { pluginPageSrc } from '@/plugin/pageUrl'
+import { createPluginHttp } from '@/plugin/pluginHttp'
+import { usePluginStore } from '@/plugin/store'
 
 const props = defineProps<{
   /** Plugin that owns the page. */
@@ -10,26 +15,94 @@ const props = defineProps<{
 }>()
 
 const settings = useSettingsStore()
-const user = useUserStore()
+const pluginStore = usePluginStore()
+const pluginHttp = createPluginHttp(props.pluginId)
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
 
-// Each segment is encoded on its own, so a file name with a space, `#`, `?`
-// or `%` still reaches the right file and `/` keeps separating directories.
-const encodedFile = computed(() => props.file.split('/').map(segment => encodeURIComponent(segment)).join('/'))
-
 // Relative on purpose: the whole app is served under the same prefix, so this
 // keeps working behind a reverse proxy that mounts Nginx UI on a sub path.
-const src = computed(() => `./plugins/${encodeURIComponent(props.pluginId)}/pages/${encodedFile.value}`)
+const src = computed(() => pluginPageSrc(props.pluginId, props.file))
 
 const theme = computed(() => (settings.theme === 'dark'
   ? 'dark'
   : 'light'))
 
+let warnedAboutToken = false
+
 /**
- * Bridge for zero-build pages. A page asks for the auth token or the current
- * theme and the host answers on the same channel. Messages from anything other
- * than this iframe are ignored, and replies never leave the current origin.
+ * Posts to the page with target `*`: the sandbox gives the page an opaque
+ * origin, so there is no address to target. The source check in handleMessage
+ * keeps the bridge to this frame only.
+ */
+function postToPage(frameWindow: Window, message: unknown) {
+  frameWindow.postMessage(message, '*')
+}
+
+/**
+ * Forwards one nginx-ui:http message to the plugin's own HTTP endpoints. The
+ * reply carries plain response fields only, never the axios error, because its
+ * config holds the Authorization header.
+ */
+async function handleHttpRequest(frameWindow: Window, data: unknown) {
+  const request = parsePageHttpRequest(data)
+  if (!request)
+    return
+
+  const requestId = request.id
+
+  function fail(error: string, status?: number, responseData?: unknown) {
+    postToPage(frameWindow, {
+      type: PAGE_HTTP_MESSAGE,
+      id: requestId,
+      ok: false,
+      status,
+      data: responseData,
+      error,
+    })
+  }
+
+  if (pluginStore.loaded[props.pluginId] !== 'loaded') {
+    fail('The plugin is not loaded.')
+    return
+  }
+
+  const url = resolvePluginHttpUrl(props.pluginId, request.path, window.location.href)
+  if (!url) {
+    fail('The path is outside the plugin HTTP endpoints.')
+    return
+  }
+
+  try {
+    const response = await pluginHttp.request({
+      method: request.method,
+      url,
+      data: request.body,
+    })
+    postToPage(frameWindow, {
+      type: PAGE_HTTP_MESSAGE,
+      id: requestId,
+      ok: true,
+      status: response.status,
+      data: response.data,
+    })
+  }
+  catch (error) {
+    const failedResponse = isAxiosError(error)
+      ? error.response
+      : undefined
+    const message = error instanceof Error
+      ? error.message
+      : 'The request failed.'
+    fail(message, failedResponse?.status, failedResponse?.data)
+  }
+}
+
+/**
+ * Bridge for zero-build pages, which run in a sandbox with an opaque origin
+ * and cannot reach host storage, cookies or the REST API. A page asks for the
+ * current theme or calls its plugin's HTTP endpoints, and the host answers on
+ * the same channel. Messages from anything other than this iframe are ignored.
  */
 function handleMessage(event: MessageEvent) {
   const frameWindow = frame.value?.contentWindow
@@ -38,20 +111,32 @@ function handleMessage(event: MessageEvent) {
 
   const type = (event.data as { type?: string } | null)?.type
 
+  // The token channel is gone: a sandboxed page must never hold a session
+  // token, and the HTTP bridge below authenticates requests on its behalf.
   if (type === 'nginx-ui:token') {
-    frameWindow.postMessage({ type: 'nginx-ui:token', token: user.token }, window.location.origin)
+    if (!warnedAboutToken) {
+      console.warn('[plugin] the nginx-ui:token message is no longer supported, use nginx-ui:http instead')
+      warnedAboutToken = true
+    }
     return
   }
 
-  if (type === 'nginx-ui:theme')
-    frameWindow.postMessage({ type: 'nginx-ui:theme', theme: theme.value }, window.location.origin)
+  if (type === PAGE_THEME_MESSAGE) {
+    postToPage(frameWindow, { type: PAGE_THEME_MESSAGE, theme: theme.value })
+    return
+  }
+
+  if (type === PAGE_HTTP_MESSAGE)
+    void handleHttpRequest(frameWindow, event.data)
 }
 
 useEventListener(window, 'message', handleMessage)
 
 // Push theme changes without waiting for the page to ask again.
 watch(theme, value => {
-  frame.value?.contentWindow?.postMessage({ type: 'nginx-ui:theme', theme: value }, window.location.origin)
+  const frameWindow = frame.value?.contentWindow
+  if (frameWindow)
+    postToPage(frameWindow, { type: PAGE_THEME_MESSAGE, theme: value })
 })
 </script>
 
@@ -60,6 +145,7 @@ watch(theme, value => {
     <iframe
       ref="frame"
       class="plugin-iframe"
+      sandbox="allow-scripts"
       :src="src"
       :title="props.pluginId"
     />

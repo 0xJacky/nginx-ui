@@ -268,6 +268,7 @@ func TestServeWebappServesOnlyFilesInsideThePlugin(t *testing.T) {
 	ServeWebapp(c)
 	assert.Equal(t, http.StatusOK, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "export default")
+	assert.Empty(t, recorder.Header().Get("Content-Security-Policy"))
 
 	// Traversal out of the served directory is refused.
 	c, recorder = newContext(http.MethodGet, "/plugins/official.alpha/webapp/x", nil,
@@ -362,7 +363,61 @@ func TestServePageServesIndexHTML(t *testing.T) {
 		assert.Empty(t, recorder.Header().Get("Location"), target)
 		assert.Equal(t, want, recorder.Body.String(), target)
 		assert.Contains(t, recorder.Header().Get("Content-Type"), "text/html", target)
+		assert.Equal(t, "sandbox allow-scripts", recorder.Header().Get("Content-Security-Policy"), target)
 	}
+}
+
+func TestServePageKeepsTheSandboxHeaderOnEarlyAborts(t *testing.T) {
+	manager := setupManager(t)
+	installTestPlugin(t, manager, webappManifest("official.alpha"), map[string]string{
+		"pages/index.html": "<h1>root</h1>",
+	}, true)
+
+	engine := gin.New()
+	InitStaticRouter(engine)
+
+	// A missing page aborts before the file is opened.
+	recorder := getStatic(engine, "/plugins/official.alpha/pages/missing.html", "")
+	assert.Equal(t, http.StatusNotFound, recorder.Code)
+	assert.Equal(t, pageSandboxCSP, recorder.Header().Get("Content-Security-Policy"))
+}
+
+func TestServeWebappSandboxesPageHTML(t *testing.T) {
+	manager := setupManager(t)
+	// A bare bundle path roots the webapp route at the plugin directory, which
+	// makes the page HTML reachable through the webapp route as well.
+	manifest := webappManifest("official.alpha")
+	manifest.Webapp = &protocol.ManifestWebapp{BundlePath: "main.js"}
+	installTestPlugin(t, manager, manifest, map[string]string{
+		"main.js":           "export default {}",
+		"pages/status.html": "<h1>status</h1>",
+	}, true)
+
+	engine := gin.New()
+	InitStaticRouter(engine)
+
+	recorder := getStatic(engine, "/plugins/official.alpha/webapp/pages/status.html", "")
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.Equal(t, "<h1>status</h1>", recorder.Body.String())
+	assert.Equal(t, pageSandboxCSP, recorder.Header().Get("Content-Security-Policy"))
+}
+
+// TestServePageRejectsEncodedTraversal proves that the static route serves
+// through os.Root, so an encoded `..` cannot escape the plugin package. It
+// says nothing about the page bridge, which is what refuses such a path before
+// a request is built.
+func TestServePageRejectsEncodedTraversal(t *testing.T) {
+	manager := setupManager(t)
+	installTestPlugin(t, manager, webappManifest("official.alpha"), map[string]string{
+		"pages/index.html": "<h1>root</h1>",
+	}, true)
+
+	engine := gin.New()
+	InitStaticRouter(engine)
+
+	recorder := getStatic(engine, "/plugins/official.alpha/pages/..%2f..%2fplugin.json", "")
+	assert.Equal(t, http.StatusNotFound, recorder.Code)
+	assert.Equal(t, pageSandboxCSP, recorder.Header().Get("Content-Security-Policy"))
 }
 
 func TestStaticRoutesRevalidateAgainstThePluginFile(t *testing.T) {
