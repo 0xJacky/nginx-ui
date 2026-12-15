@@ -11,7 +11,7 @@ outline: [2, 3]
 | `host.log` | 无 | 写入一条结构化日志。 |
 | `host.kv.get`、`set`、`delete`、`list` | `kv` | 使用插件的键值存储。 |
 | `host.settings.get` | 无 | 读取插件当前的设置。 |
-| `host.i18n.locale` | 无 | 读取界面语言。 |
+| `host.i18n.locale` | 无 | 读取节点的默认界面语言。 |
 | `host.credentials.get` | `credentials.read:<kind>` | 读取已保存的凭据。 |
 | `host.cron.register`、`unregister` | `cron` | 在运行时安排定时调用。 |
 | `host.notify` | `notify` | 在 Nginx UI 中发出通知。 |
@@ -68,7 +68,7 @@ outline: [2, 3]
 { "jsonrpc": "2.0", "id": 23, "result": { "settings": { "timeout": 120 } } }
 ```
 
-`host.i18n.locale` 返回界面语言，例如 `{ "locale": "zh_CN" }`，可用于本地化通知或日志消息。
+`host.i18n.locale` 返回节点的默认界面语言，当前为 `en`，例如 `{ "locale": "en" }`。Nginx UI 按登录用户而不是节点保存界面语言，因此该方法无法得知发起调用的人的语言。`deploy.push` 和 `deploy.validate` 会通过可选的 `locale` 字段携带触发者的语言（参见[证书部署](./capabilities/cert-deploy.md#locale)），后台推送不携带该字段。通知和日志文本请使用英语，或提供界面会应用的翻译，参见[模板与翻译](./capabilities/content.md#translations)。
 
 ## 凭据 {#credentials}
 

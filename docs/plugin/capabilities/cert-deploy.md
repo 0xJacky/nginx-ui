@@ -147,6 +147,18 @@ configuration alone.
 The check is advisory. Nginx UI re-reads the certificate file before every
 push, so a certificate replaced between a save and a push is checked then.
 
+## Locale
+
+`deploy.push` and `deploy.validate` accept an optional `locale`: one of the
+interface language codes Nginx UI ships, such as `zh_CN`, `zh_TW` or `fr_FR`.
+Nginx UI sends the language of the person who triggered a save, test or push
+when it knows it, and omits the field for the background pushes that follow an
+issuance or renewal. An empty or unknown value means English.
+
+Localize only the detail text of the `-32003` configuration error, which Nginx
+UI shows as error `55204`: keep `data.field` as the configuration key and write
+every other message in English. A plugin that ignores the field keeps working.
+
 ## Stored Values
 
 A target configuration is encrypted at rest, but no read returns the stored

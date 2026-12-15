@@ -162,6 +162,56 @@ func TestDeployValidate(t *testing.T) {
 	assertCosyCode(t, source.Validate(t.Context(), "plugin:unknown", nil, nil), plugin.ErrDeployKindUnavailable)
 }
 
+func TestDeployCarriesTheRequestLocale(t *testing.T) {
+	caller := newFakeCaller()
+	caller.results[protocol.MethodDeployPush] = protocol.DeployPushResult{Message: "ok"}
+	source := NewDeploySource(deployHost(caller))
+
+	localeCtx := deploy.WithLocale(t.Context(), "zh_CN")
+	if err := source.Validate(localeCtx, "plugin:mycdn", map[string]string{"zone_id": "z"}, nil); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	calls := caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 1 {
+		t.Fatalf("deploy.validate calls = %d", len(calls))
+	}
+	var validateParams protocol.DeployValidateParams
+	if err := json.Unmarshal(calls[0].Params, &validateParams); err != nil {
+		t.Fatal(err)
+	}
+	if validateParams.Locale != "zh_CN" {
+		t.Fatalf("validate locale = %q", validateParams.Locale)
+	}
+
+	if _, err := source.Push(localeCtx, "plugin:mycdn", map[string]string{"zone_id": "z"}, testDeployCertificate(), false); err != nil {
+		t.Fatalf("push: %v", err)
+	}
+	calls = caller.methodCalls(protocol.MethodDeployPush)
+	if len(calls) != 1 {
+		t.Fatalf("deploy.push calls = %d", len(calls))
+	}
+	var pushParams protocol.DeployPushParams
+	if err := json.Unmarshal(calls[0].Params, &pushParams); err != nil {
+		t.Fatal(err)
+	}
+	if pushParams.Locale != "zh_CN" {
+		t.Fatalf("push locale = %q", pushParams.Locale)
+	}
+
+	// Without a locale the member stays out of the JSON, so an older plugin
+	// sees the same params it always did.
+	if err := source.Validate(t.Context(), "plugin:mycdn", nil, nil); err != nil {
+		t.Fatalf("validate without a locale: %v", err)
+	}
+	calls = caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 2 {
+		t.Fatalf("deploy.validate calls = %d, want 2", len(calls))
+	}
+	if strings.Contains(string(calls[1].Params), `"locale"`) {
+		t.Fatalf("params = %s, want no locale", calls[1].Params)
+	}
+}
+
 func TestDeployValidateCarriesTheCertificateContext(t *testing.T) {
 	caller := newFakeCaller()
 	source := NewDeploySource(deployHost(caller))

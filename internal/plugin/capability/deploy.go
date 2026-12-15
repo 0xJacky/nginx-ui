@@ -120,6 +120,7 @@ func (s *deploySource) Validate(ctx context.Context, kind string, config map[str
 	params := protocol.DeployValidateParams{
 		Kind:   code,
 		Config: config,
+		Locale: deploy.LocaleFromContext(ctx),
 	}
 	if cert != nil {
 		params.Certificate = &protocol.DeployCertificateContext{
@@ -173,6 +174,7 @@ func (s *deploySource) Push(ctx context.Context, kind string, config map[string]
 			ChainPEM:       cert.ChainPEM,
 		},
 		DryRun: dryRun,
+		Locale: deploy.LocaleFromContext(ctx),
 	}
 	if !cert.NotAfter.IsZero() {
 		params.Certificate.NotAfter = cert.NotAfter.UTC().Format(time.RFC3339)

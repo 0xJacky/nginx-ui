@@ -5,7 +5,9 @@ type HostInfo struct {
 	Version string `json:"version"`
 	OS      string `json:"os"`
 	Arch    string `json:"arch"`
-	Locale  string `json:"locale"`
+	// Locale is the default interface language of the node, "en". nginx-ui
+	// stores the interface language per user, not per node.
+	Locale string `json:"locale"`
 }
 
 // InitializeParams is the payload of plugin.initialize.

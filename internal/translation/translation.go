@@ -7,6 +7,7 @@ import (
 	"log"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/0xJacky/Nginx-UI/app"
 	"github.com/0xJacky/pofile"
@@ -25,6 +26,15 @@ var webDict map[string]map[string]any
 
 // languages lists the language codes of the built-in catalogs, sorted.
 var languages []string
+
+// catalogCodeByTag maps the full locale tag of a built-in catalog, lower case
+// with "-" as the only separator, to its code.
+var catalogCodeByTag map[string]string
+
+// catalogCodeByBase maps a base language to the first built-in catalog code
+// that carries it, so region variants resolve deterministically. Chinese ships
+// two catalogs and resolves through its script or region subtags instead.
+var catalogCodeByBase map[string]string
 
 func init() {
 	Dict = make(map[string]pofile.Dict)
@@ -57,6 +67,19 @@ func init() {
 	}
 	sort.Strings(langCode)
 	languages = langCode
+
+	catalogCodeByTag = make(map[string]string, len(languages))
+	catalogCodeByBase = make(map[string]string, len(languages))
+	for _, code := range languages {
+		tag := strings.ReplaceAll(strings.ToLower(code), "_", "-")
+		if _, found := catalogCodeByTag[tag]; !found {
+			catalogCodeByTag[tag] = code
+		}
+		base, _, _ := strings.Cut(tag, "-")
+		if _, found := catalogCodeByBase[base]; !found {
+			catalogCodeByBase[base] = code
+		}
+	}
 }
 
 // Languages lists the language codes the host translates its interface
@@ -69,6 +92,52 @@ func Languages() []string {
 func IsLanguage(code string) bool {
 	_, found := slices.BinarySearch(languages, code)
 	return found
+}
+
+// NormalizeLanguage resolves a locale tag sent by a client to the exact code
+// of a built-in catalog. It trims surrounding whitespace, accepts a catalog
+// code as it is, and otherwise ignores the letter case and treats "-" and "_"
+// as the same separator. A region variant such as en-US or pt-BR resolves to
+// the catalog of its base language, and a Chinese variant resolves by its
+// script or region subtag, with Simplified Chinese as the default. It only
+// answers with codes from Languages and returns "" when no built-in catalog
+// serves the tag.
+func NormalizeLanguage(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if IsLanguage(raw) {
+		return raw
+	}
+
+	normalized := strings.ReplaceAll(strings.ToLower(raw), "_", "-")
+	if code, found := catalogCodeByTag[normalized]; found {
+		return code
+	}
+
+	base, rest, _ := strings.Cut(normalized, "-")
+	if base == "zh" {
+		// The base language alone cannot tell the two Chinese catalogs apart.
+		for _, subtag := range strings.Split(rest, "-") {
+			switch subtag {
+			case "hant", "tw", "hk", "mo":
+				if IsLanguage("zh_TW") {
+					return "zh_TW"
+				}
+				return ""
+			}
+		}
+		if IsLanguage("zh_CN") {
+			return "zh_CN"
+		}
+		return ""
+	}
+
+	if code, found := catalogCodeByBase[base]; found {
+		return code
+	}
+	return ""
 }
 
 func handlePo(langCode string) {

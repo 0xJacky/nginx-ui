@@ -7,7 +7,6 @@ package deploy
 import (
 	"context"
 	"regexp"
-	"sort"
 	"sync"
 	"time"
 
@@ -53,7 +52,8 @@ type Certificate struct {
 // Source offers target kinds that come and go at runtime, such as the kinds
 // of cert.deploy plugins.
 type Source interface {
-	// Kinds lists the target kinds the source serves right now.
+	// Kinds lists the target kinds the source serves right now, in display
+	// order.
 	Kinds() []TargetKind
 	// Validate checks a configuration without contacting the target, against
 	// the certificate the target serves when cert is not nil. It returns nil
@@ -92,11 +92,19 @@ func IsValidKind(kind string) bool {
 	return kindPattern.MatchString(kind)
 }
 
-// Kinds lists the target kinds every source offers, ordered by kind.
+// Kinds lists the target kinds every source offers, in display order: sources
+// in registration order, and within a source the order it lists its kinds in.
+// A kind several sources offer is listed once, as the first source serves it.
 func Kinds() []TargetKind {
+	return kindsOf(registeredSources())
+}
+
+// kindsOf merges the kinds of the sources in display order, keeping the first
+// entry of a kind several sources offer.
+func kindsOf(sources []Source) []TargetKind {
 	kinds := []TargetKind{}
 	seen := map[string]struct{}{}
-	for _, source := range registeredSources() {
+	for _, source := range sources {
 		for _, kind := range source.Kinds() {
 			if _, dup := seen[kind.Kind]; dup {
 				continue
@@ -108,7 +116,6 @@ func Kinds() []TargetKind {
 			kinds = append(kinds, kind)
 		}
 	}
-	sort.Slice(kinds, func(i, j int) bool { return kinds[i].Kind < kinds[j].Kind })
 	return kinds
 }
 

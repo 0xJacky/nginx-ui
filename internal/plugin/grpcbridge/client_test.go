@@ -118,11 +118,13 @@ func TestDeployValidateCarriesTheCertificateContext(t *testing.T) {
 			CertificatePEM: "LEAF",
 			NotAfter:       "2030-01-02T03:04:05Z",
 		},
+		Locale: "zh_CN",
 	}, nil))
 
 	got := <-seen
 	require.NotNil(t, got.Certificate)
 	assert.Equal(t, "mycdn", got.Kind)
+	assert.Equal(t, "zh_CN", got.Locale)
 	assert.Equal(t, "example.com", got.Certificate.Name)
 	assert.Equal(t, []string{"*.example.com", "www.example.com"}, got.Certificate.Domains)
 	assert.Equal(t, "LEAF", got.Certificate.CertificatePEM)

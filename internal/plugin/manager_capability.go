@@ -213,12 +213,16 @@ func (m *Manager) StorageBackends() []StorageBackendEntry {
 
 // DeployTargets lists every target kind of an enabled cert.deploy plugin
 // whose approved permissions include cert.deploy, ordered by plugin id and
-// code.
+// then by declaration order in the manifest.
 func (m *Manager) DeployTargets() []DeployTargetEntry {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	var targets []DeployTargetEntry
+	type indexedTarget struct {
+		entry DeployTargetEntry
+		index int
+	}
+	var collected []indexedTarget
 	for _, item := range m.entries {
 		if !enabledWithCapabilityLocked(item, protocol.CapabilityCertDeploy) || item.manifest.Deploy == nil {
 			continue
@@ -228,16 +232,23 @@ func (m *Manager) DeployTargets() []DeployTargetEntry {
 		if !slices.Contains(item.manifest.Permissions, protocol.PermissionCertDeploy) {
 			continue
 		}
-		for _, target := range item.manifest.Deploy.Targets {
-			targets = append(targets, DeployTargetEntry{PluginID: item.id, Target: target})
+		for index, target := range item.manifest.Deploy.Targets {
+			collected = append(collected, indexedTarget{
+				entry: DeployTargetEntry{PluginID: item.id, Target: target},
+				index: index,
+			})
 		}
 	}
-	sort.Slice(targets, func(i, j int) bool {
-		if targets[i].PluginID == targets[j].PluginID {
-			return targets[i].Target.Code < targets[j].Target.Code
+	sort.Slice(collected, func(i, j int) bool {
+		if collected[i].entry.PluginID == collected[j].entry.PluginID {
+			return collected[i].index < collected[j].index
 		}
-		return targets[i].PluginID < targets[j].PluginID
+		return collected[i].entry.PluginID < collected[j].entry.PluginID
 	})
+	var targets []DeployTargetEntry
+	for _, item := range collected {
+		targets = append(targets, item.entry)
+	}
 	return targets
 }
 

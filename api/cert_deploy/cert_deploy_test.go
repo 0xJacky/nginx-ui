@@ -51,12 +51,14 @@ const (
 // apiSource serves the API test kinds, can replace them while a test
 // simulates a plugin update, and remembers the pushes.
 type apiSource struct {
-	mu         sync.Mutex
-	kinds      []deploy.TargetKind
-	validated  int
-	pushes     []bool
-	lastConfig map[string]string
-	lastCert   *deploy.CertificateContext
+	mu                 sync.Mutex
+	kinds              []deploy.TargetKind
+	validated          int
+	pushes             []bool
+	lastConfig         map[string]string
+	lastCert           *deploy.CertificateContext
+	lastValidateLocale string
+	lastPushLocale     string
 }
 
 // defaultAPITestKinds is the form the API tests start from.
@@ -96,10 +98,11 @@ func (s *apiSource) setKinds(kinds []deploy.TargetKind) {
 	s.kinds = kinds
 }
 
-func (s *apiSource) Validate(_ context.Context, _ string, config map[string]string, cert *deploy.CertificateContext) error {
+func (s *apiSource) Validate(ctx context.Context, _ string, config map[string]string, cert *deploy.CertificateContext) error {
 	s.mu.Lock()
 	s.validated++
 	s.lastCert = cert
+	s.lastValidateLocale = deploy.LocaleFromContext(ctx)
 	s.mu.Unlock()
 	if config["zone_id"] == "missing" {
 		return cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, "zone_id", "no such zone")
@@ -111,10 +114,11 @@ func (s *apiSource) Validate(_ context.Context, _ string, config map[string]stri
 	return nil
 }
 
-func (s *apiSource) Push(_ context.Context, _ string, config map[string]string, cert deploy.Certificate, dryRun bool) (string, error) {
+func (s *apiSource) Push(ctx context.Context, _ string, config map[string]string, cert deploy.Certificate, dryRun bool) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.pushes = append(s.pushes, dryRun)
+	s.lastPushLocale = deploy.LocaleFromContext(ctx)
 	s.lastConfig = make(map[string]string, len(config))
 	for key, value := range config {
 		s.lastConfig[key] = value
@@ -150,6 +154,18 @@ func (s *apiSource) lastCertificate() *deploy.CertificateContext {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.lastCert
+}
+
+func (s *apiSource) validateLocale() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastValidateLocale
+}
+
+func (s *apiSource) pushLocale() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lastPushLocale
 }
 
 var registerAPISource = sync.OnceValue(func() *apiSource {
@@ -226,10 +242,17 @@ func newRouter(serviceToken *internalmcp.ServiceTokenPrincipal, user *model.User
 }
 
 func request(router http.Handler, method, path, body, session string) *httptest.ResponseRecorder {
+	return requestWithLocale(router, method, path, body, session, "")
+}
+
+func requestWithLocale(router http.Handler, method, path, body, session, locale string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", "application/json")
 	if session != "" {
 		req.Header.Set("X-Secure-Session-ID", session)
+	}
+	if locale != "" {
+		req.Header.Set("X-Locale", locale)
 	}
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
@@ -1252,4 +1275,94 @@ func TestTargetCertificateCoverage(t *testing.T) {
 		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z","cdn_domain":"example.com"},"cert_id":`+coveredID+`}`, session)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	require.Contains(t, recorder.Body.String(), "would push example.com")
+}
+
+func TestRequestLocaleReachesTheDeploySource(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	source := registerAPISource()
+	setupDB(t)
+	certModel := createCert(t, "example.com")
+	certID := strconv.FormatUint(certModel.ID, 10)
+
+	admin := &model.User{Model: model.Model{ID: 208}, Name: "admin", Status: true, OTPSecret: []byte("enabled"), Language: "zh_TW"}
+	require.NoError(t, model.UseDB().Create(admin).Error)
+	session := internaluser.SetSecureSessionID(admin.ID)
+	router := newRouter(nil, admin)
+
+	// A save validates with the language of the requesting page.
+	recorder := requestWithLocale(router, http.MethodPost, "/cert_deploy_targets",
+		`{"name":"cdn","kind":"`+apiTestKind+`","config":{"zone_id":"z"},"enabled":true}`, session, "zh_CN")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_CN", source.validateLocale())
+	var target model.CertDeployTarget
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &target))
+
+	// A test validates and dry-runs with it too.
+	recorder = requestWithLocale(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, session, "zh_CN")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_CN", source.validateLocale())
+	assert.Equal(t, "zh_CN", source.pushLocale())
+
+	// An unknown header falls back to the user's language.
+	recorder = requestWithLocale(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, session, "xx_YY")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_TW", source.validateLocale())
+	assert.Equal(t, "zh_TW", source.pushLocale())
+
+	// Without the header the user's language is used.
+	recorder = request(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_TW", source.validateLocale())
+	assert.Equal(t, "zh_TW", source.pushLocale())
+
+	// A push on demand carries the language too, through both endpoints.
+	recorder = requestWithLocale(router, http.MethodPost, "/certs/"+certID+"/deploy", "", session, "zh_CN")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_CN", source.pushLocale())
+	recorder = requestWithLocale(router, http.MethodPost, "/cert_deploy_targets/"+strconv.FormatUint(target.ID, 10)+"/deploy", "", session, "fr_FR")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "fr_FR", source.pushLocale())
+
+	// A client may send the locale in another case or with another
+	// separator, and the plugin receives the exact catalog code.
+	for _, header := range []string{"zh-CN", "zh-cn", "zh_cn", "zh-Hans"} {
+		recorder = requestWithLocale(router, http.MethodPost, "/cert_deploy_targets/test",
+			`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, session, header)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		assert.Equal(t, "zh_CN", source.validateLocale(), header)
+		assert.Equal(t, "zh_CN", source.pushLocale(), header)
+	}
+
+	// Whitespace around the header value is ignored.
+	recorder = requestWithLocale(router, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, session, " zh_CN ")
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_CN", source.validateLocale())
+	assert.Equal(t, "zh_CN", source.pushLocale())
+
+	// The signed in user's language is normalized too.
+	plain := &model.User{Model: model.Model{ID: 209}, Name: "plain", Status: true, OTPSecret: []byte("enabled"), Language: "zh-CN"}
+	require.NoError(t, model.UseDB().Create(plain).Error)
+	plainRouter := newRouter(nil, plain)
+	recorder = request(plainRouter, http.MethodPost, "/cert_deploy_targets/test",
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, internaluser.SetSecureSessionID(plain.ID))
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Equal(t, "zh_CN", source.validateLocale())
+	assert.Equal(t, "zh_CN", source.pushLocale())
+
+	// A user without a usable language leaves the locale empty, with or
+	// without a usable header, and the request still succeeds.
+	unknown := &model.User{Model: model.Model{ID: 212}, Name: "unknown", Status: true, OTPSecret: []byte("enabled"), Language: "not-a-language"}
+	require.NoError(t, model.UseDB().Create(unknown).Error)
+	unknownRouter := newRouter(nil, unknown)
+	for _, header := range []string{"", "xx_YY"} {
+		recorder = requestWithLocale(unknownRouter, http.MethodPost, "/cert_deploy_targets/test",
+			`{"kind":"`+apiTestKind+`","config":{"zone_id":"z"},"cert_id":`+certID+`}`, internaluser.SetSecureSessionID(unknown.ID), header)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		assert.Empty(t, source.validateLocale(), header)
+		assert.Empty(t, source.pushLocale(), header)
+	}
 }
