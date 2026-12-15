@@ -141,6 +141,13 @@ describe('deploy target secret traversal', () => {
       reset() {
         setModel(undefined)
       },
+      // Models the form remounted through its key on a kind change: the model
+      // value persists, and the secret input starts fresh with no remembered
+      // placeholder of the previous kind.
+      remount() {
+        remembered = undefined
+        setModel(model)
+      },
       type(value: string) {
         setModel(updateConfigurationSecretValue(model, value))
       },
@@ -182,6 +189,21 @@ describe('deploy target secret traversal', () => {
     expect(Object.hasOwn(JSON.parse(f.payload()), 'api_token')).toBe(true)
   })
 
+  test('a kind change remount forgets the old placeholder while the typed value stays', () => {
+    const f = form()
+    f.hydrate(PROTECTED_VALUE_PLACEHOLDER)
+    f.type('new-credential')
+    // The editor keys PluginConfigForm by target kind, so a kind change that
+    // still declares this key remounts the secret input: the typed model value
+    // persists and a later native blank is an explicit clear instead of the
+    // previous kind's placeholder. The repository has no component mount test,
+    // so this models the remount with the same helpers the component uses.
+    f.remount()
+    f.blank()
+    expect(f.model()).toBe('')
+    expect(f.payload()).toBe('{"api_token":""}')
+  })
+
   test('an explicit clear yields an empty string and the payload contains the key', () => {
     const f = form()
     f.hydrate(PROTECTED_VALUE_PLACEHOLDER)
@@ -202,8 +224,8 @@ describe('deploy target secret traversal', () => {
   test('a model reset after a kind change forgets the stale placeholder', () => {
     const f = form()
     f.hydrate(PROTECTED_VALUE_PLACEHOLDER)
-    // A user kind change drops the key the new kind does not carry, so the
-    // model resets to undefined without remounting the input.
+    // Sanitization drops the key the new kind does not carry, so the model
+    // resets to undefined even before the kind remounts the form.
     f.reset()
     f.type('replacement-credential')
     f.blank()

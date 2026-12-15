@@ -49,31 +49,36 @@ describe('deploy target kind hydration', () => {
       config: { ...savedConfig },
     }
 
-    applyUserDeployKindChange(target, 'plugin:a')
+    applyUserDeployKindChange(target, 'plugin:a', 'plugin:a')
 
     expect(target.config).toEqual(savedConfig)
   })
 
   test('a user kind change drops placeholders and undeclared keys', () => {
+    // The select emits update:value before change, so the model already holds
+    // the new kind when the handler runs. Only the previous kind captured by
+    // the caller tells a real change apart from a re-pick.
     const target = {
-      kind: 'plugin:gone',
+      kind: 'plugin:a',
       config: { ...savedConfig },
     }
 
-    applyUserDeployKindChange(target, 'plugin:a')
+    applyUserDeployKindChange(target, 'plugin:a', 'plugin:gone')
 
     expect(target.config.api_token).toBeUndefined()
     expect(target.config.zone_id).toBe('declared-by-kind')
     expect(target.config.stale_from_another_kind).toBeUndefined()
   })
 
-  test('a kind whose plugin is not enabled keeps its config untouched', () => {
+  test('a different kind whose plugin is not enabled keeps its config untouched', () => {
     const target = {
       kind: 'plugin:gone',
       config: { ...savedConfig },
     }
 
-    applyUserDeployKindChange(target, 'plugin:gone')
+    // The previous kind differs, so only the unknown-kind guard can keep the
+    // config; equality against the model kind would not stop sanitization.
+    applyUserDeployKindChange(target, 'plugin:gone', 'plugin:a')
 
     expect(target.config).toEqual(savedConfig)
   })

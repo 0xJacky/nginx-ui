@@ -56,8 +56,13 @@ const config = computed<Record<string, string>>({
 // Only a user picking another kind drops the values the new kind does not
 // declare and the stored placeholders, because the host requires every value
 // of the new kind. Hydrating a saved target into the model must never sanitize.
+// The select emits update:value before change; the select is bound with :value
+// rather than v-model, so the model keeps the previous kind until this handler
+// captures it and assigns the new one.
 function handleKindChange(value: string) {
-  applyUserDeployKindChange(target.value, value)
+  const previousKind = target.value.kind
+  applyUserDeployKindChange(target.value, value, previousKind)
+  target.value.kind = value
 }
 
 async function handleDryRun() {
@@ -99,7 +104,7 @@ async function handleDryRun() {
     />
     <AFormItem required :label="$gettext('Target Type')">
       <ASelect
-        v-model:value="target.kind"
+        :value="target.kind"
         :options="kindOptions"
         :placeholder="$gettext('Select a target type')"
         @change="handleKindChange"
@@ -113,9 +118,12 @@ async function handleDryRun() {
       :message="$gettext('The plugin that provides this target type is not enabled. Pushes fail until it is enabled again.')"
     />
 
+    <!-- The kind is part of the key, so a kind change remounts the form: every
+    secret input forgets a placeholder remembered for the previous kind while
+    the model values, already sanitized by the change handler, persist. -->
     <PluginConfigForm
       v-if="kind"
-      :key="target.id"
+      :key="`${target.id}-${target.kind}`"
       v-model="config"
       :fields="kind.fields"
       :clear-stored-secret="true"

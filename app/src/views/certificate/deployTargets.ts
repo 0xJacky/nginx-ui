@@ -50,16 +50,21 @@ export function sanitizeDeployConfig(kind: string | undefined, config: Record<st
 }
 
 /**
- * Applies a target kind the user picked in the editor. Only this path may
- * sanitize: hydrating a saved target changes the kind from undefined to the
- * stored value and must keep the stored secret placeholders intact.
+ * Applies a target kind the user picked in the editor. The select emits its
+ * model update before the change event, so the caller passes the kind the
+ * target had before that update: comparing against it keeps a re-picked kind
+ * a no-op without reading a kind the model may already have replaced. Only
+ * this path may sanitize: hydrating a saved target changes the kind from
+ * undefined to the stored value and must keep the stored secret placeholders
+ * intact.
  */
 export function applyUserDeployKindChange(
-  target: { kind?: string, config?: Record<string, string> },
+  target: { config?: Record<string, string> },
   kind: string,
+  previousKind: string | undefined,
 ): void {
   // Picking the kind the target already has changes nothing to sanitize.
-  if (target.kind === kind)
+  if (previousKind === kind)
     return
   if (!findDeployKind(kind))
     return
