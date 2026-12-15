@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 import { PROTECTED_VALUE_PLACEHOLDER } from '../src/api/settings'
 import {
@@ -141,5 +142,75 @@ describe('updateConfigurationList', () => {
     expect(updateConfigurationList('__NGINX_UI_REDACTED__', [])).toBe('__NGINX_UI_REDACTED__')
     expect(updateConfigurationList('abc', [])).toBe('abc')
     expect(updateConfigurationList('{}', [])).toBe('{}')
+  })
+})
+
+// The repository has no component mount harness (no @vue/test-utils), so this
+// merge-resolution guard reads the SFC as text. It fails a bad merge that
+// restores a raw field.type === 'list' branch, or an onList that deletes the
+// key through serializeConfigurationList regardless of the stored value.
+const pluginConfigFormSource = readFileSync(
+  new URL('../src/components/PluginConfigForm/PluginConfigForm.vue', import.meta.url),
+  'utf-8',
+)
+
+// Strip comments first: the SFC comments name the forbidden raw list branch and
+// must not satisfy (or break) a match.
+function withoutComments(text: string): string {
+  return text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+}
+
+const pluginConfigFormCode = withoutComments(pluginConfigFormSource)
+const pluginConfigFormTemplate = pluginConfigFormCode.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? ''
+
+describe('PluginConfigForm source contract', () => {
+  test('does not restore a raw list type branch', () => {
+    expect(pluginConfigFormCode).not.toMatch(/field\.type\s*===\s*['"]list['"]/)
+
+    const branches = Array.from(
+      pluginConfigFormTemplate.matchAll(/v-(?:else-)?if\s*=\s*(["'])([\s\S]*?)\1/g),
+      match => match[2],
+    )
+    expect(branches.length).toBeGreaterThanOrEqual(5)
+
+    for (const condition of branches) {
+      // Every branch must route its decision through controlOf(field); a raw
+      // field type check would bypass the redacted-value fallback in configFields.
+      expect(condition).not.toMatch(/field\.type/)
+      expect(condition).toMatch(/controlOf\(field\)/)
+    }
+
+    for (const control of [
+      'bool',
+      'number',
+      'textarea',
+      'list',
+      'secret',
+    ]) {
+      expect(pluginConfigFormTemplate).toMatch(
+        new RegExp(`controlOf\\(field\\)\\s*===\\s*['"]${control}['"]`),
+      )
+    }
+  })
+
+  test('wires the list editor through onList and updateConfigurationList', () => {
+    expect(pluginConfigFormCode).toMatch(/import\s*\{[^}]*\bupdateConfigurationList\b[^}]*\}\s*from\s*['"]\.\/configFields['"]/)
+    expect(pluginConfigFormCode).toMatch(/updateConfigurationList\s*\(/)
+    // Unconditional key deletion would come back through serializeConfigurationList.
+    expect(pluginConfigFormCode).not.toMatch(/serializeConfigurationList\s*\(/)
+    expect(pluginConfigFormTemplate).toMatch(/onList\(field\.key/)
+  })
+
+  test('binds parseConfigurationList only in the guarded list editor', () => {
+    const parseCalls = pluginConfigFormCode.match(/parseConfigurationList\s*\(/g) ?? []
+    expect(parseCalls).toHaveLength(1)
+
+    const listEditor = pluginConfigFormCode.match(/<ListFieldInput[\s\S]*?(?:\/>|<\/ListFieldInput>)/)?.[0] ?? ''
+    expect(listEditor).not.toBe('')
+    expect(listEditor).toMatch(/controlOf\(field\)\s*===\s*['"]list['"]/)
+    expect(listEditor).toMatch(/parseConfigurationList\s*\(/)
   })
 })
