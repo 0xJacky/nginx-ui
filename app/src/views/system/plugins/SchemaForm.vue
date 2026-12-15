@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Rule } from 'antdv-next'
 import type { SettingsField, SettingsSchema } from '@/api/plugin'
-import ListSettingInput from './ListSettingInput.vue'
+import ListFieldInput from '@/components/ListFieldInput'
 import { changedSettingKeys, translatePluginText as t } from './settingsForm'
 
 const props = defineProps<{
@@ -127,7 +127,7 @@ const rules = computed(() => {
         v-model:value="(values[field.key] as string)"
         :rows="4"
       />
-      <ListSettingInput
+      <ListFieldInput
         v-else-if="field.type === 'list'"
         :value="listOf(field.key)"
         @update:value="list => values[field.key] = list"

@@ -8,7 +8,6 @@ import (
 	"context"
 	"regexp"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
@@ -20,7 +19,7 @@ import (
 // travel as strings whatever the type.
 type KindField struct {
 	Key string `json:"key"`
-	// Type is text (default when empty), textarea, number or bool.
+	// Type is text (default when empty), textarea, number, bool or list.
 	Type        string `json:"type,omitempty"`
 	DisplayName string `json:"display_name"`
 	HelpText    string `json:"help_text,omitempty"`
@@ -148,7 +147,7 @@ func ValidateConfig(kind string, config map[string]string) error {
 		return err
 	}
 	for _, field := range offered.Fields {
-		if field.Required && strings.TrimSpace(config[field.Key]) == "" {
+		if field.Required && plugin.ConfigurationValueMissing(field.Type, config[field.Key]) {
 			return cosy.WrapErrorWithParams(plugin.ErrBlocklistConfigInvalid, field.Key, "it is required")
 		}
 	}

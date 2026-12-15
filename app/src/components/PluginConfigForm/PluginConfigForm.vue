@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { ConfigurationField } from '@/api/plugin'
+import ListFieldInput from '@/components/ListFieldInput'
 import {
   clearConfigurationSecretValue,
   configurationFieldControl,
   configurationSecretControlLocks,
   configurationSecretDisplayValue,
   configurationSecretMultiline,
+  parseConfigurationList,
+  serializeConfigurationList,
   updateConfigurationSecretValue,
 } from './configFields'
 import SecretInput from './SecretInput.vue'
@@ -110,6 +113,18 @@ function onBool(key: string, checked: boolean | string | number) {
     ? 'true'
     : 'false')
 }
+
+// A list field is one config string holding a JSON array of strings. An empty
+// list deletes the key, since an absent value is an empty field.
+function onList(key: string, list: string[]) {
+  const next = { ...values.value }
+  const serialized = serializeConfigurationList(list)
+  if (serialized === undefined)
+    delete next[key]
+  else
+    next[key] = serialized
+  values.value = next
+}
 </script>
 
 <template>
@@ -136,6 +151,12 @@ function onBool(key: string, checked: boolean | string | number) {
       :value="displayValue(field.key)"
       :rows="4"
       @update:value="(value?: string | number) => update(field.key, value)"
+    />
+    <ListFieldInput
+      v-else-if="controlOf(field) === 'list'"
+      :value="parseConfigurationList(values[field.key])"
+      :secret="field.secret"
+      @update:value="(list: string[]) => onList(field.key, list)"
     />
     <SecretInput
       v-else-if="controlOf(field) === 'secret'"

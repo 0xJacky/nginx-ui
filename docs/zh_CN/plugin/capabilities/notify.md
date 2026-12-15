@@ -48,13 +48,15 @@ outline: [2, 3]
 | 字段 | 必填 | 含义 |
 | --- | --- | --- |
 | `key` | 是 | 值在 `config` 中的键。不能为空，在表单内唯一。 |
-| `type` | 否 | `text`（默认）、`textarea`、`number` 或 `bool`。 |
+| `type` | 否 | `text`（默认）、`textarea`、`number`、`bool` 或 `list`。 |
 | `display_name` | 是 | 字段标签。 |
 | `help_text` | 否 | 字段下方的说明。 |
 | `required` | 否 | 该字段为空时 Nginx UI 不会保存配置。 |
 | `secret` | 否 | 凭据：遮蔽显示，从不记录。 |
 
 每个值都以字符串的形式出现在 `config` 中：数字为十进制文本，例如 `"30"`，`bool` 为 `"true"` 或 `"false"`。空字段可能不存在。Nginx UI 会加密保存配置。
+
+`list` 的值是单个配置字符串，内容为字符串的 JSON 数组，例如 `["a","b"]`；表单为每个元素显示一个输入框。必填的 list 将 `""`、`"[]"` 和全为空白字符串的数组视为未填，`secret` 会遮蔽每一行。JSON 格式错误由插件的 `validate` 报告。该类型晚于其他类型发布，使用它的插件必须把 `min_nginx_ui_version` 设为实现它的版本。
 
 ::: warning 注意
 请把 `config` 中的**每个**值都当作机密，而不仅仅是 `secret` 字段：Webhook 地址中常常包含令牌。

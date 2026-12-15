@@ -28,6 +28,7 @@ func capabilityManifest() *protocol.Manifest {
 		Configuration: &protocol.ConfigurationSchema{Fields: []protocol.ConfigurationField{
 			{Key: "webhook_url", DisplayName: "Webhook URL", Required: true},
 			{Key: "token", Type: protocol.ConfigurationFieldText, DisplayName: "Token", Secret: true},
+			{Key: "mention_roles", Type: protocol.ConfigurationFieldList, DisplayName: "Mention roles"},
 		}},
 	}}}
 	m.Probe = &protocol.ManifestProbe{Kinds: []protocol.ProbeKind{{

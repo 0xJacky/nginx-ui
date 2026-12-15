@@ -107,6 +107,7 @@ var alignments = []alignment{
 
 	// deploy.go
 	{reflect.TypeFor[protocol.DeployValidateParams](), "DeployValidateRequest"},
+	{reflect.TypeFor[protocol.DeployCertificateContext](), "DeployCertificateContext"},
 	{reflect.TypeFor[protocol.DeployPushParams](), "DeployPushRequest"},
 	{reflect.TypeFor[protocol.DeployCertificate](), "DeployCertificate"},
 	{reflect.TypeFor[protocol.DeployPushResult](), "DeployPushResponse"},

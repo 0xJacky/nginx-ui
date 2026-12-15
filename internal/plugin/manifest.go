@@ -109,6 +109,7 @@ var knownConfigurationFieldTypes = []string{
 	protocol.ConfigurationFieldTextarea,
 	protocol.ConfigurationFieldNumber,
 	protocol.ConfigurationFieldBool,
+	protocol.ConfigurationFieldList,
 }
 
 // invalidManifest wraps ErrManifestInvalid with the concrete reason so the API

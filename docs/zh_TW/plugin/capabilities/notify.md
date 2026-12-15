@@ -48,13 +48,15 @@ outline: [2, 3]
 | 欄位 | 必填 | 意義 |
 | --- | --- | --- |
 | `key` | 是 | 值在 `config` 中的鍵。不能為空，在表單內唯一。 |
-| `type` | 否 | `text`（預設）、`textarea`、`number` 或 `bool`。 |
+| `type` | 否 | `text`（預設）、`textarea`、`number`、`bool` 或 `list`。 |
 | `display_name` | 是 | 欄位標籤。 |
 | `help_text` | 否 | 欄位下方的說明。 |
 | `required` | 否 | 該欄位為空時 Nginx UI 不會儲存設定。 |
 | `secret` | 否 | 認證：遮罩顯示，從不記錄。 |
 
 每個值都以字串的形式出現在 `config` 中：數字為十進位文字，例如 `"30"`，`bool` 為 `"true"` 或 `"false"`。空欄位可能不存在。Nginx UI 會加密儲存設定。
+
+`list` 的值是單一設定字串，內容為字串的 JSON 陣列，例如 `["a","b"]`；表單為每個元素顯示一個輸入框。必填的 list 將 `""`、`"[]"` 與全為空白字串的陣列視為未填，`secret` 會遮罩每一列。JSON 格式錯誤由外掛的 `validate` 回報。此類型較其他類型晚發布，使用它的外掛必須把 `min_nginx_ui_version` 設為實作它的版本。
 
 ::: warning 注意
 請把 `config` 中的**每個**值都當作機密，而不只是 `secret` 欄位：Webhook 網址中常常包含權杖。

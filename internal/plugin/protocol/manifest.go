@@ -253,6 +253,8 @@ type StorageBackend struct {
 
 // ManifestDeploy is the metadata block for the cert.deploy capability.
 type ManifestDeploy struct {
+	// Targets are in display order: the host keeps this order within a
+	// plugin and lists plugins by plugin id.
 	Targets []DeployTarget `json:"targets"`
 }
 
@@ -335,6 +337,7 @@ type ConfigurationSchema struct {
 type ConfigurationField struct {
 	Key string `json:"key"`
 	// Type is one of the ConfigurationFieldType values, empty means text.
+	// A list value travels as the JSON array of strings, such as ["a","b"].
 	Type        string `json:"type,omitempty"`
 	DisplayName string `json:"display_name"`
 	HelpText    string `json:"help_text,omitempty"`
@@ -349,6 +352,9 @@ const (
 	ConfigurationFieldTextarea = "textarea"
 	ConfigurationFieldNumber   = "number"
 	ConfigurationFieldBool     = "bool"
+	// ConfigurationFieldList holds a JSON array of strings in one config
+	// value, rendered as one input per item.
+	ConfigurationFieldList = "list"
 )
 
 // ManifestMCP is the metadata block for the mcp capability.

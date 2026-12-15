@@ -2246,7 +2246,8 @@ type ConfigurationField struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Key of the value in the config map.
 	Key string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	// One of "text" (default), "textarea", "number", "bool".
+	// One of "text" (default), "textarea", "number", "bool" or "list". A list
+	// value is one config string holding a JSON array of strings.
 	Type        string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	HelpText    string `protobuf:"bytes,4,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`
@@ -2560,7 +2561,8 @@ func (x *SettingsTest) GetTimeoutSeconds() int32 {
 type SettingsField struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	// One of "text", "bool", "number", "select", "secret", "textarea".
+	// One of "text", "bool", "number", "select", "secret", "textarea" or
+	// "list".
 	Type        string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
 	DisplayName string `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	HelpText    string `protobuf:"bytes,4,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`

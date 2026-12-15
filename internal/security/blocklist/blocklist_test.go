@@ -12,6 +12,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
+	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/stretchr/testify/assert"
@@ -35,6 +36,7 @@ type fakeFeed struct {
 func (f *fakeFeed) Kinds() []Kind {
 	return []Kind{{Kind: testKind, Name: "Test feed", RefreshSeconds: 600, Fields: []KindField{
 		{Key: "api_key", DisplayName: "API key", Required: true, Secret: true},
+		{Key: "tags", Type: protocol.ConfigurationFieldList, DisplayName: "Tags", Required: true},
 	}}}
 }
 
@@ -181,8 +183,8 @@ func TestRunnerWritesAndReloadsOnlyOnChange(t *testing.T) {
 	r, stub, now, confDir := testRunner(t)
 
 	feed.set([]Entry{{CIDR: "203.0.113.0/24"}, {CIDR: "bogus"}}, 0, nil)
-	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k"}, RefreshSeconds: 600, Enabled: true}
-	disabled := &model.BlocklistSource{Name: "off", Kind: testKind, Config: map[string]string{"api_key": "k"}, RefreshSeconds: 600}
+	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k", "tags": `["a","b"]`}, RefreshSeconds: 600, Enabled: true}
+	disabled := &model.BlocklistSource{Name: "off", Kind: testKind, Config: map[string]string{"api_key": "k", "tags": `["a","b"]`}, RefreshSeconds: 600}
 	require.NoError(t, query.BlocklistSource.Create(source, disabled))
 
 	r.RefreshDue()
@@ -236,7 +238,7 @@ func TestRunnerKeepsTheFileWhenAFetchFails(t *testing.T) {
 	r, stub, now, _ := testRunner(t)
 
 	feed.set([]Entry{{CIDR: "203.0.113.0/24"}}, 0, nil)
-	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k"}, RefreshSeconds: 86400, Enabled: true}
+	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k", "tags": `["a","b"]`}, RefreshSeconds: 86400, Enabled: true}
 	require.NoError(t, query.BlocklistSource.Create(source))
 	_, err := r.Refresh(t.Context(), source.ID)
 	require.NoError(t, err)
@@ -273,7 +275,7 @@ func TestRunnerRemove(t *testing.T) {
 	r, stub, _, _ := testRunner(t)
 
 	feed.set([]Entry{{CIDR: "203.0.113.0/24"}}, 0, nil)
-	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k"}, RefreshSeconds: 600, Enabled: true}
+	source := &model.BlocklistSource{Name: "feed", Kind: testKind, Config: map[string]string{"api_key": "k", "tags": `["a","b"]`}, RefreshSeconds: 600, Enabled: true}
 	require.NoError(t, query.BlocklistSource.Create(source))
 	_, err := r.Refresh(t.Context(), source.ID)
 	require.NoError(t, err)
@@ -296,7 +298,12 @@ func TestRegistry(t *testing.T) {
 	kind, ok := KindOf(testKind)
 	require.True(t, ok)
 	assert.Equal(t, 600, kind.RefreshSeconds)
-	assert.NoError(t, ValidateConfig(testKind, map[string]string{"api_key": "k"}))
+	assert.NoError(t, ValidateConfig(testKind, map[string]string{"api_key": "k", "tags": `["a","b"]`}))
+
+	// A required list is unfilled when it holds no non-blank string.
+	for _, tags := range []string{"[]", `[""]`, `[" "]`} {
+		assert.Error(t, ValidateConfig(testKind, map[string]string{"api_key": "k", "tags": tags}), tags)
+	}
 
 	var cosyErr *cosy.Error
 	require.ErrorAs(t, ValidateConfig(testKind, map[string]string{}), &cosyErr)

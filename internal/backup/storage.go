@@ -17,7 +17,7 @@ import (
 // Values travel as strings whatever the type.
 type StorageField struct {
 	Key string `json:"key"`
-	// Type is text (default when empty), textarea, number or bool.
+	// Type is text (default when empty), textarea, number, bool or list.
 	Type        string `json:"type,omitempty"`
 	DisplayName string `json:"display_name"`
 	HelpText    string `json:"help_text,omitempty"`
@@ -189,7 +189,7 @@ func validateStorageKeyPrefix(storagePath string) error {
 // field of the backend form empty.
 func checkRequiredStorageFields(backend StorageBackend, config map[string]string) error {
 	for _, field := range backend.Fields {
-		if field.Required && strings.TrimSpace(config[field.Key]) == "" {
+		if field.Required && plugin.ConfigurationValueMissing(field.Type, config[field.Key]) {
 			return cosy.WrapErrorWithParams(plugin.ErrStorageConfigInvalid, field.Key, "it is required")
 		}
 	}
