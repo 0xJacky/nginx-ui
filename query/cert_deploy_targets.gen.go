@@ -35,6 +35,7 @@ func newCertDeployTarget(db *gorm.DB, opts ...gen.DOOption) certDeployTarget {
 	_certDeployTarget.Name = field.NewString(tableName, "name")
 	_certDeployTarget.Kind = field.NewString(tableName, "kind")
 	_certDeployTarget.Config = field.NewField(tableName, "config")
+	_certDeployTarget.ConfigSecretKeys = field.NewString(tableName, "config_secret_keys")
 	_certDeployTarget.CertID = field.NewUint64(tableName, "cert_id")
 	_certDeployTarget.Enabled = field.NewBool(tableName, "enabled")
 
@@ -46,16 +47,17 @@ func newCertDeployTarget(db *gorm.DB, opts ...gen.DOOption) certDeployTarget {
 type certDeployTarget struct {
 	certDeployTargetDo
 
-	ALL       field.Asterisk
-	ID        field.Uint64
-	CreatedAt field.Time
-	UpdatedAt field.Time
-	DeletedAt field.Field
-	Name      field.String
-	Kind      field.String
-	Config    field.Field
-	CertID    field.Uint64
-	Enabled   field.Bool
+	ALL              field.Asterisk
+	ID               field.Uint64
+	CreatedAt        field.Time
+	UpdatedAt        field.Time
+	DeletedAt        field.Field
+	Name             field.String
+	Kind             field.String
+	Config           field.Field
+	ConfigSecretKeys field.String
+	CertID           field.Uint64
+	Enabled          field.Bool
 
 	fieldMap map[string]field.Expr
 }
@@ -79,6 +81,7 @@ func (c *certDeployTarget) updateTableName(table string) *certDeployTarget {
 	c.Name = field.NewString(table, "name")
 	c.Kind = field.NewString(table, "kind")
 	c.Config = field.NewField(table, "config")
+	c.ConfigSecretKeys = field.NewString(table, "config_secret_keys")
 	c.CertID = field.NewUint64(table, "cert_id")
 	c.Enabled = field.NewBool(table, "enabled")
 
@@ -97,7 +100,7 @@ func (c *certDeployTarget) GetFieldByName(fieldName string) (field.OrderExpr, bo
 }
 
 func (c *certDeployTarget) fillFieldMap() {
-	c.fieldMap = make(map[string]field.Expr, 9)
+	c.fieldMap = make(map[string]field.Expr, 10)
 	c.fieldMap["id"] = c.ID
 	c.fieldMap["created_at"] = c.CreatedAt
 	c.fieldMap["updated_at"] = c.UpdatedAt
@@ -105,6 +108,7 @@ func (c *certDeployTarget) fillFieldMap() {
 	c.fieldMap["name"] = c.Name
 	c.fieldMap["kind"] = c.Kind
 	c.fieldMap["config"] = c.Config
+	c.fieldMap["config_secret_keys"] = c.ConfigSecretKeys
 	c.fieldMap["cert_id"] = c.CertID
 	c.fieldMap["enabled"] = c.Enabled
 }

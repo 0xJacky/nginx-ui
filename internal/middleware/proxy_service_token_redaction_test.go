@@ -115,15 +115,21 @@ func TestProxyRedactsPluginResourceCredentialsForServiceTokens(t *testing.T) {
 	register(controller.Group("/api", middleware.AuthRequired(), middleware.Proxy()))
 
 	id := func(value uint64) string { return strconv.FormatUint(value, 10) }
-	cases := []struct{ path, secret, name string }{
-		{"/api/cert_deploy_targets", deploySecret, target.Name},
-		{"/api/cert_deploy_targets/" + id(target.ID), deploySecret, target.Name},
-		{"/api/blocklist_sources", blocklistSecret, source.Name},
-		{"/api/blocklist_sources/" + id(source.ID), blocklistSecret, source.Name},
-		{"/api/upstream_discoveries", discoverySecret, binding.UpstreamName},
-		{"/api/upstream_discoveries/" + id(binding.ID), discoverySecret, binding.UpstreamName},
+	// The deploy target handler redacts its configuration for every caller,
+	// so even the interactive administrator gets the placeholder.
+	cases := []struct {
+		path                string
+		secret, name        string
+		redactedForEveryone bool
+	}{
+		{"/api/cert_deploy_targets", deploySecret, target.Name, true},
+		{"/api/cert_deploy_targets/" + id(target.ID), deploySecret, target.Name, true},
+		{"/api/blocklist_sources", blocklistSecret, source.Name, false},
+		{"/api/blocklist_sources/" + id(source.ID), blocklistSecret, source.Name, false},
+		{"/api/upstream_discoveries", discoverySecret, binding.UpstreamName, false},
+		{"/api/upstream_discoveries/" + id(binding.ID), discoverySecret, binding.UpstreamName, false},
 		// Already covered before; kept as the control.
-		{"/api/dns_credentials/" + id(credential.ID), dnsSecret, credential.Name},
+		{"/api/dns_credentials/" + id(credential.ID), dnsSecret, credential.Name, false},
 	}
 	callers := []struct {
 		name, token  string
@@ -150,7 +156,12 @@ func TestProxyRedactsPluginResourceCredentialsForServiceTokens(t *testing.T) {
 					require.Equal(t, http.StatusOK, res.Code, res.Body.String())
 					body := res.Body.String()
 					require.Contains(t, body, tc.name, "the rest of the record is still returned")
-					require.Equal(t, caller.seesSecrets, strings.Contains(body, tc.secret), body)
+					expectSecret := caller.seesSecrets && !tc.redactedForEveryone
+					require.Equal(t, expectSecret, strings.Contains(body, tc.secret), body)
+					if tc.redactedForEveryone && !caller.serviceToken {
+						require.Contains(t, body, appsettings.RedactedSensitiveValue,
+							"the local handler answers the interactive administrator with the placeholder")
+					}
 				})
 			}
 		}
@@ -180,7 +191,7 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"backup.GetAutoBackup":                          {routes: []string{"GET /api/auto_backup/:id"}},
 	"backup.GetAutoBackupList":                      {routes: []string{"GET /api/auto_backup"}},
 	"blocklist.setView":                             {routes: []string{"GET /api/blocklist_sources", "GET /api/blocklist_sources/:id"}},
-	"cert_deploy.redactForServiceTokens":            {routes: []string{"GET /api/cert_deploy_targets", "GET /api/cert_deploy_targets/:id"}},
+	"cert_deploy.setTargetView":                     {routes: []string{"GET /api/cert_deploy_targets", "GET /api/cert_deploy_targets/:id"}},
 	"certificate.GetAcmeUser":                       {routes: []string{"GET /api/acme_users/:id"}},
 	"certificate.GetAcmeUserList":                   {routes: []string{"GET /api/acme_users"}},
 	"certificate.GetCert":                           {routes: []string{"GET /api/certs/:id"}},
