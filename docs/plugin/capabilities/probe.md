@@ -40,8 +40,13 @@ A `probe` plugin needs no permission to receive calls, but should request
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `code` | yes | Identifier of the kind, see [Naming](../naming.md#provider-and-kind-codes). Unique in the manifest. |
-| `name` | yes | Name of the kind. |
+| `name` | yes | Name of the kind, an English source string translated by the interface gettext. |
 | `configuration.fields` | no | The fields of the check form, see [Configuration Form](./notify.md#configuration-form). |
+
+The `name` and the labels of the check form are translated by the interface
+gettext from the plugin's [`content.locales`](./content.md#translations) or
+from `registerTranslations` in its browser bundle, and shown in English when a
+translation is missing.
 
 ## Checking
 

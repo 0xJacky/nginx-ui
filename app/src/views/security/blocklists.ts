@@ -1,5 +1,6 @@
 import type { BlocklistKind } from '@/api/blocklist'
 import { listBlocklistKinds } from '@/api/blocklist'
+import { translatePluginText } from '@/plugin/text'
 
 /** The shortest refresh interval of a blocklist source, in seconds. */
 export const minRefreshSeconds = 60
@@ -33,7 +34,7 @@ export function findBlocklistKind(kind?: string): BlocklistKind | undefined {
 
 /** Display name of a kind, falling back to the stored value. */
 export function blocklistKindLabel(kind?: string): string {
-  return findBlocklistKind(kind)?.name ?? kind ?? ''
+  return translatePluginText(findBlocklistKind(kind)?.name) || kind || ''
 }
 
 /** Drops the values the kind form does not declare. */

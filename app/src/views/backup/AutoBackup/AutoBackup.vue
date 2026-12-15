@@ -4,6 +4,7 @@ import type { AutoBackup } from '@/api/backup'
 import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import { FormItem, Input, Tag } from 'antdv-next'
 import { autoBackup, runAutoBackup } from '@/api/backup'
+import { translatePluginText } from '@/plugin/text'
 import { CronEditor, StorageConfigEditor, StoredBackups } from './components'
 import { isPluginStorageType, loadPluginBackends, pluginBackends, storageTypeLabel } from './pluginStorage'
 
@@ -32,7 +33,10 @@ const storageTypeSearchOptions = computed(() => [
     label: $gettext('S3'),
     value: 's3',
   },
-  ...pluginBackends.value.map(backend => ({ label: backend.name, value: backend.type })),
+  ...pluginBackends.value.map(backend => ({
+    label: translatePluginText(backend.name),
+    value: backend.type,
+  })),
 ])
 
 function getErrorMessage(error: unknown) {

@@ -28,13 +28,6 @@ export function cloneSettings(values: Record<string, unknown>): Record<string, u
   return JSON.parse(JSON.stringify(values ?? {})) as Record<string, unknown>
 }
 
-/** Text a plugin supplied, translated when the plugin registered a translation for it. */
-export function translatePluginText(text: string | undefined): string {
-  return text
-    ? $gettext(text)
-    : ''
-}
-
 /**
  * The error code a save or a test answers with when it would keep a stored
  * secret while a setting the secret is bound to changed.

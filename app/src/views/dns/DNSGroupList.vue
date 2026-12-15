@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDnsGroupStore } from '@/pinia'
+import { translatePluginText } from '@/plugin/text'
 import { toUnicodeDomain } from '@/utils/idnDomain'
 import { listAllDNSDomains } from '@/views/dns/group'
 
@@ -48,7 +49,7 @@ const columns: TableColumnsType = [
 
 const domainMap = computed(() => new Map(domains.value.map(domain => [domain.id, domain])))
 const domainOptions = computed(() => domains.value.map(domain => ({
-  label: `${domain.domain} · ${domain.dns_credential?.provider ?? $gettext('Unknown provider')}`,
+  label: `${domain.domain} · ${translatePluginText(domain.dns_credential?.provider) || $gettext('Unknown provider')}`,
   value: domain.id,
 })))
 

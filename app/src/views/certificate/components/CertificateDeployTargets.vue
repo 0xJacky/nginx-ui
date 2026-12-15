@@ -3,6 +3,7 @@ import type { CertificateDeployTarget } from '@/api/cert_deploy'
 import { CloudUploadOutlined } from '@antdv-next/icons'
 import { deployCertificate, listCertificateDeployTargets } from '@/api/cert_deploy'
 import { formatDateTime } from '@/lib/helper'
+import { translatePluginText } from '@/plugin/text'
 import { summarizeResults } from '../deployTargets'
 
 // The deploy targets a certificate is pushed to, with the last outcome of
@@ -100,7 +101,7 @@ defineExpose({ reload: load })
         <AFlex justify="space-between" align="center" wrap="wrap" :gap="8">
           <span class="font-500">
             {{ item.target.name }}
-            <span class="text-gray-500 font-normal">· {{ item.kind_name || item.target.kind }}</span>
+            <span class="text-gray-500 font-normal">· {{ translatePluginText(item.kind_name) || item.target.kind }}</span>
           </span>
           <AFlex :gap="4" align="center">
             <ATag v-if="!item.target.enabled">

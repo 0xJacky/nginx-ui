@@ -1,5 +1,6 @@
 import type { StorageBackend } from '@/api/backup'
 import { listStorageBackends } from '@/api/backup'
+import { translatePluginText } from '@/plugin/text'
 
 // Storage types enabled plugins offer next to the built-in local and S3
 // storage. Their forms come from the schema each plugin declares.
@@ -42,7 +43,7 @@ export function storageTypeLabel(type?: string): string {
     case 's3':
       return $gettext('S3')
     default:
-      return findPluginBackend(type)?.name ?? type ?? ''
+      return translatePluginText(findPluginBackend(type)?.name) || type || ''
   }
 }
 

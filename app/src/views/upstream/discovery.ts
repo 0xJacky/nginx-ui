@@ -1,5 +1,6 @@
 import type { DiscoveryProvider } from '@/api/upstream_discovery'
 import { listDiscoveryProviders } from '@/api/upstream_discovery'
+import { translatePluginText } from '@/plugin/text'
 
 /** The default refresh interval of a binding, in seconds. */
 export const defaultRefreshSeconds = 60
@@ -36,7 +37,7 @@ export function findDiscoveryProvider(kind?: string): DiscoveryProvider | undefi
 
 /** Display name of a provider, falling back to the stored value. */
 export function discoveryProviderLabel(kind?: string): string {
-  return findDiscoveryProvider(kind)?.name ?? kind ?? ''
+  return translatePluginText(findDiscoveryProvider(kind)?.name) || kind || ''
 }
 
 /** Drops the values the provider form does not declare. */

@@ -94,7 +94,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 | --- | --- |
 | `registerRoute(route, opts?)` | 在 Nginx UI 主版面下加入路由。`opts.parent` 把它巢狀到已有的側邊欄項目下，`opts.order` 控制排序。 |
 | `registerSlot(slot, component, opts?)` | 把元件掛載到介面的擴充點。參見[插槽](./slots.md)。 |
-| `registerTranslations(locale, messages)` | 向某種語言的翻譯加入 `{ "<英文文字>": "<翻譯>" }`。 |
+| `registerTranslations(locale, messages)` | 向某種語言的翻譯加入 `{ "<英文文字>": "<翻譯>" }`。Nginx UI 介面本身的翻譯優先，多個外掛之間外掛 ID 較小者生效。 |
 | `registerSettingsPanel(component)` | 取代自動產生的設定表單。參見[設定面板](#settings-panel)。 |
 | `http` | 存取外掛自己的 [HTTP 介面](./http.md)的 HTTP 用戶端，基礎路徑為 `./api/plugins/<外掛 ID>/http`。回傳完整的回應。 |
 | `wsUrl(path)` | 連線到外掛 HTTP 介面下 `path` 的 WebSocket 網址，包含 Nginx UI 接受連線所需的資訊。選用。 |
@@ -112,6 +112,8 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 - 主機文件設定了 `frame-src 'self'`，因此外掛頁面無法把它的框架導向其他來源，瀏覽器套件也無法嵌入跨來源框架。
 
 介面中的文字使用 Nginx UI 的 gettext：撰寫英文原文，並透過 `registerTranslations` 提供翻譯。同樣的翻譯也用於[插槽](./slots.md)的標籤、DNS-01 認證表單和處理指示器。
+
+Nginx UI 介面本身的翻譯優先於外掛翻譯：Nginx UI 已經翻譯的文字保留自己的譯法。兩個外掛翻譯同一段英文時，外掛 ID 較小者生效，與載入順序無關。外掛翻譯在切換語言後仍然保留；空譯文會被忽略，改為顯示英文原文。英文是來源語言，其文字原樣使用，因此只需為其他語言註冊翻譯，並以英文原文作為鍵。
 
 ### WebSocket {#websockets}
 

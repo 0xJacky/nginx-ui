@@ -7,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { dnsApi } from '@/api/dns'
 import FooterToolBar from '@/components/FooterToolbar'
 import { useDnsStore } from '@/pinia/moudule/dns'
+import { translatePluginText } from '@/plugin/text'
 import { getDefaultDNSRecordLine } from '@/utils/dnsRecordLine'
 import { toUnicodeDomain } from '@/utils/idnDomain'
 import DNSRecordFilter from '@/views/dns/components/DNSRecordFilter.vue'
@@ -186,7 +187,7 @@ onBeforeUnmount(() => {
         <ASpace align="center">
           {{ pageTitle }}
           <ATag v-if="store.currentDomain?.dns_credential?.provider">
-            {{ store.currentDomain?.dns_credential?.provider }}
+            {{ translatePluginText(store.currentDomain.dns_credential.provider) }}
           </ATag>
         </ASpace>
       </template>

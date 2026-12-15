@@ -19,6 +19,7 @@ import { coreHttpFor } from './coreHttp'
 import { createPluginHttp } from './pluginHttp'
 import { trackPluginRoute } from './routeRemovers'
 import { usePluginStore } from './store'
+import { registerPluginTranslations } from './translations'
 import { buildPluginWebSocketUrl } from './wsUrl'
 
 /** Route name plugin routes are attached to, i.e. the authenticated layout. */
@@ -76,15 +77,9 @@ export function createRegistry(
   }
 
   function registerTranslations(locale: string, messages: Record<string, string>) {
-    if (!locale || !messages)
-      return
-
-    // Replacing the whole language entry keeps the assignment reactive, which
-    // a nested mutation on the gettext translations object would not be.
-    gettext.translations[locale] = {
-      ...(gettext.translations[locale] ?? {}),
-      ...messages,
-    }
+    // The plugin id is part of the layer, so the host can order translations
+    // deterministically and drop them when the plugin goes away.
+    registerPluginTranslations(pluginId, locale, messages)
   }
 
   function registerSettingsPanel(component: Component) {

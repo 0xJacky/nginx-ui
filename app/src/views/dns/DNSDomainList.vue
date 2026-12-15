@@ -12,6 +12,7 @@ import auto_cert from '@/api/auto_cert'
 import { dnsApi } from '@/api/dns'
 import dns_credential from '@/api/dns_credential'
 import { filterAllowedDnsProviders } from '@/constants/dns_providers'
+import { translatePluginText } from '@/plugin/text'
 import { isIdnDomain, toUnicodeDomain } from '@/utils/idnDomain'
 
 const router = useRouter()
@@ -33,7 +34,8 @@ const providerOptions = computed<SelectOptionList>(() => {
   const list: SelectOptionList = []
   dnsProviders.value.forEach(provider => {
     const code = provider.code ?? provider.provider ?? ''
-    const label = provider.name ?? provider.provider ?? code
+    // Translate the display label only; the option value stays the raw code.
+    const label = translatePluginText(provider.name ?? provider.provider ?? code)
     if (code) {
       list.push({
         label,
@@ -189,7 +191,8 @@ const columns: StdTableColumn[] = [
             return [
               ...base,
               {
-                label: providerRef.value,
+                // Translate the display label only; the stored value stays raw.
+                label: translatePluginText(providerRef.value),
                 value: providerRef.value,
               },
             ]
@@ -255,7 +258,7 @@ const columns: StdTableColumn[] = [
     title: () => $gettext('Provider'),
     dataIndex: 'credential.provider',
     customRender: ({ record }: CustomRenderArgs & { record: DNSDomain }) => {
-      return resolveProviderName(record as DomainForm) || '--'
+      return translatePluginText(resolveProviderName(record as DomainForm)) || '--'
     },
     pure: true,
   },

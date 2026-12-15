@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { dnsApi } from '@/api/dns'
 import { useDnsStore } from '@/pinia/moudule/dns'
+import { translatePluginText } from '@/plugin/text'
 import { toUnicodeDomain } from '@/utils/idnDomain'
 
 const store = useDnsStore()
@@ -200,7 +201,9 @@ const columns = [
   {
     title: $gettext('Provider'),
     key: 'provider',
-    render: (_value: unknown, record: DDNSDomainItem) => record.credential_provider ?? '-',
+    render: (_value: unknown, record: DDNSDomainItem) => record.credential_provider
+      ? translatePluginText(record.credential_provider)
+      : '-',
   },
   {
     title: $gettext('Status'),

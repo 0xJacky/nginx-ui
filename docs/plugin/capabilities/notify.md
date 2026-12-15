@@ -62,6 +62,13 @@ sources and discovery providers all describe their form with the same
 | `required` | no | Nginx UI does not save a configuration that leaves the field empty. |
 | `secret` | no | A credential: shown masked and never logged. |
 
+The channel `name` and the `display_name` and `help_text` of a field are
+English source strings. Nginx UI shows them through its interface gettext, so
+translations from the plugin's [`content.locales`](./content.md#translations)
+or from `registerTranslations` in its browser bundle are used where present,
+and the English text otherwise. The same holds for the entry name and form
+labels of every capability that uses this form.
+
 Every value reaches the plugin as a string in `config`: a number as decimal
 text such as `"30"`, a `bool` as `"true"` or `"false"`. An empty field may be
 absent. Nginx UI stores configurations encrypted.

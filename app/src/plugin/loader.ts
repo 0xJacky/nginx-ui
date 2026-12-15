@@ -11,6 +11,7 @@ import { removePluginRoutes, trackPluginRoute } from './routeRemovers'
 import { satisfies } from './semver'
 import { takePendingPlugin } from './shared'
 import { usePluginStore } from './store'
+import { unregisterPluginTranslations } from './translations'
 
 const IFRAME_PAGE_COMPONENT = () => import('@/views/plugin/IframePage.vue')
 
@@ -386,6 +387,7 @@ export function usePluginLoader() {
     }
 
     removePluginRoutes(pluginId)
+    unregisterPluginTranslations(pluginId)
     store.removePlugin(pluginId)
 
     if (options.forget)

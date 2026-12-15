@@ -2,6 +2,7 @@
 import type { UpstreamDiscovery } from '@/api/upstream_discovery'
 import GeneratedInclude from '@/components/GeneratedInclude'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { translatePluginText } from '@/plugin/text'
 import {
   defaultRefreshSeconds,
   discoveryProviders,
@@ -28,7 +29,10 @@ const provider = computed(() => findDiscoveryProvider(binding.value.kind))
 // A binding whose plugin is gone keeps its stored provider selectable, so it
 // is not changed by accident.
 const providerOptions = computed(() => {
-  const options = discoveryProviders.value.map(item => ({ label: item.name, value: item.kind }))
+  const options = discoveryProviders.value.map(item => ({
+    label: translatePluginText(item.name),
+    value: item.kind,
+  }))
   if (binding.value.kind && !options.some(option => option.value === binding.value.kind))
     options.push({ label: binding.value.kind, value: binding.value.kind })
   return options

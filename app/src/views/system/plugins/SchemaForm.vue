@@ -2,7 +2,8 @@
 import type { Rule } from 'antdv-next'
 import type { SettingsField, SettingsSchema } from '@/api/plugin'
 import ListFieldInput from '@/components/ListFieldInput'
-import { changedSettingKeys, translatePluginText as t } from './settingsForm'
+import { translatePluginText as t } from '@/plugin/text'
+import { changedSettingKeys } from './settingsForm'
 
 const props = defineProps<{
   schema: SettingsSchema

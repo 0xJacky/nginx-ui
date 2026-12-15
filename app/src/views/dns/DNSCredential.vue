@@ -5,6 +5,7 @@ import type { DnsCredential } from '@/api/dns_credential'
 import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import auto_cert from '@/api/auto_cert'
 import dns_credential from '@/api/dns_credential'
+import { translatePluginText } from '@/plugin/text'
 import DNSChallenge from './components/DNSChallenge.vue'
 import DnsCredentialForm from './components/DnsCredentialForm.vue'
 
@@ -105,7 +106,7 @@ const columns: StdTableColumn[] = [
     title: () => $gettext('Provider'),
     dataIndex: 'provider_code',
     customRender: ({ record }: CustomRenderArgs) => {
-      return record.provider
+      return translatePluginText(record.provider)
     },
     sorter: true,
     pure: true,
@@ -116,8 +117,13 @@ const columns: StdTableColumn[] = [
           valueKey: 'code',
           labelKey: 'name',
           api: async () => {
+            const providers = await auto_cert.get_dns_providers()
             return {
-              data: await auto_cert.get_dns_providers(),
+              // Translate the label only; the selection value stays the raw code.
+              data: providers.map(provider => ({
+                ...provider,
+                name: translatePluginText(provider.name),
+              })),
             }
           },
         },

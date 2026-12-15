@@ -5,6 +5,7 @@ import { CheckCircleOutlined, LoadingOutlined } from '@antdv-next/icons'
 import { testPluginStorage, testS3Connection } from '@/api/backup'
 import PluginConfigForm from '@/components/PluginConfigForm'
 import { isConfigurationFieldEmpty } from '@/components/PluginConfigForm/configFields'
+import { translatePluginText } from '@/plugin/text'
 import { findPluginBackend, isPluginStorageType, loadPluginBackends, pluginBackends, sanitizeStorageConfig } from '../pluginStorage'
 
 const modelValue = defineModel<AutoBackup>({
@@ -34,8 +35,12 @@ const storageOptions = computed(() => {
       value: 's3',
     },
   ]
-  for (const backend of pluginBackends.value)
-    options.push({ label: backend.name, value: backend.type as StorageType })
+  for (const backend of pluginBackends.value) {
+    options.push({
+      label: translatePluginText(backend.name),
+      value: backend.type as StorageType,
+    })
+  }
   const current = modelValue.value.storage_type
   if (isPluginStorageType(current) && !options.some(option => option.value === current))
     options.push({ label: current, value: current })
@@ -65,7 +70,9 @@ async function handleTestPluginStorage() {
   const backend = pluginBackend.value
   const missing = backend?.fields.find(field => field.required && isConfigurationFieldEmpty(field.type, storageConfig.value[field.key]))
   if (missing) {
-    message.warning($gettext('Please fill in %{field}', { field: missing.display_name }))
+    message.warning($gettext('Please fill in %{field}', {
+      field: translatePluginText(missing.display_name),
+    }))
     return
   }
 

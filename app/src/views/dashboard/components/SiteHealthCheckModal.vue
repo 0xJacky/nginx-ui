@@ -6,6 +6,7 @@ import { CloseOutlined, PlusOutlined } from '@antdv-next/icons'
 import { listExternalNotifies } from '@/api/external_notify'
 import { siteNavigationApi } from '@/api/site_navigation'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { translatePluginText } from '@/plugin/text'
 import { applyBulkSiteAlerts } from '../bulkSiteAlerts'
 
 interface Props {
@@ -113,7 +114,10 @@ const probeKindOptions = computed<SelectProps['options']>(() => {
       label: $gettext('Built-in HTTP / gRPC check'),
       value: '',
     },
-    ...probeKinds.value.map(kind => ({ label: kind.name, value: kind.kind })),
+    ...probeKinds.value.map(kind => ({
+      label: translatePluginText(kind.name),
+      value: kind.kind,
+    })),
   ]
   if (usesProbeKind.value && !selectedProbeKind.value) {
     options.push({

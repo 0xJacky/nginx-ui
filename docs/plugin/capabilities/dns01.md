@@ -241,7 +241,8 @@ otherwise the first.
 
 The provider `name`, every `label` and `help` and every method `name` are
 English source strings. Nginx UI translates them with the translations the
-plugin's browser bundle registers with `registerTranslations`, and shows the
+plugin's browser bundle registers with `registerTranslations`, and with those
+of its [`content.locales`](./content.md#translations) files, and shows the
 English text when a translation is missing.
 
 A form that breaks any rule of this section fails the
