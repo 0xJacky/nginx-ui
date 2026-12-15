@@ -151,7 +151,7 @@ Ofrecemos soporte oficial para:
 
 Como hablantes no nativos de inglés, nos esforzamos por la precisión, pero siempre hay margen de mejora. Si detecta algún problema, ¡agradezcamos sus comentarios!
 
-Gracias a la comunidad, también hay más idiomas disponibles. Explore y contribuya a las traducciones en [Weblate](https://weblate.nginxui.com).
+Gracias a la comunidad, también hay más idiomas disponibles. Para contribuir con traducciones, consulte la [guía de traducción](https://nginxui.com/guide/dev-translate.html).
 
 
 ## Cómo empezar

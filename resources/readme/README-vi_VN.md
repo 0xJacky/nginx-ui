@@ -151,7 +151,7 @@ Chúng tôi chính thức hỗ trợ:
 
 Vì không phải người bản ngữ tiếng Anh, chúng tôi cố gắng đảm bảo độ chính xác nhưng vẫn có thể cải thiện. Nếu phát hiện vấn đề, rất mong nhận được phản hồi của bạn!
 
-Nhờ cộng đồng, nhiều ngôn ngữ khác cũng đã sẵn sàng. Khám phá và đóng góp bản dịch trên [Weblate](https://weblate.nginxui.com).
+Nhờ cộng đồng, nhiều ngôn ngữ khác cũng đã sẵn sàng. Để đóng góp bản dịch, vui lòng xem [hướng dẫn dịch](https://nginxui.com/guide/dev-translate.html).
 
 
 ## Bắt đầu

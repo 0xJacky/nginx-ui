@@ -163,7 +163,7 @@ URL：[https://demo.nginxui.com](https://demo.nginxui.com)
 お気づきの点がございましたら、ぜひフィードバックをお寄せください。
 
 コミュニティのご協力により、他の言語の翻訳も多数提供されています。
-翻訳にご参加いただける方は、[Weblate](https://weblate.nginxui.com) をご覧ください。
+翻訳にご参加いただける方は、[翻訳ガイド](https://nginxui.com/guide/dev-translate.html)をご覧ください。
 
 
 ## はじめに
