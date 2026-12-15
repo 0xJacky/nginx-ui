@@ -7,7 +7,9 @@ import { normalizeLanguageCode } from '@/lib/helper/i18n'
  * zh-CN, zh-HK, zh-TW and en-US, and its default messages are English. This
  * module replaces those messages after a host catalog loads, translating the
  * English token values through the host catalog while keeping curd's token
- * keys and BCP-47 locale casing (zh-CN, zh-TW, en-US).
+ * keys and BCP-47 locale casing (zh-CN, zh-TW, en-US). A key the host catalog
+ * does not translate keeps its native bundle copy for the two Chinese
+ * locales, so curd strings the host catalogs lack still read as Chinese.
  */
 
 type CurdMessages = Record<string, unknown>
@@ -51,18 +53,34 @@ function cloneMessageTree(value: unknown): unknown {
   return value
 }
 
-function translateMessageTree(source: CurdMessages, catalog: Record<string, unknown>): CurdMessages {
+function translateMessageTree(
+  source: CurdMessages,
+  catalog: Record<string, unknown>,
+  fallback?: CurdMessages,
+): CurdMessages {
   const result: CurdMessages = {}
   for (const [key, value] of Object.entries(source)) {
     if (typeof value === 'string') {
       const translated = catalog[value]
-      result[key] = typeof translated === 'string' && translated !== ''
-        ? translated
+      if (typeof translated === 'string' && translated !== '') {
+        result[key] = translated
+        continue
+      }
+      const native = fallback?.[key]
+      result[key] = typeof native === 'string' && native !== ''
+        ? native
         : value
       continue
     }
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-      result[key] = translateMessageTree(value as CurdMessages, catalog)
+      const nativeChild = fallback?.[key]
+      result[key] = translateMessageTree(
+        value as CurdMessages,
+        catalog,
+        nativeChild && typeof nativeChild === 'object' && !Array.isArray(nativeChild)
+          ? nativeChild as CurdMessages
+          : undefined,
+      )
       continue
     }
     result[key] = value
@@ -70,7 +88,8 @@ function translateMessageTree(source: CurdMessages, catalog: Record<string, unkn
   return result
 }
 
-const defaultEnglishMessages = (DEFAULT_CONFIG.i18n?.messages?.[CURD_ENGLISH_LOCALE] ?? {}) as CurdMessages
+const defaultMessages = (DEFAULT_CONFIG.i18n?.messages ?? {}) as unknown as Record<string, CurdMessages>
+const defaultEnglishMessages = defaultMessages[CURD_ENGLISH_LOCALE] ?? {}
 
 let composer: CurdComposer | undefined
 const pendingMessages: { locale: string, messages: CurdMessages }[] = []
@@ -115,12 +134,17 @@ export function curdLocaleForHost(locale: string): string {
 /**
  * Applies host catalog translations to curd's built-in messages. Curd maps
  * every supported host language other than the two Chinese catalogs to
- * en-US, so that slot carries the translated copy for those languages.
+ * en-US, so that slot carries the translated copy for those languages. The
+ * Chinese locales keep curd's native bundle as their per-key fallback: only
+ * keys the host catalog translates are overlaid on it.
  */
 export function applyCurdTranslations(locale: string, catalog: Record<string, unknown> = {}): void {
   const code = normalizeLanguageCode(locale) || 'en'
   const curdLocale = curdLocaleForHost(code)
   const english = cloneMessageTree(defaultEnglishMessages) as CurdMessages
+  const native = curdLocale === CURD_ENGLISH_LOCALE
+    ? undefined
+    : defaultMessages[curdLocale]
 
   // Reset the fallback first, then activate the target locale: setLocaleMessage
   // also switches the composer, so the native Chinese locale must be the last
@@ -133,6 +157,6 @@ export function applyCurdTranslations(locale: string, catalog: Record<string, un
     curdLocale,
     code === 'en'
       ? english
-      : translateMessageTree(english, catalog),
+      : translateMessageTree(english, catalog, native),
   )
 }

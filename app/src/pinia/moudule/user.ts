@@ -178,8 +178,9 @@ export const useUserStore = defineStore('user', () => {
 
   /**
    * Applies the language the user profile carries, once per restored session.
-   * An interactive login passes `false` so the language picked before login
-   * keeps precedence, and marks the restore settled afterward.
+   * An interactive login calls getCurrentUser with applyRestoredLanguage set
+   * to false, so the language picked before login keeps precedence, and marks
+   * the restore settled afterward.
    */
   function restoreLanguage(language?: string) {
     if (languageRestored)

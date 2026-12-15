@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, jest, mock, test } from 'bun:test'
 import { watch } from 'vue'
 import loadTranslations, { fetchTranslationCatalog } from '../src/api/translations'
 import gettext from '../src/gettext'
@@ -9,6 +9,7 @@ const originalFetch = globalThis.fetch
 const fetchMock = mock((_input: unknown) => Promise.resolve({} as Response))
 
 afterEach(() => {
+  jest.useRealTimers()
   gettext.current = 'en'
   globalThis.fetch = originalFetch
   fetchMock.mockClear()
@@ -62,6 +63,15 @@ describe('fetchTranslationCatalog', () => {
     expect(await fetchTranslationCatalog('zh_CN')).toEqual({ Add: '添加' })
     expect(calls[0]).toContain('/translation/zh_CN')
   })
+
+  test('resolves undefined when the request never settles', async () => {
+    jest.useFakeTimers()
+    useFetch(() => new Promise<Response>(() => undefined))
+
+    const pending = fetchTranslationCatalog('zh_CN')
+    jest.advanceTimersByTime(5_001)
+    expect(await pending).toBeUndefined()
+  })
 })
 
 describe('loadTranslations', () => {
@@ -78,6 +88,17 @@ describe('loadTranslations', () => {
     useFetch(() => Promise.resolve({ ok: false }))
 
     await expect(loadTranslations({} as never)).resolves.toBeUndefined()
+    expect(gettext.current).toBe('zh_CN')
+  })
+
+  test('resolves when the catalog request never settles, leaving login navigation free', async () => {
+    gettext.current = 'zh_CN'
+    jest.useFakeTimers()
+    useFetch(() => new Promise<Response>(() => undefined))
+
+    const loading = loadTranslations({} as never)
+    jest.advanceTimersByTime(5_001)
+    await expect(loading).resolves.toBeUndefined()
     expect(gettext.current).toBe('zh_CN')
   })
 })

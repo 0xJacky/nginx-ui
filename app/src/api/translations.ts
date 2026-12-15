@@ -4,14 +4,46 @@ import { applyCurdTranslations } from '@/language/curdLocale'
 import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { setHostTranslations } from '@/plugin/translations'
 
+/** A stalled catalog request must not hold up login navigation indefinitely. */
+const CATALOG_TIMEOUT_MS = 5_000
+
 /**
- * Fetches one host catalog. Any failure (HTTP, JSON, network) resolves
- * undefined so callers keep the catalog and language they already show;
- * login navigation must never be blocked by a translation request.
+ * Requests one catalog with a hard deadline. The race covers browsers or
+ * mocks whose fetch ignores the abort signal; the controller still cancels a
+ * real request as soon as the deadline passes.
+ */
+async function fetchCatalogWithTimeout(url: string, language: string): Promise<Response> {
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort()
+        reject(new Error(`Translation catalog request timed out: ${language}`))
+      }, CATALOG_TIMEOUT_MS)
+    })
+    return await Promise.race([
+      fetch(url, { signal: controller.signal }),
+      timeout,
+    ])
+  }
+  finally {
+    if (timer !== undefined)
+      clearTimeout(timer)
+  }
+}
+
+/**
+ * Fetches one host catalog. Any failure (HTTP, JSON, network, timeout)
+ * resolves undefined so callers keep the catalog and language they already
+ * show; login navigation must never be blocked by a translation request.
  */
 export async function fetchTranslationCatalog(language: string): Promise<Record<string, unknown> | undefined> {
   try {
-    const response = await fetch(`${import.meta.env?.VITE_API_ROOT ?? ''}/translation/${language}`)
+    const response = await fetchCatalogWithTimeout(
+      `${import.meta.env?.VITE_API_ROOT ?? ''}/translation/${language}`,
+      language,
+    )
     if (!response.ok)
       return undefined
     const catalog = await response.json()
