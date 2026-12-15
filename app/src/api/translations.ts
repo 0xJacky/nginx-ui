@@ -8,11 +8,12 @@ import { setHostTranslations } from '@/plugin/translations'
 const CATALOG_TIMEOUT_MS = 5_000
 
 /**
- * Requests one catalog with a hard deadline. The race covers browsers or
- * mocks whose fetch ignores the abort signal; the controller still cancels a
- * real request as soon as the deadline passes.
+ * Fetches and parses one catalog under a single deadline. The race covers
+ * browsers or mocks whose fetch ignores the abort signal: the deadline rejects
+ * no matter where the read stalls, while the controller still cancels a real
+ * request as soon as the deadline passes. Non-OK responses resolve undefined.
  */
-async function fetchCatalogWithTimeout(url: string, language: string): Promise<Response> {
+async function fetchCatalogWithTimeout(url: string, language: string): Promise<unknown> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -22,10 +23,16 @@ async function fetchCatalogWithTimeout(url: string, language: string): Promise<R
         reject(new Error(`Translation catalog request timed out: ${language}`))
       }, CATALOG_TIMEOUT_MS)
     })
-    return await Promise.race([
-      fetch(url, { signal: controller.signal }),
-      timeout,
-    ])
+    // The body read shares the request deadline: a response whose body stalls
+    // must not outlive the timer. The async function converts a synchronous
+    // json() throw into a rejection the race already handles.
+    const read = (async () => {
+      const response = await fetch(url, { signal: controller.signal })
+      if (!response.ok)
+        return undefined
+      return await response.json()
+    })()
+    return await Promise.race([read, timeout])
   }
   finally {
     if (timer !== undefined)
@@ -40,13 +47,10 @@ async function fetchCatalogWithTimeout(url: string, language: string): Promise<R
  */
 export async function fetchTranslationCatalog(language: string): Promise<Record<string, unknown> | undefined> {
   try {
-    const response = await fetchCatalogWithTimeout(
+    const catalog = await fetchCatalogWithTimeout(
       `${import.meta.env?.VITE_API_ROOT ?? ''}/translation/${language}`,
       language,
     )
-    if (!response.ok)
-      return undefined
-    const catalog = await response.json()
     if (!catalog || typeof catalog !== 'object' || Array.isArray(catalog))
       return undefined
     return catalog as Record<string, unknown>

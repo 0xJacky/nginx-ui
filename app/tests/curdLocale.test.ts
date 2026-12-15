@@ -89,8 +89,9 @@ describe('curd locale wiring', () => {
     applyCurdTranslations('zh_CN', { Add: '主机添加' })
 
     const zh = messagesFor('zh-CN')
-    // The host catalogs do not carry this safety_text source, so curd's
-    // native bundle must win over the English msgid.
+    // This synthetic partial catalog carries no safety_text msgid, so it
+    // exercises the fallback path where curd's native bundle wins over the
+    // English msgid. The host catalogs themselves do translate that msgid.
     expect((zh.validate as Record<string, unknown>).safety_text)
       .toBe('此字段应该只包含字母、Unicode字符、数字和-_./:')
     // Keys the host catalog translates still overlay the native copy.

@@ -72,6 +72,34 @@ describe('fetchTranslationCatalog', () => {
     jest.advanceTimersByTime(5_001)
     expect(await pending).toBeUndefined()
   })
+
+  test('resolves undefined when a 200 response body never settles', async () => {
+    jest.useFakeTimers()
+    useFetch(() => Promise.resolve({
+      ok: true,
+      json: () => new Promise<Record<string, string>>(() => undefined),
+    }))
+
+    const pending = fetchTranslationCatalog('zh_CN')
+    jest.advanceTimersByTime(5_001)
+    expect(await pending).toBeUndefined()
+  })
+
+  test('resolves undefined when the body settles only after the deadline', async () => {
+    jest.useFakeTimers()
+    useFetch(() => Promise.resolve({
+      ok: true,
+      json: () => new Promise(resolve => setTimeout(resolve, 5_500, { Add: '添加' })),
+    }))
+
+    const pending = fetchTranslationCatalog('zh_CN')
+    // Let the mock response reach json() before moving the clock.
+    await Promise.resolve()
+    jest.advanceTimersByTime(5_001)
+    // The body settles after the deadline that already won the race.
+    jest.advanceTimersByTime(1_000)
+    expect(await pending).toBeUndefined()
+  })
 })
 
 describe('loadTranslations', () => {
@@ -95,6 +123,20 @@ describe('loadTranslations', () => {
     gettext.current = 'zh_CN'
     jest.useFakeTimers()
     useFetch(() => new Promise<Response>(() => undefined))
+
+    const loading = loadTranslations({} as never)
+    jest.advanceTimersByTime(5_001)
+    await expect(loading).resolves.toBeUndefined()
+    expect(gettext.current).toBe('zh_CN')
+  })
+
+  test('resolves when a 200 response body never settles, leaving login navigation free', async () => {
+    gettext.current = 'zh_CN'
+    jest.useFakeTimers()
+    useFetch(() => Promise.resolve({
+      ok: true,
+      json: () => new Promise<Record<string, string>>(() => undefined),
+    }))
 
     const loading = loadTranslations({} as never)
     jest.advanceTimersByTime(5_001)
