@@ -113,6 +113,57 @@ contacting the target: `-32003` with `data.field` for the first problem, `{}`
 otherwise. Nginx UI calls it before saving a target and does not save one it
 rejects.
 
+## Stored Values
+
+A target configuration is encrypted at rest, but no read returns the stored
+values. A read shows a stored value only when a previous save recorded the key
+as non-secret and the current form still declares it non-secret. Every other
+non-empty value reads as the redaction placeholder `__NGINX_UI_REDACTED__`:
+a value a save recorded as secret, a value of a key the plugin no longer
+declares, a value of a target kind no source serves right now, and every value
+of a target saved before Nginx UI recorded the keys. Empty values stay empty.
+No endpoint returns a stored value; to change a credential, type a new value.
+
+A save records which stored keys are secret, or of unknown sensitivity, so a
+field that stops being secret cannot expose its value. Because the recorded
+keys decide the read, a plugin update that adds, removes or retypes a field
+needs no re-entry: the stored keys keep their classification, an added key has
+no stored value to hide, a removed key is dropped when the form leaves it out,
+and a retyped field keeps its stored value. A field that was secret and is now
+declared non-secret stays masked until someone types a replacement.
+
+An edit may echo the placeholder for every masked stored value; the host
+resolves it back to the stored plaintext and records the key as secret again.
+A value the user types replaces the stored one and follows the current
+declaration. A masked non-empty stored value that the form omits without
+echoing its placeholder is refused with error `55214`, so an edit cannot
+delete a credential it did not see. A form adds a declared field, or clears a
+readable or empty field, by sending or omitting its value as usual.
+
+To delete a stored value on purpose, send the key present with an empty string.
+The host tells that explicit clear apart from an untouched echo and deletes the
+key with its record. In the deploy target editor, the Clear control of a secret
+field sends an empty string; an untouched field echoes the placeholder, and
+clearing the text after typing restores the placeholder instead of deleting the
+stored value.
+
+A target saved before Nginx UI recorded the keys reads every non-empty value as
+the placeholder. Echoing the whole redacted configuration once saves it again
+without re-entry, records every echoed non-empty key as secret, and the read
+stays masked.
+
+Testing a saved target with a dry run sends the target id (`target_id`), so the
+host resolves the placeholders a redacted form carries without the client
+resubmitting the credentials.
+
+::: warning
+Stored credentials follow the non-secret destination fields an edit changes:
+keeping a placeholder while changing the zone, endpoint or region keeps the
+same secret and points it at the new destination. A credential is replaced
+only when someone explicitly types a new value, so type a destination's own
+credential instead of keeping the placeholder when a target changes owner.
+:::
+
 ## How Nginx UI Uses It
 
 - Target kinds are offered only while the plugin is enabled and holds the
