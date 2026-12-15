@@ -1,30 +1,21 @@
 # 翻译开发指南
 
-## Weblate 在线翻译平台
+## 贡献翻译
 
-我们很高兴地宣布 Nginx UI 的 Weblate 翻译平台现已进入公测阶段！这是我们通过多语言支持让 Nginx UI 面向全球用户的重要里程碑。
+翻译通过 GitHub Pull Request 贡献。项目已不再使用 Weblate：在 weblate.nginxui.com 上所做的修改不会进入 Nginx UI。
 
-**快速开始：** 访问 [Weblate 平台](https://weblate.nginxui.com) 开始翻译工作。
+### 改进现有语言
 
-### 关于 Weblate
+1. Fork [仓库](https://github.com/0xJacky/nginx-ui)，并基于 `dev` 创建分支
+2. 编辑 `app/src/language/<locale>.po`，例如 `app/src/language/fr_FR.po`。请保持 `%{name}` 等占位符不变
+3. 向 `dev` 分支提交 Pull Request
 
-Weblate 是一个功能强大且用户友好的翻译管理平台，它使社区成员能够高效地贡献翻译。该平台通过直观的界面简化了本地化流程，适合各种经验水平的贡献者使用。
+### 添加新语言
 
-### 如何参与贡献
-
-我们欢迎所有对改善 Nginx UI 全球可访问性感兴趣的社区成员。无论您是母语使用者还是精通其他语言的用户，您的语言专长对项目都非常宝贵。
-
-参与贡献的步骤：
-1. 访问 [https://weblate.nginxui.com](https://weblate.nginxui.com)
-2. 创建账户或使用 GitHub 登录
-3. 选择您的目标语言
-4. 开始翻译可用字符串
-
-您的贡献将直接帮助扩大 Nginx UI 在全球的影响力。
-
-### 支持与反馈
-
-如果您对翻译平台有任何问题、疑问或改进建议，请通过 GitHub issues 或社区渠道提交反馈。
+1. 在 `app/i18n.json` 中添加语言代码及其简短标签
+2. 在仓库根目录运行 `bun install`，然后在 `app` 目录运行 `bun run gettext:extract`。此步骤需要 [Bun](https://bun.sh) 和 GNU gettext，会创建 `app/src/language/<locale>.po` 并更新 `app/src/language/LINGUAS`
+3. 在 `app/src/lib/helper/i18n.ts`（浏览器语言）、`app/src/lib/helper/dayjsLocale.ts`（日期）和 `app/src/composables/useGeoTranslation.ts`（国家名称）的映射中添加该语言
+4. 翻译新文件，并向 `dev` 分支提交 Pull Request
 
 ## 本地翻译环境
 

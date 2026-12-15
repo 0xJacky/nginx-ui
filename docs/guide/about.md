@@ -105,5 +105,5 @@ We proudly offer official support for:
 
 As non-native English speakers, we strive for accuracy, but we know there's always room for improvement. If you spot any issues, we'd love your feedback!
 
-Thanks to our amazing community, additional languages are also available! Explore and contribute to translations on [Weblate](https://weblate.nginxui.com).
+Thanks to our amazing community, additional languages are also available! To contribute translations, see the [translation guide](./dev-translate).
 

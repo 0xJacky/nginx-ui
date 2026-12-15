@@ -1,30 +1,21 @@
 # Translation Development Guide
 
-## Weblate Translation Platform
+## Contribute Translations
 
-We are excited to announce the public beta of our Weblate translation platform for Nginx UI! This is a significant milestone in our mission to make Nginx UI accessible to users worldwide through comprehensive multilingual support.
+Translations are contributed through GitHub pull requests. Weblate is no longer used: changes made on weblate.nginxui.com do not reach Nginx UI.
 
-**Quick Start:** Visit [Weblate Platform](https://weblate.nginxui.com) to begin translating.
+### Improve an Existing Language
 
-### About Weblate
+1. Fork the [repository](https://github.com/0xJacky/nginx-ui) and create a branch from `dev`
+2. Edit `app/src/language/<locale>.po`, for example `app/src/language/fr_FR.po`. Keep placeholders such as `%{name}` unchanged
+3. Open a pull request against the `dev` branch
 
-Weblate is a robust, user-friendly translation management platform that enables community members to contribute translations efficiently. The platform streamlines the localization process with an intuitive interface suitable for contributors of all experience levels.
+### Add a New Language
 
-### How to Contribute
-
-We welcome all community members interested in improving global accessibility for Nginx UI. Your linguistic expertise, whether as a native speaker or proficient user, is valuable to the project.
-
-To begin contributing:
-1. Visit [https://weblate.nginxui.com](https://weblate.nginxui.com)
-2. Create an account or log in with GitHub
-3. Select your target language
-4. Start translating available strings
-
-Your contributions directly help expand Nginx UI's reach to a global audience.
-
-### Support and Feedback
-
-For issues, questions, or enhancement suggestions regarding the translation platform, please submit feedback through our GitHub issues or community channels.
+1. Add the language code and its short label to `app/i18n.json`
+2. Run `bun install` in the repository root, then `bun run gettext:extract` in `app`. This requires [Bun](https://bun.sh) and GNU gettext, and creates `app/src/language/<locale>.po` and updates `app/src/language/LINGUAS`
+3. Add the language to the mappings in `app/src/lib/helper/i18n.ts` (browser language), `app/src/lib/helper/dayjsLocale.ts` (dates) and `app/src/composables/useGeoTranslation.ts` (country names)
+4. Translate the new file and open a pull request against the `dev` branch
 
 ## Local Translation Environment
 

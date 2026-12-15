@@ -161,7 +161,7 @@
 
 作为非英语母语者，我们力求准确，但仍可能有改进空间。若发现问题，欢迎反馈！
 
-感谢社区贡献，更多语言也可使用！欢迎在 [Weblate](https://weblate.nginxui.com) 浏览并参与翻译。
+感谢社区贡献，更多语言也可使用！欢迎参阅[翻译指南](https://nginxui.com/zh_CN/guide/dev-translate.html)参与翻译。
 
 
 ## 入门指南
