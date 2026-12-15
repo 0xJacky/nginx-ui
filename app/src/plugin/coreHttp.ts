@@ -68,10 +68,11 @@ function dnsCredentialsShim(
  * The host API client for a plugin whose approved permissions are
  * `permissions`.
  *
- * A plugin without `core_api` gets a client whose every call rejects.
- * Bundles run in the host page and can send their own requests, so this keeps
- * honest plugins to their declarations; it is not a security boundary against
- * a malicious one.
+ * A plugin without `core_api` gets a client whose every call rejects, except
+ * `GET /dns_credentials` when `options.listDnsCredentials` answers it. Bundles
+ * run in the host page and can send their own requests, so this keeps honest
+ * plugins to their declarations; it is not a security boundary against a
+ * malicious one.
  */
 export function coreHttpFor(
   pluginId: string,

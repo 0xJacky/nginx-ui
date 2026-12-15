@@ -163,9 +163,10 @@ export interface PluginRegistry {
   wsUrl: (path: string) => string
   /**
    * The host API client. Meant for plugins with the approved `core_api`
-   * permission: every call of any other plugin rejects. Bundles run in the
-   * host page, so this keeps honest plugins to their declarations and is not
-   * a security boundary.
+   * permission: every other call of a plugin without it rejects, except the
+   * `GET /dns_credentials` compatibility shortcut. Bundles run in the host
+   * page, so this keeps honest plugins to their declarations and is not a
+   * security boundary.
    */
   coreHttp: typeof http
   manifest: PluginManifest

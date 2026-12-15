@@ -10,6 +10,13 @@ under `/api/plugins/<plugin id>/http/` to the plugin. The browser bundle of the
 plugin reaches them through `registry.http` and `registry.wsUrl`, see
 [Browser Bundle](./webapp.md#registry).
 
+An endpoint may redirect only within its own HTTP prefix,
+`/api/plugins/<plugin id>/http/`. Nginx UI refuses a 3xx response whose
+`Location` leaves that prefix, is absolute or is protocol-relative: the
+browser follows a redirect with the host's headers and could reach the REST
+API or another plugin. Such a response becomes a 503 error without the
+upstream body.
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }

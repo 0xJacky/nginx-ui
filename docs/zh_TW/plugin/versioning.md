@@ -41,7 +41,7 @@ outline: [2, 3]
 
 並非所有破壞性變更都會改變 `api_version`。瀏覽器套件執行在 Nginx UI 頁面中，主機執行環境獨立於外掛協定，因此不觸及伺服器協定、卻會破壞已安裝瀏覽器套件的變更仍保持 `api_version` 為 `1`。瀏覽器執行環境的破壞性變更由 `min_nginx_ui_version` 與功能偵測來管理：
 
-- 沒有已核准 `core_api` 的外掛，`registry.coreHttp` 的每次呼叫都會被拒絕，`window.NginxUI.shared.http` 已移除。遷移方式：宣告 `core_api`，改用 `registry.coreHttp`，並注意在更新中加入該權限後，外掛會維持停止，直到操作員核准。
+- 沒有已核准 `core_api` 的外掛，除 `GET /dns_credentials` 相容例外外，`registry.coreHttp` 的每次呼叫都會被拒絕，`window.NginxUI.shared.http` 已移除。遷移方式：宣告 `core_api`，改用 `registry.coreHttp`，並注意在更新中加入該權限後，外掛會維持停止，直到操作員核准。
 - 靜態頁面執行在具有非透明來源的沙箱中，`nginx-ui:token` 訊息已移除。遷移方式：透過 `nginx-ui:http` 呼叫外掛，以 `*` 為目標，比較 `event.source`，並停止使用主機儲存空間、Cookie、DOM、表單、彈出視窗或下載。
 
 發生此類破壞時，即使 `api_version` 不變，也應提升外掛主版號。將 `min_nginx_ui_version` 設為首個執行此變更的版本；該版本號在發佈時確定。較舊的主機可能仍公開 `window.NginxUI.shared.http` 並回應 `nginx-ui:token`，因此不能靠成員缺少來做向後相容的功能偵測：請正向偵測新行為，不要在低於 `min_nginx_ui_version` 的主機上假定舊行為已消失。

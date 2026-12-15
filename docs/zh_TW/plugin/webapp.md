@@ -99,7 +99,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 | `http` | 存取外掛自己的 [HTTP 介面](./http.md)的 HTTP 用戶端，基礎路徑為 `./api/plugins/<外掛 ID>/http`。回傳完整的回應。 |
 | `wsUrl(path)` | 連線到外掛 HTTP 介面下 `path` 的 WebSocket 網址，包含 Nginx UI 接受連線所需的資訊。選用。 |
 | `loadChunk(name)` | 載入已宣告的[分塊](#chunks)。選用。 |
-| `coreHttp` | Nginx UI REST API 的用戶端，回傳回應本文。需要已核准的 `core_api` 權限：沒有該權限時，每次呼叫都會被拒絕，參見[瀏覽器中的權限](./permissions.md#permissions-in-the-browser)。已棄用的 `window.NginxUI.shared.http` 已移除。這項檢查只是讓守規矩的瀏覽器套件遵守自己的宣告，並不是安全邊界。靜態頁面則是隔離的：它們執行在沙箱框架中，並使用[頁面橋接](./pages.md#calling-the-plugin)。 |
+| `coreHttp` | Nginx UI REST API 的用戶端，回傳回應本文。需要已核准的 `core_api` 權限：沒有該權限時，除 `GET /dns_credentials` 相容例外（見[主機對話框](#host-dialogs)）外，每次呼叫都會被拒絕，參見[瀏覽器中的權限](./permissions.md#permissions-in-the-browser)。已棄用的 `window.NginxUI.shared.http` 已移除。這項檢查只是讓守規矩的瀏覽器套件遵守自己的宣告，並不是安全邊界。靜態頁面則是隔離的：它們執行在沙箱框架中，並使用[頁面橋接](./pages.md#calling-the-plugin)。 |
 | `manifest` | 外掛的清單。 |
 | `host` | 唯讀的 `{ theme, locale, nodeId, username }`。 |
 
@@ -107,7 +107,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 
 這些變更作用於瀏覽器套件，而不是外掛協定：`api_version` 仍為 `1`。它們屬於首個包含這些變更的版本；請提升外掛主版號，並將 `min_nginx_ui_version` 設為該版本。
 
-- 沒有已核准 `core_api` 的外掛，`registry.coreHttp` 的每次呼叫都會被拒絕，且 `window.NginxUI.shared.http` 已移除。請宣告 `core_api` 並使用 `registry.coreHttp`，參見[瀏覽器中的權限](./permissions.md#permissions-in-the-browser)。在更新中加入 `core_api` 後，外掛會維持停止，直到操作員核准新權限。
+- 沒有已核准 `core_api` 的外掛，除 `GET /dns_credentials` 相容例外外，`registry.coreHttp` 的每次呼叫都會被拒絕，且 `window.NginxUI.shared.http` 已移除。請宣告 `core_api` 並使用 `registry.coreHttp`，參見[瀏覽器中的權限](./permissions.md#permissions-in-the-browser)。在更新中加入 `core_api` 後，外掛會維持停止，直到操作員核准新權限。
 - 靜態頁面不再與主機同源：頁面進入沙箱，`nginx-ui:token` 訊息已移除，頁面透過 `nginx-ui:http` 呼叫所屬外掛，參見[靜態頁面](./pages.md#calling-the-plugin)。由於回覆來源為 `null`，頁面必須以 `*` 為目標並比較 `event.source`。
 
 介面中的文字使用 Nginx UI 的 gettext：撰寫英文原文，並透過 `registerTranslations` 提供翻譯。同樣的翻譯也用於[插槽](./slots.md)的標籤、DNS-01 認證表單和處理指示器。
@@ -175,7 +175,7 @@ async function runTest() {
 
 `window.NginxUI.shared.ui` 提供了瀏覽器套件可以重複使用的 Nginx UI 對話框。`openDnsCredentialEditor()` 開啟 DNS 認證編輯器，回傳新建的認證，使用者取消時回傳 `undefined`。呼叫前請先檢查該成員是否存在。
 
-`listDnsCredentials()` 以 `{ id, name, code, provider?, provider_code? }` 的形式回傳目前所選節點上儲存的全部 DNS 認證，讀取清單失敗時會被拒絕。它從不回傳認證的設定或金鑰，也不需要任何權限，因此 DNS-01 表單不需要 `core_api` 就能列出已儲存的認證。
+`listDnsCredentials()` 以 `{ id, name, code, provider?, provider_code? }` 的形式回傳目前所選節點上儲存的全部 DNS 認證，讀取清單失敗時會被拒絕。它從不回傳認證的設定或金鑰，也不需要任何權限，因此 DNS-01 表單不需要 `core_api` 就能列出已儲存的認證。沒有 `core_api` 的瀏覽器套件如果仍呼叫 `registry.coreHttp.get('/dns_credentials')`，會透過這個相容例外取得同一份清單；其他 `coreHttp` 呼叫仍會被拒絕。
 
 ## 分塊 {#chunks}
 

@@ -52,7 +52,8 @@ the HTML file is opened directly:
 
 `allow-scripts` keeps scripts working; `allow-same-origin` is never granted, so
 the page cannot lift its own sandbox. The only way out is the message bridge
-below, and Nginx UI answers a message only while the plugin is loaded.
+below. Nginx UI answers a theme message whenever the page is shown; an
+`nginx-ui:http` call also requires the plugin to be loaded.
 
 ## Theme {#theme}
 
@@ -167,8 +168,10 @@ have several calls in flight, and the plugin may answer in any order.
   not contain a percent-encoded separator (`%2f`, `%2F`, `%5c`, `%5C`) at any
   decoding layer, including double and triple encodings, and must not decode
   to a `.` or `..` segment, raw or encoded (`%2e`, `%2e%2e`, `.%2e`, `%2e.`).
-  Encoded control characters and malformed UTF-8, including overlong
-  encodings, are refused as well.
+  An escape whose decoded bytes spell the literal text `2f` or `5c`, such as
+  `%32%66`, is refused too: one more decoding layer would turn it into a
+  separator. Encoded control characters and malformed UTF-8, including
+  overlong encodings, are refused as well.
 - The query may carry percent-encoded separators and dots as data, because it
   is not resolved as a path: `?next=%2Fsettings` is legitimate.
 - Encode a segment that contains a reserved character with `encodeURIComponent`
@@ -184,6 +187,12 @@ have several calls in flight, and the plugin may answer in any order.
 
 A page cannot address another plugin or the REST API of Nginx UI. A call the
 host refuses is not forwarded anywhere.
+
+The plugin's HTTP endpoints may redirect only within their own HTTP prefix.
+Nginx UI refuses a 3xx response whose `Location` leaves
+`/api/plugins/<plugin id>/http/`, is absolute, or is protocol-relative, because
+the browser would follow it with the host's own headers; the page receives an
+`ok: false` reply instead.
 
 ## Migration from the Token Message {#migration-from-the-token-message}
 

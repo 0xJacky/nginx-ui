@@ -123,7 +123,7 @@ Expect `setup` to run more than once and reset any module level state in it.
 | `http` | HTTP client for the plugin's own [HTTP endpoints](./http.md), based at `./api/plugins/<plugin id>/http`. Resolves with the full response. |
 | `wsUrl(path)` | The URL of a WebSocket to `path` under the plugin's HTTP endpoints, with what Nginx UI needs to accept it. Optional. |
 | `loadChunk(name)` | Loads a declared [chunk](#chunks). Optional. |
-| `coreHttp` | Client for the Nginx UI REST API. Resolves with the response body. Requires the approved `core_api` permission: every call without it rejects, see [Permissions in the Browser](./permissions.md#permissions-in-the-browser). The deprecated `window.NginxUI.shared.http` is removed. The check keeps honest bundles to their declarations; it is not a security boundary. Static pages are isolated instead: they run in a sandboxed frame and use [the page bridge](./pages.md#calling-the-plugin). |
+| `coreHttp` | Client for the Nginx UI REST API. Resolves with the response body. Requires the approved `core_api` permission: every call without it rejects, except the `GET /dns_credentials` compatibility shortcut described under [Host Dialogs](#host-dialogs), see [Permissions in the Browser](./permissions.md#permissions-in-the-browser). The deprecated `window.NginxUI.shared.http` is removed. The check keeps honest bundles to their declarations; it is not a security boundary. Static pages are isolated instead: they run in a sandboxed frame and use [the page bridge](./pages.md#calling-the-plugin). |
 | `manifest` | The plugin's manifest. |
 | `host` | Read-only `{ theme, locale, nodeId, username }`. |
 
@@ -134,8 +134,9 @@ stays `1`. They belong to the first release that ships them; raise the plugin's
 major version and set `min_nginx_ui_version` to that release.
 
 - `registry.coreHttp` rejects every call of a plugin without approved
-  `core_api`, and `window.NginxUI.shared.http` is removed. Declare `core_api`
-  and use `registry.coreHttp`, see
+  `core_api`, except the `GET /dns_credentials` compatibility shortcut below,
+  and `window.NginxUI.shared.http` is removed. Declare `core_api` and use
+  `registry.coreHttp`, see
   [Permissions in the Browser](./permissions.md#permissions-in-the-browser).
   Adding `core_api` in an update keeps the plugin stopped until the operator
   approves the new permission.
@@ -277,7 +278,9 @@ member exists before calling it.
 selected node as `{ id, name, code, provider?, provider_code? }`, and rejects
 when the list cannot be read. It never returns a credential's configuration or
 secrets and needs no permission, so a DNS-01 form can offer the stored
-credentials without `core_api`.
+credentials without `core_api`. A bundle without `core_api` that still calls
+`registry.coreHttp.get('/dns_credentials')` gets the same list from this helper
+as a compatibility shortcut; every other `coreHttp` call rejects.
 
 ## Chunks
 

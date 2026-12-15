@@ -65,7 +65,8 @@ that breaks an installed bundle without touching the server protocol keeps
 `api_version` at `1`. Browser-runtime breaks are governed by
 `min_nginx_ui_version` and by feature detection:
 
-- `registry.coreHttp` of a plugin without approved `core_api` rejects, and
+- `registry.coreHttp` of a plugin without approved `core_api` rejects every
+  call except the `GET /dns_credentials` compatibility shortcut, and
   `window.NginxUI.shared.http` is removed. Migration: declare `core_api`, call
   `registry.coreHttp`, and remember that adding the permission during an
   update keeps the plugin stopped until the operator approves it.
