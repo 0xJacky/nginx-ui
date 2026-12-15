@@ -14,6 +14,14 @@ export interface PageHttpRequest {
   body?: unknown
 }
 
+/** Reply the host posts when it refuses an `nginx-ui:http` request. */
+export interface PageHttpFailureReply {
+  type: typeof PAGE_HTTP_MESSAGE
+  id: string | number
+  ok: false
+  error: string
+}
+
 const PAGE_HTTP_METHODS: readonly PageHttpMethod[] = [
   'GET',
   'HEAD',
@@ -199,6 +207,12 @@ function isPageHttpPath(path: unknown): path is string {
   return isSafePathPart(rawPath) && isSafeQueryPart(rawQuery)
 }
 
+/** True for the correlation id of a page request. */
+function isValidPageHttpID(id: unknown): id is string | number {
+  return (typeof id === 'string' && id.length >= 1 && id.length <= MAX_PAGE_ID)
+    || (typeof id === 'number' && Number.isFinite(id))
+}
+
 /**
  * Reads a message from a static page. Anything but the exact shape the bridge
  * accepts is ignored, so a malformed message can neither reach a plugin nor
@@ -214,9 +228,7 @@ export function parsePageHttpRequest(data: unknown): PageHttpRequest | undefined
 
   const { id, method, path, body } = message
 
-  const validID = (typeof id === 'string' && id.length >= 1 && id.length <= MAX_PAGE_ID)
-    || (typeof id === 'number' && Number.isFinite(id))
-  if (!validID)
+  if (!isValidPageHttpID(id))
     return undefined
 
   if (typeof method !== 'string' || !PAGE_HTTP_METHODS.includes(method as PageHttpMethod))
@@ -226,10 +238,39 @@ export function parsePageHttpRequest(data: unknown): PageHttpRequest | undefined
     return undefined
 
   return {
-    id: id as string | number,
+    id,
     method: method as PageHttpMethod,
     path,
     body,
+  }
+}
+
+/**
+ * Builds the `ok: false` reply for a shape-valid `nginx-ui:http` message the
+ * host refuses before a request exists, such as a refused path or method. A
+ * page waiting on a reply for its `id` would otherwise never settle.
+ *
+ * Returns undefined when the message is not an `nginx-ui:http` message or
+ * carries no valid id: there is then no request to correlate and no address
+ * for a reply.
+ */
+export function buildPageHttpRejection(data: unknown): PageHttpFailureReply | undefined {
+  if (!data || typeof data !== 'object')
+    return undefined
+
+  const message = data as Record<string, unknown>
+  if (message.type !== PAGE_HTTP_MESSAGE || !isValidPageHttpID(message.id))
+    return undefined
+
+  const methodAllowed = typeof message.method === 'string'
+    && PAGE_HTTP_METHODS.includes(message.method as PageHttpMethod)
+  return {
+    type: PAGE_HTTP_MESSAGE,
+    id: message.id,
+    ok: false,
+    error: methodAllowed
+      ? 'The path is outside the plugin HTTP endpoints.'
+      : 'The method is not allowed.',
   }
 }
 
@@ -266,4 +307,30 @@ export function resolvePluginHttpUrl(pluginId: string, path: string, baseHref: s
     return undefined
 
   return resolved.href
+}
+
+/**
+ * True when the browser did not report a final response URL, or when that URL
+ * stayed under the origin and HTTP prefix of the plugin with `pluginBaseUrl`.
+ *
+ * The browser follows a redirect with the headers the host attached, so a
+ * same-origin redirect to the REST API or another plugin would hand those
+ * credentials away. The backend refuses such redirects; this check is defense
+ * in depth for a host or proxy that still follows them.
+ */
+export function isPluginResponseUrl(responseUrl: string | undefined, pluginBaseUrl: string): boolean {
+  if (!responseUrl)
+    return true
+
+  let actual: URL
+  let base: URL
+  try {
+    actual = new URL(responseUrl)
+    base = new URL(pluginBaseUrl)
+  }
+  catch {
+    return false
+  }
+
+  return actual.origin === base.origin && actual.pathname.startsWith(base.pathname)
 }

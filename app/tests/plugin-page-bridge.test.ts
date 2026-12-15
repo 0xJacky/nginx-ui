@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  buildPageHttpRejection,
+  isPluginResponseUrl,
   PAGE_HTTP_MESSAGE,
   parsePageHttpRequest,
   resolvePluginHttpUrl,
@@ -150,6 +152,85 @@ describe('parsePageHttpRequest', () => {
 
     for (const data of invalid)
       expect(parsePageHttpRequest(data)).toBeUndefined()
+  })
+})
+
+describe('buildPageHttpRejection', () => {
+  test('answers the exact traversal with ok:false and the refused path reason', () => {
+    const data = message({ path: '/..%2f..%2f..%2fusers' })
+    expect(parsePageHttpRequest(data)).toBeUndefined()
+    expect(buildPageHttpRejection(data)).toStrictEqual({
+      type: PAGE_HTTP_MESSAGE,
+      id: 'com.example.demo',
+      ok: false,
+      error: 'The path is outside the plugin HTTP endpoints.',
+    })
+  })
+
+  test('answers every rejected path, so a waiting page settles', () => {
+    for (const path of REJECTED_PATHS) {
+      const reply = buildPageHttpRejection(message({ path }))
+      expect(reply?.ok).toBe(false)
+      expect(reply?.id).toBe('com.example.demo')
+      expect(reply?.error).toBe('The path is outside the plugin HTTP endpoints.')
+    }
+  })
+
+  test('answers a refused method with the method reason', () => {
+    expect(buildPageHttpRejection(message({ method: 'CONNECT' }))).toStrictEqual({
+      type: PAGE_HTTP_MESSAGE,
+      id: 'com.example.demo',
+      ok: false,
+      error: 'The method is not allowed.',
+    })
+  })
+
+  test('keeps a numeric id', () => {
+    expect(buildPageHttpRejection(message({ id: 12, path: '/../users' }))?.id).toBe(12)
+  })
+
+  test('ignores a message without a usable id or without the http type', () => {
+    for (const data of [
+      undefined,
+      null,
+      'nginx-ui:http',
+      {},
+      message({ type: 'nginx-ui:token' }),
+      message({ type: 'Nginx-UI:http' }),
+      message({ id: '' }),
+      message({
+        id: 'x'.repeat(65),
+      }),
+      message({ id: Number.NaN }),
+      message({ id: Number.POSITIVE_INFINITY }),
+    ])
+      expect(buildPageHttpRejection(data)).toBeUndefined()
+  })
+})
+
+describe('isPluginResponseUrl', () => {
+  const BASE_URL = 'https://ui.example.com/app/api/plugins/com.example.demo/http/'
+
+  test('allows a missing response URL', () => {
+    expect(isPluginResponseUrl(undefined, BASE_URL)).toBe(true)
+    expect(isPluginResponseUrl('', BASE_URL)).toBe(true)
+  })
+
+  test('allows a final URL under the plugin prefix', () => {
+    expect(isPluginResponseUrl(`${BASE_URL}status`, BASE_URL)).toBe(true)
+    expect(isPluginResponseUrl(`${BASE_URL}next?x=1`, BASE_URL)).toBe(true)
+  })
+
+  test('refuses a final URL outside the plugin prefix', () => {
+    expect(isPluginResponseUrl('https://ui.example.com/app/api/users', BASE_URL)).toBe(false)
+    expect(isPluginResponseUrl('https://ui.example.com/app/api/plugins/other/http/x', BASE_URL)).toBe(false)
+    expect(isPluginResponseUrl(`${BASE_URL.replace(/\/$/, '')}-other`, BASE_URL)).toBe(false)
+  })
+
+  test('refuses another origin and an unparsable URL', () => {
+    expect(isPluginResponseUrl(`${BASE_URL}status`.replace('ui.example.com', 'evil.example.com'), BASE_URL)).toBe(false)
+    expect(isPluginResponseUrl('/app/api/plugins/com.example.demo/http/status', BASE_URL)).toBe(false)
+    expect(isPluginResponseUrl(`${BASE_URL}status`, '')).toBe(false)
   })
 })
 

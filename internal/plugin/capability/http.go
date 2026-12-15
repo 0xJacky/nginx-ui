@@ -171,6 +171,8 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 
 	user := currentUser(c)
 	upgrade := middleware.IsWebSocketUpgrade(c.Request)
+	requestPath := c.Request.URL.Path
+	prefix := pluginHTTPPrefix(requestPath, subPath)
 	proxy := &httputil.ReverseProxy{
 		Transport:     &http.Transport{DialContext: dial},
 		FlushInterval: -1, // stream every write immediately.
@@ -189,6 +191,16 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 			req.Header.Set(headerPluginUser, user.Name)
 			req.Header.Set(headerPluginUserID, user.ID)
 		},
+		// A redirect outside the plugin's own route would be followed by the
+		// browser together with the host's credentials, reaching the REST API
+		// or another plugin through this backend. Refuse it before any header
+		// or body reaches the client.
+		ModifyResponse: func(resp *http.Response) error {
+			if !isRedirectLocationAllowed(resp.StatusCode, resp.Header.Get("Location"), requestPath, prefix) {
+				return plugin.ErrHTTPRedirectOutside
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			respondUnavailable(w, err)
 		},
@@ -205,6 +217,75 @@ func stripHandshakeCredentials(rawQuery string) string {
 	middleware.StripCallerCredentialQuery(values, true)
 	values.Del("x_node_id")
 	return values.Encode()
+}
+
+// pluginHTTPPrefix returns the path of the plugin's own HTTP route from the
+// request path and the wildcard sub path. The prefix always ends with a slash,
+// so it cannot match a sibling path that merely shares the plugin id.
+func pluginHTTPPrefix(requestPath, subPath string) string {
+	prefix := strings.TrimSuffix(requestPath, subPath)
+	if !strings.HasSuffix(prefix, "/") {
+		prefix += "/"
+	}
+	return prefix
+}
+
+// isRedirectLocationAllowed reports whether a response may pass through with
+// its Location. A 304 and a response without Location are not redirects and
+// stay untouched. Any other 3xx Location must be a relative reference whose
+// resolved path stays below prefix: a scheme, a host, a protocol-relative form
+// or a backslash (which browsers normalize to a slash) is refused.
+//
+// The browser follows a redirect with the headers the host attached, so a
+// plugin must not be able to redirect a request to the REST API or to another
+// plugin through the same origin.
+func isRedirectLocationAllowed(status int, location, requestPath, prefix string) bool {
+	if status == http.StatusNotModified || location == "" {
+		return true
+	}
+	if status < http.StatusMultipleChoices || status >= http.StatusBadRequest {
+		return true
+	}
+
+	ref, err := url.Parse(location)
+	if err != nil {
+		return false
+	}
+	if ref.Scheme != "" || ref.Host != "" || strings.HasPrefix(location, "//") || strings.ContainsRune(location, '\\') {
+		return false
+	}
+
+	resolved := (&url.URL{Path: requestPath}).ResolveReference(ref)
+	// ResolveReference removes literal dot segments, so a remaining one was
+	// hidden in an escape such as `%2e%2e`; browsers still treat it as `..`
+	// and would leave the prefix.
+	if strings.Contains(resolved.Path, "\\") || hasDotPathSegment(resolved.Path) {
+		return false
+	}
+	return strings.HasPrefix(resolved.Path, prefix)
+}
+
+// hasDotPathSegment reports whether path still contains a `.` or `..` segment.
+func hasDotPathSegment(path string) bool {
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "." || segment == ".." {
+			return true
+		}
+	}
+	return false
+}
+
+// headerValue returns the first value of name in a plain header map, matching
+// the name case insensitively. The rpc result carries a map that a plugin
+// filled itself, so it may not use the canonical header casing.
+func headerValue(headers map[string][]string, name string) string {
+	for key, values := range headers {
+		if len(values) == 0 || !strings.EqualFold(key, name) {
+			continue
+		}
+		return values[0]
+	}
+	return ""
 }
 
 // dialerFor resolves how to reach the plugin's http capability: a unix socket
@@ -258,6 +339,7 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 		return
 	}
 
+	requestPath := c.Request.URL.Path
 	query := c.Request.URL.RawQuery
 	if middleware.IsWebSocketUpgrade(c.Request) {
 		query = stripHandshakeCredentials(query)
@@ -277,6 +359,17 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 		return
 	}
 
+	status := result.Status
+	if status == 0 {
+		status = http.StatusOK
+	}
+	// Check the Location before any header or body is written: an rpc plugin
+	// must not redirect out of its own route, as the unix proxy does not.
+	if !isRedirectLocationAllowed(status, headerValue(result.Headers, "Location"), requestPath, pluginHTTPPrefix(requestPath, subPath)) {
+		respondUnavailable(c.Writer, plugin.ErrHTTPRedirectOutside)
+		return
+	}
+
 	decoded, err := base64.StdEncoding.DecodeString(result.BodyBase64)
 	if err != nil {
 		respondUnavailable(c.Writer, plugin.ErrPluginHandshake)
@@ -286,10 +379,6 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 		for _, value := range values {
 			c.Writer.Header().Add(key, value)
 		}
-	}
-	status := result.Status
-	if status == 0 {
-		status = http.StatusOK
 	}
 	c.Writer.WriteHeader(status)
 	_, _ = c.Writer.Write(decoded)

@@ -432,6 +432,143 @@ func TestNewHTTPHandlerRPCReturns503OnCallError(t *testing.T) {
 	assertReleasedOnce(t, host)
 }
 
+func TestIsRedirectLocationAllowed(t *testing.T) {
+	const (
+		requestPath = "/api/plugins/official.http/http/echo"
+		prefix      = "/api/plugins/official.http/http/"
+	)
+
+	cases := []struct {
+		name     string
+		status   int
+		location string
+		want     bool
+	}{
+		{"relative inside prefix", http.StatusTemporaryRedirect, "next?x=1", true},
+		{"relative root of the prefix", http.StatusFound, "./", true},
+		{"query-only", http.StatusTemporaryRedirect, "?page=2", true},
+		{"absolute path inside prefix", http.StatusFound, "/api/plugins/official.http/http/next", true},
+		{"relative outside prefix", http.StatusTemporaryRedirect, "../users", false},
+		{"relative dot segments outside prefix", http.StatusFound, "users/../../../../api/users", false},
+		{"absolute same-origin REST API", http.StatusTemporaryRedirect, "/api/users", false},
+		{"absolute same-origin prefix lookalike", http.StatusFound, "/api/plugins/official.http/http-other", false},
+		{"encoded traversal", http.StatusFound, "/api/plugins/official.http/http/%2e%2e/users", false},
+		{"encoded separator", http.StatusFound, "/api%2fusers", false},
+		{"protocol-relative", http.StatusTemporaryRedirect, "//evil.example/path", false},
+		{"absolute URL", http.StatusTemporaryRedirect, "https://ui.example.com/api/plugins/official.http/http/next", false},
+		{"backslash", http.StatusFound, `\api\users`, false},
+		{"307", http.StatusTemporaryRedirect, "/api/users", false},
+		{"308", http.StatusPermanentRedirect, "/api/users", false},
+		{"304 with Location is untouched", http.StatusNotModified, "/api/users", true},
+		{"304 without Location is untouched", http.StatusNotModified, "", true},
+		{"3xx without Location is untouched", http.StatusFound, "", true},
+		{"2xx Location is untouched", http.StatusOK, "/api/users", true},
+		{"malformed Location", http.StatusFound, "/a%zz", false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want,
+				isRedirectLocationAllowed(tc.status, tc.location, requestPath, prefix))
+		})
+	}
+}
+
+func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
+	cases := []struct {
+		name         string
+		location     string
+		wantStatus   int
+		wantLocation string
+		wantBody     string
+	}{
+		{"relative inside prefix", "next?x=1", http.StatusTemporaryRedirect, "next?x=1", "upstream-secret"},
+		{"absolute same-origin REST API", "/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"protocol-relative", "//evil.example/path", http.StatusServiceUnavailable, "", "55219"},
+		{"relative outside prefix", "../users", http.StatusServiceUnavailable, "", "55219"},
+		{"307 absolute URL", "https://ui.example.com/api/users", http.StatusServiceUnavailable, "", "55219"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if runtime.GOOS == "windows" {
+				// The unix proxy tests need a real unix socket listener, which
+				// this environment does not provide; the helper and the rpc
+				// path cover the policy here.
+				t.Skip("unix sockets are not reliable in this test environment")
+			}
+			dir := socketTempDir(t)
+			startUnixHTTPServer(t, dir, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Location", tc.location)
+				w.WriteHeader(http.StatusTemporaryRedirect)
+				_, _ = w.Write([]byte("upstream-secret"))
+			})
+
+			host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("unix"), dataDir: dir}
+			server := newUnixProxyServer(t, host)
+
+			client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			}}
+			resp, err := client.Get(server.URL + "/plugins/official.http/http/echo")
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			body, err := io.ReadAll(resp.Body)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.wantStatus, resp.StatusCode)
+			assert.Equal(t, tc.wantLocation, resp.Header.Get("Location"))
+			// The upstream body must not leak through a refused redirect, and
+			// only its own error envelope may reach the client.
+			assert.Equal(t, tc.wantBody == "upstream-secret", strings.Contains(string(body), "upstream-secret"))
+			assert.Contains(t, string(body), tc.wantBody)
+			assertReleasedOnce(t, host)
+		})
+	}
+}
+
+func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
+	cases := []struct {
+		name         string
+		status       int
+		header       string
+		location     string
+		wantStatus   int
+		wantLocation string
+		wantBody     string
+	}{
+		{"relative inside prefix", http.StatusTemporaryRedirect, "Location", "next?x=1", http.StatusTemporaryRedirect, "next?x=1", "rpc-secret"},
+		{"lowercase location header", http.StatusFound, "location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"307", http.StatusTemporaryRedirect, "Location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"308", http.StatusPermanentRedirect, "Location", "/api/users", http.StatusServiceUnavailable, "", "55219"},
+		{"protocol-relative", http.StatusFound, "Location", "//evil.example/path", http.StatusServiceUnavailable, "", "55219"},
+		{"relative outside prefix", http.StatusFound, "Location", "../users", http.StatusServiceUnavailable, "", "55219"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			caller := newFakeCaller()
+			caller.results[protocol.MethodHTTPHandle] = protocol.HTTPHandleResult{
+				Status:     tc.status,
+				Headers:    map[string][]string{tc.header: {tc.location}},
+				BodyBase64: base64.StdEncoding.EncodeToString([]byte("rpc-secret")),
+			}
+			host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("rpc"), caller: caller}
+
+			c, recorder := newHTTPTestContext(http.MethodGet, "/api/plugins/official.http/http/echo",
+				nil, "official.http", "/echo")
+
+			NewHTTPHandler(host)(c)
+
+			assert.Equal(t, tc.wantStatus, recorder.Code)
+			assert.Equal(t, tc.wantLocation, recorder.Header().Get("Location"))
+			assert.Equal(t, tc.wantBody == "rpc-secret", strings.Contains(recorder.Body.String(), "rpc-secret"))
+			assert.Contains(t, recorder.Body.String(), tc.wantBody)
+			assertReleasedOnce(t, host)
+		})
+	}
+}
+
 func TestNewHTTPHandlerProxiesWebSocketsWithoutHandshakeCredentials(t *testing.T) {
 	dir := socketTempDir(t)
 

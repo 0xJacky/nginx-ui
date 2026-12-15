@@ -2,7 +2,14 @@
 import { useEventListener } from '@vueuse/core'
 import { isAxiosError } from 'axios'
 import { useSettingsStore } from '@/pinia'
-import { PAGE_HTTP_MESSAGE, PAGE_THEME_MESSAGE, parsePageHttpRequest, resolvePluginHttpUrl } from '@/plugin/pageBridge'
+import {
+  buildPageHttpRejection,
+  isPluginResponseUrl,
+  PAGE_HTTP_MESSAGE,
+  PAGE_THEME_MESSAGE,
+  parsePageHttpRequest,
+  resolvePluginHttpUrl,
+} from '@/plugin/pageBridge'
 import { pluginPageSrc } from '@/plugin/pageUrl'
 import { createPluginHttp } from '@/plugin/pluginHttp'
 import { usePluginStore } from '@/plugin/store'
@@ -46,8 +53,14 @@ function postToPage(frameWindow: Window, message: unknown) {
  */
 async function handleHttpRequest(frameWindow: Window, data: unknown) {
   const request = parsePageHttpRequest(data)
-  if (!request)
+  if (!request) {
+    // A refused path or method must still settle the page's promise. Invalid
+    // ids and non-http messages have no addressee and are ignored.
+    const rejection = buildPageHttpRejection(data)
+    if (rejection)
+      postToPage(frameWindow, rejection)
     return
+  }
 
   const requestId = request.id
 
@@ -79,6 +92,16 @@ async function handleHttpRequest(frameWindow: Window, data: unknown) {
       url,
       data: request.body,
     })
+
+    // If the browser followed a redirect, the final URL must stay under the
+    // plugin's own HTTP prefix; never forward data from outside it.
+    const responseUrl = (response.request as { responseURL?: string } | undefined)?.responseURL
+    const pluginBaseUrl = resolvePluginHttpUrl(props.pluginId, '/', window.location.href)
+    if (!isPluginResponseUrl(responseUrl, pluginBaseUrl ?? '')) {
+      fail('The plugin redirected outside its HTTP endpoints.')
+      return
+    }
+
     postToPage(frameWindow, {
       type: PAGE_HTTP_MESSAGE,
       id: requestId,
