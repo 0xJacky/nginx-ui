@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AccessBatchResult, AccessList } from '@/api/access_list'
+import { message } from 'antdv-next'
 import accessList from '@/api/access_list'
 import { listOptions, PublicValue } from './options'
 
@@ -13,8 +14,6 @@ const emit = defineEmits<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-
-const { message } = App.useApp()
 
 const lists = ref<AccessList[]>([])
 const selected = ref<string>()

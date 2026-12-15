@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Passkey } from '@/api/passkey'
 import { DeleteOutlined, EditOutlined, KeyOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import passkey from '@/api/passkey'
@@ -11,8 +12,6 @@ import { useUserStore } from '@/pinia'
 import AddPasskey from './AddPasskey.vue'
 
 dayjs.extend(relativeTime)
-
-const { message } = App.useApp()
 
 const user = useUserStore()
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { MessageInstance } from 'antdv-next/dist/message/interface'
 import type { HookAPI } from 'antdv-next/dist/modal/useModal/types'
 import type { NotificationInstance } from 'antdv-next/dist/notification/interface'
 import { App } from 'antdv-next'
@@ -13,7 +12,6 @@ onMounted(() => {
   try {
     const appInstance = App.useApp()
     appStore.setAppContext({
-      message: appInstance.message as MessageInstance,
       modal: appInstance.modal as HookAPI,
       notification: appInstance.notification as NotificationInstance,
     })

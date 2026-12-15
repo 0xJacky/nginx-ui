@@ -1,5 +1,13 @@
 import type { CosyError, CosyErrorRecord, HttpConfig } from './types'
-import { getErrorMessage, isTwoFactorCancelled, registerError, resolveErrorMessage, useMessageDedupe } from './error'
+import {
+  getErrorMessage,
+  isApiErrorReported,
+  isTwoFactorCancelled,
+  markApiErrorReported,
+  registerError,
+  resolveErrorMessage,
+  useMessageDedupe,
+} from './error'
 
 // Export everything needed from this module
 export type {
@@ -10,7 +18,9 @@ export type {
 
 export {
   getErrorMessage,
+  isApiErrorReported,
   isTwoFactorCancelled,
+  markApiErrorReported,
   registerError,
   resolveErrorMessage,
   useMessageDedupe,

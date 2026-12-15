@@ -2,7 +2,7 @@
 import type { TableSorterResult as SorterResult, TablePaginationConfig } from 'antdv-next'
 import type { ErrorLogEntry, PreflightResponse } from '@/api/nginx_log'
 import { DownOutlined, QuestionCircleOutlined, ReloadOutlined } from '@antdv-next/icons'
-import { DatePicker } from 'antdv-next'
+import { DatePicker, message } from 'antdv-next'
 import dayjs from 'dayjs'
 import nginx_log from '@/api/nginx_log'
 import { useWebSocketEventBusStore } from '@/pinia'
@@ -21,8 +21,6 @@ const { RangePicker } = DatePicker
 interface ErrorLogRow extends ErrorLogEntry {
   key: number
 }
-
-const { message } = App.useApp()
 
 const websocketEventBus = useWebSocketEventBusStore()
 let indexReadySubscriptionId: string | null = null

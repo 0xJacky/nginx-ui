@@ -4,6 +4,7 @@ import type { PluginInfo } from '@/api/plugin'
 import type { CatalogEntry, CatalogRelease, PluginInstallProgress, PluginInstallStatus } from '@/api/plugin_marketplace'
 import { PermissionList } from '@nginxui/plugin-market-ui'
 import { useIntervalFn, useTimeoutFn } from '@vueuse/core'
+import { message } from 'antdv-next'
 import pluginApi from '@/api/plugin'
 import {
   catalogEntryName,
@@ -45,7 +46,6 @@ const emit = defineEmits<{
 
 const open = defineModel<boolean>('open', { default: false })
 
-const { message } = App.useApp()
 const eventBus = useWebSocketEventBusStore()
 const consent = useMarketplaceConsent()
 

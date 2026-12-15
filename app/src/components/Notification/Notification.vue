@@ -2,6 +2,7 @@
 import type { Ref } from 'vue'
 import type { Notification } from '@/api/notification'
 import { BellOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, InfoCircleOutlined, WarningOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import notificationApi from '@/api/notification'
@@ -14,7 +15,7 @@ defineProps<{
   headerRef: HTMLElement
 }>()
 
-const { message, notification } = App.useApp()
+const { notification } = App.useApp()
 
 dayjs.extend(relativeTime)
 

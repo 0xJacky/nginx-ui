@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Cert, SelfSignedCertPayload } from '@/api/cert'
+import { message } from 'antdv-next'
 import cert from '@/api/cert'
 import { PrivateKeyTypeEnum } from '@/constants'
 import SelfSignedCertFields from './SelfSignedCertFields.vue'
@@ -11,8 +12,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   created: [cert: Cert]
 }>()
-
-const { message } = App.useApp()
 
 const visible = ref(false)
 const loading = ref(false)

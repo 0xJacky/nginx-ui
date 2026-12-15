@@ -3,6 +3,7 @@ import type { SelectProps } from 'antdv-next'
 import type { Ref } from 'vue'
 import type { AutoCertOptions } from '@/api/auto_cert'
 import type { SelfSignedCertPayload } from '@/api/cert'
+import { message } from 'antdv-next'
 import cert from '@/api/cert'
 import AutoCertForm from '@/components/AutoCertForm'
 import StringListInput from '@/components/StringListInput'
@@ -13,8 +14,6 @@ import SelfSignedCertFields from './SelfSignedCertFields.vue'
 const emit = defineEmits<{
   issued: [void]
 }>()
-
-const { message } = App.useApp()
 
 type CertType = 'wildcard' | 'custom' | 'self_signed'
 

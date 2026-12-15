@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Cert } from '@/api/cert'
+import { message } from 'antdv-next'
 import cert from '@/api/cert'
 import use2FAModal from '@/components/TwoFA/use2FAModal'
 import { AutoCertState } from '@/constants'
@@ -15,7 +16,6 @@ const props = defineProps<{
 
 const emit = defineEmits(['removed'])
 
-const { message } = App.useApp()
 const otpModal = use2FAModal()
 
 const modalVisible = ref(false)

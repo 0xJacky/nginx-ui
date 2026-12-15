@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AutoCertOptions } from '@/api/auto_cert'
 import { SyncOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import { useGlobalStore } from '@/pinia'
 import { useCertStore } from '../store'
 import IssueCertModal from './IssueCertModal.vue'
@@ -16,7 +17,6 @@ const emit = defineEmits<{
   saved: [void]
 }>()
 
-const { message } = App.useApp()
 const certStore = useCertStore()
 const refModal = useTemplateRef('refModal')
 

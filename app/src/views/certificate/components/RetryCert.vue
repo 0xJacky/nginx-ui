@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Cert } from '@/api/cert'
+import { message } from 'antdv-next'
 import { recordIssueOptions } from '../issueOptions'
 import IssueCertModal from './IssueCertModal.vue'
 
@@ -11,7 +12,6 @@ const emit = defineEmits<{
   retried: []
 }>()
 
-const { message } = App.useApp()
 const refModal = useTemplateRef('refModal')
 
 const issueOptions = computed(() => recordIssueOptions(props.cert))

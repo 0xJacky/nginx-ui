@@ -2,6 +2,7 @@
 import type { VariableRow } from './variables'
 import type { Snippet } from '@/api/snippet'
 import { useEventListener } from '@vueuse/core'
+import { message } from 'antdv-next'
 import snippet from '@/api/snippet'
 import BaseEditor from '@/components/BaseEditor'
 import FooterToolBar from '@/components/FooterToolbar'
@@ -16,7 +17,7 @@ import { hasVariableProblems, newVariable, toRows, toVariables } from './variabl
 
 const route = useRoute()
 const router = useRouter()
-const { message, modal } = App.useApp()
+const { modal } = App.useApp()
 const { current: language } = useSnippetDescription()
 
 // File of the snippet to edit; undefined to create a new one.

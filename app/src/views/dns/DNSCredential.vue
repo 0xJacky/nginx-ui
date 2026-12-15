@@ -3,13 +3,12 @@ import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
 import type { DNSProvider } from '@/api/auto_cert'
 import type { DnsCredential } from '@/api/dns_credential'
 import { datetimeRender, StdCurd } from '@uozi-admin/curd'
+import { message } from 'antdv-next'
 import auto_cert from '@/api/auto_cert'
 import dns_credential from '@/api/dns_credential'
 import { translatePluginText } from '@/plugin/text'
 import DNSChallenge from './components/DNSChallenge.vue'
 import DnsCredentialForm from './components/DnsCredentialForm.vue'
-
-const { message } = App.useApp()
 
 const dnsProviders = ref<DNSProvider[]>([])
 const refCurd = useTemplateRef('refCurd')

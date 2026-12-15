@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { ExternalNotify } from '@/api/external_notify'
 import { StdCurd } from '@uozi-admin/curd'
+import { message } from 'antdv-next'
 import externalNotify, { createExternalNotify, testMessage } from '@/api/external_notify'
 import columns from '../components/ExternalNotify/columns'
 import { loadPluginChannels, sanitizeConfig } from '../components/ExternalNotify/pluginChannels'
 
-const { message } = App.useApp()
 const table = useTemplateRef('table')
 
 const loadingStates = ref<Record<number, boolean>>({})

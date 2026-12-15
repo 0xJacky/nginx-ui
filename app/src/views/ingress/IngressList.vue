@@ -5,7 +5,7 @@ import type { Ingress } from '@/api/ingress'
 import { ReloadOutlined, SearchOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, createReusableTemplate, useBreakpoints, useDocumentVisibility, useIntervalFn, watchDebounced } from '@vueuse/core'
 import { useRouteQuery } from '@vueuse/router'
-import { Checkbox } from 'antdv-next'
+import { Checkbox, message } from 'antdv-next'
 import ingressApi from '@/api/ingress'
 import { formatDateTime, fromNow } from '@/lib/helper'
 import IngressCertExpiry from './components/IngressCertExpiry.vue'
@@ -13,7 +13,7 @@ import IngressDetail from './components/IngressDetail.vue'
 import IngressPhaseTag from './components/IngressPhaseTag.vue'
 import { backendHealth, backendHealthColor, filterIngresses, hostUrl, isGenerationBehind, ownersOf } from './ingressStatus'
 
-const { message, modal } = App.useApp()
+const { modal } = App.useApp()
 
 const docsUrl = 'https://nginxui.com/guide/ingress.html'
 

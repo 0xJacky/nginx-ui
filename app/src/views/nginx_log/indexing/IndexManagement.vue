@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Modal } from 'antdv-next'
+import { message, Modal } from 'antdv-next'
 import nginxLog from '@/api/nginx_log'
 
 // Props
@@ -17,8 +17,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   refresh: []
 }>()
-
-const { message } = App.useApp()
 
 // Reactive state
 const loading = ref(false)

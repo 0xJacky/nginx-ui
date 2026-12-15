@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { message } from 'antdv-next'
 import snippet from '@/api/snippet'
 import NodeSelector from '@/components/NodeSelector'
 import { useClusterSync } from '@/composables/useClusterSync'
@@ -9,7 +10,6 @@ const emit = defineEmits<{
 
 const open = defineModel<boolean>('open', { default: false })
 
-const { message } = App.useApp()
 const { report } = useClusterSync()
 
 const syncNodeIds = ref<number[]>([])

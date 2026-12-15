@@ -5,7 +5,7 @@ import { normalizeHttpError, shouldLogoutOnAuthFailure } from '../src/lib/http/n
 Object.assign(globalThis, {
   $gettext: (message: string) => message,
 })
-const { registerError, translateError } = await import('../src/lib/http/error')
+const { registerError, summarizeRequestError, translateError } = await import('../src/lib/http/error')
 
 describe('HTTP error normalization', () => {
   test('only current-session 403 responses log out, not old requests or 5xx failures', () => {
@@ -105,6 +105,33 @@ describe('HTTP error normalization', () => {
       })
       expect(await translateError(error)).toBe(message)
     }
+  })
+
+  test('logs only status, code and message, never the credential headers or body', () => {
+    const summary = summarizeRequestError({
+      code: 'ERR_BAD_RESPONSE',
+      message: 'Authorization failed',
+      config: {
+        headers: {
+          Authorization: 'Bearer log-secret-token',
+        },
+      },
+      request: {
+        headers: { Authorization: 'Bearer log-secret-token' },
+      },
+      response: {
+        status: 403,
+        data: { password: 'response-body-secret' },
+      },
+    })
+
+    expect(summary).toEqual({
+      status: 403,
+      code: 'ERR_BAD_RESPONSE',
+      message: 'Authorization failed',
+    })
+    expect(JSON.stringify(summary)).not.toContain('log-secret')
+    expect(JSON.stringify(summary)).not.toContain('response-body-secret')
   })
 
   test('preserves transport errors and discards untrusted metadata', async () => {

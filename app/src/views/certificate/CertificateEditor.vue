@@ -2,9 +2,10 @@
 import type { Ref } from 'vue'
 import type { Cert, SelfSignedCertPayload } from '@/api/cert'
 import { EditOutlined, EllipsisOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import cert, { toSelfSignedPayload } from '@/api/cert'
 import { AutoCertState, normalizePrivateKeyType } from '@/constants'
-import { getErrorMessage } from '@/lib/http'
+import { getErrorMessage, isApiErrorReported } from '@/lib/http'
 import { useGlobalStore } from '@/pinia'
 import { collectChangedPaths } from '@/utils/changedPaths'
 import { PreferenceSaveBar } from '@/views/preference/components/Shell'
@@ -24,8 +25,6 @@ import RenewCert from './components/RenewCert.vue'
 import SelfSignedCertManagement from './components/SelfSignedCertManagement.vue'
 import { recordIssueOptions } from './issueOptions'
 import { useCertStore } from './store'
-
-const { message } = useGlobalApp()
 
 const route = useRoute()
 const certStore = useCertStore()
@@ -364,7 +363,9 @@ async function save() {
   // eslint-disable-next-line ts/no-explicit-any
   catch (e: any) {
     errors.value = e.errors ?? {}
-    message.error(e.message ?? $gettext('Server error'))
+    // The interceptor already toasted an API failure; only local errors here.
+    if (!isApiErrorReported(e))
+      message.error(e.message ?? $gettext('Server error'))
   }
   finally {
     saving.value = false

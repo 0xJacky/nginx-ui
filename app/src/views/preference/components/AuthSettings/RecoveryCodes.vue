@@ -3,6 +3,7 @@ import type { TwoFAStatus } from '@/api/2fa'
 import type { RecoveryCode } from '@/api/recovery'
 import { CopyOutlined, WarningOutlined } from '@antdv-next/icons'
 import { UseClipboard } from '@vueuse/components'
+import { message } from 'antdv-next'
 import recovery from '@/api/recovery'
 import { use2FAModal } from '@/components/TwoFA'
 
@@ -14,8 +15,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: [void]
 }>()
-
-const { message } = App.useApp()
 
 const _codes = ref<RecoveryCode[]>()
 const codes = computed(() => _codes.value ?? props.recoveryCodes)

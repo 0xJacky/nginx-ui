@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { HistoryOutlined, ThunderboltOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import { AccessControlCard, LocationAccessSelect, LocationAccessTag, useAccessControlStore } from '@/components/AccessControl'
 import CodeEditor from '@/components/CodeEditor/CodeEditor.vue'
 import ConfigHistory from '@/components/ConfigHistory'
@@ -16,8 +17,6 @@ import EditorHTTPSCard from '@/views/site/site_edit/components/HTTPS/EditorHTTPS
 import { extractSiteDomains, hasTLSServer, sameStringList } from '@/views/site/site_edit/components/HTTPS/siteHTTPSState'
 import QuickSetupModal from '@/views/site/site_edit/components/QuickSetupModal.vue'
 import { useSiteEditorStore } from './store'
-
-const { message } = App.useApp()
 
 const route = useRoute()
 

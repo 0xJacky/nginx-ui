@@ -2,12 +2,11 @@
 import type { Ref } from 'vue'
 
 import type { BannedIP } from '@/api/settings'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import setting from '@/api/settings'
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
 import useSystemSettingsStore from '../store'
-
-const { message } = App.useApp()
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)

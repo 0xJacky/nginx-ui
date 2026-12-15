@@ -6,7 +6,7 @@ import type { NginxLogRow } from '@/plugin/types'
 import { CheckCircleOutlined, ExclamationCircleOutlined, StopOutlined, SyncOutlined } from '@antdv-next/icons'
 import { StdCurd } from '@uozi-admin/curd'
 import { useRouteQuery } from '@vueuse/router'
-import { Badge, Modal, Tag, Tooltip } from 'antdv-next'
+import { Badge, message, Modal, Tag, Tooltip } from 'antdv-next'
 import dayjs from 'dayjs'
 import nginxLog from '@/api/nginx_log'
 import { DevDebugPanel } from '@/components/DevDebugPanel'
@@ -21,8 +21,6 @@ import { useIndexProgress } from './composables/useIndexProgress'
 import IndexProgressBar from './indexing/components/IndexProgressBar.vue'
 import IndexManagement from './indexing/IndexManagement.vue'
 import { applyPluginColumns, pluginColumnKey, stripPluginParams } from './pluginColumns'
-
-const { message } = App.useApp()
 
 const router = useRouter()
 const stdCurdRef = ref()

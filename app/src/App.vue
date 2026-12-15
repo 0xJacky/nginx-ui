@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { theme } from 'antdv-next'
 import en_US from 'antdv-next/locale/en_US'
 import zh_CN from 'antdv-next/locale/zh_CN'
 import zh_TW from 'antdv-next/locale/zh_TW'
@@ -8,6 +7,7 @@ import AppProvider from '@/components/AppProvider'
 import { isNodeSwitching } from '@/composables/useNodeSwitch'
 import { useSessionExpiry } from '@/composables/useSessionExpiry'
 import gettext from '@/gettext'
+import { antdThemeConfig, syncStaticHolderTheme } from '@/lib/helper/antdTheme'
 import { useSettingsStore } from '@/pinia'
 
 const route = useRoute()
@@ -52,15 +52,18 @@ const lang = computed(() => {
 
 const settings = useSettingsStore()
 const is_theme_dark = computed(() => settings.theme === 'dark')
+const appTheme = computed(() => antdThemeConfig(is_theme_dark.value))
+
+// The static message and notification holders live outside the declarative
+// ConfigProvider tree, so publish the theme globally before the first toast.
+watch(is_theme_dark, isDark => syncStaticHolderTheme(isDark), { immediate: true })
 
 loadTranslations(route)
 </script>
 
 <template>
   <AConfigProvider
-    :theme="{
-      algorithm: is_theme_dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-    }"
+    :theme="appTheme"
     :locale="lang"
     :button="{ autoInsertSpace: false }"
   >

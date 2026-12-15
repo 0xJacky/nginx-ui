@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RecoveryCode } from '@/api/recovery'
 import { CheckCircleOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import otp from '@/api/otp'
 import { use2FAModal } from '@/components/TwoFA'
 import TOTPEnrollment from '@/components/TwoFA/TOTPEnrollment.vue'
@@ -8,7 +9,6 @@ import { useUserStore } from '@/pinia'
 
 const { status = false } = defineProps<{ status?: boolean }>()
 const emit = defineEmits<{ refresh: [void] }>()
-const { message } = App.useApp()
 const user = useUserStore()
 const recoveryCodes = defineModel<RecoveryCode[]>('recoveryCodes')
 const enrolling = ref(false)

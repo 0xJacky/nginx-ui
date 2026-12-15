@@ -1,6 +1,7 @@
 <script setup lang="tsx">
 import type { RecoveryCode } from '@/api/recovery'
 import { use2FAModal } from '@/components/TwoFA'
+import { summarizeRequestError } from '@/lib/http/error'
 import { useUserStore } from '@/pinia'
 import { Passkey, RecoveryCodes, TOTP } from '@/views/preference/components/AuthSettings'
 
@@ -36,7 +37,7 @@ async function getCurrentUser() {
     userForm.value.name = info.value.name || ''
   }
   catch (error) {
-    console.error('Failed to get current user:', error)
+    console.error('Failed to get current user:', summarizeRequestError(error))
     // Handle error (could show notification)
   }
   finally {
@@ -58,7 +59,7 @@ async function updateUserInfo() {
     })
   }
   catch (error) {
-    console.error('Failed to update user info:', error)
+    console.error('Failed to update user info:', summarizeRequestError(error))
   }
   finally {
     loading.value = false
@@ -92,7 +93,7 @@ async function changePassword() {
     })
   }
   catch (error) {
-    console.error('Failed to update password:', error)
+    console.error('Failed to update password:', summarizeRequestError(error))
     // Handle error (could show notification)
   }
   finally {
