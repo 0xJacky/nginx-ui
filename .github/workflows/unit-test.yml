@@ -2,8 +2,8 @@ name: Unit Tests
 
 on:
   push:
-    branches-ignore:
-      - weblate
+    branches:
+      - '**'
     paths:
       - "**/*.go"
       - go.mod

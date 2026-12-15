@@ -2,8 +2,9 @@ name: Build
 
 on:
   push:
-    branches-ignore:
-      - 'weblate'
+    # Any branch, but not tags: releases are handled separately.
+    branches:
+      - '**'
     paths:
       - "app/**/*.js"
       - "app/**/*.ts"
