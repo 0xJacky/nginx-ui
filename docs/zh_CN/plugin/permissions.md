@@ -52,8 +52,22 @@ Nginx UI 在插件进程一侧执行权限检查，每一次宿主调用都会�
 
 因此 `core_api` 权限的作用是让守规矩的浏览器包只做它声明过的事，并告诉安装插件的人它的浏览器包会调用 REST API；它不是安全边界。调用 REST API 的浏览器包应声明 `core_api`，并且只通过 `registry.coreHttp` 调用，绝不绕过它。评估带浏览器包的插件时，请像评估它的进程一样，看它由谁发布。
 
-::: warning 弃用说明
-目前 Nginx UI 还不会拒绝没有 `core_api` 的浏览器包调用 REST API。这类浏览器包仍能拿到可用的 `registry.coreHttp`，第一次调用时会在浏览器控制台输出弃用警告。`window.NginxUI.shared.http` 是同一个客户端但不做任何检查，同样已弃用，第一次使用时也会警告。之后的版本会拒绝没有已批准 `core_api` 权限的插件通过 `registry.coreHttp` 发出的每次调用，并移除 `window.NginxUI.shared.http`。如果浏览器包需要调用 REST API，请现在就声明 `core_api`。
+::: danger 破坏性变更：强制启用 `core_api`
+在首个执行此变更的版本之前，没有 `core_api` 的浏览器包仍能拿到可用的 `registry.coreHttp`（第一次调用只会输出弃用警告），并且 `window.NginxUI.shared.http` 会在不做任何检查的情况下暴露同一个客户端。现在，已批准权限中没有 `core_api` 的插件每次通过 `registry.coreHttp` 发起的调用都会被拒绝，`window.NginxUI.shared.http` 变为 `undefined`。仍在使用的浏览器包会在运行时失败，宿主无法替它迁移。
+
+迁移浏览器包：
+
+- 在 `plugin.json` 的 `permissions` 中加入 `core_api`；
+- 把所有 `window.NginxUI.shared.http` 调用替换为 `registry.coreHttp`；
+- 插件自身接口继续使用 `registry.http`；
+- 静态页面无法调用 REST API，请使用[页面桥接](./pages.md#calling-the-plugin)；
+- 提升插件主版本号，并把 `min_nginx_ui_version` 设为首个执行此变更的版本；该版本号在发布时确定，不要猜测。
+
+在更新中加入 `core_api` 会要求操作员重新批准。在批准之前，更新后的插件保持停止，其能力不可用；这与任何新权限的规则相同，参见[已授予与已请求的权限](#granted-and-requested-permissions)。
+
+唯一的兼容例外是 `GET /dns_credentials`：没有 `core_api` 的插件仍会从 `listDnsCredentials` 获得该列表，不含机密，也不分页，因此旧版 DNS-01 发布仍能保留凭据选择器。其他路径和方法一律拒绝。
+
+这一检查只是让守规矩的浏览器包遵守自己的声明，并不是安全边界，因为浏览器包运行在页面中，可以自行发送请求。静态页面则不同：它们运行在具有不透明来源的沙箱框架中，无法调用 REST API，只能通过[页面桥接](./pages.md#calling-the-plugin)访问所属插件。
 :::
 
 ### 敏感权限 {#sensitive-permissions}

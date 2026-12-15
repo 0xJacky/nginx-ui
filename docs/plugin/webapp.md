@@ -123,9 +123,27 @@ Expect `setup` to run more than once and reset any module level state in it.
 | `http` | HTTP client for the plugin's own [HTTP endpoints](./http.md), based at `./api/plugins/<plugin id>/http`. Resolves with the full response. |
 | `wsUrl(path)` | The URL of a WebSocket to `path` under the plugin's HTTP endpoints, with what Nginx UI needs to accept it. Optional. |
 | `loadChunk(name)` | Loads a declared [chunk](#chunks). Optional. |
-| `coreHttp` | Client for the Nginx UI REST API. Resolves with the response body. Requires the `core_api` permission: without it, calls work for now with a deprecation warning and a later release rejects them, see [Permissions in the Browser](./permissions.md#permissions-in-the-browser). Use it instead of the deprecated `window.NginxUI.shared.http`. |
+| `coreHttp` | Client for the Nginx UI REST API. Resolves with the response body. Requires the approved `core_api` permission: every call without it rejects, see [Permissions in the Browser](./permissions.md#permissions-in-the-browser). The deprecated `window.NginxUI.shared.http` is removed. The check keeps honest bundles to their declarations; it is not a security boundary. Static pages are isolated instead: they run in a sandboxed frame and use [the page bridge](./pages.md#calling-the-plugin). |
 | `manifest` | The plugin's manifest. |
 | `host` | Read-only `{ theme, locale, nodeId, username }`. |
+
+### Breaking Changes in the Browser Runtime {#browser-runtime-breaking-changes}
+
+These changes reach the browser bundle, not the plugin protocol: `api_version`
+stays `1`. They belong to the first release that ships them; raise the plugin's
+major version and set `min_nginx_ui_version` to that release.
+
+- `registry.coreHttp` rejects every call of a plugin without approved
+  `core_api`, and `window.NginxUI.shared.http` is removed. Declare `core_api`
+  and use `registry.coreHttp`, see
+  [Permissions in the Browser](./permissions.md#permissions-in-the-browser).
+  Adding `core_api` in an update keeps the plugin stopped until the operator
+  approves the new permission.
+- Static pages no longer share the host origin: they are sandboxed, the
+  `nginx-ui:token` message is removed and a page calls its plugin through
+  `nginx-ui:http`, see [Static Pages](./pages.md#calling-the-plugin). A page
+  must target `*` and compare `event.source`, because its reply origin is
+  `null`.
 
 Text in the interface uses the gettext of Nginx UI: write English source
 strings and ship their translations with `registerTranslations`. The same

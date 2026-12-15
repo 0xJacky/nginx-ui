@@ -36,3 +36,12 @@ outline: [2, 3]
 不带预发布后缀的版本也接受该版本的预发布版本：需要 `3.0.0` 的插件可以在 `3.0.0-beta.1` 上运行。如果要求至少某个预发布版本，请写明它，例如 `3.0.0-rc.2`。
 
 它仅作建议。Nginx UI 会显示它，也可能拒绝启用需要更新版本的插件，但它不属于协议，插件仍应检查自己使用的可选功能是否存在。在浏览器包中，请检测运行时的可选成员（例如 `registry.loadChunk`）是否存在，而不是依赖版本号。
+
+## 浏览器运行时的破坏性变更 {#breaking-changes-in-the-browser-runtime}
+
+并非所有破坏性变更都会改变 `api_version`。浏览器包运行在 Nginx UI 页面中，宿主运行时独立于插件协议，因此不触及服务端协议、却会破坏已安装浏览器包的变更仍保持 `api_version` 为 `1`。浏览器运行时的破坏性变更由 `min_nginx_ui_version` 与功能检测来管理：
+
+- 没有已批准 `core_api` 的插件，`registry.coreHttp` 的每次调用都会被拒绝，`window.NginxUI.shared.http` 已移除。迁移方式：声明 `core_api`，改用 `registry.coreHttp`，并注意在更新中加入该权限后，插件会保持停止，直到操作员批准。
+- 静态页面运行在具有不透明来源的沙箱中，`nginx-ui:token` 消息已移除。迁移方式：通过 `nginx-ui:http` 调用插件，以 `*` 为目标，比较 `event.source`，并停止使用宿主存储、Cookie、DOM、表单、弹窗或下载。
+
+发生此类破坏时，即使 `api_version` 不变，也应提升插件主版本号。把 `min_nginx_ui_version` 设为首个执行该变更的版本；该版本号在发布时确定。较旧的宿主可能仍暴露 `window.NginxUI.shared.http` 并应答 `nginx-ui:token`，因此不能靠成员缺失来做向后兼容的功能检测：请正向检测新行为，不要在低于 `min_nginx_ui_version` 的宿主上假定旧行为已消失。

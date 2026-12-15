@@ -99,9 +99,16 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 | `http` | 访问插件自己的 [HTTP 接口](./http.md)的 HTTP 客户端，基础路径为 `./api/plugins/<插件 ID>/http`。返回完整的响应。 |
 | `wsUrl(path)` | 连接到插件 HTTP 接口下 `path` 的 WebSocket 地址，包含 Nginx UI 接受连接所需的信息。可选。 |
 | `loadChunk(name)` | 加载已声明的[分块](#chunks)。可选。 |
-| `coreHttp` | Nginx UI REST API 的客户端，返回响应体。需要 `core_api` 权限：没有该权限时，目前调用仍可用但会输出弃用警告，之后的版本会拒绝这些调用，参见[浏览器中的权限](./permissions.md#permissions-in-the-browser)。请用它代替已弃用的 `window.NginxUI.shared.http`。 |
+| `coreHttp` | Nginx UI REST API 的客户端，返回响应体。需要已批准的 `core_api` 权限：没有该权限时，每次调用都会被拒绝，参见[浏览器中的权限](./permissions.md#permissions-in-the-browser)。已弃用的 `window.NginxUI.shared.http` 已移除。这一检查只是让守规矩的浏览器包遵守自己的声明，并不是安全边界。静态页面则是隔离的：它们运行在沙箱框架中，并使用[页面桥接](./pages.md#calling-the-plugin)。 |
 | `manifest` | 插件的清单。 |
 | `host` | 只读的 `{ theme, locale, nodeId, username }`。 |
+
+### 浏览器运行时的破坏性变更 {#browser-runtime-breaking-changes}
+
+这些变更作用于浏览器包，而不是插件协议：`api_version` 仍为 `1`。它们属于首个包含这些变更的版本；请提升插件主版本号，并把 `min_nginx_ui_version` 设为该版本。
+
+- 没有已批准 `core_api` 的插件，`registry.coreHttp` 的每次调用都会被拒绝，且 `window.NginxUI.shared.http` 已移除。请声明 `core_api` 并使用 `registry.coreHttp`，参见[浏览器中的权限](./permissions.md#permissions-in-the-browser)。在更新中加入 `core_api` 后，插件会保持停止，直到操作员批准新权限。
+- 静态页面不再与宿主同源：页面进入沙箱，`nginx-ui:token` 消息已移除，页面通过 `nginx-ui:http` 调用所属插件，参见[静态页面](./pages.md#calling-the-plugin)。由于回复来源为 `null`，页面必须以 `*` 为目标并比较 `event.source`。
 
 界面中的文字使用 Nginx UI 的 gettext：编写英文原文，并通过 `registerTranslations` 提供翻译。同样的翻译也用于[插槽](./slots.md)的标签、DNS-01 凭据表单和处理指示器。
 

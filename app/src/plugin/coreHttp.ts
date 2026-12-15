@@ -4,36 +4,22 @@ import type { DnsCredentialSummary } from '@/components/DnsCredentialEditor/dnsC
 /** Permission a plugin needs before `registry.coreHttp` reaches the host API. */
 export const CORE_API_PERMISSION = 'core_api'
 
-/**
- * Whether a plugin without `core_api` is refused the host API.
- *
- * Off during the deprecation period: such a plugin still gets the real client
- * and a warning, so a plugin released before the check, the official DNS-01
- * among them, keeps working until its update is out. Turning it on also has to
- * drop `http` from `window.NginxUI.shared`, see `shared.ts`.
- */
-export const ENFORCE_CORE_API = false
-
 type CoreHttp = typeof http
 
 /**
- * Wraps every method of `client` so that the first call logs `message`. When
- * `reject` is set, calls reject with that message instead of reaching the
- * client; the warning is logged too because a bundle may swallow the
- * rejection.
+ * Builds a client whose every call logs `message` once and then rejects with
+ * it. A bundle may swallow the rejection, so the warning stays in the console.
  */
-function guardedCoreHttp(client: CoreHttp, message: string, reject: boolean): CoreHttp {
+function guardedCoreHttp(message: string): CoreHttp {
   let warned = false
 
-  function guard<Method extends keyof CoreHttp>(method: Method): CoreHttp[Method] {
-    return ((...args: Parameters<CoreHttp[Method]>) => {
+  function guard<Method extends keyof CoreHttp>(_method: Method): CoreHttp[Method] {
+    return ((..._args: Parameters<CoreHttp[Method]>) => {
       if (!warned) {
         warned = true
         console.warn(message)
       }
-      if (reject)
-        return Promise.reject(new Error(message))
-      return (client[method] as (...callArgs: unknown[]) => Promise<unknown>)(...args)
+      return Promise.reject(new Error(message))
     }) as CoreHttp[Method]
   }
 
@@ -47,11 +33,9 @@ function guardedCoreHttp(client: CoreHttp, message: string, reject: boolean): Co
 }
 
 export interface CoreHttpOptions {
-  /** Defaults to `ENFORCE_CORE_API`. */
-  enforce?: boolean
   /**
-   * Answers `get('/dns_credentials')` of a plugin without `core_api` once the
-   * check is enforced, see `dnsCredentialsShim`.
+   * Answers `get('/dns_credentials')` of a plugin without `core_api`, see
+   * `dnsCredentialsShim`.
    */
   listDnsCredentials?: () => Promise<DnsCredentialSummary[]>
 }
@@ -63,10 +47,10 @@ function isDnsCredentialList(url: string): boolean {
 
 /**
  * Lets DNS-01 releases from before `listDnsCredentials` keep their credential
- * picker on a host that enforces `core_api`: such a release pages
- * `GET /dns_credentials` through `registry.coreHttp`. The list is answered
- * from `listDnsCredentials`, so it carries no secrets, and without pagination,
- * so the plugin stops after the first page. Every other call still rejects.
+ * picker: such a release pages `GET /dns_credentials` through
+ * `registry.coreHttp` without `core_api`. The list is answered from
+ * `listDnsCredentials`, so it carries no secrets, and without pagination, so
+ * the plugin stops after the first page. Every other call still rejects.
  */
 function dnsCredentialsShim(
   denied: CoreHttp,
@@ -84,8 +68,10 @@ function dnsCredentialsShim(
  * The host API client for a plugin whose approved permissions are
  * `permissions`.
  *
- * Bundles run in the host page, so this keeps honest plugins to what they
- * declared; it is not a security boundary against a malicious one.
+ * A plugin without `core_api` gets a client whose every call rejects.
+ * Bundles run in the host page and can send their own requests, so this keeps
+ * honest plugins to their declarations; it is not a security boundary against
+ * a malicious one.
  */
 export function coreHttpFor(
   pluginId: string,
@@ -96,36 +82,11 @@ export function coreHttpFor(
   if (permissions?.includes(CORE_API_PERMISSION))
     return client
 
-  const enforce = options.enforce ?? ENFORCE_CORE_API
-  if (!enforce) {
-    return guardedCoreHttp(
-      client,
-      `[plugin] ${pluginId}: registry.coreHttp without the ${CORE_API_PERMISSION} permission is deprecated, `
-      + `a later Nginx UI release rejects these calls`,
-      false,
-    )
-  }
-
   const denied = guardedCoreHttp(
-    client,
     `[plugin] ${pluginId}: registry.coreHttp needs the ${CORE_API_PERMISSION} permission`,
-    true,
   )
 
   return options.listDnsCredentials
     ? dnsCredentialsShim(denied, options.listDnsCredentials)
     : denied
-}
-
-/**
- * The host API client as `window.NginxUI.shared.http`, kept for the
- * deprecation period. The first call logs a warning; it never rejects.
- */
-export function deprecatedSharedHttp(client: CoreHttp): CoreHttp {
-  return guardedCoreHttp(
-    client,
-    `[plugin] window.NginxUI.shared.http is deprecated and a later Nginx UI release removes it, `
-    + `declare the ${CORE_API_PERMISSION} permission and use registry.coreHttp`,
-    false,
-  )
 }
