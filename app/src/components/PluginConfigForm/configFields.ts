@@ -68,6 +68,25 @@ export function configurationSecretBlankValue(rememberedPlaceholder: string | un
   return rememberedPlaceholder ?? ''
 }
 
+/**
+ * The remembered stored placeholder after the model changed. A redacted value
+ * is remembered for the next native blank, and a typed value keeps the memory
+ * so typing then blanking restores the stored placeholder. An explicit clear
+ * (an empty string) forgets it, and so does a model reset (undefined, as when
+ * a kind change drops a key): a later blank must stay an explicit clear rather
+ * than restore a placeholder of a value the model no longer has.
+ */
+export function configurationSecretRememberedValue(
+  remembered: string | undefined,
+  value: string | undefined,
+): string | undefined {
+  if (isConfigurationValueRedacted(value))
+    return value
+  if (value === '' || value === undefined)
+    return undefined
+  return remembered
+}
+
 /** The value of an explicit clear: the key stays present with an empty string, so the host can tell it from an untouched echo. */
 export function clearConfigurationSecretValue(): string {
   return ''

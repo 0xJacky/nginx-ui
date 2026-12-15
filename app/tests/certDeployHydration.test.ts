@@ -43,9 +43,20 @@ describe('deploy target kind hydration', () => {
     expect(target.config.stale_from_another_kind).toBe('drop-on-user-change')
   })
 
-  test('only a user-initiated kind change drops placeholders and undeclared keys', () => {
+  test('picking the kind a target already has is a no-op', () => {
     const target = {
       kind: 'plugin:a',
+      config: { ...savedConfig },
+    }
+
+    applyUserDeployKindChange(target, 'plugin:a')
+
+    expect(target.config).toEqual(savedConfig)
+  })
+
+  test('a user kind change drops placeholders and undeclared keys', () => {
+    const target = {
+      kind: 'plugin:gone',
       config: { ...savedConfig },
     }
 

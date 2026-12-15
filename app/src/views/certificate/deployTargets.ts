@@ -58,6 +58,9 @@ export function applyUserDeployKindChange(
   target: { kind?: string, config?: Record<string, string> },
   kind: string,
 ): void {
+  // Picking the kind the target already has changes nothing to sanitize.
+  if (target.kind === kind)
+    return
   if (!findDeployKind(kind))
     return
   target.config = sanitizeDeployConfig(kind, target.config)

@@ -8,6 +8,7 @@ import {
   configurationSecretDisplayValue,
   configurationSecretMaskVisible,
   configurationSecretPlaceholder,
+  configurationSecretRememberedValue,
   isConfigurationValueRedacted,
   updateConfigurationSecretValue,
 } from '../src/components/PluginConfigForm/configFields'
@@ -72,6 +73,31 @@ describe('configurationSecretPlaceholder', () => {
   })
 })
 
+describe('configurationSecretRememberedValue', () => {
+  test('remembers a redacted value for the next native blank', () => {
+    expect(configurationSecretRememberedValue(undefined, PROTECTED_VALUE_PLACEHOLDER))
+      .toBe(PROTECTED_VALUE_PLACEHOLDER)
+    expect(configurationSecretRememberedValue(PROTECTED_VALUE_PLACEHOLDER, PROTECTED_VALUE_PLACEHOLDER))
+      .toBe(PROTECTED_VALUE_PLACEHOLDER)
+  })
+
+  test('keeps the memory across typing so typing then blanking restores it', () => {
+    expect(configurationSecretRememberedValue(PROTECTED_VALUE_PLACEHOLDER, 'typed'))
+      .toBe(PROTECTED_VALUE_PLACEHOLDER)
+  })
+
+  test('forgets it on an explicit clear and on a model reset', () => {
+    expect(configurationSecretRememberedValue(PROTECTED_VALUE_PLACEHOLDER, ''))
+      .toBeUndefined()
+    expect(configurationSecretRememberedValue(PROTECTED_VALUE_PLACEHOLDER, undefined))
+      .toBeUndefined()
+  })
+
+  test('a typed value without a remembered placeholder stays unremembered', () => {
+    expect(configurationSecretRememberedValue(undefined, 'typed')).toBeUndefined()
+  })
+})
+
 describe('updateConfigurationSecretValue', () => {
   test('a blank keeps the redacted placeholder instead of dropping the key', () => {
     expect(updateConfigurationSecretValue(PROTECTED_VALUE_PLACEHOLDER, '')).toBe(PROTECTED_VALUE_PLACEHOLDER)
@@ -101,22 +127,29 @@ describe('deploy target secret traversal', () => {
     let remembered: string | undefined
     let model: string | undefined
 
+    // Mirrors the SecretInput watcher on props.value: a model change may
+    // remember, keep or forget the stored placeholder.
+    function setModel(value: string | undefined) {
+      model = value
+      remembered = configurationSecretRememberedValue(remembered, value)
+    }
+
     return {
       hydrate(value: string) {
-        model = value
-        remembered = isConfigurationValueRedacted(value)
-          ? value
-          : undefined
+        setModel(value)
+      },
+      reset() {
+        setModel(undefined)
       },
       type(value: string) {
-        model = updateConfigurationSecretValue(model, value)
+        setModel(updateConfigurationSecretValue(model, value))
       },
       blank() {
-        model = updateConfigurationSecretValue(model, configurationSecretBlankValue(remembered))
+        setModel(updateConfigurationSecretValue(model, configurationSecretBlankValue(remembered)))
       },
       clear() {
         remembered = undefined
-        model = clearConfigurationSecretValue()
+        setModel(clearConfigurationSecretValue())
       },
       payload() {
         return JSON.stringify({ api_token: model })
@@ -161,6 +194,18 @@ describe('deploy target secret traversal', () => {
     const f = form()
     f.hydrate(PROTECTED_VALUE_PLACEHOLDER)
     f.clear()
+    f.blank()
+    expect(f.model()).toBe('')
+    expect(f.payload()).toBe('{"api_token":""}')
+  })
+
+  test('a model reset after a kind change forgets the stale placeholder', () => {
+    const f = form()
+    f.hydrate(PROTECTED_VALUE_PLACEHOLDER)
+    // A user kind change drops the key the new kind does not carry, so the
+    // model resets to undefined without remounting the input.
+    f.reset()
+    f.type('replacement-credential')
     f.blank()
     expect(f.model()).toBe('')
     expect(f.payload()).toBe('{"api_token":""}')

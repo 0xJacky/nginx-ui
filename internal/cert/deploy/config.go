@@ -226,7 +226,9 @@ type ConfigRestoreConflict struct {
 //   - A key both carry follows the overlay rules below.
 //
 // A kind change without a placeholder is used as sent, because it carries the
-// full values of the new kind; with a placeholder it is rejected. A typed
+// full values of the new kind; with a placeholder it is rejected. An explicit
+// clear inside a kind change deletes the key, as it does for a same-kind
+// submission, so a cleared field stores no key. A typed
 // value for a key the kind does not declare and a placeholder on a value a
 // read did not mask are rejected without comparing the submitted value with
 // the stored one, so the answer cannot confirm a guess. An echoed placeholder
@@ -239,7 +241,15 @@ func RestoreRedactedConfig(originKind, updateKind string, originSecretKeys []str
 		if !carries {
 			// A kind change without a placeholder carries the full values of
 			// the new kind, so there is no stored form to resolve against.
-			return maps.Clone(submitted), ConfigSecretKeysOf(updateKind, submitted), nil
+			// An explicit clear is a key present with an empty string: it
+			// deletes the key instead of storing an empty value.
+			cleared := maps.Clone(submitted)
+			for key, value := range cleared {
+				if value == "" {
+					delete(cleared, key)
+				}
+			}
+			return cleared, ConfigSecretKeysOf(updateKind, cleared), nil
 		}
 		return nil, nil, &ConfigRestoreConflict{
 			Reason:      RestoreConflictKindChanged,

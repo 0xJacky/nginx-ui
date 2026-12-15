@@ -5,7 +5,7 @@ import {
   configurationSecretDisplayValue,
   configurationSecretMaskVisible,
   configurationSecretPlaceholder,
-  isConfigurationValueRedacted,
+  configurationSecretRememberedValue,
 } from './configFields'
 
 // Edits one configuration secret of a plugin form. A stored value reads as
@@ -31,15 +31,13 @@ const isFocused = ref(false)
 
 // The stored placeholder belongs to the field, not the visible text: a model
 // change made by the user's own typing must not forget the stored value the
-// field stands for. An explicit clear, or a model reset to an empty string,
-// forgets it, so a later blank edit stays an explicit clear.
+// field stands for. An explicit clear, or a model reset to an empty string or
+// undefined (a kind change drops the key), forgets it, so a later blank edit
+// stays an explicit clear.
 const rememberedPlaceholder = ref<string>()
 
 watch(() => props.value, value => {
-  if (isConfigurationValueRedacted(value))
-    rememberedPlaceholder.value = value
-  else if (value === '')
-    rememberedPlaceholder.value = undefined
+  rememberedPlaceholder.value = configurationSecretRememberedValue(rememberedPlaceholder.value, value)
 }, { immediate: true })
 
 const maskVisible = computed(() => configurationSecretMaskVisible(props.value, isFocused.value))

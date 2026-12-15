@@ -859,6 +859,18 @@ func TestKindChangeRequiresNewValues(t *testing.T) {
 	keys, recorded := deploy.DecodeConfigSecretKeys(stored.ConfigSecretKeys)
 	require.True(t, recorded)
 	require.Equal(t, []string{"api_token"}, keys)
+
+	// An explicit clear in a kind change deletes the key instead of storing an
+	// empty value, while a non-empty value beside it is still saved.
+	recorder = request(router, http.MethodPost, path,
+		`{"kind":"`+apiTestKind+`","config":{"zone_id":"z3","api_token":""}}`, session)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	stored = storedTarget(t, created.ID)
+	require.Equal(t, apiTestKind, stored.Kind)
+	require.Equal(t, map[string]string{"zone_id": "z3"}, stored.Config)
+	keys, recorded = deploy.DecodeConfigSecretKeys(stored.ConfigSecretKeys)
+	require.True(t, recorded)
+	require.Empty(t, keys)
 }
 
 // TestTargetSecretMetadataSurvivesFormChanges covers a plugin update that
