@@ -109,6 +109,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 
 - 没有已批准 `core_api` 的插件，除 `GET /dns_credentials` 兼容例外外，`registry.coreHttp` 的每次调用都会被拒绝，且 `window.NginxUI.shared.http` 已移除。请声明 `core_api` 并使用 `registry.coreHttp`，参见[浏览器中的权限](./permissions.md#permissions-in-the-browser)。在更新中加入 `core_api` 后，插件会保持停止，直到操作员批准新权限。
 - 静态页面不再与宿主同源：页面进入沙箱，`nginx-ui:token` 消息已移除，页面通过 `nginx-ui:http` 调用所属插件，参见[静态页面](./pages.md#calling-the-plugin)。页面必须以 `*` 为目标并比较 `event.source`：页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源。
+- 宿主文档设置了 `frame-src 'self'`，因此插件页面无法把它的框架导向其他来源，浏览器包也无法嵌入跨源框架。
 
 界面中的文字使用 Nginx UI 的 gettext：编写英文原文，并通过 `registerTranslations` 提供翻译。同样的翻译也用于[插槽](./slots.md)的标签、DNS-01 凭据表单和处理指示器。
 

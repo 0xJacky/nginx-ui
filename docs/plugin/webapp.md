@@ -145,6 +145,9 @@ major version and set `min_nginx_ui_version` to that release.
   `nginx-ui:http`, see [Static Pages](./pages.md#calling-the-plugin). A page
   must target `*` and compare `event.source`: messages from the page arrive
   with origin `null`, host replies carry the Nginx UI origin.
+- The host document sets `frame-src 'self'`, so a plugin page cannot navigate
+  its frame to another origin and a browser bundle cannot embed a cross-origin
+  frame.
 
 Text in the interface uses the gettext of Nginx UI: write English source
 strings and ship their translations with `registerTranslations`. The same
