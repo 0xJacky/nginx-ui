@@ -81,7 +81,7 @@ test('server dashboard renders non-zero live gauges over the analytics WebSocket
     has: page.getByText('Memory and Storage', { exact: true }),
   }).first()
   await expect(memoryCard).toBeVisible()
-  await expectPositiveText(memoryCard.locator('.apexcharts-datalabel-value').first())
+  await expectPositiveText(memoryCard.locator('.radial-bar .center-text').first())
 
   const cpuCard = page.locator('.ant-card').filter({
     has: page.getByText('CPU Status', { exact: true }),

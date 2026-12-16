@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { Series } from '@/components/Chart/types'
-
-import { storeToRefs } from 'pinia'
-import VueApexCharts from 'vue3-apexcharts'
-import { useSettingsStore } from '@/pinia'
+import { GaugeChart } from 'echarts/charts'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import VChart from 'vue-echarts'
+import { buildRadialOption } from '@/components/Chart/options'
 
 const props = defineProps<{
   series: Series[] | number[]
@@ -13,76 +14,18 @@ const props = defineProps<{
   bottomText?: string
 }>()
 
-const settings = useSettingsStore()
+use([GaugeChart, CanvasRenderer])
 
-const { theme } = storeToRefs(settings)
-
-function fontColor() {
-  return theme.value === 'dark'
-    ? '#fcfcfc'
-    : undefined
-}
-
-const chartOptions = computed(() => ({
-  series: props.series,
-  chart: {
-    type: 'radialBar',
-    offsetY: 0,
-  },
-  plotOptions: {
-    radialBar: {
-      startAngle: -135,
-      endAngle: 135,
-      dataLabels: {
-        name: {
-          fontSize: '14px',
-          color: props.colors,
-          offsetY: 36,
-        },
-        value: {
-          offsetY: -12,
-          fontSize: '14px',
-          color: fontColor(),
-          formatter: () => {
-            return props.centerText
-          },
-        },
-      },
-    },
-  },
-  fill: {
-    colors: props.colors,
-  },
-  labels: [props.name],
-  states: {
-    hover: {
-      filter: {
-        type: 'none',
-      },
-    },
-    active: {
-      filter: {
-        type: 'none',
-      },
-    },
-  },
-}))
+const option = computed(() => buildRadialOption(Number(props.series[0]), props.colors))
 </script>
 
 <template>
-  <!-- Use theme as key to rerender the chart when theme changes to prevent style issues -->
-  <div
-    :key="theme"
-    class="radial-bar-container"
-  >
-    <VueApexCharts
-      v-if="centerText"
-      class="radialBar"
-      type="radialBar"
-      height="205"
-      :options="chartOptions"
-      :series="series"
-    />
+  <div class="radial-bar-container">
+    <div v-if="centerText" class="radial-bar">
+      <VChart :option="option" autoresize />
+      <span class="center-text">{{ centerText }}</span>
+      <span class="name" :style="{ color: colors }">{{ name }}</span>
+    </div>
     <p class="bottom-text">
       {{ bottomText }}
     </p>
@@ -96,12 +39,32 @@ const chartOptions = computed(() => ({
   align-items: center;
   margin: 0 auto;
 
-  .radialBar {
-    // ApexCharts reserves ~41px of empty canvas above the ring and ~38px below
-    // it. Crop that dead space so the card stays compact without shrinking the
-    // ring itself.
-    margin-top: -35px;
-    margin-bottom: -23px;
+  .radial-bar {
+    position: relative;
+    width: 100%;
+    height: 141px;
+    // The ring is open at the bottom, pull the total closer to it.
+    margin: -3px 0 -8px;
+  }
+
+  .center-text,
+  .name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    font-size: 14px;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .center-text {
+    top: 62px;
+  }
+
+  .name {
+    top: 94px;
+    font-weight: 600;
   }
 
   .bottom-text {

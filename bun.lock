@@ -27,7 +27,6 @@
         "@xterm/addon-fit": "^0.11.0",
         "@xterm/xterm": "^6.0.0",
         "antdv-next": "~1.8.5",
-        "apexcharts": "^8.10.0",
         "axios": "1.22.0",
         "dayjs": "^1.11.23",
         "echarts": "^6.1.0",
@@ -52,7 +51,6 @@
         "vue-echarts": "^8.3.2",
         "vue-router": "^5.7.1",
         "vue3-ace-editor": "2.2.4",
-        "vue3-apexcharts": "1.6.0",
         "vue3-gettext": "4.0.1",
         "vuedraggable": "^4.1.0",
         "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
@@ -143,7 +141,6 @@
     "@xterm/xterm": "^6.0.0",
     "ace-builds": "^1.45.2",
     "antdv-next": "~1.8.5",
-    "apexcharts": "^8.10.0",
     "autoprefixer": "^10.7.1",
     "axios": "1.22.0",
     "dayjs": "^1.11.23",
@@ -177,7 +174,6 @@
     "vue-router": "^5.7.1",
     "vue-tsc": "^3.4.1",
     "vue3-ace-editor": "2.2.4",
-    "vue3-apexcharts": "1.6.0",
     "vue3-gettext": "4.0.1",
     "vuedraggable": "^4.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
@@ -876,10 +872,6 @@
     "ansis": ["ansis@4.4.0", "", {}, "sha512-9k3v7xcHwgdO/DruxGIg4HtjvlAZlcnsX/mzqUb1t3NkYnl9kK2UJ+Gq0io+vQf7iT//BD/HB/NBkUR1LWxoeA=="],
 
     "antdv-next": ["antdv-next@1.8.5", "", { "dependencies": { "@ant-design/colors": "^8.0.1", "@ant-design/fast-color": "^3.0.1", "@antdv-next/cssinjs": "^1.2.1", "@antdv-next/icons": "^1.1.2", "@v-c/async-validator": "^1.0.3", "@v-c/cascader": "^1.1.8", "@v-c/checkbox": "^1.0.3", "@v-c/collapse": "^1.0.4", "@v-c/color-picker": "^1.1.0", "@v-c/dialog": "^1.2.4", "@v-c/drawer": "^1.0.10", "@v-c/dropdown": "^1.1.2", "@v-c/image": "^1.1.6", "@v-c/input": "^1.3.3", "@v-c/input-number": "^1.2.2", "@v-c/listy": "^1.2.2", "@v-c/mentions": "^1.3.1", "@v-c/menu": "^1.4.9", "@v-c/mutate-observer": "^1.0.4", "@v-c/notification": "^2.0.8", "@v-c/pagination": "^1.3.3", "@v-c/picker": "^1.7.3", "@v-c/progress": "^1.1.1", "@v-c/qrcode": "^1.0.3", "@v-c/rate": "^1.0.2", "@v-c/resize-observer": "^1.1.5", "@v-c/segmented": "^1.0.7", "@v-c/select": "^1.3.5", "@v-c/slick": "^1.0.4", "@v-c/slider": "^1.1.7", "@v-c/steps": "^1.0.7", "@v-c/switch": "^1.0.2", "@v-c/table": "^1.3.8", "@v-c/tabs": "^1.4.6", "@v-c/textarea": "^1.2.2", "@v-c/tooltip": "^1.1.5", "@v-c/tour": "^1.1.7", "@v-c/tree": "^1.2.7", "@v-c/tree-select": "^1.1.4", "@v-c/trigger": "^1.1.9", "@v-c/upload": "^1.1.3", "@v-c/util": "^1.4.4", "@v-c/virtual-list": "^1.1.8", "@vueuse/core": "^14.4.0", "dayjs": "^1.11.23", "es-toolkit": "1.52.0", "scroll-into-view-if-needed": "^3.1.0", "throttle-debounce": "^5.0.2" } }, "sha512-ldn5BxG0fc1KUGhw0IQMYdIOGFxe0B0xpcv6IVIO3Nfpz09Z5LkPTFPXB0QochIPCbfIZ/kGxTOk6791APtKKQ=="],
-
-    "apex-commons": ["apex-commons@0.11.0", "", {}, "sha512-r0t1hq4eNzjqRHlf0qG9jiwhd3g/68A9QvgVyjres4oif72NWA1pcvFizpx7gjc/SPECALq0KkL5f12ODIDBPA=="],
-
-    "apexcharts": ["apexcharts@8.10.0", "", { "dependencies": { "apex-commons": "^0.11.0" } }, "sha512-aX0/ukrXT0Cg9rHdFAmDgOFnEAq4zb263oZtlWHENP1xx+15iYS2hRKlQC4JCU54AO8Iwkw70LCk2FEr8hYL8A=="],
 
     "are-docs-informative": ["are-docs-informative@0.1.1", "", {}, "sha512-sqRsNQBwbKLRX0jV5Cu5uzmtflf892n4Vukz7T659ebL4pz3mpOqCMU7lxMoBTFwnp10E3YB5ZcyHM41W5bcDA=="],
 
@@ -1746,8 +1738,6 @@
     "vue-tsc": ["vue-tsc@3.4.1", "", { "dependencies": { "@volar/typescript": "2.4.33", "@vue/language-core": "3.4.1" }, "peerDependencies": { "typescript": ">=5.0.0" }, "bin": { "vue-tsc": "./bin/vue-tsc.js" } }, "sha512-0ACJCrew8n0/eEMGcLNlBii7rBfQ4DK8l0SnNtA7PC9M91rCkRw9daYBkakAShJwOMhJPxOa6dgKA+m6qtIzsQ=="],
 
     "vue3-ace-editor": ["vue3-ace-editor@2.2.4", "", { "dependencies": { "resize-observer-polyfill": "^1.5.1" }, "peerDependencies": { "ace-builds": "*", "vue": "^3" } }, "sha512-FZkEyfpbH068BwjhMyNROxfEI8135Sc+x8ouxkMdCNkuj/Tuw83VP/gStFQqZHqljyX9/VfMTCdTqtOnJZGN8g=="],
-
-    "vue3-apexcharts": ["vue3-apexcharts@1.6.0", "", { "peerDependencies": { "apexcharts": "> 3.0.0", "vue": "> 3.0.0" } }, "sha512-gemKFXpw4TuVcllwyKJGYjTwiJQxxCUwbXsiiEEZjs0zc9jvOHvreN8frXz7QbnYqMqOHF9D1TBqwENvoPNjLw=="],
 
     "vue3-gettext": ["vue3-gettext@4.0.1", "", { "dependencies": { "command-line-args": "^6.0.2", "glob": "^13.0.6", "lilconfig": "^3.1.3", "pofile": "^1.1.4" }, "peerDependencies": { "vue": ">=3.0.0" }, "bin": { "vue-gettext-compile": "dist/gettext_compile.js", "vue-gettext-extract": "dist/gettext_extract.js" } }, "sha512-dbqBv0X7L8EOnEjL78sNfAelig96lOBVnVN7zIJs8kekXaOQ+xUlYCyc4epFBFyXoFtYGzMCLS5uCJn9KozmWg=="],
 

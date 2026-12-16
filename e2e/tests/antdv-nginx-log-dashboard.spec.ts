@@ -150,15 +150,25 @@ test('nginx log dashboard keeps antdv-next controls, charts, and rendered tables
   for (let index = 0; index < await statistics.count(); index++)
     await expect(statistics.nth(index).locator('.ant-statistic-content-value')).toContainText(/\S/)
 
-  const charts = dashboard.locator('.apexcharts-canvas')
+  const charts = dashboard.locator('.hourly-chart canvas, .daily-trends-chart canvas')
   await expect(charts).toHaveCount(2)
   for (let index = 0; index < await charts.count(); index++) {
     const chart = charts.nth(index)
     await expect(chart).toBeVisible()
-    // apexcharts 7 also renders legend and tooltip markers as svg inside the canvas,
-    // so match the chart's own root rather than any svg.
-    await expect(chart.locator('svg.apexcharts-svg')).toBeVisible()
-    await expect.poll(() => chart.locator('.apexcharts-series').count()).toBeGreaterThan(0)
+    // The charts draw on a canvas, so look for pixels in the two series colors,
+    // below the title and the legend.
+    await expect.poll(() => chart.evaluate((canvas: HTMLCanvasElement) => {
+      const top = Math.round(70 * canvas.height / canvas.clientHeight)
+      const { data } = canvas.getContext('2d')!.getImageData(0, top, canvas.width, canvas.height - top)
+      const hasColor = (red: number, green: number, blue: number) => {
+        for (let offset = 0; offset < data.length; offset += 4) {
+          if (data[offset] === red && data[offset + 1] === green && data[offset + 2] === blue && data[offset + 3] === 255)
+            return true
+        }
+        return false
+      }
+      return hasColor(24, 144, 255) && hasColor(82, 196, 26)
+    })).toBe(true)
   }
 
   const tables = dashboard.locator('.ant-table')
