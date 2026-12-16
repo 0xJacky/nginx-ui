@@ -455,6 +455,8 @@ func TestIsRedirectLocationAllowed(t *testing.T) {
 		{"encoded traversal", http.StatusFound, "/api/plugins/official.http/http/%2e%2e/users", false},
 		{"encoded separator", http.StatusFound, "/api%2fusers", false},
 		{"pipe encoded separator traversal", http.StatusFound, "|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers", false},
+		{"uppercase pipe encoded separator traversal", http.StatusFound, "|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers", false},
+		{"uppercase pipe encoded backslash traversal", http.StatusFound, "|%5C%5C%5C%5C%5C..%5C..%5C..%5C..%5Cusers", false},
 		{"uppercase encoded separator traversal", http.StatusFound, "/%2F%2F%2F%2F%2F..%2F..%2F..%2F..%2Fusers", false},
 		{"lowercase encoded backslash", http.StatusFound, "/api%5cusers", false},
 		{"uppercase encoded backslash", http.StatusFound, "/api%5Cusers", false},
@@ -506,6 +508,7 @@ func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
 		{"duplicate values safe then evil", []string{"next?x=1", "/api/users"}, http.StatusServiceUnavailable, "", "55219"},
 		{"duplicate values evil then safe", []string{"/api/users", "next?x=1"}, http.StatusServiceUnavailable, "", "55219"},
 		{"encoded separator pipe traversal", []string{"|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers"}, http.StatusServiceUnavailable, "", "55219"},
+		{"uppercase encoded separator pipe traversal", []string{"|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator traversal", []string{"/%2F%2F%2F%2F%2F..%2F..%2F..%2F..%2Fusers"}, http.StatusServiceUnavailable, "", "55219"},
 	}
 
@@ -575,6 +578,7 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 		{"two Location values safe then evil", http.StatusTemporaryRedirect, map[string][]string{"Location": {"/api/plugins/official.http/http/safe", "/api/users"}}, http.StatusServiceUnavailable, "", "55219"},
 		{"two Location values evil then safe", http.StatusTemporaryRedirect, map[string][]string{"Location": {"/api/users", "/api/plugins/official.http/http/safe"}}, http.StatusServiceUnavailable, "", "55219"},
 		{"encoded separator pipe traversal", http.StatusFound, map[string][]string{"Location": {"|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"uppercase encoded separator pipe traversal", http.StatusFound, map[string][]string{"Location": {"|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator traversal", http.StatusFound, map[string][]string{"Location": {"/%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}}, http.StatusServiceUnavailable, "", "55219"},
 	}
 
