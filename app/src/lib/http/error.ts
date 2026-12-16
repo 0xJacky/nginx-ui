@@ -104,6 +104,7 @@ export function useMessageDedupe(interval = 5000): MessageDedupe {
         // failures to a persistent, closable notification instead.
         if (content.length > 80) {
           notification.error({
+            key: content,
             title: $gettext('Server error'),
             description: content,
             placement: 'bottomRight',

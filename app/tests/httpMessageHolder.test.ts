@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
 
 const messageError = mock(() => {})
 const notificationError = mock(() => {})
@@ -26,6 +26,10 @@ describe('HTTP error message holder', () => {
     notificationError.mockClear()
   })
 
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   test('reports short API errors through the static antdv-next message holder', async () => {
     await useMessageDedupe().error('deploy target config field zone_id is invalid')
     expect(messageError).toHaveBeenCalledTimes(1)
@@ -42,6 +46,7 @@ describe('HTTP error message holder', () => {
     expect(messageError).not.toHaveBeenCalled()
     expect(notificationError).toHaveBeenCalledTimes(1)
     expect(notificationError).toHaveBeenCalledWith({
+      key: content,
       title: 'Server error',
       description: content,
       placement: 'bottomRight',
@@ -49,6 +54,27 @@ describe('HTTP error message holder', () => {
       closable: true,
       style: { width: '360px' },
     })
+  })
+
+  test('reuses one persistent notification for refreshes beyond the dedupe window', async () => {
+    jest.useFakeTimers()
+    const dedupe = useMessageDedupe()
+    const content = `${'deploy target config field zone_id is invalid: '.repeat(3)}check the DNS provider permissions`
+    expect(content.length).toBeGreaterThan(80)
+
+    // A page that reloads itself reports the same failure every 8 seconds,
+    // which is outside the 5 second dedupe window, as on the Nodes page.
+    for (let index = 0; index < 5; index++) {
+      if (index > 0)
+        jest.advanceTimersByTime(8000)
+      await dedupe.error(content)
+    }
+
+    expect(messageError).not.toHaveBeenCalled()
+    expect(notificationError).toHaveBeenCalledTimes(5)
+    for (const call of notificationError.mock.calls) {
+      expect((call[0] as { key?: string }).key).toBe(content)
+    }
   })
 
   test('suppresses the same content within the dedupe interval', async () => {
