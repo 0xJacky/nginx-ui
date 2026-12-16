@@ -453,6 +453,8 @@ func TestIsRedirectLocationAllowed(t *testing.T) {
 		{"absolute same-origin REST API", http.StatusTemporaryRedirect, "/api/users", false},
 		{"absolute same-origin prefix lookalike", http.StatusFound, "/api/plugins/official.http/http-other", false},
 		{"encoded traversal", http.StatusFound, "/api/plugins/official.http/http/%2e%2e/users", false},
+		{"encoded dot traversal", http.StatusFound, "%2e/../%2e/../%2e/../users", false},
+		{"uppercase encoded dot traversal", http.StatusFound, "%2E/../%2E/../%2E/../users", false},
 		{"encoded separator", http.StatusFound, "/api%2fusers", false},
 		{"pipe encoded separator traversal", http.StatusFound, "|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers", false},
 		{"uppercase pipe encoded separator traversal", http.StatusFound, "|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers", false},
@@ -464,8 +466,10 @@ func TestIsRedirectLocationAllowed(t *testing.T) {
 		{"query encoded slash is data", http.StatusTemporaryRedirect, "next?to=%2fapi%2fusers", true},
 		{"query uppercase encoded slash is data", http.StatusFound, "next?to=%2Fapi", true},
 		{"query encoded backslash is data", http.StatusFound, "next?q=%5c", true},
+		{"query encoded dot is data", http.StatusFound, "next?q=%2e%2e", true},
 		{"fragment encoded slash is data", http.StatusFound, "next#%2fapi", true},
 		{"fragment encoded backslash is data", http.StatusFound, "next#%5Capi", true},
+		{"fragment encoded dot is data", http.StatusFound, "next#%2E%2E", true},
 		{"protocol-relative", http.StatusTemporaryRedirect, "//evil.example/path", false},
 		{"absolute URL", http.StatusTemporaryRedirect, "https://ui.example.com/api/plugins/official.http/http/next", false},
 		{"backslash", http.StatusFound, `\api\users`, false},
@@ -510,6 +514,9 @@ func TestNewHTTPHandlerUnixProxyChecksRedirectLocation(t *testing.T) {
 		{"encoded separator pipe traversal", []string{"|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers"}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator pipe traversal", []string{"|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator traversal", []string{"/%2F%2F%2F%2F%2F..%2F..%2F..%2F..%2Fusers"}, http.StatusServiceUnavailable, "", "55219"},
+		{"encoded dot traversal", []string{"%2e/../%2e/../%2e/../users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"uppercase encoded dot traversal", []string{"%2E/../%2E/../%2E/../users"}, http.StatusServiceUnavailable, "", "55219"},
+		{"encoded dot in query is data", []string{"next?x=%2e%2e"}, http.StatusTemporaryRedirect, "next?x=%2e%2e", "upstream-secret"},
 	}
 
 	for _, tc := range cases {
@@ -580,6 +587,9 @@ func TestNewHTTPHandlerRPCRefusesRedirectOutsidePrefix(t *testing.T) {
 		{"encoded separator pipe traversal", http.StatusFound, map[string][]string{"Location": {"|%2f%2f%2f%2f%2f..%2f..%2f..%2f..%2fusers"}}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator pipe traversal", http.StatusFound, map[string][]string{"Location": {"|%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}}, http.StatusServiceUnavailable, "", "55219"},
 		{"uppercase encoded separator traversal", http.StatusFound, map[string][]string{"Location": {"/%2F%2F%2F%2F%2F..%2F%2F%2F%2F%2Fusers"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"encoded dot traversal", http.StatusFound, map[string][]string{"Location": {"%2e/../%2e/../%2e/../users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"uppercase encoded dot traversal", http.StatusFound, map[string][]string{"Location": {"%2E/../%2E/../%2E/../users"}}, http.StatusServiceUnavailable, "", "55219"},
+		{"encoded dot in query is data", http.StatusTemporaryRedirect, map[string][]string{"Location": {"next?x=%2e%2e"}}, http.StatusTemporaryRedirect, "next?x=%2e%2e", "rpc-secret"},
 	}
 
 	for _, tc := range cases {

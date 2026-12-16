@@ -285,13 +285,13 @@ func isRedirectLocationAllowed(status int, location, requestPath, prefix string)
 		return true
 	}
 
-	// nginx merges consecutive slashes and decodes escapes before it resolves
-	// dot segments, while Go resolves the decoded path where empty segments
-	// absorb `..`. The two can disagree on where a percent-encoded separator
-	// lands, so refuse any escape that decodes to a path separator. Only the
-	// raw path is inspected: query and fragment escapes never reach nginx as
-	// path data.
-	if hasEncodedPathSeparator(rawLocationPath(location)) {
+	// Go resolves escaped paths before decoding them, while nginx and browsers
+	// decode escapes and merge slashes first. The two can disagree on where an
+	// encoded separator or dot segment lands: `%2e/../` cancels out for Go but
+	// climbs out of the prefix for a browser. Refuse any escape that decodes to
+	// a path separator or a dot outright. Only the raw path is inspected:
+	// query and fragment escapes never reach nginx as path data.
+	if hasEncodedPathEscape(rawLocationPath(location)) {
 		return false
 	}
 
@@ -304,9 +304,9 @@ func isRedirectLocationAllowed(status int, location, requestPath, prefix string)
 	}
 
 	resolved := (&url.URL{Path: requestPath}).ResolveReference(ref)
-	// ResolveReference removes literal dot segments, so a remaining one was
-	// hidden in an escape such as `%2e%2e`; browsers still treat it as `..`
-	// and would leave the prefix.
+	// ResolveReference removes literal dot segments, so a remaining one means
+	// the reference did not resolve as expected. Refuse it rather than guess
+	// which reader is right.
 	if strings.Contains(resolved.Path, "\\") || hasDotPathSegment(resolved.Path) {
 		return false
 	}
@@ -323,11 +323,11 @@ func rawLocationPath(location string) string {
 	return location
 }
 
-// hasEncodedPathSeparator reports whether a raw path carries a
-// percent-encoded slash or backslash in any casing.
-func hasEncodedPathSeparator(path string) bool {
+// hasEncodedPathEscape reports whether a raw path carries a percent-encoded
+// slash, backslash or dot in any casing.
+func hasEncodedPathEscape(path string) bool {
 	lower := strings.ToLower(path)
-	return strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c")
+	return strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") || strings.Contains(lower, "%2e")
 }
 
 // hasDotPathSegment reports whether path still contains a `.` or `..` segment.

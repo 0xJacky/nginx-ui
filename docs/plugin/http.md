@@ -20,9 +20,11 @@ plugin. Such a response becomes a 503 error without the upstream body. Each
 `Location` is evaluated as the browser receives it: CR and LF become spaces
 and leading and trailing spaces and tabs are trimmed first, matching what
 net/http writes. A raw path, before any query or fragment, that contains
-`%2f` or `%5c` in any letter case is refused even if decoding would keep it
-inside the prefix, because nginx decodes escapes and merges slashes before
-routing; escapes in a query or fragment are not checked.
+`%2f`, `%5c` or `%2e` in any letter case is refused even if decoding would
+keep it inside the prefix: nginx and browsers decode escapes and resolve dot
+segments before routing, while Go resolves the still-escaped path, so an
+encoded dot such as `%2e/../` can leave the prefix for them even though it
+cancels out here. Escapes in a query or fragment are not checked.
 
 The bridge also removes `X-Accel-Redirect` from plugin responses on both
 transports, whatever its casing, while keeping `X-Accel-Buffering`: nginx
