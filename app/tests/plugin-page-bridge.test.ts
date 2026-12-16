@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   buildPageHttpRejection,
   isPluginResponseUrl,
+  isResponseFromPlugin,
   PAGE_HTTP_MESSAGE,
   parsePageHttpRequest,
   resolvePluginHttpUrl,
@@ -231,6 +232,46 @@ describe('isPluginResponseUrl', () => {
     expect(isPluginResponseUrl(`${BASE_URL}status`.replace('ui.example.com', 'evil.example.com'), BASE_URL)).toBe(false)
     expect(isPluginResponseUrl('/app/api/plugins/com.example.demo/http/status', BASE_URL)).toBe(false)
     expect(isPluginResponseUrl(`${BASE_URL}status`, '')).toBe(false)
+  })
+})
+
+describe('isResponseFromPlugin', () => {
+  const BASE_URL = 'https://ui.example.com/app/api/plugins/com.example.demo/http/'
+
+  test('refuses a failed response whose final URL left the plugin prefix', () => {
+    expect(isResponseFromPlugin(
+      {
+        request: { responseURL: 'https://ui.example.com/app/api/users' },
+      },
+      BASE_URL,
+    )).toBe(false)
+    expect(isResponseFromPlugin(
+      {
+        request: { responseURL: 'https://ui.example.com/app/api/plugins/other/http/x' },
+      },
+      BASE_URL,
+    )).toBe(false)
+  })
+
+  test('accepts a response that stayed under the plugin prefix', () => {
+    expect(isResponseFromPlugin({
+      request: { responseURL: `${BASE_URL}status` },
+    }, BASE_URL)).toBe(true)
+    expect(isResponseFromPlugin({
+      request: { responseURL: `${BASE_URL}next?x=1` },
+    }, BASE_URL)).toBe(true)
+  })
+
+  test('accepts a missing response or response URL', () => {
+    expect(isResponseFromPlugin(undefined, BASE_URL)).toBe(true)
+    expect(isResponseFromPlugin({}, BASE_URL)).toBe(true)
+    expect(isResponseFromPlugin({ request: {} }, BASE_URL)).toBe(true)
+  })
+
+  test('refuses an unparsable final URL', () => {
+    expect(isResponseFromPlugin({
+      request: { responseURL: '/app/api/users' },
+    }, BASE_URL)).toBe(false)
   })
 })
 

@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios'
 import { useSettingsStore } from '@/pinia'
 import {
   buildPageHttpRejection,
-  isPluginResponseUrl,
+  isResponseFromPlugin,
   PAGE_HTTP_MESSAGE,
   PAGE_THEME_MESSAGE,
   parsePageHttpRequest,
@@ -86,6 +86,8 @@ async function handleHttpRequest(frameWindow: Window, data: unknown) {
     return
   }
 
+  const pluginBaseUrl = resolvePluginHttpUrl(props.pluginId, '/', window.location.href) ?? ''
+
   try {
     const response = await pluginHttp.request({
       method: request.method,
@@ -95,9 +97,7 @@ async function handleHttpRequest(frameWindow: Window, data: unknown) {
 
     // If the browser followed a redirect, the final URL must stay under the
     // plugin's own HTTP prefix; never forward data from outside it.
-    const responseUrl = (response.request as { responseURL?: string } | undefined)?.responseURL
-    const pluginBaseUrl = resolvePluginHttpUrl(props.pluginId, '/', window.location.href)
-    if (!isPluginResponseUrl(responseUrl, pluginBaseUrl ?? '')) {
+    if (!isResponseFromPlugin(response, pluginBaseUrl)) {
       fail('The plugin redirected outside its HTTP endpoints.')
       return
     }
@@ -114,6 +114,12 @@ async function handleHttpRequest(frameWindow: Window, data: unknown) {
     const failedResponse = isAxiosError(error)
       ? error.response
       : undefined
+    // A failed response can come from a followed redirect too: forwarding its
+    // status or body would leak the REST API or another plugin's error content.
+    if (!isResponseFromPlugin(failedResponse, pluginBaseUrl)) {
+      fail('The plugin redirected outside its HTTP endpoints.')
+      return
+    }
     const message = error instanceof Error
       ? error.message
       : 'The request failed.'

@@ -117,7 +117,7 @@ window.addEventListener('message', (event) => {
 | `id` | string 或 number | 请求的 ID。 |
 | `ok` | boolean | 接口以 2xx 状态应答时为 `true`。 |
 | `status` | number | 响应的 HTTP 状态；未收到响应时为 `undefined`。 |
-| `data` | JSON 或文本 | 接口的响应体；`ok` 为 `false` 时为错误响应体；没有内容时为 `undefined`。 |
+| `data` | JSON 或文本 | 接口的响应体；`ok` 为 `false` 时为错误响应体；没有内容时为 `undefined`，宿主拒绝离开插件接口的重定向时也是 `undefined`。 |
 | `error` | string | 调用失败的原因，`ok` 为 `false` 时存在。 |
 
 插件未加载、路径被拒绝或请求失败时，宿主回复 `ok: false`。请通过 `id` 关联回复：页面可能同时有多个调用，插件也可能以任意顺序应答。

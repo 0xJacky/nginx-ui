@@ -334,3 +334,17 @@ export function isPluginResponseUrl(responseUrl: string | undefined, pluginBaseU
 
   return actual.origin === base.origin && actual.pathname.startsWith(base.pathname)
 }
+
+/**
+ * True when an axios response, successful or failed, carries no final URL or
+ * one that stayed under the plugin HTTP prefix. Both branches of the bridge
+ * forward data only after this check, so a followed redirect can never hand
+ * the page the body of the REST API or another plugin.
+ */
+export function isResponseFromPlugin(
+  response: { request?: unknown } | undefined,
+  pluginBaseUrl: string,
+): boolean {
+  const responseUrl = (response?.request as { responseURL?: string } | undefined)?.responseURL
+  return isPluginResponseUrl(responseUrl, pluginBaseUrl)
+}

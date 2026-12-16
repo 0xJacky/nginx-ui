@@ -117,7 +117,7 @@ window.addEventListener('message', (event) => {
 | `id` | string 或 number | 要求的 ID。 |
 | `ok` | boolean | 介面以 2xx 狀態回應時為 `true`。 |
 | `status` | number | 回應的 HTTP 狀態；未收到回應時為 `undefined`。 |
-| `data` | JSON 或文字 | 介面的回應本文；`ok` 為 `false` 時為錯誤回應本文；沒有內容時為 `undefined`。 |
+| `data` | JSON 或文字 | 介面的回應本文；`ok` 為 `false` 時為錯誤回應本文；沒有內容時為 `undefined`，主機拒絕離開外掛介面的重新導向時也是 `undefined`。 |
 | `error` | string | 呼叫失敗的原因，`ok` 為 `false` 時存在。 |
 
 外掛未載入、路徑被拒絕或要求失敗時，主機回覆 `ok: false`。請透過 `id` 關聯回覆：頁面可能同時有多個呼叫，外掛也可能以任意順序回應。

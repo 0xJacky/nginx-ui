@@ -144,7 +144,7 @@ forwards the request, so the page never holds a credential itself.
 | `id` | string or number | The id of the request. |
 | `ok` | boolean | `true` when the endpoint answered with a 2xx status. |
 | `status` | number | HTTP status of the response; `undefined` when no response arrived. |
-| `data` | JSON or text | Response body of the endpoint, or its error body when `ok` is `false`; `undefined` when there is none. |
+| `data` | JSON or text | Response body of the endpoint, or its error body when `ok` is `false`; `undefined` when there is none, or when the host refused a redirect that left the plugin endpoints. |
 | `error` | string | Why the call failed, present when `ok` is `false`. |
 
 The host answers with an `ok: false` reply when the plugin is not loaded, the
