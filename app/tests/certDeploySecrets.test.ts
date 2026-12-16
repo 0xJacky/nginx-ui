@@ -7,6 +7,7 @@ import {
   configurationSecretBlankValue,
   configurationSecretDisplayValue,
   configurationSecretMaskVisible,
+  configurationSecretMultiline,
   configurationSecretPlaceholder,
   configurationSecretRememberedValue,
   isConfigurationValueRedacted,
@@ -31,6 +32,33 @@ describe('configurationFieldControl', () => {
     expect(configurationFieldControl({ type: 'textarea' }, 'text')).toBe('textarea')
     expect(configurationFieldControl({ type: 'text', secret: true }, 'typed')).toBe('secret')
     expect(configurationFieldControl({}, 'abc')).toBe('text')
+  })
+})
+
+describe('configurationSecretMultiline', () => {
+  test('renders a textarea field as a multi-line input, secret or not', () => {
+    expect(configurationSecretMultiline({ type: 'textarea' })).toBe(true)
+    expect(configurationSecretMultiline({ type: 'textarea', secret: true })).toBe(true)
+  })
+
+  test('keeps every other field single-line', () => {
+    expect(configurationSecretMultiline({ type: 'text' })).toBe(false)
+    expect(configurationSecretMultiline({ type: 'text', secret: true })).toBe(false)
+    expect(configurationSecretMultiline({ type: 'number' })).toBe(false)
+    expect(configurationSecretMultiline({ type: 'bool' })).toBe(false)
+    expect(configurationSecretMultiline({})).toBe(false)
+  })
+
+  test('a masked textarea secret keeps a pasted multiline PEM verbatim', () => {
+    const field = { type: 'textarea' as const, secret: true }
+    const pem = '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n'
+    // The stored value is masked, and the control reads as a textarea so the
+    // paste keeps its line breaks instead of collapsing into one broken line.
+    expect(configurationFieldControl(field, PROTECTED_VALUE_PLACEHOLDER)).toBe('secret')
+    expect(configurationSecretMultiline(field)).toBe(true)
+    expect(configurationSecretMaskVisible(PROTECTED_VALUE_PLACEHOLDER, false)).toBe(true)
+    expect(updateConfigurationSecretValue(PROTECTED_VALUE_PLACEHOLDER, pem)).toBe(pem)
+    expect(configurationSecretDisplayValue(pem)).toBe(pem)
   })
 })
 

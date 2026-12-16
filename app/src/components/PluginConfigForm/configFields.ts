@@ -32,6 +32,15 @@ export function configurationFieldControl(
   return 'text'
 }
 
+/**
+ * Whether a masked secret control reads as a multi-line input. A textarea
+ * field keeps the line breaks of a pasted value such as a PEM key, which a
+ * single-line input would drop and save as a broken key.
+ */
+export function configurationSecretMultiline(field: Pick<ConfigurationField, 'type'>): boolean {
+  return field.type === 'textarea'
+}
+
 /** The fixed mask a stored secret shows while hidden. It is rendered as an overlay and never as the input value. */
 export const CONFIGURATION_SECRET_MASK = '••••••••'
 

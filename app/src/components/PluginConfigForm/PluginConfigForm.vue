@@ -4,6 +4,7 @@ import {
   clearConfigurationSecretValue,
   configurationFieldControl,
   configurationSecretDisplayValue,
+  configurationSecretMultiline,
   updateConfigurationSecretValue,
 } from './configFields'
 import SecretInput from './SecretInput.vue'
@@ -120,6 +121,7 @@ function onBool(key: string, checked: boolean | string | number) {
     <SecretInput
       v-else-if="controlOf(field) === 'secret'"
       :value="values[field.key]"
+      :multiline="configurationSecretMultiline(field)"
       :clearable="props.clearStoredSecret"
       @update:value="(value: string) => onSecret(field.key, value)"
       @clear="onSecretClear(field.key)"

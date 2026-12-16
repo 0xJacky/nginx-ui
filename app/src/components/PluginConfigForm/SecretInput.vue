@@ -20,6 +20,8 @@ const props = defineProps<{
   value?: string
   /** Shows the explicit clear control; only a host that treats a present empty string as a clear may set it. */
   clearable?: boolean
+  /** Renders a multi-line input for a textarea field, so a pasted PEM key keeps its line breaks. */
+  multiline?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -74,7 +76,18 @@ function onClear() {
 <template>
   <div class="flex items-start gap-2">
     <div class="relative flex-1">
+      <ATextarea
+        v-if="props.multiline"
+        :value="displayValue"
+        :placeholder="placeholder"
+        :rows="4"
+        autocomplete="new-password"
+        @focus="onFocus"
+        @blur="onBlur"
+        @update:value="onInput"
+      />
       <AInputPassword
+        v-else
         :value="displayValue"
         :placeholder="placeholder"
         autocomplete="new-password"
@@ -85,6 +98,7 @@ function onClear() {
       <span
         v-if="maskVisible"
         class="secret-mask-overlay"
+        :class="{ 'secret-mask-overlay--multiline': props.multiline }"
         aria-hidden="true"
       >{{ CONFIGURATION_SECRET_MASK }}</span>
     </div>
@@ -109,5 +123,11 @@ function onClear() {
   pointer-events: none;
   user-select: none;
   color: var(--ant-color-text);
+}
+
+/* A multi-line control keeps the mask on its first line, not on the middle of the box. */
+.secret-mask-overlay--multiline {
+  align-items: flex-start;
+  padding-top: 5px;
 }
 </style>
