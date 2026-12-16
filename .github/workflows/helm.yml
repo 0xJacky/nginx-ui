@@ -2,8 +2,8 @@ name: Helm Chart
 
 on:
   push:
-    branches-ignore:
-      - weblate
+    branches:
+      - '**'
     paths:
       - "charts/nginx-ui/**"
       - ".github/workflows/helm.yml"
