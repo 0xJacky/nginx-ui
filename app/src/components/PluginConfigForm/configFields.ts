@@ -184,17 +184,18 @@ export function parseConfigurationList(value?: string): string[] {
 
 /**
  * Whether the list control can edit a stored value: an absent or blank value
- * is an empty list, and a JSON array is the list encoding. A non-array string
- * is opaque to the form. It may be a marker the host substitutes for a stored
- * secret (the redacted marker is tested first) or a shape only the plugin
- * understands, so it must stay verbatim rather than parse into no rows and
- * then be emptied by the next edit.
+ * is an empty list, and a JSON array whose every item is a string is the list
+ * encoding. Any other value is opaque to the form. It may be a marker the host
+ * substitutes for a stored secret (the redacted marker is tested first) or a
+ * shape only the plugin understands, so it must stay verbatim rather than
+ * parse into no rows and then be emptied by the next edit.
  */
 export function isConfigurationListValue(value?: string): boolean {
   if (!value || !value.trim())
     return true
   try {
-    return Array.isArray(JSON.parse(value))
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) && parsed.every(item => typeof item === 'string')
   }
   catch {
     return false

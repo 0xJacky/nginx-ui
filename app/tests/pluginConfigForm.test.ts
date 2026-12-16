@@ -85,6 +85,13 @@ describe('isConfigurationListValue', () => {
     expect(isConfigurationListValue('null')).toBe(false)
     expect(isConfigurationListValue('"a"')).toBe(false)
   })
+
+  test('rejects a JSON array holding a non-string item, which is opaque to the form', () => {
+    expect(isConfigurationListValue('["a",1]')).toBe(false)
+    expect(isConfigurationListValue('[1]')).toBe(false)
+    expect(isConfigurationListValue('["a",null]')).toBe(false)
+    expect(isConfigurationListValue('[true,false]')).toBe(false)
+  })
 })
 
 describe('configurationFieldControl', () => {
@@ -112,6 +119,11 @@ describe('configurationFieldControl', () => {
     expect(configurationFieldControl(field('list'), 'abc')).toBe('text')
     expect(configurationFieldControl(field('list'), '{}')).toBe('text')
     expect(configurationFieldControl(field('list', true), 'abc')).toBe('secret')
+  })
+
+  test('falls back to text or secret for a mixed array, which must stay verbatim', () => {
+    expect(configurationFieldControl(field('list'), '["a",1]')).toBe('text')
+    expect(configurationFieldControl(field('list', true), '["a",1]')).toBe('secret')
   })
 
   test('keeps the normal type precedence for non-list fields', () => {
@@ -142,6 +154,11 @@ describe('updateConfigurationList', () => {
     expect(updateConfigurationList('__NGINX_UI_REDACTED__', [])).toBe('__NGINX_UI_REDACTED__')
     expect(updateConfigurationList('abc', [])).toBe('abc')
     expect(updateConfigurationList('{}', [])).toBe('{}')
+  })
+
+  test('preserves a mixed array verbatim instead of deleting it', () => {
+    expect(updateConfigurationList('["a",1]', [])).toBe('["a",1]')
+    expect(updateConfigurationList('[1]', [])).toBe('[1]')
   })
 })
 
