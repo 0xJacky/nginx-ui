@@ -66,4 +66,7 @@ export const msg = [
 
   $gettext('Select Provider'),
   $gettext('Select Credential'),
+
+  $gettext('Authorization failed'),
+  $gettext('Session binding cookie required'),
 ]
