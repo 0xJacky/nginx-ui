@@ -47,12 +47,14 @@ function update(key: string, value: string | number | null | undefined) {
 // user edits it, including an explicit clear: the control must not change
 // under the user's hands and drop the focus that later keystrokes need. Only
 // a model reset (undefined, as when a form reset or a kind change drops the
-// key) releases the latch. The map is derived from the live values so a
-// restored redacted target latches again without any per-field state.
+// key) releases the latch, and a cleared list field releases it so the Clear
+// control brings the list editor back. The map is derived from the live
+// values so a restored redacted target latches again without any per-field
+// state.
 const secretLocks = ref<Record<string, boolean>>({})
 
 watch(values, next => {
-  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next)
+  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next, props.fields)
 }, { deep: true, immediate: true })
 
 // A redacted value renders as a masked input whatever its declared type, so
@@ -117,10 +119,13 @@ function onBool(key: string, checked: boolean | string | number) {
 
 // A list field is one config string holding a JSON array of strings. Zero rows
 // delete the key, since an absent value is an empty field; an opaque current
-// value stays verbatim instead of being dropped.
-function onList(key: string, list: string[]) {
+// value stays verbatim instead of being dropped. A caller that opted into
+// clearStoredSecret keeps the explicit clear when the rows end empty, so a
+// save can still tell the cleared key apart from an untouched echo; only the
+// deploy target editor opts in, other callers keep the blank semantics.
+function onList(key: string, list: string[], clearOnEmpty: boolean) {
   const next = { ...values.value }
-  const updated = updateConfigurationList(values.value[key], list)
+  const updated = updateConfigurationList(values.value[key], list, clearOnEmpty)
   if (updated === undefined)
     delete next[key]
   else
@@ -158,7 +163,7 @@ function onList(key: string, list: string[]) {
       v-else-if="controlOf(field) === 'list'"
       :value="parseConfigurationList(values[field.key])"
       :secret="field.secret"
-      @update:value="(list: string[]) => onList(field.key, list)"
+      @update:value="(list: string[]) => onList(field.key, list, props.clearStoredSecret)"
     />
     <SecretInput
       v-else-if="controlOf(field) === 'secret'"

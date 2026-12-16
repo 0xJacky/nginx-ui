@@ -67,13 +67,26 @@ export function configurationSecretControlLocked(locked: boolean, value?: string
  * through a replacement or an explicit clear, a model reset (undefined, as
  * when a form reset or a kind change drops the key) releases it, and a value
  * that was never redacted never latches.
+ *
+ * A list field is the exception to the explicit clear: a stored list reads
+ * back as the redaction placeholder and latches the masked input, which
+ * cannot edit rows. Clearing it to an empty string is the only way back to
+ * the list editor, so that field alone is unlatched; every other latched
+ * field, list or not, stays masked. Without the field declaration the caller
+ * gets the type-agnostic latch above.
  */
 export function configurationSecretControlLocks(
   previous: Record<string, boolean>,
   values: Record<string, string | undefined>,
+  fields?: Pick<ConfigurationField, 'key' | 'type'>[],
 ): Record<string, boolean> {
+  const listKeys = new Set((fields ?? [])
+    .filter(field => field.type === 'list')
+    .map(field => field.key))
   const locks: Record<string, boolean> = {}
   for (const [key, value] of Object.entries(values)) {
+    if (listKeys.has(key) && value === '')
+      continue
     if (configurationSecretControlLocked(previous[key] ?? false, value))
       locks[key] = true
   }
@@ -214,10 +227,23 @@ export function serializeConfigurationList(list: string[]): string | undefined {
  * A current value that is not a list value is returned verbatim, so an opaque
  * string is never dropped by an empty row set; only a real list value may be
  * deleted.
+ *
+ * With clearOnEmpty the editor of a stored secret list keeps an explicit
+ * clear instead: zero rows of a real list value store the empty string, which
+ * the deploy target host tells apart from an untouched echo and accepts as the
+ * clear. Omitting the key instead would make a save that cleared the rows fail
+ * with error 55214, because the host refuses to drop a masked stored value it
+ * did not see cleared.
  */
-export function updateConfigurationList(current: string | undefined, list: string[]): string | undefined {
+export function updateConfigurationList(
+  current: string | undefined,
+  list: string[],
+  clearOnEmpty = false,
+): string | undefined {
   if (list.length > 0)
     return serializeConfigurationList(list)
+  if (clearOnEmpty && isConfigurationListValue(current))
+    return clearConfigurationSecretValue()
   return isConfigurationListValue(current)
     ? undefined
     : current
