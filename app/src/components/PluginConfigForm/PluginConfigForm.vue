@@ -3,7 +3,7 @@ import type { ConfigurationField } from '@/api/plugin'
 import {
   clearConfigurationSecretValue,
   configurationFieldControl,
-  configurationSecretControlLocked,
+  configurationSecretControlLocks,
   configurationSecretDisplayValue,
   configurationSecretMultiline,
   updateConfigurationSecretValue,
@@ -49,12 +49,7 @@ function update(key: string, value: string | number | null | undefined) {
 const secretLocks = ref<Record<string, boolean>>({})
 
 watch(values, next => {
-  const locks: Record<string, boolean> = {}
-  for (const key of Object.keys(next)) {
-    if (configurationSecretControlLocked(secretLocks.value[key] ?? false, next[key]))
-      locks[key] = true
-  }
-  secretLocks.value = locks
+  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next)
 }, { deep: true, immediate: true })
 
 // A redacted value renders as a masked input whatever its declared type, so

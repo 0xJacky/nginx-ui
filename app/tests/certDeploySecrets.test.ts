@@ -7,6 +7,7 @@ import {
   configurationFieldControl,
   configurationSecretBlankValue,
   configurationSecretControlLocked,
+  configurationSecretControlLocks,
   configurationSecretDisplayValue,
   configurationSecretMaskVisible,
   configurationSecretMultiline,
@@ -68,6 +69,31 @@ describe('configurationSecretControlLocked', () => {
   })
 })
 
+describe('configurationSecretControlLocks', () => {
+  test('latches a redacted field and keeps it through a replacement or clear', () => {
+    const locks = configurationSecretControlLocks({}, { token: PROTECTED_VALUE_PLACEHOLDER })
+    expect(locks).toEqual({ token: true })
+    expect(configurationSecretControlLocks(locks, { token: 'typed' })).toEqual({ token: true })
+    expect(configurationSecretControlLocks(locks, { token: '' })).toEqual({ token: true })
+  })
+
+  test('releases a latched field on a model reset', () => {
+    expect(configurationSecretControlLocks({ token: true }, { token: undefined })).toEqual({})
+    expect(configurationSecretControlLocks({ token: true }, {})).toEqual({})
+  })
+
+  test('keeps latching one field while an unrelated field stays unlocked', () => {
+    expect(configurationSecretControlLocks({}, { token: PROTECTED_VALUE_PLACEHOLDER, count: '2' }))
+      .toEqual({ token: true })
+    expect(configurationSecretControlLocks({ token: true }, { token: 'typed', count: '3' }))
+      .toEqual({ token: true })
+  })
+
+  test('never latches a value that was never redacted', () => {
+    expect(configurationSecretControlLocks({}, { token: 'typed', count: '' })).toEqual({})
+  })
+})
+
 // A target saved before the masked control existed can carry a redacted
 // non-secret field such as a number. The first keystroke must keep the masked
 // control: switching to AInputNumber would parse the partial number and drop
@@ -75,21 +101,23 @@ describe('configurationSecretControlLocked', () => {
 describe('legacy masked field editing', () => {
   type FieldSpec = Pick<ConfigurationField, 'type' | 'secret'>
 
-  // Mirrors the lock watcher of PluginConfigForm: it derives the latch from
-  // the live model value before every render, so the control decision below
-  // matches what the form would render after each edit.
+  // Runs every transition through configurationSecretControlLocks, the same
+  // derivation the PluginConfigForm watcher uses, so this exercises the
+  // component's lock state machine instead of a local copy of it. The
+  // control decision below matches what the form would render after each edit.
   function editor(field: FieldSpec, initial: string | undefined) {
-    let model = initial
-    let locked = configurationSecretControlLocked(false, model)
+    const key = 'value'
+    let model: Record<string, string | undefined> = { [key]: initial }
+    let locks = configurationSecretControlLocks({}, model)
 
     function setModel(value: string | undefined) {
-      model = value
-      locked = configurationSecretControlLocked(locked, value)
+      model = { ...model, [key]: value }
+      locks = configurationSecretControlLocks(locks, model)
     }
 
     return {
-      control: () => configurationFieldControl(field, model, locked),
-      locked: () => locked,
+      control: () => configurationFieldControl(field, model[key], locks[key] ?? false),
+      locked: () => locks[key] ?? false,
       type(value: string) {
         setModel(value)
       },

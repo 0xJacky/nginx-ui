@@ -52,6 +52,26 @@ export function configurationSecretControlLocked(locked: boolean, value?: string
 }
 
 /**
+ * Derives the latched masked-control map from the live model. Every field that
+ * stays latched after the transition keeps an entry, and every other field is
+ * omitted: a redacted value latches a field, a latched field stays latched
+ * through a replacement or an explicit clear, a model reset (undefined, as
+ * when a form reset or a kind change drops the key) releases it, and a value
+ * that was never redacted never latches.
+ */
+export function configurationSecretControlLocks(
+  previous: Record<string, boolean>,
+  values: Record<string, string | undefined>,
+): Record<string, boolean> {
+  const locks: Record<string, boolean> = {}
+  for (const [key, value] of Object.entries(values)) {
+    if (configurationSecretControlLocked(previous[key] ?? false, value))
+      locks[key] = true
+  }
+  return locks
+}
+
+/**
  * Whether a masked secret control reads as a multi-line input. A textarea
  * field keeps the line breaks of a pasted value such as a PEM key, which a
  * single-line input would drop and save as a broken key.
