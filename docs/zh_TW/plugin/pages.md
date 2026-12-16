@@ -23,7 +23,7 @@ outline: [2, 3]
 一個外掛可以同時使用頁面和瀏覽器套件。
 
 ::: danger 破壞性變更：靜態頁面進入沙箱
-靜態頁面不再同源。頁面執行在帶 `sandbox="allow-scripts"` 的框架中，並隨 HTML 傳送 `Content-Security-Policy: sandbox allow-scripts`，因此具有非透明來源，無法自行解除沙箱。`nginx-ui:token` 訊息已移除：頁面不再取得會話權杖，必須透過 `nginx-ui:http` 呼叫自己外掛的介面。頁面無法再存取主機的 `localStorage`、Cookie、DOM 和 REST API，沙箱也會阻擋表單、彈出視窗、下載和主機模態框。頁面向父視窗傳送訊息時目標來源必須為 `*`，回覆來源為 `null`，雙方應比較 `event.source` 而不是 `event.origin`。使用任何已移除能力的頁面需要針對首個包含此沙箱的版本進行遷移：將 `min_nginx_ui_version` 設為該版本，並提升外掛主版號。
+靜態頁面不再同源。頁面執行在帶 `sandbox="allow-scripts"` 的框架中，並隨 HTML 傳送 `Content-Security-Policy: sandbox allow-scripts`，因此具有非透明來源，無法自行解除沙箱。`nginx-ui:token` 訊息已移除：頁面不再取得會話權杖，必須透過 `nginx-ui:http` 呼叫自己外掛的介面。頁面無法再存取主機的 `localStorage`、Cookie、DOM 和 REST API，沙箱也會阻擋表單、彈出視窗、下載和主機模態框。頁面向父視窗傳送訊息時目標來源必須為 `*`；頁面訊息到達時來源為 `null`，主機回覆攜帶 Nginx UI 的來源，雙方應比較 `event.source` 而不是 `event.origin`。使用任何已移除能力的頁面需要針對首個包含此沙箱的版本進行遷移：將 `min_nginx_ui_version` 設為該版本，並提升外掛主版號。
 :::
 
 ## 沙箱 {#sandbox}
@@ -50,7 +50,7 @@ window.addEventListener('message', (event) => {
 })
 ```
 
-回覆為 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 為 `light` 或 `dark`。佈景主題變化時，Nginx UI 也會主動傳送佈景主題訊息。不要假定回覆會立即到達，或只到達一次。回覆的來源是 `null`；請改為比較 `event.source` 與 `parent`。
+回覆為 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 為 `light` 或 `dark`。佈景主題變化時，Nginx UI 也會主動傳送佈景主題訊息。不要假定回覆會立即到達，或只到達一次。頁面訊息到達時來源為 `null`，主機回覆攜帶 Nginx UI 的來源；請比較 `event.source` 與 `parent`，而不是 `event.origin`。
 
 ## 呼叫外掛 {#calling-the-plugin}
 

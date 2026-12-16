@@ -31,8 +31,9 @@ origin and cannot lift the sandbox. The `nginx-ui:token` message is removed:
 a page never receives a session token and must call its plugin through
 `nginx-ui:http` instead. A page loses access to host `localStorage`, cookies,
 the DOM and the REST API, and the sandbox also blocks forms, popups, downloads
-and host modals. Messages posted by a page must target `*`, the reply origin
-is `null`, and both sides compare `event.source` rather than `event.origin`.
+and host modals. Messages posted by a page must target `*`; messages from the
+page arrive with origin `null`, host replies carry the Nginx UI origin, and
+both sides compare `event.source` rather than `event.origin`.
 A page that used any removed capability must be updated for the first release
 that ships this sandbox: set `min_nginx_ui_version` to that release and raise
 the plugin's major version.
@@ -72,8 +73,9 @@ window.addEventListener('message', (event) => {
 
 The answer is `{ type: 'nginx-ui:theme', theme }`, where `theme` is `light` or
 `dark`. Nginx UI also sends the theme message on its own whenever the theme
-changes. Do not assume an answer arrives at once or only once. The reply
-origin is `null`; compare `event.source` with `parent` instead.
+changes. Do not assume an answer arrives at once or only once. Messages from
+the page arrive with origin `null` and replies from the host carry the Nginx
+UI origin; compare `event.source` with `parent` instead of `event.origin`.
 
 ## Calling the Plugin {#calling-the-plugin}
 

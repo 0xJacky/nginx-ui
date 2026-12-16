@@ -108,7 +108,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 這些變更作用於瀏覽器套件，而不是外掛協定：`api_version` 仍為 `1`。它們屬於首個包含這些變更的版本；請提升外掛主版號，並將 `min_nginx_ui_version` 設為該版本。
 
 - 沒有已核准 `core_api` 的外掛，除 `GET /dns_credentials` 相容例外外，`registry.coreHttp` 的每次呼叫都會被拒絕，且 `window.NginxUI.shared.http` 已移除。請宣告 `core_api` 並使用 `registry.coreHttp`，參見[瀏覽器中的權限](./permissions.md#permissions-in-the-browser)。在更新中加入 `core_api` 後，外掛會維持停止，直到操作員核准新權限。
-- 靜態頁面不再與主機同源：頁面進入沙箱，`nginx-ui:token` 訊息已移除，頁面透過 `nginx-ui:http` 呼叫所屬外掛，參見[靜態頁面](./pages.md#calling-the-plugin)。由於回覆來源為 `null`，頁面必須以 `*` 為目標並比較 `event.source`。
+- 靜態頁面不再與主機同源：頁面進入沙箱，`nginx-ui:token` 訊息已移除，頁面透過 `nginx-ui:http` 呼叫所屬外掛，參見[靜態頁面](./pages.md#calling-the-plugin)。頁面必須以 `*` 為目標並比較 `event.source`：頁面訊息到達時來源為 `null`，主機回覆攜帶 Nginx UI 的來源。
 
 介面中的文字使用 Nginx UI 的 gettext：撰寫英文原文，並透過 `registerTranslations` 提供翻譯。同樣的翻譯也用於[插槽](./slots.md)的標籤、DNS-01 認證表單和處理指示器。
 

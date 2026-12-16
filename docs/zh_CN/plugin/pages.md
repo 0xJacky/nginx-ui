@@ -23,7 +23,7 @@ outline: [2, 3]
 一个插件可以同时使用页面和浏览器包。
 
 ::: danger 破坏性变更：静态页面进入沙箱
-静态页面不再同源。页面运行在带 `sandbox="allow-scripts"` 的框架中，并随 HTML 下发 `Content-Security-Policy: sandbox allow-scripts`，因此具有不透明来源，无法自行解除沙箱。`nginx-ui:token` 消息已移除：页面不再获得会话令牌，必须通过 `nginx-ui:http` 调用自己插件的接口。页面无法再访问宿主的 `localStorage`、Cookie、DOM 和 REST API，沙箱还会阻止表单、弹窗、下载和宿主模态框。页面向父窗口发送消息时目标来源必须为 `*`，回复来源为 `null`，双方应比较 `event.source` 而不是 `event.origin`。使用任何已移除能力的页面需要针对首个包含该沙箱的版本进行迁移：把 `min_nginx_ui_version` 设为该版本，并提升插件主版本号。
+静态页面不再同源。页面运行在带 `sandbox="allow-scripts"` 的框架中，并随 HTML 下发 `Content-Security-Policy: sandbox allow-scripts`，因此具有不透明来源，无法自行解除沙箱。`nginx-ui:token` 消息已移除：页面不再获得会话令牌，必须通过 `nginx-ui:http` 调用自己插件的接口。页面无法再访问宿主的 `localStorage`、Cookie、DOM 和 REST API，沙箱还会阻止表单、弹窗、下载和宿主模态框。页面向父窗口发送消息时目标来源必须为 `*`；页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源，双方应比较 `event.source` 而不是 `event.origin`。使用任何已移除能力的页面需要针对首个包含该沙箱的版本进行迁移：把 `min_nginx_ui_version` 设为该版本，并提升插件主版本号。
 :::
 
 ## 沙箱 {#sandbox}
@@ -50,7 +50,7 @@ window.addEventListener('message', (event) => {
 })
 ```
 
-回复为 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 为 `light` 或 `dark`。主题变化时，Nginx UI 也会主动发送主题消息。不要假定回复会立即到达，或只到达一次。回复的来源是 `null`；请改为比较 `event.source` 与 `parent`。
+回复为 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 为 `light` 或 `dark`。主题变化时，Nginx UI 也会主动发送主题消息。不要假定回复会立即到达，或只到达一次。页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源；请比较 `event.source` 与 `parent`，而不是 `event.origin`。
 
 ## 调用插件 {#calling-the-plugin}
 

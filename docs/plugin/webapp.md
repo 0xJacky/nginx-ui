@@ -143,8 +143,8 @@ major version and set `min_nginx_ui_version` to that release.
 - Static pages no longer share the host origin: they are sandboxed, the
   `nginx-ui:token` message is removed and a page calls its plugin through
   `nginx-ui:http`, see [Static Pages](./pages.md#calling-the-plugin). A page
-  must target `*` and compare `event.source`, because its reply origin is
-  `null`.
+  must target `*` and compare `event.source`: messages from the page arrive
+  with origin `null`, host replies carry the Nginx UI origin.
 
 Text in the interface uses the gettext of Nginx UI: write English source
 strings and ship their translations with `registerTranslations`. The same
