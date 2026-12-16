@@ -27,7 +27,14 @@ type DeployValidateRequest struct {
 	// Target kind code declared in the manifest, without any host prefix.
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	// Field values the person filled in, keyed by field key.
-	Config        map[string]string `protobuf:"bytes,2,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Config map[string]string `protobuf:"bytes,2,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The certificate the target serves. Absent when the target serves all
+	// certificates, when the host cannot read the certificate, or when an older
+	// host calls.
+	Certificate *DeployCertificateContext `protobuf:"bytes,3,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	// UI language code of the user who triggered the call. Empty or unknown
+	// means English.
+	Locale        string `protobuf:"bytes,4,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,6 +83,94 @@ func (x *DeployValidateRequest) GetConfig() map[string]string {
 	return nil
 }
 
+func (x *DeployValidateRequest) GetCertificate() *DeployCertificateContext {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *DeployValidateRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
+// DeployCertificateContext describes the certificate a target serves, without
+// its private key, so deploy.validate can check the configuration against it.
+type DeployCertificateContext struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Name of the certificate in the host.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Domains and IP addresses the certificate covers.
+	Domains []string `protobuf:"bytes,2,rep,name=domains,proto3" json:"domains,omitempty"`
+	// The leaf certificate, PEM encoded.
+	CertificatePem string `protobuf:"bytes,3,opt,name=certificate_pem,json=certificatePem,proto3" json:"certificate_pem,omitempty"`
+	// Expiry of the leaf certificate as an RFC 3339 timestamp.
+	NotAfter      string `protobuf:"bytes,4,opt,name=not_after,json=notAfter,proto3" json:"not_after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeployCertificateContext) Reset() {
+	*x = DeployCertificateContext{}
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeployCertificateContext) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeployCertificateContext) ProtoMessage() {}
+
+func (x *DeployCertificateContext) ProtoReflect() protoreflect.Message {
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeployCertificateContext.ProtoReflect.Descriptor instead.
+func (*DeployCertificateContext) Descriptor() ([]byte, []int) {
+	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *DeployCertificateContext) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DeployCertificateContext) GetDomains() []string {
+	if x != nil {
+		return x.Domains
+	}
+	return nil
+}
+
+func (x *DeployCertificateContext) GetCertificatePem() string {
+	if x != nil {
+		return x.CertificatePem
+	}
+	return ""
+}
+
+func (x *DeployCertificateContext) GetNotAfter() string {
+	if x != nil {
+		return x.NotAfter
+	}
+	return ""
+}
+
 // DeployValidateResponse is the result of deploy.validate. It is empty.
 type DeployValidateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -85,7 +180,7 @@ type DeployValidateResponse struct {
 
 func (x *DeployValidateResponse) Reset() {
 	*x = DeployValidateResponse{}
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[1]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -97,7 +192,7 @@ func (x *DeployValidateResponse) String() string {
 func (*DeployValidateResponse) ProtoMessage() {}
 
 func (x *DeployValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[1]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -110,7 +205,7 @@ func (x *DeployValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployValidateResponse.ProtoReflect.Descriptor instead.
 func (*DeployValidateResponse) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{1}
+	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{2}
 }
 
 // DeployPushRequest is the params of deploy.push.
@@ -123,14 +218,17 @@ type DeployPushRequest struct {
 	// The certificate to push.
 	Certificate *DeployCertificate `protobuf:"bytes,3,opt,name=certificate,proto3" json:"certificate,omitempty"`
 	// Check the target and the credentials without changing anything.
-	DryRun        bool `protobuf:"varint,4,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	DryRun bool `protobuf:"varint,4,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	// UI language code of the user who triggered the call. Empty or unknown
+	// means English.
+	Locale        string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeployPushRequest) Reset() {
 	*x = DeployPushRequest{}
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[2]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -142,7 +240,7 @@ func (x *DeployPushRequest) String() string {
 func (*DeployPushRequest) ProtoMessage() {}
 
 func (x *DeployPushRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[2]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -155,7 +253,7 @@ func (x *DeployPushRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployPushRequest.ProtoReflect.Descriptor instead.
 func (*DeployPushRequest) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{2}
+	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DeployPushRequest) GetKind() string {
@@ -186,6 +284,13 @@ func (x *DeployPushRequest) GetDryRun() bool {
 	return false
 }
 
+func (x *DeployPushRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
+}
+
 // DeployCertificate is the certificate deploy.push carries.
 type DeployCertificate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -208,7 +313,7 @@ type DeployCertificate struct {
 
 func (x *DeployCertificate) Reset() {
 	*x = DeployCertificate{}
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[3]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -220,7 +325,7 @@ func (x *DeployCertificate) String() string {
 func (*DeployCertificate) ProtoMessage() {}
 
 func (x *DeployCertificate) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[3]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -233,7 +338,7 @@ func (x *DeployCertificate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployCertificate.ProtoReflect.Descriptor instead.
 func (*DeployCertificate) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{3}
+	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *DeployCertificate) GetName() string {
@@ -289,7 +394,7 @@ type DeployPushResponse struct {
 
 func (x *DeployPushResponse) Reset() {
 	*x = DeployPushResponse{}
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[4]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -301,7 +406,7 @@ func (x *DeployPushResponse) String() string {
 func (*DeployPushResponse) ProtoMessage() {}
 
 func (x *DeployPushResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[4]
+	mi := &file_nginxui_plugin_v1_deploy_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -314,7 +419,7 @@ func (x *DeployPushResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployPushResponse.ProtoReflect.Descriptor instead.
 func (*DeployPushResponse) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{4}
+	return file_nginxui_plugin_v1_deploy_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DeployPushResponse) GetMessage() string {
@@ -328,19 +433,27 @@ var File_nginxui_plugin_v1_deploy_proto protoreflect.FileDescriptor
 
 const file_nginxui_plugin_v1_deploy_proto_rawDesc = "" +
 	"\n" +
-	"\x1enginxui/plugin/v1/deploy.proto\x12\x11nginxui.plugin.v1\x1a\x1fnginxui/plugin/v1/options.proto\"\xb4\x01\n" +
+	"\x1enginxui/plugin/v1/deploy.proto\x12\x11nginxui.plugin.v1\x1a\x1fnginxui/plugin/v1/options.proto\"\x9b\x02\n" +
 	"\x15DeployValidateRequest\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12L\n" +
-	"\x06config\x18\x02 \x03(\v24.nginxui.plugin.v1.DeployValidateRequest.ConfigEntryR\x06config\x1a9\n" +
+	"\x06config\x18\x02 \x03(\v24.nginxui.plugin.v1.DeployValidateRequest.ConfigEntryR\x06config\x12M\n" +
+	"\vcertificate\x18\x03 \x01(\v2+.nginxui.plugin.v1.DeployCertificateContextR\vcertificate\x12\x16\n" +
+	"\x06locale\x18\x04 \x01(\tR\x06locale\x1a9\n" +
 	"\vConfigEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x18\n" +
-	"\x16DeployValidateResponse\"\x8d\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8e\x01\n" +
+	"\x18DeployCertificateContext\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\adomains\x18\x02 \x03(\tR\adomains\x12'\n" +
+	"\x0fcertificate_pem\x18\x03 \x01(\tR\x0ecertificatePem\x12\x1b\n" +
+	"\tnot_after\x18\x04 \x01(\tR\bnotAfter\"\x18\n" +
+	"\x16DeployValidateResponse\"\xa5\x02\n" +
 	"\x11DeployPushRequest\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12H\n" +
 	"\x06config\x18\x02 \x03(\v20.nginxui.plugin.v1.DeployPushRequest.ConfigEntryR\x06config\x12F\n" +
 	"\vcertificate\x18\x03 \x01(\v2$.nginxui.plugin.v1.DeployCertificateR\vcertificate\x12\x17\n" +
-	"\adry_run\x18\x04 \x01(\bR\x06dryRun\x1a9\n" +
+	"\adry_run\x18\x04 \x01(\bR\x06dryRun\x12\x16\n" +
+	"\x06locale\x18\x05 \x01(\tR\x06locale\x1a9\n" +
 	"\vConfigEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xcc\x01\n" +
@@ -369,29 +482,31 @@ func file_nginxui_plugin_v1_deploy_proto_rawDescGZIP() []byte {
 	return file_nginxui_plugin_v1_deploy_proto_rawDescData
 }
 
-var file_nginxui_plugin_v1_deploy_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_nginxui_plugin_v1_deploy_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_nginxui_plugin_v1_deploy_proto_goTypes = []any{
-	(*DeployValidateRequest)(nil),  // 0: nginxui.plugin.v1.DeployValidateRequest
-	(*DeployValidateResponse)(nil), // 1: nginxui.plugin.v1.DeployValidateResponse
-	(*DeployPushRequest)(nil),      // 2: nginxui.plugin.v1.DeployPushRequest
-	(*DeployCertificate)(nil),      // 3: nginxui.plugin.v1.DeployCertificate
-	(*DeployPushResponse)(nil),     // 4: nginxui.plugin.v1.DeployPushResponse
-	nil,                            // 5: nginxui.plugin.v1.DeployValidateRequest.ConfigEntry
-	nil,                            // 6: nginxui.plugin.v1.DeployPushRequest.ConfigEntry
+	(*DeployValidateRequest)(nil),    // 0: nginxui.plugin.v1.DeployValidateRequest
+	(*DeployCertificateContext)(nil), // 1: nginxui.plugin.v1.DeployCertificateContext
+	(*DeployValidateResponse)(nil),   // 2: nginxui.plugin.v1.DeployValidateResponse
+	(*DeployPushRequest)(nil),        // 3: nginxui.plugin.v1.DeployPushRequest
+	(*DeployCertificate)(nil),        // 4: nginxui.plugin.v1.DeployCertificate
+	(*DeployPushResponse)(nil),       // 5: nginxui.plugin.v1.DeployPushResponse
+	nil,                              // 6: nginxui.plugin.v1.DeployValidateRequest.ConfigEntry
+	nil,                              // 7: nginxui.plugin.v1.DeployPushRequest.ConfigEntry
 }
 var file_nginxui_plugin_v1_deploy_proto_depIdxs = []int32{
-	5, // 0: nginxui.plugin.v1.DeployValidateRequest.config:type_name -> nginxui.plugin.v1.DeployValidateRequest.ConfigEntry
-	6, // 1: nginxui.plugin.v1.DeployPushRequest.config:type_name -> nginxui.plugin.v1.DeployPushRequest.ConfigEntry
-	3, // 2: nginxui.plugin.v1.DeployPushRequest.certificate:type_name -> nginxui.plugin.v1.DeployCertificate
-	0, // 3: nginxui.plugin.v1.Deploy.Validate:input_type -> nginxui.plugin.v1.DeployValidateRequest
-	2, // 4: nginxui.plugin.v1.Deploy.Push:input_type -> nginxui.plugin.v1.DeployPushRequest
-	1, // 5: nginxui.plugin.v1.Deploy.Validate:output_type -> nginxui.plugin.v1.DeployValidateResponse
-	4, // 6: nginxui.plugin.v1.Deploy.Push:output_type -> nginxui.plugin.v1.DeployPushResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	6, // 0: nginxui.plugin.v1.DeployValidateRequest.config:type_name -> nginxui.plugin.v1.DeployValidateRequest.ConfigEntry
+	1, // 1: nginxui.plugin.v1.DeployValidateRequest.certificate:type_name -> nginxui.plugin.v1.DeployCertificateContext
+	7, // 2: nginxui.plugin.v1.DeployPushRequest.config:type_name -> nginxui.plugin.v1.DeployPushRequest.ConfigEntry
+	4, // 3: nginxui.plugin.v1.DeployPushRequest.certificate:type_name -> nginxui.plugin.v1.DeployCertificate
+	0, // 4: nginxui.plugin.v1.Deploy.Validate:input_type -> nginxui.plugin.v1.DeployValidateRequest
+	3, // 5: nginxui.plugin.v1.Deploy.Push:input_type -> nginxui.plugin.v1.DeployPushRequest
+	2, // 6: nginxui.plugin.v1.Deploy.Validate:output_type -> nginxui.plugin.v1.DeployValidateResponse
+	5, // 7: nginxui.plugin.v1.Deploy.Push:output_type -> nginxui.plugin.v1.DeployPushResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_nginxui_plugin_v1_deploy_proto_init() }
@@ -406,7 +521,7 @@ func file_nginxui_plugin_v1_deploy_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nginxui_plugin_v1_deploy_proto_rawDesc), len(file_nginxui_plugin_v1_deploy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

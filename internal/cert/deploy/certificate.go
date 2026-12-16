@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -58,6 +59,49 @@ func LoadCertificate(certModel *model.Cert) (Certificate, error) {
 		CertificatePEM: leafPEM,
 		PrivateKeyPEM:  keyPEM,
 		ChainPEM:       chainPEM,
+		NotAfter:       leaf.NotAfter,
+	}, nil
+}
+
+// CertificateContext describes the certificate a target serves to a plugin
+// when the host validates a configuration. It never carries the private key.
+type CertificateContext struct {
+	Name           string
+	Domains        []string
+	CertificatePEM string
+	NotAfter       time.Time
+}
+
+// LoadCertificateContext reads the leaf of the certificate nginx serves, for
+// the configuration checks that need to know what it covers. It never opens
+// the key file, so the check works before a key exists or when it is unreadable.
+func LoadCertificateContext(certModel *model.Cert) (CertificateContext, error) {
+	if certModel.SSLCertificatePath == "" {
+		return CertificateContext{}, cert.ErrCertPathIsEmpty
+	}
+
+	chainFile, err := os.ReadFile(certModel.SSLCertificatePath)
+	if err != nil {
+		return CertificateContext{}, cosy.WrapErrorWithParams(cert.ErrReadCertificate, certModel.SSLCertificatePath, err.Error())
+	}
+	leafPEM, _, leaf, err := splitChain(chainFile)
+	if err != nil {
+		return CertificateContext{}, cosy.WrapErrorWithParams(cert.ErrInvalidCertificate, certModel.SSLCertificatePath, err.Error())
+	}
+
+	name := certModel.Name
+	if name == "" {
+		name = certModel.Filename
+	}
+	domains := leafIdentifiers(leaf)
+	if name == "" && len(domains) > 0 {
+		name = domains[0]
+	}
+
+	return CertificateContext{
+		Name:           name,
+		Domains:        domains,
+		CertificatePEM: leafPEM,
 		NotAfter:       leaf.NotAfter,
 	}, nil
 }

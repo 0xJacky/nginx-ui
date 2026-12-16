@@ -10,7 +10,7 @@ import (
 // type a source offers. Values travel as strings whatever the type.
 type ExternalNotifierField struct {
 	Key string `json:"key"`
-	// Type is text (default when empty), textarea, number or bool.
+	// Type is text (default when empty), textarea, number, bool or list.
 	Type        string `json:"type,omitempty"`
 	DisplayName string `json:"display_name"`
 	HelpText    string `json:"help_text,omitempty"`

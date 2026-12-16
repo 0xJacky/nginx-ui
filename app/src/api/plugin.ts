@@ -150,7 +150,7 @@ export interface PluginManifestHTTP {
 
 /** Mirrors internal/plugin/protocol/manifest.go. */
 /** Field types of a capability entry form. Absent means text. */
-export type ConfigurationFieldType = 'text' | 'textarea' | 'number' | 'bool'
+export type ConfigurationFieldType = 'text' | 'textarea' | 'number' | 'bool' | 'list'
 
 /**
  * One field of the form a plugin declares for a notify channel, a probe

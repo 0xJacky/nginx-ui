@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { ConfigurationField } from '@/api/plugin'
+import ListFieldInput from '@/components/ListFieldInput'
 import {
   clearConfigurationSecretValue,
   configurationFieldControl,
   configurationSecretControlLocks,
   configurationSecretDisplayValue,
   configurationSecretMultiline,
+  parseConfigurationList,
+  updateConfigurationList,
   updateConfigurationSecretValue,
 } from './configFields'
 import SecretInput from './SecretInput.vue'
@@ -44,18 +47,21 @@ function update(key: string, value: string | number | null | undefined) {
 // user edits it, including an explicit clear: the control must not change
 // under the user's hands and drop the focus that later keystrokes need. Only
 // a model reset (undefined, as when a form reset or a kind change drops the
-// key) releases the latch. The map is derived from the live values so a
-// restored redacted target latches again without any per-field state.
+// key) releases the latch, and a cleared list field releases it so the Clear
+// control brings the list editor back. The map is derived from the live
+// values so a restored redacted target latches again without any per-field
+// state.
 const secretLocks = ref<Record<string, boolean>>({})
 
 watch(values, next => {
-  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next)
+  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next, props.fields)
 }, { deep: true, immediate: true })
 
 // A redacted value renders as a masked input whatever its declared type, so
 // the placeholder never reaches a typed control that cannot parse it. A
 // latched field keeps that control while the user replaces or clears the
-// value.
+// value. The list fallback lives in configurationFieldControl, before this
+// decision, so an opaque list value never parses into no rows.
 function controlOf(field: ConfigurationField) {
   return configurationFieldControl(
     field,
@@ -110,6 +116,22 @@ function onBool(key: string, checked: boolean | string | number) {
     ? 'true'
     : 'false')
 }
+
+// A list field is one config string holding a JSON array of strings. Zero rows
+// delete the key, since an absent value is an empty field; an opaque current
+// value stays verbatim instead of being dropped. A caller that opted into
+// clearStoredSecret keeps the explicit clear when the rows end empty, so a
+// save can still tell the cleared key apart from an untouched echo; only the
+// deploy target editor opts in, other callers keep the blank semantics.
+function onList(key: string, list: string[], clearOnEmpty: boolean) {
+  const next = { ...values.value }
+  const updated = updateConfigurationList(values.value[key], list, clearOnEmpty)
+  if (updated === undefined)
+    delete next[key]
+  else
+    next[key] = updated
+  values.value = next
+}
 </script>
 
 <template>
@@ -136,6 +158,12 @@ function onBool(key: string, checked: boolean | string | number) {
       :value="displayValue(field.key)"
       :rows="4"
       @update:value="(value?: string | number) => update(field.key, value)"
+    />
+    <ListFieldInput
+      v-else-if="controlOf(field) === 'list'"
+      :value="parseConfigurationList(values[field.key])"
+      :secret="field.secret"
+      @update:value="(list: string[]) => onList(field.key, list, props.clearStoredSecret)"
     />
     <SecretInput
       v-else-if="controlOf(field) === 'secret'"

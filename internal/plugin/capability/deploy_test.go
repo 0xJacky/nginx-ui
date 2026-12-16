@@ -3,6 +3,7 @@ package capability
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,6 +51,23 @@ func TestDeployKindsListTheOwnedCodes(t *testing.T) {
 	}
 	if len(kinds[0].Fields) != 2 || !kinds[0].Fields[0].Required || !kinds[0].Fields[1].Secret {
 		t.Fatalf("fields = %+v", kinds[0].Fields)
+	}
+}
+
+func TestDeployKindsFollowTheHostOrder(t *testing.T) {
+	host := newCapabilityHost()
+	host.targets = []plugin.DeployTargetEntry{
+		{PluginID: deployPluginID, Target: protocol.DeployTarget{Code: "zeta", Name: "Zeta"}},
+		{PluginID: deployPluginID, Target: protocol.DeployTarget{Code: "alpha", Name: "Alpha"}},
+		// A second plugin declaring the same code does not own it.
+		{PluginID: "io.github.other.cdn", Target: protocol.DeployTarget{Code: "zeta", Name: "Shadowed"}},
+	}
+	host.own(protocol.CapabilityCertDeploy, "zeta", deployPluginID)
+	host.own(protocol.CapabilityCertDeploy, "alpha", deployPluginID)
+
+	kinds := NewDeploySource(host).Kinds()
+	if len(kinds) != 2 || kinds[0].Kind != "plugin:zeta" || kinds[1].Kind != "plugin:alpha" {
+		t.Fatalf("kinds = %+v", kinds)
 	}
 }
 
@@ -115,14 +133,14 @@ func TestDeployValidate(t *testing.T) {
 	host := deployHost(caller)
 	source := NewDeploySource(host)
 
-	if err := source.Validate(t.Context(), "plugin:mycdn", map[string]string{"zone_id": "z"}); err != nil {
+	if err := source.Validate(t.Context(), "plugin:mycdn", map[string]string{"zone_id": "z"}, nil); err != nil {
 		t.Fatalf("validate: %v", err)
 	}
 
 	caller.errs[protocol.MethodDeployValidate] = &protocol.Error{
 		Code: protocol.CodeInvalidConfig, Message: "zone_id is required", Data: map[string]any{"field": "zone_id"},
 	}
-	assertCosyCode(t, source.Validate(t.Context(), "plugin:mycdn", nil), plugin.ErrDeployConfigInvalid)
+	assertCosyCode(t, source.Validate(t.Context(), "plugin:mycdn", nil, nil), plugin.ErrDeployConfigInvalid)
 
 	// Unimplemented, failing or unreachable plugins have no opinion.
 	for _, err := range []error{
@@ -131,17 +149,117 @@ func TestDeployValidate(t *testing.T) {
 		&protocol.Error{Code: protocol.CodeInternalError, Message: "boom"},
 	} {
 		caller.errs[protocol.MethodDeployValidate] = err
-		if got := source.Validate(t.Context(), "plugin:mycdn", nil); got != nil {
+		if got := source.Validate(t.Context(), "plugin:mycdn", nil, nil); got != nil {
 			t.Fatalf("validate with %v = %v, want nil", err, got)
 		}
 	}
 	host.acquireErr = errors.New("cannot start")
-	if err := source.Validate(t.Context(), "plugin:mycdn", nil); err != nil {
+	if err := source.Validate(t.Context(), "plugin:mycdn", nil, nil); err != nil {
 		t.Fatalf("validate of an unreachable plugin = %v, want nil", err)
 	}
 
 	// A kind nobody serves is rejected.
-	assertCosyCode(t, source.Validate(t.Context(), "plugin:unknown", nil), plugin.ErrDeployKindUnavailable)
+	assertCosyCode(t, source.Validate(t.Context(), "plugin:unknown", nil, nil), plugin.ErrDeployKindUnavailable)
+}
+
+func TestDeployCarriesTheRequestLocale(t *testing.T) {
+	caller := newFakeCaller()
+	caller.results[protocol.MethodDeployPush] = protocol.DeployPushResult{Message: "ok"}
+	source := NewDeploySource(deployHost(caller))
+
+	localeCtx := deploy.WithLocale(t.Context(), "zh_CN")
+	if err := source.Validate(localeCtx, "plugin:mycdn", map[string]string{"zone_id": "z"}, nil); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	calls := caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 1 {
+		t.Fatalf("deploy.validate calls = %d", len(calls))
+	}
+	var validateParams protocol.DeployValidateParams
+	if err := json.Unmarshal(calls[0].Params, &validateParams); err != nil {
+		t.Fatal(err)
+	}
+	if validateParams.Locale != "zh_CN" {
+		t.Fatalf("validate locale = %q", validateParams.Locale)
+	}
+
+	if _, err := source.Push(localeCtx, "plugin:mycdn", map[string]string{"zone_id": "z"}, testDeployCertificate(), false); err != nil {
+		t.Fatalf("push: %v", err)
+	}
+	calls = caller.methodCalls(protocol.MethodDeployPush)
+	if len(calls) != 1 {
+		t.Fatalf("deploy.push calls = %d", len(calls))
+	}
+	var pushParams protocol.DeployPushParams
+	if err := json.Unmarshal(calls[0].Params, &pushParams); err != nil {
+		t.Fatal(err)
+	}
+	if pushParams.Locale != "zh_CN" {
+		t.Fatalf("push locale = %q", pushParams.Locale)
+	}
+
+	// Without a locale the member stays out of the JSON, so an older plugin
+	// sees the same params it always did.
+	if err := source.Validate(t.Context(), "plugin:mycdn", nil, nil); err != nil {
+		t.Fatalf("validate without a locale: %v", err)
+	}
+	calls = caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 2 {
+		t.Fatalf("deploy.validate calls = %d, want 2", len(calls))
+	}
+	if strings.Contains(string(calls[1].Params), `"locale"`) {
+		t.Fatalf("params = %s, want no locale", calls[1].Params)
+	}
+}
+
+func TestDeployValidateCarriesTheCertificateContext(t *testing.T) {
+	caller := newFakeCaller()
+	source := NewDeploySource(deployHost(caller))
+
+	context := &deploy.CertificateContext{
+		Name:           "example.com",
+		Domains:        []string{"example.com", "www.example.com"},
+		CertificatePEM: "LEAF",
+		NotAfter:       time.Date(2026, 12, 20, 8, 15, 0, 0, time.FixedZone("JST", 9*3600)),
+	}
+	if err := source.Validate(t.Context(), "plugin:mycdn", map[string]string{"zone_id": "z"}, context); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+
+	calls := caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 1 {
+		t.Fatalf("deploy.validate calls = %d", len(calls))
+	}
+	var params protocol.DeployValidateParams
+	if err := json.Unmarshal(calls[0].Params, &params); err != nil {
+		t.Fatal(err)
+	}
+	if params.Certificate == nil {
+		t.Fatalf("params = %+v, want a certificate context", params)
+	}
+	c := params.Certificate
+	if c.Name != "example.com" || len(c.Domains) != 2 || c.CertificatePEM != "LEAF" || c.NotAfter != "2026-12-19T23:15:00Z" {
+		t.Fatalf("certificate = %+v", c)
+	}
+	if strings.Contains(string(calls[0].Params), "private_key_pem") {
+		t.Fatalf("params = %s, want no private key", calls[0].Params)
+	}
+
+	// Without a certificate the member is absent, not empty.
+	if err := source.Validate(t.Context(), "plugin:mycdn", nil, nil); err != nil {
+		t.Fatalf("validate without a certificate: %v", err)
+	}
+	calls = caller.methodCalls(protocol.MethodDeployValidate)
+	if len(calls) != 2 {
+		t.Fatalf("deploy.validate calls = %d, want 2", len(calls))
+	}
+	params = protocol.DeployValidateParams{}
+	if err := json.Unmarshal(calls[1].Params, &params); err != nil {
+		t.Fatal(err)
+	}
+	if params.Certificate != nil {
+		t.Fatalf("params = %+v, want no certificate context", params)
+	}
 }
 
 func TestDeploySourceThroughTheRegistry(t *testing.T) {
@@ -158,11 +276,11 @@ func TestDeploySourceThroughTheRegistry(t *testing.T) {
 	}
 
 	// Required fields are checked before the plugin is asked.
-	assertCosyCode(t, deploy.ValidateConfig(t.Context(), "plugin:mycdn", map[string]string{}), plugin.ErrDeployFieldRequired)
+	assertCosyCode(t, deploy.ValidateConfig(t.Context(), "plugin:mycdn", map[string]string{}, nil), plugin.ErrDeployFieldRequired)
 	if len(caller.methodCalls(protocol.MethodDeployValidate)) != 0 {
 		t.Fatal("the plugin was asked although a required field is empty")
 	}
-	if err := deploy.ValidateConfig(t.Context(), "plugin:mycdn", map[string]string{"zone_id": "z"}); err != nil {
+	if err := deploy.ValidateConfig(t.Context(), "plugin:mycdn", map[string]string{"zone_id": "z"}, nil); err != nil {
 		t.Fatalf("validate: %v", err)
 	}
 

@@ -11,7 +11,7 @@ outline: [2, 3]
 | `host.log` | 無 | 寫入一筆結構化日誌。 |
 | `host.kv.get`、`set`、`delete`、`list` | `kv` | 使用外掛的鍵值儲存。 |
 | `host.settings.get` | 無 | 讀取外掛目前的設定。 |
-| `host.i18n.locale` | 無 | 讀取介面語言。 |
+| `host.i18n.locale` | 無 | 讀取節點的預設介面語言。 |
 | `host.credentials.get` | `credentials.read:<kind>` | 讀取已儲存的認證。 |
 | `host.cron.register`、`unregister` | `cron` | 在執行期間安排排程呼叫。 |
 | `host.notify` | `notify` | 在 Nginx UI 中發出通知。 |
@@ -68,7 +68,7 @@ outline: [2, 3]
 { "jsonrpc": "2.0", "id": 23, "result": { "settings": { "timeout": 120 } } }
 ```
 
-`host.i18n.locale` 回傳介面語言，例如 `{ "locale": "zh_CN" }`，可用於在地化通知或日誌訊息。
+`host.i18n.locale` 回傳節點的預設介面語言，目前為 `en`，例如 `{ "locale": "en" }`。Nginx UI 依登入使用者而不是節點儲存介面語言，因此這個方法無法得知發起呼叫的人的語言。`deploy.push` 和 `deploy.validate` 會透過可選的 `locale` 欄位攜帶觸發者的語言（參見[憑證部署](./capabilities/cert-deploy.md#locale)），背景推送不攜帶該欄位。通知和日誌文字請使用英語，或提供介面會套用的翻譯，參見[範本與翻譯](./capabilities/content.md#translations)。
 
 ## 認證 {#credentials}
 

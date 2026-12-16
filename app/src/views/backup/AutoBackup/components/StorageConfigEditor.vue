@@ -4,6 +4,7 @@ import type { AutoBackup, StorageType } from '@/api/backup'
 import { CheckCircleOutlined, LoadingOutlined } from '@antdv-next/icons'
 import { testPluginStorage, testS3Connection } from '@/api/backup'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { isConfigurationFieldEmpty } from '@/components/PluginConfigForm/configFields'
 import { findPluginBackend, isPluginStorageType, loadPluginBackends, pluginBackends, sanitizeStorageConfig } from '../pluginStorage'
 
 const modelValue = defineModel<AutoBackup>({
@@ -62,7 +63,7 @@ watch(() => modelValue.value.storage_type, type => {
 
 async function handleTestPluginStorage() {
   const backend = pluginBackend.value
-  const missing = backend?.fields.find(field => field.required && !storageConfig.value[field.key])
+  const missing = backend?.fields.find(field => field.required && isConfigurationFieldEmpty(field.type, storageConfig.value[field.key]))
   if (missing) {
     message.warning($gettext('Please fill in %{field}', { field: missing.display_name }))
     return

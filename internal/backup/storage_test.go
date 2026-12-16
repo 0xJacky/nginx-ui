@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
+	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -38,6 +39,7 @@ func (m *memoryStorage) StorageBackends() []StorageBackend {
 	return []StorageBackend{{Type: memoryStorageType, Name: "Memory", PluginID: "io.github.example.memory", Fields: []StorageField{
 		{Key: "bucket", DisplayName: "Bucket", Required: true},
 		{Key: "token", DisplayName: "Token", Secret: true},
+		{Key: "allow", Type: protocol.ConfigurationFieldList, DisplayName: "Allowed hosts", Required: true},
 	}}}
 }
 
@@ -119,7 +121,7 @@ func pluginTask(backupType model.BackupType) *model.AutoBackup {
 		BackupType:     backupType,
 		StorageType:    memoryStorageType,
 		StoragePath:    "/nginx-ui/",
-		StorageConfig:  map[string]string{"bucket": "backups"},
+		StorageConfig:  map[string]string{"bucket": "backups", "allow": `["a","b"]`},
 		CronExpression: "0 0 * * *",
 	}
 }
@@ -137,7 +139,7 @@ func TestStorageBackendsListTheBuiltinsFirst(t *testing.T) {
 		if backend.Type == memoryStorageType {
 			found = true
 			assert.False(t, backend.BuiltIn)
-			assert.Len(t, backend.Fields, 2)
+			assert.Len(t, backend.Fields, 3)
 		}
 	}
 	assert.True(t, found)
@@ -147,8 +149,16 @@ func TestValidatePluginStorage(t *testing.T) {
 	registerMemoryStorage()
 	ctx := t.Context()
 
-	assert.NoError(t, ValidatePluginStorage(ctx, memoryStorageType, "nginx-ui/daily", map[string]string{"bucket": "b"}))
-	assert.NoError(t, ValidatePluginStorage(ctx, memoryStorageType, "/", map[string]string{"bucket": "b"}))
+	assert.NoError(t, ValidatePluginStorage(ctx, memoryStorageType, "nginx-ui/daily", map[string]string{"bucket": "b", "allow": `["a","b"]`}))
+	assert.NoError(t, ValidatePluginStorage(ctx, memoryStorageType, "/", map[string]string{"bucket": "b", "allow": `["a","b"]`}))
+
+	// A required list is unfilled when it holds no non-blank string.
+	for _, allow := range []string{"[]", `[""]`, `[" "]`} {
+		err := ValidatePluginStorage(ctx, memoryStorageType, "x", map[string]string{"bucket": "b", "allow": allow})
+		var cosyErr *cosy.Error
+		require.ErrorAs(t, err, &cosyErr, allow)
+		assert.Equal(t, int32(55202), cosyErr.Code)
+	}
 
 	for _, tc := range []struct {
 		name        string
@@ -157,13 +167,13 @@ func TestValidatePluginStorage(t *testing.T) {
 		config      map[string]string
 		want        error
 	}{
-		{"missing required field", memoryStorageType, "x", map[string]string{"token": "t"}, plugin.ErrStorageConfigInvalid},
-		{"rejected by the plugin", memoryStorageType, "x", map[string]string{"bucket": "invalid"}, plugin.ErrStorageConfigInvalid},
-		{"backend gone", "plugin:gone", "x", map[string]string{"bucket": "b"}, plugin.ErrStorageBackendUnavailable},
+		{"missing required field", memoryStorageType, "x", map[string]string{"token": "t", "allow": `["a"]`}, plugin.ErrStorageConfigInvalid},
+		{"rejected by the plugin", memoryStorageType, "x", map[string]string{"bucket": "invalid", "allow": `["a"]`}, plugin.ErrStorageConfigInvalid},
+		{"backend gone", "plugin:gone", "x", map[string]string{"bucket": "b", "allow": `["a"]`}, plugin.ErrStorageBackendUnavailable},
 		{"malformed type", "Plugin Gone", "x", nil, ErrAutoBackupUnsupportedType},
-		{"traversal in prefix", memoryStorageType, "a/../b", map[string]string{"bucket": "b"}, ErrInvalidStorageKeyPrefix},
-		{"empty segment", memoryStorageType, "a//b", map[string]string{"bucket": "b"}, ErrInvalidStorageKeyPrefix},
-		{"backslash", memoryStorageType, `a\b`, map[string]string{"bucket": "b"}, ErrInvalidStorageKeyPrefix},
+		{"traversal in prefix", memoryStorageType, "a/../b", map[string]string{"bucket": "b", "allow": `["a"]`}, ErrInvalidStorageKeyPrefix},
+		{"empty segment", memoryStorageType, "a//b", map[string]string{"bucket": "b", "allow": `["a"]`}, ErrInvalidStorageKeyPrefix},
+		{"backslash", memoryStorageType, `a\b`, map[string]string{"bucket": "b", "allow": `["a"]`}, ErrInvalidStorageKeyPrefix},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := ValidatePluginStorage(ctx, tc.storageType, tc.path, tc.config)
@@ -316,7 +326,7 @@ func TestExecuteAutoBackupStoresThroughAPluginBackend(t *testing.T) {
 	var stored model.AutoBackup
 	require.NoError(t, db.First(&stored, task.ID).Error)
 	assert.Equal(t, model.BackupStatusSuccess, stored.LastBackupStatus)
-	assert.Equal(t, map[string]string{"bucket": "backups"}, stored.StorageConfig, "the values survive the encrypted column")
+	assert.Equal(t, map[string]string{"bucket": "backups", "allow": `["a","b"]`}, stored.StorageConfig, "the values survive the encrypted column")
 
 	// A backend whose plugin is gone fails the run.
 	gone := pluginTask(model.BackupTypeCustomDir)

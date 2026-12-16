@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The config test kinds sort after testKind, so the kinds test of the runner
-// keeps its first entry.
+// The config test source lists its kinds while iterating a map, so their order
+// is not fixed; the runner kind test asserts membership, not the first entry.
 const (
 	configTestKind        = "plugin:test-config-secret"
 	configAltKind         = "plugin:test-config-alt"
@@ -63,7 +63,7 @@ func (s *configSource) Kinds() []TargetKind {
 	return kinds
 }
 
-func (*configSource) Validate(context.Context, string, map[string]string) error {
+func (*configSource) Validate(context.Context, string, map[string]string, *CertificateContext) error {
 	return nil
 }
 

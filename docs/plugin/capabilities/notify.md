@@ -56,7 +56,7 @@ sources and discovery providers all describe their form with the same
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `key` | yes | Key of the value in `config`. Not empty, unique in the form. |
-| `type` | no | `text` (default), `textarea`, `number` or `bool`. |
+| `type` | no | `text` (default), `textarea`, `number`, `bool` or `list`. |
 | `display_name` | yes | Field label. |
 | `help_text` | no | Description under the field. |
 | `required` | no | Nginx UI does not save a configuration that leaves the field empty. |
@@ -65,6 +65,14 @@ sources and discovery providers all describe their form with the same
 Every value reaches the plugin as a string in `config`: a number as decimal
 text such as `"30"`, a `bool` as `"true"` or `"false"`. An empty field may be
 absent. Nginx UI stores configurations encrypted.
+
+A `list` value is one config string holding a JSON array of strings, such as
+`["a","b"]`; the form shows one input per item. A required list counts `""`,
+`"[]"` and arrays of blank strings as unfilled, and `secret` masks every row.
+Blank rows are sent as is, such as `["a",""]`, so plugins should ignore them.
+Malformed JSON is reported by the plugin's `validate`. This type is newer than
+the others, so a plugin that uses it must set `min_nginx_ui_version` to the
+release that added it.
 
 ::: warning
 Treat **every** `config` value as secret, not only `secret` fields: a webhook

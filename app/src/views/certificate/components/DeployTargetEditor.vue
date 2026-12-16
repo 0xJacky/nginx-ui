@@ -3,6 +3,7 @@ import type { CertDeployTarget } from '@/api/cert_deploy'
 import { ExperimentOutlined } from '@antdv-next/icons'
 import { testDeployTarget } from '@/api/cert_deploy'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { isConfigurationFieldEmpty } from '@/components/PluginConfigForm/configFields'
 import {
   applyUserDeployKindChange,
   certificateOptions,
@@ -67,8 +68,9 @@ function handleKindChange(value: string) {
 
 async function handleDryRun() {
   // A redacted value counts as present: the host resolves its placeholder
-  // from the saved target, so an untouched field does not look missing.
-  const missing = kind.value?.fields.find(field => field.required && !config.value[field.key])
+  // from the saved target, so an untouched field does not look missing. A
+  // list field is missing when it holds no non-blank row.
+  const missing = kind.value?.fields.find(field => field.required && isConfigurationFieldEmpty(field.type, config.value[field.key]))
   if (missing) {
     message.warning($gettext('Please fill in %{field}', { field: missing.display_name }))
     return

@@ -36,6 +36,8 @@ outline: [2, 3]
 
 `code`、`name` 和 `configuration.fields` 的用法與[通知通道](./notify.md#configuration-form)相同。`code` 以 `kind` 的形式傳入。
 
+`deploy.targets` 依顯示順序排列：Nginx UI 依宣告順序列出一個外掛的目標類型，跨外掛時依外掛 id 排列。
+
 ## 推送 {#pushing}
 
 ```json
@@ -67,6 +69,7 @@ outline: [2, 3]
 | `certificate.chain_pem` | 中繼憑證，葉憑證的簽發者在前。沒有時為空。 |
 | `certificate.not_after` | 葉憑證的到期時間，RFC 3339。 |
 | `dry_run` | 只檢查，參見下文。 |
+| `locale` | 選用，觸發推送的人使用的介面語言，參見下文「語言」。 |
 
 目標需要完整憑證鏈時，把 `certificate_pem` 和 `chain_pem` 串接起來。
 
@@ -86,7 +89,35 @@ outline: [2, 3]
 
 ## 驗證 {#validating}
 
-`deploy.validate` 包含 `kind` 和 `config`。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
+`deploy.validate` 包含 `kind`、`config`、可選的 `certificate` 和可選的 `locale`（參見下文「語言」）。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
+
+```json
+{
+  "jsonrpc": "2.0", "id": 48, "method": "deploy.validate",
+  "params": {
+    "kind": "mycdn",
+    "config": { "cdn_domain": "cdn.example.com" },
+    "certificate": {
+      "name": "example.com",
+      "domains": ["example.com", "www.example.com"],
+      "certificate_pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n",
+      "not_after": "2026-12-20T08:15:00Z"
+    }
+  }
+}
+```
+
+`certificate` 描述目標將要提供的憑證，不含私鑰。當目標繫結到一張憑證時，Nginx UI 會在儲存目標和測試設定時傳送它。當目標服務所有憑證、Nginx UI 無法讀取憑證檔案，或舊版 Nginx UI 呼叫外掛時，該欄位缺省。
+
+在設定依賴憑證的地方對照憑證檢查這些值，例如目標提供的網域名稱：設定中的網域名稱不被憑證涵蓋時，回覆 `-32003`，並在 `data.field` 中給出欄位名稱。設定的萬用字元應與 DNS SAN 精確比較，一般網域名稱應使用主機名稱驗證，因為憑證只涵蓋它列出的萬用字元。未實作 `deploy.validate` 的外掛，或只讀取 `kind` 和 `config` 的舊外掛仍可正常運作：Nginx UI 會退回只檢查設定。
+
+這個檢查只是建議性的。Nginx UI 在每次推送前都會重新讀取憑證檔案，因此儲存與推送之間被取代的憑證會在推送時接受檢查。
+
+## 語言 {#locale}
+
+`deploy.push` 和 `deploy.validate` 接受可選的 `locale`：Nginx UI 內建的介面語言代碼之一，例如 `zh_CN`、`zh_TW` 或 `fr_FR`。Nginx UI 在知道觸發儲存、測試或推送的人的語言時傳送它，憑證簽發或續期後的背景推送不攜帶該欄位。空值或未知值表示英語。
+
+只在地化 `-32003` 設定錯誤的詳細文字（Nginx UI 以錯誤 `55204` 顯示它）：`data.field` 仍使用設定欄位鍵，其他訊息一律使用英語。忽略該欄位的外掛仍可正常運作。
 
 ## 儲存的值 {#stored-values}
 

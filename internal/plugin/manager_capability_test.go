@@ -97,6 +97,38 @@ func TestManagerListsCapabilityEntries(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestDeployTargetsKeepTheDeclarationOrder(t *testing.T) {
+	m := newManager(t.TempDir())
+	pluginB := capabilityPluginManifest("io.github.b.plugin")
+	pluginB.Deploy = &protocol.ManifestDeploy{Targets: []protocol.DeployTarget{{
+		Code: "omega",
+		Name: "Omega",
+	}}}
+	pluginA := capabilityPluginManifest("io.github.a.plugin")
+	pluginA.Deploy = &protocol.ManifestDeploy{Targets: []protocol.DeployTarget{{
+		Code: "zeta",
+		Name: "Zeta",
+	}, {
+		Code: "alpha",
+		Name: "Alpha",
+	}}}
+	// The later plugin is added first, so the sort must order by plugin id
+	// and keep the declaration order within a plugin.
+	addCapabilityEntry(m, pluginB, true, true)
+	addCapabilityEntry(m, pluginA, true, true)
+
+	for i := 0; i < 20; i++ {
+		targets := m.DeployTargets()
+		require.Len(t, targets, 3)
+		assert.Equal(t, "io.github.a.plugin", targets[0].PluginID)
+		assert.Equal(t, "zeta", targets[0].Target.Code)
+		assert.Equal(t, "io.github.a.plugin", targets[1].PluginID)
+		assert.Equal(t, "alpha", targets[1].Target.Code)
+		assert.Equal(t, "io.github.b.plugin", targets[2].PluginID)
+		assert.Equal(t, "omega", targets[2].Target.Code)
+	}
+}
+
 func TestManagerDeployTargetsNeedThePermission(t *testing.T) {
 	m := newManager(t.TempDir())
 

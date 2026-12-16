@@ -45,6 +45,9 @@ request `network`.
 [notification channels](./notify.md#configuration-form). The `code` arrives as
 `kind`.
 
+`deploy.targets` is in display order: Nginx UI lists one plugin's target kinds
+in the order they are declared, and across plugins by plugin id.
+
 ## Pushing
 
 ```json
@@ -76,6 +79,7 @@ request `network`.
 | `certificate.chain_pem` | The intermediate certificates, issuer of the leaf first. Empty when there is none. |
 | `certificate.not_after` | Expiry of the leaf, RFC 3339. |
 | `dry_run` | Check only, see below. |
+| `locale` | Optional interface language of the person who triggered the push, see Locale below. |
 
 Concatenate `certificate_pem` and `chain_pem` when the target wants the full
 chain in one piece.
@@ -108,10 +112,57 @@ resource exists), reject a configuration with an empty required field with
 
 ## Validating
 
-`deploy.validate` has `kind` and `config`. Check the configuration without
+`deploy.validate` has `kind`, `config`, an optional `certificate` and an
+optional `locale` (see Locale below). Check the configuration without
 contacting the target: `-32003` with `data.field` for the first problem, `{}`
 otherwise. Nginx UI calls it before saving a target and does not save one it
 rejects.
+
+```json
+{
+  "jsonrpc": "2.0", "id": 48, "method": "deploy.validate",
+  "params": {
+    "kind": "mycdn",
+    "config": { "cdn_domain": "cdn.example.com" },
+    "certificate": {
+      "name": "example.com",
+      "domains": ["example.com", "www.example.com"],
+      "certificate_pem": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----\n",
+      "not_after": "2026-12-20T08:15:00Z"
+    }
+  }
+}
+```
+
+`certificate` describes the certificate the target will serve, without the
+private key. Nginx UI sends it when the target is bound to one certificate,
+both when a target is saved and when a configuration is tested. It is
+absent when the target serves all certificates, when Nginx UI cannot read the
+certificate file, and when an older Nginx UI calls a plugin.
+
+Check the values against the certificate where they depend on it, such as a
+domain the target serves: answer `-32003` with `data.field` naming the field
+when the configuration names a domain the certificate does not cover. Compare
+a configured wildcard exactly with a DNS SAN and ordinary names with hostname
+verification, since a certificate covers only the wildcards it lists. A
+plugin that does not implement `deploy.validate`, or an older plugin that
+reads only `kind` and `config`, keeps working: Nginx UI falls back to the
+configuration alone.
+
+The check is advisory. Nginx UI re-reads the certificate file before every
+push, so a certificate replaced between a save and a push is checked then.
+
+## Locale
+
+`deploy.push` and `deploy.validate` accept an optional `locale`: one of the
+interface language codes Nginx UI ships, such as `zh_CN`, `zh_TW` or `fr_FR`.
+Nginx UI sends the language of the person who triggered a save, test or push
+when it knows it, and omits the field for the background pushes that follow an
+issuance or renewal. An empty or unknown value means English.
+
+Localize only the detail text of the `-32003` configuration error, which Nginx
+UI shows as error `55204`: keep `data.field` as the configuration key and write
+every other message in English. A plugin that ignores the field keeps working.
 
 ## Stored Values
 

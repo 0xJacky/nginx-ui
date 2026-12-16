@@ -52,7 +52,7 @@ type deploySource struct {
 }
 
 // Kinds lists every target kind once, served by the plugin that owns its
-// code.
+// code, in the display order the host lists its deploy targets.
 func (s *deploySource) Kinds() []deploy.TargetKind {
 	entries := s.host.DeployTargets()
 	kinds := make([]deploy.TargetKind, 0, len(entries))
@@ -99,7 +99,7 @@ func (s *deploySource) owner(kind string) (pluginID, code string, err error) {
 // CodeInvalidConfig answer rejects it: a plugin that does not implement
 // deploy.validate or cannot be reached right now has no opinion, and the
 // next push reports the problem.
-func (s *deploySource) Validate(ctx context.Context, kind string, config map[string]string) error {
+func (s *deploySource) Validate(ctx context.Context, kind string, config map[string]string, cert *deploy.CertificateContext) error {
 	pluginID, code, err := s.owner(kind)
 	if err != nil {
 		return err
@@ -117,10 +117,23 @@ func (s *deploySource) Validate(ctx context.Context, kind string, config map[str
 		return nil
 	}
 
-	err = caller.Call(callCtx, protocol.MethodDeployValidate, protocol.DeployValidateParams{
+	params := protocol.DeployValidateParams{
 		Kind:   code,
 		Config: config,
-	}, nil)
+		Locale: deploy.LocaleFromContext(ctx),
+	}
+	if cert != nil {
+		params.Certificate = &protocol.DeployCertificateContext{
+			Name:           cert.Name,
+			Domains:        cert.Domains,
+			CertificatePEM: cert.CertificatePEM,
+		}
+		if !cert.NotAfter.IsZero() {
+			params.Certificate.NotAfter = cert.NotAfter.UTC().Format(time.RFC3339)
+		}
+	}
+
+	err = caller.Call(callCtx, protocol.MethodDeployValidate, params, nil)
 	switch {
 	case err == nil, isUnimplemented(err):
 		return nil
@@ -161,6 +174,7 @@ func (s *deploySource) Push(ctx context.Context, kind string, config map[string]
 			ChainPEM:       cert.ChainPEM,
 		},
 		DryRun: dryRun,
+		Locale: deploy.LocaleFromContext(ctx),
 	}
 	if !cert.NotAfter.IsZero() {
 		params.Certificate.NotAfter = cert.NotAfter.UTC().Format(time.RFC3339)

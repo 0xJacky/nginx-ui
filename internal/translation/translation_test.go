@@ -97,6 +97,54 @@ func TestLanguagesFollowTheBuiltinCatalogs(t *testing.T) {
 	}
 }
 
+func TestNormalizeLanguage(t *testing.T) {
+	// Chinese variants a base language alone cannot tell apart.
+	for _, raw := range []string{"zh", "zh-Hans", "zh-hans", "zh-CN", "zh-cn", "zh_cn", "zh-SG", "zh-MY"} {
+		assert.Equal(t, "zh_CN", NormalizeLanguage(raw), raw)
+	}
+	for _, raw := range []string{"zh-Hant", "zh-hant", "zh-TW", "zh-tw", "zh_TW", "zh-HK", "zh-MO", "zh-Hant-TW"} {
+		assert.Equal(t, "zh_TW", NormalizeLanguage(raw), raw)
+	}
+
+	// Case and separators are ignored, whitespace is trimmed, and a catalog
+	// code is returned as it is.
+	for raw, want := range map[string]string{
+		"":               "",
+		"   ":            "",
+		"zh_CN":          "zh_CN",
+		" zh_CN ":        "zh_CN",
+		"ZH_CN":          "zh_CN",
+		"en":             "en",
+		"EN":             "en",
+		"en-US":          "en",
+		"en_US":          "en",
+		"pt-BR":          "pt_PT",
+		"pt-pt":          "pt_PT",
+		"fr-FR":          "fr_FR",
+		"fr_fr":          "fr_FR",
+		"fr-CA":          "fr_FR",
+		"de-AT":          "de_DE",
+		"es-419":         "es",
+		"it-CH":          "it_IT",
+		"ja-JP":          "ja_JP",
+		"ko-KR":          "ko_KR",
+		"ru-RU":          "ru_RU",
+		"tr-TR":          "tr_TR",
+		"uk-UA":          "uk_UA",
+		"vi-VN":          "vi_VN",
+		"ar-SA":          "ar",
+		"xx_YY":          "",
+		"not-a-language": "",
+		"../en":          "",
+	} {
+		got := NormalizeLanguage(raw)
+		assert.Equal(t, want, got, raw)
+		if got != "" {
+			assert.True(t, IsLanguage(got), "NormalizeLanguage(%q) returned %q, not a catalog code", raw, got)
+		}
+	}
+}
+
 func TestParsePO(t *testing.T) {
 	dict, err := ParsePO([]byte("msgid \"\"\nmsgstr \"\"\n\"Language: de_DE\\n\"\n\nmsgid \"Save\"\nmsgstr \"Speichern\"\n\n" +
 		"msgid \"one file\"\nmsgid_plural \"%d files\"\nmsgstr[0] \"eine Datei\"\nmsgstr[1] \"%d Dateien\"\n"))

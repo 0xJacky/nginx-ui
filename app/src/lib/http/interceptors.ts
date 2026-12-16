@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import JSEncrypt from 'jsencrypt'
 import { storeToRefs } from 'pinia'
 import use2FAModal, { TwoFACancelledError } from '@/components/TwoFA/use2FAModal'
+import gettext from '@/gettext'
 import { getBrowserFingerprint } from '@/lib/helper'
 import { ENCODED_PATH_PREFIX, encodePathParam, normalizeRequestUrl, PATH_PARAMS_BY_URL } from '@/lib/helper/encodePathParam'
 import { useSettingsStore, useUserStore } from '@/pinia'
@@ -120,6 +121,10 @@ export function applyAuthHeaders(config: InternalAxiosRequestConfig): InternalAx
   if (settings.node.id && !config.skipNodeProxy) {
     config.headers['X-Node-ID'] = settings.node.id
   }
+
+  // Cert deploy requests forward this to plugins so their detail text
+  // matches the interface language; other endpoints ignore it.
+  config.headers['X-Locale'] = gettext.current
 
   if (secureSessionId.value) {
     config.headers['X-Secure-Session-ID'] = secureSessionId.value
