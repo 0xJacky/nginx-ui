@@ -36,6 +36,8 @@ outline: [2, 3]
 
 `code`、`name` 和 `configuration.fields` 的用法與[通知通道](./notify.md#configuration-form)相同。`code` 以 `kind` 的形式傳入。
 
+`deploy.targets` 依顯示順序排列：Nginx UI 依宣告順序列出一個外掛的目標類型，跨外掛時依外掛 id 排列。
+
 ## 推送 {#pushing}
 
 ```json
@@ -67,6 +69,7 @@ outline: [2, 3]
 | `certificate.chain_pem` | 中繼憑證，葉憑證的簽發者在前。沒有時為空。 |
 | `certificate.not_after` | 葉憑證的到期時間，RFC 3339。 |
 | `dry_run` | 只檢查，參見下文。 |
+| `locale` | 選用，觸發推送的人使用的介面語言，參見下文「語言」。 |
 
 目標需要完整憑證鏈時，把 `certificate_pem` 和 `chain_pem` 串接起來。
 
@@ -86,7 +89,7 @@ outline: [2, 3]
 
 ## 驗證 {#validating}
 
-`deploy.validate` 包含 `kind`、`config` 和可選的 `certificate`。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
+`deploy.validate` 包含 `kind`、`config`、可選的 `certificate` 和可選的 `locale`（參見下文「語言」）。在不存取目標的情況下檢查設定：對第一個問題回覆帶 `data.field` 的 `-32003`，否則回覆 `{}`。Nginx UI 在儲存目標前呼叫它，並且不會儲存被它拒絕的目標。
 
 ```json
 {

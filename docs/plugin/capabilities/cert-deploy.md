@@ -45,6 +45,9 @@ request `network`.
 [notification channels](./notify.md#configuration-form). The `code` arrives as
 `kind`.
 
+`deploy.targets` is in display order: Nginx UI lists one plugin's target kinds
+in the order they are declared, and across plugins by plugin id.
+
 ## Pushing
 
 ```json
@@ -76,6 +79,7 @@ request `network`.
 | `certificate.chain_pem` | The intermediate certificates, issuer of the leaf first. Empty when there is none. |
 | `certificate.not_after` | Expiry of the leaf, RFC 3339. |
 | `dry_run` | Check only, see below. |
+| `locale` | Optional interface language of the person who triggered the push, see Locale below. |
 
 Concatenate `certificate_pem` and `chain_pem` when the target wants the full
 chain in one piece.
@@ -108,10 +112,11 @@ resource exists), reject a configuration with an empty required field with
 
 ## Validating
 
-`deploy.validate` has `kind`, `config` and an optional `certificate`. Check
-the configuration without contacting the target: `-32003` with `data.field`
-for the first problem, `{}` otherwise. Nginx UI calls it before saving a
-target and does not save one it rejects.
+`deploy.validate` has `kind`, `config`, an optional `certificate` and an
+optional `locale` (see Locale below). Check the configuration without
+contacting the target: `-32003` with `data.field` for the first problem, `{}`
+otherwise. Nginx UI calls it before saving a target and does not save one it
+rejects.
 
 ```json
 {

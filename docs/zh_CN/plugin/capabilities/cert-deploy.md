@@ -36,6 +36,8 @@ outline: [2, 3]
 
 `code`、`name` 和 `configuration.fields` 的用法与[通知渠道](./notify.md#configuration-form)相同。`code` 以 `kind` 的形式传入。
 
+`deploy.targets` 按显示顺序排列：Nginx UI 按声明顺序列出一个插件的目标类型，跨插件时按插件 id 排列。
+
 ## 推送 {#pushing}
 
 ```json
@@ -67,6 +69,7 @@ outline: [2, 3]
 | `certificate.chain_pem` | 中间证书，叶证书的签发者在前。没有时为空。 |
 | `certificate.not_after` | 叶证书的过期时间，RFC 3339。 |
 | `dry_run` | 只检查，参见下文。 |
+| `locale` | 可选，触发推送的人使用的界面语言，参见下文“语言”。 |
 
 目标需要完整证书链时，把 `certificate_pem` 和 `chain_pem` 拼接起来。
 
@@ -86,7 +89,7 @@ outline: [2, 3]
 
 ## 校验 {#validating}
 
-`deploy.validate` 包含 `kind`、`config` 和可选的 `certificate`。在不访问目标的情况下检查配置：对第一个问题回复带 `data.field` 的 `-32003`，否则回复 `{}`。Nginx UI 在保存目标前调用它，并且不会保存被它拒绝的目标。
+`deploy.validate` 包含 `kind`、`config`、可选的 `certificate` 和可选的 `locale`（参见下文“语言”）。在不访问目标的情况下检查配置：对第一个问题回复带 `data.field` 的 `-32003`，否则回复 `{}`。Nginx UI 在保存目标前调用它，并且不会保存被它拒绝的目标。
 
 ```json
 {
