@@ -164,7 +164,6 @@ func ValidateConfig(ctx context.Context, kind string, config map[string]string, 
 			// A dedicated code carries only the field key, so the localized
 			// template never embeds hard-coded English detail text.
 			return cosy.WrapErrorWithParams(plugin.ErrDeployFieldRequired, field.Key)
-
 		}
 	}
 	return source.Validate(ctx, kind, config, cert)
