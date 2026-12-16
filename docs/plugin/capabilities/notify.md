@@ -69,6 +69,7 @@ absent. Nginx UI stores configurations encrypted.
 A `list` value is one config string holding a JSON array of strings, such as
 `["a","b"]`; the form shows one input per item. A required list counts `""`,
 `"[]"` and arrays of blank strings as unfilled, and `secret` masks every row.
+Blank rows are sent as is, such as `["a",""]`, so plugins should ignore them.
 Malformed JSON is reported by the plugin's `validate`. This type is newer than
 the others, so a plugin that uses it must set `min_nginx_ui_version` to the
 release that added it.
