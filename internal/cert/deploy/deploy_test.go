@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -413,7 +414,9 @@ func TestValidateConfigAndKinds(t *testing.T) {
 
 	kinds := Kinds()
 	require.NotEmpty(t, kinds)
-	assert.Equal(t, testKind, kinds[0].Kind)
+	// Kinds lists the sources in registration order, so another test source
+	// may come first; the fake kind only has to be offered.
+	assert.True(t, slices.ContainsFunc(kinds, func(kind TargetKind) bool { return kind.Kind == testKind }), "the fake kind is offered")
 
 	assert.NoError(t, ValidateConfig(t.Context(), testKind, map[string]string{"zone_id": "z", "tags": `["a","b"]`}, nil))
 
