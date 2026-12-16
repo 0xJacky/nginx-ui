@@ -1,6 +1,7 @@
 import type { DeployResult, DeployTargetKind } from '@/api/cert_deploy'
 import cert from '@/api/cert'
 import { listDeployKinds } from '@/api/cert_deploy'
+import { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
 
 // Target kinds enabled cert.deploy plugins offer, with the form each declares.
 export const deployKinds = ref<DeployTargetKind[]>([])
@@ -34,13 +35,40 @@ export function deployKindLabel(kind?: string): string {
   return findDeployKind(kind)?.name ?? kind ?? ''
 }
 
-/** Drops the values the kind form does not declare. */
+/**
+ * Drops the values the kind form does not declare and stored-value
+ * placeholders, which the host refuses across a kind change.
+ */
 export function sanitizeDeployConfig(kind: string | undefined, config: Record<string, string> | undefined): Record<string, string> {
   const found = findDeployKind(kind)
   if (!found)
     return { ...config }
   const allowed = new Set(found.fields.map(field => field.key))
-  return Object.fromEntries(Object.entries(config ?? {}).filter(([key]) => allowed.has(key)))
+  return Object.fromEntries(
+    Object.entries(config ?? {}).filter(([key, value]) => allowed.has(key) && value !== PROTECTED_VALUE_PLACEHOLDER),
+  )
+}
+
+/**
+ * Applies a target kind the user picked in the editor. The select emits its
+ * model update before the change event, so the caller passes the kind the
+ * target had before that update: comparing against it keeps a re-picked kind
+ * a no-op without reading a kind the model may already have replaced. Only
+ * this path may sanitize: hydrating a saved target changes the kind from
+ * undefined to the stored value and must keep the stored secret placeholders
+ * intact.
+ */
+export function applyUserDeployKindChange(
+  target: { config?: Record<string, string> },
+  kind: string,
+  previousKind: string | undefined,
+): void {
+  // Picking the kind the target already has changes nothing to sanitize.
+  if (previousKind === kind)
+    return
+  if (!findDeployKind(kind))
+    return
+  target.config = sanitizeDeployConfig(kind, target.config)
 }
 
 export interface CertificateOption {

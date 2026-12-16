@@ -112,6 +112,16 @@ func Kinds() []TargetKind {
 	return kinds
 }
 
+// KindOf returns the kind a source serves right now, and whether one does.
+func KindOf(kind string) (TargetKind, bool) {
+	for _, offered := range Kinds() {
+		if offered.Kind == kind {
+			return offered, true
+		}
+	}
+	return TargetKind{}, false
+}
+
 // sourceFor returns the source that serves a kind right now and the kind it
 // describes.
 func sourceFor(kind string) (Source, TargetKind, error) {
@@ -138,7 +148,9 @@ func ValidateConfig(ctx context.Context, kind string, config map[string]string) 
 	}
 	for _, field := range offered.Fields {
 		if field.Required && strings.TrimSpace(config[field.Key]) == "" {
-			return cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, field.Key, "it is required")
+			// A dedicated code carries only the field key, so the localized
+			// template never embeds hard-coded English detail text.
+			return cosy.WrapErrorWithParams(plugin.ErrDeployFieldRequired, field.Key)
 		}
 	}
 	return source.Validate(ctx, kind, config)

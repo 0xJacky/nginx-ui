@@ -1,14 +1,31 @@
 <script setup lang="ts">
 import type { ConfigurationField } from '@/api/plugin'
+import {
+  clearConfigurationSecretValue,
+  configurationFieldControl,
+  configurationSecretControlLocks,
+  configurationSecretDisplayValue,
+  configurationSecretMultiline,
+  updateConfigurationSecretValue,
+} from './configFields'
+import SecretInput from './SecretInput.vue'
 
 // Renders the form a plugin declares for a notify channel, a probe kind, a
 // storage backend or a deploy target.
 // It only renders form items, so it must sit inside an AForm of the caller.
 // Every value is a string, as on the wire: numbers in decimal, booleans as
 // "true" or "false".
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   fields: ConfigurationField[]
-}>()
+  /**
+   * Offers the explicit clear control of a secret field. Only a caller whose
+   * host treats a key present with an empty string as a clear may set it; the
+   * other callers keep the plain blank semantics.
+   */
+  clearStoredSecret?: boolean
+}>(), {
+  clearStoredSecret: false,
+})
 
 const values = defineModel<Record<string, string>>({
   default: () => ({}),
@@ -23,8 +40,59 @@ function update(key: string, value: string | number | null | undefined) {
   values.value = next
 }
 
+// A field that starts as a redacted value keeps the masked control while the
+// user edits it, including an explicit clear: the control must not change
+// under the user's hands and drop the focus that later keystrokes need. Only
+// a model reset (undefined, as when a form reset or a kind change drops the
+// key) releases the latch. The map is derived from the live values so a
+// restored redacted target latches again without any per-field state.
+const secretLocks = ref<Record<string, boolean>>({})
+
+watch(values, next => {
+  secretLocks.value = configurationSecretControlLocks(secretLocks.value, next)
+}, { deep: true, immediate: true })
+
+// A redacted value renders as a masked input whatever its declared type, so
+// the placeholder never reaches a typed control that cannot parse it. A
+// latched field keeps that control while the user replaces or clears the
+// value.
+function controlOf(field: ConfigurationField) {
+  return configurationFieldControl(
+    field,
+    values.value[field.key],
+    secretLocks.value[field.key] ?? false,
+  )
+}
+
+// A typed control shows a redacted value as empty while the placeholder stays
+// in the model, so an untouched field still blocks a save.
+function displayValue(key: string): string | undefined {
+  return configurationSecretDisplayValue(values.value[key])
+}
+
+// A blank echo keeps the stored placeholder; typing replaces it. Only a
+// caller that opted into clearStoredSecret keeps the key present on an
+// explicit clear, which the host tells apart from an untouched echo; the
+// other callers keep deleting the key on a blank, as before.
+function onSecret(key: string, value: string) {
+  if (!props.clearStoredSecret) {
+    update(key, value)
+    return
+  }
+  const next = { ...values.value }
+  next[key] = updateConfigurationSecretValue(values.value[key], value)
+  values.value = next
+}
+
+// Only the clear control of the caller sends an empty string.
+function onSecretClear(key: string) {
+  const next = { ...values.value }
+  next[key] = clearConfigurationSecretValue()
+  values.value = next
+}
+
 function numberValue(key: string): number | undefined {
-  const raw = values.value[key]
+  const raw = displayValue(key)
   if (raw === undefined || raw === '')
     return undefined
   const parsed = Number(raw)
@@ -53,31 +121,33 @@ function onBool(key: string, checked: boolean | string | number) {
     :required="field.required"
   >
     <ASwitch
-      v-if="field.type === 'bool'"
-      :checked="values[field.key] === 'true'"
+      v-if="controlOf(field) === 'bool'"
+      :checked="displayValue(field.key) === 'true'"
       @change="(checked: boolean | string | number) => onBool(field.key, checked)"
     />
     <AInputNumber
-      v-else-if="field.type === 'number'"
+      v-else-if="controlOf(field) === 'number'"
       :value="numberValue(field.key)"
       class="w-full"
       @change="(value: number | string | null) => onNumber(field.key, value)"
     />
     <ATextarea
-      v-else-if="field.type === 'textarea'"
-      :value="values[field.key]"
+      v-else-if="controlOf(field) === 'textarea'"
+      :value="displayValue(field.key)"
       :rows="4"
       @update:value="(value?: string | number) => update(field.key, value)"
     />
-    <AInputPassword
-      v-else-if="field.secret"
+    <SecretInput
+      v-else-if="controlOf(field) === 'secret'"
       :value="values[field.key]"
-      autocomplete="new-password"
-      @update:value="(value?: string | number) => update(field.key, value)"
+      :multiline="configurationSecretMultiline(field)"
+      :clearable="props.clearStoredSecret"
+      @update:value="(value: string) => onSecret(field.key, value)"
+      @clear="onSecretClear(field.key)"
     />
     <AInput
       v-else
-      :value="values[field.key]"
+      :value="displayValue(field.key)"
       @update:value="(value?: string | number) => update(field.key, value)"
     />
   </AFormItem>

@@ -62,6 +62,11 @@ var (
 	ErrUpstreamNameTaken         = e.New(55211, "upstream name {0} is already bound to another service")
 	ErrExtraDirectivesInvalid    = e.New(55212, "extra directives must not contain braces")
 	ErrGeneratedFileIncluded     = e.New(55213, "{0} is still included by the nginx configuration: {1}")
+	ErrDeployStoredValueMissing  = e.New(55214, "deploy target field {0} holds a stored value; type a new value or clear it explicitly")
+	ErrDeployPlaceholderInvalid  = e.New(55215, "deploy target field {0} cannot use the redaction placeholder")
+	ErrDeployFieldUndeclared     = e.New(55216, "deploy target field {0} is not declared by the target kind")
+	ErrDeployKindNeedsValues     = e.New(55217, "changing the target kind requires entering every value of the new kind")
+	ErrDeployFieldRequired       = e.New(55218, "deploy target field {0} is required")
 )
 
 // rpcError carries both the cosy error the API layer reports and the original
