@@ -43,6 +43,11 @@ const (
 	// headerPluginSecret carries the per process secret the plugin requires
 	// on every request to its listener.
 	headerPluginSecret = "Nginx-UI-Plugin-Secret"
+	// headerAccelRedirect is an instruction to nginx, not a response header:
+	// nginx serves it internally without changing the browser URL. A plugin
+	// that sets it could reach a path outside its own route past the redirect
+	// check, so the host never forwards it.
+	headerAccelRedirect = "X-Accel-Redirect"
 )
 
 // hostCredentialHeaders authenticate a request to nginx-ui itself from
@@ -78,6 +83,17 @@ func isHostHeader(key string) bool {
 func stripHostHeaders(h http.Header) {
 	for key := range h {
 		if isHostHeader(key) {
+			delete(h, key)
+		}
+	}
+}
+
+// removeHeader removes every value of one header whatever its casing. The rpc
+// path merges plugin supplied keys from a plain map, so deleting only the
+// canonical key would leave a value under another casing behind.
+func removeHeader(h http.Header, name string) {
+	for key := range h {
+		if strings.EqualFold(key, name) {
 			delete(h, key)
 		}
 	}
@@ -199,6 +215,11 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 			if !redirectLocationsAllowed(resp.StatusCode, resp.Header, requestPath, prefix) {
 				return plugin.ErrHTTPRedirectOutside
 			}
+			// nginx follows X-Accel-Redirect internally without changing the
+			// browser URL, so a plugin could use it to reach the REST API
+			// past the Location check above. X-Accel-Buffering stays, it only
+			// tunes how nginx streams the response.
+			removeHeader(resp.Header, headerAccelRedirect)
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -264,6 +285,16 @@ func isRedirectLocationAllowed(status int, location, requestPath, prefix string)
 		return true
 	}
 
+	// nginx merges consecutive slashes and decodes escapes before it resolves
+	// dot segments, while Go resolves the decoded path where empty segments
+	// absorb `..`. The two can disagree on where a percent-encoded separator
+	// lands, so refuse any escape that decodes to a path separator. Only the
+	// raw path is inspected: query and fragment escapes never reach nginx as
+	// path data.
+	if hasEncodedPathSeparator(rawLocationPath(location)) {
+		return false
+	}
+
 	ref, err := url.Parse(location)
 	if err != nil {
 		return false
@@ -280,6 +311,23 @@ func isRedirectLocationAllowed(status int, location, requestPath, prefix string)
 		return false
 	}
 	return strings.HasPrefix(resolved.Path, prefix)
+}
+
+// rawLocationPath returns the path part of a raw Location value, cut at the
+// first literal `?` or `#`, so encodings in the query and fragment stay
+// allowed.
+func rawLocationPath(location string) string {
+	if i := strings.IndexAny(location, "?#"); i >= 0 {
+		return location[:i]
+	}
+	return location
+}
+
+// hasEncodedPathSeparator reports whether a raw path carries a
+// percent-encoded slash or backslash in any casing.
+func hasEncodedPathSeparator(path string) bool {
+	lower := strings.ToLower(path)
+	return strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c")
 }
 
 // hasDotPathSegment reports whether path still contains a `.` or `..` segment.
@@ -391,6 +439,10 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 			headers.Add(key, value)
 		}
 	}
+	// Drop X-Accel-Redirect whatever its casing: nginx follows it internally
+	// without changing the browser URL, so it would bypass the Location check
+	// below. X-Accel-Buffering stays, it only tunes streaming.
+	removeHeader(headers, headerAccelRedirect)
 	// Check the Location before any header or body is written: an rpc plugin
 	// must not redirect out of its own route, as the unix proxy does not.
 	if !redirectLocationsAllowed(status, headers, requestPath, pluginHTTPPrefix(requestPath, subPath)) {
