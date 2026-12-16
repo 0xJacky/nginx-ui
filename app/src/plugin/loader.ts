@@ -8,7 +8,7 @@ import { injectScript, scriptQueue, withVersion } from './chunks'
 import { isLoopbackUrl } from './loopback'
 import { createRegistry } from './registry'
 import { removePluginRoutes, trackPluginRoute } from './routeRemovers'
-import { satisfies } from './semver'
+import { unmetSharedRange } from './semver'
 import { takePendingPlugin } from './shared'
 import { usePluginStore } from './store'
 
@@ -54,19 +54,7 @@ function injectStyle(url: string): Promise<void> {
 
 /** Compares the ranges a bundle was built against with the shared runtime. */
 function checkSharedRuntime(entry: WebappEntry): string {
-  const versions = window.NginxUI?.shared?.versions ?? {}
-
-  for (const [name, range] of Object.entries(entry.shared ?? {})) {
-    const current = versions[name]
-
-    if (!current)
-      return `${name} is not part of the shared runtime`
-
-    if (!satisfies(current, range))
-      return `${name}@${current} does not satisfy ${range}`
-  }
-
-  return ''
+  return unmetSharedRange(entry.shared, window.NginxUI?.shared?.versions ?? {})
 }
 
 /** Rebuilds the manifest i18n block from the flat maps of the plugin list. */

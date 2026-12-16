@@ -10,6 +10,7 @@ import { openDnsCredentialEditor } from '@/components/DnsCredentialEditor/openDn
 import gettext from '@/gettext'
 import version from '@/version.json'
 import { chunkLoader } from './chunks'
+import { defineEchartsMembers, importHostEcharts } from './echarts'
 
 /**
  * Definitions handed over by bundles that already executed. The loader takes
@@ -64,6 +65,10 @@ export function installSharedRuntime() {
     registerPlugin,
     registerChunk: chunkLoader.registerChunk,
   }
+
+  // ECharts and vue-echarts load on first call, never with the page, so they
+  // stay out of the entry chunk for the host and for plugins.
+  defineEchartsMembers(shared.shared, importHostEcharts)
 
   window.NginxUI = shared
 

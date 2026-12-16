@@ -14,6 +14,8 @@ pluginHttp.ts  axios instance a bundle uses for its own HTTP endpoints
 pageBridge.ts  message validation and URL resolution for sandboxed static pages
 store.ts     everything bundles contributed (routes, slots, settings panels)
 semver.ts    range matcher for the shared runtime compatibility check
+echarts.ts   loadEcharts: the host ECharts, loaded on demand
+echartsModules.ts  the charts and components loadEcharts hands out
 types.ts     public types, also the source of the SDK type definitions
 ```
 
@@ -28,7 +30,11 @@ window.NginxUI = {
   shared: {
     vue, vueRouter, pinia, antdvNext, antdvIcons, vueuse,
     gettext,        // the host vue3-gettext instance
-    versions,       // { vue, 'vue-router', pinia, 'antdv-next', '@vueuse/core' }
+    versions,       // { vue, 'vue-router', pinia, 'antdv-next', '@vueuse/core',
+                    //   echarts, 'vue-echarts' }
+    loadEcharts,    // () => Promise<{ core, charts, components, renderers, vueEcharts }>,
+                    // the host ECharts, imported on first call (see echarts.ts)
+    echarts,        // what loadEcharts resolved with, set once it resolved
     ui: {
       // Opens the host DNS credential form in a modal. Resolves with
       // { id, name, code, provider?, provider_code? } or undefined on cancel.
@@ -48,9 +54,14 @@ window.NginxUI = {
 ```
 
 `versions` comes from the `__NGINX_UI_SHARED_VERSIONS__` define, which
-`vite.config.ts` computes from the dependency ranges in `app/package.json`
-with the `^` / `~` prefix stripped. The same values are reported by
-`GET /plugins/spec`.
+`shared-versions.ts` computes from the installed packages, falling back to the
+dependency ranges in `app/package.json` with the `^` / `~` prefix stripped.
+
+`loadEcharts` shares only the charts, components and renderers the host
+registers itself (`echartsModules.ts`). `echarts/charts` and
+`echarts/components` re-export the whole library, so every module shared from
+them also lands in the chunks of the host pages with a chart; a test keeps the
+list equal to the host imports.
 
 A bundle registers itself synchronously while its `<script>` executes:
 
