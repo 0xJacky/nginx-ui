@@ -3,6 +3,7 @@ import type { ConfigurationField } from '@/api/plugin'
 import {
   clearConfigurationSecretValue,
   configurationFieldControl,
+  configurationSecretControlLocked,
   configurationSecretDisplayValue,
   configurationSecretMultiline,
   updateConfigurationSecretValue,
@@ -39,10 +40,33 @@ function update(key: string, value: string | number | null | undefined) {
   values.value = next
 }
 
+// A field that starts as a redacted value keeps the masked control while the
+// user edits it, including an explicit clear: the control must not change
+// under the user's hands and drop the focus that later keystrokes need. Only
+// a model reset (undefined, as when a form reset or a kind change drops the
+// key) releases the latch. The map is derived from the live values so a
+// restored redacted target latches again without any per-field state.
+const secretLocks = ref<Record<string, boolean>>({})
+
+watch(values, next => {
+  const locks: Record<string, boolean> = {}
+  for (const key of Object.keys(next)) {
+    if (configurationSecretControlLocked(secretLocks.value[key] ?? false, next[key]))
+      locks[key] = true
+  }
+  secretLocks.value = locks
+}, { deep: true, immediate: true })
+
 // A redacted value renders as a masked input whatever its declared type, so
-// the placeholder never reaches a typed control that cannot parse it.
+// the placeholder never reaches a typed control that cannot parse it. A
+// latched field keeps that control while the user replaces or clears the
+// value.
 function controlOf(field: ConfigurationField) {
-  return configurationFieldControl(field, values.value[field.key])
+  return configurationFieldControl(
+    field,
+    values.value[field.key],
+    secretLocks.value[field.key] ?? false,
+  )
 }
 
 // A typed control shows a redacted value as empty while the placeholder stays

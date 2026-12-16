@@ -1,3 +1,4 @@
+import type { ConfigurationField } from '../src/api/plugin'
 import { describe, expect, test } from 'bun:test'
 import { PROTECTED_VALUE_PLACEHOLDER } from '../src/api/settings'
 import {
@@ -5,6 +6,7 @@ import {
   CONFIGURATION_SECRET_MASK,
   configurationFieldControl,
   configurationSecretBlankValue,
+  configurationSecretControlLocked,
   configurationSecretDisplayValue,
   configurationSecretMaskVisible,
   configurationSecretMultiline,
@@ -32,6 +34,128 @@ describe('configurationFieldControl', () => {
     expect(configurationFieldControl({ type: 'textarea' }, 'text')).toBe('textarea')
     expect(configurationFieldControl({ type: 'text', secret: true }, 'typed')).toBe('secret')
     expect(configurationFieldControl({}, 'abc')).toBe('text')
+  })
+
+  test('keeps the masked control for a latched field of any declared type', () => {
+    expect(configurationFieldControl({ type: 'number' }, '2', true)).toBe('secret')
+    expect(configurationFieldControl({ type: 'bool' }, 'true', true)).toBe('secret')
+    expect(configurationFieldControl({ type: 'text' }, 'typed', true)).toBe('secret')
+    expect(configurationFieldControl({ type: 'textarea' }, 'pasted', true)).toBe('secret')
+    expect(configurationFieldControl({ type: 'number' }, '2', false)).toBe('number')
+  })
+})
+
+describe('configurationSecretControlLocked', () => {
+  test('latches a redacted field', () => {
+    expect(configurationSecretControlLocked(false, PROTECTED_VALUE_PLACEHOLDER)).toBe(true)
+    expect(configurationSecretControlLocked(true, PROTECTED_VALUE_PLACEHOLDER)).toBe(true)
+  })
+
+  test('stays latched across a replacement and an explicit clear', () => {
+    expect(configurationSecretControlLocked(true, 'typed')).toBe(true)
+    expect(configurationSecretControlLocked(true, '2')).toBe(true)
+    expect(configurationSecretControlLocked(true, '')).toBe(true)
+  })
+
+  test('releases only on a model reset', () => {
+    expect(configurationSecretControlLocked(true, undefined)).toBe(false)
+  })
+
+  test('never latches a value that was never redacted', () => {
+    expect(configurationSecretControlLocked(false, 'typed')).toBe(false)
+    expect(configurationSecretControlLocked(false, '')).toBe(false)
+    expect(configurationSecretControlLocked(false, undefined)).toBe(false)
+  })
+})
+
+// A target saved before the masked control existed can carry a redacted
+// non-secret field such as a number. The first keystroke must keep the masked
+// control: switching to AInputNumber would parse the partial number and drop
+// the focus, so typing 2222 stored only 2.
+describe('legacy masked field editing', () => {
+  type FieldSpec = Pick<ConfigurationField, 'type' | 'secret'>
+
+  // Mirrors the lock watcher of PluginConfigForm: it derives the latch from
+  // the live model value before every render, so the control decision below
+  // matches what the form would render after each edit.
+  function editor(field: FieldSpec, initial: string | undefined) {
+    let model = initial
+    let locked = configurationSecretControlLocked(false, model)
+
+    function setModel(value: string | undefined) {
+      model = value
+      locked = configurationSecretControlLocked(locked, value)
+    }
+
+    return {
+      control: () => configurationFieldControl(field, model, locked),
+      locked: () => locked,
+      type(value: string) {
+        setModel(value)
+      },
+      clear() {
+        setModel('')
+      },
+      reset() {
+        setModel(undefined)
+      },
+    }
+  }
+
+  test('typing a masked number field prefix by prefix stays on the masked control', () => {
+    const e = editor({ type: 'number' }, PROTECTED_VALUE_PLACEHOLDER)
+    expect(e.control()).toBe('secret')
+    for (const typed of ['2', '22', '222', '2222']) {
+      e.type(typed)
+      expect(e.locked()).toBe(true)
+      expect(e.control()).toBe('secret')
+    }
+  })
+
+  test('an explicit clear keeps the control and a model reset releases it', () => {
+    const e = editor({ type: 'number' }, PROTECTED_VALUE_PLACEHOLDER)
+    e.clear()
+    expect(e.locked()).toBe(true)
+    expect(e.control()).toBe('secret')
+    e.reset()
+    expect(e.locked()).toBe(false)
+    expect(e.control()).toBe('number')
+  })
+
+  test('a readable value never latches the masked control', () => {
+    const e = editor({ type: 'number' }, '30')
+    expect(e.control()).toBe('number')
+    e.type('301')
+    expect(e.control()).toBe('number')
+  })
+})
+
+// A textarea secret keeps the masked textarea after a paste, and the pasted
+// PEM keeps every line break the single-line input used to drop.
+describe('masked textarea secret editing', () => {
+  test('a pasted multiline PEM stays masked, multiline and latched', () => {
+    const field: ConfigurationField = {
+      key: 'private_key',
+      type: 'textarea',
+      secret: true,
+      display_name: 'Private key',
+    }
+    const pem = '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n'
+    let model: string | undefined = PROTECTED_VALUE_PLACEHOLDER
+    let locked = configurationSecretControlLocked(false, model)
+
+    // An unfocused stored value hides behind the fixed mask of a textarea.
+    expect(configurationFieldControl(field, model, locked)).toBe('secret')
+    expect(configurationSecretMultiline(field)).toBe(true)
+    expect(configurationSecretMaskVisible(model, false)).toBe(true)
+
+    // The paste emits the whole multiline text; the latched masked textarea
+    // shows and submits it with its line breaks intact.
+    model = updateConfigurationSecretValue(model, pem)
+    locked = configurationSecretControlLocked(locked, model)
+    expect(configurationFieldControl(field, model, locked)).toBe('secret')
+    expect(configurationSecretDisplayValue(model)).toBe(pem)
+    expect(configurationSecretMaskVisible(model, true)).toBe(false)
   })
 })
 

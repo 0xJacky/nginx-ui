@@ -13,13 +13,16 @@ export function isConfigurationValueRedacted(value?: string): boolean {
  * Picks the control for a field. Any redacted value renders as the masked
  * secret input whatever its declared type: the placeholder must not reach a
  * typed control, which cannot parse it and would replace the stored value
- * from an unrelated edit.
+ * from an unrelated edit. A latched field keeps the masked control while the
+ * user edits it, so the first keystroke cannot swap the control and drop the
+ * focus that later keystrokes need.
  */
 export function configurationFieldControl(
   field: Pick<ConfigurationField, 'type' | 'secret'>,
   value?: string,
+  secretLocked = false,
 ): ConfigurationFieldControl {
-  if (isConfigurationValueRedacted(value))
+  if (secretLocked || isConfigurationValueRedacted(value))
     return 'secret'
   if (field.type === 'bool')
     return 'bool'
@@ -30,6 +33,22 @@ export function configurationFieldControl(
   if (field.secret)
     return 'secret'
   return 'text'
+}
+
+/**
+ * Whether a field stays latched to the masked control after its value stopped
+ * being redacted. The latch starts at a redacted value and survives the user
+ * replacing it or explicitly clearing it to an empty string, because the
+ * control must not change under the user's hands. Only a model reset
+ * (undefined, as when a form reset or a kind change drops the key) releases
+ * it, and a value that was never redacted never latches.
+ */
+export function configurationSecretControlLocked(locked: boolean, value?: string): boolean {
+  if (value === undefined)
+    return false
+  if (isConfigurationValueRedacted(value))
+    return true
+  return locked
 }
 
 /**
