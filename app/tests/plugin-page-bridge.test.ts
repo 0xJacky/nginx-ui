@@ -69,6 +69,14 @@ const REJECTED_PATHS = [
   '/a\nb',
   '/a\u0000b',
   `/${'a'.repeat(2048)}`,
+  // The URL parser strips these spaces, which turns the segment into `..`.
+  '/a/.. ',
+  '/a/..   ',
+  '/a/.. ?x=1',
+  ' /status',
+  '/status ',
+  '/status\u00A0',
+  '/status\u3000',
 ]
 
 /** Paths that are legitimate data and must survive validation unchanged. */
@@ -87,6 +95,8 @@ const ACCEPTED_PATHS = [
   // U+FF0F FULLWIDTH SOLIDUS: a slash lookalike that is not a path separator.
   '/%EF%BC%8F/%EF%BC%8F',
   '/deep/path',
+  // Inner spaces are data and stay encoded in the resolved URL.
+  '/files/report (final).pdf',
 ]
 
 describe('parsePageHttpRequest', () => {

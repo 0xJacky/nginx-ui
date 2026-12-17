@@ -268,7 +268,8 @@ func TestServeWebappServesOnlyFilesInsideThePlugin(t *testing.T) {
 	ServeWebapp(c)
 	assert.Equal(t, http.StatusOK, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "export default")
-	assert.Empty(t, recorder.Header().Get("Content-Security-Policy"))
+	// Browsers ignore the sandbox policy on a script subresource.
+	assert.Equal(t, pageSandboxCSP, recorder.Header().Get("Content-Security-Policy"))
 
 	// Traversal out of the served directory is refused.
 	c, recorder = newContext(http.MethodGet, "/plugins/official.alpha/webapp/x", nil,
