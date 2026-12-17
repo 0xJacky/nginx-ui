@@ -62,6 +62,8 @@ registers itself (`echartsModules.ts`). `echarts/charts` and
 `echarts/components` re-export the whole library, so every module shared from
 them also lands in the chunks of the host pages with a chart; a test keeps the
 list equal to the host imports.
+Like the rest of `window.NginxUI`, it reaches bundles and their chunks only:
+static pages run in an opaque-origin sandbox and cannot reach `window.NginxUI`.
 
 A bundle registers itself synchronously while its `<script>` executes:
 

@@ -349,6 +349,11 @@ together with its own `vue-echarts` if it uses one, because `VChart` draws
 with the `echarts/core` it was built against. It maps nothing onto
 `window.NginxUI.shared.echarts` and never mixes the two.
 
+`loadEcharts` is offered to bundles and their chunks, which run in the Nginx
+UI page. [Static pages](./pages.md#sandbox) run in a sandboxed frame with an
+opaque origin and cannot reach `window.NginxUI`, so a page that draws charts
+ships its own chart library with the page.
+
 ```ts
 import { defineAsyncComponent, h } from 'vue'
 

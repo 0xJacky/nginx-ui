@@ -220,6 +220,8 @@ v3.1.1 及更新版本的 Nginx UI 會把自己的 [ECharts](https://echarts.apa
 
 這些是 Nginx UI 自己繪圖用到的圖表和元件。共用更多內容會讓 Nginx UI 的每個圖表頁面也一併載入它們，因此之後的版本可能調整這份清單：傳給 `core.use` 之前先檢查成員是否存在。需要其他圖表類型或元件的瀏覽器套件不能把它們加到共用的 `core` 上，那樣會帶來另一份 ECharts 內部實作。這樣的瀏覽器套件應改為自帶一份完整的 ECharts，從 `echarts` 匯入；如果用到 `vue-echarts`，也要一併自帶，因為 `VChart` 使用建置時參照的 `echarts/core` 繪圖。它不對應任何內容到 `window.NginxUI.shared.echarts`，也絕不混用兩者。
 
+`loadEcharts` 只提供給執行在 Nginx UI 頁面中的瀏覽器套件及其分塊。[靜態頁面](./pages.md#sandbox)執行在來源不透明的沙箱框架中，無法存取 `window.NginxUI`，因此需要繪製圖表的頁面要隨頁面自帶圖表函式庫。
+
 ```ts
 import { defineAsyncComponent, h } from 'vue'
 
