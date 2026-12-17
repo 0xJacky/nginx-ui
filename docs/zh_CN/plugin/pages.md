@@ -23,7 +23,7 @@ outline: [2, 3]
 一个插件可以同时使用页面和浏览器包。
 
 ::: danger 破坏性变更：静态页面进入沙箱
-静态页面不再同源。页面运行在带 `sandbox="allow-scripts"` 的框架中，并随 HTML 下发 `Content-Security-Policy: sandbox allow-scripts`，因此具有不透明来源，无法自行解除沙箱。`nginx-ui:token` 消息已移除：页面不再获得会话令牌，必须通过 `nginx-ui:http` 调用自己插件的接口。页面无法再访问宿主的 `localStorage`、Cookie、DOM 和 REST API，沙箱还会阻止表单、弹窗、下载和宿主模态框。页面向父窗口发送消息时目标来源必须为 `*`；页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源，双方应比较 `event.source` 而不是 `event.origin`。使用任何已移除能力的页面需要针对首个包含该沙箱的版本进行迁移：把 `min_nginx_ui_version` 设为该版本，并提升插件主版本号。
+静态页面不再同源。页面运行在带 `sandbox="allow-scripts"` 的框架中，并随 HTML 下发 `Content-Security-Policy: sandbox allow-scripts`，因此具有不透明来源，无法自行解除沙箱。`nginx-ui:token` 消息已移除：页面不再获得会话令牌，必须通过 `nginx-ui:http` 调用自己插件的接口。页面无法再访问宿主的 `localStorage`、Cookie、DOM 和 REST API，沙箱还会阻止表单、弹窗、下载和宿主模态框。页面以 `location.origin` 为目标来源向 `parent` 发送消息，只接受 `event.source` 为 `parent` 且 `event.origin` 为 `location.origin` 的消息。页面消息到达时来源为 `null`，因此宿主比较 `event.source`；宿主回复携带 Nginx UI 的源。使用任何已移除能力的页面需要针对首个包含该沙箱的版本进行迁移：把 `min_nginx_ui_version` 设为该版本，并提升插件主版本号。
 :::
 
 ## 沙箱 {#sandbox}
@@ -38,19 +38,19 @@ outline: [2, 3]
 
 ## 主题 {#theme}
 
-页面向父窗口请求当前主题，并以目标来源 `*` 发送消息，因为页面自身的来源是不透明的：
+页面向父窗口请求当前主题。页面自身的来源是不透明的，但 Nginx UI 通过相对地址加载页面，所以 `location.origin` 仍是 Nginx UI 的源，页面以它为目标来源：
 
 ```js
-parent.postMessage({ type: 'nginx-ui:theme' }, '*')
+parent.postMessage({ type: 'nginx-ui:theme' }, location.origin)
 
 window.addEventListener('message', (event) => {
-  if (event.source !== parent || event.data?.type !== 'nginx-ui:theme')
+  if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'nginx-ui:theme')
     return
   document.documentElement.dataset.theme = event.data.theme
 })
 ```
 
-回复为 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 为 `light` 或 `dark`。主题变化时，Nginx UI 也会主动发送主题消息。不要假定回复会立即到达，或只到达一次。页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源；请比较 `event.source` 与 `parent`，而不是 `event.origin`。
+回复为 `{ type: 'nginx-ui:theme', theme }`，其中 `theme` 为 `light` 或 `dark`。主题变化时，Nginx UI 也会主动发送主题消息。不要假定回复会立即到达，或只到达一次。页面消息到达时来源为 `null`，宿主回复携带 Nginx UI 的源，因此页面同时检查 `event.source` 和 `event.origin`。不要以 `*` 为目标：直接嵌入该页面文件的站点会收到页面发出的每条消息，包括请求路径和请求体；只检查 `event.source` 的页面还会接受该站点伪造的回复。
 
 ## 调用插件 {#calling-the-plugin}
 
@@ -68,7 +68,7 @@ window.addEventListener('message', (event) => {
     const id = ++nextId
     return new Promise((resolve, reject) => {
       function onMessage(event) {
-        if (event.source !== parent || event.data?.type !== 'nginx-ui:http' || event.data.id !== id)
+        if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'nginx-ui:http' || event.data.id !== id)
           return
         window.removeEventListener('message', onMessage)
         if (event.data.ok)
@@ -77,13 +77,13 @@ window.addEventListener('message', (event) => {
           reject(new Error(event.data.error))
       }
       window.addEventListener('message', onMessage)
-      parent.postMessage({ type: 'nginx-ui:http', id, method, path, body }, '*')
+      parent.postMessage({ type: 'nginx-ui:http', id, method, path, body }, location.origin)
     })
   }
 
-  parent.postMessage({ type: 'nginx-ui:theme' }, '*')
+  parent.postMessage({ type: 'nginx-ui:theme' }, location.origin)
   window.addEventListener('message', (event) => {
-    if (event.source === parent && event.data?.type === 'nginx-ui:theme')
+    if (event.source === parent && event.origin === location.origin && event.data?.type === 'nginx-ui:theme')
       document.documentElement.dataset.theme = event.data.theme
   })
 
