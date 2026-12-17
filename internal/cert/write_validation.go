@@ -24,6 +24,50 @@ func (c *Content) ValidateSync() error {
 	return c.validateWrite()
 }
 
+// normalizeOpenSSLPEM removes the descriptive text emitted by openssl pkcs12.
+// Everything else must still pass the strict PEM parser before it can be written.
+func normalizeOpenSSLPEM(content []byte) ([]byte, error) {
+	var result strings.Builder
+	inPEM, inAttributes, changed := false, false, false
+	for _, line := range strings.SplitAfter(string(content), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !inPEM {
+			switch {
+			case trimmed == "Bag Attributes" || trimmed == "Key Attributes":
+				inAttributes, changed = true, true
+				continue
+			case strings.HasPrefix(trimmed, "subject=") || strings.HasPrefix(trimmed, "issuer="):
+				inAttributes, changed = false, true
+				continue
+			case inAttributes && len(line) > 0 && (line[0] == ' ' || line[0] == '\t') && strings.Contains(trimmed, ":"):
+				changed = true
+				continue
+			}
+			if strings.HasPrefix(trimmed, "-----BEGIN ") {
+				inPEM = true
+			}
+			if trimmed != "" {
+				inAttributes = false
+			}
+		} else if strings.HasPrefix(trimmed, "-----END ") {
+			inPEM = false
+		}
+		result.WriteString(line)
+	}
+	if !changed {
+		return content, nil
+	}
+	normalized := []byte(result.String())
+	blocks, err := config.ParsePEMData(normalized)
+	if err != nil {
+		return nil, err
+	}
+	if len(blocks) == 0 {
+		return nil, config.ErrConfigDataInvalid
+	}
+	return normalized, nil
+}
+
 func (c *Content) validateWrite() error {
 	certPath, err := validateCertificateWritePath(c.SSLCertificatePath)
 	if err != nil {
@@ -48,6 +92,14 @@ func (c *Content) validateWrite() error {
 		if err != nil {
 			return err
 		}
+	}
+	certificate, err = normalizeOpenSSLPEM(certificate)
+	if err != nil {
+		return ErrCertDecode
+	}
+	privateKey, err = normalizeOpenSSLPEM(privateKey)
+	if err != nil {
+		return cosy.WrapErrorWithParams(ErrInvalidPrivateKey, c.SSLCertificateKeyPath)
 	}
 	blocks, err := config.ParsePEMData(certificate)
 	if err != nil || len(blocks) == 0 {
@@ -81,6 +133,12 @@ func (c *Content) validateWrite() error {
 	}
 	if _, err = tls.X509KeyPair(certificate, privateKey); err != nil {
 		return cosy.WrapErrorWithParams(ErrCertificateKeyMismatch, err.Error())
+	}
+	if c.SSLCertificate != "" {
+		c.SSLCertificate = string(certificate)
+	}
+	if c.SSLCertificateKey != "" {
+		c.SSLCertificateKey = string(privateKey)
 	}
 	return nil
 }
@@ -168,6 +226,10 @@ func validateCertificateWritePath(path string) (string, error) {
 }
 
 func containsCertificateMaterial(content []byte) bool {
+	content, err := normalizeOpenSSLPEM(content)
+	if err != nil {
+		return false
+	}
 	blocks, err := config.ParsePEMData(content)
 	if err != nil {
 		return false

@@ -93,6 +93,14 @@ func newSyncPayload(name, certPath, keyPath string, keyType certcrypto.KeyType) 
 	if err != nil {
 		return nil, err
 	}
+	certBytes, err = normalizeOpenSSLPEM(certBytes)
+	if err != nil {
+		return nil, fmt.Errorf("normalize certificate %q: %w", certPath, err)
+	}
+	keyBytes, err = normalizeOpenSSLPEM(keyBytes)
+	if err != nil {
+		return nil, fmt.Errorf("normalize private key %q: %w", keyPath, err)
+	}
 
 	return &SyncCertificatePayload{
 		Name:                  name,

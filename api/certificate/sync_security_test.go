@@ -87,6 +87,26 @@ func TestSyncCertificateRejectsInvalidInputBeforeDatabaseOrFiles(t *testing.T) {
 	}
 }
 
+func TestSyncCertificateAcceptsOpenSSLMetadataFromOlderSender(t *testing.T) {
+	setupCertTestDB(t)
+	payload := setupSyncSecurityPayload(t)
+	if err := os.MkdirAll(filepath.Dir(payload.SSLCertificatePath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(payload.SSLCertificatePath, []byte(payload.SSLCertificate), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(payload.SSLCertificateKeyPath, []byte(payload.SSLCertificateKey), 0600); err != nil {
+		t.Fatal(err)
+	}
+	payload.SSLCertificate = "Bag Attributes\n    localKeyID: 01 00\nsubject=CN = example\n" + payload.SSLCertificate
+	payload.SSLCertificateKey = "Key Attributes\n    X509v3 Key Usage: 10\n" + payload.SSLCertificateKey
+	response := syncSecurityRequest(t, payload)
+	if response.Code != http.StatusOK {
+		t.Fatalf("annotated sync failed: %d %s", response.Code, response.Body.String())
+	}
+}
+
 func TestSyncCertificateValidPairIsIdempotentAndRollsBackFailedTest(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses harmless POSIX test commands")
