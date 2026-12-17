@@ -139,6 +139,11 @@ function hasDotSegment(value: string): boolean {
  * would let an encoded separator or dot segment through.
  */
 function isSafePathPart(raw: string): boolean {
+  // The URL parser strips leading and trailing spaces before it resolves the
+  // path, so `/a/.. ` would pass the dot segment check below and still resolve
+  // `..`.
+  if (raw !== raw.trim())
+    return false
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('//'))
     return false
   if (raw.includes('\\') || raw.includes('#'))
