@@ -210,17 +210,17 @@ registry.registerRoute({
 
 ## 图表 {#charts}
 
-v3.1.1 及更高版本的 Nginx UI 会把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供给浏览器包。通过 `window.NginxUI.shared.loadEcharts()` 获取它们。第一次调用会下载这个库及下表中的所有图表类型，压缩后约 220 KB，与 Nginx UI 中带图表的页面加载的文件相同；每次调用都返回同一个对象：
+v3.2.0 及更高版本的 Nginx UI 会把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供给浏览器包。通过 `window.NginxUI.shared.loadEcharts()` 获取它们。第一次调用会下载这个库及下表中的所有图表类型，压缩后约 230 KB，与 Nginx UI 中带图表的页面加载的文件大体相同；每次调用都返回同一个对象：
 
 | 成员 | 内容 |
 | --- | --- |
 | `core` | `echarts/core`：`use`、`init`、`registerMap`、`registerTheme`、`graphic` 以及其余核心 API。 |
-| `charts` | `BarChart`、`GaugeChart`、`LineChart`、`MapChart` |
+| `charts` | `BarChart`、`GaugeChart`、`LineChart`、`MapChart`、`PieChart` |
 | `components` | `GridComponent`、`LegendComponent`、`TitleComponent`、`TooltipComponent`、`VisualMapComponent` |
 | `renderers` | `CanvasRenderer` |
 | `vueEcharts` | `vue-echarts`，其 `default` 导出就是 `VChart` 组件。 |
 
-这些是 Nginx UI 自己绘图用到的图表和组件。共享更多内容会让 Nginx UI 的每个图表页面也一并加载它们，因此以后的版本可能调整这个列表：传给 `core.use` 之前先检查成员是否存在。需要其他图表类型或组件的浏览器包不能把它们加到共享的 `core` 上，那样会带来另一份 ECharts 内部实现。这样的浏览器包应改为自带一份完整的 ECharts，从 `echarts` 导入；如果用到 `vue-echarts`，也要一并自带，因为 `VChart` 使用构建时引用的 `echarts/core` 绘图。它不映射任何内容到 `window.NginxUI.shared.echarts`，也绝不混用两者。
+这些是 Nginx UI 自己绘图用到的图表和组件；另外还共享 `PieChart`，供插件绘制饼图或环形图。共享更多内容会让 Nginx UI 的每个图表页面也多加载一些，因此以后的版本可能调整这个列表：传给 `core.use` 之前先检查成员是否存在。需要其他图表类型或组件的浏览器包不能把它们加到共享的 `core` 上，那样会带来另一份 ECharts 内部实现。这样的浏览器包应改为自带一份完整的 ECharts，从 `echarts` 导入；如果用到 `vue-echarts`，也要一并自带，因为 `VChart` 使用构建时引用的 `echarts/core` 绘图。它不映射任何内容到 `window.NginxUI.shared.echarts`，也绝不混用两者。
 
 `loadEcharts` 只提供给运行在 Nginx UI 页面中的浏览器包及其分块。[静态页面](./pages.md#sandbox)运行在来源不透明的沙箱框架中，无法访问 `window.NginxUI`，因此需要绘制图表的页面要随页面自带图表库。
 
@@ -244,12 +244,16 @@ const TrafficChart = defineAsyncComponent(async () => {
 
 ECharts 的 `dark` 主题会绘制自己的背景，因此把 `backgroundColor` 设为 `transparent`，让图表下方的卡片保持可见。
 
-这个示例没有从 ECharts 导入任何内容，所以适用于任何构建方式，包括目前还不会映射 ECharts 的 [@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web) 预设。用其他方式构建的[分块](#chunks)可以像导入其他模块一样导入 `echarts/core`、`echarts/charts`、`echarts/components`、`echarts/renderers` 和 `vue-echarts`，只要把它们映射到 `window.NginxUI.shared.echarts.core`、`.charts`、`.components`、`.renderers` 和 `.vueEcharts`。这个对象在 `loadEcharts()` 完成之后才存在，所以要在它之后加载这样的分块。使用 Rollup（Vite 7 及更早版本）时，还要把 `output.interop` 设为 `'auto'`，否则 `vue-echarts` 的默认导入拿到的是整个对象而不是 `VChart`：
+这个示例没有从 ECharts 导入任何内容，所以适用于任何构建方式，也不需要给 [@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web) 预设传任何选项。[分块](#chunks)也可以像导入其他模块一样导入 `echarts/core`、`echarts/charts`、`echarts/components`、`echarts/renderers` 和 `vue-echarts`，只要把它们映射到 `window.NginxUI.shared.echarts.core`、`.charts`、`.components`、`.renderers` 和 `.vueEcharts`。这个对象在 `loadEcharts()` 完成之后才存在，所以要在它之后加载这样的分块：
 
 ```ts
 await window.NginxUI.shared.loadEcharts!()
 const { Dashboard } = await registry.loadChunk!('dashboard') as { Dashboard: Component }
 ```
+
+从 @nginxui/plugin-sdk 0.1.3 起，预设会完成这项映射：给 `nginxUiChunkPlugin` 和 `nginxUiPlugin` 都传入 `sharedEcharts: true`。前者映射分块中的导入，后者在 `webapp.shared` 中声明 `echarts` 和 `vue-echarts` 的版本范围。如果浏览器包在较旧的 Nginx UI 上没有图表也要继续工作（见下文），就只给 `nginxUiChunkPlugin` 传这个选项，并在加载分块之前检查 `loadEcharts` 是否存在。
+
+手动映射时要注意 `vue-echarts` 的默认导入，否则它拿到的是整个对象而不是 `VChart`。Rollup（Vite 7 及更早版本）只有在 `output.interop` 设为 `'auto'` 时才能正确读取。Rolldown（Vite 8）没有这个选项，而且当插件的 `package.json` 含有 `"type": "module"` 时，会忽略 Nginx UI 设置的 `__esModule` 标记。这时不要把 `vue-echarts` 映射到全局变量，而是映射到自己写的一个小模块：它把 `window.NginxUI.shared.echarts.vueEcharts.default` 导出为 `default`，并显式导出用到的具名导出，例如 `THEME_KEY`。
 
 在 `webapp.shared` 中声明版本，例如 `"echarts": ">=6.1.0 <7", "vue-echarts": ">=8.3.2 <9"`。较旧的 Nginx UI 两者都不共享，会因此跳过这个浏览器包，而不是在打开页面时出错。如果浏览器包在那里没有图表也能继续工作，就不要把两者写进 `webapp.shared`，改为检查 `loadEcharts` 是否存在。
 
@@ -259,7 +263,7 @@ ECharts 在整个页面中只有一份注册表，浏览器包注册的内容会
 
 加载浏览器包之前，Nginx UI 会用自己运行的版本（`window.NginxUI.shared.versions`）检查 `webapp.shared` 中的每个版本范围。如果浏览器包声明了 Nginx UI 不共享的库，或者当前版本不满足声明的范围，它就会被跳过，并在浏览器控制台中给出警告，界面的其余部分继续正常工作。请在浏览器包允许的前提下尽量放宽版本范围。
 
-共享的库有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.1.1 及更高版本的 Nginx UI 还共享 `echarts` 和 `vue-echarts`。
+共享的库有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.2.0 及更高版本的 Nginx UI 还共享 `echarts` 和 `vue-echarts`。
 
 ## 开发 {#developing}
 

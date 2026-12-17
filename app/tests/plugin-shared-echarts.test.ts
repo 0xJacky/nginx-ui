@@ -163,16 +163,42 @@ function hostImports(entry: string): string[] {
   return [...names].sort()
 }
 
+/**
+ * Shared for plugins although the host draws none of them. Each one adds its
+ * code to the chunks of the host pages with a chart, see echartsModules.ts.
+ */
+const PLUGIN_ONLY_CHARTS = ['PieChart']
+
 describe('shared ECharts modules', () => {
-  // Sharing a module the host does not use would add it to the chunks of
-  // every host page with a chart, see echartsModules.ts.
-  test('are exactly the charts, components and renderers the host uses', async () => {
+  // Sharing a module the host does not use adds code to the chunks of every
+  // host page with a chart, see echartsModules.ts, so only the measured
+  // plugin-only charts may go beyond the host imports.
+  test('are exactly the charts, components and renderers the host uses, plus the plugin-only charts', async () => {
     const modules = await importHostEcharts()
 
-    expect(Object.keys(modules.charts).sort()).toEqual(hostImports('charts'))
+    expect(Object.keys(modules.charts).sort()).toEqual([
+      ...hostImports('charts'),
+      ...PLUGIN_ONLY_CHARTS,
+    ].sort())
     expect(Object.keys(modules.components).sort()).toEqual(hostImports('components'))
     expect(Object.keys(modules.renderers).sort()).toEqual(hostImports('renderers'))
     expect(hostImports('features')).toEqual([])
+  })
+
+  test('list a plugin-only chart only while the host does not use it', () => {
+    // Once the host imports one itself, it moves from the plugin-only list to
+    // the host imports and the size note in echartsModules.ts no longer holds.
+    expect(hostImports('charts').filter(name => PLUGIN_ONLY_CHARTS.includes(name))).toEqual([])
+  })
+
+  test('share the host instance of a plugin-only chart', async () => {
+    const modules = await importHostEcharts()
+
+    for (const name of PLUGIN_ONLY_CHARTS) {
+      const chart = modules.charts[name as keyof typeof modules.charts]
+      expect(chart).toBeDefined()
+      expect(chart).toBe(hostCharts[name as keyof typeof hostCharts])
+    }
   })
 
   test('are frozen, so a plugin cannot replace an entry for the others', async () => {

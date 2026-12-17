@@ -338,22 +338,24 @@ your bundle has to work there.
 
 ## Charts
 
-Nginx UI v3.1.1 or later lends its own [ECharts](https://echarts.apache.org)
+Nginx UI v3.2.0 or later lends its own [ECharts](https://echarts.apache.org)
 and [vue-echarts](https://github.com/ecomfe/vue-echarts) to bundles. Ask for
 them with `window.NginxUI.shared.loadEcharts()`. The first call downloads the
-library with every chart type below, about 220 KB compressed, the same files a
-page of Nginx UI with a chart loads; every call resolves with the same object:
+library with every chart type below, about 230 KB compressed, mostly the same
+files a page of Nginx UI with a chart loads; every call resolves with the same
+object:
 
 | Member | Contents |
 | --- | --- |
 | `core` | `echarts/core`: `use`, `init`, `registerMap`, `registerTheme`, `graphic` and the rest of the core API. |
-| `charts` | `BarChart`, `GaugeChart`, `LineChart`, `MapChart` |
+| `charts` | `BarChart`, `GaugeChart`, `LineChart`, `MapChart`, `PieChart` |
 | `components` | `GridComponent`, `LegendComponent`, `TitleComponent`, `TooltipComponent`, `VisualMapComponent` |
 | `renderers` | `CanvasRenderer` |
 | `vueEcharts` | `vue-echarts`, whose `default` export is the `VChart` component. |
 
-These are the charts and components Nginx UI draws with itself. Sharing more
-would make every chart page of Nginx UI load them as well, so a later version
+These are the charts and components Nginx UI draws with itself, plus
+`PieChart`, shared for plugins that draw pie or donut charts. Sharing
+more makes every chart page of Nginx UI load more as well, so a later version
 may change the list: check a member before passing it to `core.use`. A bundle
 that needs another chart type or component cannot add it to the shared `core`,
 since it would bring a second copy of the ECharts internals with it. Such a
@@ -388,21 +390,35 @@ const TrafficChart = defineAsyncComponent(async () => {
 The ECharts `dark` theme paints a background of its own, so set
 `backgroundColor` to `transparent` to keep the card behind the chart visible.
 
-The example imports nothing from ECharts, so it works with any build setup,
-including the [@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web)
-preset, which does not map ECharts yet. A [chunk](#chunks) built another way
-can import `echarts/core`, `echarts/charts`, `echarts/components`,
-`echarts/renderers` and `vue-echarts` like any other module when it maps them
-onto `window.NginxUI.shared.echarts.core`, `.charts`, `.components`,
-`.renderers` and `.vueEcharts`. That object exists only once `loadEcharts()`
-resolved, so load such a chunk after it. With Rollup (Vite 7 and older), also
-set `output.interop` to `'auto'`, or a default import of `vue-echarts` receives
-the whole object instead of `VChart`:
+The example imports nothing from ECharts, so it works with any build setup and
+needs no option of the
+[@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web) preset. A
+[chunk](#chunks) can also import `echarts/core`, `echarts/charts`,
+`echarts/components`, `echarts/renderers` and `vue-echarts` like any other
+module when they are mapped onto `window.NginxUI.shared.echarts.core`,
+`.charts`, `.components`, `.renderers` and `.vueEcharts`. That object exists
+only once `loadEcharts()` resolved, so load such a chunk after it:
 
 ```ts
 await window.NginxUI.shared.loadEcharts!()
 const { Dashboard } = await registry.loadChunk!('dashboard') as { Dashboard: Component }
 ```
+
+From @nginxui/plugin-sdk 0.1.3 on, the preset does that mapping: pass
+`sharedEcharts: true` to both `nginxUiChunkPlugin` and `nginxUiPlugin`. The
+first maps the imports of the chunk, the second declares the `echarts` and
+`vue-echarts` ranges in `webapp.shared`. A bundle that keeps working without
+its charts on an older Nginx UI (see below) passes it to `nginxUiChunkPlugin`
+only and checks that `loadEcharts` exists before loading the chunk.
+
+Mapping them by hand needs care with the default import of `vue-echarts`, or it
+receives the whole object instead of `VChart`. Rollup (Vite 7 and older) reads
+it correctly only with `output.interop` set to `'auto'`. Rolldown (Vite 8) has
+no such option and, when the plugin's `package.json` has `"type": "module"`,
+ignores the `__esModule` marker Nginx UI sets. In that case, map `vue-echarts`
+onto a small module of your own instead of a global, one that exports
+`window.NginxUI.shared.echarts.vueEcharts.default` as its `default` and the
+named exports you use, such as `THEME_KEY`, explicitly.
 
 Declare the versions in `webapp.shared`, for example
 `"echarts": ">=6.1.0 <7", "vue-echarts": ">=8.3.2 <9"`. An older Nginx UI,
@@ -430,7 +446,7 @@ not satisfy, is skipped with a warning in the browser console, and the rest of
 the interface keeps working. Keep the ranges as wide as your bundle allows.
 
 The shared libraries are `vue`, `vue-router`, `pinia`, `antdv-next` and
-`@vueuse/core`, and on Nginx UI v3.1.1 or later also `echarts` and
+`@vueuse/core`, and on Nginx UI v3.2.0 or later also `echarts` and
 `vue-echarts`.
 
 ## Developing

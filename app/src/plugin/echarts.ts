@@ -5,14 +5,14 @@
  * plus the chart, component and renderer entry points) and `vue-echarts`, and
  * loads that code only when a page with a chart opens. Plugins get the same
  * module instances, limited to the charts and components the host registers
- * itself (see `echartsModules.ts`), so they never ship a second copy, and the
- * code still loads only when a plugin asks for it.
+ * itself plus PieChart (see `echartsModules.ts`), so they never ship a second
+ * copy, and the code still loads only when a plugin asks for it.
  */
 
 export interface SharedEcharts {
   /** `echarts/core`: `use`, `init`, `registerMap`, `registerTheme`, `graphic`, ... */
   core: typeof import('echarts/core')
-  /** The chart types the host uses, to pass to `core.use`. */
+  /** The chart types the host uses, plus PieChart for plugins, to pass to `core.use`. */
   charts: typeof import('./echartsModules').charts
   /** The components the host uses, to pass to `core.use`. */
   components: typeof import('./echartsModules').components
@@ -20,8 +20,9 @@ export interface SharedEcharts {
   renderers: typeof import('./echartsModules').renderers
   /**
    * `vue-echarts`: its default export is the `VChart` component. Marked as an
-   * ES module, so a bundle that maps `import VChart from 'vue-echarts'` onto
-   * it reads `default` instead of taking the whole object.
+   * ES module, so a Rollup bundle with `interop: 'auto'` that maps
+   * `import VChart from 'vue-echarts'` onto it reads `default` instead of
+   * taking the whole object (Rolldown: see `importHostEcharts`).
    */
   vueEcharts: typeof import('vue-echarts') & { readonly __esModule: true }
 }
@@ -108,8 +109,10 @@ export async function importHostEcharts(): Promise<SharedEcharts> {
     components,
     renderers,
     // A module namespace carries no `__esModule`. Without it the interop
-    // helper of Rolldown, and of Rollup with `interop: 'auto'`, hands a
-    // default import the object itself instead of its `default`.
+    // helper of Rollup with `interop: 'auto'` hands a default import the
+    // object itself instead of its `default`. Rolldown ignores the marker in
+    // a `"type": "module"` package, so plugins built with it read `default`
+    // explicitly (the SDK preset's `sharedEcharts` does), see the docs.
     vueEcharts: Object.freeze({ __esModule: true as const, ...vueEcharts }),
   }
 }

@@ -210,17 +210,17 @@ registry.registerRoute({
 
 ## 圖表 {#charts}
 
-v3.1.1 及更新版本的 Nginx UI 會把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供給瀏覽器套件。透過 `window.NginxUI.shared.loadEcharts()` 取得它們。第一次呼叫會下載這個函式庫及下表中的所有圖表類型，壓縮後約 220 KB，與 Nginx UI 中帶圖表的頁面載入的檔案相同；每次呼叫都回傳同一個物件：
+v3.2.0 及更新版本的 Nginx UI 會把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供給瀏覽器套件。透過 `window.NginxUI.shared.loadEcharts()` 取得它們。第一次呼叫會下載這個函式庫及下表中的所有圖表類型，壓縮後約 230 KB，與 Nginx UI 中帶圖表的頁面載入的檔案大致相同；每次呼叫都回傳同一個物件：
 
 | 成員 | 內容 |
 | --- | --- |
 | `core` | `echarts/core`：`use`、`init`、`registerMap`、`registerTheme`、`graphic` 以及其餘核心 API。 |
-| `charts` | `BarChart`、`GaugeChart`、`LineChart`、`MapChart` |
+| `charts` | `BarChart`、`GaugeChart`、`LineChart`、`MapChart`、`PieChart` |
 | `components` | `GridComponent`、`LegendComponent`、`TitleComponent`、`TooltipComponent`、`VisualMapComponent` |
 | `renderers` | `CanvasRenderer` |
 | `vueEcharts` | `vue-echarts`，其 `default` 匯出就是 `VChart` 元件。 |
 
-這些是 Nginx UI 自己繪圖用到的圖表和元件。共用更多內容會讓 Nginx UI 的每個圖表頁面也一併載入它們，因此之後的版本可能調整這份清單：傳給 `core.use` 之前先檢查成員是否存在。需要其他圖表類型或元件的瀏覽器套件不能把它們加到共用的 `core` 上，那樣會帶來另一份 ECharts 內部實作。這樣的瀏覽器套件應改為自帶一份完整的 ECharts，從 `echarts` 匯入；如果用到 `vue-echarts`，也要一併自帶，因為 `VChart` 使用建置時參照的 `echarts/core` 繪圖。它不對應任何內容到 `window.NginxUI.shared.echarts`，也絕不混用兩者。
+這些是 Nginx UI 自己繪圖用到的圖表和元件；另外還共用 `PieChart`，供外掛繪製圓餅圖或環形圖。共用更多內容會讓 Nginx UI 的每個圖表頁面也多載入一些，因此之後的版本可能調整這份清單：傳給 `core.use` 之前先檢查成員是否存在。需要其他圖表類型或元件的瀏覽器套件不能把它們加到共用的 `core` 上，那樣會帶來另一份 ECharts 內部實作。這樣的瀏覽器套件應改為自帶一份完整的 ECharts，從 `echarts` 匯入；如果用到 `vue-echarts`，也要一併自帶，因為 `VChart` 使用建置時參照的 `echarts/core` 繪圖。它不對應任何內容到 `window.NginxUI.shared.echarts`，也絕不混用兩者。
 
 `loadEcharts` 只提供給執行在 Nginx UI 頁面中的瀏覽器套件及其分塊。[靜態頁面](./pages.md#sandbox)執行在來源不透明的沙箱框架中，無法存取 `window.NginxUI`，因此需要繪製圖表的頁面要隨頁面自帶圖表函式庫。
 
@@ -244,12 +244,16 @@ const TrafficChart = defineAsyncComponent(async () => {
 
 ECharts 的 `dark` 佈景主題會繪製自己的背景，因此把 `backgroundColor` 設為 `transparent`，讓圖表下方的卡片保持可見。
 
-這個範例沒有從 ECharts 匯入任何內容，所以適用於任何建置方式，包括目前還不會對應 ECharts 的 [@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web) 預設。用其他方式建置的[分塊](#chunks)可以像匯入其他模組一樣匯入 `echarts/core`、`echarts/charts`、`echarts/components`、`echarts/renderers` 和 `vue-echarts`，只要把它們對應到 `window.NginxUI.shared.echarts.core`、`.charts`、`.components`、`.renderers` 和 `.vueEcharts`。這個物件在 `loadEcharts()` 完成之後才存在，所以要在它之後載入這樣的分塊。使用 Rollup（Vite 7 及更早版本）時，還要把 `output.interop` 設為 `'auto'`，否則 `vue-echarts` 的預設匯入拿到的是整個物件而不是 `VChart`：
+這個範例沒有從 ECharts 匯入任何內容，所以適用於任何建置方式，也不需要給 [@nginxui/plugin-sdk](https://github.com/nginxui/plugin-sdk-web) 預設傳任何選項。[分塊](#chunks)也可以像匯入其他模組一樣匯入 `echarts/core`、`echarts/charts`、`echarts/components`、`echarts/renderers` 和 `vue-echarts`，只要把它們對應到 `window.NginxUI.shared.echarts.core`、`.charts`、`.components`、`.renderers` 和 `.vueEcharts`。這個物件在 `loadEcharts()` 完成之後才存在，所以要在它之後載入這樣的分塊：
 
 ```ts
 await window.NginxUI.shared.loadEcharts!()
 const { Dashboard } = await registry.loadChunk!('dashboard') as { Dashboard: Component }
 ```
+
+從 @nginxui/plugin-sdk 0.1.3 起，預設會完成這項對應：給 `nginxUiChunkPlugin` 和 `nginxUiPlugin` 都傳入 `sharedEcharts: true`。前者對應分塊中的匯入，後者在 `webapp.shared` 中宣告 `echarts` 和 `vue-echarts` 的版本範圍。如果瀏覽器套件在較舊的 Nginx UI 上沒有圖表也要繼續運作（見下文），就只給 `nginxUiChunkPlugin` 傳這個選項，並在載入分塊之前檢查 `loadEcharts` 是否存在。
+
+手動對應時要注意 `vue-echarts` 的預設匯入，否則它拿到的是整個物件而不是 `VChart`。Rollup（Vite 7 及更早版本）只有在 `output.interop` 設為 `'auto'` 時才能正確讀取。Rolldown（Vite 8）沒有這個選項，而且當外掛的 `package.json` 含有 `"type": "module"` 時，會忽略 Nginx UI 設定的 `__esModule` 標記。這時不要把 `vue-echarts` 對應到全域變數，而是對應到自己寫的一個小模組：它把 `window.NginxUI.shared.echarts.vueEcharts.default` 匯出為 `default`，並明確匯出用到的具名匯出，例如 `THEME_KEY`。
 
 在 `webapp.shared` 中宣告版本，例如 `"echarts": ">=6.1.0 <7", "vue-echarts": ">=8.3.2 <9"`。較舊的 Nginx UI 兩者都不共用，會因此略過這個瀏覽器套件，而不是在開啟頁面時出錯。如果瀏覽器套件在那裡沒有圖表也能繼續運作，就不要把兩者寫進 `webapp.shared`，改為檢查 `loadEcharts` 是否存在。
 
@@ -259,7 +263,7 @@ ECharts 在整個頁面中只有一份註冊表，瀏覽器套件註冊的內容
 
 載入瀏覽器套件之前，Nginx UI 會用自己執行的版本（`window.NginxUI.shared.versions`）檢查 `webapp.shared` 中的每個版本範圍。如果瀏覽器套件宣告了 Nginx UI 不共用的函式庫，或者目前版本不符合宣告的範圍，它就會被略過，並在瀏覽器主控台中給出警告，介面的其餘部分繼續正常運作。請在瀏覽器套件允許的前提下盡量放寬版本範圍。
 
-共用的函式庫有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.1.1 及更新版本的 Nginx UI 還共用 `echarts` 和 `vue-echarts`。
+共用的函式庫有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.2.0 及更新版本的 Nginx UI 還共用 `echarts` 和 `vue-echarts`。
 
 ## 開發 {#developing}
 
