@@ -225,6 +225,7 @@ onMounted(async () => {
       <main
         v-else
         class="preference-content"
+        :class="{ 'is-wide': activeSection.key === 'external_notify' }"
       >
         <button
           v-if="isMobile"
@@ -284,6 +285,10 @@ onMounted(async () => {
 .preference-content {
   max-width: 900px;
   padding: 24px 32px 32px;
+}
+
+.preference-content.is-wide {
+  max-width: none;
 }
 
 .is-compact .preference-content {
