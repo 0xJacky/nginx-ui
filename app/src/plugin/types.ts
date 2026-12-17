@@ -2,8 +2,11 @@ import type { http } from '@uozi-admin/request'
 import type { AxiosInstance } from 'axios'
 import type { Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
+import type { SharedEcharts } from './echarts'
 import type { PluginManifest } from '@/api/plugin'
 import type gettext from '@/gettext'
+
+export type { SharedEcharts }
 
 /**
  * Module instances the host shares with plugin bundles. A bundle must never
@@ -19,6 +22,17 @@ export interface SharedRuntime {
   gettext: typeof gettext
   /** Resolved versions of the shared libraries, keyed by package name. */
   versions: Record<string, string>
+  /**
+   * Loads the host ECharts (modular build) and vue-echarts on first call and
+   * resolves with the same object on every call. Absent on older hosts, so
+   * check before use.
+   */
+  loadEcharts?: () => Promise<SharedEcharts>
+  /**
+   * What `loadEcharts` resolved with, set once it resolved. Lets a chunk that
+   * runs afterwards map `echarts/*` and `vue-echarts` onto it synchronously.
+   */
+  echarts?: SharedEcharts
   /** Host dialogs a plugin may open. Older hosts do not have it, so check before use. */
   ui: SharedUI
 }

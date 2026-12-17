@@ -173,3 +173,23 @@ export function satisfies(version: string, range: string): boolean {
     })
   })
 }
+
+/**
+ * Checks the `webapp.shared` ranges of a bundle against the versions the host
+ * shares. Returns why the bundle does not fit, or an empty string when it does.
+ */
+export function unmetSharedRange(shared: Record<string, string> | undefined, versions: Record<string, string>): string {
+  for (const [name, range] of Object.entries(shared ?? {})) {
+    const current = Object.hasOwn(versions, name)
+      ? versions[name]
+      : undefined
+
+    if (!current)
+      return `${name} is not part of the shared runtime`
+
+    if (!satisfies(current, range))
+      return `${name}@${current} does not satisfy ${range}`
+  }
+
+  return ''
+}
