@@ -7,6 +7,7 @@ import cert, { toSelfSignedPayload } from '@/api/cert'
 import { AutoCertState, normalizePrivateKeyType } from '@/constants'
 import { getErrorMessage, isApiErrorReported } from '@/lib/http'
 import { useGlobalStore } from '@/pinia'
+import { certificateNamesOf } from '@/utils/certificate'
 import { collectChangedPaths } from '@/utils/changedPaths'
 import { PreferenceSaveBar } from '@/views/preference/components/Shell'
 import { advisoryRefresh } from './certAdvisory'
@@ -197,17 +198,10 @@ const displayName = computed(() => {
   return data.value.name || data.value.certificate_info?.subject_name || ''
 })
 
-const domains = computed(() => {
-  if (data.value.domains?.length)
-    return data.value.domains
-  const info = data.value.certificate_info
-  if (!info)
-    return []
-  return [
-    info.subject_name,
-    ...(info.subject_alt_names ?? []),
-  ].filter(Boolean)
-})
+// The certificate's subject and SANs plus the record's configured domains, so
+// a domain added to server_name whose reissue is pending or failed stays visible.
+const domains = computed(() => certificateNamesOf(data.value))
+const domainAliases = computed(() => domains.value.slice(1))
 
 // The name of an ACME certificate follows its domains and is rewritten on
 // renewal, so only other certificates can be renamed.
@@ -434,8 +428,8 @@ function handleBack() {
             </AButton>
           </AFlex>
           <AFlex v-if="domains.length" wrap gap="small" class="mt-2">
-            <ATag v-for="domain in domains" :key="domain" class="m-0 font-mono">
-              {{ domain }}
+            <ATag class="certificate-domain">
+              {{ domains[0] }}
             </ATag>
           </AFlex>
         </template>
@@ -529,6 +523,17 @@ function handleBack() {
       <ACol v-if="!isNew" :xs="24" :lg="9">
         <AFlex vertical :gap="16">
           <CertificateDeployTargets :cert-id="id" />
+          <ACard
+            v-if="domainAliases.length"
+            size="small"
+            :title="data.certificate_info ? $gettext('SAN Aliases') : $gettext('Domains')"
+          >
+            <ul class="certificate-aliases">
+              <li v-for="domain in domainAliases" :key="domain">
+                {{ domain }}
+              </li>
+            </ul>
+          </ACard>
           <CertificateLastRenewal v-if="isAcme" :cert="data" />
         </AFlex>
       </ACol>
@@ -568,6 +573,23 @@ function handleBack() {
 
 .editor-actions {
   flex: none;
+}
+
+.certificate-domain {
+  max-width: 100%;
+  margin: 0;
+  font-family: monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.certificate-aliases {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-family: monospace;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 575px) {

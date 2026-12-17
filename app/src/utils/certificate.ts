@@ -1,3 +1,26 @@
+import type { Cert } from '@/api/cert'
+
+/**
+ * Lists every name a certificate record is valid for: its subject name and
+ * SANs (DNS names and IP addresses) read from the certificate file, plus the
+ * record's own `domains`. The record alone is not enough: an imported
+ * certificate stores only its subject name there.
+ */
+export function certificateNamesOf(cert: Pick<Cert, 'domains' | 'certificate_info'> | undefined | null): string[] {
+  if (!cert)
+    return []
+
+  const info = cert.certificate_info
+  const names = [
+    info?.subject_name,
+    ...(info?.subject_alt_names ?? []),
+    ...(cert.domains ?? []),
+  ]
+  return [
+    ...new Set(names.filter((name): name is string => !!name?.trim()).map(name => name.trim())),
+  ]
+}
+
 export function isIPv4Address(value: string): boolean {
   const parts = value.split('.')
   return parts.length === 4 && parts.every(part => {

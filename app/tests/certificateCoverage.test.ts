@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { certificateNamesOf } from '@/utils/certificate'
 import {
   certificateCoverage,
   certificateNameCovers,
-  certificateNamesOf,
   isCertificateExpired,
   normalizeIPAddress,
 } from '@/views/site/site_edit/components/HTTPS/certificateCoverage'
@@ -125,6 +125,34 @@ describe('certificateNamesOf', () => {
       },
     })
     expect(certificateCoverage(names, ['127.0.0.1']).uncovered).toEqual([])
+  })
+
+  test('an ACME record shows certificate SANs beyond its configured domains', () => {
+    expect(certificateNamesOf({
+      domains: ['example.com'],
+      certificate_info: {
+        subject_name: 'example.com',
+        issuer_name: 'CA',
+        not_after: '',
+        not_before: '',
+        subject_alt_names: ['www.example.com', '192.0.2.1'],
+      },
+    })).toEqual(['example.com', 'www.example.com', '192.0.2.1'])
+  })
+
+  test('a configured domain missing from the certificate is still listed', () => {
+    // server_name gained new.example.com but its reissue is pending or failed,
+    // so the certificate file still carries only the old names.
+    expect(certificateNamesOf({
+      domains: ['example.com', 'new.example.com'],
+      certificate_info: {
+        subject_name: 'example.com',
+        issuer_name: 'CA',
+        not_after: '',
+        not_before: '',
+        subject_alt_names: ['example.com', 'www.example.com'],
+      },
+    })).toEqual(['example.com', 'www.example.com', 'new.example.com'])
   })
 
   test('a record without certificate info falls back to its domains', () => {
