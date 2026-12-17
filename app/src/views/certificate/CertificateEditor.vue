@@ -199,9 +199,9 @@ const displayName = computed(() => {
   return data.value.name || data.value.certificate_info?.subject_name || ''
 })
 
-const domains = computed(() => certificateNamesOf(data.value.certificate_info
-  ? { domains: [], certificate_info: data.value.certificate_info }
-  : data.value))
+// The certificate's subject and SANs plus the record's configured domains, so
+// a domain added to server_name whose reissue is pending or failed stays visible.
+const domains = computed(() => certificateNamesOf(data.value))
 const domainAliases = computed(() => domains.value.slice(1))
 
 // The name of an ACME certificate follows its domains and is rewritten on
@@ -525,7 +525,7 @@ function handleBack() {
           <ACard
             v-if="domainAliases.length"
             size="small"
-            :title="data.certificate_info ? $gettext('SAN Aliases:') : $gettext('Domains')"
+            :title="data.certificate_info ? $gettext('SAN Aliases') : $gettext('Domains')"
           >
             <ul class="certificate-aliases">
               <li v-for="domain in domainAliases" :key="domain">
