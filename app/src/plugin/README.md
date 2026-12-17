@@ -57,11 +57,13 @@ window.NginxUI = {
 `shared-versions.ts` computes from the installed packages, falling back to the
 dependency ranges in `app/package.json` with the `^` / `~` prefix stripped.
 
-`loadEcharts` shares only the charts, components and renderers the host
-registers itself (`echartsModules.ts`). `echarts/charts` and
-`echarts/components` re-export the whole library, so every module shared from
-them also lands in the chunks of the host pages with a chart; a test keeps the
-list equal to the host imports.
+`loadEcharts` shares the charts, components and renderers the host registers
+itself, plus `PieChart` for plugins (`echartsModules.ts`). `echarts/charts`
+and `echarts/components` re-export the whole library, so a module shared from
+them that the host does not use puts the code it shares with the host charts
+into the chunks of the host pages with a chart (PieChart: about 0.7 KiB gzip
+there, 6 KiB in the chunk loadEcharts imports). A test keeps the list equal to the host imports plus the
+plugin-only charts it names; measure before adding another one.
 Like the rest of `window.NginxUI`, it reaches bundles and their chunks only:
 static pages run in an opaque-origin sandbox and cannot reach `window.NginxUI`.
 
