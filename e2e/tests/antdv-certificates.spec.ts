@@ -42,6 +42,14 @@ async function expectPopulatedSelect(page: Page, select: Locator) {
   await expect(closedLabel).toBeVisible()
   await expect(closedLabel).toContainText(optionLabel)
   expect((await closedLabel.innerText()).trim()).not.toMatch(rawEnumValue)
+
+  // Picking an option updates the label at once, but @v-c/select defers the
+  // close to the next macrotask (useOpen). Until then the select still counts
+  // as open and handles the next Escape itself: it closes its own dropdown
+  // and stops the event, so the surrounding modal stays open. aria-expanded
+  // follows that same open state, so wait for it before the caller presses
+  // Escape.
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
 }
 
 test('certificate views keep antdv-next options and rendered content visible', async ({ page }) => {
@@ -93,10 +101,9 @@ test('certificate views keep antdv-next options and rendered content visible', a
     await expect(dns01Notice.getByRole('button', { name: 'Go to System > Plugins' })).toBeVisible()
   }
 
-  // Let the select dropdowns finish closing, then move the focus from the last
-  // select back to the dialog: a focused select takes the first Escape itself.
-  await expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0)
-  await issueModal.locator('.ant-modal-title').click()
+  // The focus stays in the last select after the pick: once that select has
+  // closed, Escape must close the modal around it.
+  await expect(issueModal.locator('.ant-select-focused')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(issueModal).toBeHidden()
 
