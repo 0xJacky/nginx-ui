@@ -36,6 +36,10 @@ func normalizeOpenSSLPEM(content []byte) ([]byte, error) {
 			case trimmed == "Bag Attributes" || trimmed == "Key Attributes":
 				inAttributes, changed = true, true
 				continue
+			case trimmed == "Bag Attributes: <No Attributes>" || trimmed == "Bag Attributes: <Empty Attributes>" ||
+				trimmed == "Key Attributes: <No Attributes>" || trimmed == "Key Attributes: <Empty Attributes>":
+				inAttributes, changed = false, true
+				continue
 			case strings.HasPrefix(trimmed, "subject=") || strings.HasPrefix(trimmed, "issuer="):
 				inAttributes, changed = false, true
 				continue

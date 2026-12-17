@@ -113,6 +113,64 @@ func TestCertificateWriteNormalizesOpenSSLMetadata(t *testing.T) {
 	}
 }
 
+func TestCertificateWriteNormalizesOpenSSLEmptyAttributes(t *testing.T) {
+	for _, attribute := range []string{
+		"Bag Attributes: <No Attributes>",
+		"Bag Attributes: <Empty Attributes>",
+		"Key Attributes: <No Attributes>",
+		"Key Attributes: <Empty Attributes>",
+	} {
+		for _, field := range []string{"certificate", "key"} {
+			t.Run(attribute+"/"+field, func(t *testing.T) {
+				content := testValidatedContent(t)
+				certPEM, keyPEM := content.SSLCertificate, content.SSLCertificateKey
+				if field == "certificate" {
+					content.SSLCertificate = attribute + "\nsubject=CN=example.test\nissuer=CN=example.test\n" + certPEM
+				} else {
+					// This layout matches openssl pkcs12 -in bundle.p12 -nodes.
+					content.SSLCertificateKey = "Bag Attributes\n    localKeyID: 01 00\n" + attribute + "\n" + keyPEM
+				}
+				if err := content.WriteFile(); err != nil {
+					t.Fatalf("OpenSSL output rejected: %v", err)
+				}
+				for path, want := range map[string]string{
+					content.SSLCertificatePath: certPEM, content.SSLCertificateKeyPath: keyPEM,
+				} {
+					got, err := os.ReadFile(path)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if string(got) != want {
+						t.Fatalf("unexpected normalized PEM in %s", path)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestNewSyncPayloadNormalizesOpenSSLEmptyAttributes(t *testing.T) {
+	content := testValidatedContent(t)
+	keyPEM := content.SSLCertificateKey
+	if err := os.MkdirAll(filepath.Dir(content.SSLCertificatePath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(content.SSLCertificatePath, []byte(content.SSLCertificate), 0600); err != nil {
+		t.Fatal(err)
+	}
+	keyFile := "Bag Attributes\n    localKeyID: 01 00\nKey Attributes: <No Attributes>\n" + keyPEM
+	if err := os.WriteFile(content.SSLCertificateKeyPath, []byte(keyFile), 0600); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := newSyncPayload("example", content.SSLCertificatePath, content.SSLCertificateKeyPath, "")
+	if err != nil {
+		t.Fatalf("OpenSSL output rejected: %v", err)
+	}
+	if payload.SSLCertificateKey != keyPEM {
+		t.Fatal("sync payload retained OpenSSL metadata")
+	}
+}
+
 func TestCertificateWriteRejectsDirectivesWithOpenSSLMetadata(t *testing.T) {
 	for _, field := range []string{"certificate", "key"} {
 		t.Run(field, func(t *testing.T) {
@@ -124,6 +182,21 @@ func TestCertificateWriteRejectsDirectivesWithOpenSSLMetadata(t *testing.T) {
 			}
 			if err := content.WriteFile(); err == nil {
 				t.Fatal("accepted directives alongside OpenSSL metadata")
+			}
+		})
+	}
+}
+
+func TestCertificateWriteRejectsUnexpectedTextAfterEmptyAttributes(t *testing.T) {
+	for _, line := range []string{
+		"    malicious: value;",
+		"Key Attributes: <No Attributes> user root;",
+	} {
+		t.Run(line, func(t *testing.T) {
+			content := testValidatedContent(t)
+			content.SSLCertificateKey = "Bag Attributes\n    localKeyID: 01 00\nKey Attributes: <No Attributes>\n" + line + "\n" + content.SSLCertificateKey
+			if err := content.WriteFile(); err == nil {
+				t.Fatal("accepted unexpected text after empty attributes")
 			}
 		})
 	}
