@@ -208,7 +208,7 @@ registry.registerRoute({
 
 ## 圖表 {#charts}
 
-高於 v3.1.0 的 Nginx UI 會把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供給瀏覽器套件。透過 `window.NginxUI.shared.loadEcharts()` 取得它們。第一次呼叫會下載這個函式庫及下表中的所有圖表類型，壓縮後約 220 KB，與 Nginx UI 中帶圖表的頁面載入的檔案相同；每次呼叫都回傳同一個物件：
+v3.1.1 及更新版本的 Nginx UI 會把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供給瀏覽器套件。透過 `window.NginxUI.shared.loadEcharts()` 取得它們。第一次呼叫會下載這個函式庫及下表中的所有圖表類型，壓縮後約 220 KB，與 Nginx UI 中帶圖表的頁面載入的檔案相同；每次呼叫都回傳同一個物件：
 
 | 成員 | 內容 |
 | --- | --- |
@@ -255,7 +255,7 @@ ECharts 在整個頁面中只有一份註冊表，瀏覽器套件註冊的內容
 
 載入瀏覽器套件之前，Nginx UI 會用自己執行的版本（`window.NginxUI.shared.versions`）檢查 `webapp.shared` 中的每個版本範圍。如果瀏覽器套件宣告了 Nginx UI 不共用的函式庫，或者目前版本不符合宣告的範圍，它就會被略過，並在瀏覽器主控台中給出警告，介面的其餘部分繼續正常運作。請在瀏覽器套件允許的前提下盡量放寬版本範圍。
 
-共用的函式庫有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，高於 v3.1.0 的 Nginx UI 還共用 `echarts` 和 `vue-echarts`。
+共用的函式庫有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.1.1 及更新版本的 Nginx UI 還共用 `echarts` 和 `vue-echarts`。
 
 ## 開發 {#developing}
 

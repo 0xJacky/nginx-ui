@@ -208,7 +208,7 @@ registry.registerRoute({
 
 ## 图表 {#charts}
 
-高于 v3.1.0 的 Nginx UI 会把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供给浏览器包。通过 `window.NginxUI.shared.loadEcharts()` 获取它们。第一次调用会下载这个库及下表中的所有图表类型，压缩后约 220 KB，与 Nginx UI 中带图表的页面加载的文件相同；每次调用都返回同一个对象：
+v3.1.1 及更高版本的 Nginx UI 会把自己的 [ECharts](https://echarts.apache.org) 和 [vue-echarts](https://github.com/ecomfe/vue-echarts) 提供给浏览器包。通过 `window.NginxUI.shared.loadEcharts()` 获取它们。第一次调用会下载这个库及下表中的所有图表类型，压缩后约 220 KB，与 Nginx UI 中带图表的页面加载的文件相同；每次调用都返回同一个对象：
 
 | 成员 | 内容 |
 | --- | --- |
@@ -255,7 +255,7 @@ ECharts 在整个页面中只有一份注册表，浏览器包注册的内容会
 
 加载浏览器包之前，Nginx UI 会用自己运行的版本（`window.NginxUI.shared.versions`）检查 `webapp.shared` 中的每个版本范围。如果浏览器包声明了 Nginx UI 不共享的库，或者当前版本不满足声明的范围，它就会被跳过，并在浏览器控制台中给出警告，界面的其余部分继续正常工作。请在浏览器包允许的前提下尽量放宽版本范围。
 
-共享的库有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，高于 v3.1.0 的 Nginx UI 还共享 `echarts` 和 `vue-echarts`。
+共享的库有 `vue`、`vue-router`、`pinia`、`antdv-next` 和 `@vueuse/core`，v3.1.1 及更高版本的 Nginx UI 还共享 `echarts` 和 `vue-echarts`。
 
 ## 开发 {#developing}
 

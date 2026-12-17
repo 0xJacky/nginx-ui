@@ -325,7 +325,7 @@ your bundle has to work there.
 
 ## Charts
 
-Nginx UI newer than v3.1.0 lends its own [ECharts](https://echarts.apache.org)
+Nginx UI v3.1.1 or later lends its own [ECharts](https://echarts.apache.org)
 and [vue-echarts](https://github.com/ecomfe/vue-echarts) to bundles. Ask for
 them with `window.NginxUI.shared.loadEcharts()`. The first call downloads the
 library with every chart type below, about 220 KB compressed, the same files a
@@ -412,7 +412,7 @@ not satisfy, is skipped with a warning in the browser console, and the rest of
 the interface keeps working. Keep the ranges as wide as your bundle allows.
 
 The shared libraries are `vue`, `vue-router`, `pinia`, `antdv-next` and
-`@vueuse/core`, and on Nginx UI newer than v3.1.0 also `echarts` and
+`@vueuse/core`, and on Nginx UI v3.1.1 or later also `echarts` and
 `vue-echarts`.
 
 ## Developing
