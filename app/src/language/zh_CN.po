@@ -658,6 +658,15 @@ msgstr "配置文件测试成功"
 msgid "Warning"
 msgstr "警告"
 
+msgid "Drag to reorder"
+msgstr "拖动以调整顺序"
+
+msgid "Remove"
+msgstr "删除"
+
+msgid "Add"
+msgstr "添加"
+
 msgid "Assistant"
 msgstr "助手"
 
@@ -1166,9 +1175,6 @@ msgstr "未配置服务器"
 
 msgid "Add Server"
 msgstr "添加服务器"
-
-msgid "Add"
-msgstr "添加"
 
 msgid "Do you want to remove this upstream?"
 msgstr "你想删除这个 Upstream 吗？"
@@ -1736,6 +1742,9 @@ msgstr "请立即在偏好设置中生成新的恢复码，以防止无法访问
 msgid "Digit %{position} of the one-time code"
 msgstr "一次性验证码的第 %{position} 位数字"
 
+msgid "Please enter"
+msgstr "请输入"
+
 msgid "Unknown error"
 msgstr "未知错误"
 
@@ -1877,9 +1886,6 @@ msgstr "配置文件"
 
 msgid "Not set"
 msgstr "未设置"
-
-msgid "Remove"
-msgstr "删除"
 
 msgid "Add Item"
 msgstr "添加项目"
@@ -3512,7 +3518,9 @@ msgstr "附加指令不能包含大括号"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} 仍被 nginx 配置包含：{1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
 msgstr "部署目标字段 {0} 已有存储值；请输入新值或显式清空"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
@@ -3526,6 +3534,9 @@ msgstr "更改目标类型需要重新输入新类型的所有值"
 
 msgid "Deploy target field {0} is required"
 msgstr "部署目标字段 {0} 为必填项"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "插件市场已禁用"
@@ -4173,6 +4184,12 @@ msgstr "选择提供商"
 msgid "Select Credential"
 msgstr "选择凭证"
 
+msgid "Authorization failed"
+msgstr "认证失败"
+
+msgid "Session binding cookie required"
+msgstr "需要会话绑定 Cookie"
+
 msgid "Total"
 msgstr "总计"
 
@@ -4285,9 +4302,6 @@ msgstr "列设置"
 
 msgid "Confirm Delete"
 msgstr "确认删除"
-
-msgid "Please enter"
-msgstr "请输入"
 
 msgid "to confirm deletion"
 msgstr "确认删除"
@@ -7271,17 +7285,32 @@ msgstr "客户端错误响应 (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "服务器错误响应 (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "健康检查配置"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "保存健康检查配置失败"
 
 msgid "Health check configuration saved successfully"
 msgstr "健康检查配置保存成功"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "已保存到本地，但有 %{count} 个节点同步失败"
-
-msgid "Failed to save health check configuration"
-msgstr "保存健康检查配置失败"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "测试成功！响应时间：%{response_time}毫秒"
@@ -7291,6 +7320,16 @@ msgstr "测试失败: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "测试失败：无法执行健康检查"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "服务器名称"
@@ -7423,6 +7462,12 @@ msgstr "客户端密钥"
 
 msgid "Failure Notifications"
 msgstr "失败通知"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Disable"
+msgstr "禁用"
 
 msgid "Notifications are enabled"
 msgstr "通知已启用"
@@ -9013,9 +9058,6 @@ msgid ""
 msgstr ""
 "高级日志索引将停止，结构化日志分析将不可用。现有索引文件不会被删除。是否继"
 "续？"
-
-msgid "Disable"
-msgstr "禁用"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "高级索引已成功禁用"
@@ -12778,9 +12820,6 @@ msgstr "以下站点将被禁用："
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "以下站点将切换到维护模式："
 
-msgid "Enable"
-msgstr "启用"
-
 msgid "Set maintenance information for selected sites"
 msgstr "为选中的站点设置维护信息"
 
@@ -13426,9 +13465,6 @@ msgstr "已同步"
 
 msgid "Failed to load the plugin list"
 msgstr "加载插件列表失败"
-
-msgid "Drag to reorder"
-msgstr "拖动以调整顺序"
 
 msgid "Failed to load the plugin logs"
 msgstr "加载插件日志失败"
@@ -14944,9 +14980,3 @@ msgstr "分屏视图"
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
-
-msgid "Authorization failed"
-msgstr "认证失败"
-
-msgid "Session binding cookie required"
-msgstr "需要会话绑定 Cookie"

@@ -720,6 +720,15 @@ msgstr "El archivo de configuración se probó exitosamente"
 msgid "Warning"
 msgstr "Advertencia"
 
+msgid "Drag to reorder"
+msgstr "Arrastre para reordenar"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Add"
+msgstr "Agregar"
+
 msgid "Assistant"
 msgstr "Asistente"
 
@@ -1221,9 +1230,6 @@ msgstr "No hay servidores configurados"
 
 msgid "Add Server"
 msgstr "Agregar servidor"
-
-msgid "Add"
-msgstr "Agregar"
 
 msgid "Do you want to remove this upstream?"
 msgstr "¿Quieres eliminar esta transmisión?"
@@ -1833,6 +1839,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "Dígito %{position} del código de un solo uso"
 
+msgid "Please enter"
+msgstr "Por favor ingrese"
+
 msgid "Unknown error"
 msgstr "Error desconocido"
 
@@ -1984,9 +1993,6 @@ msgstr "Archivo de configuración"
 
 msgid "Not set"
 msgstr "No configurado"
-
-msgid "Remove"
-msgstr "Eliminar"
 
 msgid "Add Item"
 msgstr "Agregar elemento"
@@ -3730,20 +3736,33 @@ msgstr "Las directivas adicionales no deben contener llaves"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} todavía está incluido por la configuración de nginx: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "El campo {0} del destino de despliegue contiene un valor guardado; introduzca un valor nuevo o bórrelo explícitamente"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"El campo {0} del destino de despliegue contiene un valor guardado; "
+"introduzca un valor nuevo o bórrelo explícitamente"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "El campo {0} del destino de despliegue no puede usar el marcador de valores ocultos"
+msgstr ""
+"El campo {0} del destino de despliegue no puede usar el marcador de valores "
+"ocultos"
 
 msgid "Deploy target field {0} is not declared by the target kind"
-msgstr "El campo {0} del destino de despliegue no está declarado por el tipo de destino"
+msgstr ""
+"El campo {0} del destino de despliegue no está declarado por el tipo de "
+"destino"
 
 msgid "Changing the target kind requires entering every value of the new kind"
-msgstr "Cambiar el tipo de destino requiere introducir todos los valores del nuevo tipo"
+msgstr ""
+"Cambiar el tipo de destino requiere introducir todos los valores del nuevo "
+"tipo"
 
 msgid "Deploy target field {0} is required"
 msgstr "El campo {0} del destino de despliegue es obligatorio"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "El marketplace de plugins está desactivado"
@@ -4431,6 +4450,12 @@ msgstr "Seleccionar proveedor"
 msgid "Select Credential"
 msgstr "Seleccionar credencial"
 
+msgid "Authorization failed"
+msgstr "Error de autorización"
+
+msgid "Session binding cookie required"
+msgstr "Se requiere cookie de vinculación de sesión"
+
 msgid "Total"
 msgstr "Total"
 
@@ -4546,9 +4571,6 @@ msgstr "Configuración de columnas"
 
 msgid "Confirm Delete"
 msgstr "Confirmar eliminación"
-
-msgid "Please enter"
-msgstr "Por favor ingrese"
 
 msgid "to confirm deletion"
 msgstr "para confirmar la eliminación"
@@ -7705,17 +7727,32 @@ msgstr "Respuestas de error del cliente (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "Respuestas de error del servidor (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "Configuración de verificación de estado"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "Error al guardar la configuración de verificación de estado"
 
 msgid "Health check configuration saved successfully"
 msgstr "Configuración de verificación de salud guardada exitosamente"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Guardado localmente, pero falló la sincronización en %{count} nodo(s)"
-
-msgid "Failed to save health check configuration"
-msgstr "Error al guardar la configuración de verificación de estado"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "¡Prueba exitosa! Tiempo de respuesta: %{response_time}ms"
@@ -7725,6 +7762,17 @@ msgstr "Prueba fallida: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "Prueba fallida: No se pudo realizar la comprobación de estado"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "Nombre del servidor"
@@ -7862,6 +7910,12 @@ msgstr "Clave del cliente"
 
 msgid "Failure Notifications"
 msgstr "Notificaciones de fallo"
+
+msgid "Enable"
+msgstr "Habilitar"
+
+msgid "Disable"
+msgstr "Desactivar"
 
 msgid "Notifications are enabled"
 msgstr "Las notificaciones están habilitadas"
@@ -9554,9 +9608,6 @@ msgstr ""
 "La indexación avanzada de registros se detendrá y el análisis estructurado "
 "de registros no estará disponible. Los archivos de índice existentes no se "
 "eliminarán. ¿Continuar?"
-
-msgid "Disable"
-msgstr "Desactivar"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "Indexación avanzada desactivada correctamente"
@@ -13698,9 +13749,6 @@ msgstr "Los siguientes sitios serán desactivados:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "Los siguientes sitios serán cambiados al modo de mantenimiento:"
 
-msgid "Enable"
-msgstr "Habilitar"
-
 msgid "Set maintenance information for selected sites"
 msgstr "Establecer información de mantenimiento para los sitios seleccionados"
 
@@ -14409,9 +14457,6 @@ msgstr "Ya sincronizado"
 
 msgid "Failed to load the plugin list"
 msgstr "Error al cargar la lista de plugins"
-
-msgid "Drag to reorder"
-msgstr "Arrastre para reordenar"
 
 msgid "Failed to load the plugin logs"
 msgstr "Error al cargar los logs del plugin"
@@ -15736,9 +15781,3 @@ msgstr "Vista dividida"
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
-
-msgid "Authorization failed"
-msgstr "Error de autorización"
-
-msgid "Session binding cookie required"
-msgstr "Se requiere cookie de vinculación de sesión"

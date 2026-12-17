@@ -690,6 +690,15 @@ msgstr "Tệp cấu hình được kiểm tra thành công"
 msgid "Warning"
 msgstr "Lưu ý"
 
+msgid "Drag to reorder"
+msgstr "Kéo để sắp xếp lại"
+
+msgid "Remove"
+msgstr "Xóa"
+
+msgid "Add"
+msgstr "Thêm"
+
 msgid "Assistant"
 msgstr "Trợ lý"
 
@@ -1186,9 +1195,6 @@ msgstr "Không có máy chủ nào được cấu hình"
 
 msgid "Add Server"
 msgstr "Thêm máy chủ"
-
-msgid "Add"
-msgstr "Thêm"
 
 msgid "Do you want to remove this upstream?"
 msgstr "Bạn có muốn xóa upstream này không?"
@@ -1782,6 +1788,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "Chữ số %{position} của mã dùng một lần"
 
+msgid "Please enter"
+msgstr "Vui lòng nhập"
+
 msgid "Unknown error"
 msgstr "Lỗi không xác định"
 
@@ -1930,9 +1939,6 @@ msgstr "Tệp cấu hình"
 
 msgid "Not set"
 msgstr "Chưa đặt"
-
-msgid "Remove"
-msgstr "Xóa"
 
 msgid "Add Item"
 msgstr "Thêm mục"
@@ -3620,11 +3626,16 @@ msgstr "Chỉ thị bổ sung không được chứa dấu ngoặc nhọn"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} vẫn được cấu hình nginx include: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "Trường {0} của đích triển khai đang giữ một giá trị đã lưu; hãy nhập giá trị mới hoặc xóa nó một cách rõ ràng"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"Trường {0} của đích triển khai đang giữ một giá trị đã lưu; hãy nhập giá trị "
+"mới hoặc xóa nó một cách rõ ràng"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "Trường {0} của đích triển khai không thể sử dụng vùng giữ chỗ cho giá trị ẩn"
+msgstr ""
+"Trường {0} của đích triển khai không thể sử dụng vùng giữ chỗ cho giá trị ẩn"
 
 msgid "Deploy target field {0} is not declared by the target kind"
 msgstr "Trường {0} của đích triển khai không được loại đích khai báo"
@@ -3634,6 +3645,9 @@ msgstr "Thay đổi loại đích yêu cầu nhập tất cả các giá trị c
 
 msgid "Deploy target field {0} is required"
 msgstr "Trường {0} của đích triển khai là bắt buộc"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "Chợ plugin đã bị tắt"
@@ -4303,6 +4317,12 @@ msgstr "Chọn nhà cung cấp"
 msgid "Select Credential"
 msgstr "Chọn thông tin xác thực"
 
+msgid "Authorization failed"
+msgstr "Ủy quyền thất bại"
+
+msgid "Session binding cookie required"
+msgstr "Cần cookie liên kết phiên"
+
 msgid "Total"
 msgstr "Tổng"
 
@@ -4415,9 +4435,6 @@ msgstr "Cài đặt cột"
 
 msgid "Confirm Delete"
 msgstr "Xác nhận xóa"
-
-msgid "Please enter"
-msgstr "Vui lòng nhập"
 
 msgid "to confirm deletion"
 msgstr "để xác nhận xóa"
@@ -7513,17 +7530,32 @@ msgstr "Phản hồi lỗi từ máy khách (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "Phản hồi lỗi máy chủ (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "Cấu hình kiểm tra trạng thái"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "Không thể lưu cấu hình kiểm tra trạng thái"
 
 msgid "Health check configuration saved successfully"
 msgstr "Cấu hình kiểm tra sức khỏe đã được lưu thành công"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Đã lưu cục bộ, nhưng không đồng bộ được %{count} nút"
-
-msgid "Failed to save health check configuration"
-msgstr "Không thể lưu cấu hình kiểm tra trạng thái"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Kiểm tra thành công! Thời gian phản hồi: %{response_time}ms"
@@ -7533,6 +7565,16 @@ msgstr "Kiểm tra thất bại: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "Kiểm tra thất bại: Không thể thực hiện kiểm tra tình trạng"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "Tên máy chủ"
@@ -7668,6 +7710,12 @@ msgstr "Khóa khách hàng"
 
 msgid "Failure Notifications"
 msgstr "Thông báo lỗi"
+
+msgid "Enable"
+msgstr "Bật"
+
+msgid "Disable"
+msgstr "Vô hiệu hóa"
 
 msgid "Notifications are enabled"
 msgstr "Thông báo đang bật"
@@ -9325,9 +9373,6 @@ msgid ""
 msgstr ""
 "Lập chỉ mục nhật ký nâng cao sẽ dừng và phân tích nhật ký có cấu trúc sẽ "
 "không khả dụng. Các tệp chỉ mục hiện có sẽ không bị xóa. Tiếp tục?"
-
-msgid "Disable"
-msgstr "Vô hiệu hóa"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "Đã tắt chỉ mục nâng cao thành công"
@@ -13346,9 +13391,6 @@ msgstr "Các site sau sẽ bị vô hiệu hóa:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "Các trang web sau sẽ được chuyển sang chế độ bảo trì:"
 
-msgid "Enable"
-msgstr "Bật"
-
 msgid "Set maintenance information for selected sites"
 msgstr "Đặt thông tin bảo trì cho các trang web đã chọn"
 
@@ -14038,9 +14080,6 @@ msgstr "Đã đồng bộ"
 
 msgid "Failed to load the plugin list"
 msgstr "Tải danh sách plugin thất bại"
-
-msgid "Drag to reorder"
-msgstr "Kéo để sắp xếp lại"
 
 msgid "Failed to load the plugin logs"
 msgstr "Tải nhật ký plugin thất bại"
@@ -15334,9 +15373,3 @@ msgstr "Chia đôi màn hình"
 
 #~ msgid "2FA"
 #~ msgstr "2fa"
-
-msgid "Authorization failed"
-msgstr "Ủy quyền thất bại"
-
-msgid "Session binding cookie required"
-msgstr "Cần cookie liên kết phiên"

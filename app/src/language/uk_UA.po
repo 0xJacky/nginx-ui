@@ -709,6 +709,15 @@ msgstr "Файл конфігурації успішно протестован�
 msgid "Warning"
 msgstr "Попередження"
 
+msgid "Drag to reorder"
+msgstr "Перетягніть, щоб змінити порядок"
+
+msgid "Remove"
+msgstr "Видалити"
+
+msgid "Add"
+msgstr "Додати"
+
 msgid "Assistant"
 msgstr "Помічник"
 
@@ -1212,9 +1221,6 @@ msgstr "Сервери не налаштовані"
 
 msgid "Add Server"
 msgstr "Додати сервер"
-
-msgid "Add"
-msgstr "Додати"
 
 msgid "Do you want to remove this upstream?"
 msgstr "Ви хочете видалити цей апстрім?"
@@ -1811,6 +1817,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "Цифра %{position} одноразового коду"
 
+msgid "Please enter"
+msgstr "Будь ласка, введіть"
+
 msgid "Unknown error"
 msgstr "Невідома помилка"
 
@@ -1958,9 +1967,6 @@ msgstr "Файл конфігурації"
 
 msgid "Not set"
 msgstr "Не встановлено"
-
-msgid "Remove"
-msgstr "Видалити"
 
 msgid "Add Item"
 msgstr "Додати елемент"
@@ -3665,11 +3671,17 @@ msgstr "Додаткові директиви не повинні містити
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} досі підключено конфігурацією nginx: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "Поле {0} цілі розгортання містить збережене значення; введіть нове значення або явно очистіть його"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"Поле {0} цілі розгортання містить збережене значення; введіть нове значення "
+"або явно очистіть його"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "Поле {0} цілі розгортання не може використовувати заповнювач для прихованих значень"
+msgstr ""
+"Поле {0} цілі розгортання не може використовувати заповнювач для прихованих "
+"значень"
 
 msgid "Deploy target field {0} is not declared by the target kind"
 msgstr "Поле {0} цілі розгортання не оголошено типом цілі"
@@ -3679,6 +3691,9 @@ msgstr "Зміна типу цілі вимагає повторного вве�
 
 msgid "Deploy target field {0} is required"
 msgstr "Поле {0} цілі розгортання є обов'язковим"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "Маркетплейс плагінів вимкнено"
@@ -4352,6 +4367,12 @@ msgstr "Виберіть постачальника"
 msgid "Select Credential"
 msgstr "Виберіть облікові дані"
 
+msgid "Authorization failed"
+msgstr "Помилка авторизації"
+
+msgid "Session binding cookie required"
+msgstr "Потрібен файл cookie прив’язки сесії"
+
 msgid "Total"
 msgstr "Всього"
 
@@ -4464,9 +4485,6 @@ msgstr "Налаштування стовпців"
 
 msgid "Confirm Delete"
 msgstr "Підтвердити видалення"
-
-msgid "Please enter"
-msgstr "Будь ласка, введіть"
 
 msgid "to confirm deletion"
 msgstr "підтвердити видалення"
@@ -7591,17 +7609,32 @@ msgstr "Відповіді клієнта з помилками (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "Відповіді сервера з помилками (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "Конфігурація перевірки стану"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "Не вдалося зберегти конфігурацію перевірки стану"
 
 msgid "Health check configuration saved successfully"
 msgstr "Конфігурацію перевірки стану успішно збережено"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Збережено локально, але синхронізація не вдалася для %{count} вузлів"
-
-msgid "Failed to save health check configuration"
-msgstr "Не вдалося зберегти конфігурацію перевірки стану"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Тест успішний! Час відповіді: %{response_time}мс"
@@ -7611,6 +7644,18 @@ msgstr "Тест не пройшов: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "Тест не вдався: Не вдалося виконати перевірку стану"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "Ім'я сервера"
@@ -7748,6 +7793,12 @@ msgstr "Ключ клієнта"
 
 msgid "Failure Notifications"
 msgstr "Сповіщення про збої"
+
+msgid "Enable"
+msgstr "Увімкнути"
+
+msgid "Disable"
+msgstr "Вимкнути"
 
 msgid "Notifications are enabled"
 msgstr "Сповіщення увімкнено"
@@ -9422,9 +9473,6 @@ msgstr ""
 "Розширене індексування журналів зупиниться, і структурована аналітика "
 "журналів стане недоступною. Наявні індексні файли не буде видалено. "
 "Продовжити?"
-
-msgid "Disable"
-msgstr "Вимкнути"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "Розширене індексування успішно вимкнено"
@@ -13505,9 +13553,6 @@ msgstr "Наступні сайти буде вимкнено:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "Наступні сайти будуть переведені в режим обслуговування:"
 
-msgid "Enable"
-msgstr "Увімкнути"
-
 msgid "Set maintenance information for selected sites"
 msgstr "Налаштувати інформацію про технічне обслуговування для вибраних сайтів"
 
@@ -14218,9 +14263,6 @@ msgstr "Уже синхронізовано"
 
 msgid "Failed to load the plugin list"
 msgstr "Не вдалося завантажити список плагінів"
-
-msgid "Drag to reorder"
-msgstr "Перетягніть, щоб змінити порядок"
 
 msgid "Failed to load the plugin logs"
 msgstr "Не вдалося завантажити журнали плагіна"
@@ -15542,9 +15584,3 @@ msgstr "Розділений вигляд"
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
-
-msgid "Authorization failed"
-msgstr "Помилка авторизації"
-
-msgid "Session binding cookie required"
-msgstr "Потрібен файл cookie прив’язки сесії"

@@ -678,6 +678,15 @@ msgstr "구성 파일 테스트 성공"
 msgid "Warning"
 msgstr "경고"
 
+msgid "Drag to reorder"
+msgstr "끌어서 순서 변경"
+
+msgid "Remove"
+msgstr "제거"
+
+msgid "Add"
+msgstr "추가"
+
 msgid "Assistant"
 msgstr "어시스턴트"
 
@@ -1172,9 +1181,6 @@ msgstr "서버가 구성되지 않았습니다"
 
 msgid "Add Server"
 msgstr "서버 추가"
-
-msgid "Add"
-msgstr "추가"
 
 msgid "Do you want to remove this upstream?"
 msgstr "이 업스트림을 제거하시겠습니까?"
@@ -1766,6 +1772,9 @@ msgstr "잠금을 방지하려면 설정에서 즉시 새로운 복구 코드를
 msgid "Digit %{position} of the one-time code"
 msgstr "일회용 코드의 %{position} 번째 숫자"
 
+msgid "Please enter"
+msgstr "입력해 주세요"
+
 msgid "Unknown error"
 msgstr "알 수 없는 오류"
 
@@ -1911,9 +1920,6 @@ msgstr "설정 파일"
 
 msgid "Not set"
 msgstr "설정되지 않음"
-
-msgid "Remove"
-msgstr "제거"
 
 msgid "Add Item"
 msgstr "항목 추가"
@@ -3592,8 +3598,12 @@ msgstr "추가 지시어에는 중괄호를 포함할 수 없습니다"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0}이(가) 여전히 nginx 구성에 포함되어 있습니다: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "배포 대상 필드 {0}에 저장된 값이 있습니다. 새 값을 입력하거나 명시적으로 지우세요"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"배포 대상 필드 {0}에 저장된 값이 있습니다. 새 값을 입력하거나 명시적으로 지우"
+"세요"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
 msgstr "배포 대상 필드 {0}에서는 마스킹 플레이스홀더를 사용할 수 없습니다"
@@ -3606,6 +3616,9 @@ msgstr "배포 대상 종류를 변경하려면 새 종류의 모든 값을 입�
 
 msgid "Deploy target field {0} is required"
 msgstr "배포 대상 필드 {0}은(는) 필수입니다"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "플러그인 마켓플레이스가 비활성화되어 있습니다"
@@ -4277,6 +4290,12 @@ msgstr "제공자 선택"
 msgid "Select Credential"
 msgstr "자격 증명 선택"
 
+msgid "Authorization failed"
+msgstr "인증 실패"
+
+msgid "Session binding cookie required"
+msgstr "세션 바인딩 쿠키가 필요합니다"
+
 msgid "Total"
 msgstr "총계"
 
@@ -4389,9 +4408,6 @@ msgstr "열 설정"
 
 msgid "Confirm Delete"
 msgstr "삭제 확인"
-
-msgid "Please enter"
-msgstr "입력해 주세요"
 
 msgid "to confirm deletion"
 msgstr "삭제를 확인하려면"
@@ -7444,17 +7460,32 @@ msgstr "클라이언트 오류 응답 (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "서버 오류 응답 (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "상태 확인 구성"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "상태 확인 구성을 저장하지 못했습니다"
 
 msgid "Health check configuration saved successfully"
 msgstr "상태 확인 구성이 저장되었습니다"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "로컬에는 저장되었지만 %{count}개 노드를 동기화하지 못했습니다"
-
-msgid "Failed to save health check configuration"
-msgstr "상태 확인 구성을 저장하지 못했습니다"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "테스트 성공! 응답 시간: %{response_time}ms"
@@ -7464,6 +7495,16 @@ msgstr "테스트 실패: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "테스트 실패: 상태 확인을 수행할 수 없습니다"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "서버 이름"
@@ -7599,6 +7640,12 @@ msgstr "클라이언트 키"
 
 msgid "Failure Notifications"
 msgstr "실패 알림"
+
+msgid "Enable"
+msgstr "활성화"
+
+msgid "Disable"
+msgstr "비활성화"
 
 msgid "Notifications are enabled"
 msgstr "알림이 활성화되어 있습니다"
@@ -9221,9 +9268,6 @@ msgid ""
 msgstr ""
 "고급 로그 인덱싱이 중지되며 구조화된 로그 분석을 사용할 수 없게 됩니다. 기존 "
 "인덱스 파일은 삭제되지 않습니다. 계속하시겠습니까?"
-
-msgid "Disable"
-msgstr "비활성화"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "고급 인덱싱이 비활성화되었습니다"
@@ -13160,9 +13204,6 @@ msgstr "다음 사이트가 비활성화됩니다:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "다음 사이트가 유지 관리 모드로 전환됩니다:"
 
-msgid "Enable"
-msgstr "활성화"
-
 msgid "Set maintenance information for selected sites"
 msgstr "선택한 사이트의 유지 관리 정보 설정"
 
@@ -13835,9 +13876,6 @@ msgstr "이미 동기화됨"
 
 msgid "Failed to load the plugin list"
 msgstr "플러그인 목록을 불러오지 못했습니다"
-
-msgid "Drag to reorder"
-msgstr "끌어서 순서 변경"
 
 msgid "Failed to load the plugin logs"
 msgstr "플러그인 로그를 불러오지 못했습니다"
@@ -15070,9 +15108,3 @@ msgstr "분할 보기"
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
-
-msgid "Authorization failed"
-msgstr "인증 실패"
-
-msgid "Session binding cookie required"
-msgstr "세션 바인딩 쿠키가 필요합니다"

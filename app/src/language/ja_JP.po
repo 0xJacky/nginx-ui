@@ -702,6 +702,15 @@ msgstr "正常に設定ファイルをテストしました"
 msgid "Warning"
 msgstr "警告"
 
+msgid "Drag to reorder"
+msgstr "ドラッグして並べ替え"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Add"
+msgstr "追加"
+
 msgid "Assistant"
 msgstr "アシスタント"
 
@@ -1199,9 +1208,6 @@ msgstr "サーバーが設定されていません"
 
 msgid "Add Server"
 msgstr "サーバーを追加"
-
-msgid "Add"
-msgstr "追加"
 
 msgid "Do you want to remove this upstream?"
 msgstr "このアップストリームを削除しますか？"
@@ -1803,6 +1809,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "ワンタイムコードの %{position} 桁目"
 
+msgid "Please enter"
+msgstr "入力してください"
+
 msgid "Unknown error"
 msgstr "不明なエラー"
 
@@ -1951,9 +1960,6 @@ msgstr "設定ファイル"
 
 msgid "Not set"
 msgstr "未設定"
-
-msgid "Remove"
-msgstr "削除"
 
 msgid "Add Item"
 msgstr "項目を追加"
@@ -3659,20 +3665,30 @@ msgstr "追加ディレクティブに中括弧を含めることはできませ
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} は今も nginx の設定に include されています: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "デプロイ先のフィールド {0} には保存された値があります。新しい値を入力するか、明示的にクリアしてください"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"デプロイ先のフィールド {0} には保存された値があります。新しい値を入力するか、"
+"明示的にクリアしてください"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "デプロイ先のフィールド {0} では秘匿値のプレースホルダーを使用できません"
+msgstr ""
+"デプロイ先のフィールド {0} では秘匿値のプレースホルダーを使用できません"
 
 msgid "Deploy target field {0} is not declared by the target kind"
 msgstr "デプロイ先のフィールド {0} はデプロイ先の種類で宣言されていません"
 
 msgid "Changing the target kind requires entering every value of the new kind"
-msgstr "デプロイ先の種類を変更するには、新しい種類のすべての値を入力する必要があります"
+msgstr ""
+"デプロイ先の種類を変更するには、新しい種類のすべての値を入力する必要がありま"
+"す"
 
 msgid "Deploy target field {0} is required"
 msgstr "デプロイ先のフィールド {0} は必須です"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "プラグインマーケットプレイスは無効です"
@@ -4349,6 +4365,12 @@ msgstr "プロバイダーを選択"
 msgid "Select Credential"
 msgstr "認証情報を選択"
 
+msgid "Authorization failed"
+msgstr "認証に失敗しました"
+
+msgid "Session binding cookie required"
+msgstr "セッション固定用 Cookie が必要です"
+
 msgid "Total"
 msgstr "合計"
 
@@ -4463,9 +4485,6 @@ msgstr "列の設定"
 
 msgid "Confirm Delete"
 msgstr "削除の確認"
-
-msgid "Please enter"
-msgstr "入力してください"
 
 msgid "to confirm deletion"
 msgstr "削除を確認する"
@@ -7552,17 +7571,32 @@ msgstr "クライアントエラーレスポンス (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "サーバーエラーレスポンス (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "ヘルスチェック設定"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "ヘルスチェック設定の保存に失敗しました"
 
 msgid "Health check configuration saved successfully"
 msgstr "ヘルスチェック設定が正常に保存されました"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "ローカルには保存しましたが、%{count} 個のノードへの同期に失敗しました"
-
-msgid "Failed to save health check configuration"
-msgstr "ヘルスチェック設定の保存に失敗しました"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "テスト成功！ 応答時間: %{response_time}ms"
@@ -7572,6 +7606,16 @@ msgstr "テスト失敗: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "テスト失敗: ヘルスチェックを実行できませんでした"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "サーバー名"
@@ -7708,6 +7752,12 @@ msgstr "クライアントキー"
 
 msgid "Failure Notifications"
 msgstr "失敗通知"
+
+msgid "Enable"
+msgstr "有効にする"
+
+msgid "Disable"
+msgstr "無効化"
 
 msgid "Notifications are enabled"
 msgstr "通知は有効です"
@@ -9358,9 +9408,6 @@ msgid ""
 msgstr ""
 "高度なログインデックスが停止し、構造化ログ分析が利用できなくなります。既存の"
 "インデックスファイルは削除されません。続行しますか？"
-
-msgid "Disable"
-msgstr "無効化"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "高度なインデックス処理が正常に無効化されました"
@@ -13396,9 +13443,6 @@ msgstr "次のサイトが無効になります："
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "以下のサイトはメンテナンスモードに切り替えられます："
 
-msgid "Enable"
-msgstr "有効にする"
-
 msgid "Set maintenance information for selected sites"
 msgstr "選択したサイトのメンテナンス情報を設定"
 
@@ -14085,9 +14129,6 @@ msgstr "同期済み"
 
 msgid "Failed to load the plugin list"
 msgstr "プラグイン一覧の読み込みに失敗しました"
-
-msgid "Drag to reorder"
-msgstr "ドラッグして並べ替え"
 
 msgid "Failed to load the plugin logs"
 msgstr "プラグインログの読み込みに失敗しました"
@@ -15631,9 +15672,3 @@ msgstr "分割表示"
 
 #~ msgid "2FA"
 #~ msgstr "二要素認証"
-
-msgid "Authorization failed"
-msgstr "認証に失敗しました"
-
-msgid "Session binding cookie required"
-msgstr "セッション固定用 Cookie が必要です"

@@ -662,6 +662,15 @@ msgstr "設定檔案測試成功"
 msgid "Warning"
 msgstr "警告"
 
+msgid "Drag to reorder"
+msgstr "拖曳以調整順序"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Add"
+msgstr "新增"
+
 msgid "Assistant"
 msgstr "助理"
 
@@ -1170,9 +1179,6 @@ msgstr "未配置伺服器"
 
 msgid "Add Server"
 msgstr "新增伺服器"
-
-msgid "Add"
-msgstr "新增"
 
 msgid "Do you want to remove this upstream?"
 msgstr "您要移除這個 Upstream 嗎？"
@@ -1740,6 +1746,9 @@ msgstr "請立即在偏好設定中產生新的恢復碼，以免無法存取您
 msgid "Digit %{position} of the one-time code"
 msgstr "一次性驗證碼的第 %{position} 位數字"
 
+msgid "Please enter"
+msgstr "請輸入"
+
 msgid "Unknown error"
 msgstr "未知錯誤"
 
@@ -1881,9 +1890,6 @@ msgstr "設定檔"
 
 msgid "Not set"
 msgstr "未設定"
-
-msgid "Remove"
-msgstr "移除"
 
 msgid "Add Item"
 msgstr "新增項目"
@@ -3516,7 +3522,9 @@ msgstr "額外指令不得包含大括號"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} 仍被 nginx 設定包含：{1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
 msgstr "部署目標設定欄位 {0} 已有儲存值；請輸入新值或明確清空"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
@@ -3530,6 +3538,9 @@ msgstr "變更目標類型需要重新輸入新類型的所有值"
 
 msgid "Deploy target field {0} is required"
 msgstr "部署目標欄位 {0} 為必填"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "外掛市集已停用"
@@ -4178,6 +4189,12 @@ msgstr "選擇提供商"
 msgid "Select Credential"
 msgstr "選擇憑證"
 
+msgid "Authorization failed"
+msgstr "認證失敗"
+
+msgid "Session binding cookie required"
+msgstr "需要工作階段繫結 Cookie"
+
 msgid "Total"
 msgstr "總計"
 
@@ -4290,9 +4307,6 @@ msgstr "列設置"
 
 msgid "Confirm Delete"
 msgstr "確認刪除"
-
-msgid "Please enter"
-msgstr "請輸入"
 
 msgid "to confirm deletion"
 msgstr "確認刪除"
@@ -7278,17 +7292,32 @@ msgstr "客戶端錯誤回應 (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "伺服器錯誤回應 (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "健康檢查配置"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "儲存健康檢查設定失敗"
 
 msgid "Health check configuration saved successfully"
 msgstr "健康檢查配置保存成功"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "已儲存到本機，但有 %{count} 個節點同步失敗"
-
-msgid "Failed to save health check configuration"
-msgstr "儲存健康檢查設定失敗"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "測試成功！回應時間：%{response_time} 毫秒"
@@ -7298,6 +7327,16 @@ msgstr "測試失敗: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "測試失敗：無法執行健康檢查"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "伺服器名稱"
@@ -7430,6 +7469,12 @@ msgstr "客戶端金鑰"
 
 msgid "Failure Notifications"
 msgstr "失敗通知"
+
+msgid "Enable"
+msgstr "啟用"
+
+msgid "Disable"
+msgstr "停用"
 
 msgid "Notifications are enabled"
 msgstr "通知已啟用"
@@ -9020,9 +9065,6 @@ msgid ""
 msgstr ""
 "進階記錄索引將會停止，結構化記錄分析將無法使用。現有的索引檔案不會被刪除。是"
 "否繼續？"
-
-msgid "Disable"
-msgstr "停用"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "進階索引已成功停用"
@@ -12790,9 +12832,6 @@ msgstr "以下站點將被停用："
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "以下站點將切換到維護模式："
 
-msgid "Enable"
-msgstr "啟用"
-
 msgid "Set maintenance information for selected sites"
 msgstr "為選取的站點設定維護資訊"
 
@@ -13438,9 +13477,6 @@ msgstr "已同步"
 
 msgid "Failed to load the plugin list"
 msgstr "載入外掛清單失敗"
-
-msgid "Drag to reorder"
-msgstr "拖曳以調整順序"
 
 msgid "Failed to load the plugin logs"
 msgstr "載入外掛日誌失敗"
@@ -14960,9 +14996,3 @@ msgstr "分割檢視"
 
 #~ msgid "2FA"
 #~ msgstr "雙因素驗證"
-
-msgid "Authorization failed"
-msgstr "認證失敗"
-
-msgid "Session binding cookie required"
-msgstr "需要工作階段繫結 Cookie"

@@ -704,6 +704,15 @@ msgstr "Yapılandırma dosyası başarıyla test edildi"
 msgid "Warning"
 msgstr "Uyarı"
 
+msgid "Drag to reorder"
+msgstr "Sıralamak için sürükleyin"
+
+msgid "Remove"
+msgstr "Kaldır"
+
+msgid "Add"
+msgstr "Ekle"
+
 msgid "Assistant"
 msgstr "Asistan"
 
@@ -1206,9 +1215,6 @@ msgstr "Yapılandırılmış sunucu yok"
 
 msgid "Add Server"
 msgstr "Sunucu Ekle"
-
-msgid "Add"
-msgstr "Ekle"
 
 msgid "Do you want to remove this upstream?"
 msgstr "Bu upstream'i kaldırmak istiyor musunuz?"
@@ -1820,6 +1826,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "Tek kullanımlık kodun %{position}. hanesi"
 
+msgid "Please enter"
+msgstr "Lütfen girin"
+
 msgid "Unknown error"
 msgstr "Bilinmeyen hata"
 
@@ -1968,9 +1977,6 @@ msgstr "Yapılandırma dosyası"
 
 msgid "Not set"
 msgstr "Belirtilmedi"
-
-msgid "Remove"
-msgstr "Kaldır"
 
 msgid "Add Item"
 msgstr "Öğe ekle"
@@ -3666,20 +3672,30 @@ msgstr "Ek yönergeler süslü parantez içermemelidir"
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} hâlâ nginx yapılandırması tarafından dahil ediliyor: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "Dağıtım hedefi alanı {0} kayıtlı bir değer içeriyor; yeni bir değer yazın veya açıkça temizleyin"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"Dağıtım hedefi alanı {0} kayıtlı bir değer içeriyor; yeni bir değer yazın "
+"veya açıkça temizleyin"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "Dağıtım hedefi alanı {0} gizlenen değerler için yer tutucuyu kullanamaz"
+msgstr ""
+"Dağıtım hedefi alanı {0} gizlenen değerler için yer tutucuyu kullanamaz"
 
 msgid "Deploy target field {0} is not declared by the target kind"
 msgstr "Dağıtım hedefi alanı {0}, hedef türü tarafından bildirilmedi"
 
 msgid "Changing the target kind requires entering every value of the new kind"
-msgstr "Hedef türünü değiştirmek, yeni türün tüm değerlerinin yeniden girilmesini gerektirir"
+msgstr ""
+"Hedef türünü değiştirmek, yeni türün tüm değerlerinin yeniden girilmesini "
+"gerektirir"
 
 msgid "Deploy target field {0} is required"
 msgstr "Dağıtım hedefi alanı {0} gereklidir"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "Eklenti pazaryeri devre dışı"
@@ -4354,6 +4370,12 @@ msgstr "Sağlayıcı Seç"
 msgid "Select Credential"
 msgstr "Kimlik Bilgilerini Seç"
 
+msgid "Authorization failed"
+msgstr "Yetkilendirme başarısız"
+
+msgid "Session binding cookie required"
+msgstr "Oturum bağlama çerezi gerekli"
+
 msgid "Total"
 msgstr "Toplam"
 
@@ -4468,9 +4490,6 @@ msgstr "Sütun Ayarları"
 
 msgid "Confirm Delete"
 msgstr "Silme Onayı"
-
-msgid "Please enter"
-msgstr "Lütfen girin"
 
 msgid "to confirm deletion"
 msgstr "silmeyi onaylamak için"
@@ -7597,17 +7616,32 @@ msgstr "İstemci Hata Yanıtları (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "Sunucu Hata Yanıtları (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "Sağlık Kontrolü Yapılandırması"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "Sağlık kontrol yapılandırması kaydedilemedi"
 
 msgid "Health check configuration saved successfully"
 msgstr "Sağlık kontrol yapılandırması başarıyla kaydedildi"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Yerel olarak kaydedildi, ancak %{count} düğümle eşitlenemedi"
-
-msgid "Failed to save health check configuration"
-msgstr "Sağlık kontrol yapılandırması kaydedilemedi"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Test başarılı! Yanıt süresi: %{response_time}ms"
@@ -7617,6 +7651,17 @@ msgstr "Test başarısız: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "Test başarısız: Sağlık kontrolü yapılamadı"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "Sunucu Adı"
@@ -7752,6 +7797,12 @@ msgstr "İstemci Anahtarı"
 
 msgid "Failure Notifications"
 msgstr "Hata Bildirimleri"
+
+msgid "Enable"
+msgstr "Etkinleştir"
+
+msgid "Disable"
+msgstr "Devre Dışı Bırak"
 
 msgid "Notifications are enabled"
 msgstr "Bildirimler etkin"
@@ -9424,9 +9475,6 @@ msgid ""
 msgstr ""
 "Gelişmiş günlük dizinleme duracak ve yapılandırılmış günlük analitiği "
 "kullanılamayacak. Mevcut dizin dosyaları silinmeyecek. Devam edilsin mi?"
-
-msgid "Disable"
-msgstr "Devre Dışı Bırak"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "Gelişmiş indeksleme başarıyla devre dışı bırakıldı"
@@ -13506,9 +13554,6 @@ msgstr "Aşağıdaki siteler devre dışı bırakılacak:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "Aşağıdaki siteler bakım moduna geçirilecek:"
 
-msgid "Enable"
-msgstr "Etkinleştir"
-
 msgid "Set maintenance information for selected sites"
 msgstr "Seçilen siteler için bakım bilgilerini ayarla"
 
@@ -14208,9 +14253,6 @@ msgstr "Zaten senkronize"
 
 msgid "Failed to load the plugin list"
 msgstr "Eklenti listesi yüklenemedi"
-
-msgid "Drag to reorder"
-msgstr "Sıralamak için sürükleyin"
 
 msgid "Failed to load the plugin logs"
 msgstr "Eklenti günlükleri yüklenemedi"
@@ -15519,9 +15561,3 @@ msgstr "Bölünmüş görünüm"
 
 #~ msgid "2FA"
 #~ msgstr "İki aşamalı kimlik doğrulaması(2FA)"
-
-msgid "Authorization failed"
-msgstr "Yetkilendirme başarısız"
-
-msgid "Session binding cookie required"
-msgstr "Oturum bağlama çerezi gerekli"

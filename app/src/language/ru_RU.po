@@ -712,6 +712,15 @@ msgstr "Проверка конфигурации успешна"
 msgid "Warning"
 msgstr "Внимание"
 
+msgid "Drag to reorder"
+msgstr "Перетащите для изменения порядка"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Add"
+msgstr "Добавить"
+
 msgid "Assistant"
 msgstr "Ассистент"
 
@@ -1213,9 +1222,6 @@ msgstr "Серверы не настроены"
 
 msgid "Add Server"
 msgstr "Добавить сервер"
-
-msgid "Add"
-msgstr "Добавить"
 
 msgid "Do you want to remove this upstream?"
 msgstr "Хотите удалить этот сервер?"
@@ -1813,6 +1819,9 @@ msgstr ""
 msgid "Digit %{position} of the one-time code"
 msgstr "Цифра %{position} одноразового кода"
 
+msgid "Please enter"
+msgstr "Пожалуйста, введите"
+
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
 
@@ -1960,9 +1969,6 @@ msgstr "Файл конфигурации"
 
 msgid "Not set"
 msgstr "Не задано"
-
-msgid "Remove"
-msgstr "Удалить"
 
 msgid "Add Item"
 msgstr "Добавить элемент"
@@ -3673,20 +3679,30 @@ msgstr "Дополнительные директивы не должны сод
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "{0} всё ещё включён в конфигурацию nginx: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
-msgstr "Поле {0} цели развёртывания содержит сохранённое значение; введите новое значение или явно очистите его"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
+msgstr ""
+"Поле {0} цели развёртывания содержит сохранённое значение; введите новое "
+"значение или явно очистите его"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
-msgstr "Поле {0} цели развёртывания не может использовать заполнитель для скрытых значений"
+msgstr ""
+"Поле {0} цели развёртывания не может использовать заполнитель для скрытых "
+"значений"
 
 msgid "Deploy target field {0} is not declared by the target kind"
 msgstr "Поле {0} цели развёртывания не объявлено типом цели"
 
 msgid "Changing the target kind requires entering every value of the new kind"
-msgstr "Для изменения типа цели требуется заново ввести все значения нового типа"
+msgstr ""
+"Для изменения типа цели требуется заново ввести все значения нового типа"
 
 msgid "Deploy target field {0} is required"
 msgstr "Поле {0} цели развёртывания обязательно"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "Маркетплейс плагинов отключён"
@@ -4361,6 +4377,12 @@ msgstr "Выбрать поставщика"
 msgid "Select Credential"
 msgstr "Выберите учетные данные"
 
+msgid "Authorization failed"
+msgstr "Ошибка авторизации"
+
+msgid "Session binding cookie required"
+msgstr "Требуется cookie привязки сессии"
+
 msgid "Total"
 msgstr "Всего"
 
@@ -4473,9 +4495,6 @@ msgstr "Настройки столбцов"
 
 msgid "Confirm Delete"
 msgstr "Подтвердить удаление"
-
-msgid "Please enter"
-msgstr "Пожалуйста, введите"
 
 msgid "to confirm deletion"
 msgstr "подтвердить удаление"
@@ -7607,17 +7626,32 @@ msgstr "Ошибки клиента (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "Ошибки сервера (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "Конфигурация проверки работоспособности"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "Не удалось сохранить конфигурацию проверки работоспособности"
 
 msgid "Health check configuration saved successfully"
 msgstr "Конфигурация проверки работоспособности успешно сохранена"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Сохранено локально, но синхронизация не удалась для %{count} узлов"
-
-msgid "Failed to save health check configuration"
-msgstr "Не удалось сохранить конфигурацию проверки работоспособности"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Тест успешен! Время отклика: %{response_time}мс"
@@ -7627,6 +7661,18 @@ msgstr "Тест не пройден: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "Тест не удался: Невозможно выполнить проверку состояния"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "Имя сервера"
@@ -7764,6 +7810,12 @@ msgstr "Ключ клиента"
 
 msgid "Failure Notifications"
 msgstr "Уведомления о сбоях"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Disable"
+msgstr "Отключить"
 
 msgid "Notifications are enabled"
 msgstr "Уведомления включены"
@@ -9449,9 +9501,6 @@ msgstr ""
 "Расширенное индексирование журналов остановится, и структурированная "
 "аналитика журналов станет недоступна. Существующие индексные файлы не будут "
 "удалены. Продолжить?"
-
-msgid "Disable"
-msgstr "Отключить"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "Расширенное индексирование успешно отключено"
@@ -13559,9 +13608,6 @@ msgstr "Следующие сайты будут отключены:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "Следующие сайты будут переведены в режим обслуживания:"
 
-msgid "Enable"
-msgstr "Включить"
-
 msgid "Set maintenance information for selected sites"
 msgstr "Настроить информацию о техническом обслуживании для выбранных сайтов"
 
@@ -14271,9 +14317,6 @@ msgstr "Уже синхронизировано"
 
 msgid "Failed to load the plugin list"
 msgstr "Не удалось загрузить список плагинов"
-
-msgid "Drag to reorder"
-msgstr "Перетащите для изменения порядка"
 
 msgid "Failed to load the plugin logs"
 msgstr "Не удалось загрузить журналы плагина"
@@ -15605,9 +15648,3 @@ msgstr "Разделённый вид"
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
-
-msgid "Authorization failed"
-msgstr "Ошибка авторизации"
-
-msgid "Session binding cookie required"
-msgstr "Требуется cookie привязки сессии"

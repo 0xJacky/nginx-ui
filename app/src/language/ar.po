@@ -691,6 +691,15 @@ msgstr "تم اختبار ملف التكوين بنجاح"
 msgid "Warning"
 msgstr "تحذير"
 
+msgid "Drag to reorder"
+msgstr "اسحب لإعادة الترتيب"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Add"
+msgstr "إضافة"
+
 msgid "Assistant"
 msgstr "المساعد"
 
@@ -1183,9 +1192,6 @@ msgstr "لا توجد خوادم مُهيأة"
 
 msgid "Add Server"
 msgstr "إضافة خادم"
-
-msgid "Add"
-msgstr "إضافة"
 
 msgid "Do you want to remove this upstream?"
 msgstr "هل تريد إزالة هذا المصدر؟"
@@ -1765,6 +1771,9 @@ msgstr "يرجى إنشاء رموز استرداد جديدة في التفضي
 msgid "Digit %{position} of the one-time code"
 msgstr "الرقم %{position} من رمز الاستخدام الواحد"
 
+msgid "Please enter"
+msgstr "الرجاء إدخال"
+
 msgid "Unknown error"
 msgstr "خطأ غير معروف"
 
@@ -1911,9 +1920,6 @@ msgstr "ملف الإعدادات"
 
 msgid "Not set"
 msgstr "غير محدد"
-
-msgid "Remove"
-msgstr "إزالة"
 
 msgid "Add Item"
 msgstr "إضافة عنصر"
@@ -3575,7 +3581,9 @@ msgstr "يجب ألا تحتوي التوجيهات الإضافية على أق
 msgid "{0} is still included by the nginx configuration: {1}"
 msgstr "لا يزال {0} مضمّنًا في تكوين nginx: {1}"
 
-msgid "Deploy target field {0} holds a stored value; type a new value or clear it explicitly"
+msgid ""
+"Deploy target field {0} holds a stored value; type a new value or clear it "
+"explicitly"
 msgstr "حقل {0} لهدف النشر يحمل قيمة مخزنة؛ اكتب قيمة جديدة أو امسحها صراحةً"
 
 msgid "Deploy target field {0} cannot use the redaction placeholder"
@@ -3589,6 +3597,9 @@ msgstr "يتطلب تغيير نوع الهدف إدخال كل قيم النو�
 
 msgid "Deploy target field {0} is required"
 msgstr "حقل هدف النشر {0} مطلوب"
+
+msgid "Plugin http redirect leaves its own http route"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "سوق الإضافات معطّل"
@@ -4254,6 +4265,12 @@ msgstr "اختر مزود الخدمة"
 msgid "Select Credential"
 msgstr "حدد بيانات الاعتماد"
 
+msgid "Authorization failed"
+msgstr "فشل التفويض"
+
+msgid "Session binding cookie required"
+msgstr "مطلوب ملف تعريف ارتباط لربط الجلسة"
+
 msgid "Total"
 msgstr "الإجمالي"
 
@@ -4366,9 +4383,6 @@ msgstr "إعدادات العمود"
 
 msgid "Confirm Delete"
 msgstr "تأكيد الحذف"
-
-msgid "Please enter"
-msgstr "الرجاء إدخال"
 
 msgid "to confirm deletion"
 msgstr "لتأكيد الحذف"
@@ -7425,17 +7439,32 @@ msgstr "استجابات خطأ العميل (4xx)"
 msgid "Server Error Responses (5xx)"
 msgstr "استجابات خطأ الخادم (5xx)"
 
+msgid "Failed to load notification channels"
+msgstr ""
+
+msgid "Failure notifications for all sites"
+msgstr ""
+
 msgid "Health Check Configuration"
 msgstr "تكوين فحص الصحة"
+
+msgid "Could not update notifications for these sites"
+msgstr ""
+
+msgid "Saved locally, but some nodes failed to synchronize"
+msgstr ""
+
+msgid "Failure notification settings applied to all sites"
+msgstr ""
+
+msgid "Failed to save health check configuration"
+msgstr "فشل حفظ تكوين فحص الصحة"
 
 msgid "Health check configuration saved successfully"
 msgstr "تم حفظ تكوين فحص الصحة بنجاح"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "تم الحفظ محليًا، لكن فشلت المزامنة مع %{count} عقدة"
-
-msgid "Failed to save health check configuration"
-msgstr "فشل حفظ تكوين فحص الصحة"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "تم الاختبار بنجاح! وقت الاستجابة: %{response_time} مللي ثانية"
@@ -7445,6 +7474,21 @@ msgstr "فشل الاختبار: %{error}"
 
 msgid "Test failed: Unable to perform health check"
 msgstr "فشل الاختبار: تعذر إجراء فحص الحالة"
+
+msgid "Apply once to %{count} dashboard site"
+msgid_plural "Apply once to %{count} dashboard sites"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+msgid ""
+"Enabling replaces the alert rules and channels for each site. Disabling "
+"keeps each site’s rules and channels. Health checks and future sites are "
+"unaffected."
+msgstr ""
 
 msgid "Server Name"
 msgstr "اسم الخادم"
@@ -7580,6 +7624,12 @@ msgstr "مفتاح العميل"
 
 msgid "Failure Notifications"
 msgstr "إشعارات الفشل"
+
+msgid "Enable"
+msgstr "تفعيل"
+
+msgid "Disable"
+msgstr "تعطيل"
 
 msgid "Notifications are enabled"
 msgstr "الإشعارات مفعّلة"
@@ -9218,9 +9268,6 @@ msgid ""
 msgstr ""
 "سيتوقف فهرسة السجلات المتقدمة وستصبح تحليلات السجلات المنظمة غير متاحة. لن "
 "يتم حذف ملفات الفهرس الحالية. هل تريد المتابعة؟"
-
-msgid "Disable"
-msgstr "تعطيل"
 
 msgid "Advanced indexing disabled successfully"
 msgstr "تم إيقاف الفهرسة المتقدمة بنجاح"
@@ -13166,9 +13213,6 @@ msgstr "سيتم تعطيل المواقع التالية:"
 msgid "The following sites will be switched to maintenance mode:"
 msgstr "سيتم تبديل المواقع التالية إلى وضع الصيانة:"
 
-msgid "Enable"
-msgstr "تفعيل"
-
 msgid "Set maintenance information for selected sites"
 msgstr "تعيين معلومات الصيانة للمواقع المحددة"
 
@@ -13870,9 +13914,6 @@ msgstr "متزامنة بالفعل"
 
 msgid "Failed to load the plugin list"
 msgstr "فشل تحميل قائمة الإضافات"
-
-msgid "Drag to reorder"
-msgstr "اسحب لإعادة الترتيب"
 
 msgid "Failed to load the plugin logs"
 msgstr "فشل تحميل سجلات الإضافة"
@@ -15158,9 +15199,3 @@ msgstr "عرض مقسّم"
 
 #~ msgid "2FA"
 #~ msgstr "المصادقة الثنائية"
-
-msgid "Authorization failed"
-msgstr "فشل التفويض"
-
-msgid "Session binding cookie required"
-msgstr "مطلوب ملف تعريف ارتباط لربط الجلسة"
