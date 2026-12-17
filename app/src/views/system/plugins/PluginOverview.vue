@@ -2,6 +2,7 @@
 import type { PluginChannel, PluginInfo, PluginUsage } from '@/api/plugin'
 import type { PluginUpdateInfo } from '@/api/plugin_marketplace'
 import { ArrowUpOutlined, CloudSyncOutlined, DeleteOutlined, DownOutlined, LinkOutlined, RightOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import pluginApi, { localizedPluginDescription } from '@/api/plugin'
 import gettext from '@/gettext'
 import { formatDateTime } from '@/lib/helper'
@@ -31,8 +32,6 @@ const emit = defineEmits<{
   updateDetails: []
   updated: []
 }>()
-
-const { message } = App.useApp()
 
 /** Addresses shown before the list is expanded. */
 const collapsedHostCount = 3

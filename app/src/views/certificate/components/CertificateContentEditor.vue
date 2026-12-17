@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Cert } from '@/api/cert'
 import { CopyOutlined, FileZipOutlined, InboxOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import certApi from '@/api/cert'
 import config from '@/api/config'
 import CodeEditor from '@/components/CodeEditor'
@@ -14,8 +15,6 @@ interface Props {
 }
 
 defineProps<Props>()
-
-const { message } = App.useApp()
 
 // Use defineModel for two-way binding
 const data = defineModel<Cert>('data', { required: true })

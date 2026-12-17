@@ -5,8 +5,9 @@ import pluginApi from '@/api/plugin'
 import PluginSlot from '@/components/PluginSlot'
 import { getErrorMessage } from '@/lib/http'
 import { usePluginStore } from '@/plugin'
+import { translatePluginText } from '@/plugin/text'
 import SchemaForm from './SchemaForm.vue'
-import { cloneSettings, settingsFailure, settingsSaveError, translatePluginText } from './settingsForm'
+import { cloneSettings, settingsFailure, settingsSaveError } from './settingsForm'
 
 const props = defineProps<{
   plugin?: PluginInfo

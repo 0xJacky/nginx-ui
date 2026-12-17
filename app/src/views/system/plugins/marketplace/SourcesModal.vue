@@ -2,6 +2,7 @@
 import type { ComponentPublicInstance } from 'vue'
 import { AppstoreOutlined, DeleteOutlined, EditOutlined, HolderOutlined, InfoCircleOutlined, LinkOutlined, PlusOutlined } from '@antdv-next/icons'
 import { useSortable } from '@vueuse/integrations/useSortable'
+import { message } from 'antdv-next'
 import { localizedText } from '@/api/plugin'
 import { getMarketplaceSources, probeMarketplaceSource, saveMarketplaceSources } from '@/api/plugin_marketplace'
 import gettext from '@/gettext'
@@ -38,8 +39,6 @@ const emit = defineEmits<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-
-const { message } = App.useApp()
 
 const loading = ref(false)
 const saving = ref(false)

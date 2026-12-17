@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Cert, CertificateFileFormat } from '@/api/cert'
 import { DownloadOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import certApi from '@/api/cert'
 
 interface Props {
@@ -11,8 +12,6 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
-const { message } = App.useApp()
 
 // Download state
 const isDownloading = ref(false)

@@ -2,7 +2,7 @@
 import type { TableSorterResult as SorterResult, TablePaginationConfig } from 'antdv-next'
 import type { AccessLogEntry, AdvancedSearchRequest, PreflightResponse } from '@/api/nginx_log'
 import { DownOutlined, ExclamationCircleOutlined, ReloadOutlined } from '@antdv-next/icons'
-import { DatePicker, Tag } from 'antdv-next'
+import { DatePicker, message, Tag } from 'antdv-next'
 import dayjs from 'dayjs'
 import nginx_log from '@/api/nginx_log'
 import gettext from '@/gettext'
@@ -30,8 +30,6 @@ interface SearchSummary {
   avg_traffic_per_pv?: number
   traffic_approximate?: boolean
 }
-
-const { message } = App.useApp()
 
 // Route and router
 const route = useRoute()

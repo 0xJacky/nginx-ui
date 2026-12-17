@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { theme } from 'antdv-next'
+import ar_EG from 'antdv-next/locale/ar_EG'
+import de_DE from 'antdv-next/locale/de_DE'
 import en_US from 'antdv-next/locale/en_US'
+import es_ES from 'antdv-next/locale/es_ES'
+import fr_FR from 'antdv-next/locale/fr_FR'
+import it_IT from 'antdv-next/locale/it_IT'
+import ja_JP from 'antdv-next/locale/ja_JP'
+import ko_KR from 'antdv-next/locale/ko_KR'
+import pt_PT from 'antdv-next/locale/pt_PT'
+import ru_RU from 'antdv-next/locale/ru_RU'
+import tr_TR from 'antdv-next/locale/tr_TR'
+import uk_UA from 'antdv-next/locale/uk_UA'
+import vi_VN from 'antdv-next/locale/vi_VN'
 import zh_CN from 'antdv-next/locale/zh_CN'
 import zh_TW from 'antdv-next/locale/zh_TW'
 import loadTranslations from '@/api/translations'
@@ -8,6 +19,8 @@ import AppProvider from '@/components/AppProvider'
 import { isNodeSwitching } from '@/composables/useNodeSwitch'
 import { useSessionExpiry } from '@/composables/useSessionExpiry'
 import gettext from '@/gettext'
+import { antdThemeConfig, syncStaticHolderTheme } from '@/lib/helper/antdTheme'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { useSettingsStore } from '@/pinia'
 
 const route = useRoute()
@@ -39,28 +52,42 @@ provide('devicePrefersTheme', devicePrefersTheme)
 
 media.addEventListener('change', callback)
 
-const lang = computed(() => {
-  switch (gettext.current) {
-    case 'zh_CN':
-      return zh_CN
-    case 'zh_TW':
-      return zh_TW
-    default:
-      return en_US
-  }
-})
+// Every host catalog code has a matching antdv-next locale; the canonical
+// codes stored by the language helper are the map keys.
+const antdvLocales: Record<string, typeof en_US> = {
+  ar: ar_EG,
+  de_DE,
+  en: en_US,
+  es: es_ES,
+  fr_FR,
+  it_IT,
+  ja_JP,
+  ko_KR,
+  pt_PT,
+  ru_RU,
+  tr_TR,
+  uk_UA,
+  vi_VN,
+  zh_CN,
+  zh_TW,
+}
+
+const lang = computed(() => antdvLocales[normalizeLanguageCode(gettext.current)] ?? en_US)
 
 const settings = useSettingsStore()
 const is_theme_dark = computed(() => settings.theme === 'dark')
+const appTheme = computed(() => antdThemeConfig(is_theme_dark.value))
+
+// The static message and notification holders live outside the declarative
+// ConfigProvider tree, so publish the theme globally before the first toast.
+watch(is_theme_dark, isDark => syncStaticHolderTheme(isDark), { immediate: true })
 
 loadTranslations(route)
 </script>
 
 <template>
   <AConfigProvider
-    :theme="{
-      algorithm: is_theme_dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-    }"
+    :theme="appTheme"
     :locale="lang"
     :button="{ autoInsertSpace: false }"
   >

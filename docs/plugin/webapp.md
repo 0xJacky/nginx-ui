@@ -155,7 +155,20 @@ major version and set `min_nginx_ui_version` to that release.
 Text in the interface uses the gettext of Nginx UI: write English source
 strings and ship their translations with `registerTranslations`. The same
 translations serve the labels of [slots](./slots.md), of the DNS-01
-credential form and of the processing indicator.
+credential form and of the processing indicator, and the names of the
+capability entries the manifest declares, such as a notify channel or a
+deploy target, together with the `display_name` and `help_text` of their
+configuration form fields. Translations from
+[`content.locales`](./capabilities/content.md#translations) serve those texts
+as well, so a plugin can translate them without a bundle.
+
+The Nginx UI interface wins over plugin translations: a text that Nginx UI
+already translates keeps its own wording. When two plugins translate the same
+English text, the lowest plugin id wins, regardless of load order. Plugin
+translations survive a language switch, and an empty translation is ignored,
+so the English text shows instead of a blank. English is the source language
+and its texts are used as they are, so register translations only for other
+languages, keyed by the English text.
 
 ### WebSockets
 

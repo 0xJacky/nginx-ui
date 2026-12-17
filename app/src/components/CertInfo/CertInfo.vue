@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CertificateInfo } from '@/api/cert'
 import { CopyOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import { copyText } from '@/lib/helper'
 
@@ -12,8 +13,6 @@ const props = defineProps<{
 
 const isValid = computed(() => dayjs().isAfter(props.cert?.not_before) && dayjs().isBefore(props.cert?.not_after))
 const sanAliases = computed(() => props.cert?.subject_alt_names ?? [])
-
-const { message } = App.useApp()
 
 async function copyToClipboard(text: string, label: string) {
   if (!text) {

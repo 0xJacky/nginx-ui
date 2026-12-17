@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { dnsApi } from '@/api/dns'
 import FooterToolBar from '@/components/FooterToolbar'
 import { useDnsGroupStore } from '@/pinia'
+import { translatePluginText } from '@/plugin/text'
 import { getDefaultDNSRecordLine } from '@/utils/dnsRecordLine'
 import { toUnicodeDomain } from '@/utils/idnDomain'
 import DNSRecordForm from '@/views/dns/components/DNSRecordForm.vue'
@@ -208,7 +209,7 @@ const resultColumns: TableColumnsType = [
 
 const domainOptions = computed(() => domains.value.map(domain => ({
   value: domain.id,
-  label: `${domain.domain} · ${domain.dns_credential?.provider ?? $gettext('Unknown provider')}`,
+  label: `${domain.domain} · ${translatePluginText(domain.dns_credential?.provider) || $gettext('Unknown provider')}`,
 })))
 
 const aggregatedRecords = computed<AggregatedGroupRecord[]>(() => {
@@ -1437,7 +1438,7 @@ onMounted(loadGroupRecords)
                   <th>{{ $gettext('Name') }}</th>
                   <th v-for="domain in domains" :key="domain.id">
                     <span>{{ toUnicodeDomain(domain.domain) }}</span>
-                    <small>{{ domain.dns_credential?.provider ?? $gettext('Unknown provider') }}</small>
+                    <small>{{ domain.dns_credential?.provider ? translatePluginText(domain.dns_credential.provider) : $gettext('Unknown provider') }}</small>
                   </th>
                   <th>{{ $gettext('Actions') }}</th>
                 </tr>
@@ -1552,7 +1553,7 @@ onMounted(loadGroupRecords)
           <div class="provider-domain-heading">
             <span>{{ toUnicodeDomain(domain.domain) }}</span>
             <ASpace wrap size="small">
-              <ATag>{{ domain.dns_credential?.provider ?? $gettext('Unknown provider') }}</ATag>
+              <ATag>{{ domain.dns_credential?.provider ? translatePluginText(domain.dns_credential.provider) : $gettext('Unknown provider') }}</ATag>
               <ATag
                 v-if="operationMode === 'recordGroup'"
                 :color="hasTouchedProviderFields(domain.id) ? 'warning' : 'default'"

@@ -6,12 +6,14 @@ import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import { createApp } from 'vue'
 import VueDOMPurifyHTML from 'vue-dompurify-html'
+import { curdLocaleForHost, registerCurdTranslationsHost } from '@/language/curdLocale'
 import { getBrowserLanguage } from '@/lib/helper'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { setupInterceptors } from '@/lib/http/interceptors'
 import { initPWAThemeColor, watchThemeChanges } from '@/lib/pwa'
 import { installPaneBridge } from '@/lib/workspace/bridge'
 import { paneTabId } from '@/lib/workspace/env'
-import { useSettingsStore } from '@/pinia'
+import { useSettingsStore, useUserStore } from '@/pinia'
 import { installSharedRuntime } from '@/plugin'
 import i18n from '../i18n.json'
 import App from './App.vue'
@@ -59,8 +61,10 @@ app.use(pinia)
     locale: () => gettext.current,
     i18n: {
       legacy: false,
-      locale: gettext.current,
-      fallbackLocale: 'en',
+      locale: curdLocaleForHost(gettext.current),
+      // Curd locale keys use BCP-47 casing, so its built-in English bundle
+      // lives under en-US and is the fallback.
+      fallbackLocale: 'en-US',
       messages: setupTranslations(),
     },
     time: {
@@ -71,19 +75,31 @@ app.use(pinia)
     },
   }))
 
+// Curd creates its own vue-i18n instance while installing; keep a handle so
+// catalogs fetched later can replace its built-in English copy.
+registerCurdTranslationsHost(app)
+
 // after pinia created
 const settings = useSettingsStore()
+const user = useUserStore()
 
-// If the user has never selected a language, detect it from the browser and
-// remember the choice as if they had set it manually. They can still change it
-// later via the language selector. Fallback to English if no supported language
-// matches.
-if (!settings.language) {
-  settings.set_language(getBrowserLanguage() || 'en')
+// Restore catalog codes from the persisted setting: an old zh-CN value would
+// otherwise select no catalog at all. If the user has never selected a
+// language, detect it from the browser and remember the choice as if they had
+// set it manually. They can still change it later via the language selector.
+// Fallback to English if no supported language matches.
+const storedLanguage = normalizeLanguageCode(settings.language)
+if (storedLanguage) {
+  settings.set_language(storedLanguage)
 }
 else {
-  gettext.current = settings.language
+  settings.set_language(getBrowserLanguage() || 'en')
 }
+
+// A restored login applies the language stored with the user profile once, so
+// a reload follows the database choice without going through the login form.
+if (user.isLogin)
+  user.restoreLanguage()
 
 // Publish the shared runtime before mounting so a plugin bundle injected by
 // the loader always finds window.NginxUI in place.

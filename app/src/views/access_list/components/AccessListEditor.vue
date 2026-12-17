@@ -11,6 +11,7 @@ import type {
 } from '@/api/access_list'
 import { DeleteOutlined, HolderOutlined, PlusOutlined } from '@antdv-next/icons'
 import { watchDebounced } from '@vueuse/core'
+import { message } from 'antdv-next'
 import Draggable from 'vuedraggable'
 import accessList from '@/api/access_list'
 import CodeEditor from '@/components/CodeEditor'
@@ -31,7 +32,6 @@ const emit = defineEmits<{
 
 const open = defineModel<boolean>('open', { default: false })
 
-const { message } = App.useApp()
 const router = useRouter()
 
 interface RuleRow {

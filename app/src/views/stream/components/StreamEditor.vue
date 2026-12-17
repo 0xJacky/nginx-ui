@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { HistoryOutlined, LoadingOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import { AccessControlCard, useAccessControlStore } from '@/components/AccessControl'
 import CodeEditor from '@/components/CodeEditor'
 import ConfigHistory from '@/components/ConfigHistory'
@@ -11,7 +12,6 @@ import { ConfigStatus } from '@/constants'
 import { useStreamEditorStore } from '../store'
 
 const router = useRouter()
-const { message } = App.useApp()
 
 const store = useStreamEditorStore()
 const { name, status, configText, filepath, saving, parseErrorStatus, parseErrorMessage, advanceMode, loading, data } = storeToRefs(store)

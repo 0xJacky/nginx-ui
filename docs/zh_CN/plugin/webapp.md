@@ -96,7 +96,7 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 | --- | --- |
 | `registerRoute(route, opts?)` | 在 Nginx UI 主布局下添加路由。`opts.parent` 把它嵌套到已有的侧边栏条目下，`opts.order` 控制排序。 |
 | `registerSlot(slot, component, opts?)` | 把组件挂载到界面的扩展点。参见[插槽](./slots.md)。 |
-| `registerTranslations(locale, messages)` | 向某种语言的翻译添加 `{ "<英文文本>": "<翻译>" }`。 |
+| `registerTranslations(locale, messages)` | 向某种语言的翻译添加 `{ "<英文文本>": "<翻译>" }`。Nginx UI 界面自身的翻译优先，多个插件之间插件 ID 较小者生效。 |
 | `registerSettingsPanel(component)` | 替换自动生成的设置表单。参见[设置面板](#settings-panel)。 |
 | `http` | 访问插件自己的 [HTTP 接口](./http.md)的 HTTP 客户端，基础路径为 `./api/plugins/<插件 ID>/http`。返回完整的响应。 |
 | `wsUrl(path)` | 连接到插件 HTTP 接口下 `path` 的 WebSocket 地址，包含 Nginx UI 接受连接所需的信息。可选。 |
@@ -114,6 +114,8 @@ registerPlugin('io.github.example.myplugin', defineNginxUIPlugin({
 - 宿主文档设置了 `frame-src 'self'`，因此插件页面无法把它的框架导向其他来源，浏览器包也无法嵌入跨源框架。
 
 界面中的文字使用 Nginx UI 的 gettext：编写英文原文，并通过 `registerTranslations` 提供翻译。同样的翻译也用于[插槽](./slots.md)的标签、DNS-01 凭据表单和处理指示器。
+
+Nginx UI 界面自身的翻译优先于插件翻译：Nginx UI 已经翻译的文字保留自己的译法。两个插件翻译同一段英文时，插件 ID 较小者生效，与加载顺序无关。插件翻译在切换语言后仍然保留；空译文会被忽略，改为显示英文原文。英文是源语言，其文字原样使用，因此只需为其他语言注册翻译，并以英文原文作为键。
 
 ### WebSocket {#websockets}
 

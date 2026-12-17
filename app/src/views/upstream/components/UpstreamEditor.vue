@@ -3,6 +3,7 @@ import type { SelectProps } from 'antdv-next'
 import type { ManagedUpstream, ManagedUpstreamServer, UpstreamMethod, UpstreamReference } from '@/api/upstream'
 import { DeleteOutlined, PlusOutlined } from '@antdv-next/icons'
 import { watchDebounced } from '@vueuse/core'
+import { message } from 'antdv-next'
 import upstream from '@/api/upstream'
 import CodeEditor from '@/components/CodeEditor'
 import { translateError } from '@/lib/http/error'
@@ -21,8 +22,6 @@ const emit = defineEmits<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-
-const { message } = App.useApp()
 
 // The select needs a non-empty value for the default method.
 type FormMethod = Exclude<UpstreamMethod, ''> | 'round_robin'

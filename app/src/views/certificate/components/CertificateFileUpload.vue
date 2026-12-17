@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { UploadOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 
 interface Props {
   type: 'certificate' | 'key'
@@ -13,8 +14,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   upload: [content: string, fileName: string]
 }>()
-
-const { message } = App.useApp()
 
 // File upload state
 const fileInput = ref<HTMLInputElement>()

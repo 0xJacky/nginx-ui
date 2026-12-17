@@ -2,6 +2,7 @@
 import type { Dayjs } from 'dayjs'
 import type { ServiceToken, ServiceTokenScope } from '@/api/service_token'
 import { CopyOutlined, DeleteOutlined, KeyOutlined, PlusOutlined, SyncOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import serviceToken from '@/api/service_token'
@@ -9,8 +10,6 @@ import { SettingPanel } from '@/components/SettingPanel'
 import { copyText, formatDateTime } from '@/lib/helper'
 
 dayjs.extend(relativeTime)
-
-const { message } = App.useApp()
 
 const isLoading = ref(false)
 const isCreating = ref(false)

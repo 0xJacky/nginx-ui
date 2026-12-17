@@ -2,6 +2,7 @@ import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
 import type { ExternalNotify } from '@/api/external_notify'
 import { datetimeRender, maskRender } from '@uozi-admin/curd'
 import gettext from '@/gettext'
+import { translatePluginText } from '@/plugin/text'
 import EnabledSwitch from './EnabledSwitch.vue'
 import ExternalNotifyEditor from './ExternalNotifyEditor.vue'
 import configMap from './index'
@@ -10,16 +11,28 @@ import { pluginChannels } from './pluginChannels'
 
 const languageAvailable = gettext.available
 
-// Reactive, so the plugin channels appear once they are loaded.
-const configTypeMask = reactive<Record<string, string>>(Object.keys(configMap).reduce((acc, key) => {
-  acc[key] = configMap[key].name()
-  return acc
-}, {} as Record<string, string>))
+// Built-in types followed by what the plugins offer. The names come from
+// gettext, so the mask is rebuilt in place when the language or a translation
+// catalog changes, and the table follows it.
+const configTypeMask = reactive<Record<string, string>>({})
 
-watch(pluginChannels, channels => {
-  for (const channel of channels)
-    configTypeMask[channel.type] = channel.name
-}, { immediate: true })
+function rebuildConfigTypeMask() {
+  const next = Object.keys(configMap).reduce((acc, key) => {
+    acc[key] = configMap[key].name()
+    return acc
+  }, {} as Record<string, string>)
+  for (const channel of pluginChannels.value)
+    next[channel.type] = translatePluginText(channel.name)
+  for (const key of Object.keys(configTypeMask))
+    delete configTypeMask[key]
+  Object.assign(configTypeMask, next)
+}
+
+watch([
+  pluginChannels,
+  () => gettext.current,
+  () => gettext.translations[gettext.current],
+], rebuildConfigTypeMask, { immediate: true })
 
 const columns: StdTableColumn[] = [
   {

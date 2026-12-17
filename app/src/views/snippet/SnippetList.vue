@@ -3,6 +3,7 @@ import type { TableColumnsType } from 'antdv-next'
 import type { BuiltinTemplate, Snippet } from '@/api/snippet'
 import { CheckOutlined, CloudSyncOutlined, CopyOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, createReusableTemplate, useBreakpoints, useClipboard } from '@vueuse/core'
+import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import snippet from '@/api/snippet'
 import ReactiveFromNow from '@/components/ReactiveFromNow'
@@ -13,7 +14,7 @@ import SnippetSync from './components/SnippetSync.vue'
 import SnippetUsage from './components/SnippetUsage.vue'
 import { localize, useSnippetDescription } from './description'
 
-const { message, modal } = App.useApp()
+const { modal } = App.useApp()
 const { current: language, describe } = useSnippetDescription()
 const { copy, copied, isSupported: canCopy } = useClipboard({ legacy: true, copiedDuring: 1500 })
 const isNarrow = useBreakpoints(breakpointsAntDesign).smaller('md')

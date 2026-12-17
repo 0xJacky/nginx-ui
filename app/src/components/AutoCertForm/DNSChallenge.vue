@@ -7,6 +7,7 @@ import { PlusOutlined } from '@antdv-next/icons'
 import { Button, Divider } from 'antdv-next'
 import dns_credential from '@/api/dns_credential'
 import { openDnsCredentialEditor } from '@/components/DnsCredentialEditor/openDnsCredentialEditor'
+import { translatePluginText } from '@/plugin/text'
 
 // Built-in credential picker, used when no plugin fills the DNS-01 slot of the
 // certificate form.
@@ -47,7 +48,8 @@ const loaded = ref(false)
 const credentials = ref<DnsCredential[]>([])
 
 function resolveProviderLabel(item: Pick<DnsCredential, 'provider' | 'provider_code' | 'code'>) {
-  return item.provider || item.provider_code || item.code || $gettext('Unknown Provider')
+  const name = item.provider || item.provider_code || item.code
+  return translatePluginText(name) || $gettext('Unknown Provider')
 }
 
 const credentialOptions = computed<SelectProps['options']>(() => credentials.value.map(item => ({

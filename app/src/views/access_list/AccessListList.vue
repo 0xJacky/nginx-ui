@@ -2,12 +2,13 @@
 import type { TableColumnsType } from 'antdv-next'
 import type { AccessList } from '@/api/access_list'
 import { ExclamationCircleOutlined, PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import accessList from '@/api/access_list'
 import { formatDateTime } from '@/lib/helper'
 import AccessListEditor from './components/AccessListEditor.vue'
 import { warningText } from './warnings'
 
-const { message, modal } = App.useApp()
+const { modal } = App.useApp()
 
 const lists = ref<AccessList[]>([])
 const isLoading = ref(false)

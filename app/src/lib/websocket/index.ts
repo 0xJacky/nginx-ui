@@ -5,13 +5,21 @@ import { buildWebSocketUrlWithQuery } from './url'
 
 export { buildWebSocketUrl, buildWebSocketUrlWithQuery } from './url'
 
+/** Drop the query and fragment from a socket URL before logging it: they carry the short token. */
+function loggableWebSocketUrl(url: string): string {
+  const query = url.search(/[?#]/)
+  return query === -1
+    ? url
+    : url.slice(0, query)
+}
+
 function resolveAutoReconnect(url: string, reconnect: boolean): UseWebSocketOptions['autoReconnect'] {
   return reconnect
     ? {
         retries: 10,
         delay: 1000,
         onFailed: () => {
-          console.warn(`Failed to reconnect to WebSocket after 10 retries: ${url}`)
+          console.warn(`Failed to reconnect to WebSocket after 10 retries: ${loggableWebSocketUrl(url)}`)
         },
       }
     : false

@@ -2,6 +2,7 @@
 import type { NginxStatusResponse } from '@/api/ngx'
 import type { HttpConfig } from '@/lib/http/types'
 import { ReloadOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import { v4 as uuid } from 'uuid'
 import ngx from '@/api/ngx'
 import { NginxStatus } from '@/constants'
@@ -15,7 +16,6 @@ const restartRequestTimeout = 5_000
 
 const global = useGlobalStore()
 const { nginxStatus: status } = storeToRefs(global)
-const { message } = App.useApp()
 let isDisposed = false
 
 function applyStatus(response: NginxStatusResponse) {

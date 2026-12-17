@@ -1,4 +1,5 @@
 import type { CosyError, CosyErrorRecord } from './types'
+import { message, notification } from 'antdv-next'
 
 const errors: Record<string, CosyErrorRecord> = {}
 
@@ -53,6 +54,32 @@ export function registerError(scope: string, record: CosyErrorRecord) {
   errors[scope] = record
 }
 
+/** Loggable shape of a request failure: no config, request, response body or headers. */
+export interface RequestErrorSummary {
+  status?: unknown
+  code?: unknown
+  message?: unknown
+}
+
+/** Summarizes any thrown request failure without its credentials-carrying Axios config. */
+export function summarizeRequestError(error: unknown): RequestErrorSummary {
+  if (!error || typeof error !== 'object') {
+    return {
+      message: String(error),
+    }
+  }
+  const candidate = error as {
+    code?: unknown
+    message?: unknown
+    response?: { status?: unknown }
+  }
+  return {
+    status: candidate.response?.status,
+    code: candidate.code,
+    message: candidate.message,
+  }
+}
+
 // Add new dedupe utility
 interface MessageDedupe {
   error: (content: string, duration?: number) => void
@@ -67,8 +94,26 @@ export function useMessageDedupe(interval = 5000): MessageDedupe {
       if (!lastMessages.has(content) || (now - (lastMessages.get(content) || 0)) > interval) {
         lastMessages.set(content, now)
 
-        // Use global App context with fallback
-        const { message } = useGlobalApp()
+        // curd reports save failures through antdv-next's static message holder.
+        // The App-context holder renders at the same position, and curd's
+        // generic 'Failed to save data' covered the plugin field errors.
+        // Sharing the static holder stacks the notices. Remove this when curd
+        // accepts a message instance or an onSaveError hook.
+        //
+        // A toast truncates long text and cannot be closed, so route long
+        // failures to a persistent, closable notification instead.
+        if (content.length > 80) {
+          notification.error({
+            key: content,
+            title: $gettext('Server error'),
+            description: content,
+            placement: 'bottomRight',
+            duration: false,
+            closable: true,
+            style: { width: '360px' },
+          })
+          return
+        }
         message.error(content, duration)
       }
     },
@@ -126,4 +171,18 @@ export async function resolveErrorMessage(error: unknown, fallback?: string): Pr
 
 export async function handleApiError(err: CosyError, dedupe: MessageDedupe) {
   dedupe.error(await translateError(err))
+}
+
+// The response interceptor reports every non-skipErrHandling error through the
+// message holder. Call-site catch blocks use these markers to tell an already
+// reported API failure apart from a local error they still have to surface.
+const apiErrorReported = new WeakSet<object>()
+
+export function markApiErrorReported(error: unknown): void {
+  if (error !== null && typeof error === 'object')
+    apiErrorReported.add(error)
+}
+
+export function isApiErrorReported(error: unknown): boolean {
+  return error !== null && typeof error === 'object' && apiErrorReported.has(error)
 }

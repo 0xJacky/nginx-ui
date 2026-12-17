@@ -129,7 +129,10 @@ refuses a package with a file that does not parse.
 While the plugin is enabled, its entries join the translations Nginx UI
 serves for that language, so text the plugin shows through the gettext of
 Nginx UI (its browser bundle, the names in its templates) is translated
-without further work. A plugin cannot change a translation of Nginx UI
+without further work. Capability entry names, such as a notify channel or a
+probe kind, and the `display_name` and `help_text` of their configuration
+form fields are English source strings translated the same way.
+A plugin cannot change a translation of Nginx UI
 itself: when Nginx UI already translates a text, its translation wins. When
 several plugins translate the same text, the plugin with the lowest id wins.
 

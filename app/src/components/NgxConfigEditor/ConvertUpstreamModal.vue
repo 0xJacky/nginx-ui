@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SiteUpstreamContext } from './siteUpstreamContext'
 import type { ManagedUpstreamDetail } from '@/api/upstream'
+import { message } from 'antdv-next'
 import upstreamApi from '@/api/upstream'
 import { DEFAULT_ZONE_SIZE_KB, MIN_ZONE_SIZE_KB } from '@/views/upstream/zoneSize'
 import { convertZoneChoice } from './convertZone'
@@ -20,8 +21,6 @@ const emit = defineEmits<{
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-
-const { message } = App.useApp()
 
 type Step = 'checking' | 'unsaved' | 'confirm'
 

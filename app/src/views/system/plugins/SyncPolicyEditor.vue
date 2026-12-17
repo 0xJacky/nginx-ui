@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PluginInfo, PluginSyncPolicy } from '@/api/plugin'
 import { CloudSyncOutlined, SettingOutlined } from '@antdv-next/icons'
+import { message } from 'antdv-next'
 import { setSyncPolicy } from '@/api/plugin_sync'
 import NodeSelector from '@/components/NodeSelector'
 import { getErrorMessage } from '@/lib/http'
@@ -14,8 +15,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   updated: []
 }>()
-
-const { message } = App.useApp()
 
 const saving = ref(false)
 const popoverOpen = ref(false)

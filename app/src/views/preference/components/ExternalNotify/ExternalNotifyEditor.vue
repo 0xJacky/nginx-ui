@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ExternalNotifyConfig } from './types'
+import { message } from 'antdv-next'
 import { testMessage } from '@/api/external_notify'
 import CodeEditor from '@/components/CodeEditor'
 import PluginConfigForm from '@/components/PluginConfigForm'
@@ -11,8 +12,6 @@ import { configKeysOf, findPluginChannel, loadPluginChannels } from './pluginCha
 const props = defineProps<{
   type?: string
 }>()
-
-const { message } = App.useApp()
 
 const modelValue = defineModel<Record<string, string>>({
   default: () => ({}),

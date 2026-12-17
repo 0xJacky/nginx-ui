@@ -6,6 +6,7 @@ import { startAuthentication } from '@simplewebauthn/browser'
 import auth from '@/api/auth'
 import install from '@/api/install'
 import passkey from '@/api/passkey'
+import loadTranslations from '@/api/translations'
 import { DevDebugPanel } from '@/components/DevDebugPanel'
 import ICP from '@/components/ICP'
 import SetLanguage from '@/components/SetLanguage'
@@ -13,6 +14,8 @@ import SwitchAppearance from '@/components/SwitchAppearance'
 import Authorization from '@/components/TwoFA'
 import MFALogin from '@/components/TwoFA/MFALogin.vue'
 import gettext from '@/gettext'
+import { loadDayjsLocale } from '@/lib/helper/dayjsLocale'
+import { normalizeLanguageCode } from '@/lib/helper/i18n'
 import { useSettingsStore, useUserStore } from '@/pinia'
 
 const thisYear = new Date().getFullYear()
@@ -127,14 +130,28 @@ async function handleLoginSuccess(options: LoginSuccessOptions = {}) {
   }
 
   await userStore.fetchShortToken()
-  await userStore.getCurrentUser()
+  // The language picked before login keeps precedence; this is an interactive
+  // login, not a session restore, so the profile must not overwrite it first.
+  await userStore.getCurrentUser({ applyRestoredLanguage: false })
   await nextTick()
-  if (gettext.current !== 'en' && gettext.current !== userStore.info?.language) {
-    await userStore.updateCurrentUserLanguage(gettext.current)
+  const currentLanguage = normalizeLanguageCode(gettext.current) || 'en'
+  const userLanguage = normalizeLanguageCode(userStore.info?.language)
+  if (currentLanguage !== 'en' && currentLanguage !== userLanguage) {
+    await userStore.updateCurrentUserLanguage(currentLanguage)
   }
   else {
-    await settingsStore.set_language(userStore.info?.language)
+    if (userLanguage)
+      await settingsStore.set_language(userLanguage)
+    // The interactive choice now wins; a later profile refresh must not apply
+    // a stale database language over it.
+    userStore.markLanguageRestored()
   }
+  // App.vue loaded the catalog for the pre-login language only; adopting the
+  // profile language needs its own catalog and dayjs locale now.
+  await Promise.all([
+    loadTranslations(route),
+    loadDayjsLocale(gettext.current),
+  ])
 
   if (window.location.search) {
     const newUrl = window.location.pathname + window.location.hash

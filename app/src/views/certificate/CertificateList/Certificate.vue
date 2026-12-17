@@ -3,7 +3,7 @@ import type { Cert, CertListCounts, CertListFilter, DiscoveredCertificatePair } 
 import type { CertAdvisoryCounts, CertAdvisorySeverity } from '@/api/cert_advisory'
 import { ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
 import { useMediaQuery, watchDebounced } from '@vueuse/core'
-import { Tag } from 'antdv-next'
+import { message, Tag } from 'antdv-next'
 import cert from '@/api/cert'
 import certAdvisory from '@/api/cert_advisory'
 import { useGlobalStore } from '@/pinia'
@@ -176,7 +176,6 @@ const discoveryLoading = ref(false)
 const discoveryImporting = ref(false)
 const discoveryCandidates = ref<DiscoveredCertificatePair[]>([])
 const selectedDiscoveryKeys = ref<string[]>([])
-const { message } = App.useApp()
 
 function discoveryRowKey(record: DiscoveredCertificatePair) {
   return record.fingerprint || `${record.ssl_certificate_path}|${record.ssl_certificate_key_path}`

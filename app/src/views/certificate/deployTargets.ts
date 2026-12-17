@@ -2,6 +2,7 @@ import type { DeployResult, DeployTargetKind } from '@/api/cert_deploy'
 import cert from '@/api/cert'
 import { listDeployKinds } from '@/api/cert_deploy'
 import { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
+import { translatePluginText } from '@/plugin/text'
 
 // Target kinds enabled cert.deploy plugins offer, with the form each declares.
 export const deployKinds = ref<DeployTargetKind[]>([])
@@ -32,7 +33,7 @@ export function findDeployKind(kind?: string): DeployTargetKind | undefined {
 
 /** Display name of a kind, falling back to the stored value. */
 export function deployKindLabel(kind?: string): string {
-  return findDeployKind(kind)?.name ?? kind ?? ''
+  return translatePluginText(findDeployKind(kind)?.name) || kind || ''
 }
 
 /**

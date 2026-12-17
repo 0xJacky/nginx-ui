@@ -13,6 +13,7 @@ import type {
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, createReusableTemplate, useBreakpoints, watchDebounced } from '@vueuse/core'
 import { useRouteQuery } from '@vueuse/router'
+import { message } from 'antdv-next'
 import upstream from '@/api/upstream'
 import ConvertUpstreamModal from '@/components/NgxConfigEditor/ConvertUpstreamModal.vue'
 import { useProxyAvailability } from '@/composables/useProxyAvailability'
@@ -22,7 +23,7 @@ import { refusingIngress, upstreamIngressName } from './ingressOwner'
 import { disablesLastPrimary, filterUpstreams, normalizeKeyword } from './serverFilter'
 import { serverHealth } from './serverHealth'
 
-const { message, modal } = App.useApp()
+const { modal } = App.useApp()
 
 const router = useRouter()
 

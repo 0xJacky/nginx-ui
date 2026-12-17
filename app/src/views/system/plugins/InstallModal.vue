@@ -4,6 +4,7 @@ import type { PluginInfo, PluginInspect } from '@/api/plugin'
 import type { PluginNodeResult } from '@/api/plugin_sync'
 import { InboxOutlined } from '@antdv-next/icons'
 import { PermissionList } from '@nginxui/plugin-market-ui'
+import { message } from 'antdv-next'
 import nodeApi from '@/api/node'
 import pluginApi, { localizedPluginDescription, localizedPluginName } from '@/api/plugin'
 import { setSyncPolicy, syncPlugin } from '@/api/plugin_sync'
@@ -27,8 +28,6 @@ const open = defineModel<boolean>('open', { default: false })
 
 /** Backend code for an unreadable package, also sent for an expired or unknown upload id. */
 const PACKAGE_INVALID_CODE = 55007
-
-const { message } = App.useApp()
 
 const file = ref<File>()
 const inspect = ref<PluginInspect>()

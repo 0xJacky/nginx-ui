@@ -2,6 +2,7 @@
 import type { BlocklistSource } from '@/api/blocklist'
 import GeneratedInclude from '@/components/GeneratedInclude'
 import PluginConfigForm from '@/components/PluginConfigForm'
+import { translatePluginText } from '@/plugin/text'
 import {
   blocklistKinds,
   findBlocklistKind,
@@ -24,7 +25,10 @@ const kind = computed(() => findBlocklistKind(source.value.kind))
 // A source whose plugin is gone keeps its stored kind selectable, so it is
 // not changed by accident.
 const kindOptions = computed(() => {
-  const options = blocklistKinds.value.map(item => ({ label: item.name, value: item.kind }))
+  const options = blocklistKinds.value.map(item => ({
+    label: translatePluginText(item.name),
+    value: item.kind,
+  }))
   if (source.value.kind && !options.some(option => option.value === source.value.kind))
     options.push({ label: source.value.kind, value: source.value.kind })
   return options

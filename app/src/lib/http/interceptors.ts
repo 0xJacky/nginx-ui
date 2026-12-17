@@ -11,7 +11,7 @@ import { getBrowserFingerprint } from '@/lib/helper'
 import { ENCODED_PATH_PREFIX, encodePathParam, normalizeRequestUrl, PATH_PARAMS_BY_URL } from '@/lib/helper/encodePathParam'
 import { useSettingsStore, useUserStore } from '@/pinia'
 import router from '@/routes'
-import { handleApiError, useMessageDedupe } from './error'
+import { handleApiError, markApiErrorReported, summarizeRequestError, useMessageDedupe } from './error'
 import { normalizeHttpError, shouldLogoutOnAuthFailure } from './normalizeError'
 
 const { setRequestInterceptor, setResponseInterceptor } = useAxios()
@@ -282,9 +282,11 @@ export function setupResponseInterceptor() {
         return Promise.reject(error)
       }
 
-      console.error(error)
+      // The raw Axios error carries the Authorization header in config.headers.
+      console.error(summarizeRequestError(error))
       const errData = normalizeHttpError(error)
       await handleApiError(errData, dedupe)
+      markApiErrorReported(errData)
 
       return Promise.reject(errData)
     },

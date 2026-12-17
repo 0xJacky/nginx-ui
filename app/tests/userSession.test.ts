@@ -8,16 +8,30 @@ Object.assign(globalThis, {
   computed,
   ref,
   watch,
+  // The user store now reaches the settings store, whose persisted options
+  // name localStorage while the module loads.
+  localStorage: {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  },
   window: Object.assign(new EventTarget(), {
     location: { protocol: 'http:' },
   }),
   $gettext: (text: string) => text,
-  useGlobalApp: () => ({
-    message: {
-      error: (content: string) => reportedErrors.push(content),
-    },
-  }),
 })
+// The HTTP error handler reports through antdv-next's static message holder,
+// which the user store shares with curd.
+mock.module('antdv-next', () => ({
+  message: {
+    error: (content: string) => reportedErrors.push(content),
+  },
+  notification: {
+    // The live-auth banner is longer than the toast limit, so it now arrives
+    // through the closable notification holder.
+    error: (args: { description: string }) => reportedErrors.push(args.description),
+  },
+}))
 mock.module('@vueuse/integrations/useCookies', () => ({
   useCookies: () => ({
     set() {},
@@ -36,6 +50,8 @@ mock.module('../src/api/user', () => ({
   },
 }))
 const { useUserStore } = await import('../src/pinia/moudule/user')
+const { useSettingsStore } = await import('../src/pinia/moudule/settings')
+const { default: gettext } = await import('../src/gettext')
 
 function token(exp: number) {
   return `header.${btoa(JSON.stringify({ exp }))}.signature`
@@ -121,5 +137,25 @@ describe('user session lifecycle', () => {
     expect(user.isLogin).toBe(true)
     expect(reportedErrors).toHaveLength(1)
     expect(reportedErrors[0]).toContain('Failed to authorize live connections')
+  })
+
+  test('session restore applies the profile language once in canonical form', () => {
+    const user = useUserStore()
+    const settings = useSettingsStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    user.info = { language: 'zh-CN' } as typeof user.info
+
+    user.restoreLanguage()
+
+    expect(gettext.current).toBe('zh_CN')
+    expect(settings.language).toBe('zh_CN')
+
+    settings.set_language('en')
+    user.restoreLanguage()
+    expect(gettext.current).toBe('en')
+
+    user.logout()
+    user.restoreLanguage('zh-Hant')
+    expect(gettext.current).toBe('zh_TW')
   })
 })

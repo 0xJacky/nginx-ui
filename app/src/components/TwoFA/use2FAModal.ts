@@ -1,6 +1,7 @@
 import type { CosyError } from '@/lib/http/types'
 import twoFA from '@/api/2fa'
 import Authorization from '@/components/TwoFA/Authorization.vue'
+import { summarizeRequestError } from '@/lib/http/error'
 import { useAppStore, useUserStore } from '@/pinia'
 
 // Thrown when the user dismisses the 2FA prompt. Callers (notably the HTTP
@@ -121,7 +122,7 @@ function use2FAModal() {
                 guideLegacyRecoveryMigration()
             }
             catch (error) {
-              console.error('Failed to handle post-OTP 2FA refresh:', error)
+              console.error('Failed to handle post-OTP 2FA refresh:', summarizeRequestError(error))
             }
           }
 

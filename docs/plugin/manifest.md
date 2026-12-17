@@ -98,6 +98,16 @@ Nginx UI has it. [`nginx-ui plugin lint`](./rules.md#manifest-i18n) reports a
 key that is not a language code, and warns about a language the Nginx UI it
 runs with does not have.
 
+`i18n` translates only the fields above. The `name` of a capability entry,
+such as a notify channel, probe kind, storage backend, deploy target,
+blocklist source or discovery provider, and the `display_name` and `help_text`
+of a configuration form field are English source strings. Nginx UI shows them
+through its interface gettext, using the translations of
+[`content.locales`](./capabilities/content.md#translations) and of
+`registerTranslations` in a [browser bundle](./webapp.md#registering-the-plugin),
+and the English text when neither translates them. See the
+[Configuration Form](./capabilities/notify.md#configuration-form).
+
 ## Screenshots
 
 `screenshots` lists up to eight images of the plugin in use, shown on its

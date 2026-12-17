@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { normalizeLanguageCode } from './i18n'
 
 // App language -> dayjs locale.
 const localeMap: Record<string, string> = {
@@ -38,9 +39,20 @@ const localeImporters: Record<string, () => Promise<unknown>> = {
   'uk': () => import('dayjs/locale/uk'),
 }
 
+/**
+ * dayjs locale for a host catalog code. The map is keyed by dayjs names, so
+ * fr_FR resolves through its base fr; an unknown language has none.
+ */
+export function resolveDayjsLocale(language: string): string | undefined {
+  const code = normalizeLanguageCode(language)
+  if (!code)
+    return undefined
+  return localeMap[code] ?? localeMap[code.split('_')[0]]
+}
+
 /** Switches dayjs to the locale of an app language, falling back to English. */
 export async function loadDayjsLocale(language: string) {
-  const dayjsLocale = localeMap[language]
+  const dayjsLocale = resolveDayjsLocale(language)
 
   if (!dayjsLocale) {
     dayjs.locale('en')
