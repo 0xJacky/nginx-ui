@@ -31,9 +31,11 @@ origin and cannot lift the sandbox. The `nginx-ui:token` message is removed:
 a page never receives a session token and must call its plugin through
 `nginx-ui:http` instead. A page loses access to host `localStorage`, cookies,
 the DOM and the REST API, and the sandbox also blocks forms, popups, downloads
-and host modals. Messages posted by a page must target `*`; messages from the
-page arrive with origin `null`, host replies carry the Nginx UI origin, and
-both sides compare `event.source` rather than `event.origin`.
+and host modals. A page posts to `parent` with the target origin
+`location.origin` and accepts only messages whose `event.source` is `parent`
+and whose `event.origin` is `location.origin`. Messages from the page arrive
+with origin `null`, so the host compares `event.source`; host replies carry
+the Nginx UI origin.
 A page that used any removed capability must be updated for the first release
 that ships this sandbox: set `min_nginx_ui_version` to that release and raise
 the plugin's major version.
@@ -58,14 +60,15 @@ below. Nginx UI answers a theme message whenever the page is shown; an
 
 ## Theme {#theme}
 
-A page asks for the current theme and posts messages to its parent with the
-target origin `*`, because its own origin is opaque:
+A page asks its parent for the current theme. The page's own origin is
+opaque, but `location.origin` is still the Nginx UI origin, because Nginx UI
+loads the page from a relative URL, so the page uses it as the target origin:
 
 ```js
-parent.postMessage({ type: 'nginx-ui:theme' }, '*')
+parent.postMessage({ type: 'nginx-ui:theme' }, location.origin)
 
 window.addEventListener('message', (event) => {
-  if (event.source !== parent || event.data?.type !== 'nginx-ui:theme')
+  if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'nginx-ui:theme')
     return
   document.documentElement.dataset.theme = event.data.theme
 })
@@ -75,7 +78,10 @@ The answer is `{ type: 'nginx-ui:theme', theme }`, where `theme` is `light` or
 `dark`. Nginx UI also sends the theme message on its own whenever the theme
 changes. Do not assume an answer arrives at once or only once. Messages from
 the page arrive with origin `null` and replies from the host carry the Nginx
-UI origin; compare `event.source` with `parent` instead of `event.origin`.
+UI origin, so the page checks both `event.source` and `event.origin`. Do not
+target `*`: a site that frames the page file directly would then receive
+every message the page sends, request paths and bodies included, and a page
+that checks only `event.source` would accept that site's forged replies.
 
 ## Calling the Plugin {#calling-the-plugin}
 
@@ -95,7 +101,7 @@ forwards the request, so the page never holds a credential itself.
     const id = ++nextId
     return new Promise((resolve, reject) => {
       function onMessage(event) {
-        if (event.source !== parent || event.data?.type !== 'nginx-ui:http' || event.data.id !== id)
+        if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'nginx-ui:http' || event.data.id !== id)
           return
         window.removeEventListener('message', onMessage)
         if (event.data.ok)
@@ -104,13 +110,13 @@ forwards the request, so the page never holds a credential itself.
           reject(new Error(event.data.error))
       }
       window.addEventListener('message', onMessage)
-      parent.postMessage({ type: 'nginx-ui:http', id, method, path, body }, '*')
+      parent.postMessage({ type: 'nginx-ui:http', id, method, path, body }, location.origin)
     })
   }
 
-  parent.postMessage({ type: 'nginx-ui:theme' }, '*')
+  parent.postMessage({ type: 'nginx-ui:theme' }, location.origin)
   window.addEventListener('message', (event) => {
-    if (event.source === parent && event.data?.type === 'nginx-ui:theme')
+    if (event.source === parent && event.origin === location.origin && event.data?.type === 'nginx-ui:theme')
       document.documentElement.dataset.theme = event.data.theme
   })
 

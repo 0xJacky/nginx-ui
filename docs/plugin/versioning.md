@@ -72,8 +72,9 @@ that breaks an installed bundle without touching the server protocol keeps
   update keeps the plugin stopped until the operator approves it.
 - Static pages run in a sandbox with an opaque origin, and the
   `nginx-ui:token` message is removed. Migration: call the plugin through
-  `nginx-ui:http`, target `*`, compare `event.source`, and stop using host
-  storage, cookies, the DOM, forms, popups or downloads.
+  `nginx-ui:http`, target `location.origin`, check `event.source` and
+  `event.origin`, and stop using host storage, cookies, the DOM, forms,
+  popups or downloads.
 
 Raise the plugin's major version for such a break, even though `api_version`
 does not change. Set `min_nginx_ui_version` to the first release that enforces
