@@ -141,9 +141,23 @@ type fileWriteOptions struct {
 	ownership *nginx.FileOwnership
 }
 
+// isPreservablePrivateKeyMode reports whether an existing private key mode is
+// an explicit, secure group-readable setup that renewal should keep as is: the
+// group may read the key, but may neither write nor execute it, and other
+// users get no access at all (perm&0o077 == 0o040). The owner bits are not
+// restricted because keeping them never grants more than the file already
+// allowed. Owner-only modes are out of scope here and keep the default
+// behavior: they are rewritten 0600 and owned by the writing process.
+func isPreservablePrivateKeyMode(perm os.FileMode) bool {
+	return perm&0o077 == 0o040
+}
+
 // privateKeyWriteOptions keeps an administrator's explicit group-readable
-// setup across certificate renewal. New keys and keys with any other mode are
-// written owner-only, so legacy world-readable permissions are still repaired.
+// setup (for example 0640 or 0440 with a dedicated group, so nginx workers or
+// other services can read the key) across certificate renewal, reusing the
+// existing owner, group and mode. New keys and keys with any other mode,
+// including group-writable or world-accessible ones, are written owner-only,
+// so legacy loose permissions are still repaired.
 func privateKeyWriteOptions(path string) (fileWriteOptions, error) {
 	options := fileWriteOptions{perm: 0600}
 	info, err := nginx.Stat(path)
@@ -153,7 +167,8 @@ func privateKeyWriteOptions(path string) (fileWriteOptions, error) {
 	if err != nil {
 		return options, err
 	}
-	if info.IsDir() || info.Mode().Perm() != 0640 {
+	perm := info.Mode().Perm()
+	if info.IsDir() || !isPreservablePrivateKeyMode(perm) {
 		return options, nil
 	}
 
@@ -161,7 +176,7 @@ func privateKeyWriteOptions(path string) (fileWriteOptions, error) {
 	if !ok {
 		return options, nil
 	}
-	options.perm = 0640
+	options.perm = perm
 	options.ownership = &ownership
 	return options, nil
 }
