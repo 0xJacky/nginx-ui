@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -85,6 +86,162 @@ func TestCertificateWritePreservesChainsCustomNamesAndPartialUpdates(t *testing.
 	content.SSLCertificateKey = ""
 	if err := content.WriteFile(); err != nil {
 		t.Fatalf("partial certificate update rejected: %v", err)
+	}
+}
+
+func TestCertificateWriteNormalizesOpenSSLMetadata(t *testing.T) {
+	content := testValidatedContent(t)
+	issuer := newArchiveTestCert(t, "issuer.example", true, nil)
+	certPEM, keyPEM := content.SSLCertificate, content.SSLCertificateKey
+	content.SSLCertificate = "Bag Attributes\r\n    localKeyID: 01 00\r\n    1.3.6.1.4.1.311.17: 73 00\r\n    friendlyName: example\r\nsubject=CN = example\r\nissuer=CN = issuer\r\n" +
+		certPEM + "Bag Attributes\n    friendlyName: issuer\nsubject=CN = issuer\n" + string(issuer.pem)
+	content.SSLCertificateKey = "Bag Attributes\n    Microsoft Local Key set: <No Values>\n    localKeyID: 01 00\n    Microsoft CSP Name: Provider\nKey Attributes\n    X509v3 Key Usage: 10\n" + keyPEM
+	if err := content.WriteFile(); err != nil {
+		t.Fatalf("OpenSSL output rejected: %v", err)
+	}
+	for path, want := range map[string]string{
+		content.SSLCertificatePath:    certPEM + string(issuer.pem),
+		content.SSLCertificateKeyPath: keyPEM,
+	} {
+		got, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want {
+			t.Fatalf("unexpected normalized PEM in %s", path)
+		}
+	}
+}
+
+func TestCertificateWriteNormalizesOpenSSLEmptyAttributes(t *testing.T) {
+	for _, attribute := range []string{
+		"Bag Attributes: <No Attributes>",
+		"Bag Attributes: <Empty Attributes>",
+		"Key Attributes: <No Attributes>",
+		"Key Attributes: <Empty Attributes>",
+	} {
+		for _, field := range []string{"certificate", "key"} {
+			t.Run(attribute+"/"+field, func(t *testing.T) {
+				content := testValidatedContent(t)
+				certPEM, keyPEM := content.SSLCertificate, content.SSLCertificateKey
+				if field == "certificate" {
+					content.SSLCertificate = attribute + "\nsubject=CN=example.test\nissuer=CN=example.test\n" + certPEM
+				} else {
+					// This layout matches openssl pkcs12 -in bundle.p12 -nodes.
+					content.SSLCertificateKey = "Bag Attributes\n    localKeyID: 01 00\n" + attribute + "\n" + keyPEM
+				}
+				if err := content.WriteFile(); err != nil {
+					t.Fatalf("OpenSSL output rejected: %v", err)
+				}
+				for path, want := range map[string]string{
+					content.SSLCertificatePath: certPEM, content.SSLCertificateKeyPath: keyPEM,
+				} {
+					got, err := os.ReadFile(path)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if string(got) != want {
+						t.Fatalf("unexpected normalized PEM in %s", path)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestNewSyncPayloadNormalizesOpenSSLEmptyAttributes(t *testing.T) {
+	content := testValidatedContent(t)
+	keyPEM := content.SSLCertificateKey
+	if err := os.MkdirAll(filepath.Dir(content.SSLCertificatePath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(content.SSLCertificatePath, []byte(content.SSLCertificate), 0600); err != nil {
+		t.Fatal(err)
+	}
+	keyFile := "Bag Attributes\n    localKeyID: 01 00\nKey Attributes: <No Attributes>\n" + keyPEM
+	if err := os.WriteFile(content.SSLCertificateKeyPath, []byte(keyFile), 0600); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := newSyncPayload("example", content.SSLCertificatePath, content.SSLCertificateKeyPath, "")
+	if err != nil {
+		t.Fatalf("OpenSSL output rejected: %v", err)
+	}
+	if payload.SSLCertificateKey != keyPEM {
+		t.Fatal("sync payload retained OpenSSL metadata")
+	}
+}
+
+func TestCertificateWriteRejectsDirectivesWithOpenSSLMetadata(t *testing.T) {
+	for _, field := range []string{"certificate", "key"} {
+		t.Run(field, func(t *testing.T) {
+			content := testValidatedContent(t)
+			if field == "certificate" {
+				content.SSLCertificate = "Bag Attributes\n    friendlyName: example\nuser root;\n" + content.SSLCertificate
+			} else {
+				content.SSLCertificateKey = "Key Attributes\n    X509v3 Key Usage: 10\n" + content.SSLCertificateKey + "\njs_import app.js;"
+			}
+			if err := content.WriteFile(); err == nil {
+				t.Fatal("accepted directives alongside OpenSSL metadata")
+			}
+		})
+	}
+}
+
+func TestCertificateWriteRejectsUnexpectedTextAfterEmptyAttributes(t *testing.T) {
+	for _, line := range []string{
+		"    malicious: value;",
+		"Key Attributes: <No Attributes> user root;",
+	} {
+		t.Run(line, func(t *testing.T) {
+			content := testValidatedContent(t)
+			content.SSLCertificateKey = "Bag Attributes\n    localKeyID: 01 00\nKey Attributes: <No Attributes>\n" + line + "\n" + content.SSLCertificateKey
+			if err := content.WriteFile(); err == nil {
+				t.Fatal("accepted unexpected text after empty attributes")
+			}
+		})
+	}
+}
+
+func TestNewSyncPayloadNormalizesExistingOpenSSLFiles(t *testing.T) {
+	content := testValidatedContent(t)
+	content.SSLCertificatePath = filepath.Join(settings.NginxSettings.ConfigDir, "custom", "chain")
+	content.SSLCertificateKeyPath = filepath.Join(settings.NginxSettings.ConfigDir, "custom", "secret")
+	certPEM, keyPEM := content.SSLCertificate, content.SSLCertificateKey
+	certFile := "Bag Attributes\n    friendlyName: example\nsubject=CN = example\n" + certPEM
+	keyFile := "Key Attributes\n    X509v3 Key Usage: 10\n" + keyPEM
+	if err := os.MkdirAll(filepath.Dir(content.SSLCertificatePath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(content.SSLCertificatePath, []byte(certFile), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(content.SSLCertificateKeyPath, []byte(keyFile), 0600); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := newSyncPayload("example", content.SSLCertificatePath, content.SSLCertificateKeyPath, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payload.SSLCertificate != certPEM || payload.SSLCertificateKey != keyPEM {
+		t.Fatal("sync payload retained OpenSSL metadata")
+	}
+	if err := (&Content{SSLCertificatePath: content.SSLCertificatePath, SSLCertificateKeyPath: content.SSLCertificateKeyPath,
+		SSLCertificate: payload.SSLCertificate, SSLCertificateKey: payload.SSLCertificateKey}).ValidateSync(); err != nil {
+		t.Fatalf("normalized sync payload rejected: %v", err)
+	}
+	got, err := os.ReadFile(content.SSLCertificatePath)
+	if err != nil || string(got) != certFile {
+		t.Fatal("sync payload changed the source certificate")
+	}
+	content.SSLCertificateKey = ""
+	if err := content.WriteFile(); err != nil {
+		t.Fatalf("partial update with annotated custom-name files rejected: %v", err)
+	}
+	if err := os.WriteFile(content.SSLCertificatePath, []byte(certFile+"\nuser root;"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newSyncPayload("example", content.SSLCertificatePath, content.SSLCertificateKeyPath, ""); err == nil || !strings.Contains(err.Error(), "normalize certificate") {
+		t.Fatal("unsafe annotated certificate was not rejected")
 	}
 }
 
