@@ -83,14 +83,41 @@ declares `core_api` and goes through `registry.coreHttp`, never around it.
 Judge a plugin with a browser bundle by who publishes it, as you would its
 process.
 
-::: warning Deprecation
-Nginx UI does not refuse the REST API to a bundle without `core_api` yet. Such
-a bundle still gets a working `registry.coreHttp`, and its first call logs a
-deprecation warning in the browser console. `window.NginxUI.shared.http`, the
-same client without any check, is deprecated as well and warns on first use.
-A later release rejects every `registry.coreHttp` call of a plugin without the
-approved `core_api` permission and removes `window.NginxUI.shared.http`.
-Declare `core_api` now if the bundle needs the REST API.
+::: danger Breaking change: `core_api` is enforced
+Before the first release that enforces this, a bundle without `core_api`
+still received a working `registry.coreHttp` (its first call only logged a
+deprecation warning), and `window.NginxUI.shared.http` exposed the same client
+without any check. Now every `registry.coreHttp` call of a plugin whose
+approved permissions lack `core_api` rejects, and
+`window.NginxUI.shared.http` is undefined. A bundle that still uses either
+fails at runtime, and the host cannot migrate it.
+
+To migrate a browser bundle:
+
+- add `core_api` to `permissions` in `plugin.json`;
+- replace every `window.NginxUI.shared.http` call with `registry.coreHttp`;
+- keep `registry.http` for the plugin's own endpoints;
+- use [the page bridge](./pages.md#calling-the-plugin) from a static page,
+  which cannot call the REST API at all;
+- raise the plugin's major version and set `min_nginx_ui_version` to the first
+  release that enforces this change; fill the number in when that release is
+  known rather than guessing one.
+
+Adding `core_api` to an update asks the operator for a new approval. Until the
+operator approves it, the updated plugin stays stopped and its capabilities
+stay unavailable; this is the same rule as any new permission, see
+[Granted and Requested Permissions](#granted-and-requested-permissions).
+
+The only compatibility exception is `GET /dns_credentials`: a plugin without
+`core_api` still gets that list from `listDnsCredentials`, without secrets and
+without pagination, so a DNS-01 release from before that helper keeps its
+credential picker. Every other path and method rejects.
+
+The check keeps honest bundles to what they declared; it is not a security
+boundary, because a bundle runs in the page and can send its own requests.
+Static pages are different: they run in a sandboxed frame with an opaque
+origin, cannot call the REST API, and reach their plugin through
+[the page bridge](./pages.md#calling-the-plugin).
 :::
 
 ### Sensitive Permissions

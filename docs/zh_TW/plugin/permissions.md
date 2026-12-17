@@ -52,8 +52,22 @@ Nginx UI 在外掛進程一側執行權限檢查，每一次宿主呼叫都會�
 
 因此 `core_api` 權限的作用是讓守規矩的瀏覽器套件只做它宣告過的事，並告訴安裝外掛的人它的瀏覽器套件會呼叫 REST API；它不是安全邊界。呼叫 REST API 的瀏覽器套件應宣告 `core_api`，並且只透過 `registry.coreHttp` 呼叫，絕不繞過它。評估帶有瀏覽器套件的外掛時，請像評估它的進程一樣，看它由誰發布。
 
-::: warning 棄用說明
-目前 Nginx UI 還不會拒絕沒有 `core_api` 的瀏覽器套件呼叫 REST API。這類瀏覽器套件仍能拿到可用的 `registry.coreHttp`，第一次呼叫時會在瀏覽器主控台輸出棄用警告。`window.NginxUI.shared.http` 是同一個用戶端但不做任何檢查，同樣已棄用，第一次使用時也會警告。之後的版本會拒絕沒有已核准 `core_api` 權限的外掛透過 `registry.coreHttp` 發出的每次呼叫，並移除 `window.NginxUI.shared.http`。如果瀏覽器套件需要呼叫 REST API，請現在就宣告 `core_api`。
+::: danger 破壞性變更：強制啟用 `core_api`
+在首個執行此變更的版本之前，沒有 `core_api` 的瀏覽器套件仍能取得可用的 `registry.coreHttp`（第一次呼叫只會輸出棄用警告），並且 `window.NginxUI.shared.http` 會在不做任何檢查的情況下公開同一個用戶端。現在，已核准權限中沒有 `core_api` 的外掛每次透過 `registry.coreHttp` 發出的呼叫都會被拒絕，`window.NginxUI.shared.http` 變成 `undefined`。仍在使用的瀏覽器套件會在執行時失敗，主機無法替它遷移。
+
+遷移瀏覽器套件：
+
+- 在 `plugin.json` 的 `permissions` 中加入 `core_api`；
+- 將所有 `window.NginxUI.shared.http` 呼叫替換為 `registry.coreHttp`；
+- 外掛自身介面繼續使用 `registry.http`；
+- 靜態頁面無法呼叫 REST API，請使用[頁面橋接](./pages.md#calling-the-plugin)；
+- 提升外掛主版號，並將 `min_nginx_ui_version` 設為首個執行此變更的版本；該版本號在發佈時確定，不要猜測。
+
+在更新中加入 `core_api` 會要求操作員重新核准。在核准之前，更新後的外掛維持停止，其能力不可用；這與任何新權限的規則相同，參見[已授予與已請求的權限](#granted-and-requested-permissions)。
+
+唯一的相容例外是 `GET /dns_credentials`：沒有 `core_api` 的外掛仍會從 `listDnsCredentials` 取得該清單，不含機密，也不分頁，因此舊版 DNS-01 發佈仍能保留憑證選擇器。其他路徑和方法一律拒絕。
+
+這項檢查只是讓守規矩的瀏覽器套件遵守自己的宣告，並不是安全邊界，因為瀏覽器套件執行在頁面中，可以自行發送請求。靜態頁面則不同：它們執行在具有非透明來源的沙箱框架中，無法呼叫 REST API，只能透過[頁面橋接](./pages.md#calling-the-plugin)存取所屬外掛。
 :::
 
 ### 敏感權限 {#sensitive-permissions}

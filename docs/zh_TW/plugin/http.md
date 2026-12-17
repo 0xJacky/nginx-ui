@@ -6,6 +6,10 @@ outline: [2, 3]
 
 帶有 `http` 能力的外掛可以在 Nginx UI 之後提供 HTTP API、頁面或 WebSocket。Nginx UI 先驗證使用者身分，再把 `/api/plugins/<外掛 ID>/http/` 下的請求轉發給外掛。外掛的瀏覽器套件透過 `registry.http` 和 `registry.wsUrl` 存取這些介面，參見[瀏覽器套件](./webapp.md#registry)。
 
+外掛的介面只能重新導向到自己 HTTP 介面前綴 `/api/plugins/<外掛 ID>/http/` 之內。Nginx UI 會檢查 3xx 回應中的每一個 `Location` 值，包括同一個標頭下的多個值以及以不同大小寫名稱出現的值。只要有一個值離開該前綴、是絕對位址或協定相對位址，整個回應都會被拒絕：瀏覽器會帶著主機的標頭跟隨重新導向，可能到達 REST API 或其他外掛。這類回應會變成不帶上游回應本文的 503 錯誤。每個 `Location` 都依瀏覽器實際收到的值判斷：Nginx UI 先依 net/http 寫出標頭的方式，把 CR 和 LF 替換為空格並去掉首尾的空格和定位點，再檢查前綴。`Location` 的原始路徑（在任何查詢字串或片段之前）只要以任意大小寫包含 `%2f`、`%5c` 或 `%2e`，即使解碼後仍在前綴之內也會被拒絕：nginx 與瀏覽器在路由前會解碼轉義並解析點段，而 Go 解析的是尚未解碼的路徑，因此像 `%2e/../` 這樣的編碼點段對它們可能離開前綴，在這裡卻會被抵銷；查詢字串或片段中的轉義不會被檢查。
+
+橋接也會在兩種傳輸方式下從外掛回應中移除任意大小寫的 `X-Accel-Redirect`，同時保留 `X-Accel-Buffering`：nginx 會在不改變瀏覽器網址的情況下跟隨內部重新導向，繞過上述檢查；緩衝只影響串流。
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }

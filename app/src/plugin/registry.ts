@@ -1,4 +1,3 @@
-import type { AxiosInstance } from 'axios'
 import type { Component } from 'vue'
 import type { RouteMeta, RouteRecordRaw } from 'vue-router'
 import type {
@@ -10,38 +9,20 @@ import type {
 } from './types'
 import type { PluginManifest, WebappEntry } from '@/api/plugin'
 import { http } from '@uozi-admin/request'
-import axios from 'axios'
 import { localizedPluginName } from '@/api/plugin'
 import { listDnsCredentials } from '@/components/DnsCredentialEditor/listDnsCredentials'
 import gettext from '@/gettext'
-import { applyAuthHeaders } from '@/lib/http/interceptors'
 import { useSettingsStore, useUserStore } from '@/pinia'
 import router from '@/routes'
 import { chunkLoader } from './chunks'
 import { coreHttpFor } from './coreHttp'
+import { createPluginHttp } from './pluginHttp'
 import { trackPluginRoute } from './routeRemovers'
 import { usePluginStore } from './store'
 import { buildPluginWebSocketUrl } from './wsUrl'
 
 /** Route name plugin routes are attached to, i.e. the authenticated layout. */
 const LAYOUT_ROUTE_NAME = 'Home'
-
-/**
- * Client a plugin uses to reach its own backend.
- *
- * It does not go through the core response interceptor on purpose: a plugin
- * owns its payload shape, so it gets plain axios semantics and the host error
- * toasts stay out of the way. Authentication is shared with the core client.
- */
-function createPluginHttp(pluginId: string): AxiosInstance {
-  const instance = axios.create({
-    baseURL: `./api/plugins/${encodeURIComponent(pluginId)}/http`,
-  })
-
-  instance.interceptors.request.use(applyAuthHeaders)
-
-  return instance
-}
 
 /** Read-only projection of the host state, without handing over any store. */
 function createHostState(): PluginHostState {

@@ -17,11 +17,6 @@ export interface SharedRuntime {
   antdvIcons: typeof import('@antdv-next/icons')
   vueuse: typeof import('@vueuse/core')
   gettext: typeof gettext
-  /**
-   * @deprecated The host API client, published only until the `core_api`
-   * check is enforced. Declare `core_api` and use `registry.coreHttp`.
-   */
-  http?: typeof http
   /** Resolved versions of the shared libraries, keyed by package name. */
   versions: Record<string, string>
   /** Host dialogs a plugin may open. Older hosts do not have it, so check before use. */
@@ -168,8 +163,10 @@ export interface PluginRegistry {
   wsUrl: (path: string) => string
   /**
    * The host API client. Meant for plugins with the approved `core_api`
-   * permission: for any other plugin the first call logs a deprecation
-   * warning, and a later release rejects its calls.
+   * permission: every other call of a plugin without it rejects, except the
+   * `GET /dns_credentials` compatibility shortcut. Bundles run in the host
+   * page, so this keeps honest plugins to their declarations and is not a
+   * security boundary.
    */
   coreHttp: typeof http
   manifest: PluginManifest

@@ -10,6 +10,27 @@ under `/api/plugins/<plugin id>/http/` to the plugin. The browser bundle of the
 plugin reaches them through `registry.http` and `registry.wsUrl`, see
 [Browser Bundle](./webapp.md#registry).
 
+An endpoint may redirect only within its own HTTP prefix,
+`/api/plugins/<plugin id>/http/`. Nginx UI checks every `Location` value of a
+3xx response, including repeated values and values under differently cased
+header names. If any value leaves that prefix, is absolute or is
+protocol-relative, the whole response is refused: the browser follows a
+redirect with the host's headers and could reach the REST API or another
+plugin. Such a response becomes a 503 error without the upstream body. Each
+`Location` is evaluated as the browser receives it: CR and LF become spaces
+and leading and trailing spaces and tabs are trimmed first, matching what
+net/http writes. A raw path, before any query or fragment, that contains
+`%2f`, `%5c` or `%2e` in any letter case is refused even if decoding would
+keep it inside the prefix: nginx and browsers decode escapes and resolve dot
+segments before routing, while Go resolves the still-escaped path, so an
+encoded dot such as `%2e/../` can leave the prefix for them even though it
+cancels out here. Escapes in a query or fragment are not checked.
+
+The bridge also removes `X-Accel-Redirect` from plugin responses on both
+transports, whatever its casing, while keeping `X-Accel-Buffering`: nginx
+would follow an internal redirect past these checks without changing the
+browser URL, and buffering only tunes streaming.
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }

@@ -67,6 +67,7 @@ var (
 	ErrDeployFieldUndeclared     = e.New(55216, "deploy target field {0} is not declared by the target kind")
 	ErrDeployKindNeedsValues     = e.New(55217, "changing the target kind requires entering every value of the new kind")
 	ErrDeployFieldRequired       = e.New(55218, "deploy target field {0} is required")
+	ErrHTTPRedirectOutside       = e.New(55219, "plugin http redirect leaves its own http route")
 )
 
 // rpcError carries both the cosy error the API layer reports and the original

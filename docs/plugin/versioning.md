@@ -56,3 +56,29 @@ needs a newer release, but it is not part of the protocol, and a plugin should
 still check for optional features it uses. In a browser bundle, feature-detect
 optional members of the runtime, such as `registry.loadChunk`, rather than
 relying on a version.
+
+## Breaking Changes in the Browser Runtime {#breaking-changes-in-the-browser-runtime}
+
+Not every breaking change changes `api_version`. A bundle runs in the Nginx UI
+page, and the host runtime is separate from the plugin protocol, so a change
+that breaks an installed bundle without touching the server protocol keeps
+`api_version` at `1`. Browser-runtime breaks are governed by
+`min_nginx_ui_version` and by feature detection:
+
+- `registry.coreHttp` of a plugin without approved `core_api` rejects every
+  call except the `GET /dns_credentials` compatibility shortcut, and
+  `window.NginxUI.shared.http` is removed. Migration: declare `core_api`, call
+  `registry.coreHttp`, and remember that adding the permission during an
+  update keeps the plugin stopped until the operator approves it.
+- Static pages run in a sandbox with an opaque origin, and the
+  `nginx-ui:token` message is removed. Migration: call the plugin through
+  `nginx-ui:http`, target `*`, compare `event.source`, and stop using host
+  storage, cookies, the DOM, forms, popups or downloads.
+
+Raise the plugin's major version for such a break, even though `api_version`
+does not change. Set `min_nginx_ui_version` to the first release that enforces
+the break; that release is named when it is published. An older host may still
+expose `window.NginxUI.shared.http` and answer `nginx-ui:token`, so the absence
+of a member cannot be relied on for backwards feature detection: detect the
+new behavior positively, and do not assume the old behavior is gone on a host
+below `min_nginx_ui_version`.
