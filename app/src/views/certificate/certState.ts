@@ -38,7 +38,11 @@ export function certStateLabel(cert: Pick<Cert, 'state' | 'days_left' | 'certifi
     case 'issuing':
       return $gettext('Issuing...')
     case 'manual':
-      return $gettext('Managed manually')
+      return cert.days_left === undefined
+        ? $gettext('Managed manually')
+        : $gettext('Managed manually · %{days} days left', {
+            days: String(Math.max(cert.days_left, 0)),
+          })
     default:
       return $gettext('Not issued yet')
   }
