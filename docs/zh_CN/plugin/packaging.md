@@ -66,6 +66,21 @@ io.github.example.mydns-1.0.0-linux-arm64.tar.gz
 
 解压后，Nginx UI 会为 `server.executables` 或 `server.command` 中的路径所指向的每个文件加上可执行权限（无论归档中如何记录），其他文件的权限位保持不变。插件包不提供的平台应从 `server.executables` 中省略，而不是声明了却缺少文件。
 
+## 二进制体积 {#binary-size}
+
+使用 plugin-sdk-go v0.1.0 时，直接用 `go build` 构建的最小 Go 插件在 linux/amd64 上为 19.3 MiB。`nginx-ui plugin init` 生成的 `build.sh` 用以下参数为当前平台构建，体积降到 10.0 MiB。`build.sh` 总是写入当前平台的路径；要为其他平台构建，请直接运行 `go build` 并设置 `GOOS` 和 `GOARCH`：
+
+```bash
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -tags grpcnotrace -o dist/linux-amd64/mydns .
+```
+
+- `CGO_ENABLED=0` 在 Linux 上构建不依赖服务器 libc 的静态二进制。如果插件需要 cgo，请去掉它。
+- `-trimpath` 去掉二进制中的本地文件系统路径，也有助于[可复现的构建](#reproducible-builds)。
+- `-ldflags "-s -w"` 去掉符号表和 DWARF 调试信息。Go 的堆栈跟踪仍会显示函数名和行号。
+- `-tags grpcnotrace` 去掉 grpc-go 可选的 RPC 跟踪功能，不再链接 `golang.org/x/net/trace`。
+
+不建议在小型服务器上使用 UPX。压缩后的二进制每次启动都会解压到私有内存中，原本内核可以丢弃、再从文件重新读入的页面会一直常驻内存。如果仍要使用，请在 `nginx-ui plugin pack` 之前对二进制运行它，因为[签名](./signing.md)会记录每个文件的校验和。
+
 ## 可复现的构建 {#reproducible-builds}
 
 在工具链允许的范围内，请以确定的方式构建插件包：文件顺序稳定，除格式需要外不嵌入时间戳。这样插件包的校验和才有意义，任何人都能确认插件包是从公开的源码构建的。如果 `plugin.json` 是生成的，请按键排序写出。

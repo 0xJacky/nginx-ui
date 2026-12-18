@@ -66,6 +66,21 @@ io.github.example.mydns-1.0.0-linux-arm64.tar.gz
 
 解壓縮後，Nginx UI 會為 `server.executables` 或 `server.command` 中的路徑所指向的每個檔案加上執行權限（無論封存檔中如何記錄），其他檔案的權限位元保持不變。外掛套件不提供的平台應從 `server.executables` 中省略，而不是宣告了卻缺少檔案。
 
+## 二進位檔大小 {#binary-size}
+
+使用 plugin-sdk-go v0.1.0 時，直接用 `go build` 建置的最小 Go 外掛在 linux/amd64 上為 19.3 MiB。`nginx-ui plugin init` 產生的 `build.sh` 用以下參數為目前平台建置，大小降到 10.0 MiB。`build.sh` 總是寫入目前平台的路徑；要為其他平台建置，請直接執行 `go build` 並設定 `GOOS` 和 `GOARCH`：
+
+```bash
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -tags grpcnotrace -o dist/linux-amd64/mydns .
+```
+
+- `CGO_ENABLED=0` 在 Linux 上建置不依賴伺服器 libc 的靜態二進位檔。如果外掛需要 cgo，請移除它。
+- `-trimpath` 移除二進位檔中的本機檔案系統路徑，也有助於[可重現的建置](#reproducible-builds)。
+- `-ldflags "-s -w"` 移除符號表和 DWARF 除錯資訊。Go 的堆疊追蹤仍會顯示函式名稱和行號。
+- `-tags grpcnotrace` 移除 grpc-go 可選的 RPC 追蹤功能，不再連結 `golang.org/x/net/trace`。
+
+不建議在小型伺服器上使用 UPX。壓縮後的二進位檔每次啟動都會解壓到私有記憶體中，原本核心可以捨棄、再從檔案重新讀入的分頁會一直常駐記憶體。如果仍要使用，請在 `nginx-ui plugin pack` 之前對二進位檔執行它，因為[簽章](./signing.md)會記錄每個檔案的檢查碼。
+
 ## 可重現的建置 {#reproducible-builds}
 
 在工具鏈允許的範圍內，請以確定的方式建置外掛套件：檔案順序穩定，除格式需要外不嵌入時間戳記。這樣外掛套件的檢查碼才有意義，任何人都能確認外掛套件是從公開的原始碼建置的。如果 `plugin.json` 是產生的，請依鍵排序寫出。

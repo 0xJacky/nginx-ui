@@ -1,7 +1,9 @@
 package scaffold
 
 import (
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -77,6 +79,30 @@ func TestInitGoWritesAPlaceholderBinary(t *testing.T) {
 	argv, err := plugin.ResolveExecutable(manifest, dir)
 	require.NoError(t, err)
 	require.NotEmpty(t, argv)
+}
+
+// TestInitGoBuildScriptBuildsSmallBinaries keeps the size flags in the Go
+// build.sh (without them a minimal plugin is almost twice as large) and
+// checks that the build replaces the placeholder binary through a rename,
+// since go build refuses to overwrite it.
+func TestInitGoBuildScriptBuildsSmallBinaries(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "plugin")
+	require.NoError(t, Init(dir, InitOptions{ID: "io.github.example.demo", Name: "Demo", Lang: "go"}))
+
+	manifest, err := plugin.LoadManifest(dir)
+	require.NoError(t, err)
+	executable := manifest.Server.Executables[runtime.GOOS+"-"+runtime.GOARCH]
+	require.NotEmpty(t, executable)
+
+	raw, err := os.ReadFile(filepath.Join(dir, "build.sh"))
+	require.NoError(t, err)
+	script := string(raw)
+
+	build := strings.Index(script, `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -tags grpcnotrace -o "`+executable+`.tmp" .`)
+	require.NotEqual(t, -1, build, script)
+	rename := strings.Index(script, `mv -f "`+executable+`.tmp" "`+executable+`"`)
+	require.NotEqual(t, -1, rename, script)
+	assert.Less(t, build, rename)
 }
 
 func TestPascalCase(t *testing.T) {

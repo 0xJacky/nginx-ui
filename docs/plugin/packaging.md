@@ -89,6 +89,33 @@ archive says, and leaves the permission bits of other files alone. A
 platform the package does not ship is left out of `server.executables` rather
 than declared without its file.
 
+## Binary Size
+
+With plugin-sdk-go v0.1.0, a minimal Go plugin built with plain `go build` is
+19.3 MiB on linux/amd64. The `build.sh` that `nginx-ui plugin init` writes
+builds for the current platform with these flags, which bring it down to
+10.0 MiB. `build.sh` always writes the current platform's path; to build for
+another platform, run `go build` directly with `GOOS` and `GOARCH`:
+
+```bash
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -tags grpcnotrace -o dist/linux-amd64/mydns .
+```
+
+- `CGO_ENABLED=0` builds, on Linux, a static binary that does not depend on
+  the server's libc. Leave it out if the plugin needs cgo.
+- `-trimpath` removes local file system paths from the binary, which also
+  helps [reproducible builds](#reproducible-builds).
+- `-ldflags "-s -w"` drops the symbol table and DWARF debug info. Go stack
+  traces still show function names and lines.
+- `-tags grpcnotrace` drops the optional RPC tracing of grpc-go, so
+  `golang.org/x/net/trace` is not linked.
+
+UPX is not recommended on small servers. A packed binary is unpacked into
+private memory on every start, so pages the kernel could drop and reload from
+the file stay resident instead. If you use it anyway, run it on the binary
+before `nginx-ui plugin pack`, because [signing](./signing.md) records the
+checksum of every file.
+
 ## Reproducible Builds
 
 Build packages deterministically where the toolchain allows: stable file

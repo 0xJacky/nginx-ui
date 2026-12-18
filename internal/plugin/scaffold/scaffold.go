@@ -184,7 +184,7 @@ func renderDir(destRoot, fsRoot string, d data) error {
 // writePlaceholderBinary drops a stub file where plugin.json's
 // server.executables entry expects the real binary, so a freshly scaffolded
 // compiled plugin already passes "nginx-ui plugin lint" before build.sh
-// has ever run. build.sh overwrites it with the real build.
+// has ever run. build.sh replaces it with the real build.
 func writePlaceholderBinary(dir string, d data) error {
 	target := filepath.Join(dir, filepath.FromSlash(d.ExecutablePath))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
