@@ -89,7 +89,7 @@ func TestLanguagesFollowTheBuiltinCatalogs(t *testing.T) {
 	languages := Languages()
 	require.NotEmpty(t, languages)
 	assert.True(t, slices.IsSorted(languages))
-	for _, code := range []string{"en", "zh_CN", "de_DE", "ja_JP"} {
+	for _, code := range []string{"en", "zh_CN", "de_DE", "ja_JP", "sv_SE"} {
 		assert.True(t, IsLanguage(code), code)
 	}
 	for _, code := range []string{"", "xx_XX", "zh-CN", "../en"} {
@@ -133,6 +133,8 @@ func TestNormalizeLanguage(t *testing.T) {
 		"uk-UA":          "uk_UA",
 		"vi-VN":          "vi_VN",
 		"ar-SA":          "ar",
+		"sv-SE":          "sv_SE",
+		"sv-FI":          "sv_SE",
 		"xx_YY":          "",
 		"not-a-language": "",
 		"../en":          "",

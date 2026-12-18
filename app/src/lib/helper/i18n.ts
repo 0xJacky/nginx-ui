@@ -23,6 +23,7 @@ const LOCALE_MAP: Record<string, string> = {
   'ko': 'ko_KR',
   'pt': 'pt_PT',
   'ru': 'ru_RU',
+  'sv': 'sv_SE',
   'tr': 'tr_TR',
   'uk': 'uk_UA',
   'vi': 'vi_VN',
