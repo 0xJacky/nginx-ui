@@ -18,6 +18,8 @@ describe('certificate state', () => {
   test('labels carry the remaining days', () => {
     expect(certStateLabel({ state: 'valid', days_left: 62, certificate_info: undefined as never })).toBe('Valid · 62 days left')
     expect(certStateLabel({ state: 'expiring', days_left: 12, certificate_info: undefined as never })).toBe('Expires in 12 days')
+    expect(certStateLabel({ state: 'manual', days_left: 62, certificate_info: undefined as never })).toBe('Managed manually · 62 days left')
+    expect(certStateLabel({ state: 'manual', certificate_info: undefined as never })).toBe('Managed manually')
   })
 
   test('a certificate that never finished issuing is not called expired', () => {
