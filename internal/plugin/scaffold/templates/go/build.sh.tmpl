@@ -1,10 +1,21 @@
 #!/bin/sh
 # Build the plugin binary for the current platform and drop it where
 # plugin.json's server.executables entry expects it.
+#
+# CGO_ENABLED=0 gives, on Linux, a static binary that does not depend on the
+# server's libc. Remove it if the plugin needs cgo.
+# -trimpath drops local file system paths, which also helps reproducible builds.
+# -ldflags "-s -w" strips the symbol table and DWARF debug info.
+# -tags grpcnotrace drops grpc-go's optional RPC tracing, so
+# golang.org/x/net/trace is not linked.
 set -eu
 
 cd "$(dirname "$0")"
 mkdir -p "$(dirname "{{.ExecutablePath}}")"
-go build -o "{{.ExecutablePath}}" .
+# go build refuses to overwrite the placeholder script plugin init leaves here,
+# so build next to it and rename. A failed build keeps the previous file.
+trap 'rm -f "{{.ExecutablePath}}.tmp"' EXIT
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -tags grpcnotrace -o "{{.ExecutablePath}}.tmp" .
+mv -f "{{.ExecutablePath}}.tmp" "{{.ExecutablePath}}"
 chmod +x "{{.ExecutablePath}}"
 echo "built {{.ExecutablePath}}"
