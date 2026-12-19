@@ -226,3 +226,28 @@ func TestMCPConfigRenameRefusesModulesDirAncestors(t *testing.T) {
 		t.Fatalf("lib was renamed: %v", err)
 	}
 }
+
+// A rename keeps the file name rules of the other write tools: a
+// configuration file cannot take an extension they refuse.
+func TestMCPConfigRenameRefusesDisallowedFilenames(t *testing.T) {
+	confDir := setupMCPConfigValidationTest(t)
+	source := filepath.Join(confDir, "conf.d", "app.conf")
+	if err := os.MkdirAll(filepath.Dir(source), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(source, []byte("# app\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"app.html", "app.sh", "app.so"} {
+		requireMCPCosyError(t, callMCPTool(handleNginxConfigRename, map[string]any{
+			"base_path": "conf.d", "orig_name": "app.conf", "new_name": name,
+		}), internalconfig.ErrConfigFilenameNotAllowed)
+		if _, err := os.Stat(filepath.Join(confDir, "conf.d", name)); !os.IsNotExist(err) {
+			t.Fatalf("%s was created: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(source); err != nil {
+		t.Fatalf("source was moved: %v", err)
+	}
+}

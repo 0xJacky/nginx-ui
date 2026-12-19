@@ -78,6 +78,12 @@ func handleNginxConfigRename(ctx context.Context, request mcpgo.CallToolRequest)
 		}
 	}
 
+	if !stat.IsDir() {
+		if err := config.ValidateConfigFilename(newFullPath); err != nil {
+			return nil, err
+		}
+	}
+
 	// Nothing may be moved into, out of or over the nginx modules
 	// directory, whose files load_module trusts without the two-factor
 	// step-up: neither end may lie in it or hold it.
