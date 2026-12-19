@@ -870,14 +870,7 @@ func (lexer *nginxConfigLexer) skipLuaBlock() {
 				lexer.offset++
 			}
 		case c == '"' || c == '\'':
-			lexer.offset++
-			for lexer.offset < len(content) && content[lexer.offset] != c && content[lexer.offset] != '\n' {
-				if content[lexer.offset] == '\\' {
-					lexer.offset++
-				}
-				lexer.offset++
-			}
-			lexer.offset++
+			lexer.offset = luaStringEnd(content, lexer.offset)
 		case c == '[':
 			if level, ok := luaLongBracketLevel(content, lexer.offset); ok {
 				lexer.skipLuaLongBracket(level)
@@ -899,6 +892,30 @@ func (lexer *nginxConfigLexer) skipLuaBlock() {
 		}
 	}
 	lexer.tokenStart = true
+}
+
+// luaStringEnd returns the offset after the Lua string that the quote at
+// offset opens. ngx_lua reads a quoted string only when it closes on the line
+// it opens on, with a backslash keeping any character but a line feed in it.
+// A quote that opens no such string is an ordinary character there, and the
+// offset after the quote is returned: a '}' later on the line still closes
+// the block.
+func luaStringEnd(content []byte, offset int) int {
+	quote := content[offset]
+	for i := offset + 1; i < len(content); i++ {
+		switch content[i] {
+		case quote:
+			return i + 1
+		case '\n':
+			return offset + 1
+		case '\\':
+			i++
+			if i >= len(content) || content[i] == '\n' {
+				return offset + 1
+			}
+		}
+	}
+	return offset + 1
 }
 
 // luaLongBracketLevel reports whether a Lua long bracket ("[[", "[=[", ...)

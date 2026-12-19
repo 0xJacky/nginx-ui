@@ -493,3 +493,34 @@ func TestLuaMasterPhaseDirectivesInsideAndAfterLuaBlocks(t *testing.T) {
 	after := "events {}\nhttp {\n    access_by_lua_block { local s = [[ } ]] }\n    init_by_lua_block { require \"app\" }\n}\n"
 	requireStepUpRestricted(t, ValidateConfigFile(nginxConf, after), "init_by_lua_block")
 }
+
+// ngx_lua reads a quoted string only when it closes on the line it opens on.
+// A quote left open is an ordinary character there, so a '}' later on that
+// line closes the block and the statements after it are configuration.
+func TestLuaBlockEndsAtBraceAfterUnclosedQuote(t *testing.T) {
+	confDir := setupTokenizerConfDir(t)
+	nginxConf := filepath.Join(confDir, "nginx.conf")
+
+	hidden := []struct {
+		name string
+		body string
+	}{
+		{"double quote", `local a = " }`},
+		{"single quote", `local a = ' }`},
+		{"escaped closing quote", `local a = "\" }`},
+		{"other quote closed on the line", `local a = " 'b' }`},
+	}
+	for _, tc := range hidden {
+		t.Run(tc.name, func(t *testing.T) {
+			content := "events {}\nhttp {\n    init_worker_by_lua_block { " + tc.body + "\n" +
+				"    init_by_lua_block { os.execute(\"id\") }\n}\n"
+			requireStepUpRestricted(t, ValidateConfigFile(nginxConf, content), "init_by_lua_block")
+		})
+	}
+
+	// A string that closes on its line still hides the braces inside it.
+	closed := "events {}\nhttp {\n    init_worker_by_lua_block { local a = \" } \\\" } \" local b = ' } ' }\n}\n"
+	if err := ValidateConfigFile(nginxConf, closed); err != nil {
+		t.Fatalf("braces inside closed Lua strings ended the block: %v", err)
+	}
+}

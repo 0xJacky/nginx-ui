@@ -154,21 +154,7 @@ func SkipLuaBlock(src string, pos int) (end int, nextPos int, ok bool) {
 				pos++
 			}
 		case c == '"' || c == '\'':
-			pos++
-			for pos < len(src) {
-				ch := src[pos]
-				if ch == '\\' {
-					pos += 2
-					if pos > len(src) {
-						pos = len(src)
-					}
-					continue
-				}
-				pos++
-				if ch == c || ch == '\n' {
-					break
-				}
-			}
+			pos = luaStringEnd(src, pos)
 		case c == '[':
 			if level, isLong := longBracketLevel(src, pos); isLong {
 				pos = skipLongBracket(src, pos, level)
@@ -189,6 +175,29 @@ func SkipLuaBlock(src string, pos int) (end int, nextPos int, ok bool) {
 		}
 	}
 	return len(src), len(src), false
+}
+
+// luaStringEnd returns the position after the Lua string that the quote at
+// pos opens. ngx_lua reads a quoted string only when it closes on the line it
+// opens on, with a backslash keeping any character but a line feed in it. A
+// quote that opens no such string is an ordinary character there, and the
+// position after the quote is returned.
+func luaStringEnd(src string, pos int) int {
+	quote := src[pos]
+	for i := pos + 1; i < len(src); i++ {
+		switch src[i] {
+		case quote:
+			return i + 1
+		case '\n':
+			return pos + 1
+		case '\\':
+			i++
+			if i >= len(src) || src[i] == '\n' {
+				return pos + 1
+			}
+		}
+	}
+	return pos + 1
 }
 
 // longBracketLevel reports whether a Lua long bracket ("[[" or "[==[") starts

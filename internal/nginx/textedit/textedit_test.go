@@ -61,6 +61,21 @@ func TestParseLuaBlocksWithCommentsAndLongStrings(t *testing.T) {
 	assert.Equal(t, []string{"set", "access_by_lua_block", "listen"}, names)
 }
 
+// A quote that does not close on its line is an ordinary character to
+// ngx_lua, so the brace after it closes the block.
+func TestParseLuaBlockWithUnclosedQuote(t *testing.T) {
+	src := "server {\n    access_by_lua_block { local a = \" }\n    listen 80;\n    content_by_lua_block { local b = \" } \" }\n    root /srv;\n}\n"
+	roots, err := Parse(src)
+	require.NoError(t, err)
+	require.Len(t, roots, 1)
+
+	names := make([]string, 0, len(roots[0].Children))
+	for _, st := range roots[0].Children {
+		names = append(names, st.Name)
+	}
+	assert.Equal(t, []string{"access_by_lua_block", "listen", "content_by_lua_block", "root"}, names)
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, src := range []string{"server {", "server }", "listen 80", "a \"unterminated;", "}", "server { content_by_lua_block { local x = 1 }"} {
 		_, err := Parse(src)
