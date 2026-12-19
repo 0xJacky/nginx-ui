@@ -15,6 +15,17 @@ import (
 // PKCS#8, encrypted and OpenSSH keys, as well as armored PGP private keys.
 var privateKeyPEMHeader = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
 
+// privateKeyPEMLine matches a PEM private key label that opens a line, as it
+// does in a key file.
+var privateKeyPEMLine = regexp.MustCompile(`(?m)^[ \t]*-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
+
+// HasPrivateKeyLine reports whether a line of content opens with a PEM private
+// key label. Unlike IsSecretFileContent it ignores a label inside a line, so a
+// log entry that quotes one from a request does not read as a key file.
+func HasPrivateKeyLine(content []byte) bool {
+	return privateKeyPEMLine.Match(content)
+}
+
 // secretFileExtensions are data-file extensions reserved for secrets: private
 // keys and basic auth password files.
 var secretFileExtensions = map[string]struct{}{

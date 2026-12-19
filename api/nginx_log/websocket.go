@@ -97,8 +97,9 @@ func waitForLogControl(done <-chan struct{}, controlChan <-chan controlStruct) (
 }
 
 // tailNginxLog tails the specified log file and sends each line to the websocket
-// until done is closed.
-func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error) {
+// until done is closed. withholdSecrets refuses the files a caller that may
+// not read secrets must not follow, see sessionLogPath.
+func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	defer func() {
 		if err := recover(); err != nil {
 			buf := make([]byte, 1024)
@@ -114,20 +115,20 @@ func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, cont
 		return
 	}
 	if usesSFTP {
-		tailSFTPNginxLog(done, writer, controlChan, errChan)
+		tailSFTPNginxLog(done, writer, controlChan, errChan, withholdSecrets)
 		return
 	}
-	tailLocalNginxLog(done, writer, controlChan, errChan)
+	tailLocalNginxLog(done, writer, controlChan, errChan, withholdSecrets)
 }
 
-func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error) {
+func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	control, ok := waitForLogControl(done, controlChan)
 	if !ok {
 		return
 	}
 
 	for {
-		logPath, err := getLogPath(&control)
+		logPath, err := sessionLogPath(&control, withholdSecrets)
 
 		if err != nil {
 			reportLogError(errChan, err)
@@ -202,14 +203,14 @@ func followLocalLog(done <-chan struct{}, t *tail.Tail, writer *helper.SafeWebSo
 	}
 }
 
-func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error) {
+func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	control, ok := waitForLogControl(done, controlChan)
 	if !ok {
 		return
 	}
 
 	for {
-		logPath, err := getLogPath(&control)
+		logPath, err := sessionLogPath(&control, withholdSecrets)
 		if err != nil {
 			reportLogError(errChan, err)
 			return
@@ -348,6 +349,9 @@ func handleLogControl(done <-chan struct{}, keepalive *helper.WebSocketKeepalive
 
 // Log handles websocket connection for real-time log viewing
 func Log(c *gin.Context) {
+	// Decided before the upgrade: it reads the caller from the request.
+	withholdSecrets := middleware.WithholdSecretFiles(c)
+
 	var upGrader = websocket.Upgrader{
 		CheckOrigin: middleware.CheckWebSocketOrigin,
 	}
@@ -376,7 +380,7 @@ func Log(c *gin.Context) {
 	done := make(chan struct{})
 	defer close(done)
 
-	go tailNginxLog(done, wsWriter, controlChan, errChan)
+	go tailNginxLog(done, wsWriter, controlChan, errChan, withholdSecrets)
 	go handleLogControl(done, keepalive, controlChan, errChan)
 
 	if err = <-errChan; err != nil {

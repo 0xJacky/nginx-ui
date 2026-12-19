@@ -1,0 +1,225 @@
+package nginx_log
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/config"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
+	"github.com/stretchr/testify/require"
+)
+
+const secretLogTestKey = "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIA==\n-----END PRIVATE KEY-----\n"
+
+// secretLogFiles are the files setupSecretLogDir creates in a directory that
+// is both the nginx configuration directory and on the log allowlist, as it
+// is when the nginx prefix is the configuration directory.
+type secretLogFiles struct {
+	root      string
+	accessLog string
+	// quotingLog is a log with an entry that quotes a key label.
+	quotingLog string
+	// extensionKey is secret by its extension, contentKey by its content and
+	// referenced because a secret directive names it.
+	extensionKey string
+	contentKey   string
+	referenced   string
+	// linkedKey is a symlink with a log name that leads to extensionKey.
+	linkedKey string
+	missing   string
+}
+
+func setupSecretLogDir(t *testing.T) secretLogFiles {
+	t.Helper()
+	cache.InitInMemoryCache()
+	previous := *settings.NginxSettings
+	t.Cleanup(func() {
+		cache.Shutdown()
+		*settings.NginxSettings = previous
+	})
+
+	root := t.TempDir()
+	files := secretLogFiles{
+		root:         root,
+		accessLog:    filepath.Join(root, "access.log"),
+		quotingLog:   filepath.Join(root, "quoting.log"),
+		extensionKey: filepath.Join(root, "ssl", "site.key"),
+		contentKey:   filepath.Join(root, "ssl", "privkey.pem"),
+		referenced:   filepath.Join(root, "users.db"),
+		linkedKey:    filepath.Join(root, "linked.log"),
+		missing:      filepath.Join(root, "ssl", "next.pem"),
+	}
+	mainConfig := "events {}\nhttp {\n    server {\n        listen 80;\n        auth_basic_user_file " +
+		files.referenced + ";\n    }\n}\n"
+
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "ssl"), 0o700))
+	for path, content := range map[string]string{
+		filepath.Join(root, "nginx.conf"): mainConfig,
+		files.accessLog:                   "203.0.113.7 - - \"GET / HTTP/1.1\" 200\n",
+		files.quotingLog:                  "203.0.113.7 - - \"GET / HTTP/1.1\" 200 \"-----BEGIN PRIVATE KEY-----\"\n",
+		files.extensionKey:                "opaque key material\n",
+		files.contentKey:                  secretLogTestKey,
+		files.referenced:                  "alice:$apr1$salt$hash\n",
+	} {
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	}
+	require.NoError(t, os.Symlink(files.extensionKey, files.linkedKey))
+
+	settings.NginxSettings.ConfigDir = root
+	settings.NginxSettings.ConfigPath = filepath.Join(root, "nginx.conf")
+	settings.NginxSettings.HostMode = ""
+	settings.NginxSettings.ContainerName = ""
+	settings.NginxSettings.LogDirWhiteList = []string{root}
+	return files
+}
+
+// The log allowlist can cover the configuration directory, so a caller that
+// may not read secret files must not follow one as a log.
+func TestSessionLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
+	files := setupSecretLogDir(t)
+
+	for name, path := range map[string]string{
+		"key by extension":        files.extensionKey,
+		"key by content":          files.contentKey,
+		"file a directive names":  files.referenced,
+		"symlink to a key":        files.linkedKey,
+		"file that may be a key":  files.missing,
+		"access log":              files.accessLog,
+		"log quoting a key label": files.quotingLog,
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Callers that may read secret files are not checked at all.
+			got, err := sessionLogPath(&controlStruct{Path: path}, false)
+			require.NoError(t, err)
+			require.Equal(t, path, got)
+
+			got, err = sessionLogPath(&controlStruct{Path: path}, true)
+			switch path {
+			case files.accessLog, files.quotingLog:
+				require.NoError(t, err)
+				require.Equal(t, path, got)
+			case files.missing:
+				require.ErrorContains(t, err, "log file does not exist")
+				require.Empty(t, got)
+			default:
+				require.ErrorIs(t, err, config.ErrSecretFileHiddenFromReadOnly)
+				require.Empty(t, got)
+			}
+		})
+	}
+}
+
+// startTokenLogServer serves Log to a caller holding a service token with the
+// given scopes.
+func startTokenLogServer(t *testing.T, scopes ...string) (string, http.Header) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/nginx_log", func(c *gin.Context) {
+		c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: scopes})
+		Log(c)
+	})
+	server := httptest.NewServer(router)
+	t.Cleanup(server.Close)
+	return "ws" + strings.TrimPrefix(server.URL, "http") + "/nginx_log", http.Header{"Origin": {server.URL}}
+}
+
+// followLog opens the feed, selects path and returns the text frames that
+// arrive until the feed ends, enough of them arrived or the wait is over.
+// change, when set, runs once the feed had time to open the file.
+func followLog(t *testing.T, url string, header http.Header, path string, enough int, change func()) []string {
+	t.Helper()
+	ws, _, err := websocket.DefaultDialer.Dial(url, header)
+	require.NoError(t, err)
+	defer ws.Close()
+
+	control, err := json.Marshal(controlStruct{Path: path})
+	require.NoError(t, err)
+	require.NoError(t, ws.WriteMessage(websocket.TextMessage, control))
+
+	frames := make(chan string, 16)
+	go func() {
+		defer close(frames)
+		for {
+			_, payload, err := ws.ReadMessage()
+			if err != nil {
+				return
+			}
+			frames <- string(payload)
+		}
+	}()
+
+	changed := time.After(time.Second)
+	deadline := time.After(keepaliveTestTimeout)
+	var got []string
+	for len(got) < enough {
+		select {
+		case frame, open := <-frames:
+			if !open {
+				return got
+			}
+			got = append(got, frame)
+		case <-changed:
+			if change != nil {
+				change()
+			}
+		case <-deadline:
+			return got
+		}
+	}
+	return got
+}
+
+// appendLine returns a change that adds one line to the file at path.
+func appendLine(t *testing.T, path, line string) func() {
+	return func() {
+		file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer file.Close()
+		if _, err = file.WriteString(line + "\n"); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// A feed can send a replaced file from its first byte, so a read-only service
+// token that followed a private key could receive the renewed key.
+func TestLogWebSocketRefusesKeyFileForReadOnlyToken(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+
+	// The feed is refused before it opens the file, so it ends by itself.
+	url, header := startTokenLogServer(t, model.APITokenScopeRead)
+	frames := followLog(t, url, header, files.contentKey, 2, nil)
+	require.Equal(t, []string{config.ErrSecretFileHiddenFromReadOnly.Error()}, frames)
+
+	// A token that may read secret files still follows the file.
+	url, header = startTokenLogServer(t, model.APITokenScopeWrite)
+	frames = followLog(t, url, header, files.contentKey, 1, appendLine(t, files.contentKey, "appended"))
+	require.Equal(t, []string{"appended"}, frames)
+}
+
+// The read-only token still follows an ordinary log.
+func TestLogWebSocketKeepsLogsForReadOnlyToken(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+
+	const entry = "203.0.113.8 - - \"GET /next HTTP/1.1\" 200"
+	url, header := startTokenLogServer(t, model.APITokenScopeRead)
+	frames := followLog(t, url, header, files.accessLog, 1, appendLine(t, files.accessLog, entry))
+	require.Equal(t, []string{entry}, frames)
+}

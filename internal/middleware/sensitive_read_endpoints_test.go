@@ -787,27 +787,36 @@ func TestManagementTokensAndAdministratorsKeepStoredSecrets(t *testing.T) {
 	}
 }
 
-// The site navigation feed streams health check headers, and WebSocket frames
-// cannot be rewritten while the controller relays them, so a read-only token
-// may not open a child node's feed through the controller.
-func TestAPIReadServiceTokenCannotRelayRemoteSiteNavigationFeed(t *testing.T) {
+// The site navigation feed streams health check headers, and the log feed
+// follows a file the caller names, which on the child can be a private key.
+// WebSocket frames cannot be rewritten while the controller relays them, so a
+// read-only token may not open either feed of a child node through the
+// controller.
+func TestAPIReadServiceTokenCannotRelayRemoteSecretFeeds(t *testing.T) {
 	state := setupStoredSecretReadEndpoints(t)
 	router := gin.New()
 	ws := router.Group("/api", middleware.AuthRequiredWS(), middleware.ProxyWs())
-	ws.GET("site_navigation_ws", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	for _, feed := range []string{"site_navigation_ws", "nginx_log"} {
+		ws.GET(feed, func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	}
 
-	recorder := storedSecretRequest(router, "/api/site_navigation_ws", state.readToken, state.nodeID)
-	require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
-	body := decodeJSONBody(t, recorder)
-	require.Equal(t, "middleware", body["scope"])
-	require.EqualValues(t, 40301, body["code"])
+	for _, path := range []string{"/api/site_navigation_ws", "/api/nginx_log"} {
+		t.Run(path, func(t *testing.T) {
+			recorder := storedSecretRequest(router, path, state.readToken, state.nodeID)
+			require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
+			body := decodeJSONBody(t, recorder)
+			require.Equal(t, "middleware", body["scope"])
+			require.EqualValues(t, 40301, body["code"])
 
-	// The controller's own feed redacts in the handler, so it stays available.
-	recorder = storedSecretRequest(router, "/api/site_navigation_ws", state.readToken, 0)
-	require.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())
+			// The controller's own feed applies the rule in the handler, so
+			// it stays available.
+			recorder = storedSecretRequest(router, path, state.readToken, 0)
+			require.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())
 
-	for _, token := range []string{state.writeToken, state.adminToken} {
-		recorder = storedSecretRequest(router, "/api/site_navigation_ws", token, state.nodeID)
-		require.NotEqual(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
+			for _, token := range []string{state.writeToken, state.adminToken} {
+				recorder = storedSecretRequest(router, path, token, state.nodeID)
+				require.NotEqual(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
+			}
+		})
 	}
 }

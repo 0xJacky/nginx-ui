@@ -116,11 +116,17 @@ func relayChildSecretFileRefusal(response *http.Response, route string, upstream
 	response.Header.Del(proxyUpstreamStatusHeader)
 }
 
-// readOnlyServiceTokenRefusedProxyWebSockets lists child node feeds that stream
-// stored secrets. WebSocket frames are relayed without being decoded, so the
-// controller cannot redact them and refuses to relay them for read-only tokens.
-// The controller's own feeds redact in their handlers and stay available.
+// readOnlyServiceTokenRefusedProxyWebSockets lists child node feeds that can
+// stream stored secrets. WebSocket frames are relayed without being decoded,
+// so the controller cannot redact them and refuses to relay them for read-only
+// tokens. The controller's own feeds redact in their handlers and stay
+// available.
+//
+// The log feed follows a file the caller names. Only the child can tell which
+// of its files are secret, and a child that predates the rule follows any of
+// them, so the feed is refused rather than relayed.
 var readOnlyServiceTokenRefusedProxyWebSockets = map[string]struct{}{
+	"/api/nginx_log":          {},
 	"/api/site_navigation_ws": {},
 }
 

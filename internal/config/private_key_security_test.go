@@ -36,6 +36,26 @@ func TestIsSecretFileContent(t *testing.T) {
 	}
 }
 
+func TestHasPrivateKeyLine(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		content string
+		want    bool
+	}{
+		{"PKCS#8 key", "-----BEGIN PRIVATE KEY-----\nAA==\n-----END PRIVATE KEY-----\n", true},
+		{"key after a certificate", "-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----\n-----BEGIN EC PRIVATE KEY-----\n", true},
+		{"key with CRLF line endings", "# comment\r\n-----BEGIN RSA PRIVATE KEY-----\r\nAA==\r\n", true},
+		{"indented key", "Bag Attributes\n  -----BEGIN ENCRYPTED PRIVATE KEY-----\n", true},
+		{"certificate", "-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----\n", false},
+		{"log entry quoting a label", "203.0.113.7 - - \"GET / HTTP/1.1\" 200 \"-----BEGIN PRIVATE KEY-----\"\n", false},
+		{"empty", "", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, HasPrivateKeyLine([]byte(tt.content)))
+		})
+	}
+}
+
 func TestSecretFileReferencesMarkFilesNamedBySecretDirectives(t *testing.T) {
 	root := t.TempDir()
 	originalConfigDir := settings.NginxSettings.ConfigDir
