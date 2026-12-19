@@ -90,6 +90,8 @@ Nginx UI 会删除所有发给它自己的凭据，例如 `Authorization`、`Coo
 
 校验密钥之后，插件就可以信任这些请求头。每个用户可以做什么，仍由插件自己决定。
 
+请求使用服务令牌发出时，这两个请求头都为空。Nginx UI 在转发前检查令牌的范围：`api:read` 允许 `GET`、`HEAD` 和 `OPTIONS`，其他方法需要 `api:write`。WebSocket 升级同样需要 `api:write`，因为消息是双向传递的。插件不会得知令牌的范围，因此 `GET` 接口不得修改任何内容。
+
 ### 关闭 {#shutting-down}
 
 收到 `plugin.shutdown` 时，停止接受新连接，让正在运行的请求在关闭时限内完成，然后关闭剩下的连接。WebSocket 这类长连接需要显式关闭。

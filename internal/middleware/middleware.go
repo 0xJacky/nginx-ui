@@ -117,13 +117,21 @@ var serviceTokenInteractiveRoutes = map[string]struct{}{
 	http.MethodPatch + " /api/users/:id":                        {},
 }
 
+// pluginHTTPRoutePath is the route that forwards requests to a plugin.
+const pluginHTTPRoutePath = "/api/plugins/:id/http/*path"
+
 func apiScopeForRequest(c *gin.Context) string {
 	switch c.Request.Method {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		if _, requiresWrite := serviceTokenWriteGETPaths[c.FullPath()]; !requiresWrite {
-			return model.APITokenScopeRead
+		if _, requiresWrite := serviceTokenWriteGETPaths[c.FullPath()]; requiresWrite {
+			return model.APITokenScopeWrite
 		}
-		return model.APITokenScopeWrite
+		// A WebSocket carries messages both ways and the plugin is not told
+		// the scope of the caller, so the handshake counts as a write.
+		if c.FullPath() == pluginHTTPRoutePath && IsWebSocketUpgrade(c.Request) {
+			return model.APITokenScopeWrite
+		}
+		return model.APITokenScopeRead
 	default:
 		return model.APITokenScopeWrite
 	}

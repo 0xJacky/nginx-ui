@@ -142,3 +142,34 @@ func TestAPIReadServiceTokenCannotStartGeoLiteDownload(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/geolite/download", writeToken).Code)
 	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/geolite/status", readToken).Code)
 }
+
+// A plugin route forwards whatever arrives and the plugin is not told the
+// scope of a token. A read-only token may send it plain GET requests, but not
+// open a WebSocket, which carries messages in both directions.
+func TestAPIReadServiceTokenCannotOpenPluginWebSocket(t *testing.T) {
+	readToken, writeToken, _ := setupAPIServiceTokenTest(t)
+
+	router := gin.New()
+	router.Any(pluginHTTPRoutePath,
+		ForWebSocketUpgrade(AuthRequiredWS(), AuthRequired()),
+		func(c *gin.Context) { c.Status(http.StatusNoContent) },
+	)
+
+	send := func(method, token string, upgrade bool) int {
+		request := httptest.NewRequest(method, "/api/plugins/com.example.plugin/http/events", nil)
+		request.Header.Set("Authorization", "Bearer "+token)
+		if upgrade {
+			request.Header.Set("Connection", "keep-alive, Upgrade")
+			request.Header.Set("Upgrade", "WebSocket")
+		}
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, request)
+		return recorder.Code
+	}
+
+	require.Equal(t, http.StatusForbidden, send(http.MethodGet, readToken, true))
+	require.Equal(t, http.StatusNoContent, send(http.MethodGet, writeToken, true))
+	require.Equal(t, http.StatusNoContent, send(http.MethodGet, readToken, false))
+	require.Equal(t, http.StatusForbidden, send(http.MethodPost, readToken, false))
+	require.Equal(t, http.StatusNoContent, send(http.MethodPost, writeToken, false))
+}

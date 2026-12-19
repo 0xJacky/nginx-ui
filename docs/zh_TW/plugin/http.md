@@ -90,6 +90,8 @@ Nginx UI 會刪除所有發給它自己的認證，例如 `Authorization`、`Coo
 
 驗證密鑰之後，外掛就可以信任這些標頭。每個使用者可以做什麼，仍由外掛自己決定。
 
+請求使用服務權杖發出時，這兩個標頭都為空。Nginx UI 在轉發前檢查權杖的範圍：`api:read` 允許 `GET`、`HEAD` 和 `OPTIONS`，其他方法需要 `api:write`。WebSocket 升級同樣需要 `api:write`，因為訊息是雙向傳遞的。外掛不會得知權杖的範圍，因此 `GET` 介面不得修改任何內容。
+
 ### 關閉 {#shutting-down}
 
 收到 `plugin.shutdown` 時，停止接受新連線，讓正在執行的請求在關閉時限內完成，然後關閉剩下的連線。WebSocket 這類長連線需要明確關閉。

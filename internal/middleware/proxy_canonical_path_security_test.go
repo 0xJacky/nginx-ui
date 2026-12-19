@@ -273,9 +273,24 @@ func TestProxyRefusesNonCanonicalPathsBeforeForwarding(t *testing.T) {
 				"/api/plugins/x/http/../../../site_navigation_ws",
 				"/api/plugins/x/http/%2e%2e/%2e%2e/%2e%2e/site_navigation_ws",
 			} {
-				t.Run(node.name+" "+target, func(t *testing.T) {
+				// A read-only token may not open a WebSocket to a plugin at
+				// all. The path check is what stops a token that may.
+				t.Run(node.name+" read token "+target, func(t *testing.T) {
 					f.resetChild()
 					conn, res, err := f.dialWebSocket(t, target, f.readToken, node.id)
+					if conn != nil {
+						_, message, _ := conn.ReadMessage()
+						conn.Close()
+						t.Fatalf("the upgrade was relayed: %q", message)
+					}
+					require.Error(t, err)
+					require.Equal(t, http.StatusForbidden, res.StatusCode)
+					res.Body.Close()
+					require.Empty(t, f.childSeen(), "the request reached the child node")
+				})
+				t.Run(node.name+" write token "+target, func(t *testing.T) {
+					f.resetChild()
+					conn, res, err := f.dialWebSocket(t, target, f.writeToken, node.id)
 					if conn != nil {
 						_, message, _ := conn.ReadMessage()
 						conn.Close()

@@ -140,6 +140,13 @@ Nginx UI removes every credential meant for itself, such as `Authorization`,
 After checking the secret, a plugin can trust these headers. It still decides
 itself what each person may do.
 
+Both headers are empty when the request was made with a service token. Nginx
+UI checks the scope of the token before it forwards the request: `api:read`
+allows `GET`, `HEAD` and `OPTIONS`, every other method needs `api:write`. A
+WebSocket upgrade needs `api:write` as well, since messages travel both ways.
+The plugin is not told the scope, so a `GET` endpoint must not change
+anything.
+
 ### Shutting Down
 
 On `plugin.shutdown` stop accepting connections, let running requests finish
