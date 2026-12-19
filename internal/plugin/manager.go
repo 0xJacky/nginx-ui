@@ -714,7 +714,7 @@ func (m *Manager) infoLocked(item *entry) Info {
 	info.Description = manifest.Description
 	info.NameI18n, info.DescriptionI18n = i18nMaps(manifest)
 	info.PermissionReasons, info.PermissionReasonsI18n = permissionReasonMaps(manifest)
-	info.HomepageURL = manifest.HomepageURL
+	info.HomepageURL = webLink(manifest.HomepageURL)
 	info.APIVersion = manifest.APIVersion
 	info.MinNginxUIVersion = manifest.MinNginxUIVersion
 	info.IconURL = iconURL(manifest)

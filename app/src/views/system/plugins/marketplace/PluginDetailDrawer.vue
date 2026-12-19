@@ -7,6 +7,7 @@ import { useWindowSize } from '@vueuse/core'
 import { marked } from 'marked'
 import { catalogEntryName, getMarketplacePlugin } from '@/api/plugin_marketplace'
 import gettext from '@/gettext'
+import { webLink } from '@/lib/helper/webLink'
 import { getErrorMessage } from '@/lib/http'
 import { useSettingsStore } from '@/pinia'
 import { channelHint, channelLabel, compareVersions, entryChannel, installableReleases, releaseChannel } from '../channel'
@@ -270,8 +271,8 @@ watch(open, value => {
                   </ATooltip>
                   <span v-if="release.released_at" class="release-date">{{ release.released_at.slice(0, 10) }}</span>
                   <a
-                    v-if="release.release_notes_url"
-                    :href="release.release_notes_url"
+                    v-if="webLink(release.release_notes_url)"
+                    :href="webLink(release.release_notes_url)"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="pmu-pill is-link"

@@ -1250,9 +1250,12 @@ func fetchCatalog(ctx context.Context, source string) ([]CatalogEntry, CatalogIn
 		if !IsValidID(entry.ID) {
 			continue
 		}
+		entry.HomepageURL = webLink(entry.HomepageURL)
+		entry.RepositoryURL = webLink(entry.RepositoryURL)
 		for i := range entry.Releases {
 			entry.Releases[i].Channel = channelOfRelease(&entry.Releases[i])
 			entry.Releases[i].Notes = releaseNotes(entry.Releases[i].Notes)
+			entry.Releases[i].ReleaseNotesURL = webLink(entry.Releases[i].ReleaseNotesURL)
 		}
 		entries = append(entries, entry)
 	}
@@ -1266,6 +1269,19 @@ func fetchCatalog(ctx context.Context, source string) ([]CatalogEntry, CatalogIn
 		info.Icon = document.Icon
 	}
 	return entries, info, nil
+}
+
+// webLink returns a link of a manifest or a catalog when it is an http or
+// https URL, and an empty string otherwise. The page shows these links to the
+// administrator as they are, and one in another scheme, such as javascript:,
+// would run in it when opened.
+func webLink(raw string) string {
+	raw = strings.TrimSpace(raw)
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return ""
+	}
+	return raw
 }
 
 // releaseNotes trims the notes of a release and cuts them to
