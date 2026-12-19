@@ -282,7 +282,7 @@ func renderText(name, content string, bindData map[string]Variable, restricted b
 			return "", err
 		}
 	}
-	rendered, err := execute(t, templateData(bindData), restricted)
+	rendered, err := execute(t, templateData(bindData))
 	if err != nil {
 		return "", err
 	}
@@ -418,22 +418,21 @@ func render(name, text string, data gin.H, restricted bool) (string, error) {
 			return "", err
 		}
 	}
-	rendered, err := execute(t, data, restricted)
+	rendered, err := execute(t, data)
 	if err != nil {
 		return "", errors.Wrap(err, "error execute template")
 	}
 	return rendered, nil
 }
 
-// execute runs a parsed template. The output of a restricted one is
-// bounded.
-func execute(t *template.Template, data gin.H, restricted bool) (string, error) {
+// execute runs a parsed template within a budget: its output, the text its
+// functions build and its loop iterations are bounded, whoever wrote it. A
+// template may come straight from a request, and an execution cannot be
+// cancelled.
+func execute(t *template.Template, data gin.H) (string, error) {
+	bind(t)
 	var buf bytes.Buffer
-	var out io.Writer = &buf
-	if restricted {
-		out = &limitedWriter{w: &buf, left: maxRenderedSize}
-	}
-	if err := t.Execute(out, data); err != nil {
+	if err := t.Execute(&limitedWriter{w: &buf, left: maxRenderedSize}, data); err != nil {
 		return "", err
 	}
 	return buf.String(), nil

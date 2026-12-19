@@ -15,7 +15,7 @@ import (
 const (
 	// maxTemplateSize bounds the file size of one template.
 	maxTemplateSize = 256 << 10
-	// maxRenderedSize bounds what one section of a plugin template renders to.
+	// maxRenderedSize bounds what one section of a template renders to.
 	maxRenderedSize = 1 << 20
 )
 

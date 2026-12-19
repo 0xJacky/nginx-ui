@@ -460,6 +460,17 @@ func TestPreview(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, result.Content, "return 302;")
 	assert.NotEmpty(t, result.Error, "a result that is not nginx configuration is reported")
+
+	// The content comes from the request, so what it may use is bounded
+	// whether or not it is rendered as a plugin template.
+	for _, fromPlugin := range []bool{false, true} {
+		result, err = Preview(`{{$a := print "0123456789abcdef"}}`+strings.Repeat(`{{$a = print $a $a}}`, 21)+"\n", nil, fromPlugin)
+		require.NoError(t, err)
+		assert.Contains(t, result.Error, "bytes of text")
+	}
+	result, err = Preview("{{range $i := 30000000}}{{end}}\n", nil, false)
+	require.NoError(t, err)
+	assert.Contains(t, result.Error, "loop iterations")
 }
 
 func TestCheckRename(t *testing.T) {
