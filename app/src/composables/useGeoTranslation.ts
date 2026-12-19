@@ -9,6 +9,7 @@ import ja from 'i18n-iso-countries/langs/ja.json'
 import ko from 'i18n-iso-countries/langs/ko.json'
 import pt from 'i18n-iso-countries/langs/pt.json'
 import ru from 'i18n-iso-countries/langs/ru.json'
+import sv from 'i18n-iso-countries/langs/sv.json'
 import tr from 'i18n-iso-countries/langs/tr.json'
 import uk from 'i18n-iso-countries/langs/uk.json'
 import vi from 'i18n-iso-countries/langs/vi.json'
@@ -30,6 +31,7 @@ countries.registerLocale(uk)
 countries.registerLocale(ja)
 countries.registerLocale(pt)
 countries.registerLocale(it)
+countries.registerLocale(sv)
 
 export interface GeoData {
   code: string
@@ -63,6 +65,7 @@ export function useGeoTranslation() {
       ja_JP: 'ja',
       pt_PT: 'pt',
       it_IT: 'it',
+      sv_SE: 'sv',
     }
     return langMap[settingsLang] || 'en'
   }
@@ -97,6 +100,7 @@ export function useGeoTranslation() {
       'ja',
       'pt',
       'it',
+      'sv',
     ]
     if (supportedLangs.includes(browserLangCode)) {
       return browserLangCode

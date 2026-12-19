@@ -9,6 +9,7 @@ import ja_JP from 'antdv-next/locale/ja_JP'
 import ko_KR from 'antdv-next/locale/ko_KR'
 import pt_PT from 'antdv-next/locale/pt_PT'
 import ru_RU from 'antdv-next/locale/ru_RU'
+import sv_SE from 'antdv-next/locale/sv_SE'
 import tr_TR from 'antdv-next/locale/tr_TR'
 import uk_UA from 'antdv-next/locale/uk_UA'
 import vi_VN from 'antdv-next/locale/vi_VN'
@@ -65,6 +66,7 @@ const antdvLocales: Record<string, typeof en_US> = {
   ko_KR,
   pt_PT,
   ru_RU,
+  sv_SE,
   tr_TR,
   uk_UA,
   vi_VN,

@@ -18,6 +18,7 @@ const localeMap: Record<string, string> = {
   tr: 'tr',
   vi: 'vi',
   uk_UA: 'uk',
+  sv: 'sv',
 }
 
 // Predefined locale importers for dynamic loading
@@ -37,6 +38,7 @@ const localeImporters: Record<string, () => Promise<unknown>> = {
   'tr': () => import('dayjs/locale/tr'),
   'vi': () => import('dayjs/locale/vi'),
   'uk': () => import('dayjs/locale/uk'),
+  'sv': () => import('dayjs/locale/sv'),
 }
 
 /**

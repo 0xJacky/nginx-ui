@@ -11,6 +11,8 @@ describe('normalizeLanguageCode', () => {
     expect(normalizeLanguageCode('pt-BR')).toBe('pt_PT')
     expect(normalizeLanguageCode('de-DE')).toBe('de_DE')
     expect(normalizeLanguageCode('fr-FR')).toBe('fr_FR')
+    expect(normalizeLanguageCode('sv-SE')).toBe('sv_SE')
+    expect(normalizeLanguageCode('sv-FI')).toBe('sv_SE')
     expect(normalizeLanguageCode('es-MX')).toBe('es')
   })
 
@@ -37,6 +39,7 @@ describe('normalizeLanguageCode', () => {
       'ja_JP',
       'pt_PT',
       'it_IT',
+      'sv_SE',
     ])
       expect(normalizeLanguageCode(code)).toBe(code)
   })

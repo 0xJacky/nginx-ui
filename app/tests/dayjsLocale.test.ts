@@ -22,6 +22,7 @@ describe('resolveDayjsLocale', () => {
     expect(resolveDayjsLocale('it_IT')).toBe('it')
     expect(resolveDayjsLocale('ar')).toBe('ar')
     expect(resolveDayjsLocale('vi_VN')).toBe('vi')
+    expect(resolveDayjsLocale('sv_SE')).toBe('sv')
     expect(resolveDayjsLocale('en')).toBeUndefined()
     expect(resolveDayjsLocale('xx-YY')).toBeUndefined()
   })
@@ -43,6 +44,9 @@ describe('loadDayjsLocale', () => {
 
     await loadDayjsLocale('zh_TW')
     expect(dayjs.locale()).toBe('zh-tw')
+
+    await loadDayjsLocale('sv_SE')
+    expect(dayjs.locale()).toBe('sv')
   })
 
   test('falls back to English for an unknown language', async () => {
