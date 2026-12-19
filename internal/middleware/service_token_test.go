@@ -127,3 +127,18 @@ func TestAuthorizationTokenAcceptsBearerAndRejectsAmbientCredentials(t *testing.
 	context.Request.Header.Set("Authorization", "  Bearer token-value  ")
 	require.Equal(t, "token-value", getToken(context))
 }
+
+// The GeoLite download is a WebSocket route, so it arrives as a GET, but it
+// replaces the database on disk. A read-only token must not start it.
+func TestAPIReadServiceTokenCannotStartGeoLiteDownload(t *testing.T) {
+	readToken, writeToken, _ := setupAPIServiceTokenTest(t)
+
+	router := gin.New()
+	feeds := router.Group("/api", AuthRequiredWS())
+	feeds.GET("geolite/download", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	feeds.GET("geolite/status", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/api/geolite/download", readToken).Code)
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/geolite/download", writeToken).Code)
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/geolite/status", readToken).Code)
+}

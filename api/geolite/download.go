@@ -1,6 +1,8 @@
 package geolite
 
 import (
+	"sync"
+
 	"github.com/0xJacky/Nginx-UI/internal/geolite"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/gin-gonic/gin"
@@ -19,6 +21,10 @@ type DownloadProgressResp struct {
 	Progress float64 `json:"progress"`
 	Message  string  `json:"message"`
 }
+
+// downloading admits one download at a time. Every download writes the same
+// archive and database files.
+var downloading sync.Mutex
 
 func DownloadGeoLiteDB(c *gin.Context) {
 	var upgrader = websocket.Upgrader{
@@ -42,6 +48,12 @@ func DownloadGeoLiteDB(c *gin.Context) {
 			logger.Error("Failed to send WebSocket message:", err)
 		}
 	}
+
+	if !downloading.TryLock() {
+		sendMessage(StatusError, "Another download is already in progress", 0)
+		return
+	}
+	defer downloading.Unlock()
 
 	// Check if database already exists
 	if geolite.DBExists() {
