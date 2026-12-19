@@ -127,6 +127,31 @@ func TestSharedSecretRequestRejectsForgeryAndReplay(t *testing.T) {
 	})
 }
 
+// The shared secret path keeps a nonce for as long as its signature verifies,
+// also when the signer's clock runs ahead.
+func TestSharedSecretRequestRejectsReplayFromSignerWithFastClock(t *testing.T) {
+	database := setupSharedSecretTest(t)
+	now := time.Unix(1_800_000_000, 0)
+	request := newSharedSecretRequest(t, sharedNodeSecret, now.Add(signatureClockSkew))
+	replay := func() *http.Request {
+		clone := request.Clone(request.Context())
+		clone.Body = io.NopCloser(strings.NewReader(`{"name":"example"}`))
+		return clone
+	}
+	cache := NewReplayCache(16)
+
+	_, err := verifyRequest(replay(), database, now, cache)
+	require.NoError(t, err)
+
+	lastValid := signatureClockSkew + signatureLifetime + signatureClockSkew
+	for _, later := range []time.Duration{2*time.Minute + time.Second, lastValid} {
+		_, err = verifyRequest(replay(), database, now.Add(later), cache)
+		assert.ErrorContains(t, err, "nonce was already used", "replayed after %s", later)
+	}
+	_, err = verifyRequest(replay(), database, now.Add(lastValid+time.Second), cache)
+	assert.ErrorContains(t, err, "expired")
+}
+
 func TestSharedSecretRequestRejectsInvalidSignatureBeforeReadingBody(t *testing.T) {
 	database := setupSharedSecretTest(t)
 	now := time.Now()

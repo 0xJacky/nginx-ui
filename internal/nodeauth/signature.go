@@ -186,7 +186,7 @@ func verifyRequest(request *http.Request, database *gorm.DB, now time.Time, repl
 		return nil, errors.New("node request signature is invalid")
 	}
 
-	if replayCache == nil || !replayCache.Use(metadata.credentialID+":"+metadata.nonce, now) {
+	if replayCache == nil || !replayCache.Use(metadata.credentialID+":"+metadata.nonce, now, replayGuardUntil(metadata)) {
 		return nil, errors.New("node request nonce was already used")
 	}
 	if err := verifyRequestBodyDigest(request, receivedDigest); err != nil {
@@ -239,7 +239,7 @@ func verifySharedSecretRequest(request *http.Request, metadata signatureMetadata
 	if subtle.ConstantTimeCompare(signature, expected) != 1 {
 		return nil, errors.New("node request signature is invalid")
 	}
-	if replayCache == nil || !replayCache.Use(sharedSecretKeyID+":"+metadata.nonce, now) {
+	if replayCache == nil || !replayCache.Use(sharedSecretKeyID+":"+metadata.nonce, now, replayGuardUntil(metadata)) {
 		return nil, errors.New("node request nonce was already used")
 	}
 	if err := verifyRequestBodyDigest(request, receivedDigest); err != nil {
@@ -376,6 +376,14 @@ func validateSignatureTime(metadata signatureMetadata, now time.Time) error {
 		return errors.New("node signature is expired")
 	}
 	return nil
+}
+
+// replayGuardUntil is how long the nonce of a signature has to be remembered:
+// until validateSignatureTime rejects the signature by itself. A signer whose
+// clock runs ahead produces signatures that stay valid for longer than the
+// lifetime after they are first seen.
+func replayGuardUntil(metadata signatureMetadata) time.Time {
+	return time.Unix(metadata.expires, 0).Add(signatureClockSkew + time.Second)
 }
 
 func verifyCredentialSignature(credential *model.NodeControllerCredential, base, signature []byte, now time.Time) bool {

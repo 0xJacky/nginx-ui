@@ -171,6 +171,27 @@ func TestVerifyRequestRejectsReplay(t *testing.T) {
 	require.ErrorContains(t, err, "already used")
 }
 
+// A signer whose clock runs ahead by the tolerated skew produces a signature
+// that outlives its lifetime on the verifier. Its nonce has to be remembered
+// for just as long, or the request can be replayed before it expires.
+func TestVerifyRequestRejectsReplayFromSignerWithFastClock(t *testing.T) {
+	database, privateKey, now := setupSignatureTest(t)
+	request := newSignedTestRequest(t, privateKey, now.Add(signatureClockSkew))
+	t.Cleanup(func() { CloseStagedBody(request) })
+	cache := NewReplayCache(100)
+
+	_, err := verifyRequest(request, database, now, cache)
+	require.NoError(t, err)
+
+	lastValid := signatureClockSkew + signatureLifetime + signatureClockSkew
+	for _, later := range []time.Duration{time.Second, 2 * time.Minute, 2*time.Minute + time.Second, lastValid} {
+		_, err = verifyRequest(request, database, now.Add(later), cache)
+		require.ErrorContains(t, err, "already used", "replayed after %s", later)
+	}
+	_, err = verifyRequest(request, database, now.Add(lastValid+time.Second), cache)
+	require.ErrorContains(t, err, "expired")
+}
+
 func TestVerifyRequestRejectsRevokedCredential(t *testing.T) {
 	database, privateKey, now := setupSignatureTest(t)
 	require.NoError(t, database.Model(&model.NodeControllerCredential{}).
