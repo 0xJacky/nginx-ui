@@ -309,6 +309,81 @@ func TestNewHTTPHandlerProxiesToTheUnixSocket(t *testing.T) {
 	assertReleasedOnce(t, host)
 }
 
+// A client may name any header in Connection, and a proxy drops the headers
+// named there. The headers the host sets must be written after that, or the
+// client decides whether the plugin sees who is calling.
+func TestNewHTTPHandlerUnixProxyKeepsHostHeadersNamedInConnection(t *testing.T) {
+	dir := socketTempDir(t)
+
+	var (
+		mu         sync.Mutex
+		sawHeaders http.Header
+	)
+	startUnixHTTPServer(t, dir, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		sawHeaders = r.Header.Clone()
+		mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("unix"), dataDir: dir}
+	server := newUnixProxyServer(t, host)
+
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/plugins/official.http/http/hello", nil)
+	require.NoError(t, err)
+	req.Header.Set("Connection", strings.Join([]string{headerPluginUser, headerPluginUserID, headerPluginSecret, "X-Client-Hop"}, ", "))
+	req.Header.Set("X-Client-Hop", "dropped")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, []string{"alice"}, sawHeaders.Values(headerPluginUser))
+	assert.Equal(t, []string{"7"}, sawHeaders.Values(headerPluginUserID))
+	assert.Equal(t, []string{"test-secret"}, sawHeaders.Values(headerPluginSecret))
+	assert.Empty(t, sawHeaders.Values("X-Client-Hop"), "a hop-by-hop header of the client is still dropped")
+}
+
+// The plugin keeps the forwarding headers of the reverse proxy in front of
+// the host, with the client address appended to X-Forwarded-For.
+func TestNewHTTPHandlerUnixProxyKeepsForwardedHeaders(t *testing.T) {
+	dir := socketTempDir(t)
+
+	var (
+		mu         sync.Mutex
+		sawHeaders http.Header
+	)
+	startUnixHTTPServer(t, dir, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		sawHeaders = r.Header.Clone()
+		mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("unix"), dataDir: dir}
+	server := newUnixProxyServer(t, host)
+
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/plugins/official.http/http/hello", nil)
+	require.NoError(t, err)
+	req.Header.Set("X-Forwarded-For", "203.0.113.7")
+	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Forwarded-Host", "ui.example.com")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, "203.0.113.7, 127.0.0.1", sawHeaders.Get("X-Forwarded-For"))
+	assert.Equal(t, "https", sawHeaders.Get("X-Forwarded-Proto"))
+	assert.Equal(t, "ui.example.com", sawHeaders.Get("X-Forwarded-Host"))
+}
+
 func TestNewHTTPHandlerUnixProxyReturns503WhenTheSocketIsMissing(t *testing.T) {
 	dir := t.TempDir() // no listener bound here
 

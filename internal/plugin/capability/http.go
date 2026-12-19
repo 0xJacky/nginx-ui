@@ -192,7 +192,12 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 	proxy := &httputil.ReverseProxy{
 		Transport:     &http.Transport{DialContext: dial},
 		FlushInterval: -1, // stream every write immediately.
-		Director: func(req *http.Request) {
+		// Rewrite, not Director: the proxy drops the headers a client names
+		// in Connection before Rewrite runs and after Director returns, so a
+		// client could have Director's secret and user headers removed.
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			req := pr.Out
+			keepForwardedHeaders(pr)
 			req.URL.Scheme = "http"
 			req.URL.Host = "plugin"
 			req.URL.Path = subPath
@@ -227,6 +232,28 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 		},
 	}
 	proxy.ServeHTTP(c.Writer, c.Request)
+}
+
+// forwardedHeaders are the headers the proxy clears ahead of Rewrite.
+var forwardedHeaders = []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto"}
+
+// keepForwardedHeaders passes the forwarding headers of the request on to the
+// plugin and appends the client address to X-Forwarded-For. A plugin behind a
+// reverse proxy reads the scheme and host the browser used from them.
+func keepForwardedHeaders(pr *httputil.ProxyRequest) {
+	for _, name := range forwardedHeaders {
+		if values, ok := pr.In.Header[name]; ok {
+			pr.Out.Header[name] = slices.Clone(values)
+		}
+	}
+	clientIP, _, err := net.SplitHostPort(pr.In.RemoteAddr)
+	if err != nil {
+		return
+	}
+	if prior := pr.Out.Header["X-Forwarded-For"]; len(prior) > 0 {
+		clientIP = strings.Join(prior, ", ") + ", " + clientIP
+	}
+	pr.Out.Header.Set("X-Forwarded-For", clientIP)
 }
 
 // stripHandshakeCredentials removes from the query of a WebSocket upgrade the
