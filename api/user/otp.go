@@ -89,7 +89,7 @@ func EnrollTOTP(c *gin.Context) {
 		return
 	}
 
-	if ok := totp.Validate(twoFA.Passcode, twoFA.Secret); !ok {
+	if ok := user.ValidateTOTP(cUser.ID, twoFA.Passcode, twoFA.Secret); !ok {
 		c.JSON(http.StatusNotAcceptable, gin.H{
 			"message": "Invalid passcode",
 		})

@@ -9,7 +9,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/google/uuid"
-	"github.com/pquerna/otp/totp"
 )
 
 type OTPVerificationResult struct {
@@ -24,7 +23,7 @@ func VerifyOTP(user *model.User, otp, recoveryCode string) (result OTPVerificati
 	if err != nil {
 		return result, err
 	}
-	if !totp.Validate(otp, string(decrypted)) {
+	if !ValidateTOTP(user.ID, otp, string(decrypted)) {
 		return result, ErrOTPCode
 	}
 	return result, nil

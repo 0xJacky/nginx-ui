@@ -439,8 +439,23 @@ func TestSecureSessionOTPAcceptsCorrectCodeAfterTypos(t *testing.T) {
 		for i := range settings.AuthSettings.MaxAttempts - 1 {
 			require.NotEqual(t, http.StatusTooManyRequests, f.send(wrongOTP(t, f.secret, round*100+i), ""))
 		}
-		require.Equal(t, http.StatusOK, f.send(currentOTP(t, f.secret), ""), "round %d", round)
+		// A code works once, so each round uses the code of a later step.
+		code, err := totp.GenerateCode(f.secret, time.Now().Add(time.Duration(round)*30*time.Second))
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, f.send(code, ""), "round %d", round)
 	}
+}
+
+// Attack side: a step-up code that was watched or intercepted cannot open a
+// second secure session.
+func TestSecureSessionOTPRefusesAUsedCode(t *testing.T) {
+	f := setupStepUpFixture(t)
+	// The next step's code stays valid if a step boundary passes mid-test.
+	code, err := totp.GenerateCode(f.secret, time.Now().Add(30*time.Second))
+	require.NoError(t, err)
+
+	require.Equal(t, http.StatusOK, f.send(code, ""))
+	require.NotEqual(t, http.StatusOK, f.send(code, ""), "a used code opened a second secure session")
 }
 
 // Legitimate side: one account's step-up lock does not affect another.

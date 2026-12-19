@@ -8,7 +8,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
-	"github.com/pquerna/otp/totp"
 	"github.com/uozi-tech/cosy"
 	"gorm.io/gorm"
 )
@@ -54,7 +53,7 @@ func FinishMFATOTP(c *gin.Context) {
 			return
 		}
 		s.Attempts++
-		if !totp.Validate(payload.Passcode, s.Secret) {
+		if !user.ValidateTOTP(u.ID, payload.Passcode, s.Secret) {
 			rejectMFAVerification(c, user.ErrOTPCode)
 			return
 		}
