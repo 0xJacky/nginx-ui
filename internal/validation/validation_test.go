@@ -346,3 +346,31 @@ func TestRedactedRuleInSliceDive(t *testing.T) {
 		})
 	}
 }
+
+type maintenanceHostPayload struct {
+	Value string `binding:"omitempty,maintenance_host"`
+}
+
+func TestMaintenanceHostRule(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  bool
+	}{
+		{name: "empty", value: "", want: true},
+		{name: "host and port", value: "http://127.0.0.1:9000", want: true},
+		{name: "https name", value: "https://maintenance.internal", want: true},
+		{name: "no scheme", value: "maintenance.internal", want: false},
+		{name: "second statement", value: "http://127.0.0.1;internal", want: false},
+		{name: "variable", value: "http://$http_x_target", want: false},
+		{name: "zone with spaces", value: "http://[::1%25a];include%20zz.conf;add_header%20X%20]", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := validate(t, maintenanceHostPayload{Value: tt.value}); got != tt.want {
+				t.Fatalf("valid = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

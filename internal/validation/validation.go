@@ -41,4 +41,9 @@ func Init() {
 	if err != nil {
 		logger.Fatal(err)
 	}
+
+	err = v.RegisterValidation("maintenance_host", maintenanceHost)
+	if err != nil {
+		logger.Fatal(err)
+	}
 }

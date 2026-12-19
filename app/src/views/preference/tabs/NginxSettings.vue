@@ -268,10 +268,12 @@ async function openSSHSetup() {
         :title="$gettext('Maintenance host')"
         :description="$gettext('Optional HTTP or HTTPS origin that serves the maintenance page. Leave empty to use this Nginx UI instance.')"
         path="nginx.maintenance_host"
+        :error="errors?.nginx?.maintenance_host ? $gettext('Enter an HTTP or HTTPS origin with a host name or IP address and an optional port') : undefined"
       >
         <AInput
           v-model:value="data.nginx.maintenance_host"
           :placeholder="$gettext('http://127.0.0.1:9000')"
+          :status="errors?.nginx?.maintenance_host ? 'error' : undefined"
           class="w-60"
         />
       </SettingRow>

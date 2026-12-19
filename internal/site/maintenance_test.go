@@ -1252,6 +1252,41 @@ func TestCreateMaintenanceConfigUnixSocketRejectsInvalidMaintenanceHost(t *testi
 	}
 }
 
+// A maintenance host that would add statements of its own falls back to the
+// local upstream, with and without a bypass address.
+func TestCreateMaintenanceConfigRefusesStatementsInMaintenanceHost(t *testing.T) {
+	hosts := []string{
+		"http://127.0.0.1;internal",
+		"http://$http_x_target",
+		"http://[::1%25$host];access_log%20zz.conf%20stage;add_header%20X%20]",
+	}
+	for _, host := range hosts {
+		for _, bypassIP := range []string{"", "203.0.113.10"} {
+			t.Run(host+" bypass="+bypassIP, func(t *testing.T) {
+				setupMaintenanceTestSettings(t, "")
+				settings.NginxSettings.MaintenanceBypassIP = bypassIP
+				settings.NginxSettings.MaintenanceHost = host
+				p := parser.NewStringParser(`server { listen 80; server_name example.com; }`, parser.WithSkipValidDirectivesErr())
+				conf, err := p.Parse()
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				content := createMaintenanceConfig(conf, "", "example.com")
+				want := "proxy_pass http://127.0.0.1:9000;"
+				if strings.Count(content, want) != 2 {
+					t.Fatalf("maintenance config = %q, want the local upstream %q twice", content, want)
+				}
+				for _, injected := range []string{"internal", "access_log", "$http_x_target", "add_header"} {
+					if strings.Contains(content, injected) {
+						t.Fatalf("maintenance config holds %q: %q", injected, content)
+					}
+				}
+			})
+		}
+	}
+}
+
 func TestCreateMaintenanceConfig_KeepsAccessListInclude(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 

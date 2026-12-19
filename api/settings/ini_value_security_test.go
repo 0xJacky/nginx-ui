@@ -116,7 +116,7 @@ func TestSaveSettingsSectionRejectsValueThatWouldShadowKeysInItsSection(t *testi
 	}))
 	requireUnstorableValueError(t, w, "nginx.MaintenanceTemplate")
 
-	w = postSection(t, "nginx", `{"maintenance_host":"maintenance.example.com"}`)
+	w = postSection(t, "nginx", `{"maintenance_host":"http://maintenance.example.com"}`)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 
 	written, err := os.ReadFile(confPath)
@@ -132,7 +132,7 @@ func TestSaveSettingsSectionRejectsValueThatWouldShadowKeysInItsSection(t *testi
 func TestSaveSettingsSectionRejectsValueThatWouldSwallowTheNextKey(t *testing.T) {
 	confPath := useTempSettingsFile(t)
 	keepNginxAndTerminalSettings(t)
-	appsettings.NginxSettings.MaintenanceHost = "maintenance.example.com"
+	appsettings.NginxSettings.MaintenanceHost = "http://maintenance.example.com"
 	require.NoError(t, appsettings.Save())
 
 	w := postSection(t, "nginx", jsonBody(t, map[string]string{
@@ -141,7 +141,7 @@ func TestSaveSettingsSectionRejectsValueThatWouldSwallowTheNextKey(t *testing.T)
 	requireUnstorableValueError(t, w, "nginx.MaintenanceTemplate")
 
 	conf := loadWrittenSettings(t, confPath)
-	assert.Equal(t, "maintenance.example.com", conf.Section("nginx").Key("MaintenanceHost").String())
+	assert.Equal(t, "http://maintenance.example.com", conf.Section("nginx").Key("MaintenanceHost").String())
 }
 
 func TestSaveSettingsRejectsValueThatCannotBeStored(t *testing.T) {
@@ -152,10 +152,10 @@ func TestSaveSettingsRejectsValueThatCannotBeStored(t *testing.T) {
 
 	w := postSettings(t, jsonBody(t, map[string]any{
 		"nginx": map[string]string{
-			"maintenance_host": unstorableValue("[terminal]", "StartCmd = combined-marker"),
+			"maintenance_template": unstorableValue("[terminal]", "StartCmd = combined-marker"),
 		},
 	}))
-	requireUnstorableValueError(t, w, "nginx.MaintenanceHost")
+	requireUnstorableValueError(t, w, "nginx.MaintenanceTemplate")
 
 	written, err := os.ReadFile(confPath)
 	require.NoError(t, err)
@@ -217,23 +217,23 @@ func TestSaveSettingsSectionRejectsReferenceToAnotherSetting(t *testing.T) {
 			keepNginxAndTerminalSettings(t)
 			appsettings.NginxSettings.TestConfigCmd = "saved-test-cmd"
 			appsettings.NginxSettings.ContainerName = ""
-			appsettings.NginxSettings.MaintenanceHost = "maintenance.example.com"
+			appsettings.NginxSettings.MaintenanceHost = "http://maintenance.example.com"
 			require.NoError(t, appsettings.Save())
 			before, err := os.ReadFile(confPath)
 			require.NoError(t, err)
 
-			w := postSection(t, "nginx", jsonBody(t, map[string]string{"maintenance_host": value}))
+			w := postSection(t, "nginx", jsonBody(t, map[string]string{"maintenance_template": value}))
 
-			requireUnstorableValueError(t, w, "nginx.MaintenanceHost")
+			requireUnstorableValueError(t, w, "nginx.MaintenanceTemplate")
 			after, err := os.ReadFile(confPath)
 			require.NoError(t, err)
 			assert.Equal(t, string(before), string(after))
-			assert.Equal(t, "maintenance.example.com", appsettings.NginxSettings.MaintenanceHost)
+			assert.Equal(t, "http://maintenance.example.com", appsettings.NginxSettings.MaintenanceHost)
 
 			// An unrelated save afterwards is not blocked.
 			w = postSection(t, "openai", `{"model":"gpt-5","token":"new-token"}`)
 			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
-			assert.Equal(t, "maintenance.example.com",
+			assert.Equal(t, "http://maintenance.example.com",
 				loadWrittenSettings(t, confPath).Section("nginx").Key("MaintenanceHost").String())
 		})
 	}
@@ -250,11 +250,11 @@ func TestSaveSettingsSectionKeepsUnstorableValueItDidNotSet(t *testing.T) {
 	// As an environment override would set it after app.ini was loaded.
 	appsettings.NginxSettings.ConfigDir = `C:\nginx\conf\`
 
-	w := postSection(t, "nginx", `{"maintenance_host":"maintenance.example.com"}`)
+	w := postSection(t, "nginx", `{"maintenance_host":"http://maintenance.example.com"}`)
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 
 	conf := loadWrittenSettings(t, confPath)
-	assert.Equal(t, "maintenance.example.com", conf.Section("nginx").Key("MaintenanceHost").String())
+	assert.Equal(t, "http://maintenance.example.com", conf.Section("nginx").Key("MaintenanceHost").String())
 	assert.Equal(t, "/etc/nginx", conf.Section("nginx").Key("ConfigDir").String())
 	assert.Equal(t, `C:\nginx\conf\`, appsettings.NginxSettings.ConfigDir, "the override stays in effect")
 
@@ -352,4 +352,35 @@ func sectionLines(content, section string) string {
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// A maintenance host is written into generated Nginx configuration, so a
+// value that would add statements or a variable there is refused on save.
+func TestSaveSettingsSectionRefusesMaintenanceHostThatIsNotAPlainOrigin(t *testing.T) {
+	values := []string{
+		"maintenance.internal",
+		"http://127.0.0.1;internal",
+		"http://$http_x_target",
+		"http://[::1%25$host];access_log%20zz.conf%20stage;add_header%20X%20]",
+	}
+
+	for _, value := range values {
+		t.Run(value, func(t *testing.T) {
+			useTempSettingsFile(t)
+			keepNginxAndTerminalSettings(t)
+			appsettings.NginxSettings.MaintenanceHost = "http://127.0.0.1:9000"
+
+			w := postSection(t, "nginx", jsonBody(t, map[string]string{"maintenance_host": value}))
+
+			require.Equal(t, http.StatusNotAcceptable, w.Code, w.Body.String())
+			assert.Contains(t, w.Body.String(), "maintenance_host")
+			assert.Equal(t, "http://127.0.0.1:9000", appsettings.NginxSettings.MaintenanceHost)
+		})
+	}
+
+	useTempSettingsFile(t)
+	keepNginxAndTerminalSettings(t)
+	w := postSection(t, "nginx", `{"maintenance_host":"https://maintenance.internal:9443"}`)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Equal(t, "https://maintenance.internal:9443", appsettings.NginxSettings.MaintenanceHost)
 }

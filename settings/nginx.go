@@ -3,6 +3,8 @@ package settings
 import (
 	"net"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -53,7 +55,7 @@ type Nginx struct {
 	ContainerName       string   `json:"container_name" protected:"true"`
 	MaintenanceDir      string   `json:"maintenance_dir" protected:"true"`
 	MaintenanceTemplate string   `json:"maintenance_template"`
-	MaintenanceHost     string   `json:"maintenance_host"`
+	MaintenanceHost     string   `json:"maintenance_host" binding:"omitempty,maintenance_host"`
 	MaintenanceBypassIP string   `json:"maintenance_bypass_ip"`
 
 	// ListenIPv4 and ListenIPv6 are the addresses the listen directives of
@@ -101,19 +103,49 @@ func (n *Nginx) GetMaintenanceDir() string {
 // configurations. Invalid values fall back to defaultHost so persisted
 // configuration can never inject arbitrary Nginx directives.
 func (n *Nginx) GetMaintenanceHost(defaultHost string) string {
-	raw := strings.TrimSpace(n.MaintenanceHost)
+	if host, ok := NormalizeMaintenanceHost(n.MaintenanceHost); ok && host != "" {
+		return host
+	}
+	return defaultHost
+}
+
+// maintenanceHostNamePattern matches a DNS name or a container service name.
+var maintenanceHostNamePattern = regexp.MustCompile(`^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9_])?$`)
+
+// NormalizeMaintenanceHost returns raw as scheme://host[:port], "" for an
+// empty value, and false when raw is not an http or https URL of a plain
+// host. The host is an IP address without a zone or a name of letters,
+// digits, dots, hyphens and underscores, and the result is built from the
+// checked parts, so it holds nothing Nginx reads as syntax or as a variable.
+func NormalizeMaintenanceHost(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return defaultHost
+		return "", true
 	}
 
 	parsed, err := url.Parse(raw)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
-		parsed.Host == "" || parsed.User != nil ||
+		parsed.Opaque != "" || parsed.User != nil ||
 		(parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return defaultHost
+		return "", false
 	}
 
-	return parsed.Scheme + "://" + parsed.Host
+	host := parsed.Hostname()
+	if net.ParseIP(host) == nil && !maintenanceHostNamePattern.MatchString(host) {
+		return "", false
+	}
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+
+	port := parsed.Port()
+	if port == "" {
+		return parsed.Scheme + "://" + host, true
+	}
+	if number, err := strconv.Atoi(port); err != nil || number < 1 || number > 65535 {
+		return "", false
+	}
+	return parsed.Scheme + "://" + host + ":" + port, true
 }
 
 func (n *Nginx) GetMaintenanceBypassIP() string {
