@@ -134,11 +134,11 @@ func (ec *EnhancedSiteChecker) checkHTTP(ctx context.Context, siteURL string, co
 	}
 
 	// Set User-Agent if not provided
+	userAgent := "Nginx-UI Enhanced Checker/2.0"
+	if siteConfig != nil && strings.TrimSpace(siteConfig.UserAgent) != "" {
+		userAgent = siteConfig.UserAgent
+	}
 	if req.Header.Get("User-Agent") == "" {
-		userAgent := "Nginx-UI Enhanced Checker/2.0"
-		if siteConfig != nil && strings.TrimSpace(siteConfig.UserAgent) != "" {
-			userAgent = siteConfig.UserAgent
-		}
 		req.Header.Set("User-Agent", userAgent)
 	}
 
@@ -177,6 +177,9 @@ func (ec *EnhancedSiteChecker) checkHTTP(ctx context.Context, siteURL string, co
 				return nil
 			}
 		}
+	}
+	if len(config.Headers) > 0 {
+		client.CheckRedirect = keepOperatorHeadersOnOrigin(config.Headers, userAgent, client.CheckRedirect)
 	}
 
 	// Make request
