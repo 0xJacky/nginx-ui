@@ -24,6 +24,7 @@ const (
 	proxyInteractiveUser
 	proxyVerifiedTwoFactor
 	proxyInteractiveUserOrNode
+	proxyWriteAccess
 )
 
 // Proxy runs before subrouter middleware, so the authorization guards of a
@@ -41,6 +42,7 @@ var proxyGuardAuthorizations = map[string]proxyAuthorization{
 	"RequireInteractiveUser":          proxyInteractiveUser,
 	"RequireVerifiedTwoFactorOrProxy": proxySecureSession | proxyVerifiedTwoFactor,
 	"RequireInteractiveUserOrProxy":   proxyInteractiveUserOrNode,
+	"RequireWriteAccess":              proxyWriteAccess,
 	// Checks the browser origin of a WebSocket upgrade, not the caller.
 	"RequireWebSocketOrigin": 0,
 	// RequireNodePrincipal is deliberately absent: its routes serve only the
@@ -165,6 +167,9 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"message": "This operation requires an interactive administrator",
 		})
+		return false
+	}
+	if policy&proxyWriteAccess != 0 && !verifyWriteAccess(c) {
 		return false
 	}
 	if isServiceToken && changesPluginSettings(c) {

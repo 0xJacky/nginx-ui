@@ -47,8 +47,11 @@ Revisions of those files in configuration history are redacted.
 Certificates and other configuration files stay readable. The site navigation
 WebSocket feed of a remote node (`X-Node-ID`) is refused with `403` and error
 code `40301`, because the controller cannot redact relayed frames. Use
-`GET /api/site_navigation` instead. Use an `api:write` token when automation
-needs to export keys or read the other stored credentials.
+`GET /api/site_navigation` instead. Reading assistant conversations
+(`GET /api/llm_sessions`, `GET /api/llm_sessions/:session_id` and
+`GET /api/llm_messages`) is refused with `403`, because a conversation is free
+text that may quote configuration and credentials. Use an `api:write` token
+when automation needs to export keys or read the other stored credentials.
 
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant
 management API access, and granting `api:write` does not grant MCP access.

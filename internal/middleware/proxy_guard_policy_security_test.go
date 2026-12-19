@@ -38,6 +38,7 @@ func TestProxyGuardPolicyFromHandlerNames(t *testing.T) {
 		{"interactive", []gin.HandlerFunc{RequireInteractiveUser(), RequireSecureSession(), sentinel}, proxyInteractiveUser | proxySecureSession, true},
 		{"verified", []gin.HandlerFunc{RequireSecureSession(), RequireVerifiedTwoFactorOrProxy("verified"), sentinel}, proxySecureSession | proxyVerifiedTwoFactor, true},
 		{"interactive or node", []gin.HandlerFunc{RequireInteractiveUserOrProxy(), sentinel}, proxyInteractiveUserOrNode, true},
+		{"write access", []gin.HandlerFunc{RequireWriteAccess(), sentinel}, proxyWriteAccess, true},
 		{"origin check", []gin.HandlerFunc{RequireWebSocketOrigin(), sentinel}, 0, true},
 		{"unknown guard", []gin.HandlerFunc{RequireSecureSession(), RequireSyntheticGuardForProxyTest(), sentinel}, 0, false},
 		{"node principal only", []gin.HandlerFunc{RequireNodePrincipal(), sentinel}, 0, false},
@@ -164,5 +165,67 @@ func TestWebSocketProxyEnforcesRegisteredGuardsWithoutPolicyEntry(t *testing.T) 
 		controller.ServeHTTP(res, req)
 		require.Equal(t, tc.want, res.Code, res.Body.String())
 		require.False(t, childReached)
+	}
+}
+
+// A read-only service token is kept from a RequireWriteAccess route on this
+// node and on a remote one. The child would see only the controller's node
+// principal, so the controller has to refuse before forwarding.
+func TestWriteAccessGuardRefusesReadOnlyServiceToken(t *testing.T) {
+	state := setupProxyAuthorizationTest(t)
+	const (
+		privatePath = "synthetic/conversations"
+		openPath    = "synthetic/overview"
+	)
+	var childReached bool
+	sentinel := func(c *gin.Context) { c.Status(http.StatusNoContent) }
+	register := func(group *gin.RouterGroup) {
+		group.GET(privatePath, RequireWriteAccess(), sentinel)
+		group.GET(openPath, sentinel)
+	}
+	child := gin.New()
+	register(child.Group("/api", AuthRequired(), func(c *gin.Context) {
+		childReached = true
+		c.Next()
+	}))
+	childServer := httptest.NewServer(child)
+	defer childServer.Close()
+	nodeID := registerProxyTestNode(t, childServer.URL)
+	controller := gin.New()
+	register(controller.Group("/api", AuthRequired(), Proxy()))
+
+	tests := []struct {
+		name, path, token string
+		remote            bool
+		want              int
+		reached           bool
+	}{
+		{"read PAT local", privatePath, state.readToken, false, http.StatusForbidden, false},
+		{"read PAT remote", privatePath, state.readToken, true, http.StatusForbidden, false},
+		{"write PAT local", privatePath, state.writeToken, false, http.StatusNoContent, false},
+		{"write PAT remote", privatePath, state.writeToken, true, http.StatusNoContent, true},
+		{"administrator local", privatePath, state.jwt, false, http.StatusNoContent, false},
+		{"administrator remote", privatePath, state.jwt, true, http.StatusNoContent, true},
+		{"read PAT on an open route", openPath, state.readToken, false, http.StatusNoContent, false},
+		{"read PAT on a remote open route", openPath, state.readToken, true, http.StatusNoContent, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			childReached = false
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			req := httptest.NewRequest(http.MethodGet, "/api/"+tc.path, nil).WithContext(ctx)
+			req.Header.Set("Authorization", "Bearer "+tc.token)
+			if tc.remote {
+				req.Header.Set("X-Node-ID", strconv.FormatUint(nodeID, 10))
+			}
+			res := httptest.NewRecorder()
+			controller.ServeHTTP(res, req)
+			require.Equal(t, tc.want, res.Code, res.Body.String())
+			require.Equal(t, tc.reached, childReached)
+			if tc.want == http.StatusForbidden {
+				require.Contains(t, res.Body.String(), "write access")
+			}
+		})
 	}
 }

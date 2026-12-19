@@ -290,6 +290,29 @@ func verifyInteractiveUser(c *gin.Context) bool {
 	return true
 }
 
+// RequireWriteAccess keeps a service token that lacks api:write from a read
+// whose answer is free text administrators wrote for themselves, such as their
+// assistant conversations. That text often quotes configuration and
+// credentials, and unlike a stored secret it has no field a redaction could
+// replace, so the whole read is refused. Every other caller passes.
+func RequireWriteAccess() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if verifyWriteAccess(c) {
+			c.Next()
+		}
+	}
+}
+
+func verifyWriteAccess(c *gin.Context) bool {
+	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+			"message": "This operation requires a service token with write access",
+		})
+		return false
+	}
+	return true
+}
+
 // RequireInteractiveUserOrProxy keeps service tokens away from endpoints that
 // hand out an interactive session, such as the terminal, while still letting a
 // controller reach them on a child node. The controller's proxy signs the

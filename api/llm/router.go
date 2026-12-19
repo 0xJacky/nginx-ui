@@ -6,16 +6,17 @@ import (
 )
 
 func InitRouter(r *gin.RouterGroup) {
-	// LLM Session endpoints
-	r.GET("llm_sessions", GetLLMSessions)
-	r.GET("llm_sessions/:session_id", GetLLMSession)
+	// LLM Session endpoints. A conversation holds whatever the administrator
+	// pasted into it, so a read-only service token does not read them.
+	r.GET("llm_sessions", middleware.RequireWriteAccess(), GetLLMSessions)
+	r.GET("llm_sessions/:session_id", middleware.RequireWriteAccess(), GetLLMSession)
 	r.POST("llm_sessions", CreateLLMSession)
 	r.PUT("llm_sessions/:session_id", UpdateLLMSession)
 	r.DELETE("llm_sessions/:session_id", DeleteLLMSession)
 	r.POST("llm_sessions/:session_id/duplicate", DuplicateLLMSession)
 
 	// Compatibility endpoints for legacy file-based sessions
-	r.GET("llm_messages", GetLLMSessionByPath)
+	r.GET("llm_messages", middleware.RequireWriteAccess(), GetLLMSessionByPath)
 	r.POST("llm_messages", CreateOrUpdateLLMSessionByPath)
 }
 
