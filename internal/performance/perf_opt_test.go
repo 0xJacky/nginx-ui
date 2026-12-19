@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	ngxConfig "github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/tufanbarisyildirim/gonginx/config"
 	"github.com/tufanbarisyildirim/gonginx/dumper"
 	"github.com/tufanbarisyildirim/gonginx/parser"
@@ -276,9 +278,10 @@ func TestUpdateNginxConfig_ProxyCache(t *testing.T) {
 		t.Errorf("proxy_cache_path parameters = %v, want %v", got, want)
 	}
 
-	// The cache directory is created so nginx -t does not fail on it.
-	if fi, err := os.Stat(cacheDir); err != nil || !fi.IsDir() {
-		t.Errorf("cache directory %s was not created: %v", cacheDir, err)
+	// Building the directive creates nothing: the directory is made after
+	// the configuration passes validation.
+	if _, err := os.Stat(cacheDir); !os.IsNotExist(err) {
+		t.Errorf("cache directory %s exists before validation: %v", cacheDir, err)
 	}
 
 	// Reading the written config back yields the same cache settings.
@@ -425,4 +428,63 @@ func TestUpdatePerfOpt_ReadAndParseErrors(t *testing.T) {
 			t.Errorf("UpdatePerfOpt() error = %v, want a parse error", err)
 		}
 	})
+}
+
+func TestProxyCacheDir(t *testing.T) {
+	abs := filepath.Join(t.TempDir(), "cache")
+	cases := []struct {
+		name  string
+		cache ProxyCacheConfig
+		want  string
+	}{
+		{"plain absolute path", ProxyCacheConfig{Enabled: true, Path: abs, KeysZone: "z:1m"}, abs},
+		{"disabled", ProxyCacheConfig{Path: abs, KeysZone: "z:1m"}, ""},
+		{"no keys_zone", ProxyCacheConfig{Enabled: true, Path: abs}, ""},
+		{"relative path", ProxyCacheConfig{Enabled: true, Path: "cache", KeysZone: "z:1m"}, ""},
+		{"second token", ProxyCacheConfig{Enabled: true, Path: abs + " /etc/cron.d", KeysZone: "z:1m"}, ""},
+		{"second statement", ProxyCacheConfig{Enabled: true, Path: abs + ";", KeysZone: "z:1m"}, ""},
+		{"escape", ProxyCacheConfig{Enabled: true, Path: abs + `\x`, KeysZone: "z:1m"}, ""},
+		{"variable", ProxyCacheConfig{Enabled: true, Path: abs + "$x", KeysZone: "z:1m"}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := proxyCacheDir(&tc.cache); got != tc.want {
+				t.Errorf("proxyCacheDir() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// The cache directory of a path validation refuses is never created, and one
+// inside a directory nginx may write to is.
+func TestEnsureProxyCacheDir_CreatesOnlyValidatedPaths(t *testing.T) {
+	confDir := filepath.Dir(setConfDir(t))
+	confPath := filepath.Join(confDir, "nginx.conf")
+	setConfigPath(t, confPath)
+
+	allowed := t.TempDir()
+	previous := settings.NginxSettings.LogDirWhiteList
+	settings.NginxSettings.LogDirWhiteList = []string{allowed}
+	t.Cleanup(func() {
+		settings.NginxSettings.LogDirWhiteList = previous
+	})
+
+	render := func(cache *ProxyCacheConfig) string {
+		return applyPerfOpt(t, "events {}\nhttp {\n}\n", &PerfOpt{ProxyCache: *cache})
+	}
+
+	outside := &ProxyCacheConfig{Enabled: true, Path: filepath.Join(t.TempDir(), "outside", "cache"), KeysZone: "z:1m"}
+	err := ensureProxyCacheDir(confPath, render(outside), outside)
+	assertCosyCode(t, err, ngxConfig.ErrConfigWritePathNotAllowed)
+	if _, statErr := os.Stat(filepath.Dir(outside.Path)); !os.IsNotExist(statErr) {
+		t.Errorf("refused cache path left a directory behind: %v", statErr)
+	}
+
+	inside := &ProxyCacheConfig{Enabled: true, Path: filepath.Join(allowed, "nested", "cache"), KeysZone: "z:1m"}
+	if err = ensureProxyCacheDir(confPath, render(inside), inside); err != nil {
+		t.Fatalf("ensureProxyCacheDir() error = %v", err)
+	}
+	if fi, statErr := os.Stat(inside.Path); statErr != nil || !fi.IsDir() {
+		t.Errorf("cache directory %s was not created: %v", inside.Path, statErr)
+	}
 }

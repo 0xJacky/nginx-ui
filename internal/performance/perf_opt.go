@@ -3,7 +3,10 @@ package performance
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"sort"
+	"strings"
+	"unicode"
 
 	ngxConfig "github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -78,8 +81,43 @@ func UpdatePerfOpt(opt *PerfOpt) error {
 	// Dump the updated configuration
 	updatedConf := dumper.DumpBlock(conf.Block, dumper.IndentedStyle)
 
-	return ngxConfig.Save(context.Background(), confPath, updatedConf, nil)
+	if err = ensureProxyCacheDir(confPath, updatedConf, &opt.ProxyCache); err != nil {
+		return err
+	}
 
+	return ngxConfig.Save(context.Background(), confPath, updatedConf, nil)
+}
+
+// ensureProxyCacheDir creates the cache directory of cache once content, the
+// configuration naming it, passes validation, which keeps proxy_cache_path
+// inside the directories nginx may write to.
+func ensureProxyCacheDir(confPath, content string, cache *ProxyCacheConfig) error {
+	dir := proxyCacheDir(cache)
+	if dir == "" {
+		return nil
+	}
+	if err := ngxConfig.ValidateConfigFile(confPath, content); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		logger.Error("failed to create proxy cache path", err)
+	}
+	return nil
+}
+
+// proxyCacheDir returns the cache directory to create for cache, or "" when
+// the directive is not written or the path is not a plain absolute path. A
+// plain path reaches the configuration as one token, so the directory created
+// is the one validation checked.
+func proxyCacheDir(cache *ProxyCacheConfig) string {
+	if !cache.Enabled || cache.KeysZone == "" || !filepath.IsAbs(cache.Path) {
+		return ""
+	}
+	if strings.ContainsAny(cache.Path, "\"'\\;{}$#") ||
+		strings.ContainsFunc(cache.Path, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return ""
+	}
+	return cache.Path
 }
 
 // updateNginxConfig updates the performance settings in the Nginx configuration
@@ -191,10 +229,6 @@ func updateOrRemoveProxyCachePath(block config.IBlock, directives []config.IDire
 	// The First parameter is the path (required)
 	if proxyCache.Path != "" {
 		params = append(params, config.Parameter{Value: proxyCache.Path})
-		err := os.MkdirAll(proxyCache.Path, 0755)
-		if err != nil {
-			logger.Error("failed to create proxy cache path", err)
-		}
 	} else {
 		// No path specified, can't add the directive
 		return
