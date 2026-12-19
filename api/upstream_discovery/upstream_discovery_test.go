@@ -20,6 +20,7 @@ import (
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -85,6 +86,10 @@ func setup(t *testing.T) (*stubNginx, string) {
 	query.SetDefault(db)
 
 	confDir := t.TempDir()
+	// The files are validated against the nginx configuration directory.
+	original := *settings.NginxSettings
+	settings.NginxSettings.ConfigDir = confDir
+	t.Cleanup(func() { *settings.NginxSettings = original })
 	stub := &stubNginx{}
 	previous := discovery.Default()
 	discovery.SetDefault(discovery.NewRunner(context.Background(),
@@ -141,6 +146,9 @@ func TestBindingsAreValidated(t *testing.T) {
 		binding("bad name", ""): `"code":55210`,
 		binding("../api", ""):   `"code":55210`,
 		binding("api", "} x {"): `"code":55212`,
+		// Statements the configuration validation refuses.
+		binding("api", "include /var/log/nginx/access.log;"):                                                                `"code":40017`,
+		binding("api", "state /etc/cron.d/upstream;"):                                                                       `"code":40030`,
 		`{"upstream_name":"api","kind":"plugin:gone","config":{"address":"a"},"service":"api"}`:                             `"code":55207`,
 		`{"upstream_name":"api","kind":"` + apiTestKind + `","config":{},"service":"api"}`:                                  `"code":55208`,
 		`{"upstream_name":"api","kind":"` + apiTestKind + `","config":{"address":"a"},"service":"api","refresh_seconds":5}`: `"code":55209`,
@@ -159,6 +167,14 @@ func TestBindingsAreValidated(t *testing.T) {
 	var raw string
 	require.NoError(t, model.UseDB().Raw("SELECT config FROM upstream_discoveries WHERE id = ?", created.ID).Scan(&raw).Error)
 	require.NotContains(t, raw, "secret-token", "the configuration is encrypted at rest")
+
+	// A change of the extra directives is validated as well.
+	recorder = request(router, http.MethodPost, "/upstream_discoveries/"+strconv.FormatUint(created.ID, 10),
+		`{"extra_directives":"include /var/log/nginx/access.log;"}`, session)
+	require.Contains(t, recorder.Body.String(), `"code":40017`)
+	var kept model.UpstreamDiscovery
+	require.NoError(t, model.UseDB().First(&kept, created.ID).Error)
+	assert.Equal(t, "keepalive 32;", kept.ExtraDirectives)
 
 	// An upstream name is bound once.
 	recorder = request(router, http.MethodPost, "/upstream_discoveries", binding("api", ""), session)

@@ -143,6 +143,21 @@ func (r *Runner) Path(upstreamName string) string {
 	return filepath.Join(r.confDir(), DirName, upstreamName+".conf")
 }
 
+// placeholderTarget stands in for the resolved servers when the extra
+// directives are checked before any answer exists.
+var placeholderTarget = Target{Address: "127.0.0.1", Port: 80}
+
+// ValidateExtraDirectives checks the extra directives of an upstream the way
+// its file is checked before it is written, so a directive the configuration
+// validation refuses is reported when the binding is saved.
+func (r *Runner) ValidateExtraDirectives(upstreamName, extraDirectives string) error {
+	rendered, err := Render(upstreamName, []Target{placeholderTarget}, extraDirectives)
+	if err != nil {
+		return err
+	}
+	return config.ValidateConfigFileBytes(r.Path(upstreamName), rendered.Content)
+}
+
 // IncludePath is the file of an upstream relative to the directory of
 // nginx.conf, which nginx resolves a relative include against.
 func IncludePath(upstreamName string) string {
@@ -290,8 +305,21 @@ func (r *Runner) refresh(ctx context.Context, binding *model.UpstreamDiscovery) 
 		return outcome{status: model.RefreshStatusFailed, message: message, targets: -1, ttl: result.TTLSeconds}
 	}
 
+	// The writer only runs the nginx test, which accepts statements the
+	// configuration validation refuses, so the file is validated like any
+	// other saved configuration.
+	path := r.Path(binding.UpstreamName)
+	if err = config.ValidateConfigFileBytes(path, rendered.Content); err != nil {
+		return outcome{
+			status:  model.RefreshStatusFailed,
+			message: fmt.Sprintf("Resolved %d servers but the upstream was not written: %v", rendered.Written, err),
+			targets: -1,
+			ttl:     result.TTLSeconds,
+		}
+	}
+
 	r.files.Lock()
-	changed, err := r.writer.Apply(r.Path(binding.UpstreamName), rendered.Content)
+	changed, err := r.writer.Apply(path, rendered.Content)
 	r.files.Unlock()
 	if err != nil {
 		return outcome{

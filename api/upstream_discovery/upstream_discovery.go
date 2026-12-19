@@ -144,6 +144,16 @@ func validateBinding(ctx *cosy.Ctx[model.UpstreamDiscovery], creating bool) {
 			ctx.AbortWithError(plugin.ErrExtraDirectivesInvalid)
 			return
 		}
+		if (creating || hasExtra) && strings.TrimSpace(ctx.Model.ExtraDirectives) != "" {
+			name := ctx.Model.UpstreamName
+			if !hasName && !creating {
+				name = ctx.OriginModel.UpstreamName
+			}
+			if err := discovery.Default().ValidateExtraDirectives(name, ctx.Model.ExtraDirectives); err != nil {
+				ctx.AbortWithError(err)
+				return
+			}
+		}
 
 		if creating {
 			return
