@@ -182,9 +182,10 @@ func ModifyAutoBackup(c *gin.Context) {
 // Response: Success confirmation
 func DestroyAutoBackup(c *gin.Context) {
 	cosy.Core[model.AutoBackup](c).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AutoBackup]) {
-		// Remove cron job before deleting the backup task
-		if err := cron.RemoveAutoBackupJob(ctx.Model.ID); err != nil {
-			logger.Errorf("Failed to remove auto backup job %d: %v", ctx.Model.ID, err)
+		// Remove cron job before deleting the backup task. Destroy loads the
+		// task into OriginModel, Model stays empty.
+		if err := cron.RemoveAutoBackupJob(ctx.ID); err != nil {
+			logger.Errorf("Failed to remove auto backup job %d: %v", ctx.ID, err)
 		}
 	}).Destroy()
 }
