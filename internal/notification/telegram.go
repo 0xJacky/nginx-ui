@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/map2struct"
 )
 
@@ -38,9 +39,17 @@ func defaultTelegramHTTPClient(httpProxy string) (*http.Client, error) {
 	if httpProxy != "" {
 		proxyURL, err := url.Parse(httpProxy)
 		if err != nil {
-			return nil, err
+			// Both the message and the reason of a parse error can quote the
+			// proxy password, so neither is passed on.
+			return nil, cosy.WrapErrorWithParams(ErrInvalidNotifierField, "http_proxy",
+				"not a valid URL like http://host:port, special characters in a user name or password must be percent-encoded")
 		}
-		client.Transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+		client.Transport = &http.Transport{
+			Proxy: http.ProxyURL(proxyURL),
+			// The transport serves a single message, so nothing could reuse
+			// the connection and it would stay open.
+			DisableKeepAlives: true,
+		}
 	}
 	return client, nil
 }
