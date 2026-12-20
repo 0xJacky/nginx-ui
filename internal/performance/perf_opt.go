@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -32,6 +32,11 @@ type ProxyCacheConfig struct {
 	LoaderFiles      string `json:"loader_files"`      // Number of files loaded at once
 	LoaderSleep      string `json:"loader_sleep"`      // Loader check interval
 	LoaderThreshold  string `json:"loader_threshold"`  // Loader processing threshold
+
+	// LoadedZone is the zone name of the proxy_cache_path these settings were
+	// read from. The dialog posts the settings back with it, also after the user
+	// changed the path or the zone, which tells the save which directive is meant.
+	LoadedZone string `json:"loaded_zone,omitempty"`
 
 	// Additionally, the following parameters are available as part of nginx commercial subscription:
 	// Purger           string `json:"purger"`            // Enable cache purger (on/off)
@@ -147,15 +152,17 @@ func updateNginxConfig(block *ast.Block, opt *PerfOpt) {
 
 			// Handle proxy_cache_path directive
 			updateOrRemoveProxyCachePath(httpBlock, &opt.ProxyCache)
-
-			sortDirectives(httpBlock.Directives)
 		}
 	}
 }
 
-// updateOrAddDirective updates a directive if it exists, or adds it to the block if it doesn't
+// updateOrAddDirective updates a directive if it exists, or adds it to the block if it doesn't.
+// Every directive set here takes plain words, so whitespace in value separates
+// arguments, as in "65 60" for keepalive_timeout. Arguments of an existing
+// directive beyond those in value are kept.
 func updateOrAddDirective(block *ast.Block, name string, value string) {
-	if value == "" {
+	args := strings.Fields(value)
+	if len(args) == 0 {
 		return
 	}
 
@@ -163,26 +170,28 @@ func updateOrAddDirective(block *ast.Block, name string, value string) {
 	for _, directive := range block.Directives {
 		if directive.Name == name {
 			// Update existing directive
-			directive.SetParam(0, value)
+			for i, arg := range args {
+				if !directive.SetParam(i, arg) {
+					directive.AddParam(arg)
+				}
+			}
 			return
 		}
 	}
 
-	block.AddDirective(ast.NewDirective(name, value))
+	block.AddDirective(ast.NewDirective(name, args...))
 }
 
-// sortDirectives sorts directives alphabetically by name
-func sortDirectives(directives []*ast.Directive) {
-	sort.SliceStable(directives, func(i, j int) bool {
-		return directives[i].Name < directives[j].Name
-	})
-}
-
-// updateOrRemoveProxyCachePath adds or removes the proxy_cache_path directive based on whether it's enabled
+// updateOrRemoveProxyCachePath adds, updates or removes the proxy_cache_path directive the settings
+// were read from. Any other proxy_cache_path is left alone.
 func updateOrRemoveProxyCachePath(block *ast.Block, proxyCache *ProxyCacheConfig) {
+	index := proxyCachePathIndex(block, proxyCache)
+
 	// If not enabled, remove the directive if it exists
 	if !proxyCache.Enabled {
-		block.RemoveDirectives("proxy_cache_path")
+		if index >= 0 {
+			block.Directives = slices.Delete(block.Directives, index, index+1)
+		}
 		return
 	}
 
@@ -249,7 +258,52 @@ func updateOrRemoveProxyCachePath(block *ast.Block, proxyCache *ProxyCacheConfig
 		params = append(params, "loader_threshold="+proxyCache.LoaderThreshold)
 	}
 
-	// Replace any existing proxy_cache_path directive
-	block.RemoveDirectives("proxy_cache_path")
-	block.AddDirective(ast.NewDirective("proxy_cache_path", params...))
+	directive := ast.NewDirective("proxy_cache_path", params...)
+	if index < 0 {
+		block.AddDirective(directive)
+		return
+	}
+	block.Directives[index].Parameters = directive.Parameters
+}
+
+// proxyCachePathIndex returns the position in block of the proxy_cache_path
+// directive proxyCache describes, or -1 when there is none. The dialog stays
+// open after a save, so the zone it loaded may have been renamed or removed by
+// then: the current path and zone name are tried next.
+func proxyCachePathIndex(block *ast.Block, proxyCache *ProxyCacheConfig) int {
+	first, current := -1, -1
+	for i, directive := range block.Directives {
+		if directive.Name != "proxy_cache_path" {
+			continue
+		}
+		var existing ProxyCacheConfig
+		readProxyCachePath(directive, &existing)
+
+		if proxyCache.LoadedZone != "" && existing.LoadedZone == proxyCache.LoadedZone {
+			return i
+		}
+		if current < 0 && (existing.Path == proxyCache.Path ||
+			existing.LoadedZone != "" && existing.LoadedZone == zoneName(proxyCache.KeysZone)) {
+			current = i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	if current >= 0 {
+		return current
+	}
+
+	// Settings without a loaded zone mean the first directive. Do not remove it
+	// for settings that name another cache.
+	if proxyCache.LoadedZone == "" && (proxyCache.Enabled || proxyCache.Path == "" && proxyCache.KeysZone == "") {
+		return first
+	}
+	return -1
+}
+
+// zoneName returns the name in a keys_zone value such as "name:10m".
+func zoneName(keysZone string) string {
+	name, _, _ := strings.Cut(keysZone, ":")
+	return name
 }

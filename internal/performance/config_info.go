@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 )
 
 type NginxConfigInfo struct {
@@ -27,6 +29,8 @@ type NginxConfigInfo struct {
 }
 
 // GetNginxWorkerConfigInfo Get Nginx config info of worker_processes and worker_connections
+// and the http settings of the performance dialog. For a file that does not parse it returns
+// the worker settings together with the error.
 func GetNginxWorkerConfigInfo() (*NginxConfigInfo, error) {
 	result := &NginxConfigInfo{
 		WorkerProcesses:           1,
@@ -63,12 +67,11 @@ func GetNginxWorkerConfigInfo() (*NginxConfigInfo, error) {
 		return nil, fmt.Errorf("failed to read nginx.conf: %w", err)
 	}
 
-	// The directives below are matched with plain regexes over the whole file,
-	// so a commented directive would be read as if it were in effect. The stock
-	// nginx.conf ships `#keepalive_timeout  0;` directly above the real
-	// `keepalive_timeout  65;`, and `#gzip  on;` while gzip is actually off.
-	// Whatever is read here is posted straight back by UpdatePerfOpt when the
-	// dialog is saved, which would turn the commented value into a live one.
+	// worker_processes and worker_connections are matched with plain regexes
+	// over the whole file, so a commented directive would be read as if it were
+	// in effect. Whatever is read here is posted straight back by UpdatePerfOpt
+	// when the dialog is saved, which would turn the commented value into a
+	// live one.
 	outputStr := stripComments(string(content))
 
 	// Parse worker_processes
@@ -89,167 +92,101 @@ func GetNginxWorkerConfigInfo() (*NginxConfigInfo, error) {
 		result.WorkerConnections, _ = strconv.Atoi(matches[1])
 	}
 
-	// Parse keepalive_timeout
-	ktRe := regexp.MustCompile(`keepalive_timeout\s+(\d+[smhdwMy]?);`)
-	if matches := ktRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.KeepaliveTimeout = matches[1]
+	conf, err := parser.ParseBytes(content, parser.Options{FilePath: confPath})
+	if err != nil {
+		return result, fmt.Errorf("failed to parse nginx.conf: %w", err)
 	}
-
-	// Parse gzip
-	gzipRe := regexp.MustCompile(`gzip\s+(on|off);`)
-	if matches := gzipRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.Gzip = matches[1]
-	}
-
-	// Parse gzip_min_length
-	gzipMinRe := regexp.MustCompile(`gzip_min_length\s+(\d+);`)
-	if matches := gzipMinRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.GzipMinLength, _ = strconv.Atoi(matches[1])
-	}
-
-	// Parse gzip_comp_level
-	gzipCompRe := regexp.MustCompile(`gzip_comp_level\s+(\d+);`)
-	if matches := gzipCompRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.GzipCompLevel, _ = strconv.Atoi(matches[1])
-	}
-
-	// Parse client_max_body_size with any unit (k, m, g)
-	cmaxRe := regexp.MustCompile(`client_max_body_size\s+(\d+[kmgKMG]?);`)
-	if matches := cmaxRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.ClientMaxBodySize = matches[1]
-	}
-
-	// Parse server_names_hash_bucket_size
-	hashRe := regexp.MustCompile(`server_names_hash_bucket_size\s+(\d+[kmgKMG]?);`)
-	if matches := hashRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.ServerNamesHashBucketSize = matches[1]
-	}
-
-	// Parse client_header_buffer_size with any unit (k, m, g)
-	headerRe := regexp.MustCompile(`client_header_buffer_size\s+(\d+[kmgKMG]?);`)
-	if matches := headerRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.ClientHeaderBufferSize = matches[1]
-	}
-
-	// Parse client_body_buffer_size with any unit (k, m, g)
-	bodyRe := regexp.MustCompile(`client_body_buffer_size\s+(\d+[kmgKMG]?);`)
-	if matches := bodyRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.ClientBodyBufferSize = matches[1]
-	}
-
-	// Parse proxy_cache_path settings
-	proxyCachePathRe := regexp.MustCompile(`proxy_cache_path\s+([^;]+);`)
-	if matches := proxyCachePathRe.FindStringSubmatch(outputStr); len(matches) > 1 {
-		result.ProxyCache.Enabled = true
-		proxyCacheParams := matches[1]
-
-		// Extract path (first parameter)
-		pathRe := regexp.MustCompile(`^\s*([^\s]+)`)
-		if pathMatches := pathRe.FindStringSubmatch(proxyCacheParams); len(pathMatches) > 1 {
-			result.ProxyCache.Path = pathMatches[1]
-		}
-
-		// Extract levels parameter
-		levelsRe := regexp.MustCompile(`levels=([^\s]+)`)
-		if levelsMatches := levelsRe.FindStringSubmatch(proxyCacheParams); len(levelsMatches) > 1 {
-			result.ProxyCache.Levels = levelsMatches[1]
-		}
-
-		// Extract use_temp_path parameter
-		useTempPathRe := regexp.MustCompile(`use_temp_path=(on|off)`)
-		if useTempPathMatches := useTempPathRe.FindStringSubmatch(proxyCacheParams); len(useTempPathMatches) > 1 {
-			result.ProxyCache.UseTempPath = useTempPathMatches[1]
-		}
-
-		// Extract keys_zone parameter
-		keysZoneRe := regexp.MustCompile(`keys_zone=([^\s]+)`)
-		if keysZoneMatches := keysZoneRe.FindStringSubmatch(proxyCacheParams); len(keysZoneMatches) > 1 {
-			result.ProxyCache.KeysZone = keysZoneMatches[1]
-		}
-
-		// Extract inactive parameter
-		inactiveRe := regexp.MustCompile(`inactive=([^\s]+)`)
-		if inactiveMatches := inactiveRe.FindStringSubmatch(proxyCacheParams); len(inactiveMatches) > 1 {
-			result.ProxyCache.Inactive = inactiveMatches[1]
-		}
-
-		// Extract max_size parameter
-		maxSizeRe := regexp.MustCompile(`max_size=([^\s]+)`)
-		if maxSizeMatches := maxSizeRe.FindStringSubmatch(proxyCacheParams); len(maxSizeMatches) > 1 {
-			result.ProxyCache.MaxSize = maxSizeMatches[1]
-		}
-
-		// Extract min_free parameter
-		minFreeRe := regexp.MustCompile(`min_free=([^\s]+)`)
-		if minFreeMatches := minFreeRe.FindStringSubmatch(proxyCacheParams); len(minFreeMatches) > 1 {
-			result.ProxyCache.MinFree = minFreeMatches[1]
-		}
-
-		// Extract manager_files parameter
-		managerFilesRe := regexp.MustCompile(`manager_files=([^\s]+)`)
-		if managerFilesMatches := managerFilesRe.FindStringSubmatch(proxyCacheParams); len(managerFilesMatches) > 1 {
-			result.ProxyCache.ManagerFiles = managerFilesMatches[1]
-		}
-
-		// Extract manager_sleep parameter
-		managerSleepRe := regexp.MustCompile(`manager_sleep=([^\s]+)`)
-		if managerSleepMatches := managerSleepRe.FindStringSubmatch(proxyCacheParams); len(managerSleepMatches) > 1 {
-			result.ProxyCache.ManagerSleep = managerSleepMatches[1]
-		}
-
-		// Extract manager_threshold parameter
-		managerThresholdRe := regexp.MustCompile(`manager_threshold=([^\s]+)`)
-		if managerThresholdMatches := managerThresholdRe.FindStringSubmatch(proxyCacheParams); len(managerThresholdMatches) > 1 {
-			result.ProxyCache.ManagerThreshold = managerThresholdMatches[1]
-		}
-
-		// Extract loader_files parameter
-		loaderFilesRe := regexp.MustCompile(`loader_files=([^\s]+)`)
-		if loaderFilesMatches := loaderFilesRe.FindStringSubmatch(proxyCacheParams); len(loaderFilesMatches) > 1 {
-			result.ProxyCache.LoaderFiles = loaderFilesMatches[1]
-		}
-
-		// Extract loader_sleep parameter
-		loaderSleepRe := regexp.MustCompile(`loader_sleep=([^\s]+)`)
-		if loaderSleepMatches := loaderSleepRe.FindStringSubmatch(proxyCacheParams); len(loaderSleepMatches) > 1 {
-			result.ProxyCache.LoaderSleep = loaderSleepMatches[1]
-		}
-
-		// Extract loader_threshold parameter
-		loaderThresholdRe := regexp.MustCompile(`loader_threshold=([^\s]+)`)
-		if loaderThresholdMatches := loaderThresholdRe.FindStringSubmatch(proxyCacheParams); len(loaderThresholdMatches) > 1 {
-			result.ProxyCache.LoaderThreshold = loaderThresholdMatches[1]
-		}
-
-		// Extract purger parameter
-		// purgerRe := regexp.MustCompile(`purger=(on|off)`)
-		// if purgerMatches := purgerRe.FindStringSubmatch(proxyCacheParams); len(purgerMatches) > 1 {
-		// 	result.ProxyCache.Purger = purgerMatches[1]
-		// }
-
-		// // Extract purger_files parameter
-		// purgerFilesRe := regexp.MustCompile(`purger_files=([^\s]+)`)
-		// if purgerFilesMatches := purgerFilesRe.FindStringSubmatch(proxyCacheParams); len(purgerFilesMatches) > 1 {
-		// 	result.ProxyCache.PurgerFiles = purgerFilesMatches[1]
-		// }
-
-		// // Extract purger_sleep parameter
-		// purgerSleepRe := regexp.MustCompile(`purger_sleep=([^\s]+)`)
-		// if purgerSleepMatches := purgerSleepRe.FindStringSubmatch(proxyCacheParams); len(purgerSleepMatches) > 1 {
-		// 	result.ProxyCache.PurgerSleep = purgerSleepMatches[1]
-		// }
-
-		// // Extract purger_threshold parameter
-		// purgerThresholdRe := regexp.MustCompile(`purger_threshold=([^\s]+)`)
-		// if purgerThresholdMatches := purgerThresholdRe.FindStringSubmatch(proxyCacheParams); len(purgerThresholdMatches) > 1 {
-		// 	result.ProxyCache.PurgerThreshold = purgerThresholdMatches[1]
-		// }
-	} else {
-		// No proxy_cache_path directive found, so disable it
-		result.ProxyCache.Enabled = false
-	}
+	readHTTPSettings(conf, result)
 
 	return result, nil
+}
+
+// readHTTPSettings reads the settings updateNginxConfig writes to the http
+// block from that same block. Most of them are also valid in a server or
+// location, whose values must not be loaded: saving the dialog would apply
+// them to every site.
+func readHTTPSettings(conf *ast.Config, info *NginxConfigInfo) {
+	for name, field := range map[string]*string{
+		"keepalive_timeout":             &info.KeepaliveTimeout,
+		"gzip":                          &info.Gzip,
+		"client_max_body_size":          &info.ClientMaxBodySize,
+		"server_names_hash_bucket_size": &info.ServerNamesHashBucketSize,
+		"client_header_buffer_size":     &info.ClientHeaderBufferSize,
+		"client_body_buffer_size":       &info.ClientBodyBufferSize,
+	} {
+		if directive := firstHTTPDirective(conf, name); directive != nil {
+			*field = strings.Join(directive.ParamValues(), " ")
+		}
+	}
+
+	for name, field := range map[string]*int{
+		"gzip_min_length": &info.GzipMinLength,
+		"gzip_comp_level": &info.GzipCompLevel,
+	} {
+		if directive := firstHTTPDirective(conf, name); directive != nil {
+			if value, err := strconv.Atoi(strings.Join(directive.ParamValues(), " ")); err == nil {
+				*field = value
+			}
+		}
+	}
+
+	if directive := firstHTTPDirective(conf, "proxy_cache_path"); directive != nil {
+		readProxyCachePath(directive, &info.ProxyCache)
+	}
+}
+
+// firstHTTPDirective returns the first directive called name directly in the
+// http block, or nil when there is none.
+func firstHTTPDirective(conf *ast.Config, name string) *ast.Directive {
+	for _, http := range conf.DirectivesByName("http") {
+		if directives := http.Block.DirectivesByName(name); len(directives) > 0 {
+			return directives[0]
+		}
+	}
+	return nil
+}
+
+// readProxyCachePath copies the arguments of a proxy_cache_path directive into
+// cache. Settings the directive does not name keep their value.
+func readProxyCachePath(directive *ast.Directive, cache *ProxyCacheConfig) {
+	cache.Enabled = true
+
+	for i, arg := range directive.ParamValues() {
+		// The first argument is the path
+		if i == 0 {
+			cache.Path = arg
+			continue
+		}
+
+		name, value, _ := strings.Cut(arg, "=")
+		switch name {
+		case "levels":
+			cache.Levels = value
+		case "use_temp_path":
+			cache.UseTempPath = value
+		case "keys_zone":
+			cache.KeysZone = value
+			cache.LoadedZone = zoneName(value)
+		case "inactive":
+			cache.Inactive = value
+		case "max_size":
+			cache.MaxSize = value
+		case "min_free":
+			cache.MinFree = value
+		case "manager_files":
+			cache.ManagerFiles = value
+		case "manager_sleep":
+			cache.ManagerSleep = value
+		case "manager_threshold":
+			cache.ManagerThreshold = value
+		case "loader_files":
+			cache.LoaderFiles = value
+		case "loader_sleep":
+			cache.LoaderSleep = value
+		case "loader_threshold":
+			cache.LoaderThreshold = value
+		}
+	}
 }
 
 // stripComments removes the comment text from nginx configuration content so
