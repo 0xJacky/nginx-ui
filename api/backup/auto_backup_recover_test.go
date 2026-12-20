@@ -70,6 +70,9 @@ func TestRestoreAutoBackupRecoversSoftDeletedTask(t *testing.T) {
 			router, session := newPluginStorageRouter(t)
 			task := createRecoverableAutoBackup(t, "daily backup", enabled)
 			path := autoBackupPath(task.ID)
+			if enabled {
+				require.NoError(t, cron.AddAutoBackupJob(task.ID, task.CronExpression))
+			}
 
 			recorder := pluginStorageRequest(router, http.MethodDelete, path, "", session)
 			require.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())

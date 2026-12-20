@@ -59,6 +59,7 @@ Demo = false
 ConfigDir = /source/nginx
 [server]
 Port = 9443
+TrustedProxies = 0.0.0.0/0
 `)
 
 	merged, skipped, err := BuildRestoreConfig(backupPath, currentPath, true)
@@ -79,6 +80,8 @@ Port = 9443
 	assert.Equal(t, "9443", config.Section("server").Key("Port").String())
 	assert.Contains(t, skipped, "app.JwtSecret")
 	assert.Contains(t, skipped, "auth.TrustedProxies")
+	assert.False(t, config.Section("server").HasKey("TrustedProxies"))
+	assert.Contains(t, skipped, "server.TrustedProxies")
 	assert.Contains(t, skipped, "crypto.Secret")
 	assert.Contains(t, skipped, "cluster.Node")
 	assert.Contains(t, skipped, "node.Secret")

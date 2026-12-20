@@ -20,9 +20,9 @@ Nginx UI 服务器监听的主机名。此选项用于配置 Nginx UI 服务器�
 
 - 类型：`string`
 - 支持的值：`release`，`debug`
-- 默认值：`debug`
+- 默认值：`release`（v3.2.0 及更早版本为 `debug`）
 
-此选项用于配置 Nginx UI 服务器的运行模式，主要影响日志打印的级别。
+此选项用于配置 Nginx UI 服务器的运行模式，主要影响日志打印的级别。在 `release` 模式下，遇到意外错误时只返回 `Server Error`，`debug` 模式会返回错误原文，两种模式的日志里都有详细信息。升级不会改变 `app.ini` 中已有的值。
 
 Nginx UI 的日志分为 6 个级别，分别为 `Debug`、`Info`、`Warn`、`Error`、`Panic` 和 `Fatal`，这些日志级别按照严重程度递增，
 
@@ -58,6 +58,24 @@ HTTP/2 需要启用 HTTPS。如果在未启用 HTTPS 的情况下启用 HTTP/2�
 ::: warning 警告
 HTTP/3 需要启用 HTTPS。如果在未启用 HTTPS 的情况下启用 HTTP/3，服务器将在启动时返回错误。
 :::
+
+HTTP/3 监听与 `Port` 相同编号的 UDP 端口。端口不可用时，Nginx UI 会记录一条错误日志，并在没有 HTTP/3 的情况下继续提供其他协议。平滑重启后也是如此，直到下一次完全停止再启动。
+
+## ReadHeaderTimeoutSeconds
+
+- 类型：`int`
+- 默认值：`10`
+- 版本：`> v3.2.0`
+
+客户端发完请求头的时限，单位为秒。负数表示不限制。
+
+## IdleTimeoutSeconds
+
+- 类型：`int`
+- 默认值：`120`
+- 版本：`> v3.2.0`
+
+没有进行中请求的连接的保留时间，单位为秒。不影响 WebSocket 连接和耗时较长的响应。Nginx UI 前面的反向代理应当更早关闭空闲连接。负数表示不限制。
 
 ## HttpHost
 - 类型: `string`

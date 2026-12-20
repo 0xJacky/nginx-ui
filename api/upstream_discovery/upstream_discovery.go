@@ -33,6 +33,7 @@ func InitRouter(r *gin.RouterGroup) {
 		BeforeModify(mutationMiddleware...).
 		BeforeDestroy(mutationMiddleware...).
 		BeforeRecover(mutationMiddleware...)
+	c.AllowTrash().AllowPermanentDelete()
 	c.GetListHook(func(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
 		ctx.SetFussy("upstream_name", "service").SetEqual("kind", "enabled")
 		setView(ctx)
@@ -184,8 +185,8 @@ func removeFile(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
 // scheduleAgain makes a recovered binding due at once, which writes its file
 // back. A binding whose upstream name was taken meanwhile stays deleted.
 func scheduleAgain(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
-	// The recover chain runs no executed hooks, so the row is updated
-	// before it is restored.
+	// The row is updated before it is restored, so that the binding is due from
+	// the moment the scheduler sees it again.
 	ctx.BeforeExecuteHook(func(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
 		q := query.UpstreamDiscovery
 		taken, err := q.Where(q.UpstreamName.Eq(ctx.Model.UpstreamName), q.ID.Neq(ctx.Model.ID)).Count()

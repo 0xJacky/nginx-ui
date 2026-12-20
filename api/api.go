@@ -4,6 +4,7 @@ import (
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
+	"github.com/spf13/cast"
 )
 
 // CurrentUser returns the user the request is authenticated as. It panics when
@@ -30,6 +31,20 @@ func ActorName(c *gin.Context) string {
 		}
 	}
 	return ""
+}
+
+// BatchIDs returns the ids in the payload of a batch update as they were sent,
+// for hooks that run before cosy decodes them.
+func BatchIDs(payload map[string]any) []string {
+	values, ok := payload["ids"].([]any)
+	if !ok {
+		values = []any{payload["ids"]}
+	}
+	ids := make([]string, len(values))
+	for i, value := range values {
+		ids[i] = cast.ToString(value)
+	}
+	return ids
 }
 
 func SetSSEHeaders(c *gin.Context) {

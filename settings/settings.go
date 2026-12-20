@@ -164,13 +164,11 @@ func Save() (err error) {
 func saveLocked(previous *settingsSnapshot) (err error) {
 	clearEmptyListKeys(settings.Conf)
 
-	settings.ReflectFrom("app", settings.AppSettings)
-	settings.ReflectFrom("server", settings.ServerSettings)
-	settings.ReflectFrom("log", settings.LogSettings)
-	settings.ReflectFrom("sls", settings.SLSSettings)
-
-	for name, ptr := range sections.AllFromFront() {
-		settings.ReflectFrom(name, ptr)
+	for _, target := range settingsTargets() {
+		if err = settings.ReflectFrom(target.name, target.ptr); err != nil {
+			discardConfChanges()
+			return
+		}
 	}
 
 	if keys := unstorableKeys(settings.Conf); len(keys) > 0 {
@@ -203,29 +201,8 @@ func saveLocked(previous *settingsSnapshot) (err error) {
 		return
 	}
 
-	err = settings.MapTo("app", settings.AppSettings)
-	if err != nil {
-		return
-	}
-
-	err = settings.MapTo("server", settings.ServerSettings)
-	if err != nil {
-		return
-	}
-
-	err = settings.MapTo("log", settings.LogSettings)
-	if err != nil {
-		return
-	}
-
-	err = settings.MapTo("sls", settings.SLSSettings)
-	if err != nil {
-		return
-	}
-
-	for name, ptr := range sections.AllFromFront() {
-		err = settings.MapTo(name, ptr)
-		if err != nil {
+	for _, target := range settingsTargets() {
+		if err = settings.MapTo(target.name, target.ptr); err != nil {
 			return
 		}
 	}
@@ -245,8 +222,8 @@ func discardConfChanges() {
 	}
 }
 
-// saveConfAtomically is the only writer of app.ini; cosy's settings.Save
-// writes the file world-readable and must not be used.
+// saveConfAtomically is the only writer of app.ini; cosy's settings.Save knows
+// nothing of the checks and the kept values of saveLocked and must not be used.
 func saveConfAtomically(conf *ini.File, confPath string) (err error) {
 	content, err := encodeConf(conf)
 	if err != nil {

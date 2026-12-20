@@ -10,8 +10,9 @@ import (
 
 // confLoadOptions are the options cosy loads app.ini with.
 var confLoadOptions = ini.LoadOptions{
-	Loose:        true,
-	AllowShadows: true,
+	Loose:                 true,
+	AllowShadows:          true,
+	EscapeSliceDelimiters: true,
 }
 
 // iniReferencePattern matches the %(name)s references ini.v1 expands in values.

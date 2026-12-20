@@ -589,10 +589,14 @@ func BatchUpdateSites(c *gin.Context) {
 	cosy.Core[model.Site](c).SetValidRules(gin.H{
 		"namespace_id": "required",
 	}).
-		BeforeExecuteHook(func(ctx *cosy.Ctx[model.Site]) {
-			effectedPath := make([]string, len(ctx.BatchEffectedIDs))
+		// The client picks sites by name, but cosy only takes primary keys as ids
+		// and refuses others when it decodes the payload, so the names are
+		// replaced by the ids of the rows before that.
+		BeforeDecodeHook(func(ctx *cosy.Ctx[model.Site]) {
+			names := api.BatchIDs(ctx.Payload)
+			effectedPath := make([]string, len(names))
 			var sites []*model.Site
-			for i, name := range ctx.BatchEffectedIDs {
+			for i, name := range names {
 				path, err := site.ResolveAvailablePath(name)
 				if err != nil {
 					ctx.AbortWithError(err)
@@ -613,9 +617,6 @@ func BatchUpdateSites(c *gin.Context) {
 				return
 			}
 
-			// The client picks sites by name, but cosy casts every batch id to
-			// the numeric primary key before building "WHERE <key> IN ?", so a
-			// path item key matches no row. Hand it the row ids instead.
 			rows, err := s.Select(s.ID).Where(s.Path.In(effectedPath...)).Find()
 			if err != nil {
 				ctx.AbortWithError(err)
@@ -625,7 +626,7 @@ func BatchUpdateSites(c *gin.Context) {
 			for i, row := range rows {
 				ids[i] = strconv.FormatUint(row.ID, 10)
 			}
-			ctx.BatchEffectedIDs = ids
+			ctx.Payload["ids"] = ids
 
 			// The ingress controller sets the namespace of the sites it
 			// generates; moving one is refused unless forced.

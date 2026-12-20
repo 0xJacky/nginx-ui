@@ -18,6 +18,8 @@ Applicable for version v2.0.0-beta.37 and above.
 | EnableHTTPS           | NGINX_UI_SERVER_ENABLE_HTTPS          |
 | EnableH2              | NGINX_UI_SERVER_ENABLE_H2             |
 | EnableH3              | NGINX_UI_SERVER_ENABLE_H3             |
+| ReadHeaderTimeoutSeconds | NGINX_UI_SERVER_READ_HEADER_TIMEOUT_SECONDS |
+| IdleTimeoutSeconds    | NGINX_UI_SERVER_IDLE_TIMEOUT_SECONDS  |
 
 ## Database
 | Configuration Setting | Environment Variable |

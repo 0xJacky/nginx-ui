@@ -128,7 +128,7 @@ func GetNode(c *gin.Context) {
 }
 
 func GetNodeList(c *gin.Context) {
-	core := cosy.Core[model.Node](c).SetFussy("name")
+	core := cosy.Core[model.Node](c).AllowTrash().SetFussy("name")
 	if c.Query("enabled") != "" {
 		core.GormScope(func(tx *gorm.DB) *gorm.DB {
 			return tx.Where("enabled = ?", cast.ToInt(cast.ToBool(c.Query("enabled"))))

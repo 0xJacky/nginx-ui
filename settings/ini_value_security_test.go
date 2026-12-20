@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,6 +145,19 @@ func TestSaveKeepsMultiLineAndListValues(t *testing.T) {
 			assert.Equal(t, key.ValueWithShadows(), reloaded.Section(section).Key(key.Name()).ValueWithShadows(),
 				section+"."+key.Name())
 		}
+	}
+}
+
+// Lists in one key are split at commas and unescaped when they are read, so
+// Windows and network paths have to be escaped when they are written.
+func TestSaveKeepsBackslashesAndCommasInLists(t *testing.T) {
+	useTempConf(t)
+	want := []string{`C:\nginx\logs`, `\\server\share`, "/var/log/a,b"}
+	NginxSettings.LogDirWhiteList = slices.Clone(want)
+
+	for range 2 { // the second save writes what the first one has reloaded
+		require.NoError(t, Save())
+		assert.Equal(t, want, NginxSettings.LogDirWhiteList)
 	}
 }
 

@@ -31,8 +31,8 @@ import (
 func Program(ctx context.Context, confPath string) func(l []net.Listener) error {
 	return func(l []net.Listener) error {
 		listener := process.NewLifecycleListener(l[0])
-		programCtx, programCancel := context.WithCancel(ctx)
-		defer programCancel()
+		programCtx, programCancel := context.WithCancelCause(ctx)
+		defer programCancel(nil)
 
 		cosy.RegisterMigrationsBeforeAutoMigrate(migrate.BeforeAutoMigrate)
 
@@ -58,8 +58,9 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 		defer logger.Sync()
 		defer logger.Info("Server exited")
 
-		// Gin router initialization
-		cRouter.Init()
+		// Gin router initialization. It returns an error for an invalid trusted
+		// proxy, which router.InitRouter reports together with those of [auth].
+		_ = cRouter.Init()
 
 		// Kernel boot
 		cKernel.Boot(programCtx)
@@ -99,30 +100,16 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 			}
 		}
 
-		// Create and initialize the server factory
-		serverFactory := cKernel.NewServerFactory(handler, tlsConfig)
-		if err := serverFactory.Initialize(); err != nil {
-			logger.Fatalf("Failed to initialize server factory: %v", err)
-			return err
-		}
-
-		go func() {
-			logger.Info("Started graceful shutdown handler goroutine")
-			// Wait for context cancellation
-			<-programCtx.Done()
-
-			// Graceful shutdown
-			logger.Info("Shutting down servers...")
-			if err := serverFactory.Shutdown(programCtx); err != nil {
-				if kernel.IsUnknownServerListenError(err) {
-					logger.Errorf("Error during server shutdown: %v", err)
-				}
-			}
-			logger.Info("Graceful shutdown handler goroutine completed")
-		}()
-
 		// Start the servers
-		if err := serverFactory.Start(programCtx, listener); err != nil {
+		servers, err := process.StartServers(programCtx, listener, handler, cKernel.CreateServers(tlsConfig))
+		if err != nil {
+			if !kernel.IsUnknownServerListenError(err) {
+				// Stopped, or replaced by a new process, while still starting.
+				// Exiting here would also close the public listener, which the
+				// first process holds for all that follow it.
+				logger.Infof("Stopped before the servers were running: %v", err)
+				return nil
+			}
 			logger.Fatalf("Failed to start servers: %v", err)
 			return err
 		}
@@ -131,12 +118,14 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 		case <-programCtx.Done():
 		case <-listener.Done():
 			logger.Info("Listener closed during process handover, stopping program services")
-			programCancel()
+			programCancel(process.ErrReplaced)
 		}
 
 		// Graceful shutdown
 		logger.Info("Shutting down servers...")
-		if err := serverFactory.Shutdown(programCtx); err != nil {
+		shutdownCtx, cancel := process.ShutdownContext(programCtx)
+		defer cancel()
+		if err := servers.ShutdownAll(shutdownCtx); err != nil {
 			if kernel.IsUnknownServerListenError(err) {
 				logger.Errorf("Error during server shutdown: %v", err)
 			}
@@ -187,7 +176,7 @@ func main() {
 
 	kernel.Anchor()
 
-	var programCancel context.CancelFunc
+	var programCancel context.CancelCauseFunc
 
 	err = risefront.New(mainCtx, risefront.Config{
 		Run: func(l []net.Listener) error {
@@ -199,7 +188,7 @@ func main() {
 				}
 			}
 			// Create a new context for the program itself, derived from the main context.
-			programCtx, cancel := context.WithCancel(mainCtx)
+			programCtx, cancel := context.WithCancelCause(mainCtx)
 			// Store the cancel function so the Shutdown callback can use it.
 			programCancel = cancel
 			err := Program(programCtx, confPath)(l)
@@ -217,7 +206,7 @@ func main() {
 		Shutdown: func() {
 			// This is called by risefront.Restart() to shut down the old program.
 			if programCancel != nil {
-				programCancel()
+				programCancel(process.ErrReplaced)
 			}
 		},
 		Name:      "nginx-ui",

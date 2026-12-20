@@ -105,6 +105,25 @@ func TestSaveSettingsSectionReportsFieldErrorsWithinTheSection(t *testing.T) {
 	assert.Equal(t, "unchanged", appsettings.OpenAISettings.Model)
 }
 
+// An app.ini written by hand or by an older version need not have EnableH2. It
+// has to stay off then: with a default of true, which needs HTTPS, no server
+// setting could be saved.
+func TestServerSettingsWithoutAnHTTP2KeyCanBeSaved(t *testing.T) {
+	confPath := useTempSettingsFile(t)
+	require.NoError(t, os.WriteFile(confPath, []byte("[server]\nPort = 9000\n"), 0o600))
+	appsettings.Init(confPath)
+
+	// The page sends back what it was given, including the fields it does not
+	// know.
+	section, err := json.Marshal(buildSettingsResponse()["server"])
+	require.NoError(t, err)
+	w := postSection(t, "server", string(section))
+
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.JSONEq(t, string(section), w.Body.String())
+	assert.False(t, cSettings.ServerSettings.EnableH2)
+}
+
 func TestSaveSettingsSectionRejectsInvalidServerCombination(t *testing.T) {
 	useTempSettingsFile(t)
 	cSettings.ServerSettings.EnableH2 = false

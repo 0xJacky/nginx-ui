@@ -96,7 +96,7 @@ func ModifyAcmeUser(c *gin.Context) {
 }
 
 func GetAcmeUserList(c *gin.Context) {
-	core := cosy.Core[model.AcmeUser](c).SetFussy("name", "email")
+	core := cosy.Core[model.AcmeUser](c).AllowTrash().SetFussy("name", "email")
 	if internalmcp.IsServiceTokenRequest(c) {
 		core.SetTransformer(redactAcmeUser)
 	}
@@ -104,7 +104,7 @@ func GetAcmeUserList(c *gin.Context) {
 }
 
 func DestroyAcmeUser(c *gin.Context) {
-	cosy.Core[model.AcmeUser](c).Destroy()
+	cosy.Core[model.AcmeUser](c).AllowPermanentDelete().Destroy()
 }
 
 func RecoverAcmeUser(c *gin.Context) {

@@ -61,6 +61,7 @@ func GetDnsCredential(c *gin.Context) {
 
 func GetDnsCredentialList(c *gin.Context) {
 	core := cosy.Core[model.DnsCredential](c).
+		AllowTrash().
 		SetEqual("provider_code").
 		SetEqual("provider").
 		SetFussy("name")
@@ -138,7 +139,7 @@ func EditDnsCredential(c *gin.Context) {
 }
 
 func DeleteDnsCredential(c *gin.Context) {
-	cosy.Core[model.DnsCredential](c).Destroy()
+	cosy.Core[model.DnsCredential](c).AllowPermanentDelete().Destroy()
 }
 
 // RecoverDnsCredential restores a credential from the trash. Deleting one

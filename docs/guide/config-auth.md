@@ -33,7 +33,8 @@ TrustedProxies = 10.0.0.0/8
 reverse proxy. The official Docker image automatically trusts only its bundled
 loopback Nginx proxy. Custom reverse proxies must be listed explicitly, and the
 application must be restarted after changing this setting. Never use
-`0.0.0.0/0` or `::/0`.
+`0.0.0.0/0` or `::/0`. Entries under `TrustedProxies` in the `[server]` section
+count as well.
 
 ## BanThresholdMinutes
 - Type: `int`

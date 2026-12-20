@@ -125,3 +125,9 @@ func TestActorNameThroughAuthMiddleware(t *testing.T) {
 		})
 	}
 }
+
+func TestBatchIDsKeepsNamesAsSent(t *testing.T) {
+	// cosy accepts a list of strings and numbers, or a single one.
+	assert.Equal(t, []string{"my site.conf", "12"}, BatchIDs(map[string]any{"ids": []any{"my site.conf", float64(12)}}))
+	assert.Equal(t, []string{"my site.conf"}, BatchIDs(map[string]any{"ids": "my site.conf"}))
+}

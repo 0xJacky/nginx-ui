@@ -8,6 +8,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	cSettings "github.com/uozi-tech/cosy/settings"
 )
 
 func setupClientIPTest(t *testing.T, isOfficialDocker bool, trustedProxies []string) *gin.Engine {
@@ -105,6 +106,20 @@ func TestClientIPUsesConfiguredMultiHopProxyChain(t *testing.T) {
 		"203.0.113.20, 198.51.100.10", "")
 
 	require.Equal(t, "203.0.113.20", clientIP)
+}
+
+// cosy logs a hint that names [server] TrustedProxies when it ignores a
+// forwarding header, so that setting has to work next to [auth] TrustedProxies.
+func TestClientIPTrustsProxiesOfTheServerSection(t *testing.T) {
+	originalTrustedProxies := cSettings.ServerSettings.TrustedProxies
+	t.Cleanup(func() { cSettings.ServerSettings.TrustedProxies = originalTrustedProxies })
+	cSettings.ServerSettings.TrustedProxies = []string{" 192.0.2.0/24", ""}
+	engine := setupClientIPTest(t, false, []string{"127.0.0.1"})
+
+	for _, proxy := range []string{"127.0.0.1:1234", "192.0.2.10:1234"} {
+		require.Equal(t, "203.0.113.20", requestClientIP(t, engine, proxy, "203.0.113.20", ""))
+	}
+	require.Equal(t, "198.51.100.10", requestClientIP(t, engine, "198.51.100.10:1234", "203.0.113.20", ""))
 }
 
 func TestConfigureTrustedProxiesRejectsInvalidNetwork(t *testing.T) {

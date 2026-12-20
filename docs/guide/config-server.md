@@ -81,9 +81,11 @@ client.
 
 - Type: `string`
 - Supported value: `release`，`debug`
-- Default: `debug`
+- Default: `release` (`debug` up to v3.2.0)
 
 This option is used to configure the running mode of the Nginx UI server, which mainly affects the level of log printing.
+In `release` mode, the response to an unexpected error is also just `Server Error`, while `debug` mode returns the text of
+the error. The log has the details in both modes. A value that is already in `app.ini` is not changed by an upgrade.
 
 The log level of Nginx UI is divided into 6 levels: `Debug`, `Info`, `Warn`, `Error`, `Panic` and `Fatal`. These log levels increase in severity.
 
@@ -119,6 +121,27 @@ This option is used to enable HTTP/3 support for the Nginx UI server.
 ::: warning
 HTTP/3 requires HTTPS to be enabled. If you enable HTTP/3 without enabling HTTPS, the server will return an error during startup.
 :::
+
+HTTP/3 listens on the UDP port with the number of `Port`. If it is not available, Nginx UI logs an error and serves the
+other protocols without HTTP/3. This is also the case after a graceful restart, until the next full stop and start.
+
+## ReadHeaderTimeoutSeconds
+
+- Type: `int`
+- Default: `10`
+- Version: `> v3.2.0`
+
+The time a client has to send the headers of a request, in seconds. A negative value disables the limit.
+
+## IdleTimeoutSeconds
+
+- Type: `int`
+- Default: `120`
+- Version: `> v3.2.0`
+
+How long a connection without a running request is kept open, in seconds. WebSocket connections and long responses are not
+affected. A reverse proxy in front of Nginx UI should close its idle connections earlier than that. A negative value
+disables the limit.
 
 ## HttpHost
 - Type: `string`
