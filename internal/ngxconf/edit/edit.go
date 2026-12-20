@@ -111,9 +111,10 @@ func expandToLine(src string, s Span) Span {
 
 // InsertLines adds lines to a block. With a nil anchor they become the first
 // lines of the body, otherwise they follow the line of the anchor directive.
-// root marks the whole text as the body, which is how a location body is kept
-// by the basic mode editor. Inserted lines match the source's line ending
-// (CRLF or LF).
+// When a directive on that line continues on the next one, they follow the line
+// it ends on. root marks the whole text as the body, which is how a location
+// body is kept by the basic mode editor. Inserted lines match the source's line
+// ending (CRLF or LF).
 func InsertLines(src string, block *Statement, root bool, anchor *Statement, lines []string) string {
 	if !root && block == nil {
 		return src
@@ -141,9 +142,14 @@ func InsertLines(src string, block *Statement, root bool, anchor *Statement, lin
 		pos = anchor.End
 	}
 
-	nl := strings.IndexByte(src[pos:], '\n')
-	if nl >= 0 && pos+nl < bodyEnd {
-		at := pos + nl + 1
+	var children []*Statement
+	if block != nil {
+		children = block.Children
+	} else if roots, err := Parse(src); err == nil {
+		children = roots
+	}
+	if nl := lineBreakBetween(src, children, pos, bodyEnd); nl >= 0 {
+		at := nl + 1
 		var b strings.Builder
 		for _, line := range lines {
 			b.WriteString(indent)
@@ -178,7 +184,29 @@ func InsertLines(src string, block *Statement, root bool, anchor *Statement, lin
 		b.WriteString(parentIndent)
 		return src[:pos] + b.String() + src[bodyEnd:]
 	}
-	return src[:pos] + " " + strings.Join(lines, " ") + src[pos:]
+	// Same spacing as InsertBefore, so RemoveSpans restores the original text.
+	pos += len(leadingWhitespace(src[pos:]))
+	return src[:pos] + strings.Join(lines, " ") + " " + src[pos:]
+}
+
+// lineBreakBetween returns the offset of the first line break in src[pos:end]
+// that lies outside the given sibling statements, or -1 when there is none. A
+// break inside a statement belongs to a quoted value, to wrapped arguments or
+// to a nested block, and a line added there would become part of it.
+func lineBreakBetween(src string, siblings []*Statement, pos, end int) int {
+	for _, st := range siblings {
+		if st.Start < pos {
+			continue
+		}
+		if nl := strings.IndexByte(src[pos:st.Start], '\n'); nl >= 0 {
+			return pos + nl
+		}
+		pos = st.End
+	}
+	if nl := strings.IndexByte(src[pos:end], '\n'); nl >= 0 {
+		return pos + nl
+	}
+	return -1
 }
 
 // InsertBefore adds lines in front of the directive st, above the comments

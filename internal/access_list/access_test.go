@@ -1,6 +1,7 @@
 package access_list
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -292,4 +293,85 @@ func TestApplyServerListOnSingleLineACMELocationStaysParseable(t *testing.T) {
 	require.NoError(t, err, "broken config:\n%s", out)
 	assert.Equal(t, ModeList, states[0].Mode)
 	assert.Equal(t, ModeACME, states[0].Locations[0].Mode)
+}
+
+// sharedLineConfigs have a directive that spans lines on the line of the
+// listen directive, the anchor of the server level include.
+var sharedLineConfigs = map[string]string{
+	"quoted value":         "server {\n    listen 80; add_header Content-Security-Policy \"default-src 'self';\n        img-src *\";\n    server_tokens off;\n}\n",
+	"wrapped arguments":    "server {\n    listen 80; ssl_protocols TLSv1.2\n        TLSv1.3;\n    server_tokens off;\n}\n",
+	"location":             "server {\n    listen 80; location / {\n        return 200;\n    }\n}\n",
+	"lua block":            "server {\n    listen 80; access_by_lua_block {\n        local s = \"}\"\n    }\n}\n",
+	"closes with the line": "server {\n    listen 80; location / {\n        return 200;\n    } }\n",
+	"trailing comment":     "server {\n    listen 80; # \"public; {\n    server_tokens off;\n}\n",
+	"no space":             "server {listen 80;}",
+}
+
+func TestApplyServerListNextToMultiLineDirective(t *testing.T) {
+	for name, lf := range sharedLineConfigs {
+		for ending, src := range map[string]string{"lf": lf, "crlf": strings.ReplaceAll(lf, "\n", "\r\n")} {
+			t.Run(name+" "+ending, func(t *testing.T) {
+				out, err := Apply(src, []Change{{Server: 0, Mode: ModeList, Slug: "office"}})
+				require.NoError(t, err)
+				states, err := State(out)
+				require.NoError(t, err, "broken config:\n%s", out)
+				assert.Equal(t, ModeList, states[0].Mode, out)
+				assert.Equal(t, "office", states[0].Slug)
+
+				again, err := Apply(out, []Change{{Server: 0, Mode: ModeList, Slug: "office"}})
+				require.NoError(t, err)
+				assert.Equal(t, out, again)
+
+				back, err := Apply(again, []Change{{Server: 0, Mode: ModePublic}})
+				require.NoError(t, err)
+				assert.Equal(t, src, back)
+			})
+		}
+	}
+}
+
+func TestApplyLocationNextToMultiLineDirective(t *testing.T) {
+	src := "server {\n    listen 80;\n    location / { add_header X \"a;\n        b\";\n        return 200;\n    }\n}\n"
+	for _, change := range []Change{
+		{Server: 0, Location: loc(0), Mode: ModeList, Slug: "office"},
+		{Server: 0, Location: loc(0), Mode: ModePublic},
+	} {
+		out, err := Apply(src, []Change{change})
+		require.NoError(t, err)
+		states, err := State(out)
+		require.NoError(t, err)
+		assert.Equal(t, change.Mode, states[0].Locations[0].Mode, out)
+
+		back, err := Apply(out, []Change{{Server: 0, Location: loc(0), Mode: ModeInherit}})
+		require.NoError(t, err)
+		assert.Equal(t, src, back)
+	}
+}
+
+func TestApplyACMEExceptionNextToMultiLineDirective(t *testing.T) {
+	src := "server {\n    listen 80;\n    location /.well-known/acme-challenge/ { add_header X \"a;\n        b\";\n        root /var/www;\n    }\n}\n"
+	out, err := Apply(src, []Change{{Server: 0, Mode: ModeList, Slug: "office"}})
+	require.NoError(t, err)
+	states, err := State(out)
+	require.NoError(t, err)
+	assert.Equal(t, ModeList, states[0].Mode, out)
+	assert.Equal(t, ModeACME, states[0].Locations[0].Mode, out)
+
+	back, err := Apply(out, []Change{{Server: 0, Mode: ModePublic}})
+	require.NoError(t, err)
+	assert.Equal(t, src, back)
+}
+
+func TestApplyToLocationNextToMultiLineDirective(t *testing.T) {
+	content := "include blocklists/1.conf; add_header X \"a;\n    b\";\nreturn 200;\n"
+	cfg := &nginx.NgxConfig{Servers: []*nginx.NgxServer{{
+		Locations: []*nginx.NgxLocation{{Path: "/", Content: content}},
+	}}}
+	require.NoError(t, ApplyTo(cfg, []Change{{Server: 0, Location: loc(0), Mode: ModeList, Slug: "office"}}))
+	states, err := StateOf(cfg)
+	require.NoError(t, err)
+	assert.Equal(t, ModeList, states[0].Locations[0].Mode, cfg.Servers[0].Locations[0].Content)
+
+	require.NoError(t, ApplyTo(cfg, []Change{{Server: 0, Location: loc(0), Mode: ModeInherit}}))
+	assert.Equal(t, content, cfg.Servers[0].Locations[0].Content)
 }

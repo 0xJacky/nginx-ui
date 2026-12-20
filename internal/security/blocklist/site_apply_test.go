@@ -4,9 +4,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -368,4 +370,39 @@ func TestApplyToContentMovesMisplacedInclude(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, changed)
 	assert.Equal(t, inPlace, updated, "other sources are not moved")
+}
+
+func TestApplyToContentNextToMultiLineDirective(t *testing.T) {
+	cases := map[string]string{
+		"quoted value":         "server {\n    server_name a.test; add_header X \"a;\n        b\";\n    server_tokens off;\n}\n",
+		"wrapped arguments":    "server {\n    server_name a.test; ssl_protocols TLSv1.2\n        TLSv1.3;\n}\n",
+		"location":             "server {\n    listen 80; location / {\n        return 200;\n    }\n}\n",
+		"lua block":            "server {\n    listen 80; access_by_lua_block {\n        local s = \"}\"\n    }\n}\n",
+		"closes with the line": "server {\n    listen 80; location / {\n        return 200;\n    } }\n",
+		"no anchor":            "server { add_header X \"a;\n    b\";\n}\n",
+		"no space":             "server {listen 80;}",
+	}
+	for name, lf := range cases {
+		for ending, src := range map[string]string{"lf": lf, "crlf": strings.ReplaceAll(lf, "\n", "\r\n")} {
+			t.Run(name+" "+ending, func(t *testing.T) {
+				out, changed, err := ApplyToContent(src, 4, true)
+				require.NoError(t, err)
+				require.True(t, changed)
+				roots, err := textedit.Parse(out)
+				require.NoError(t, err, "broken config:\n%s", out)
+				require.Len(t, roots, 1)
+				assert.True(t, hasDirectBlocklistInclude(roots[0].Children, 4), out)
+
+				again, changed, err := ApplyToContent(out, 4, true)
+				require.NoError(t, err)
+				assert.False(t, changed)
+				assert.Equal(t, out, again)
+
+				back, changed, err := ApplyToContent(out, 4, false)
+				require.NoError(t, err)
+				require.True(t, changed)
+				assert.Equal(t, src, back)
+			})
+		}
+	}
 }

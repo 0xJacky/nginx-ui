@@ -14,6 +14,8 @@ func RemoveSpans(src string, spans []Span) string {
 
 // InsertLines adds lines to a block. With a nil anchor they become the first
 // lines of the body, otherwise they follow the line of the anchor directive.
+// When a directive on that line continues on the next one, they follow the line
+// it ends on.
 func InsertLines(src string, block *Statement, root bool, anchor *Statement, lines []string) string {
 	return edit.InsertLines(src, block, root, anchor, lines)
 }
