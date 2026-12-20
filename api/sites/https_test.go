@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -645,6 +646,80 @@ func TestEnableSiteHTTPSStreamsDoneAndCloses(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, doneCount)
+}
+
+// TestEnableSiteHTTPSKeepsCommentedSchemeRedirect enables HTTPS through the
+// websocket endpoint on a site whose HTTP to HTTPS redirect carries comments.
+func TestEnableSiteHTTPSKeepsCommentedSchemeRedirect(t *testing.T) {
+	for _, method := range []string{site.HTTPSChallengeHTTP01, site.HTTPSChallengeDNS01} {
+		t.Run(method, func(t *testing.T) {
+			f := setupHTTPSTest(t, `server {
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    root /srv/app;
+    if ($scheme = http) { # force https
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+}
+`, true)
+			setSitesDemoMode(t, false)
+			require.NoError(t, model.UseDB().AutoMigrate(&model.Cert{}, &model.ConfigBackup{}, &model.LLMSession{}))
+
+			original := *settings.NginxSettings
+			settings.NginxSettings.PIDPath = filepath.Join(f.confDir, "nginx.pid")
+			settings.NginxSettings.ReloadCmd = "true"
+			settings.NginxSettings.TestConfigCmd = "true"
+			require.NoError(t, os.WriteFile(settings.NginxSettings.PIDPath, []byte(strconv.Itoa(os.Getpid())), 0o644))
+			t.Cleanup(func() {
+				settings.NginxSettings.PIDPath = original.PIDPath
+				settings.NginxSettings.ReloadCmd = original.ReloadCmd
+				settings.NginxSettings.TestConfigCmd = original.TestConfigCmd
+			})
+			// Runs before the restores above: replications read the settings.
+			t.Cleanup(site.WaitForSync)
+
+			previousIssue := issueWithRecord
+			t.Cleanup(func() { issueWithRecord = previousIssue })
+			issueWithRecord = func(_ string, payload *cert.ConfigPayload, _ *cert.Logger) (*model.Cert, error) {
+				payload.SSLCertificatePath = "/etc/nginx/ssl/example.com_P256/fullchain.cer"
+				payload.SSLCertificateKeyPath = "/etc/nginx/ssl/example.com_P256/private.key"
+				return &model.Cert{Model: model.Model{ID: 9}}, nil
+			}
+
+			router := gin.New()
+			InitWebSocketRouter(router.Group("/api"))
+			server := httptest.NewServer(router)
+			t.Cleanup(server.Close)
+			conn, _, err := websocket.DefaultDialer.Dial(
+				"ws"+strings.TrimPrefix(server.URL, "http")+"/api/sites/"+httpsTestSite+"/https",
+				http.Header{"Origin": []string{server.URL}})
+			require.NoError(t, err)
+			defer conn.Close()
+			require.NoError(t, conn.WriteJSON(site.HTTPSRequest{
+				Domains:             []string{httpsTestSite},
+				ChallengeMethod:     method,
+				RedirectHTTPToHTTPS: true,
+				KeyType:             "P256",
+			}))
+
+			require.NoError(t, conn.SetReadDeadline(time.Now().Add(30*time.Second)))
+			var done site.HTTPSEvent
+			for done.Type != site.HTTPSEventDone {
+				done = site.HTTPSEvent{}
+				require.NoError(t, conn.ReadJSON(&done))
+			}
+			require.Equal(t, site.HTTPSStatusSuccess, done.Status, done.Message)
+
+			content, err := os.ReadFile(filepath.Join(f.confDir, "sites-available", httpsTestSite))
+			require.NoError(t, err)
+			assert.Contains(t, string(content), "ssl_certificate /etc/nginx/ssl/example.com_P256/fullchain.cer;")
+			assert.Contains(t, string(content),
+				"    if ($scheme = http) { # force https\n        return 301 https://$host$request_uri;\n    } # managed by Certbot\n")
+		})
+	}
 }
 
 func TestEnableSiteHTTPSClosesSocketWithoutRequest(t *testing.T) {

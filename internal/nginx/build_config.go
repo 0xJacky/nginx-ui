@@ -46,22 +46,7 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 	for _, u := range c.Upstreams {
 		upstream := ""
 		for _, directive := range u.Directives {
-			// Scope the comment to a single directive. Hoisting it out of the
-			// loop would re-emit the previous directive's comment on every
-			// following directive that has none.
-			var comments string
-			if directive.Comments != "" {
-				comments = buildComments(directive.Comments, 1)
-			}
-			if directive.Raw != "" {
-				upstream += comments + directive.Raw + "\n"
-				continue
-			}
-			if isBlockDirective(directive) {
-				upstream += comments + strings.TrimSpace(directive.Orig()) + "\n"
-				continue
-			}
-			upstream += fmt.Sprintf("%s\t%s;\n", comments, directive.Orig())
+			upstream += buildDirective(directive)
 		}
 		if u.TrailingComments != "" {
 			upstream += buildComments(u.TrailingComments, 1)
@@ -79,20 +64,9 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 
 		// directives
 		for _, directive := range s.Directives {
-			var comments string
-			if directive.Comments != "" {
-				comments = buildComments(directive.Comments, 1)
-			}
-			if directive.Raw != "" {
-				server += comments + directive.Raw + "\n"
-				continue
-			}
-			if directive.Params != "" {
-				if isBlockDirective(directive) {
-					server += comments + strings.TrimSpace(directive.Orig()) + "\n"
-				} else {
-					server += fmt.Sprintf("%s\t%s;\n", comments, directive.Orig())
-				}
+			// A directive without a value is a field that is not filled in.
+			if directive.Raw != "" || directive.Params != "" {
+				server += buildDirective(directive)
 			}
 		}
 
@@ -147,17 +121,32 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 	return
 }
 
-// isBlockDirective reports whether d already holds a complete "{ ... }" block
-// directive (such as an if block or *_by_lua_block produced by parseDirective)
-// and therefore must not have a trailing semicolon appended.
-func isBlockDirective(d *NgxDirective) bool {
-	if d == nil {
-		return false
+// buildDirective writes a directive of a server or an upstream with its
+// comments.
+func buildDirective(d *NgxDirective) string {
+	var comments string
+	if d.Comments != "" {
+		comments = buildComments(d.Comments, 1)
 	}
-	trimmed := strings.TrimSpace(d.Orig())
-	if trimmed == "" || !strings.Contains(trimmed, "{") {
-		return false
+	if d.Raw != "" {
+		return comments + d.Raw + "\n"
 	}
-	cfg, err := parser.ParseString(trimmed)
-	return err == nil && cfg != nil && cfg.Block != nil && len(cfg.Block.Directives) == 1 && cfg.Block.Directives[0].Block != nil
+	// Not trimmed: the last argument may end in an escaped space.
+	text := d.Orig()
+	if strings.TrimSpace(text) == "" {
+		return ""
+	}
+	if !isCompleteStatement(text) {
+		// On its own line, because the text may end in a comment.
+		text += "\n;"
+	}
+	return comments + text + "\n"
+}
+
+// isCompleteStatement reports whether text needs no ";" after it. That is the
+// case for a block directive, and for text typed into the editor that ends its
+// last statement itself or holds several blocks.
+func isCompleteStatement(text string) bool {
+	_, err := parser.ParseString(text)
+	return err == nil
 }

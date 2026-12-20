@@ -2,6 +2,7 @@ package nginx
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
@@ -28,9 +29,12 @@ func (s *NgxServer) parseServer(directive *ast.Directive) {
 	for _, d := range directive.Block.Directives {
 		switch d.Name {
 		case Location:
+			// The comment after "}" joins the ones above the location: the
+			// content holds only what is inside the block.
+			comments := append(openingComments(d), footerComment(d.Block)...)
 			location := &NgxLocation{
 				Path:     strings.Join(d.ParamRaws(), " "),
-				Comments: buildComment(d.LeadingComments),
+				Comments: buildComment(comments),
 			}
 			location.parseLocation(d, 0)
 			s.Locations = append(s.Locations, location)
@@ -40,10 +44,17 @@ func (s *NgxServer) parseServer(directive *ast.Directive) {
 				Comments:  buildDirectiveComment(d),
 			}
 			dir.parseDirective(d, 0)
+			if dir.Params == "" && !isFilledInLater(dir.Directive) {
+				// BuildConfig leaves out a server directive without a value,
+				// which is a field the user has not filled in. One written
+				// without arguments, such as "stub_status;", is kept as a
+				// whole statement.
+				dir.Directive, dir.Params = "", dir.Directive+";"
+			}
 			s.Directives = append(s.Directives, dir)
 		}
 	}
-	s.TrailingComments = buildComment(directive.Block.TrailingComments)
+	s.TrailingComments = buildComment(closingComments(directive.Block))
 }
 
 func (l *NgxLocation) ParseLocation(directive *ast.Directive, deep int) {
@@ -65,6 +76,12 @@ func (l *NgxLocation) parseLocation(directive *ast.Directive, deep int) {
 	for _, child := range directive.Block.Directives {
 		for _, c := range child.LeadingComments {
 			l.Content += strings.Repeat("\t", deep) + c.Raw + "\n"
+		}
+		if child.Block != nil {
+			// Comments between the name of a block and its "{".
+			for _, c := range child.InlineComments {
+				l.Content += strings.Repeat("\t", deep) + c.Raw + "\n"
+			}
 		}
 		params := child.ParamRaws()
 		l.Content += strings.Repeat("\t", deep) + child.SourceName()
@@ -94,6 +111,16 @@ func (l *NgxLocation) parseLocation(directive *ast.Directive, deep int) {
 
 func (d *NgxDirective) ParseDirective(directive *ast.Directive, deep int) {
 	d.parseDirective(directive, deep)
+}
+
+// isFilledInLater reports the directives Nginx UI creates without a value, for
+// the user or the HTTPS setup to fill in. Nginx never accepts them without one.
+func isFilledInLater(name string) bool {
+	switch name {
+	case "", "server_name", "root", "index", "ssl_certificate", "ssl_certificate_key":
+		return true
+	}
+	return false
 }
 
 func (d *NgxDirective) parseDirective(directive *ast.Directive, deep int) {
@@ -126,7 +153,33 @@ func (u *NgxUpstream) parseUpstream(directive *ast.Directive) {
 		d.parseDirective(us, 0)
 		u.Directives = append(u.Directives, d)
 	}
-	u.TrailingComments = buildComment(directive.Block.TrailingComments)
+	u.TrailingComments = buildComment(closingComments(directive.Block))
+}
+
+// openingComments returns the comments above a block and on its opening line.
+// That line is written from the fields of the block, so they all go above it.
+func openingComments(d *ast.Directive) []ast.Comment {
+	comments := slices.Clone(d.LeadingComments)
+	for _, inline := range d.InlineComments {
+		comments = append(comments, ast.Comment{Raw: inline.Raw})
+	}
+	if d.Block != nil && d.Block.HeaderComment != "" {
+		comments = append(comments, ast.Comment{Raw: d.Block.HeaderComment})
+	}
+	return comments
+}
+
+// closingComments returns the comments at the end of a block and the one after
+// its "}".
+func closingComments(b *ast.Block) []ast.Comment {
+	return append(slices.Clone(b.TrailingComments), footerComment(b)...)
+}
+
+func footerComment(b *ast.Block) []ast.Comment {
+	if b == nil || b.FooterComment == "" {
+		return nil
+	}
+	return []ast.Comment{{Raw: b.FooterComment}}
 }
 
 // buildComment drops the leading marker only. buildComments re-adds one when
@@ -194,15 +247,15 @@ func parse(block *ast.Block, ngxConfig *NgxConfig) (err error) {
 	if ngxConfig.RootBlock == "" {
 		if rootBlock := shouldUnwrapRootBlock(block); rootBlock != nil {
 			ngxConfig.RootBlock = rootBlock.Name
-			ngxConfig.RootBlockComments = buildComment(rootBlock.LeadingComments)
-			ngxConfig.OuterTrailingComments = buildComment(block.TrailingComments)
+			ngxConfig.RootBlockComments = buildComment(openingComments(rootBlock))
+			ngxConfig.OuterTrailingComments = buildComment(append(footerComment(rootBlock.Block), block.TrailingComments...))
 			return parse(rootBlock.Block, ngxConfig)
 		}
 	}
 
 	custom := &ast.Block{}
 	for _, v := range block.Directives {
-		comments := buildComment(v.LeadingComments)
+		comments := buildComment(openingComments(v))
 		switch v.Name {
 		case Server:
 			server := NewNgxServer()
