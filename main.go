@@ -99,30 +99,16 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 			}
 		}
 
-		// Create and initialize the server factory
-		serverFactory := cKernel.NewServerFactory(handler, tlsConfig)
-		if err := serverFactory.Initialize(); err != nil {
-			logger.Fatalf("Failed to initialize server factory: %v", err)
-			return err
-		}
-
-		go func() {
-			logger.Info("Started graceful shutdown handler goroutine")
-			// Wait for context cancellation
-			<-programCtx.Done()
-
-			// Graceful shutdown
-			logger.Info("Shutting down servers...")
-			if err := serverFactory.Shutdown(programCtx); err != nil {
-				if kernel.IsUnknownServerListenError(err) {
-					logger.Errorf("Error during server shutdown: %v", err)
-				}
-			}
-			logger.Info("Graceful shutdown handler goroutine completed")
-		}()
-
 		// Start the servers
-		if err := serverFactory.Start(programCtx, listener); err != nil {
+		servers, err := process.StartServers(programCtx, listener, handler, cKernel.CreateServers(tlsConfig))
+		if err != nil {
+			if !kernel.IsUnknownServerListenError(err) {
+				// Stopped, or replaced by a new process, while still starting.
+				// Exiting here would also close the public listener, which the
+				// first process holds for all that follow it.
+				logger.Infof("Stopped before the servers were running: %v", err)
+				return nil
+			}
 			logger.Fatalf("Failed to start servers: %v", err)
 			return err
 		}
@@ -136,7 +122,7 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 
 		// Graceful shutdown
 		logger.Info("Shutting down servers...")
-		if err := serverFactory.Shutdown(programCtx); err != nil {
+		if err := servers.ShutdownAll(programCtx); err != nil {
 			if kernel.IsUnknownServerListenError(err) {
 				logger.Errorf("Error during server shutdown: %v", err)
 			}
