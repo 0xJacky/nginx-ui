@@ -294,3 +294,142 @@ func TestParseMaxDepthLimit(t *testing.T) {
 		t.Fatalf("lua block at depth %d error = %v, want ErrSyntax", edit.DefaultMaxDepth+1, err)
 	}
 }
+
+// A line break inside a directive that shares the anchor's line belongs to that
+// directive, so the inserted line has to go behind it or stay on the line.
+func TestInsertLinesStaysOutsideOtherStatements(t *testing.T) {
+	const line = "include x.conf;"
+	cases := map[string]struct{ src, want string }{
+		"own line": {
+			src:  "server {\n    listen 80;\n    root /x;\n}\n",
+			want: "server {\n    listen 80;\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"trailing comment": {
+			src:  "server {\n    listen 80; # \"a; {\n    root /x;\n}\n",
+			want: "server {\n    listen 80; # \"a; {\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"directive on the same line": {
+			src:  "server {\n    listen 80; server_tokens off;\n    root /x;\n}\n",
+			want: "server {\n    listen 80; server_tokens off;\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"quoted value": {
+			src:  "server {\n    listen 80; add_header X \"a;\n        b\";\n    root /x;\n}\n",
+			want: "server {\n    listen 80; add_header X \"a;\n        b\";\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"two quoted values": {
+			src:  "server {\n    listen 80; add_header X 'a\n  b'; add_header Y \"c\n  d\"; # note }\n    root /x;\n}\n",
+			want: "server {\n    listen 80; add_header X 'a\n  b'; add_header Y \"c\n  d\"; # note }\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"wrapped arguments": {
+			src:  "server {\n    listen 80; ssl_protocols TLSv1.2 # old\n        TLSv1.3;\n    root /x;\n}\n",
+			want: "server {\n    listen 80; ssl_protocols TLSv1.2 # old\n        TLSv1.3;\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"nested block": {
+			src:  "server {\n    listen 80; location / {\n        return 200;\n    }\n    root /x;\n}\n",
+			want: "server {\n    listen 80; location / {\n        return 200;\n    }\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"lua block": {
+			src:  "server {\n    listen 80; access_by_lua_block {\n        local s = \"}\"\n    }\n    root /x;\n}\n",
+			want: "server {\n    listen 80; access_by_lua_block {\n        local s = \"}\"\n    }\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"nested block closes with the server": {
+			src:  "server {\n    listen 80; location / {\n        return 200;\n    } }\n",
+			want: "server {\n    listen 80; include x.conf; location / {\n        return 200;\n    } }\n",
+		},
+		"anchor ends the block": {
+			src:  "server {\n    listen 80; }\n",
+			want: "server {\n    listen 80; include x.conf; }\n",
+		},
+		"anchor touches the closing brace": {
+			src:  "server {\n    listen 80;}\n",
+			want: "server {\n    listen 80;include x.conf; }\n",
+		},
+		"single line without line break": {
+			src:  "server { listen 80; }",
+			want: "server { listen 80; include x.conf; }",
+		},
+		"no anchor, quoted value after the brace": {
+			src:  "server { add_header X \"a\n  b\";\n    root /x;\n}\n",
+			want: "server { add_header X \"a\n  b\";\n    include x.conf;\n    root /x;\n}\n",
+		},
+		"no anchor, empty block": {
+			src:  "server {}\n",
+			want: "server {include x.conf; }\n",
+		},
+	}
+	for name, tc := range cases {
+		for ending, eol := range map[string]string{"lf": "\n", "crlf": "\r\n"} {
+			t.Run(name+" "+ending, func(t *testing.T) {
+				src := strings.ReplaceAll(tc.src, "\n", eol)
+				want := strings.ReplaceAll(tc.want, "\n", eol)
+				server := mustParse(t, src)[0]
+				var anchor *edit.Statement
+				for _, st := range server.Children {
+					if st.Name == "listen" {
+						anchor = st
+					}
+				}
+
+				got := edit.InsertLines(src, server, false, anchor, []string{line})
+				if got != want {
+					t.Fatalf("InsertLines = %q, want %q", got, want)
+				}
+				if back := edit.RemoveSpans(got, includeSpans(t, got)); back != src {
+					t.Fatalf("RemoveSpans = %q, want %q", back, src)
+				}
+			})
+		}
+	}
+}
+
+func TestInsertLinesIntoBodyStaysOutsideOtherStatements(t *testing.T) {
+	cases := map[string]struct{ src, want string }{
+		"followed by a line": {
+			src:  "include x.conf; add_header X \"a\n  b\";\nproxy_pass http://app;\n",
+			want: "include x.conf; add_header X \"a\n  b\";\nallow all;\nproxy_pass http://app;\n",
+		},
+		"end of the body": {
+			src:  "include x.conf; add_header X \"a\n  b\";",
+			want: "include x.conf; add_header X \"a\n  b\";\nallow all;\n",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			roots := mustParse(t, tc.src)
+			block := &edit.Statement{BodyEnd: len(tc.src), Children: roots}
+			for _, body := range []*edit.Statement{block, nil} {
+				if got := edit.InsertLines(tc.src, body, true, roots[0], []string{"allow all;"}); got != tc.want {
+					t.Fatalf("InsertLines = %q, want %q", got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+func TestInsertLinesWithCommentKeepsMultiLineValue(t *testing.T) {
+	src := "location /x { return 200 \"a\n  b\"; }\n"
+	want := "location /x {\n    # note\n    allow all;\n    return 200 \"a\n  b\";\n}\n"
+	if got := edit.InsertLines(src, mustParse(t, src)[0], false, nil, []string{"# note", "allow all;"}); got != want {
+		t.Fatalf("InsertLines = %q, want %q", got, want)
+	}
+}
+
+func mustParse(t *testing.T, src string) []*edit.Statement {
+	t.Helper()
+	roots, err := edit.Parse(src)
+	if err != nil {
+		t.Fatalf("Parse(%q) error = %v", src, err)
+	}
+	return roots
+}
+
+func includeSpans(t *testing.T, src string) []edit.Span {
+	t.Helper()
+	var spans []edit.Span
+	edit.Walk(mustParse(t, src), func(st *edit.Statement) {
+		if st.Name == "include" {
+			spans = append(spans, edit.Span{Start: st.Start, End: st.End})
+		}
+	})
+	return spans
+}
