@@ -31,8 +31,8 @@ import (
 func Program(ctx context.Context, confPath string) func(l []net.Listener) error {
 	return func(l []net.Listener) error {
 		listener := process.NewLifecycleListener(l[0])
-		programCtx, programCancel := context.WithCancel(ctx)
-		defer programCancel()
+		programCtx, programCancel := context.WithCancelCause(ctx)
+		defer programCancel(nil)
 
 		cosy.RegisterMigrationsBeforeAutoMigrate(migrate.BeforeAutoMigrate)
 
@@ -58,8 +58,9 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 		defer logger.Sync()
 		defer logger.Info("Server exited")
 
-		// Gin router initialization
-		cRouter.Init()
+		// Gin router initialization. It returns an error for an invalid trusted
+		// proxy, which router.InitRouter reports together with those of [auth].
+		_ = cRouter.Init()
 
 		// Kernel boot
 		cKernel.Boot(programCtx)
@@ -117,12 +118,14 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 		case <-programCtx.Done():
 		case <-listener.Done():
 			logger.Info("Listener closed during process handover, stopping program services")
-			programCancel()
+			programCancel(process.ErrReplaced)
 		}
 
 		// Graceful shutdown
 		logger.Info("Shutting down servers...")
-		if err := servers.ShutdownAll(programCtx); err != nil {
+		shutdownCtx, cancel := process.ShutdownContext(programCtx)
+		defer cancel()
+		if err := servers.ShutdownAll(shutdownCtx); err != nil {
 			if kernel.IsUnknownServerListenError(err) {
 				logger.Errorf("Error during server shutdown: %v", err)
 			}
@@ -173,7 +176,7 @@ func main() {
 
 	kernel.Anchor()
 
-	var programCancel context.CancelFunc
+	var programCancel context.CancelCauseFunc
 
 	err = risefront.New(mainCtx, risefront.Config{
 		Run: func(l []net.Listener) error {
@@ -185,7 +188,7 @@ func main() {
 				}
 			}
 			// Create a new context for the program itself, derived from the main context.
-			programCtx, cancel := context.WithCancel(mainCtx)
+			programCtx, cancel := context.WithCancelCause(mainCtx)
 			// Store the cancel function so the Shutdown callback can use it.
 			programCancel = cancel
 			err := Program(programCtx, confPath)(l)
@@ -203,7 +206,7 @@ func main() {
 		Shutdown: func() {
 			// This is called by risefront.Restart() to shut down the old program.
 			if programCancel != nil {
-				programCancel()
+				programCancel(process.ErrReplaced)
 			}
 		},
 		Name:      "nginx-ui",

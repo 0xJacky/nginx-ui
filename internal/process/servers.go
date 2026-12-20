@@ -10,7 +10,24 @@ import (
 
 	cKernel "github.com/uozi-tech/cosy/kernel"
 	"github.com/uozi-tech/cosy/logger"
+	cSettings "github.com/uozi-tech/cosy/settings"
 )
+
+// ErrReplaced is the cause with which the context of a program ends when a new
+// process takes over from it.
+var ErrReplaced = errors.New("replaced by a new process")
+
+// ShutdownContext returns the context to shut the servers down with once the
+// program with the context ctx ends. Requests that have not finished when it is
+// done are cut off. After a handover they get the usual time, which the request
+// that asked for the restart needs for its own response. A process that has to
+// stop does so at once, because service managers wait only a few seconds.
+func ShutdownContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if ctx.Err() != nil && !errors.Is(context.Cause(ctx), ErrReplaced) {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(context.WithoutCancel(ctx), cSettings.ServerSettings.ShutdownTimeout())
+}
 
 // StartServers serves handler on listener with every one of servers, which are
 // in order of priority. HTTP/3 is an extra: when its server cannot start, the

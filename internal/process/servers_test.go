@@ -60,3 +60,70 @@ func TestStartServersReportsEveryOtherFailure(t *testing.T) {
 		})
 	}
 }
+
+// A request may be what asked for the restart, so it gets its response when a
+// new process takes over. A process that is told to stop does not wait.
+func TestShutdownWaitsForRequestsOnlyDuringAHandover(t *testing.T) {
+	for name, tt := range map[string]struct {
+		cause    error
+		finishes bool
+	}{
+		"replaced": {ErrReplaced, true},
+		"stopped":  {nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
+			running, release := make(chan struct{}), make(chan struct{})
+			handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				close(running)
+				<-release
+				w.WriteHeader(http.StatusTeapot)
+			})
+			main, stop := context.WithCancelCause(t.Context())
+			program, cancel := context.WithCancelCause(main)
+			defer cancel(nil)
+			manager, err := StartServers(program, listener, handler, []cKernel.Server{cKernel.NewHTTPServer()})
+			require.NoError(t, err)
+
+			type result struct {
+				status int
+				err    error
+			}
+			answered := make(chan result, 1)
+			go func() {
+				response, err := http.Get("http://" + listener.Addr().String())
+				if err != nil {
+					answered <- result{err: err}
+					return
+				}
+				defer response.Body.Close()
+				answered <- result{status: response.StatusCode}
+			}()
+			<-running
+
+			stop(tt.cause)
+			shutdown, cancelShutdown := ShutdownContext(program)
+			defer cancelShutdown()
+			done := make(chan error, 1)
+			go func() { done <- manager.ShutdownAll(shutdown) }()
+
+			if !tt.finishes {
+				assert.Error(t, (<-answered).err)
+				assert.ErrorIs(t, <-done, context.Canceled)
+				close(release)
+				return
+			}
+			select {
+			case <-done:
+				t.Fatal("the shutdown did not wait for the request")
+			case <-time.After(200 * time.Millisecond):
+			}
+			close(release)
+			got := <-answered
+			require.NoError(t, got.err)
+			assert.Equal(t, http.StatusTeapot, got.status)
+			assert.NoError(t, <-done)
+		})
+	}
+}
