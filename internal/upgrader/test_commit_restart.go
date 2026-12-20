@@ -1,6 +1,8 @@
 package upgrader
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,7 +12,6 @@ import (
 
 	"code.pfad.fr/risefront"
 	"github.com/minio/selfupdate"
-	"github.com/pkg/errors"
 )
 
 func (u *Upgrader) TestCommitAndRestart() error {
@@ -37,33 +38,33 @@ func (u *Upgrader) TestCommitAndRestart() error {
 	// Copy current executable to test file
 	srcFile, err := os.Open(u.ExPath)
 	if err != nil {
-		return errors.Wrap(err, "failed to open source executable")
+		return fmt.Errorf("failed to open source executable: %w", err)
 	}
 	defer srcFile.Close()
 
 	// Create destination file
 	destFile, err := os.Create(testBinaryPath)
 	if err != nil {
-		return errors.Wrap(err, "failed to create test executable")
+		return fmt.Errorf("failed to create test executable: %w", err)
 	}
 	defer destFile.Close()
 
 	// Copy file content
 	_, err = io.Copy(destFile, srcFile)
 	if err != nil {
-		return errors.Wrap(err, "failed to copy executable content")
+		return fmt.Errorf("failed to copy executable content: %w", err)
 	}
 
 	// Set executable permissions
 	if err = destFile.Chmod(0755); err != nil {
-		return errors.Wrap(err, "failed to set executable permission")
+		return fmt.Errorf("failed to set executable permission: %w", err)
 	}
 
 	// Reopen file for selfupdate
 	srcFile.Close()
 	srcFile, err = os.Open(testBinaryPath)
 	if err != nil {
-		return errors.Wrap(err, "failed to open test executable for update")
+		return fmt.Errorf("failed to open test executable for update: %w", err)
 	}
 	defer srcFile.Close()
 

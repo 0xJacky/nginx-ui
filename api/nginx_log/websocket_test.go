@@ -1,8 +1,11 @@
 package nginx_log
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	"github.com/stretchr/testify/require"
 )
 
 const keepaliveTestTimeout = 5 * time.Second
@@ -175,5 +179,270 @@ func TestHandleLogControlStopsWithSession(t *testing.T) {
 	case err := <-errChan:
 		t.Fatalf("session end reported %v", err)
 	default:
+	}
+}
+
+func dialLogSession(t *testing.T, url string, header http.Header) (*websocket.Conn, <-chan string) {
+	t.Helper()
+	ws, _, err := websocket.DefaultDialer.Dial(url, header)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ws.Close() })
+
+	frames := make(chan string, 32)
+	go func() {
+		defer close(frames)
+		for {
+			_, payload, err := ws.ReadMessage()
+			if err != nil {
+				return
+			}
+			frames <- string(payload)
+		}
+	}()
+	return ws, frames
+}
+
+func selectLogFile(t *testing.T, ws *websocket.Conn, path string) {
+	t.Helper()
+	control, err := json.Marshal(controlStruct{Path: path})
+	require.NoError(t, err)
+	require.NoError(t, ws.WriteMessage(websocket.TextMessage, control))
+}
+
+func waitForFrame(t *testing.T, frames <-chan string) string {
+	t.Helper()
+	select {
+	case frame, ok := <-frames:
+		require.True(t, ok, "websocket closed before expected log line arrived")
+		return frame
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("timed out waiting for log line")
+		return ""
+	}
+}
+
+func appendToLog(t *testing.T, path, content string) {
+	t.Helper()
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	require.NoError(t, err)
+	defer file.Close()
+	_, err = file.WriteString(content)
+	require.NoError(t, err)
+}
+
+func TestLocalLogFollowsAppendedLines(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	// Give the handler time to open the file and seek to EOF.
+	time.Sleep(150 * time.Millisecond)
+
+	// Append a partial line, then finish it with CRLF, followed by a second line.
+	appendToLog(t, files.accessLog, "first ")
+	time.Sleep(50 * time.Millisecond)
+	appendToLog(t, files.accessLog, "line\r\nsecond line\n")
+
+	require.Equal(t, "first line", waitForFrame(t, frames))
+	require.Equal(t, "second line", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogFollowsCopyTruncateRotation(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+
+	appendToLog(t, files.accessLog, "before truncate with enough bytes to exceed post-truncate size\n")
+	require.Equal(t, "before truncate with enough bytes to exceed post-truncate size", waitForFrame(t, frames))
+
+	require.NoError(t, os.Truncate(files.accessLog, 0))
+	time.Sleep(100 * time.Millisecond)
+	appendToLog(t, files.accessLog, "after truncate\n")
+
+	require.Equal(t, "after truncate", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogFollowsRenameRecreateRotation(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+
+	appendToLog(t, files.accessLog, "before rotate\n")
+	require.Equal(t, "before rotate", waitForFrame(t, frames))
+
+	rotatedPath := filepath.Join(files.root, "access.log.1")
+	require.NoError(t, os.Rename(files.accessLog, rotatedPath))
+	require.NoError(t, os.WriteFile(files.accessLog, []byte("after rotate line 1\n"), 0o600))
+
+	require.Equal(t, "after rotate line 1", waitForFrame(t, frames))
+
+	appendToLog(t, files.accessLog, "after rotate line 2\n")
+	require.Equal(t, "after rotate line 2", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogSwitchesFilesOnControlMessage(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	secondLog := filepath.Join(files.root, "second.log")
+	require.NoError(t, os.WriteFile(secondLog, []byte("existing second log line\n"), 0o600))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+	appendToLog(t, files.accessLog, "from first log\n")
+	require.Equal(t, "from first log", waitForFrame(t, frames))
+
+	// Switch to second.log and verify writes to the first log are no longer streamed.
+	selectLogFile(t, ws, secondLog)
+	time.Sleep(150 * time.Millisecond)
+
+	appendToLog(t, files.accessLog, "ignored first log line\n")
+	appendToLog(t, secondLog, "from second log\n")
+	require.Equal(t, "from second log", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogBoundsUnterminatedLineBufferAndPreservesCRLFBoundaries(t *testing.T) {
+	useShortKeepalive(t)
+	previousMax := maxLocalLogLineBytes
+	maxLocalLogLineBytes = 16
+	t.Cleanup(func() { maxLocalLogLineBytes = previousMax })
+
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+
+	// Unterminated overlong line exceeding the line cap must be chunked immediately
+	// without waiting for a newline.
+	chunkA := strings.Repeat("a", 16)
+	chunkB := strings.Repeat("b", 16)
+	appendToLog(t, files.accessLog, chunkA+chunkB+"tail")
+	require.Equal(t, chunkA, waitForFrame(t, frames))
+	require.Equal(t, chunkB, waitForFrame(t, frames))
+
+	// Finish the remaining "tail" segment.
+	appendToLog(t, files.accessLog, "\n")
+	require.Equal(t, "tail", waitForFrame(t, frames))
+
+	// CRLF at maxLineBytes-1 and maxLineBytes boundaries must not produce spurious empty lines.
+	x15 := strings.Repeat("x", 15)
+	y16 := strings.Repeat("y", 16)
+	appendToLog(t, files.accessLog, x15+"\r\n"+y16+"\r\n"+"after-crlf\n")
+	require.Equal(t, x15, waitForFrame(t, frames))
+	require.Equal(t, y16, waitForFrame(t, frames))
+	require.Equal(t, "after-crlf", waitForFrame(t, frames))
+
+	// CRLF straddling two writes right at maxLineBytes must also not emit an empty line.
+	z16 := strings.Repeat("z", 16)
+	appendToLog(t, files.accessLog, z16+"\r")
+	time.Sleep(100 * time.Millisecond)
+	appendToLog(t, files.accessLog, "\nafter-split-crlf\n")
+	require.Equal(t, z16, waitForFrame(t, frames))
+	require.Equal(t, "after-split-crlf", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogFlushesPartialLastLineOnRenameRotation(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+
+	// Append a trailing line without '\n' right before rename/create rotation.
+	appendToLog(t, files.accessLog, "final partial line before rename")
+	time.Sleep(100 * time.Millisecond)
+
+	rotatedPath := filepath.Join(files.root, "access.log.1")
+	require.NoError(t, os.Rename(files.accessLog, rotatedPath))
+	require.NoError(t, os.WriteFile(files.accessLog, []byte("first line after rename\n"), 0o600))
+
+	require.Equal(t, "final partial line before rename", waitForFrame(t, frames))
+	require.Equal(t, "first line after rename", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
+	}
+}
+
+func TestLocalLogFlushesPartialLastLineOnCopyTruncateRotation(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.accessLog)
+	time.Sleep(150 * time.Millisecond)
+
+	partialLine := "buffered partial line before truncate that exceeds post-truncate size"
+	appendToLog(t, files.accessLog, partialLine)
+	// Allow the tailer to read the partial line into pending and advance offset.
+	time.Sleep(150 * time.Millisecond)
+
+	require.NoError(t, os.Truncate(files.accessLog, 0))
+	time.Sleep(100 * time.Millisecond)
+	appendToLog(t, files.accessLog, "after truncate\n")
+
+	require.Equal(t, partialLine, waitForFrame(t, frames))
+	require.Equal(t, "after truncate", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit after close")
 	}
 }

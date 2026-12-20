@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
-	"github.com/tufanbarisyildirim/gonginx/config"
-	"github.com/tufanbarisyildirim/gonginx/dumper"
-	"github.com/tufanbarisyildirim/gonginx/parser"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/dumper"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 )
 
 // CheckNginxConfIncludeSites checks if nginx.conf include sites-enabled
@@ -22,19 +22,18 @@ func CheckNginxConfIncludeSites() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
 	// find http block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "http" {
+		if v.Name == "http" && v.Block != nil {
 			// find include sites-enabled
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "sites-enabled/*") {
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "sites-enabled/*") {
 					return nil
 				}
 			}
@@ -55,19 +54,18 @@ func CheckNginxConfIncludeStreams() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
-	// find http block
+	// find stream block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "stream" {
-			// find include sites-enabled
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "streams-enabled/*") {
+		if v.Name == "stream" && v.Block != nil {
+			// find include streams-enabled
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "streams-enabled/*") {
 					return nil
 				}
 			}
@@ -88,19 +86,18 @@ func FixNginxConfIncludeSites() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
 	// find http block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "http" {
+		if v.Name == "http" && v.Block != nil {
 			// check if sites-enabled/* include already exists
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "sites-enabled/*") {
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "sites-enabled/*") {
 					// already exists, nothing to do
 					return nil
 				}
@@ -114,13 +111,7 @@ func FixNginxConfIncludeSites() error {
 			}
 
 			// add include sites-enabled/* to http block
-			includeDirective := &config.Directive{
-				Name:       "include",
-				Parameters: []config.Parameter{{Value: resolvePath("sites-enabled/*")}},
-			}
-
-			realBlock := v.GetBlock().(*config.HTTP)
-			realBlock.Directives = append(realBlock.Directives, includeDirective)
+			v.Block.AddDirective(ast.NewDirective("include", resolvePath("sites-enabled/*")))
 
 			// write to file
 			return os.WriteFile(path, []byte(dumper.DumpBlock(c.Block, dumper.IndentedStyle)), 0644)
@@ -149,19 +140,18 @@ func FixNginxConfIncludeStreams() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
 	// find stream block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "stream" {
+		if v.Name == "stream" && v.Block != nil {
 			// check if streams-enabled/* include already exists
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "streams-enabled/*") {
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "streams-enabled/*") {
 					// already exists, nothing to do
 					return nil
 				}
@@ -175,12 +165,7 @@ func FixNginxConfIncludeStreams() error {
 			}
 
 			// add include streams-enabled/* to stream block
-			includeDirective := &config.Directive{
-				Name:       "include",
-				Parameters: []config.Parameter{{Value: resolvePath("streams-enabled/*")}},
-			}
-			realBlock := v.GetBlock().(*config.Block)
-			realBlock.Directives = append(realBlock.Directives, includeDirective)
+			v.Block.AddDirective(ast.NewDirective("include", resolvePath("streams-enabled/*")))
 
 			// write to file
 			return os.WriteFile(path, []byte(dumper.DumpBlock(c.Block, dumper.IndentedStyle)), 0644)
@@ -209,19 +194,18 @@ func CheckNginxConfIncludeConfD() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
 	// find http block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "http" {
+		if v.Name == "http" && v.Block != nil {
 			// find include conf.d
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "conf.d/*") {
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "conf.d/*") {
 					return nil
 				}
 			}
@@ -242,19 +226,18 @@ func FixNginxConfIncludeConfD() error {
 	}
 
 	// parse nginx.conf
-	p := parser.NewStringParser(string(content), parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseBytes(content, parser.Options{FilePath: path})
 	if err != nil {
 		return ErrParseNginxConf
 	}
 
 	// find http block
 	for _, v := range c.Block.Directives {
-		if v.GetName() == "http" {
+		if v.Name == "http" && v.Block != nil {
 			// check if conf.d/* include already exists
-			for _, directive := range v.GetBlock().GetDirectives() {
-				if directive.GetName() == "include" && len(directive.GetParameters()) > 0 &&
-					strings.Contains(directive.GetParameters()[0].Value, "conf.d/*") {
+			for _, directive := range v.Block.Directives {
+				if directive.Name == "include" && len(directive.Parameters) > 0 &&
+					strings.Contains(directive.Parameters[0].Value, "conf.d/*") {
 					// already exists, nothing to do
 					return nil
 				}
@@ -267,21 +250,15 @@ func FixNginxConfIncludeConfD() error {
 				return ErrFailedToCreateBackup
 			}
 
-			// add include conf.d/*.conf to http block
-			includeDirective := &config.Directive{
-				Name:       "include",
-				Parameters: []config.Parameter{{Value: resolvePath("conf.d/*")}},
-			}
-
-			realBlock := v.GetBlock().(*config.HTTP)
-			realBlock.Directives = append(realBlock.Directives, includeDirective)
+			// add include conf.d/* to http block
+			v.Block.AddDirective(ast.NewDirective("include", resolvePath("conf.d/*")))
 
 			// write to file
 			return os.WriteFile(path, []byte(dumper.DumpBlock(c.Block, dumper.IndentedStyle)), 0644)
 		}
 	}
 
-	// if no http block, append http block with include conf.d/*.conf
+	// if no http block, append http block with include conf.d/*
 	// create a backup file (+.bak.timestamp) before modifying
 	backupPath := fmt.Sprintf("%s.bak.%d", path, time.Now().Unix())
 	err = os.WriteFile(backupPath, content, 0644)

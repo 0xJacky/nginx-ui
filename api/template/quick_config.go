@@ -1,6 +1,7 @@
 package template
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -11,7 +12,6 @@ import (
 	internalTemplate "github.com/0xJacky/Nginx-UI/internal/template"
 	"github.com/0xJacky/Nginx-UI/internal/upstream/managed"
 	"github.com/gin-gonic/gin"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy"
 )
 

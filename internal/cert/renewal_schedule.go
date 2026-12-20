@@ -5,14 +5,14 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/binary"
-	stderrors "errors"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/transport"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/go-acme/lego/v5/acme/api"
 	"github.com/go-acme/lego/v5/lego"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -66,7 +66,7 @@ func refreshAutoRenewSchedule(certModel *model.Cert, certificate *x509.Certifica
 	now time.Time, fingerprint string) {
 	renewAt, err := fetchARIRenewalTime(certModel, certificate, now)
 	if err != nil {
-		if stderrors.Is(err, api.ErrNoARI) {
+		if errors.Is(err, api.ErrNoARI) {
 			logger.Debugf("ACME server does not advertise ARI for certificate %s", getAutoRenewTargetName(certModel))
 		} else {
 			logger.Warnf("Fetch ARI renewal schedule for %s: %v", getAutoRenewTargetName(certModel), err)
@@ -83,7 +83,7 @@ func fetchARIRenewalTime(certModel *model.Cert, certificate *x509.Certificate,
 	payload := &ConfigPayload{ACMEUserID: certModel.ACMEUserID}
 	user, err := payload.GetACMEUser()
 	if err != nil {
-		return time.Time{}, errors.Wrap(err, "get ACME user")
+		return time.Time{}, fmt.Errorf("get ACME user: %w", err)
 	}
 
 	config := lego.NewConfig(user)
@@ -91,14 +91,14 @@ func fetchARIRenewalTime(certModel *model.Cert, certificate *x509.Certificate,
 	if config.HTTPClient != nil {
 		clientTransport, transportErr := transport.NewACMETransport(user.Proxy)
 		if transportErr != nil {
-			return time.Time{}, errors.Wrap(transportErr, "create ACME transport")
+			return time.Time{}, fmt.Errorf("create ACME transport: %w", transportErr)
 		}
 		config.HTTPClient.Transport = clientTransport
 	}
 
 	client, err := lego.NewClient(config)
 	if err != nil {
-		return time.Time{}, errors.Wrap(err, "create ACME client")
+		return time.Time{}, fmt.Errorf("create ACME client: %w", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), renewalInfoRequestTimeout)

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/dustin/go-humanize"
-	"github.com/pkg/errors"
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/spf13/cast"
 )
@@ -30,7 +29,7 @@ func getVisiblePartitions() ([]disk.PartitionStat, error) {
 func GetDiskStat() (DiskStat, error) {
 	partitions, err := getVisiblePartitions()
 	if err != nil {
-		return DiskStat{}, errors.Wrap(err, "error analytic getDiskStat - getting partitions")
+		return DiskStat{}, fmt.Errorf("error analytic getDiskStat - getting partitions: %w", err)
 	}
 
 	return buildDiskStat(partitions, disk.Usage, getFilesystemKey), nil

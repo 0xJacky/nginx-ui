@@ -2,13 +2,13 @@ package version
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/transport"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy"
 )
 
@@ -65,13 +65,13 @@ func getLatestRelease() (data TRelease, err error) {
 	}
 	resp, err := client.Get(GetGithubLatestReleaseAPIUrl())
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestRelease http.Get err")
+		err = fmt.Errorf("service.getLatestRelease http.Get err: %w", err)
 		return
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestRelease io.ReadAll err")
+		err = fmt.Errorf("service.getLatestRelease io.ReadAll err: %w", err)
 		return
 	}
 	if resp.StatusCode != 200 {
@@ -80,7 +80,7 @@ func getLatestRelease() (data TRelease, err error) {
 	}
 	err = json.Unmarshal(body, &data)
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestRelease json.Unmarshal err")
+		err = fmt.Errorf("service.getLatestRelease json.Unmarshal err: %w", err)
 		return
 	}
 	data.Type = ReleaseTypeStable
@@ -94,13 +94,13 @@ func getLatestPrerelease() (data TRelease, err error) {
 	}
 	resp, err := client.Get(GetGithubReleasesListAPIUrl())
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestPrerelease http.Get err")
+		err = fmt.Errorf("service.getLatestPrerelease http.Get err: %w", err)
 		return
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestPrerelease io.ReadAll err")
+		err = fmt.Errorf("service.getLatestPrerelease io.ReadAll err: %w", err)
 		return
 	}
 	if resp.StatusCode != 200 {
@@ -112,7 +112,7 @@ func getLatestPrerelease() (data TRelease, err error) {
 
 	err = json.Unmarshal(body, &releaseList)
 	if err != nil {
-		err = errors.Wrap(err, "service.getLatestPrerelease json.Unmarshal err")
+		err = fmt.Errorf("service.getLatestPrerelease json.Unmarshal err: %w", err)
 		return
 	}
 

@@ -2,12 +2,14 @@ package nginx
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -204,15 +206,15 @@ func replaceIncludeDirectives(mainConf string, sourcePath string, builder *sandb
 	streamIncludesAdded := false
 
 	for i, token := range tokens {
-		switch token.value {
-		case "{":
+		switch token.kind {
+		case lexer.BlockStart:
 			blockName := ""
 			if statementStart < i {
 				blockName = strings.ToLower(tokens[statementStart].value)
 			}
 			stack = append(stack, blockName)
 			statementStart = i + 1
-		case "}":
+		case lexer.BlockEnd:
 			if len(stack) > 0 {
 				blockName := stack[len(stack)-1]
 				if len(stack) == 1 && blockName == "http" && !httpIncludesAdded && len(siteIncludeLines) > 0 {
@@ -230,7 +232,7 @@ func replaceIncludeDirectives(mainConf string, sourcePath string, builder *sandb
 				stack = stack[:len(stack)-1]
 			}
 			statementStart = i + 1
-		case ";":
+		case lexer.Semicolon:
 			statementStart = i + 1
 		}
 	}
@@ -407,8 +409,8 @@ func (b *sandboxBuilder) rewriteConfigContent(content string, sourcePath string)
 	statementStart := 0
 	for i := 0; i < len(tokens); i++ {
 		token := tokens[i]
-		if i == statementStart && strings.EqualFold(token.value, "include") {
-			if i+2 >= len(tokens) || tokens[i+2].value != ";" {
+		if i == statementStart && token.kind == lexer.Word && strings.EqualFold(token.value, "include") {
+			if i+2 >= len(tokens) || tokens[i+1].kind != lexer.Word || tokens[i+2].kind != lexer.Semicolon {
 				return "", &SandboxBuildError{
 					Category: ErrorCategorySyntaxError,
 					Message:  "include directive must contain exactly one path argument",
@@ -427,8 +429,8 @@ func (b *sandboxBuilder) rewriteConfigContent(content string, sourcePath string)
 			continue
 		}
 
-		switch token.value {
-		case ";", "{", "}":
+		switch token.kind {
+		case lexer.Semicolon, lexer.BlockStart, lexer.BlockEnd:
 			statementStart = i + 1
 		}
 	}
@@ -774,76 +776,47 @@ func quoteNginxPath(path string) string {
 }
 
 type nginxConfigToken struct {
+	kind  lexer.Kind
 	value string
 	start int
 	end   int
 }
 
 func tokenizeNginxConfig(content string) ([]nginxConfigToken, error) {
+	lex := lexer.New(content, lexer.Options{SkipComments: true})
 	tokens := make([]nginxConfigToken, 0, len(content)/8)
-	for index := 0; index < len(content); {
-		switch content[index] {
-		case ' ', '\t', '\r', '\n':
-			index++
-			continue
-		case '#':
-			for index < len(content) && content[index] != '\n' {
-				index++
-			}
-			continue
-		case '{', '}', ';':
-			tokens = append(tokens, nginxConfigToken{value: content[index : index+1], start: index, end: index + 1})
-			index++
-			continue
-		case '\'', '"':
-			start := index
-			quote := content[index]
-			index++
-			var value strings.Builder
-			closed := false
-			for index < len(content) {
-				if content[index] == '\\' && index+1 < len(content) {
-					value.WriteByte(content[index+1])
-					index += 2
-					continue
-				}
-				if content[index] == quote {
-					index++
-					closed = true
-					break
-				}
-				value.WriteByte(content[index])
-				index++
-			}
-			if !closed {
+	for {
+		tok, err := lex.Next()
+		if err != nil {
+			if errors.Is(err, lexer.ErrUnterminatedQuote) {
 				return nil, newSandboxStructureError("unterminated quoted string in nginx configuration")
 			}
-			tokens = append(tokens, nginxConfigToken{value: value.String(), start: start, end: index})
-			continue
-		}
-
-		start := index
-		var value strings.Builder
-		for index < len(content) {
-			character := content[index]
-			if character == '\\' && index+1 < len(content) {
-				value.WriteByte(content[index+1])
-				index += 2
-				continue
+			if errors.Is(err, lexer.ErrUnterminatedLuaBlock) {
+				return nil, newSandboxStructureError("unterminated lua block in nginx configuration")
 			}
-			if strings.ContainsRune(" \t\r\n#{};", rune(character)) {
-				break
-			}
-			value.WriteByte(character)
-			index++
+			return nil, newSandboxStructureError(err.Error())
 		}
-		if index == start {
-			index++
-			continue
+		switch tok.Kind {
+		case lexer.EOF:
+			return tokens, nil
+		case lexer.Word:
+			tokens = append(tokens, nginxConfigToken{
+				kind:  tok.Kind,
+				value: tok.StrictValue(),
+				start: tok.Start,
+				end:   tok.End,
+			})
+		case lexer.BlockStart, lexer.BlockEnd, lexer.Semicolon:
+			tokens = append(tokens, nginxConfigToken{
+				kind:  tok.Kind,
+				value: tok.Raw,
+				start: tok.Start,
+				end:   tok.End,
+			})
+		case lexer.LuaCode:
+			// Skip Lua block bodies so Lua code is never mistaken for Nginx directives.
 		}
-		tokens = append(tokens, nginxConfigToken{value: value.String(), start: start, end: index})
 	}
-	return tokens, nil
 }
 
 func newSandboxStructureError(message string) error {

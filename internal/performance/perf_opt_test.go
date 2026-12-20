@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	ngxConfig "github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/dumper"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/tufanbarisyildirim/gonginx/config"
-	"github.com/tufanbarisyildirim/gonginx/dumper"
-	"github.com/tufanbarisyildirim/gonginx/parser"
 )
 
 // applyPerfOpt runs the same parse -> update -> dump pipeline UpdatePerfOpt
@@ -19,7 +19,7 @@ import (
 func applyPerfOpt(t *testing.T, content string, opt *PerfOpt) string {
 	t.Helper()
 
-	conf, err := parser.NewStringParser(content, parser.WithSkipValidDirectivesErr()).Parse()
+	conf, err := parser.ParseString(content)
 	if err != nil {
 		t.Fatalf("failed to parse config: %v", err)
 	}
@@ -44,23 +44,23 @@ func readBack(t *testing.T, content string) *NginxConfigInfo {
 	return info
 }
 
-// findDirectives returns every directive with the given name in the http block
+// findHTTPDirectives returns every directive with the given name in the http block
 // of the dumped configuration.
-func findHTTPDirectives(t *testing.T, content, name string) []config.IDirective {
+func findHTTPDirectives(t *testing.T, content, name string) []*ast.Directive {
 	t.Helper()
 
-	conf, err := parser.NewStringParser(content, parser.WithSkipValidDirectivesErr()).Parse()
+	conf, err := parser.ParseString(content)
 	if err != nil {
 		t.Fatalf("failed to parse dumped config: %v\n%s", err, content)
 	}
 
-	var found []config.IDirective
-	for _, d := range conf.Block.GetDirectives() {
-		if d.GetName() != "http" || d.GetBlock() == nil {
+	var found []*ast.Directive
+	for _, d := range conf.Block.Directives {
+		if d.Name != "http" || d.Block == nil {
 			continue
 		}
-		for _, hd := range d.GetBlock().GetDirectives() {
-			if hd.GetName() == name {
+		for _, hd := range d.Block.Directives {
+			if hd.Name == name {
 				found = append(found, hd)
 			}
 		}
@@ -69,12 +69,8 @@ func findHTTPDirectives(t *testing.T, content, name string) []config.IDirective 
 	return found
 }
 
-func parameterValues(d config.IDirective) []string {
-	values := make([]string, 0, len(d.GetParameters()))
-	for _, p := range d.GetParameters() {
-		values = append(values, p.Value)
-	}
-	return values
+func parameterValues(d *ast.Directive) []string {
+	return d.ParamValues()
 }
 
 const perfOptBaseConf = `

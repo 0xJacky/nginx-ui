@@ -1,6 +1,8 @@
 package cert
 
 import (
+	"errors"
+	"fmt"
 	"runtime"
 	"time"
 
@@ -8,7 +10,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
-	pkgerrors "github.com/pkg/errors"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -99,16 +100,16 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdD
 // renewal. It returns an error when the certificate cannot be inspected.
 func selfSignedRenewalDue(certModel *model.Cert, now time.Time, renewalThresholdDays int) (bool, error) {
 	if certModel.SelfSignedConfig == nil {
-		return false, pkgerrors.New("self-signed certificate config is empty")
+		return false, errors.New("self-signed certificate config is empty")
 	}
 
 	if certModel.SSLCertificatePath == "" {
-		return false, pkgerrors.New("ssl certificate path is empty for self-signed certificate")
+		return false, errors.New("ssl certificate path is empty for self-signed certificate")
 	}
 
 	info, err := GetCertInfo(certModel.SSLCertificatePath)
 	if err != nil {
-		return false, pkgerrors.Wrap(err, "get self-signed certificate info error")
+		return false, fmt.Errorf("get self-signed certificate info error: %w", err)
 	}
 
 	return shouldRenewSelfSignedCert(info, now, renewalThresholdDays), nil

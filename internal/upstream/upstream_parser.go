@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/0xJacky/Nginx-UI/settings"
 )
 
@@ -521,64 +522,43 @@ func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
 	return false
 }
 
-// splitDirectives drops nginx comments and starts a new line after every ";",
-// "{" and "}", so each directive starts its own line. Like nginx, it reads "#"
-// as a comment only where a token starts and outside quotes, so "a#b" and
-// "\"#\"" are kept. Quoted text and "${name}" are copied as they are.
+// splitDirectives drops nginx comments and Lua block bodies, and emits each
+// directive on its own line terminated by ";", "{" or "}".
 func splitDirectives(content string) string {
+	lex := lexer.New(content, lexer.Options{SkipComments: true, AllowUnterminated: true})
 	var b strings.Builder
 	b.Grow(len(content))
-	var quote byte
-	tokenStart := true
-	for i := 0; i < len(content); i++ {
-		c := content[i]
-		if quote != 0 {
-			b.WriteByte(c)
-			if c == '\\' && i+1 < len(content) {
-				i++
-				b.WriteByte(content[i])
-			} else if c == quote {
-				quote = 0
+	hasWord := false
+	for {
+		tok, _ := lex.Next()
+		switch tok.Kind {
+		case lexer.EOF:
+			return b.String()
+		case lexer.Word:
+			if hasWord {
+				b.WriteByte(' ')
 			}
-			continue
-		}
-		switch c {
-		case '#':
-			if tokenStart {
-				for i+1 < len(content) && content[i+1] != '\n' {
-					i++
-				}
-				continue
+			b.WriteString(tok.Raw)
+			hasWord = true
+		case lexer.Semicolon:
+			b.WriteString(";\n")
+			hasWord = false
+		case lexer.BlockStart:
+			if hasWord {
+				b.WriteByte(' ')
 			}
-		case '"', '\'':
-			if tokenStart {
-				quote = c
+			b.WriteString("{\n")
+			hasWord = false
+		case lexer.BlockEnd:
+			if hasWord {
+				b.WriteByte('\n')
 			}
-		case '\\':
-			b.WriteByte(c)
-			if i+1 < len(content) {
-				i++
-				b.WriteByte(content[i])
-			}
-			tokenStart = false
-			continue
-		}
-		b.WriteByte(c)
-		switch {
-		// "${name}" is a variable, not a block.
-		case c == '{' && i > 0 && content[i-1] == '$':
-			tokenStart = false
-		// Inside a token, "}" is a plain character, as in nginx.
-		case c == ';' || c == '{' || (c == '}' && tokenStart):
-			b.WriteByte('\n')
-			tokenStart = true
-		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
-			tokenStart = true
-		default:
-			tokenStart = false
+			b.WriteString("}\n")
+			hasWord = false
+		case lexer.LuaCode:
+			// Omit Lua code bodies so Lua strings are never mistaken for Nginx directives.
 		}
 	}
-	return b.String()
 }
 
 // extractLiteralSetVariables parses `set $var value;` directives from the entire content and

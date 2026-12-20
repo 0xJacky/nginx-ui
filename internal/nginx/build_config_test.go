@@ -2,8 +2,11 @@ package nginx
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 )
 
 // TestBuildConfig_UpstreamCommentIsNotRepeated guards against a comment on one
@@ -377,28 +380,49 @@ http {
 func TestBuildConfig_KeepsMultilineStrings(t *testing.T) {
 	const value = "\"User-agent: *\nDisallow: /admin/\n\""
 
-	tests := map[string]string{
-		"location":        "server {\n    location = /robots.txt {\n        return 200 " + value + ";\n    }\n}\n",
-		"nested location": "server {\n    location / {\n        location = /robots.txt {\n            return 200 " + value + ";\n        }\n    }\n}\n",
-		"root block":      "http {\n    server {\n        return 200 " + value + ";\n    }\n}\n",
+	tests := map[string]struct {
+		content string
+		want    string
+	}{
+		"location": {
+			content: "server {\n    location = /robots.txt {\n        return 200 " + value + ";\n    }\n}\n",
+			want:    "return 200 " + value + ";",
+		},
+		"nested location": {
+			content: "server {\n    location / {\n        location = /robots.txt {\n            return 200 " + value + ";\n        }\n    }\n}\n",
+			want:    "return 200 " + value + ";",
+		},
+		"root block": {
+			content: "http {\n    server {\n        return 200 " + value + ";\n    }\n}\n",
+			want:    "return 200 " + value + ";",
+		},
+		"server block directive": {
+			content: "server {\n    if ($request_uri = /robots.txt) {\n        return 200 " + value + ";\n    }\n}\n",
+			want:    "return 200 " + value + ";",
+		},
+		"upstream directive": {
+			content: "upstream backend {\n    server 10.0.0.1:8080;\n    check_http_send " + value + ";\n}\n",
+			want:    "check_http_send " + value + ";",
+		},
 	}
 
-	for name, content := range tests {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// The block editor rebuilds the config on every save
+			content := tt.content
+			// The block editor rebuilds the config on every save.
 			for save := 1; save <= 2; save++ {
 				ngxConfig, err := ParseNgxConfigByContent(content)
 				if err != nil {
-					t.Fatalf("ParseNgxConfigByContent() error = %v", err)
+					t.Fatalf("save %d: ParseNgxConfigByContent() error = %v", save, err)
 				}
 
 				content, err = ngxConfig.BuildConfig()
 				if err != nil {
-					t.Fatalf("BuildConfig() error = %v", err)
+					t.Fatalf("save %d: BuildConfig() error = %v", save, err)
 				}
 
-				if !strings.Contains(content, "return 200 "+value+";") {
-					t.Fatalf("save %d: BuildConfig() = %q, want it to contain %q", save, content, value)
+				if !strings.Contains(content, tt.want) {
+					t.Fatalf("save %d: BuildConfig() = %q, want it to contain %q", save, content, tt.want)
 				}
 			}
 		})
@@ -410,12 +434,279 @@ func TestBuildConfig_KeepsMultilineStrings(t *testing.T) {
 func TestBuildConfig_RawDirectiveKeepsMultilineString(t *testing.T) {
 	const raw = "add_header Content-Security-Policy \"default-src 'self';\nimg-src *\";"
 
-	ngxConfig := &NgxConfig{Servers: []*NgxServer{{Directives: []*NgxDirective{{Raw: raw}}}}}
-	built, err := ngxConfig.BuildConfig()
-	if err != nil {
-		t.Fatalf("BuildConfig() error = %v", err)
+	t.Run("server raw directive", func(t *testing.T) {
+		ngxConfig := &NgxConfig{Servers: []*NgxServer{{Directives: []*NgxDirective{{Raw: raw}}}}}
+		built, err := ngxConfig.BuildConfig()
+		if err != nil {
+			t.Fatalf("BuildConfig() error = %v", err)
+		}
+		if !strings.Contains(built, raw) {
+			t.Fatalf("BuildConfig() = %q, want it to contain %q", built, raw)
+		}
+	})
+
+	t.Run("upstream raw directive", func(t *testing.T) {
+		const upstreamRaw = "check_http_send \"GET / HTTP/1.0\nHost: example.com\n\";"
+		ngxConfig := &NgxConfig{Upstreams: []*NgxUpstream{{
+			Name:       "backend",
+			Directives: []*NgxDirective{{Raw: upstreamRaw}},
+		}}}
+		built, err := ngxConfig.BuildConfig()
+		if err != nil {
+			t.Fatalf("BuildConfig() error = %v", err)
+		}
+		if !strings.Contains(built, upstreamRaw) {
+			t.Fatalf("BuildConfig() = %q, want it to contain %q", built, upstreamRaw)
+		}
+	})
+}
+
+// TestBuildConfig_EdgeCases guards quoted parameters, empty Lua blocks,
+// variable braces at the end of a simple directive, and nested blocks.
+func TestBuildConfig_EdgeCases(t *testing.T) {
+	content := `map "$http_upgrade:$connection" $ws_conn {
+    default upgrade;
+    '' close;
+}
+
+server {
+    listen 443 ssl;
+    ssl_certificate "/etc/nginx/certs/my cert.pem";
+    set $target ${host};
+    ssl_certificate_by_lua_block {
+    }
+
+    location = "/a b" {
+        content_by_lua_block {
+        }
+    }
+
+    location /nested {
+        limit_except GET {
+            deny all;
+        }
+        proxy_pass http://127.0.0.1:8080;
+    }
+}
+`
+
+	built := rebuildConfig(t, content)
+	for _, want := range []string{
+		`map "$http_upgrade:$connection" $ws_conn {`,
+		`'' close;`,
+		`ssl_certificate "/etc/nginx/certs/my cert.pem";`,
+		`set $target ${host};`,
+		`ssl_certificate_by_lua_block {`,
+		`location = "/a b" {`,
+		`content_by_lua_block {`,
+		`limit_except GET {`,
+		`deny all;`,
+	} {
+		if !strings.Contains(built, want) {
+			t.Fatalf("BuildConfig() missing %q:\n%s", want, built)
+		}
 	}
-	if !strings.Contains(built, raw) {
-		t.Fatalf("BuildConfig() = %q, want it to contain %q", built, raw)
+}
+
+// commentTexts extracts normalized text for every full-line comment in content.
+func commentTexts(content string) []string {
+	var out []string
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		out = append(out, strings.TrimSpace(strings.TrimLeft(trimmed, "#")))
+	}
+	return out
+}
+
+func trailingCommentCases() []struct {
+	name    string
+	content string
+} {
+	return []struct {
+		name    string
+		content string
+	}{
+		{
+			name: "server",
+			content: `server {
+    listen 80;
+    location / {
+        proxy_pass http://10.0.0.1:8080;
+        # in location
+    }
+
+    #location ~ /\.ht {
+    #    deny  all;
+    #}
+}
+# after server
+`,
+		},
+		{
+			name: "http block",
+			content: `# before http
+http {
+    server {
+        listen 80;
+    }
+
+    # HTTPS server
+    #server {
+    #    listen 443 ssl;
+    #}
+}
+# after http
+`,
+		},
+		{
+			name: "upstream",
+			content: `upstream app {
+    server 10.0.0.1:8080;
+    #server 10.0.0.2:8080;
+}
+`,
+		},
+		{
+			name: "custom",
+			content: `map $uri $new {
+    /a /b;
+    #/c /d;
+}
+`,
+		},
+		{
+			name: "only comments",
+			content: `# first
+#server {
+#    listen 80;
+#}
+`,
+		},
+	}
+}
+
+// TestBuildConfig_KeepsCommentsAtTheEnd guards trailing comments inside server,
+// http, upstream, custom, and comment-only configs across repeated block-editor
+// JSON round-trips, including their exact block positions.
+func TestBuildConfig_KeepsCommentsAtTheEnd(t *testing.T) {
+	for _, tt := range trailingCommentCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			want := commentTexts(tt.content)
+			current := tt.content
+
+			for save := 1; save <= 2; save++ {
+				current = rebuildConfig(t, current)
+				got := commentTexts(current)
+				if !slices.Equal(got, want) {
+					t.Fatalf("save %d: commentTexts = %q, want %q\nconfig:\n%s", save, got, want, current)
+				}
+
+				cfg, err := parser.ParseString(current)
+				if err != nil {
+					t.Fatalf("save %d: ParseString() error = %v\nconfig:\n%s", save, err, current)
+				}
+
+				switch tt.name {
+				case "server":
+					if len(cfg.Block.Directives) != 1 || cfg.Block.Directives[0].Name != Server {
+						t.Fatalf("save %d: expected single server directive, got %d", save, len(cfg.Block.Directives))
+					}
+					srv := cfg.Block.Directives[0]
+					if len(srv.Block.TrailingComments) != 3 {
+						t.Fatalf("save %d: server TrailingComments = %+v, want 3 lines inside server", save, srv.Block.TrailingComments)
+					}
+					if len(cfg.Block.TrailingComments) != 1 || strings.TrimSpace(strings.TrimLeft(cfg.Block.TrailingComments[0].Raw, "#")) != "after server" {
+						t.Fatalf("save %d: root TrailingComments = %+v, want '# after server' after server", save, cfg.Block.TrailingComments)
+					}
+				case "http block":
+					if len(cfg.Block.Directives) != 1 || cfg.Block.Directives[0].Name != Http {
+						t.Fatalf("save %d: expected single http directive, got %d", save, len(cfg.Block.Directives))
+					}
+					httpDir := cfg.Block.Directives[0]
+					if len(httpDir.LeadingComments) != 1 || strings.TrimSpace(strings.TrimLeft(httpDir.LeadingComments[0].Raw, "#")) != "before http" {
+						t.Fatalf("save %d: http LeadingComments = %+v, want '# before http'", save, httpDir.LeadingComments)
+					}
+					if len(httpDir.Block.TrailingComments) != 4 {
+						t.Fatalf("save %d: http TrailingComments = %+v, want 4 lines inside http", save, httpDir.Block.TrailingComments)
+					}
+					if len(cfg.Block.TrailingComments) != 1 || strings.TrimSpace(strings.TrimLeft(cfg.Block.TrailingComments[0].Raw, "#")) != "after http" {
+						t.Fatalf("save %d: root TrailingComments = %+v, want '# after http' after http", save, cfg.Block.TrailingComments)
+					}
+				case "upstream":
+					if len(cfg.Block.Directives) != 1 || cfg.Block.Directives[0].Name != Upstream {
+						t.Fatalf("save %d: expected single upstream directive, got %d", save, len(cfg.Block.Directives))
+					}
+					if len(cfg.Block.Directives[0].Block.TrailingComments) != 1 {
+						t.Fatalf("save %d: upstream TrailingComments = %+v, want 1 line inside upstream", save, cfg.Block.Directives[0].Block.TrailingComments)
+					}
+				case "custom":
+					if len(cfg.Block.Directives) != 1 || cfg.Block.Directives[0].Name != "map" {
+						t.Fatalf("save %d: expected single map directive, got %d", save, len(cfg.Block.Directives))
+					}
+					if len(cfg.Block.Directives[0].Block.TrailingComments) != 1 {
+						t.Fatalf("save %d: map TrailingComments = %+v, want 1 line inside map", save, cfg.Block.Directives[0].Block.TrailingComments)
+					}
+				case "only comments":
+					if len(cfg.Block.Directives) != 0 || len(cfg.Block.TrailingComments) != 4 {
+						t.Fatalf("save %d: got %d directives and %d trailing comments, want 0 and 4", save, len(cfg.Block.Directives), len(cfg.Block.TrailingComments))
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestFmtCode_KeepsCommentsAtTheEnd guards trailing comments across repeated
+// FmtCode calls for all block shapes and comment-only files.
+func TestFmtCode_KeepsCommentsAtTheEnd(t *testing.T) {
+	for _, tt := range trailingCommentCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			want := commentTexts(tt.content)
+			current := tt.content
+
+			for pass := 1; pass <= 2; pass++ {
+				var err error
+				current, err = FmtCode(current)
+				if err != nil {
+					t.Fatalf("pass %d: FmtCode() error = %v", pass, err)
+				}
+				got := commentTexts(current)
+				if !slices.Equal(got, want) {
+					t.Fatalf("pass %d: commentTexts = %q, want %q\nconfig:\n%s", pass, got, want, current)
+				}
+			}
+		})
+	}
+}
+
+// TestFmtCode_RejectsUnexpectedBlockEnd ensures a stray closing brace is
+// rejected as a syntax error rather than silently ignored.
+func TestFmtCode_RejectsUnexpectedBlockEnd(t *testing.T) {
+	if _, err := FmtCode("}"); err == nil {
+		t.Fatal(`FmtCode("}") error = nil, want non-nil error`)
+	}
+}
+
+// TestFmtCode_StillReportsUnfinishedDirective verifies that missing semicolons
+// and unclosed blocks still return parse errors.
+func TestFmtCode_StillReportsUnfinishedDirective(t *testing.T) {
+	cases := []struct {
+		name    string
+		content string
+	}{
+		{name: "missing semicolon", content: "listen 80"},
+		{name: "unclosed block", content: "server {\n    listen 80;\n"},
+		{name: "missing semicolon before comment", content: "listen 80 # no semicolon"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := FmtCode(tc.content); err == nil {
+				t.Fatalf("FmtCode(%q) error = nil, want non-nil error", tc.content)
+			}
+		})
 	}
 }

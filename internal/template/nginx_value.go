@@ -1,11 +1,11 @@
 package template
 
 import (
+	"errors"
 	"regexp"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
-	"github.com/pkg/errors"
 )
 
 var (

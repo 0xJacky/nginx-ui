@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"github.com/dustin/go-humanize"
-	"github.com/pkg/errors"
 	"github.com/shirou/gopsutil/v4/mem"
 	"github.com/spf13/cast"
 )
@@ -13,7 +12,7 @@ import (
 func GetMemoryStat() (MemStat, error) {
 	memoryStat, err := mem.VirtualMemory()
 	if err != nil {
-		return MemStat{}, errors.Wrap(err, "error analytic getMemoryStat")
+		return MemStat{}, fmt.Errorf("error analytic getMemoryStat: %w", err)
 	}
 	return MemStat{
 		Total:      humanize.IBytes(memoryStat.Total),

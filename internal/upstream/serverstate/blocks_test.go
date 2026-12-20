@@ -158,3 +158,33 @@ func TestParseBlocksReportsDirectivesCommentsAndOffsets(t *testing.T) {
 	assert.True(t, strings.HasPrefix(content[block.Start:], "upstream pool {"))
 	assert.True(t, strings.HasSuffix(content[:block.End], "interval 3; }\n    }"))
 }
+
+func TestParseBlocksIgnoresLuaBlockBodies(t *testing.T) {
+	content := `server {
+    location / {
+        content_by_lua_block {
+            local s = "}"
+            local fake = "upstream evil { server 10.0.0.9:80; }"
+        }
+    }
+}
+
+upstream pool {
+    server 127.0.0.1:8081;
+    balancer_by_lua_block {
+        local s = "}"
+        local fake = "server 10.0.0.1:80;"
+    }
+    server 127.0.0.1:8082;
+}
+`
+	blocks := ParseBlocks(content)
+	require.Len(t, blocks, 1)
+
+	block := blocks[0]
+	assert.Equal(t, "pool", block.Name)
+	assert.Equal(t, []string{"balancer_by_lua_block"}, block.NestedBlocks)
+	require.Len(t, block.Servers, 2)
+	assert.Equal(t, "127.0.0.1:8081", block.Servers[0].Address)
+	assert.Equal(t, "127.0.0.1:8082", block.Servers[1].Address)
+}

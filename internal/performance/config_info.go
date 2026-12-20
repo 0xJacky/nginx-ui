@@ -1,6 +1,7 @@
 package performance
 
 import (
+	"fmt"
 	"os"
 	"regexp"
 	"runtime"
@@ -8,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
-	"github.com/pkg/errors"
 )
 
 type NginxConfigInfo struct {
@@ -60,7 +60,7 @@ func GetNginxWorkerConfigInfo() (*NginxConfigInfo, error) {
 	// Read the current configuration
 	content, err := os.ReadFile(confPath)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to read nginx.conf")
+		return nil, fmt.Errorf("failed to read nginx.conf: %w", err)
 	}
 
 	// The directives below are matched with plain regexes over the whole file,

@@ -1709,9 +1709,10 @@ func cloneServer(server *nginx.NgxServer) *nginx.NgxServer {
 		return nil
 	}
 	copied := &nginx.NgxServer{
-		Comments:   server.Comments,
-		Directives: make([]*nginx.NgxDirective, 0, len(server.Directives)),
-		Locations:  make([]*nginx.NgxLocation, 0, len(server.Locations)),
+		Comments:         server.Comments,
+		TrailingComments: server.TrailingComments,
+		Directives:       make([]*nginx.NgxDirective, 0, len(server.Directives)),
+		Locations:        make([]*nginx.NgxLocation, 0, len(server.Locations)),
 	}
 	for _, directive := range server.Directives {
 		if directive != nil {
@@ -1730,18 +1731,25 @@ func cloneServer(server *nginx.NgxServer) *nginx.NgxServer {
 // content, upstreams and the root block are preserved untouched.
 func cloneConfigShell(cfg *nginx.NgxConfig) *nginx.NgxConfig {
 	copied := &nginx.NgxConfig{
-		FileName:  cfg.FileName,
-		Name:      cfg.Name,
-		RootBlock: cfg.RootBlock,
-		Custom:    cfg.Custom,
-		Upstreams: make([]*nginx.NgxUpstream, 0, len(cfg.Upstreams)),
-		Servers:   make([]*nginx.NgxServer, 0, len(cfg.Servers)+1),
+		FileName:              cfg.FileName,
+		Name:                  cfg.Name,
+		RootBlock:             cfg.RootBlock,
+		RootBlockComments:     cfg.RootBlockComments,
+		Custom:                cfg.Custom,
+		TrailingComments:      cfg.TrailingComments,
+		OuterTrailingComments: cfg.OuterTrailingComments,
+		Upstreams:             make([]*nginx.NgxUpstream, 0, len(cfg.Upstreams)),
+		Servers:               make([]*nginx.NgxServer, 0, len(cfg.Servers)+1),
 	}
 	for _, upstream := range cfg.Upstreams {
 		if upstream == nil {
 			continue
 		}
-		u := &nginx.NgxUpstream{Name: upstream.Name, Comments: upstream.Comments}
+		u := &nginx.NgxUpstream{
+			Name:             upstream.Name,
+			Comments:         upstream.Comments,
+			TrailingComments: upstream.TrailingComments,
+		}
 		for _, directive := range upstream.Directives {
 			if directive != nil {
 				u.Directives = append(u.Directives, cloneDirective(directive))

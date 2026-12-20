@@ -2,12 +2,13 @@ package cert
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy/logger"
 	"gorm.io/gorm"
 )
@@ -45,7 +46,7 @@ func InitRegister(ctx context.Context) {
 func EnsureDefaultACMEUser() (*model.AcmeUser, error) {
 	email := settings.CertSettings.Email
 	if email == "" {
-		return nil, errors.Wrap(gorm.ErrRecordNotFound, "no certificate email is configured for the default ACME user")
+		return nil, fmt.Errorf("no certificate email is configured for the default ACME user: %w", gorm.ErrRecordNotFound)
 	}
 	caDir := settings.CertSettings.GetCADir()
 
@@ -57,7 +58,7 @@ func EnsureDefaultACMEUser() (*model.AcmeUser, error) {
 		return user, nil
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, errors.Wrap(err, "find default ACME user")
+		return nil, fmt.Errorf("find default ACME user: %w", err)
 	}
 
 	user = &model.AcmeUser{
@@ -66,10 +67,10 @@ func EnsureDefaultACMEUser() (*model.AcmeUser, error) {
 		CADir: caDir,
 	}
 	if err = registerACMEUser(user); err != nil {
-		return nil, errors.Wrap(err, "register default ACME user")
+		return nil, fmt.Errorf("register default ACME user: %w", err)
 	}
 	if err = query.AcmeUser.Create(user); err != nil {
-		return nil, errors.Wrap(err, "save default ACME user")
+		return nil, fmt.Errorf("save default ACME user: %w", err)
 	}
 
 	logger.Info("ACME Default User registered")
@@ -88,7 +89,7 @@ func GetDefaultACMEUser() (user *model.AcmeUser, err error) {
 		user, err = EnsureDefaultACMEUser()
 	}
 	if err != nil {
-		err = errors.Wrap(err, "get default user error")
+		err = fmt.Errorf("get default user error: %w", err)
 		return nil, err
 	}
 
