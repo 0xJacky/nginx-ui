@@ -1,7 +1,10 @@
 package site
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -688,5 +691,275 @@ func TestHTTPSRedirectTarget(t *testing.T) {
 			assert.Equal(t, tt.host, redirectTargetHost(target), tt.statement)
 			assert.Equal(t, tt.keepsURI, keepsRequestURI(target), tt.statement)
 		}
+	}
+}
+
+// --- Comments ---
+
+// withoutComments drops the comments of a rendered config: whole lines and
+// those after a brace or a semicolon.
+func withoutComments(content string) string {
+	var lines []string
+	for _, line := range strings.Split(content, "\n") {
+		line, _, _ = strings.Cut(line, " #")
+		if strings.TrimSpace(line) != "" && !strings.HasPrefix(strings.TrimSpace(line), "#") {
+			lines = append(lines, line)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// commentSites are sites with a redirect in or next to a block.
+var commentSites = []struct {
+	name   string
+	config string
+	// want and reject are parts of the final config.
+	want, reject string
+}{
+	{
+		name: "scheme guard in a combined server",
+		config: `server {
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    root /srv/app;
+    if ($scheme = http) {
+        return 301 https://$host$request_uri;
+    }
+}
+`,
+		want: "return 301 https://$host$request_uri;",
+	},
+	{
+		name: "scheme guard in a location",
+		config: `server {
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    location / {
+        if ($scheme = http) {
+            return 301 https://$host$request_uri;
+        }
+        proxy_pass http://127.0.0.1:9000;
+    }
+}
+`,
+		want: "return 301 https://$host$request_uri;",
+	},
+	{
+		name: "self redirect after another if block",
+		config: `server {
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    location / {
+        if ($request_method !~ ^(GET|HEAD)$) {
+            return 405;
+        }
+        return 301 https://$host$request_uri;
+    }
+}
+`,
+		want:   "return 405;",
+		reject: "return 301",
+	},
+	{
+		name: "host guard written by Certbot",
+		config: `server {
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    root /srv/app;
+    if ($host = example.com) {
+        return 301 https://$host$request_uri;
+    }
+}
+`,
+		reject: "if ($host",
+	},
+	{
+		name: "canonical host on port 80 next to a TLS server",
+		config: `server {
+    listen 80;
+    server_name example.com www.example.com;
+    root /srv/plain;
+    if ($host = www.example.com) {
+        return 301 https://example.com$request_uri;
+    }
+    location / {
+        try_files $uri =404;
+    }
+}
+server {
+    listen 443 ssl;
+    server_name example.com www.example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    root /srv/app;
+}
+`,
+		want: "server_name example.com www.example.com;",
+	},
+	{
+		name:   "quick setup site",
+		config: quickSetupRedirectConfig,
+		want:   "proxy_pass http://127.0.0.1:9000;",
+	},
+	{
+		name: "port 80 redirects to a pending TLS server",
+		config: `server {
+    listen 80;
+    server_name example.com;
+    location / {
+        return https://$host$request_uri;
+    }
+}
+server {
+    listen 443 ssl;
+    server_name example.com;
+    location / {
+        proxy_pass http://127.0.0.1:9000;
+    }
+}
+`,
+		want: "proxy_pass http://127.0.0.1:9000;",
+	},
+	{
+		name: "pending combined server",
+		config: `server {
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    if ($scheme = http) {
+        return 301 https://$host$request_uri;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:9000;
+    }
+}
+`,
+		want: "proxy_pass http://127.0.0.1:9000;",
+	},
+	{
+		name: "blocks that hold only a redirect",
+		config: `server {
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    location /login {
+        if ($host = example.com) {
+            return 301 https://$host$request_uri;
+        }
+    }
+    location / {
+        if ($host = example.com) {
+            return 301 https://$host$request_uri;
+        }
+        try_files $uri /index.html;
+    }
+}
+`,
+		want:   "try_files $uri /index.html;",
+		reject: "if ($host",
+	},
+}
+
+// TestPlanHTTPSIgnoresComments requires the same configuration with and without
+// comments, wherever they are.
+func TestPlanHTTPSIgnoresComments(t *testing.T) {
+	comments := map[string]*strings.Replacer{
+		"after {":         strings.NewReplacer("{\n", "{ # force https\n"),
+		"after }":         strings.NewReplacer("}\n", "} # managed by Certbot\n"),
+		"that look nginx": strings.NewReplacer("{\n", "{ # if (x) {\n", "}\n", "} # }\n"),
+		"before {":        strings.NewReplacer(" {\n", "\n# force https\n{\n"),
+		"after ;":         strings.NewReplacer(";\n", "; # force https\n"),
+		"on own lines":    strings.NewReplacer("{\n", "{\n# first\n", "}\n", "# last\n}\n"),
+	}
+
+	for _, site := range commentSites {
+		for _, method := range []string{HTTPSChallengeHTTP01, HTTPSChallengeDNS01} {
+			for _, redirect := range []bool{true, false} {
+				for _, disabled := range []bool{true, false} {
+					t.Run(fmt.Sprintf("%s/%s/redirect=%t/disabled=%t", site.name, method, redirect, disabled), func(t *testing.T) {
+						req := HTTPSPlanRequest{Domains: []string{"example.com"}, ChallengeMethod: method, RedirectHTTPToHTTPS: redirect, SiteDisabled: disabled}
+						plain, _, _, stagedPlain, finalPlain := planFor(t, site.config, req)
+						assert.Contains(t, finalPlain, site.want)
+						if site.reject != "" {
+							assert.NotContains(t, finalPlain, site.reject)
+						}
+
+						for where, replacer := range comments {
+							plan, _, _, staged, final := planFor(t, replacer.Replace(site.config), req)
+							assert.Equal(t, stagedPlain, withoutComments(staged), "staged with comments %s", where)
+							assert.Equal(t, finalPlain, withoutComments(final), "final with comments %s", where)
+							assert.Equal(t, diagnosticCodes(plain), diagnosticCodes(plan), "diagnostics with comments %s", where)
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+// TestPlanHTTPSKeepsCommentsOfRemovedIfBlock guards the comments above and
+// inside an if block that goes with its redirect: they stay in its place.
+func TestPlanHTTPSKeepsCommentsOfRemovedIfBlock(t *testing.T) {
+	_, _, _, _, final := planFor(t, `server {
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    location / {
+        # above
+        if ($host = example.com) {
+            # inside
+            return 301 https://$host$request_uri;
+        }
+        try_files $uri /index.html;
+    }
+}
+`, HTTPSPlanRequest{Domains: []string{"example.com"}, ChallengeMethod: HTTPSChallengeDNS01})
+
+	assert.Contains(t, final, "    location / {\n        # above\n        # inside\n        try_files $uri /index.html;\n    }\n")
+}
+
+// TestHTTPSOnboardingKeepsCommentedSchemeRedirect runs the whole HTTPS setup
+// on a site whose redirect carries comments and reads the file it leaves.
+func TestHTTPSOnboardingKeepsCommentedSchemeRedirect(t *testing.T) {
+	for _, method := range []string{HTTPSChallengeHTTP01, HTTPSChallengeDNS01} {
+		t.Run(method, func(t *testing.T) {
+			f := setupOnboardingTest(t, `server { # main site
+    listen 80;
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate /c/cert.pem;
+    ssl_certificate_key /c/key.pem;
+    root /srv/app;
+    if ($scheme = http) { # force https
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+} # end of main site
+`)
+			require.NoError(t, os.Symlink(f.availablePath, f.enabledPath))
+			req := http01Request
+			req.ChallengeMethod = method
+
+			done := f.onboarding(req).Run(context.Background())
+
+			require.Equal(t, HTTPSStatusSuccess, done.Status, done.Message)
+			content := f.content(t)
+			assert.Contains(t, content, "    if ($scheme = http) { # force https\n        return 301 https://$host$request_uri;\n    } # managed by Certbot\n")
+			assert.Contains(t, content, "ssl_certificate "+testCertPath+";")
+			assert.Equal(t, 1, strings.Count(content, "# main site"), content)
+			assert.Equal(t, 1, strings.Count(content, "# end of main site"), content)
+		})
 	}
 }

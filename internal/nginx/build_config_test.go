@@ -710,3 +710,323 @@ func TestFmtCode_StillReportsUnfinishedDirective(t *testing.T) {
 		})
 	}
 }
+
+// saveRepeatedly saves content three times through the block editor, fails when
+// a later save still changes the config, and returns the result.
+func saveRepeatedly(t *testing.T, content string) string {
+	t.Helper()
+
+	first := rebuildConfig(t, content)
+	second := rebuildConfig(t, first)
+	if second != first {
+		t.Fatalf("second save changed the config:\n%s\nwant\n%s", second, first)
+	}
+	if third := rebuildConfig(t, second); third != first {
+		t.Fatalf("third save changed the config:\n%s\nwant\n%s", third, first)
+	}
+	return first
+}
+
+// TestBuildConfig_KeepsCommentsOnBraceLines guards the comments on the lines
+// of the braces of a block, which belong to none of the directives in it.
+func TestBuildConfig_KeepsCommentsOnBraceLines(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{
+			name: "server and locations",
+			content: `# above
+server { # SRV
+    listen 80; # LISTEN
+    if ($a) { # IF
+        return 403; # R
+    } # IFEND
+    location / { # LOC
+        limit_except GET { # LIMIT
+            deny all;
+        } # LIMITEND
+        # in location
+    } # LOCEND
+    location /b {
+        return 204;
+    } # BEND
+    # in server
+} # SRVEND
+# after
+`,
+			want: `# above
+# SRV
+server {
+    # LISTEN
+    listen 80;
+    if ($a) { # IF
+        return 403; # R
+    } # IFEND
+    # LOC
+    # LOCEND
+    location / {
+        limit_except GET { # LIMIT
+            deny all;
+        } # LIMITEND
+        # in location
+    }
+    # BEND
+    location /b {
+        return 204;
+    }
+    # in server
+    # SRVEND
+}
+# after`,
+		},
+		{
+			name: "http root block with an upstream",
+			content: `http { # HTTP
+    upstream b { # UP
+        server 127.0.0.1:80; # s1
+    } # UPEND
+    server { # SRV
+        listen 80;
+    }
+} # HTTPEND
+# after
+`,
+			want: `# HTTP
+http {
+    # UP
+    upstream b {
+        # s1
+        server 127.0.0.1:80;
+        # UPEND
+    }
+    # SRV
+    server {
+        listen 80;
+    }
+}
+# HTTPEND
+# after`,
+		},
+		{
+			name: "stream root block",
+			content: `stream { # STREAM
+    upstream db { # UP
+        least_conn;
+        server 10.0.0.1:5432;
+    } # UPEND
+    server { # SRV
+        listen 127.0.0.1:5432;
+        proxy_pass db;
+    } # SRVEND
+} # STREAMEND
+`,
+			want: `# STREAM
+stream {
+    # UP
+    upstream db {
+        least_conn;
+        server 10.0.0.1:5432;
+        # UPEND
+    }
+    # SRV
+    server {
+        listen 127.0.0.1:5432;
+        proxy_pass db;
+        # SRVEND
+    }
+}
+# STREAMEND`,
+		},
+		{
+			name: "before the opening brace",
+			content: `server
+# SRV
+{
+    listen 80;
+    location /
+    # LOC
+    {
+        limit_except GET
+        # LIMIT
+        {
+            deny all;
+        }
+    }
+}
+`,
+			want: `# SRV
+server {
+    listen 80;
+    # LOC
+    location / {
+        # LIMIT
+        limit_except GET {
+            deny all;
+        }
+    }
+}`,
+		},
+		{
+			name: "Lua blocks",
+			content: `upstream app { # UP
+    server 0.0.0.1;
+    balancer_by_lua_block {
+        -- pick }
+        pick()
+    } # BALANCEREND
+} # UPEND
+server { # SRV
+    listen 80;
+    access_by_lua_block {
+        -- check }
+        check("# not a comment")
+    } # ACCESSEND
+    location / { # LOC
+        content_by_lua_block {
+            ngx.say("}")
+        } # CONTENTEND
+    } # LOCEND
+} # SRVEND
+`,
+			want: `# UP
+upstream app {
+    server 0.0.0.1;
+    balancer_by_lua_block {
+        -- pick }
+        pick()
+    } # BALANCEREND
+    # UPEND
+}
+# SRV
+server {
+    listen 80;
+    access_by_lua_block {
+        -- check }
+        check("# not a comment")
+    } # ACCESSEND
+    # LOC
+    # LOCEND
+    location / {
+        content_by_lua_block {
+            ngx.say("}")
+        } # CONTENTEND
+    }
+    # SRVEND
+}`,
+		},
+		{
+			name:    "CRLF line endings",
+			content: "server { # SRV\r\n    listen 80;\r\n    location / { # LOC\r\n        return 204;\r\n    } # LOCEND\r\n} # SRVEND\r\n",
+			want: `# SRV
+server {
+    listen 80;
+    # LOC
+    # LOCEND
+    location / {
+        return 204;
+    }
+    # SRVEND
+}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := saveRepeatedly(t, tt.content); got != tt.want {
+				t.Fatalf("BuildConfig() =\n%s\nwant\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestBuildConfig_TypedStatements covers the text a user types into the block
+// editor, which may end its statements itself or hold several of them.
+func TestBuildConfig_TypedStatements(t *testing.T) {
+	tests := []struct {
+		name      string
+		directive NgxDirective
+		want      string
+	}{
+		{"several, terminated", NgxDirective{Params: "gzip on;\ngzip_types text/plain;"}, "gzip on;\n    gzip_types text/plain;"},
+		{"several, last one open", NgxDirective{Params: "gzip on;\ngzip_types text/plain"}, "gzip on;\n    gzip_types text/plain;"},
+		{"one, terminated", NgxDirective{Params: "gzip on;"}, "gzip on;"},
+		{"one, open", NgxDirective{Params: "gzip on"}, "gzip on;"},
+		{"terminated, then a comment", NgxDirective{Params: "gzip on; # why"}, "gzip on; # why"},
+		{"a block", NgxDirective{Params: "if ($a) {\n return 1;\n}"}, "if ($a) {\n        return 1;\n    }"},
+		{"several blocks", NgxDirective{Params: "if ($a) {\n return 1;\n}\nif ($b) {\n return 2;\n}"}, "if ($a) {\n        return 1;\n    }\n    if ($b) {\n        return 2;\n    }"},
+		{"a block, then an open statement", NgxDirective{Params: "if ($a) {\n return 1;\n}\ngzip on"}, "if ($a) {\n        return 1;\n    }\n    gzip on;"},
+		{"named, terminated", NgxDirective{Directive: "client_max_body_size", Params: "10m;"}, "client_max_body_size 10m;"},
+		{"named, open", NgxDirective{Directive: "client_max_body_size", Params: "10m"}, "client_max_body_size 10m;"},
+		{"quoted semicolon and braces", NgxDirective{Directive: "add_header", Params: `X "a; {b};"`}, `add_header X "a; {b};";`},
+		{"open, then a comment", NgxDirective{Params: "gzip on # why"}, "gzip on; # why"},
+		{"named, open, then a comment", NgxDirective{Directive: "index", Params: "a.html # why"}, "index a.html; # why"},
+		{"escaped space at the end", NgxDirective{Directive: "index", Params: `foo\ `}, `index foo\ ;`},
+		{"variable in braces", NgxDirective{Directive: "set", Params: "$target ${host}"}, "set $target ${host};"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			directives := []*NgxDirective{
+				{Directive: "before", Params: "1"}, &tt.directive, {Directive: "after", Params: "2"},
+			}
+			want := " {\n    before 1;\n    " + tt.want + "\n    after 2;\n}"
+
+			server, err := (&NgxConfig{Servers: []*NgxServer{{Directives: directives}}}).BuildConfig()
+			if err != nil {
+				t.Fatalf("server: BuildConfig() error = %v", err)
+			}
+			if server != "server"+want {
+				t.Fatalf("server: BuildConfig() =\n%s\nwant\nserver%s", server, want)
+			}
+
+			upstream, err := (&NgxConfig{Upstreams: []*NgxUpstream{{Name: "b", Directives: directives}}}).BuildConfig()
+			if err != nil {
+				t.Fatalf("upstream: BuildConfig() error = %v", err)
+			}
+			if upstream != "upstream b"+want {
+				t.Fatalf("upstream: BuildConfig() =\n%s\nwant\nupstream b%s", upstream, want)
+			}
+		})
+	}
+
+	for _, params := range []string{"gzip on;;", "if ($a) {\n return 1;", "}"} {
+		ngxConfig := &NgxConfig{Servers: []*NgxServer{{Directives: []*NgxDirective{{Params: params}}}}}
+		if built, err := ngxConfig.BuildConfig(); err == nil {
+			t.Errorf("BuildConfig() with %q = %q, want an error", params, built)
+		}
+	}
+}
+
+// TestBuildConfig_KeepsDirectivesWithoutArguments guards directives such as
+// stub_status, next to the fields Nginx UI leaves empty for the user.
+func TestBuildConfig_KeepsDirectivesWithoutArguments(t *testing.T) {
+	const content = `upstream b {
+    ip_hash;
+    server 127.0.0.1:80;
+}
+server {
+    listen 80;
+    # metrics
+    stub_status;
+    location /status {
+        stub_status;
+    }
+}`
+	if got := saveRepeatedly(t, content); got != content {
+		t.Fatalf("BuildConfig() =\n%s\nwant\n%s", got, content)
+	}
+
+	empty := []*NgxDirective{{Directive: "listen", Params: "80"}}
+	for _, name := range []string{"server_name", "root", "index", "ssl_certificate", "ssl_certificate_key"} {
+		empty = append(empty, &NgxDirective{Directive: name})
+	}
+	built, err := (&NgxConfig{Servers: []*NgxServer{{Directives: empty}}}).BuildConfig()
+	if err != nil {
+		t.Fatalf("BuildConfig() error = %v", err)
+	}
+	if want := "server {\n    listen 80;\n}"; built != want {
+		t.Fatalf("BuildConfig() =\n%s\nwant the empty fields left out:\n%s", built, want)
+	}
+}
