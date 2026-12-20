@@ -1,7 +1,6 @@
 package config
 
 import (
-	"bytes"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -9,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/uozi-tech/cosy"
 )
 
@@ -268,38 +268,6 @@ type validateOptions struct {
 	// outside, or into, the nginx modules directory. One policy is shared by
 	// the edited file and every file it includes.
 	paths *nginxPathPolicy
-}
-
-type nginxConfigTokenKind int
-
-const (
-	nginxConfigTokenWord nginxConfigTokenKind = iota
-	nginxConfigTokenSymbol
-)
-
-type nginxConfigToken struct {
-	kind   nginxConfigTokenKind
-	value  string
-	symbol rune
-}
-
-// nginxConfigLexer splits a configuration into the tokens nginx itself reads,
-// following ngx_conf_read_token in src/core/ngx_conf_file.c. The denylist is
-// only as good as this agreement: wherever the lexer ends a token, starts a
-// comment or opens a quote where nginx does not, a statement can be hidden
-// from the validator while nginx still runs it.
-type nginxConfigLexer struct {
-	content []byte
-	offset  int
-	// tokenStart mirrors nginx's last_space flag: the next byte may begin a
-	// new token. Only there does '#' start a comment and a quote open a
-	// quoted token.
-	tokenStart bool
-	// nginxEscapes resolves backslash escapes into the exact value
-	// ngx_conf_read_token gives the directive, instead of dropping every
-	// backslash. Include arguments need it: they name files, and a file
-	// reached through a different name would escape validation.
-	nginxEscapes bool
 }
 
 func ValidateConfigFile(path string, content string) error {
@@ -647,7 +615,9 @@ func validateIncludedConfigStatement(statement []string, opts validateOptions) e
 }
 
 func visitConfigStatements(content []byte, visit func([]string) error) error {
-	return visitStatements(&nginxConfigLexer{content: content, tokenStart: true}, visit)
+	return visitTerminatedStatements(content, false, func(statement []string, _ rune) error {
+		return visit(statement)
+	})
 }
 
 // visitConfigStatementsAsNginx is visitConfigStatements with every word
@@ -655,11 +625,9 @@ func visitConfigStatements(content []byte, visit func([]string) error) error {
 // them. The denylist uses the stricter visitConfigStatements; this is for
 // arguments that must match exactly, such as include paths.
 func visitConfigStatementsAsNginx(content []byte, visit func([]string) error) error {
-	return visitStatements(&nginxConfigLexer{content: content, tokenStart: true, nginxEscapes: true}, visit)
-}
-
-func visitStatements(lexer *nginxConfigLexer, visit func([]string) error) error {
-	return visitTerminatedStatements(lexer, func(statement []string, _ rune) error { return visit(statement) })
+	return visitTerminatedStatements(content, true, func(statement []string, _ rune) error {
+		return visit(statement)
+	})
 }
 
 // visitConfigBlocksAsNginx is visitConfigStatementsAsNginx that also passes
@@ -667,38 +635,43 @@ func visitStatements(lexer *nginxConfigLexer, visit func([]string) error) error 
 // statement is the last of a block, or 0 at the end of the content. The body
 // of a *_by_lua_block is skipped with its closing brace.
 func visitConfigBlocksAsNginx(content []byte, visit func(statement []string, terminator rune) error) error {
-	return visitTerminatedStatements(&nginxConfigLexer{content: content, tokenStart: true, nginxEscapes: true}, visit)
+	return visitTerminatedStatements(content, true, visit)
 }
 
-func visitTerminatedStatements(lexer *nginxConfigLexer, visit func([]string, rune) error) error {
+func visitTerminatedStatements(content []byte, nginxEscapes bool, visit func([]string, rune) error) error {
+	lex := lexer.New(string(content), lexer.Options{SkipComments: true, AllowUnterminated: true})
 	statement := make([]string, 0, 4)
 
 	for {
-		token, ok := lexer.nextToken()
-		if !ok {
+		tok, _ := lex.Next()
+		switch tok.Kind {
+		case lexer.EOF:
 			return visit(statement, 0)
-		}
-
-		if token.kind == nginxConfigTokenWord {
-			statement = append(statement, token.value)
-			continue
-		}
-
-		switch token.symbol {
-		case ';', '{':
-			if err := visit(statement, token.symbol); err != nil {
+		case lexer.Word:
+			if nginxEscapes {
+				statement = append(statement, tok.Value)
+			} else {
+				statement = append(statement, tok.StrictValue())
+			}
+		case lexer.Semicolon:
+			if err := visit(statement, ';'); err != nil {
 				return err
 			}
-			opensLuaBlock := token.symbol == '{' && isLuaBlockDirective(statement)
 			statement = statement[:0]
-			if opensLuaBlock {
-				lexer.skipLuaBlock()
+		case lexer.BlockStart:
+			if err := visit(statement, '{'); err != nil {
+				return err
 			}
-		case '}':
+			statement = statement[:0]
+		case lexer.LuaCode:
+			// Consume the matching closing '}' of the *_by_lua_block without
+			// calling visit so block-stack walkers never pop the enclosing block.
+			_, _ = lex.Next()
+		case lexer.BlockEnd:
 			// nginx rejects a '}' that arrives while a statement is still
 			// open ("unexpected }"), so checking the pending words can only
 			// reject configs nginx refuses as well.
-			if err := visit(statement, token.symbol); err != nil {
+			if err := visit(statement, '}'); err != nil {
 				return err
 			}
 			statement = statement[:0]
@@ -789,268 +762,10 @@ func restrictedWritePathFound(directive, name string, opts validateOptions) erro
 	return err
 }
 
-// isNginxConfigSpace reports the characters ngx_conf_read_token treats as
-// whitespace: space, tab, CR and LF. Other Unicode spaces such as U+00A0 are
-// ordinary token characters for nginx, so they must not end a token here.
-func isNginxConfigSpace(r rune) bool {
-	return r == ' ' || r == '\t' || r == '\r' || r == '\n'
-}
-
-func (lexer *nginxConfigLexer) nextToken() (nginxConfigToken, bool) {
-	for lexer.offset < len(lexer.content) {
-		r, size := utf8.DecodeRune(lexer.content[lexer.offset:])
-		if isNginxConfigSpace(r) {
-			lexer.offset += size
-			lexer.tokenStart = true
-			continue
-		}
-
-		// nginx only enters sharp_comment when '#' begins a token: at the
-		// start of the file, after whitespace, or after ';', '{' or '}'.
-		// Inside a token '#' is an ordinary character.
-		if r == '#' && lexer.tokenStart {
-			lexer.skipComment()
-			continue
-		}
-
-		// ';' and '{' end a statement wherever they appear outside quotes.
-		// '}' only reaches this point at a token start, since nginx treats a
-		// '}' inside a token as an ordinary character.
-		if r == ';' || r == '{' || r == '}' {
-			lexer.offset += size
-			lexer.tokenStart = true
-			return nginxConfigToken{kind: nginxConfigTokenSymbol, symbol: r}, true
-		}
-
-		// A quote opens a quoted token only at a token start; elsewhere it
-		// is an ordinary character. Right after a closing quote nginx
-		// requires whitespace, ';', '{' or ')' and rejects anything else
-		// ("unexpected ..."). Reading what follows as an unquoted token, in
-		// which '#' is literal, therefore only differs on configs nginx
-		// refuses, and never turns it into a comment that hides statements.
-		atTokenStart := lexer.tokenStart
-		lexer.tokenStart = false
-		if atTokenStart && (r == '"' || r == '\'') {
-			return lexer.readQuotedToken(r, size), true
-		}
-
-		return lexer.readUnquotedToken(), true
-	}
-
-	return nginxConfigToken{}, false
-}
-
 // isLuaBlockDirective reports a statement that opens an ngx_lua code block,
 // such as content_by_lua_block or set_by_lua_block $var.
 func isLuaBlockDirective(statement []string) bool {
-	return len(statement) > 0 && strings.HasSuffix(strings.ToLower(statement[0]), "_by_lua_block")
-}
-
-// skipLuaBlock consumes a *_by_lua_block body up to its closing '}'. ngx_lua
-// reads these bodies with its own Lua lexer (ngx_http_lua_conf_lua_block_parse),
-// not ngx_conf_read_token: quoted strings, long brackets and "--" comments are
-// opaque and only unquoted braces nest. On stock nginx the directive is unknown,
-// so nginx -t fails before anything in the body runs. Tokenizing the body with
-// nginx rules would misread ordinary Lua such as `ngx.say("a ", x)` or a table
-// field named js_enabled; skipping it the way ngx_lua does keeps the block
-// boundary where OpenResty puts it.
-func (lexer *nginxConfigLexer) skipLuaBlock() {
-	content := lexer.content
-	depth := 0
-	for lexer.offset < len(content) {
-		c := content[lexer.offset]
-		switch {
-		case c == '-' && lexer.offset+1 < len(content) && content[lexer.offset+1] == '-':
-			lexer.offset += 2
-			if level, ok := luaLongBracketLevel(content, lexer.offset); ok {
-				lexer.skipLuaLongBracket(level)
-				continue
-			}
-			for lexer.offset < len(content) && content[lexer.offset] != '\n' {
-				lexer.offset++
-			}
-		case c == '"' || c == '\'':
-			lexer.offset = luaStringEnd(content, lexer.offset)
-		case c == '[':
-			if level, ok := luaLongBracketLevel(content, lexer.offset); ok {
-				lexer.skipLuaLongBracket(level)
-				continue
-			}
-			lexer.offset++
-		case c == '{':
-			depth++
-			lexer.offset++
-		case c == '}':
-			lexer.offset++
-			if depth == 0 {
-				lexer.tokenStart = true
-				return
-			}
-			depth--
-		default:
-			lexer.offset++
-		}
-	}
-	lexer.tokenStart = true
-}
-
-// luaStringEnd returns the offset after the Lua string that the quote at
-// offset opens. ngx_lua reads a quoted string only when it closes on the line
-// it opens on, with a backslash keeping any character but a line feed in it.
-// A quote that opens no such string is an ordinary character there, and the
-// offset after the quote is returned: a '}' later on the line still closes
-// the block.
-func luaStringEnd(content []byte, offset int) int {
-	quote := content[offset]
-	for i := offset + 1; i < len(content); i++ {
-		switch content[i] {
-		case quote:
-			return i + 1
-		case '\n':
-			return offset + 1
-		case '\\':
-			i++
-			if i >= len(content) || content[i] == '\n' {
-				return offset + 1
-			}
-		}
-	}
-	return offset + 1
-}
-
-// luaLongBracketLevel reports whether a Lua long bracket ("[[", "[=[", ...)
-// opens at offset, and its level.
-func luaLongBracketLevel(content []byte, offset int) (int, bool) {
-	if offset >= len(content) || content[offset] != '[' {
-		return 0, false
-	}
-	level := 0
-	for i := offset + 1; i < len(content); i++ {
-		switch content[i] {
-		case '=':
-			level++
-		case '[':
-			return level, true
-		default:
-			return 0, false
-		}
-	}
-	return 0, false
-}
-
-// skipLuaLongBracket consumes a long bracket of the given level, opening
-// bracket included, up to its matching close.
-func (lexer *nginxConfigLexer) skipLuaLongBracket(level int) {
-	closing := "]" + strings.Repeat("=", level) + "]"
-	lexer.offset += level + 2
-	end := bytes.Index(lexer.content[lexer.offset:], []byte(closing))
-	if end < 0 {
-		lexer.offset = len(lexer.content)
-		return
-	}
-	lexer.offset += end + len(closing)
-}
-
-// skipComment drops a comment up to the line feed. nginx clears
-// sharp_comment only on LF, so a bare CR does not end a comment.
-func (lexer *nginxConfigLexer) skipComment() {
-	for lexer.offset < len(lexer.content) {
-		r, size := utf8.DecodeRune(lexer.content[lexer.offset:])
-		lexer.offset += size
-		if r == '\n' {
-			lexer.tokenStart = true
-			return
-		}
-	}
-}
-
-func (lexer *nginxConfigLexer) readQuotedToken(quote rune, quoteSize int) nginxConfigToken {
-	var builder strings.Builder
-	lexer.offset += quoteSize
-
-	for lexer.offset < len(lexer.content) {
-		r, size := utf8.DecodeRune(lexer.content[lexer.offset:])
-		lexer.offset += size
-
-		if r == quote {
-			break
-		}
-
-		if r == '\\' && lexer.offset < len(lexer.content) {
-			lexer.writeEscape(&builder)
-			continue
-		}
-
-		builder.WriteRune(r)
-	}
-
-	return nginxConfigToken{kind: nginxConfigTokenWord, value: builder.String()}
-}
-
-// writeEscape writes the character after a backslash, which the lexer has
-// consumed. By default the backslash is dropped. With nginxEscapes it follows
-// the copy loop of ngx_conf_read_token: a backslash before a quote or a
-// backslash is dropped, \t, \r and \n become the control characters, and any
-// other backslash stays in the word.
-func (lexer *nginxConfigLexer) writeEscape(builder *strings.Builder) {
-	escaped, escapedSize := utf8.DecodeRune(lexer.content[lexer.offset:])
-	lexer.offset += escapedSize
-	if lexer.nginxEscapes {
-		switch escaped {
-		case '"', '\'', '\\':
-		case 't':
-			escaped = '\t'
-		case 'r':
-			escaped = '\r'
-		case 'n':
-			escaped = '\n'
-		default:
-			builder.WriteByte('\\')
-		}
-	}
-	builder.WriteRune(escaped)
-}
-
-// readUnquotedToken reads a token up to the characters that end one in
-// ngx_conf_read_token: whitespace, ';' and '{'. '#', '}' and quotes are
-// ordinary characters inside a token, and a backslash keeps the next
-// character in it. A '{' right after '$' also stays in the token: nginx sets
-// its variable flag on '$' and skips '{' while the flag is set, which keeps
-// "${name}" intact.
-//
-// By default an escape drops the backslash before every character, while
-// nginx keeps it unless a quote, a backslash, t, r or n follows. That only
-// makes the words the denylist compares stricter; token boundaries are the
-// same. Include paths use nginxEscapes to get nginx's exact value.
-func (lexer *nginxConfigLexer) readUnquotedToken() nginxConfigToken {
-	var builder strings.Builder
-	variable := false
-
-	for lexer.offset < len(lexer.content) {
-		r, size := utf8.DecodeRune(lexer.content[lexer.offset:])
-
-		// The flag stays set across consecutive '{', as in nginx.
-		if r == '{' && variable {
-			lexer.offset += size
-			builder.WriteRune(r)
-			continue
-		}
-		variable = r == '$'
-
-		if isNginxConfigSpace(r) || r == ';' || r == '{' {
-			break
-		}
-
-		lexer.offset += size
-		if r == '\\' && lexer.offset < len(lexer.content) {
-			lexer.writeEscape(&builder)
-			continue
-		}
-
-		builder.WriteRune(r)
-	}
-
-	return nginxConfigToken{kind: nginxConfigTokenWord, value: builder.String()}
+	return len(statement) > 0 && lexer.IsLuaBlockDirective(statement[0])
 }
 
 // isBlockedConfigDirective implements a defense-in-depth denylist for

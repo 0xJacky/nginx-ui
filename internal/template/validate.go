@@ -1,6 +1,8 @@
 package template
 
 import (
+	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	dirPath "path"
@@ -8,8 +10,6 @@ import (
 	"slices"
 	"text/template"
 	"text/template/parse"
-
-	"github.com/pkg/errors"
 )
 
 const (
@@ -58,7 +58,7 @@ func TemplateFiles(fsys fs.FS, kind string) []string {
 // the default values whose output must be valid nginx syntax.
 func ValidateFile(fsys fs.FS, kind, name string) error {
 	if !IsValidFileName(name) {
-		return errors.Errorf("file name %q must match %s", name, fileNamePattern)
+		return fmt.Errorf("file name %q must match %s", name, fileNamePattern)
 	}
 	if err := checkPluginFile(fsys, kind, name); err != nil {
 		return errors.New("not a regular file in a real directory")
@@ -68,7 +68,7 @@ func ValidateFile(fsys fs.FS, kind, name string) error {
 		return err
 	}
 	if info.Size() > maxTemplateSize {
-		return errors.Errorf("the file is larger than %d bytes", maxTemplateSize)
+		return fmt.Errorf("the file is larger than %d bytes", maxTemplateSize)
 	}
 
 	loc := location{fsys: fsys, origin: OriginPlugin}
@@ -78,10 +78,10 @@ func ValidateFile(fsys fs.FS, kind, name string) error {
 	}
 	for key, variable := range header.Variables {
 		if !slices.Contains(variableTypes, variable.Type) {
-			return errors.Errorf("variable %q has unknown type %q", key, variable.Type)
+			return fmt.Errorf("variable %q has unknown type %q", key, variable.Type)
 		}
 		if variable.Type == "select" && len(variable.Mask) == 0 {
-			return errors.Errorf("select variable %q needs a mask", key)
+			return fmt.Errorf("select variable %q needs a mask", key)
 		}
 	}
 
@@ -142,7 +142,7 @@ func walkRestricted(node parse.Node) error {
 		}
 	case *parse.IdentifierNode:
 		if !slices.Contains(allowedFuncs, n.Ident) {
-			return errors.Errorf("function %q is not allowed", n.Ident)
+			return fmt.Errorf("function %q is not allowed", n.Ident)
 		}
 	case *parse.IfNode:
 		return walkBranch(&n.BranchNode)
@@ -176,7 +176,7 @@ type limitedWriter struct {
 
 func (l *limitedWriter) Write(p []byte) (int, error) {
 	if len(p) > l.left {
-		return 0, errors.Errorf("the template renders to more than %d bytes", maxRenderedSize)
+		return 0, fmt.Errorf("the template renders to more than %d bytes", maxRenderedSize)
 	}
 	l.left -= len(p)
 	return l.w.Write(p)

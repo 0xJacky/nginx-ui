@@ -1,8 +1,8 @@
 package nginx
 
 import (
-	"github.com/tufanbarisyildirim/gonginx/dumper"
-	"github.com/tufanbarisyildirim/gonginx/parser"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/dumper"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 )
 
 func (c *NgxConfig) FmtCode() (fmtContent string) {
@@ -11,8 +11,7 @@ func (c *NgxConfig) FmtCode() (fmtContent string) {
 }
 
 func FmtCode(content string) (fmtContent string, err error) {
-	p := parser.NewStringParser(content, parser.WithSkipValidDirectivesErr())
-	c, err := p.Parse()
+	c, err := parser.ParseString(content)
 	if err != nil {
 		return
 	}

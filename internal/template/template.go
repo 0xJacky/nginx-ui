@@ -3,6 +3,8 @@ package template
 import (
 	"bufio"
 	"bytes"
+	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	dirPath "path"
@@ -11,12 +13,11 @@ import (
 	"text/template"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 	"github.com/0xJacky/Nginx-UI/settings"
 	templ "github.com/0xJacky/Nginx-UI/template"
 	"github.com/BurntSushi/toml"
 	"github.com/gin-gonic/gin"
-	"github.com/pkg/errors"
-	"github.com/tufanbarisyildirim/gonginx/parser"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
 )
@@ -121,7 +122,7 @@ func readSource(loc location, path, name string) (info ConfigInfoItem, body stri
 		return info, "", err
 	}
 	if _, err = toml.Decode(header, &info); err != nil {
-		return info, "", errors.Wrap(err, "decode template header")
+		return info, "", fmt.Errorf("decode template header: %w", err)
 	}
 	if info.Description == nil {
 		info.Description = map[string]string{}
@@ -138,7 +139,7 @@ func splitHeader(r io.Reader) (header, body string, err error) {
 		if scanner.Err() != nil {
 			return "", "", scanner.Err()
 		}
-		return "", "", errors.Errorf("the first line must be %q", HeaderStart)
+		return "", "", fmt.Errorf("the first line must be %q", HeaderStart)
 	}
 
 	var headerBuf, bodyBuf strings.Builder
@@ -161,7 +162,7 @@ func splitHeader(r io.Reader) (header, body string, err error) {
 		return "", "", err
 	}
 	if inHeader {
-		return "", "", errors.Errorf("the line %q is missing", HeaderEnd)
+		return "", "", fmt.Errorf("the line %q is missing", HeaderEnd)
 	}
 	return headerBuf.String(), bodyBuf.String(), nil
 }
@@ -194,7 +195,7 @@ func ParsePluginTemplate(pluginID, path, name string, bindData map[string]Variab
 func parseTemplate(loc location, path, name string, bindData map[string]Variable) (c ConfigDetail, err error) {
 	file, err := loc.fsys.Open(dirPath.Join(path, name))
 	if err != nil {
-		err = errors.Wrap(err, "error tokenized template")
+		err = fmt.Errorf("error tokenized template: %w", err)
 		return
 	}
 	defer file.Close()
@@ -286,7 +287,7 @@ func renderText(name, content string, bindData map[string]Variable, restricted b
 	if err != nil {
 		return "", err
 	}
-	if _, err = parser.NewStringParser(rendered, parser.WithSkipValidDirectivesErr()).Parse(); err != nil {
+	if _, err = parser.ParseString(rendered); err != nil {
 		return rendered, err
 	}
 	return rendered, nil
@@ -320,7 +321,7 @@ func parseContent(name string, source io.Reader, bindData map[string]Variable, r
 
 	custom, err = render(name, custom, data, restricted)
 	if err != nil {
-		err = errors.Wrap(err, "error parse template.custom")
+		err = fmt.Errorf("error parse template.custom: %w", err)
 		return
 	}
 	custom = strings.TrimSpace(custom)
@@ -332,31 +333,26 @@ func parseContent(name string, source io.Reader, bindData map[string]Variable, r
 
 	content, err = render(name, templatePart[1], data, restricted)
 	if err != nil {
-		err = errors.Wrap(err, "error parse template")
+		err = fmt.Errorf("error parse template: %w", err)
 		return
 	}
 
-	p := parser.NewStringParser(content, parser.WithSkipValidDirectivesErr())
-	config, err := p.Parse()
+	cfg, err := parser.ParseString(content)
 	if err != nil {
 		return
 	}
 	c.Custom = custom
-	for _, d := range config.GetDirectives() {
-		switch d.GetName() {
+	for _, d := range cfg.Block.Directives {
+		switch d.Name {
 		case nginx.Location:
-			var params []string
-			for _, param := range d.GetParameters() {
-				params = append(params, param.Value)
-			}
 			l := &nginx.NgxLocation{
-				Path: strings.Join(params, " "),
+				Path: strings.Join(d.ParamRaws(), " "),
 			}
 			l.ParseLocation(d, 0)
 			c.NgxServer.Locations = append(c.NgxServer.Locations, l)
 		default:
 			dir := &nginx.NgxDirective{
-				Directive: d.GetName(),
+				Directive: d.SourceName(),
 			}
 			dir.ParseDirective(d, 0)
 			c.NgxServer.Directives = append(c.NgxServer.Directives, dir)
@@ -420,7 +416,7 @@ func render(name, text string, data gin.H, restricted bool) (string, error) {
 	}
 	rendered, err := execute(t, data)
 	if err != nil {
-		return "", errors.Wrap(err, "error execute template")
+		return "", fmt.Errorf("error execute template: %w", err)
 	}
 	return rendered, nil
 }
@@ -443,7 +439,7 @@ func execute(t *template.Template, data gin.H) (string, error) {
 func GetTemplateList(path string) (configList []ConfigInfoItem, err error) {
 	configs, err := templ.DistFS.ReadDir(path)
 	if err != nil {
-		err = errors.Wrap(err, "error get template list")
+		err = fmt.Errorf("error get template list: %w", err)
 		return
 	}
 

@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/0xJacky/Nginx-UI/settings"
 )
 
@@ -348,26 +349,26 @@ func assertIncludeInsideTopLevelBlock(t *testing.T, content, includePath, expect
 	stack := make([]string, 0, 4)
 	statementStart := 0
 	for i, token := range tokens {
-		if i == statementStart && token.value == "include" && i+1 < len(tokens) && tokens[i+1].value == includePath {
+		if i == statementStart && token.kind == lexer.Word && token.value == "include" && i+1 < len(tokens) && tokens[i+1].value == includePath {
 			if len(stack) != 1 || stack[0] != expectedBlock {
 				t.Fatalf("include %q is inside stack %v, want [%s]", includePath, stack, expectedBlock)
 			}
 			return
 		}
-		switch token.value {
-		case "{":
+		switch token.kind {
+		case lexer.BlockStart:
 			name := ""
 			if statementStart < i {
 				name = strings.ToLower(tokens[statementStart].value)
 			}
 			stack = append(stack, name)
 			statementStart = i + 1
-		case "}":
+		case lexer.BlockEnd:
 			if len(stack) > 0 {
 				stack = stack[:len(stack)-1]
 			}
 			statementStart = i + 1
-		case ";":
+		case lexer.Semicolon:
 			statementStart = i + 1
 		}
 	}

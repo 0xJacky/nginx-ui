@@ -1,12 +1,12 @@
 package version
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
-	"github.com/pkg/errors"
 )
 
 type RuntimeInfo struct {
@@ -20,12 +20,12 @@ type RuntimeInfo struct {
 func GetRuntimeInfo() (r RuntimeInfo, err error) {
 	ex, err := os.Executable()
 	if err != nil {
-		err = errors.Wrap(err, "service.GetRuntimeInfo os.Executable() err")
+		err = fmt.Errorf("service.GetRuntimeInfo os.Executable() err: %w", err)
 		return
 	}
 	realPath, err := filepath.EvalSymlinks(ex)
 	if err != nil {
-		err = errors.Wrap(err, "service.GetRuntimeInfo filepath.EvalSymlinks() err")
+		err = fmt.Errorf("service.GetRuntimeInfo filepath.EvalSymlinks() err: %w", err)
 		return
 	}
 

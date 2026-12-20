@@ -2,15 +2,16 @@ package pty
 
 import (
 	"encoding/json"
-	"github.com/0xJacky/Nginx-UI/internal/helper"
-	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/gorilla/websocket"
-	"github.com/pkg/errors"
-	"github.com/uozi-tech/cosy/logger"
+	"fmt"
 	"io"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gorilla/websocket"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 type Pipeline struct {
@@ -34,7 +35,7 @@ const bufferSize = 2048
 func NewPipeLine(conn *websocket.Conn) (p Runner, err error) {
 	ptmx, err := startTerminal(settings.TerminalSettings.StartCmd)
 	if err != nil {
-		return nil, errors.Wrap(err, "start pty error")
+		return nil, fmt.Errorf("start pty error: %w", err)
 	}
 
 	p = &Pipeline{
@@ -62,18 +63,18 @@ func (p *Pipeline) readWsAndWritePty() error {
 		msgType, payload, err := keepalive.ReadMessage()
 		if err != nil {
 			if helper.IsUnexpectedWebsocketError(err) {
-				return errors.Wrap(err, "Error ReadWsAndWritePty unexpected close")
+				return fmt.Errorf("Error ReadWsAndWritePty unexpected close: %w", err)
 			}
 			return nil
 		}
 		if msgType != websocket.TextMessage {
-			return errors.Errorf("Error ReadWsAndWritePty Invalid msgType: %v", msgType)
+			return fmt.Errorf("Error ReadWsAndWritePty Invalid msgType: %v", msgType)
 		}
 
 		var msg Message
 		err = json.Unmarshal(payload, &msg)
 		if err != nil {
-			return errors.Wrap(err, "Error ReadWsAndWritePty json.Unmarshal")
+			return fmt.Errorf("Error ReadWsAndWritePty json.Unmarshal: %w", err)
 		}
 
 		switch msg.Type {
@@ -81,13 +82,13 @@ func (p *Pipeline) readWsAndWritePty() error {
 			var data string
 			err = json.Unmarshal(msg.Data, &data)
 			if err != nil {
-				return errors.Wrap(err, "Error ReadWsAndWritePty json.Unmarshal msg.Data")
+				return fmt.Errorf("Error ReadWsAndWritePty json.Unmarshal msg.Data: %w", err)
 			}
 
 			_, err = p.Pty.Write([]byte(data))
 
 			if err != nil {
-				return errors.Wrap(err, "Error ReadWsAndWritePty write pty")
+				return fmt.Errorf("Error ReadWsAndWritePty write pty: %w", err)
 			}
 		case TypeResize:
 			var win struct {
@@ -97,19 +98,19 @@ func (p *Pipeline) readWsAndWritePty() error {
 
 			err = json.Unmarshal(msg.Data, &win)
 			if err != nil {
-				return errors.Wrap(err, "Error ReadSktAndWritePty Invalid resize message")
+				return fmt.Errorf("Error ReadSktAndWritePty Invalid resize message: %w", err)
 			}
 			err = p.Pty.Resize(win.Cols, win.Rows)
 			if err != nil {
-				return errors.Wrap(err, "Error ReadSktAndWritePty set pty size")
+				return fmt.Errorf("Error ReadSktAndWritePty set pty size: %w", err)
 			}
 		case TypePing:
 			err = p.ws.WriteControl(websocket.PongMessage, []byte{}, time.Now().Add(time.Second))
 			if err != nil {
-				return errors.Wrap(err, "Error ReadSktAndWritePty write pong")
+				return fmt.Errorf("Error ReadSktAndWritePty write pong: %w", err)
 			}
 		default:
-			return errors.Errorf("Error ReadWsAndWritePty unknown msg.Type %v", msg.Type)
+			return fmt.Errorf("Error ReadWsAndWritePty unknown msg.Type %v", msg.Type)
 		}
 	}
 }
@@ -138,7 +139,7 @@ func (p *Pipeline) readPtyAndWriteWs() error {
 			_ = p.ws.SetWriteDeadline(time.Now().Add(helper.WebSocketWriteWait))
 			if err := p.ws.WriteMessage(websocket.TextMessage, []byte(processedOutput)); err != nil {
 				if helper.IsUnexpectedWebsocketError(err) {
-					return errors.Wrap(err, "Error ReadPtyAndWriteWs websocket write")
+					return fmt.Errorf("Error ReadPtyAndWriteWs websocket write: %w", err)
 				}
 				return nil
 			}
@@ -148,7 +149,7 @@ func (p *Pipeline) readPtyAndWriteWs() error {
 			return nil
 		}
 		if readErr != nil {
-			return errors.Wrap(readErr, "Error ReadPtyAndWriteWs read pty")
+			return fmt.Errorf("Error ReadPtyAndWriteWs read pty: %w", readErr)
 		}
 	}
 }

@@ -4,29 +4,34 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tufanbarisyildirim/gonginx/config"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
 )
 
 type NgxConfig struct {
-	FileName  string         `json:"file_name"`
-	Name      string         `json:"name"`
-	RootBlock string         `json:"root_block,omitempty"`
-	Upstreams []*NgxUpstream `json:"upstreams"`
-	Servers   []*NgxServer   `json:"servers"`
-	Custom    string         `json:"custom" binding:"notrim"`
-	c         *config.Config
+	FileName              string         `json:"file_name"`
+	Name                  string         `json:"name"`
+	RootBlock             string         `json:"root_block,omitempty"`
+	RootBlockComments     string         `json:"root_block_comments,omitempty" binding:"notrim"`
+	Upstreams             []*NgxUpstream `json:"upstreams"`
+	Servers               []*NgxServer   `json:"servers"`
+	Custom                string         `json:"custom" binding:"notrim"`
+	TrailingComments      string         `json:"trailing_comments,omitempty" binding:"notrim"`
+	OuterTrailingComments string         `json:"outer_trailing_comments,omitempty" binding:"notrim"`
+	c                     *ast.Config
 }
 
 type NgxServer struct {
-	Directives []*NgxDirective `json:"directives"`
-	Locations  []*NgxLocation  `json:"locations"`
-	Comments   string          `json:"comments" binding:"notrim"`
+	Directives       []*NgxDirective `json:"directives"`
+	Locations        []*NgxLocation  `json:"locations"`
+	Comments         string          `json:"comments" binding:"notrim"`
+	TrailingComments string          `json:"trailing_comments,omitempty" binding:"notrim"`
 }
 
 type NgxUpstream struct {
-	Name       string          `json:"name"`
-	Directives []*NgxDirective `json:"directives"`
-	Comments   string          `json:"comments" binding:"notrim"`
+	Name             string          `json:"name"`
+	Directives       []*NgxDirective `json:"directives"`
+	Comments         string          `json:"comments" binding:"notrim"`
+	TrailingComments string          `json:"trailing_comments,omitempty" binding:"notrim"`
 }
 
 type NgxDirective struct {

@@ -947,12 +947,12 @@ func TestSplitDirectives(t *testing.T) {
 		{
 			name:    "block on one line",
 			content: "location / { proxy_pass http://a; }",
-			want:    "location / {\n proxy_pass http://a;\n }\n",
+			want:    "location / {\nproxy_pass http://a;\n}\n",
 		},
 		{
 			name:    "comment at token start",
 			content: "a b; # c; d;\ne f;",
-			want:    "a b;\n \ne f;\n",
+			want:    "a b;\ne f;\n",
 		},
 		{
 			name:    "hash inside a token",
@@ -968,6 +968,11 @@ func TestSplitDirectives(t *testing.T) {
 			name:    "variable in braces",
 			content: "a http://${host}:80;",
 			want:    "a http://${host}:80;\n",
+		},
+		{
+			name:    "lua block omits body",
+			content: `content_by_lua_block { ngx.say("proxy_pass http://evil:8080;") } proxy_pass http://good:8080;`,
+			want:    "content_by_lua_block {\n}\nproxy_pass http://good:8080;\n",
 		},
 	}
 
@@ -1129,5 +1134,31 @@ server {
 	got := targets[0]
 	if got.Host != expected.Host || got.Port != expected.Port || got.Type != expected.Type || got.Scheme != expected.Scheme {
 		t.Errorf("Unexpected target: got=%+v expected=%+v", got, expected)
+	}
+}
+
+func TestParseProxyTargetsIgnoresLuaBlockStrings(t *testing.T) {
+	config := `
+server {
+    listen 80;
+    location /lua {
+        content_by_lua_block {
+            local s = [[
+                proxy_pass http://evil:8080;
+            ]]
+            ngx.say("proxy_pass http://evil2:8080;")
+        }
+    }
+    location /real {
+        proxy_pass http://127.0.0.1:8080;
+    }
+}`
+
+	targets := ParseProxyTargetsFromRawContent(config)
+	if len(targets) != 1 {
+		t.Fatalf("Expected 1 target, got %d: %+v", len(targets), targets)
+	}
+	if targets[0].Host != "127.0.0.1" || targets[0].Port != "8080" || targets[0].Type != "proxy_pass" {
+		t.Errorf("Unexpected target: %+v", targets[0])
 	}
 }

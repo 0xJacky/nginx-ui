@@ -2,6 +2,7 @@ package upgrader
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,7 +19,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/version"
 	"github.com/minio/selfupdate"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -103,7 +103,7 @@ func downloadRelease(url string, dir string, progressChan chan float64) (tarName
 
 	file, err := os.CreateTemp(dir, "nginx-ui-temp-*.tar.gz")
 	if err != nil {
-		err = errors.Wrap(err, "service.DownloadLatestRelease CreateTemp error")
+		err = fmt.Errorf("service.DownloadLatestRelease CreateTemp error: %w", err)
 		return
 	}
 	defer func() {
@@ -127,7 +127,7 @@ func downloadRelease(url string, dir string, progressChan chan float64) (tarName
 func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName string, err error) {
 	bytes, err := _github.DistFS.ReadFile("build/build_info.json")
 	if err != nil {
-		err = errors.Wrap(err, "service.DownloadLatestRelease Read build_info.json error")
+		err = fmt.Errorf("service.DownloadLatestRelease Read build_info.json error: %w", err)
 		return
 	}
 	type buildArch struct {
@@ -137,7 +137,7 @@ func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName str
 	var buildJson map[string]map[string]buildArch
 
 	if err = json.Unmarshal(bytes, &buildJson); err != nil {
-		err = errors.Wrap(err, "service.DownloadLatestRelease parse build_info.json error")
+		err = fmt.Errorf("service.DownloadLatestRelease parse build_info.json error: %w", err)
 		return
 	}
 
@@ -196,7 +196,7 @@ func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName str
 
 	tarName, err = downloadRelease(downloadUrl, dir, progressChan)
 	if err != nil {
-		err = errors.Wrap(err, "service.DownloadLatestRelease downloadFile error")
+		err = fmt.Errorf("service.DownloadLatestRelease downloadFile error: %w", err)
 		return
 	}
 	defer func() {
@@ -208,7 +208,7 @@ func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName str
 
 	signatureBytes, err := downloadMetadata(signatureAsset.BrowserDownloadUrl, 64<<10)
 	if err != nil {
-		err = errors.Wrap(err, "upgrader core download signature fail")
+		err = fmt.Errorf("upgrader core download signature fail: %w", err)
 		return
 	}
 	keyID, err := verifyArchiveSignature(tarName, signatureBytes)
@@ -216,7 +216,7 @@ func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName str
 		return
 	}
 	if err = os.WriteFile(tarName+".minisig", signatureBytes, 0o600); err != nil {
-		err = errors.Wrap(err, "stage verified upgrader signature")
+		err = fmt.Errorf("stage verified upgrader signature: %w", err)
 		return
 	}
 	logger.Debug("DownloadLatestRelease verified Minisign key", fmt.Sprintf("%016X", keyID))
@@ -224,7 +224,7 @@ func (u *Upgrader) DownloadLatestRelease(progressChan chan float64) (tarName str
 	// check tar digest
 	digestFileBytes, err := downloadMetadata(digest.BrowserDownloadUrl, 4<<10)
 	if err != nil {
-		err = errors.Wrap(err, "upgrader core download digest fail")
+		err = fmt.Errorf("upgrader core download digest fail: %w", err)
 		return
 	}
 
@@ -307,7 +307,7 @@ func (u *Upgrader) PerformCoreUpgrade(tarPath string) (err error) {
 
 	err = helper.UnTar(tempDir, tarPath)
 	if err != nil {
-		err = errors.Wrap(err, "PerformCoreUpgrade unTar error")
+		err = fmt.Errorf("PerformCoreUpgrade unTar error: %w", err)
 		return
 	}
 
@@ -319,7 +319,7 @@ func (u *Upgrader) PerformCoreUpgrade(tarPath string) (err error) {
 
 	f, err := os.Open(filepath.Join(tempDir, nginxUIExName))
 	if err != nil {
-		err = errors.Wrap(err, "PerformCoreUpgrade open error")
+		err = fmt.Errorf("PerformCoreUpgrade open error: %w", err)
 		return
 	}
 	defer f.Close()

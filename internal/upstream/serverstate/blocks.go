@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 )
 
 type tokenKind int
@@ -36,87 +38,42 @@ func isSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\r' || c == '\n'
 }
 
-// tokenize splits content the way nginx reads a configuration file: words are
-// separated by whitespace, `;`, `{` and `}` stand on their own, `#` starts a
-// comment at the beginning of a word, quotes group a word and a backslash
-// escapes the next character. `${var}` stays inside its word.
+// tokenize splits content using the shared ngxconf lexer while ignoring Lua
+// block bodies so braces or strings inside *_by_lua_block never corrupt
+// upstream block parsing.
 func tokenize(content string) []token {
+	lex := lexer.New(content, lexer.Options{AllowUnterminated: true})
 	var tokens []token
-	n := len(content)
-	i := 0
-	for i < n {
-		c := content[i]
-		switch {
-		case isSpace(c):
-			i++
-		case c == '#':
-			start := i
-			for i < n && content[i] != '\n' {
-				i++
-			}
-			end := i
-			for end > start && content[end-1] == '\r' {
-				end--
-			}
-			tokens = append(tokens, token{kind: tokenComment, value: content[start:end], start: start, end: end})
-		case c == ';':
-			tokens = append(tokens, token{kind: tokenSemicolon, start: i, end: i + 1})
-			i++
-		case c == '{':
-			tokens = append(tokens, token{kind: tokenOpenBrace, start: i, end: i + 1})
-			i++
-		case c == '}':
-			tokens = append(tokens, token{kind: tokenCloseBrace, start: i, end: i + 1})
-			i++
-		case c == '"' || c == '\'':
-			start := i
-			quote := c
-			i++
-			var b strings.Builder
-			for i < n && content[i] != quote {
-				if content[i] == '\\' && i+1 < n {
-					i++
-				}
-				b.WriteByte(content[i])
-				i++
-			}
-			if i < n {
-				i++ // closing quote
-			}
-			tokens = append(tokens, token{kind: tokenWord, value: b.String(), start: start, end: i})
-		default:
-			start := i
-			var b strings.Builder
-			for i < n {
-				ch := content[i]
-				if isSpace(ch) || ch == ';' || ch == '}' {
-					break
-				}
-				if ch == '{' {
-					// `${name}` is a variable, any other brace opens a block.
-					if i == start || content[i-1] != '$' {
-						break
-					}
-					for i < n && content[i] != '}' {
-						b.WriteByte(content[i])
-						i++
-					}
-					if i < n {
-						b.WriteByte('}')
-						i++
-					}
-					continue
-				}
-				if ch == '\\' && i+1 < n {
-					i++
-				}
-				b.WriteByte(content[i])
-				i++
-			}
-			tokens = append(tokens, token{kind: tokenWord, value: b.String(), start: start, end: i})
+	for {
+		tok, _ := lex.Next()
+		switch tok.Kind {
+		case lexer.EOF:
+			return tokens
+		case lexer.Comment:
+			val := strings.TrimRight(tok.Raw, "\r")
+			tokens = append(tokens, token{
+				kind:  tokenComment,
+				value: val,
+				start: tok.Start,
+				end:   tok.Start + len(val),
+			})
+		case lexer.Word:
+			tokens = append(tokens, token{
+				kind:  tokenWord,
+				value: tok.StrictValue(),
+				start: tok.Start,
+				end:   tok.End,
+			})
+		case lexer.Semicolon:
+			tokens = append(tokens, token{kind: tokenSemicolon, start: tok.Start, end: tok.End})
+		case lexer.BlockStart:
+			tokens = append(tokens, token{kind: tokenOpenBrace, start: tok.Start, end: tok.End})
+		case lexer.BlockEnd:
+			tokens = append(tokens, token{kind: tokenCloseBrace, start: tok.Start, end: tok.End})
+		case lexer.LuaCode:
+			// Ignore Lua block bodies; the surrounding '{' and '}' stay balanced.
 		}
 	}
-	return tokens
 }
 
 // ServerLine is one `server` directive inside an upstream block.
