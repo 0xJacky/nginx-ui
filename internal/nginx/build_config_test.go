@@ -370,3 +370,52 @@ http {
 		})
 	}
 }
+
+// TestBuildConfig_KeepsMultilineStrings guards the line breaks inside a quoted
+// parameter. Whitespace there is part of the value, so it must not be indented
+// along with the block around it.
+func TestBuildConfig_KeepsMultilineStrings(t *testing.T) {
+	const value = "\"User-agent: *\nDisallow: /admin/\n\""
+
+	tests := map[string]string{
+		"location":        "server {\n    location = /robots.txt {\n        return 200 " + value + ";\n    }\n}\n",
+		"nested location": "server {\n    location / {\n        location = /robots.txt {\n            return 200 " + value + ";\n        }\n    }\n}\n",
+		"root block":      "http {\n    server {\n        return 200 " + value + ";\n    }\n}\n",
+	}
+
+	for name, content := range tests {
+		t.Run(name, func(t *testing.T) {
+			// The block editor rebuilds the config on every save
+			for save := 1; save <= 2; save++ {
+				ngxConfig, err := ParseNgxConfigByContent(content)
+				if err != nil {
+					t.Fatalf("ParseNgxConfigByContent() error = %v", err)
+				}
+
+				content, err = ngxConfig.BuildConfig()
+				if err != nil {
+					t.Fatalf("BuildConfig() error = %v", err)
+				}
+
+				if !strings.Contains(content, "return 200 "+value+";") {
+					t.Fatalf("save %d: BuildConfig() = %q, want it to contain %q", save, content, value)
+				}
+			}
+		})
+	}
+}
+
+// TestBuildConfig_RawDirectiveKeepsMultilineString covers the directives that
+// maintenance mode copies from the source verbatim.
+func TestBuildConfig_RawDirectiveKeepsMultilineString(t *testing.T) {
+	const raw = "add_header Content-Security-Policy \"default-src 'self';\nimg-src *\";"
+
+	ngxConfig := &NgxConfig{Servers: []*NgxServer{{Directives: []*NgxDirective{{Raw: raw}}}}}
+	built, err := ngxConfig.BuildConfig()
+	if err != nil {
+		t.Fatalf("BuildConfig() error = %v", err)
+	}
+	if !strings.Contains(built, raw) {
+		t.Fatalf("BuildConfig() = %q, want it to contain %q", built, raw)
+	}
+}
