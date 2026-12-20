@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"github.com/tufanbarisyildirim/gonginx/dumper"
-	"github.com/tufanbarisyildirim/gonginx/parser"
 	"strings"
 )
 
@@ -120,8 +119,7 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 		content = wrapRootBlock(c.RootBlock, content)
 	}
 
-	p := parser.NewStringParser(content, parser.WithSkipValidDirectivesErr())
-	cfg, err := p.Parse()
+	cfg, err := parseContent(content)
 	if err != nil {
 		return
 	}

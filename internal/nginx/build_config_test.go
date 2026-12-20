@@ -2,6 +2,7 @@ package nginx
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -368,5 +369,98 @@ http {
 				t.Fatalf("BuildConfig() =\n%s\nwant\n%s", built, tt.content)
 			}
 		})
+	}
+}
+
+// endCommentConfigs end with comments that no directive follows, like the
+// nginx.conf and the default.conf that nginx ships.
+var endCommentConfigs = map[string]string{
+	"server": `server {
+    listen 80;
+    location / {
+        root /usr/share/nginx/html;
+        # in location
+    }
+    #location ~ /\.ht {
+    #    deny all;
+    #}
+}
+# after server
+`,
+	"http block": `http {
+    server {
+        listen 80;
+    }
+    # HTTPS server
+    #server {
+    #    listen 443 ssl;
+    #}
+}
+`,
+	"upstream":      "upstream app {\n    server 10.0.0.1:8080;\n    #server 10.0.0.2:8080;\n}\n",
+	"custom":        "map $uri $new {\n    /a /b;\n    #/c /d;\n}\n",
+	"only comments": "# first\n#server {\n#    listen 80;\n#}\n",
+}
+
+// commentTexts returns the comments of a config without markers and indentation.
+func commentTexts(content string) []string {
+	texts := make([]string, 0)
+	for _, line := range strings.Split(content, "\n") {
+		if text, ok := strings.CutPrefix(strings.TrimSpace(line), "#"); ok {
+			texts = append(texts, strings.TrimSpace(text))
+		}
+	}
+	return texts
+}
+
+// TestBuildConfig_KeepsCommentsAtTheEnd guards the comments that follow the
+// last directive, which the parser hands to no directive.
+func TestBuildConfig_KeepsCommentsAtTheEnd(t *testing.T) {
+	for name, content := range endCommentConfigs {
+		t.Run(name, func(t *testing.T) {
+			want := commentTexts(content)
+			for save := 1; save <= 2; save++ {
+				content = rebuildConfig(t, content)
+				if got := commentTexts(content); !slices.Equal(got, want) {
+					t.Fatalf("save %d: BuildConfig() =\n%s\ncomments = %q, want %q", save, content, got, want)
+				}
+			}
+		})
+	}
+}
+
+// TestFmtCode_KeepsCommentsAtTheEnd does the same for the code formatter.
+func TestFmtCode_KeepsCommentsAtTheEnd(t *testing.T) {
+	for name, content := range endCommentConfigs {
+		t.Run(name, func(t *testing.T) {
+			want := commentTexts(content)
+			for run := 1; run <= 2; run++ {
+				formatted, err := FmtCode(content)
+				if err != nil {
+					t.Fatalf("FmtCode() error = %v", err)
+				}
+				if got := commentTexts(formatted); !slices.Equal(got, want) {
+					t.Fatalf("run %d: FmtCode() =\n%s\ncomments = %q, want %q", run, formatted, got, want)
+				}
+				content = formatted
+			}
+		})
+	}
+}
+
+// TestFmtCode_UnexpectedBlockEnd covers a config that ends before its content.
+func TestFmtCode_UnexpectedBlockEnd(t *testing.T) {
+	if formatted, err := FmtCode("}"); err != nil || formatted != "" {
+		t.Fatalf("FmtCode() = %q, %v, want an empty result", formatted, err)
+	}
+}
+
+// TestFmtCode_StillReportsUnfinishedDirective makes sure a directive without
+// its semicolon at the end of the file stays an error.
+func TestFmtCode_StillReportsUnfinishedDirective(t *testing.T) {
+	for _, content := range []string{"listen 80", "server {\n    listen 80;\n", "listen 80 # no semicolon"} {
+		if formatted, err := FmtCode(content); err == nil {
+			t.Fatalf("FmtCode(%q) = %q, want an error", content, formatted)
+		}
 	}
 }
