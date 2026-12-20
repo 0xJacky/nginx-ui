@@ -23,26 +23,12 @@ func wrapRootBlock(name, content string) string {
 		return fmt.Sprintf("%s {\n}\n", name)
 	}
 
-	var builder strings.Builder
-	builder.WriteString(name)
-	builder.WriteString(" {\n")
-
-	scanner := bufio.NewScanner(strings.NewReader(strings.TrimRight(content, "\n")))
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line == "" {
-			builder.WriteByte('\n')
-			continue
-		}
-		builder.WriteByte('\t')
-		builder.WriteString(line)
-		builder.WriteByte('\n')
-	}
-
-	builder.WriteString("}\n")
-	return builder.String()
+	return fmt.Sprintf("%s {\n%s\n}\n", name, strings.TrimRight(content, "\n"))
 }
 
+// BuildConfig writes the config back. The dumper indents the result, so the
+// bodies are inserted as they are: indenting them here would also change the
+// lines of a quoted parameter that spans more than one line.
 func (c *NgxConfig) BuildConfig() (content string, err error) {
 	// Custom
 	if c.Custom != "" {
@@ -79,7 +65,7 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 				comments = buildComments(directive.Comments, 1)
 			}
 			if directive.Raw != "" {
-				server += comments + indentRawDirective(directive.Raw, 1) + "\n"
+				server += comments + directive.Raw + "\n"
 				continue
 			}
 			if directive.Params != "" {
@@ -94,16 +80,11 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 		// locations
 		locations := ""
 		for _, location := range s.Locations {
-			locationContent := ""
-			scanner := bufio.NewScanner(strings.NewReader(location.Content))
-			for scanner.Scan() {
-				locationContent += "\t\t" + scanner.Text() + "\n"
-			}
 			var comments string
 			if location.Comments != "" {
 				comments = buildComments(location.Comments, 1)
 			}
-			locations += fmt.Sprintf("%s\tlocation %s {\n%s\t}\n\n", comments, location.Path, locationContent)
+			locations += fmt.Sprintf("%s\tlocation %s {\n%s\n\t}\n\n", comments, location.Path, location.Content)
 		}
 
 		server += locations
@@ -128,20 +109,4 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 
 	content = dumper.DumpConfig(cfg, dumper.IndentedStyle)
 	return
-}
-
-func indentRawDirective(raw string, indent int) string {
-	indentation := strings.Repeat("\t", indent)
-	var builder strings.Builder
-
-	// Use strings.Split rather than bufio.Scanner: the latter caps a single line
-	// at MaxScanTokenSize (64 KiB) and would silently drop content for very long
-	// embedded blocks (e.g. lua blocks with long single lines).
-	for _, line := range strings.Split(strings.TrimRight(raw, "\n"), "\n") {
-		builder.WriteString(indentation)
-		builder.WriteString(line)
-		builder.WriteByte('\n')
-	}
-
-	return strings.TrimRight(builder.String(), "\n")
 }
