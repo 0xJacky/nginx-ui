@@ -37,6 +37,9 @@ const (
 	// envDisableCNAMESupport tells lego not to follow the CNAME of the
 	// challenge record while deriving the challenge name.
 	envDisableCNAMESupport = "LEGO_DISABLE_CNAME_SUPPORT"
+
+	// envNotFoundRetry tells lego to retry ACME requests answered with 404.
+	envNotFoundRetry = "LEGO_EXPERIMENTAL_NOT_FOUND_RETRY"
 )
 
 // InitChallengeEnv pins the lego challenge environment for the whole process.
@@ -46,8 +49,19 @@ const (
 // must not resolve it a second time while deriving the challenge name.
 // dns01.GetChallengeInfo reads the variable on every call, and the plugin
 // supervisor strips it from the environment plugin processes inherit.
+//
+// Let's Encrypt may answer the download of a certificate it has just issued
+// with 404, because the replica that serves the request does not have it yet.
+// Without a retry the renewal fails although the certificate exists, and it
+// still counts towards the rate limit. A value set by the user is kept.
 func InitChallengeEnv() {
 	if err := os.Setenv(envDisableCNAMESupport, "true"); err != nil {
+		logger.Error(err)
+	}
+	if _, ok := os.LookupEnv(envNotFoundRetry); ok {
+		return
+	}
+	if err := os.Setenv(envNotFoundRetry, "true"); err != nil {
 		logger.Error(err)
 	}
 }
@@ -110,8 +124,7 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) error {
 
 	// Skip TLS check
 	if config.HTTPClient != nil {
-		t, err := transport.NewTransport(
-			transport.WithProxy(user.Proxy))
+		t, err := transport.NewACMETransport(user.Proxy)
 		if err != nil {
 			return cosy.WrapErrorWithParams(ErrNewTransport, err.Error())
 		}

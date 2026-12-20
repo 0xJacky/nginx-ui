@@ -89,7 +89,7 @@ func fetchARIRenewalTime(certModel *model.Cert, certificate *x509.Certificate,
 	config := lego.NewConfig(user)
 	config.CADirURL = user.CADir
 	if config.HTTPClient != nil {
-		clientTransport, transportErr := transport.NewTransport(transport.WithProxy(user.Proxy))
+		clientTransport, transportErr := transport.NewACMETransport(user.Proxy)
 		if transportErr != nil {
 			return time.Time{}, errors.Wrap(transportErr, "create ACME transport")
 		}

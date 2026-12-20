@@ -742,9 +742,11 @@ func (s *Supervisor) readStderr(r *os.File) {
 // hostOnlyEnv are variables the host sets for its own ACME client. They must
 // not be inherited: LEGO_DISABLE_CNAME_SUPPORT stops the core from following
 // the challenge record CNAME, while a dns01 plugin is expected to follow it
-// unless the certificate asked otherwise.
+// unless the certificate asked otherwise. LEGO_EXPERIMENTAL_NOT_FOUND_RETRY
+// only concerns requests to the CA, which plugins do not make.
 var hostOnlyEnv = []string{
 	"LEGO_DISABLE_CNAME_SUPPORT",
+	"LEGO_EXPERIMENTAL_NOT_FOUND_RETRY",
 }
 
 // proxyEnv are the variables standard HTTP clients read to find a proxy, in

@@ -47,6 +47,23 @@ func TestInitChallengeEnvDisablesCNAMEFollowing(t *testing.T) {
 	}
 }
 
+func TestInitChallengeEnvKeepsAUserNotFoundRetryValue(t *testing.T) {
+	// t.Setenv restores both variables, which InitChallengeEnv changes.
+	t.Setenv(envDisableCNAMESupport, "")
+	t.Setenv(envNotFoundRetry, "false")
+
+	InitChallengeEnv()
+	if got := os.Getenv(envNotFoundRetry); got != "false" {
+		t.Fatalf("%s = %q, want the value of the user", envNotFoundRetry, got)
+	}
+
+	os.Unsetenv(envNotFoundRetry)
+	InitChallengeEnv()
+	if got := os.Getenv(envNotFoundRetry); got != "true" {
+		t.Fatalf("%s = %q, want true", envNotFoundRetry, got)
+	}
+}
+
 // selfSignedPEM returns a PEM certificate for the given DNS names, with the
 // first one as the common name.
 func selfSignedPEM(t *testing.T, names ...string) []byte {
