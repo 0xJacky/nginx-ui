@@ -73,8 +73,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 
 	// Skip TLS check if proxy is configured
 	if config.HTTPClient != nil {
-		t, err := transport.NewTransport(
-			transport.WithProxy(user.Proxy))
+		t, err := transport.NewACMETransport(user.Proxy)
 		if err != nil {
 			errChan <- errors.Wrap(err, "create transport error")
 			return

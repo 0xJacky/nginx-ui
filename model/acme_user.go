@@ -76,8 +76,7 @@ func (u *AcmeUser) Register() error {
 
 	// Skip TLS check
 	if config.HTTPClient != nil {
-		t, err := transport.NewTransport(
-			transport.WithProxy(u.Proxy))
+		t, err := transport.NewACMETransport(u.Proxy)
 		if err != nil {
 			return err
 		}

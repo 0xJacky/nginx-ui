@@ -14,6 +14,7 @@ import (
 
 func TestSupervisorEnvDropsHostOnlyVariables(t *testing.T) {
 	t.Setenv("LEGO_DISABLE_CNAME_SUPPORT", "true")
+	t.Setenv("LEGO_EXPERIMENTAL_NOT_FOUND_RETRY", "true")
 	t.Setenv("NGINX_UI_NODE_SECRET", "hidden")
 	t.Setenv("PLUGIN_ENV_PROBE", "kept")
 
@@ -25,7 +26,7 @@ func TestSupervisorEnvDropsHostOnlyVariables(t *testing.T) {
 
 	env := s.env("")
 	for _, entry := range env {
-		for _, hidden := range []string{"LEGO_DISABLE_CNAME_SUPPORT=", "NGINX_UI_NODE_SECRET="} {
+		for _, hidden := range []string{"LEGO_DISABLE_CNAME_SUPPORT=", "LEGO_EXPERIMENTAL_NOT_FOUND_RETRY=", "NGINX_UI_NODE_SECRET="} {
 			if strings.HasPrefix(entry, hidden) {
 				t.Fatalf("the plugin inherited %q", entry)
 			}
