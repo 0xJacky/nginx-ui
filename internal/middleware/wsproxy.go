@@ -1,10 +1,14 @@
 package middleware
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -14,16 +18,26 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
-const wsProxyDialTimeout = 15 * time.Second
+const (
+	wsProxyDialTimeout = 15 * time.Second
+	// wsProxyAnswerTimeout limits the wait for the backend's answer to the
+	// handshake. A child node may have to start an on-demand plugin first.
+	wsProxyAnswerTimeout = 60 * time.Second
+	// wsProxyMaxAnswerBytes limits the size of that answer, the body of a
+	// refusal included.
+	wsProxyMaxAnswerBytes = 1 << 20
+)
 
 // wsProxy forwards an incoming WebSocket upgrade request to a ws:// or wss://
-// backend over a hijacked TCP or TLS connection.
+// backend and, once the backend has switched protocols, copies frames over the
+// hijacked client connection.
 type wsProxy struct {
 	target          *url.URL
 	dialAddr        string
 	useTLS          bool
 	tlsConfig       *tls.Config
 	dialTimeout     time.Duration
+	answerTimeout   time.Duration
 	beforeHandshake func(*http.Request) error
 }
 
@@ -77,15 +91,20 @@ func newWSProxy(rawURL string, beforeHandshake func(*http.Request) error, tlsCon
 		useTLS:          useTLS,
 		tlsConfig:       cfg,
 		dialTimeout:     wsProxyDialTimeout,
+		answerTimeout:   wsProxyAnswerTimeout,
 		beforeHandshake: beforeHandshake,
 	}, nil
 }
 
 // Proxy validates the WebSocket upgrade headers, runs beforeHandshake, dials
-// the backend, hijacks the client connection, forwards the handshake request,
-// and copies frames bidirectionally until either side closes.
+// the backend, forwards the handshake request and reads the answer. Only when
+// the backend switched protocols does it hijack the client connection and copy
+// frames bidirectionally until either side closes. Any other answer is passed
+// on as a regular response and ends both connections, so that nothing but the
+// handshake the caller was authorized for reaches the backend.
 func (p *wsProxy) Proxy(writer http.ResponseWriter, request *http.Request) {
-	if !isWebSocketUpgradeRequest(request) {
+	// A handshake has no body (RFC 6455, section 4.1).
+	if !isWebSocketUpgradeRequest(request) || request.ContentLength != 0 {
 		http.Error(writer, "bad request", http.StatusBadRequest)
 		return
 	}
@@ -123,25 +142,51 @@ func (p *wsProxy) Proxy(writer http.ResponseWriter, request *http.Request) {
 		http.Error(writer, "bad gateway", http.StatusBadGateway)
 		return
 	}
+	defer remoteConn.Close()
 
+	// A client that leaves before the answer ends the wait for it.
+	stopWatching := context.AfterFunc(request.Context(), func() { _ = remoteConn.Close() })
+	defer stopWatching()
+
+	response, remoteReader, err := p.handshake(remoteConn, req)
+	if err != nil {
+		if request.Context().Err() == nil {
+			logger.Error(err)
+		}
+		writer.Header().Set("Connection", "close")
+		http.Error(writer, "bad gateway", http.StatusBadGateway)
+		return
+	}
+	if response.StatusCode != http.StatusSwitchingProtocols {
+		relayRefusedHandshake(writer, response)
+		return
+	}
+
+	// From here on the copy loops notice when either side leaves.
+	stopWatching()
 	clientConn, clientBuf, err := hijacker.Hijack()
 	if err != nil {
-		_ = remoteConn.Close()
 		logger.Error(err)
 		return
 	}
+	defer clientConn.Close()
 
-	if err := req.Write(remoteConn); err != nil {
-		_ = remoteConn.Close()
-		_ = clientConn.Close()
-		logger.Error(err)
+	// Not response.Write: it would add body framing to the stream when the
+	// backend sent a Transfer-Encoding. Writes to a bytes.Buffer cannot fail.
+	var answer bytes.Buffer
+	answer.WriteString("HTTP/1.1 101 Switching Protocols\r\n")
+	_ = response.Header.Write(&answer)
+	answer.WriteString("\r\n")
+	// The backend may have sent its first frames together with the answer.
+	frames, _ := remoteReader.Peek(remoteReader.Buffered())
+	answer.Write(frames)
+	if _, err := clientConn.Write(answer.Bytes()); err != nil {
 		return
 	}
 
+	// A client that did not wait for the answer may have sent data already.
 	if clientBuf != nil && clientBuf.Reader.Buffered() > 0 {
 		if _, err := io.CopyN(remoteConn, clientBuf, int64(clientBuf.Reader.Buffered())); err != nil {
-			_ = remoteConn.Close()
-			_ = clientConn.Close()
 			return
 		}
 	}
@@ -160,6 +205,85 @@ func (p *wsProxy) Proxy(writer http.ResponseWriter, request *http.Request) {
 	_ = remoteConn.Close()
 	_ = clientConn.Close()
 	<-done
+}
+
+// handshake sends the handshake request and reads the backend's final answer:
+// a regular response or a switch to the WebSocket protocol, anything else is
+// an error. The returned reader holds what the backend already sent after the
+// answer. The body of a regular response has to arrive before the deadline too;
+// a stream may stay idle for as long as both sides want.
+func (p *wsProxy) handshake(remoteConn net.Conn, req *http.Request) (*http.Response, *bufio.Reader, error) {
+	timeout := p.answerTimeout
+	if timeout <= 0 {
+		timeout = wsProxyAnswerTimeout
+	}
+	if err := remoteConn.SetDeadline(time.Now().Add(timeout)); err != nil {
+		return nil, nil, err
+	}
+	if err := req.Write(remoteConn); err != nil {
+		return nil, nil, fmt.Errorf("send websocket handshake: %w", err)
+	}
+
+	limited := &io.LimitedReader{R: remoteConn, N: wsProxyMaxAnswerBytes}
+	reader := bufio.NewReader(limited)
+	for {
+		response, err := http.ReadResponse(reader, req)
+		if err != nil {
+			if limited.N <= 0 {
+				err = fmt.Errorf("answer exceeds %d bytes", wsProxyMaxAnswerBytes)
+			}
+			// The error quotes the backend, so keep it short for the log.
+			return nil, nil, fmt.Errorf("read websocket handshake answer: %s", boundedLogValue(err.Error()))
+		}
+		switch code := response.StatusCode; {
+		case code == http.StatusSwitchingProtocols:
+			if !upgradesToWebSocket(response.Header) {
+				return nil, nil, errors.New("websocket handshake answer switches to another protocol")
+			}
+			return response, reader, remoteConn.SetDeadline(time.Time{})
+		case code < http.StatusContinue:
+			return nil, nil, fmt.Errorf("websocket handshake answer has invalid status %d", code)
+		case code < http.StatusOK:
+			// An interim response; the final one follows.
+		default:
+			return response, reader, nil
+		}
+	}
+}
+
+// wsProxyHopByHopHeaders describe the connection to the backend, so a refusal
+// is passed on without them, as httputil.ReverseProxy does.
+var wsProxyHopByHopHeaders = []string{
+	"Connection",
+	"Keep-Alive",
+	"Proxy-Authenticate",
+	"Proxy-Authorization",
+	"Proxy-Connection",
+	"Te",
+	"Trailer",
+	"Transfer-Encoding",
+	"Upgrade",
+}
+
+// relayRefusedHandshake passes the backend's refusal on to the client and has
+// the server close the client connection afterwards.
+func relayRefusedHandshake(writer http.ResponseWriter, response *http.Response) {
+	for _, value := range response.Header.Values("Connection") {
+		for name := range strings.SplitSeq(value, ",") {
+			response.Header.Del(strings.TrimSpace(name))
+		}
+	}
+	for _, name := range wsProxyHopByHopHeaders {
+		response.Header.Del(name)
+	}
+
+	header := writer.Header()
+	maps.Copy(header, response.Header)
+	header.Set("Connection", "close")
+	writer.WriteHeader(response.StatusCode)
+	// The status must not wait for a body that arrives slowly.
+	_ = http.NewResponseController(writer).Flush()
+	_, _ = io.Copy(writer, response.Body)
 }
 
 func (p *wsProxy) dial(ctx context.Context) (net.Conn, error) {
@@ -188,8 +312,14 @@ func (p *wsProxy) dial(ctx context.Context) (net.Conn, error) {
 }
 
 func isWebSocketUpgradeRequest(r *http.Request) bool {
-	return hasHeaderToken(r.Header.Values("Upgrade"), "websocket") &&
-		hasHeaderToken(r.Header.Values("Connection"), "upgrade")
+	return upgradesToWebSocket(r.Header)
+}
+
+// upgradesToWebSocket reports whether the headers of a request ask for, or
+// those of an answer confirm, the switch to the WebSocket protocol.
+func upgradesToWebSocket(header http.Header) bool {
+	return hasHeaderToken(header.Values("Upgrade"), "websocket") &&
+		hasHeaderToken(header.Values("Connection"), "upgrade")
 }
 
 func hasHeaderToken(values []string, token string) bool {
