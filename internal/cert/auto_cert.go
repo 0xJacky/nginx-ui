@@ -2,7 +2,7 @@ package cert
 
 import (
 	"context"
-	stderrors "errors"
+	"errors"
 	"fmt"
 	"runtime"
 	"strings"
@@ -14,7 +14,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
-	pkgerrors "github.com/pkg/errors"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -81,19 +80,19 @@ func autoCert(certModel *model.Cert) {
 
 	if len(certModel.Domains) == 0 {
 		handleAutoRenewFailure(certModel, log, targetName,
-			pkgerrors.New("domains list is empty, try to reopen auto-cert for this config:"+certModel.Filename))
+			errors.New("domains list is empty, try to reopen auto-cert for this config:"+certModel.Filename))
 		return
 	}
 
 	if certModel.SSLCertificatePath == "" {
 		handleAutoRenewFailure(certModel, log, targetName,
-			pkgerrors.New("ssl certificate path is empty, try to reopen auto-cert for this config:"+certModel.Filename))
+			errors.New("ssl certificate path is empty, try to reopen auto-cert for this config:"+certModel.Filename))
 		return
 	}
 
 	certificate, err := getCertificate(certModel.SSLCertificatePath)
 	if err != nil {
-		handleAutoRenewFailure(certModel, log, targetName, pkgerrors.Wrap(err, "get certificate info error"))
+		handleAutoRenewFailure(certModel, log, targetName, fmt.Errorf("get certificate info error: %w", err))
 		return
 	}
 	certInfo := certificateInfo(certificate)
@@ -286,7 +285,7 @@ func notifyDNS01PluginUnavailable(certModel *model.Cert, name string, err error)
 // and the code are what identify it.
 func isNoDNS01ProviderError(err error) bool {
 	var actual, expected *cosy.Error
-	if !stderrors.As(err, &actual) || !stderrors.As(ErrNoDNS01Provider, &expected) {
+	if !errors.As(err, &actual) || !errors.As(ErrNoDNS01Provider, &expected) {
 		return false
 	}
 	return actual.Scope == expected.Scope && actual.Code == expected.Code
@@ -337,7 +336,7 @@ func getAutoRenewNotificationResponse(err error) any {
 	}
 
 	var cosyErr *cosy.Error
-	if stderrors.As(err, &cosyErr) {
+	if errors.As(err, &cosyErr) {
 		return cosyErr
 	}
 

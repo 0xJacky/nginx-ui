@@ -5,18 +5,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tufanbarisyildirim/gonginx/config"
-	"github.com/tufanbarisyildirim/gonginx/parser"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 )
 
 func TestNgxConfParse(t *testing.T) {
-	p, err := parser.NewParser("conf/nextcloud_ngx.conf")
+	n, err := parser.ParseFile("conf/nextcloud_ngx.conf")
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-
-	n, _ := p.Parse()
 
 	fn(n.Block, 0)
 
@@ -34,23 +32,18 @@ func TestNgxConfParse(t *testing.T) {
 	fmt.Println(c)
 }
 
-func fn(block config.IBlock, deep int) {
+func fn(block *ast.Block, deep int) {
 	if block == nil {
 		return
 	}
-	for _, v := range block.GetDirectives() {
-		if len(v.GetComment()) > 0 {
-			for _, c := range v.GetComment() {
-				fmt.Println(strings.Repeat("\t", deep), c)
-			}
+	for _, v := range block.Directives {
+		for _, c := range v.LeadingComments {
+			fmt.Println(strings.Repeat("\t", deep), c.Raw)
 		}
 
-		// 将 []config.Parameter 转换为 []string
-		params := make([]string, len(v.GetParameters()))
-		for i, p := range v.GetParameters() {
-			params[i] = p.String()
-		}
-		fmt.Printf("%s%s %s\n", strings.Repeat("\t", deep), v.GetName(), strings.Join(params, " "))
-		fn(v.GetBlock(), deep+1)
+		// Convert directive parameters to their source strings.
+		params := v.ParamRaws()
+		fmt.Printf("%s%s %s\n", strings.Repeat("\t", deep), v.SourceName(), strings.Join(params, " "))
+		fn(v.Block, deep+1)
 	}
 }

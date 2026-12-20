@@ -3,6 +3,8 @@ package nginx
 import (
 	"fmt"
 	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 )
 
 type DirectiveValueReplacement struct {
@@ -20,14 +22,14 @@ func DirectiveValues(content, directive string) ([]string, error) {
 	values := make([]string, 0)
 	statementStart := true
 	for i, token := range tokens {
-		switch token.value {
-		case "{", "}", ";":
+		switch token.kind {
+		case lexer.BlockStart, lexer.BlockEnd, lexer.Semicolon:
 			statementStart = true
 			continue
 		}
 
-		if statementStart && strings.EqualFold(token.value, directive) && i+2 < len(tokens) &&
-			tokens[i+2].value == ";" {
+		if statementStart && token.kind == lexer.Word && strings.EqualFold(token.value, directive) &&
+			i+2 < len(tokens) && tokens[i+1].kind == lexer.Word && tokens[i+2].kind == lexer.Semicolon {
 			values = append(values, tokens[i+1].value)
 		}
 		statementStart = false
@@ -50,13 +52,14 @@ func RewriteDirectiveValues(content string, replacements []DirectiveValueReplace
 	edits := make([]edit, 0, len(replacements))
 	statementStart := true
 	for i, token := range tokens {
-		switch token.value {
-		case "{", "}", ";":
+		switch token.kind {
+		case lexer.BlockStart, lexer.BlockEnd, lexer.Semicolon:
 			statementStart = true
 			continue
 		}
 
-		if !statementStart || i+2 >= len(tokens) || tokens[i+2].value != ";" {
+		if !statementStart || token.kind != lexer.Word || i+2 >= len(tokens) ||
+			tokens[i+1].kind != lexer.Word || tokens[i+2].kind != lexer.Semicolon {
 			statementStart = false
 			continue
 		}

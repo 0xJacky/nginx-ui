@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/parser"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/tufanbarisyildirim/gonginx/parser"
 	cSettings "github.com/uozi-tech/cosy/settings"
 )
 
@@ -51,15 +51,14 @@ func TestCreateMaintenanceConfig_BypassPreservesOriginalSite(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 	settings.NginxSettings.MaintenanceBypassIP = "203.0.113.10"
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name example.com;
     root /srv/example;
     location /api {
         proxy_pass http://backend;
     }
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -83,14 +82,13 @@ func TestCreateMaintenanceConfig_BypassPreservesServerLuaBlock(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 	settings.NginxSettings.MaintenanceBypassIP = "203.0.113.10"
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     ssl_certificate_by_lua_block {
         auto_ssl:ssl_certificate()
     }
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -105,12 +103,11 @@ func TestCreateMaintenanceConfig_InvalidBypassUsesRegularMaintenance(t *testing.
 	setupMaintenanceTestSettings(t, "")
 	settings.NginxSettings.MaintenanceBypassIP = "203.0.113.10; return 200"
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name example.com;
     root /srv/example;
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -124,12 +121,10 @@ func TestCreateMaintenanceConfig_InvalidBypassUsesRegularMaintenance(t *testing.
 func TestCreateMaintenanceConfig_PreservesForwardedHost(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name example.com;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -153,11 +148,10 @@ func TestCreateMaintenanceConfig_UsesConfiguredMaintenanceHost(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 	settings.NginxSettings.MaintenanceHost = "https://maintenance.internal:9443"
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -224,12 +218,10 @@ func TestDisableMaintenanceRestoresMaintenanceConfigWhenReloadFails(t *testing.T
 func TestCreateMaintenanceConfig_ForwardsSiteName(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name example.com;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -244,7 +236,7 @@ func TestCreateMaintenanceConfig_ForwardsSiteName(t *testing.T) {
 func TestCreateMaintenanceConfig_KeepsHTTPLevelDirectives(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`upstream wordpress_backend {
+	conf, err := parser.ParseString(`upstream wordpress_backend {
     zone wordpress_backend 64k;
     server wordpress-app:9000;
 }
@@ -259,9 +251,7 @@ server {
     location ~ \.php$ {
         fastcgi_pass wordpress_backend;
     }
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -286,12 +276,10 @@ server {
 func TestCreateMaintenanceConfig_WithMetadataHeadersAndEndpoint(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name example.com;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -340,7 +328,7 @@ location /unexpected {
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/ssl-options.conf;
@@ -348,9 +336,7 @@ location /unexpected {
     ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
     ssl_prefer_server_ciphers on;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -409,15 +395,13 @@ ssl_session_timeout 10m;
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/a.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -454,15 +438,13 @@ func TestCreateMaintenanceConfig_ExpandsNestedRelativeWildcardIncludes(t *testin
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/base.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -496,15 +478,13 @@ ssl_protocols TLSv1.3;
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/common.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -533,15 +513,13 @@ func TestCreateMaintenanceConfig_PreservesTLSBlockDirectives(t *testing.T) {
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     ssl_certificate_by_lua_block {
         auto_ssl:ssl_certificate()
     }
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -564,23 +542,21 @@ func TestCreateMaintenanceConfig_PreservesLuaBlockWithSemicolonsAndBraces(t *tes
 	// Regression guard for Raw-field fidelity: the lua block contains both a
 	// statement-terminator (;) and a nested {} literal that could trip a naive
 	// dumper or scanner. The whole block must round-trip intact through Raw.
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     ssl_certificate_by_lua_block {
         local opts = { ttl = 3600 }
         ngx.log(ngx.INFO, "ttl=" .. opts.ttl .. "; ok")
     }
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
 
 	content := createMaintenanceConfig(conf, sitesAvailableDir, "")
 
-	// Token-level invariants. The gonginx dumper may normalize whitespace inside
+	// Token-level invariants. The ngxconf dumper may normalize whitespace inside
 	// the lua block, so assert on tokens that must survive verbatim instead of
 	// matching the exact source layout:
 	//   - the lua-string semicolon "; ok" must NOT be treated as a directive
@@ -613,14 +589,12 @@ func TestCreateMaintenanceConfig_PreservesQuotedTLSDirectiveParams(t *testing.T)
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     ssl_certificate "/etc/nginx/certs/example cert.pem";
     ssl_certificate_key "/etc/nginx/certs/example key.pem";
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -659,15 +633,13 @@ func TestCreateMaintenanceConfig_ExpandsWildcardTLSIncludesInSortedOrder(t *test
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/tls/*.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -700,15 +672,13 @@ func TestCreateMaintenanceConfig_SkipsWildcardIncludesOutsideNginxConfigDir(t *t
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(fmt.Sprintf(`server {
+	conf, err := parser.ParseString(fmt.Sprintf(`server {
     listen 443 ssl;
     server_name example.com;
     include %s;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, filepath.ToSlash(filepath.Join(outsideDir, "*.conf"))), parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`, filepath.ToSlash(filepath.Join(outsideDir, "*.conf"))))
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -740,15 +710,13 @@ func TestCreateMaintenanceConfig_LimitsWildcardIncludeMatches(t *testing.T) {
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/tls/*.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -790,15 +758,13 @@ func TestCreateMaintenanceConfig_LimitsWildcardIncludeMatchesAfterFiltering(t *t
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/tls/*.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -834,15 +800,13 @@ func TestCreateMaintenanceConfig_RejectsWildcardSymlinkEscape(t *testing.T) {
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/tls/*.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -1049,15 +1013,13 @@ func TestCreateMaintenanceConfig_EnforcesIncludeDepthLimit(t *testing.T) {
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name example.com;
     include snippets/s1.conf;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -1099,15 +1061,13 @@ func TestCreateMaintenanceConfig_AcceptsAbsoluteIncludeInsideConfigDir(t *testin
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(fmt.Sprintf(`server {
+	conf, err := parser.ParseString(fmt.Sprintf(`server {
     listen 443 ssl;
     server_name example.com;
     include %s;
     ssl_certificate /cert.pem;
     ssl_certificate_key /key.pem;
-}`, filepath.ToSlash(absoluteInclude)), parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`, filepath.ToSlash(absoluteInclude)))
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -1138,7 +1098,7 @@ func TestCreateMaintenanceConfig_IsolatesIncludeExpansionPerServer(t *testing.T)
 
 	setupMaintenanceTestSettings(t, nginxConfigDir)
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 443 ssl;
     server_name a.example.com;
     include snippets/shared-ssl.conf;
@@ -1151,9 +1111,7 @@ server {
     include snippets/shared-ssl.conf;
     ssl_certificate /cert-b.pem;
     ssl_certificate_key /key-b.pem;
-}`, parser.WithSkipValidDirectivesErr())
-
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -1176,8 +1134,7 @@ func TestCreateMaintenanceConfigUnixSocket(t *testing.T) {
 			setupMaintenanceTestSettings(t, "")
 			settings.NginxSettings.MaintenanceBypassIP = bypassIP
 			settings.ListenerSettings.UnixSocket = "/run/nginx-ui/nginx-ui.sock"
-			p := parser.NewStringParser(`server { listen 80; server_name example.com; }`, parser.WithSkipValidDirectivesErr())
-			conf, err := p.Parse()
+			conf, err := parser.ParseString(`server { listen 80; server_name example.com; }`)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1213,8 +1170,7 @@ func TestCreateMaintenanceConfigUnixSocketRespectsMaintenanceHost(t *testing.T) 
 			settings.NginxSettings.MaintenanceBypassIP = bypassIP
 			settings.ListenerSettings.UnixSocket = "/run/nginx-ui/nginx-ui.sock"
 			settings.NginxSettings.MaintenanceHost = "https://maintenance.internal:9443"
-			p := parser.NewStringParser(`server { listen 80; server_name example.com; }`, parser.WithSkipValidDirectivesErr())
-			conf, err := p.Parse()
+			conf, err := parser.ParseString(`server { listen 80; server_name example.com; }`)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1237,8 +1193,7 @@ func TestCreateMaintenanceConfigUnixSocketRejectsInvalidMaintenanceHost(t *testi
 			settings.NginxSettings.MaintenanceBypassIP = bypassIP
 			settings.ListenerSettings.UnixSocket = "/run/nginx-ui/nginx-ui.sock"
 			settings.NginxSettings.MaintenanceHost = "http://host; return 200"
-			p := parser.NewStringParser(`server { listen 80; server_name example.com; }`, parser.WithSkipValidDirectivesErr())
-			conf, err := p.Parse()
+			conf, err := parser.ParseString(`server { listen 80; server_name example.com; }`)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1266,8 +1221,7 @@ func TestCreateMaintenanceConfigRefusesStatementsInMaintenanceHost(t *testing.T)
 				setupMaintenanceTestSettings(t, "")
 				settings.NginxSettings.MaintenanceBypassIP = bypassIP
 				settings.NginxSettings.MaintenanceHost = host
-				p := parser.NewStringParser(`server { listen 80; server_name example.com; }`, parser.WithSkipValidDirectivesErr())
-				conf, err := p.Parse()
+				conf, err := parser.ParseString(`server { listen 80; server_name example.com; }`)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1290,13 +1244,12 @@ func TestCreateMaintenanceConfigRefusesStatementsInMaintenanceHost(t *testing.T)
 func TestCreateMaintenanceConfig_KeepsAccessListInclude(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name nas.example.com;
     include nginx-ui/access/lan.conf;
     root /srv/nas;
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -1318,11 +1271,10 @@ func TestCreateMaintenanceConfig_KeepsAccessListInclude(t *testing.T) {
 func TestCreateMaintenanceConfig_PublicSiteHasNoAccessException(t *testing.T) {
 	setupMaintenanceTestSettings(t, "")
 
-	p := parser.NewStringParser(`server {
+	conf, err := parser.ParseString(`server {
     listen 80;
     server_name blog.example.com;
-}`, parser.WithSkipValidDirectivesErr())
-	conf, err := p.Parse()
+}`)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}

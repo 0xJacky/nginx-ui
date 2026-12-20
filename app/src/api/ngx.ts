@@ -5,21 +5,26 @@ export interface NgxConfig {
   file_name?: string
   name: string
   root_block?: 'http' | 'stream'
+  root_block_comments?: string
   upstreams?: NgxUpstream[]
   servers: NgxServer[]
   custom?: string
+  trailing_comments?: string
+  outer_trailing_comments?: string
 }
 
 export interface NgxServer {
   directives?: NgxDirective[]
   locations?: NgxLocation[]
   comments?: string
+  trailing_comments?: string
 }
 
 export interface NgxUpstream {
   name: string
   directives: NgxDirective[]
   comments?: string
+  trailing_comments?: string
 }
 
 export interface NgxDirective {

@@ -2,6 +2,8 @@ package cert
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"runtime"
 	"time"
@@ -12,7 +14,6 @@ import (
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/lego"
 	legolog "github.com/go-acme/lego/v5/log"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
@@ -64,7 +65,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 
 	user, err := payload.GetACMEUser()
 	if err != nil {
-		errChan <- errors.Wrap(err, "get ACME user error")
+		errChan <- fmt.Errorf("get ACME user error: %w", err)
 		return
 	}
 
@@ -75,7 +76,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	if config.HTTPClient != nil {
 		t, err := transport.NewACMETransport(user.Proxy)
 		if err != nil {
-			errChan <- errors.Wrap(err, "create transport error")
+			errChan <- fmt.Errorf("create transport error: %w", err)
 			return
 		}
 		config.HTTPClient.Transport = t
@@ -84,7 +85,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	// Create the client
 	client, err := lego.NewClient(config)
 	if err != nil {
-		errChan <- errors.Wrap(err, "create client error")
+		errChan <- fmt.Errorf("create client error: %w", err)
 		return
 	}
 

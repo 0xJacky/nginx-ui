@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
+	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -644,184 +644,47 @@ func isAbsConfPath(p string) bool {
 	return strings.HasPrefix(p, "/") || isWindowsDrivePath(p)
 }
 
-// sbTokenKind is the kind of a configuration token.
-type sbTokenKind int
-
-const (
-	sbTokenEOF sbTokenKind = iota
-	sbTokenWord
-	sbTokenSemicolon
-	sbTokenOpen
-	sbTokenClose
-)
-
-type sbToken struct {
-	kind sbTokenKind
-	text string
-}
-
-// sbTokenizer reads tokens following ngx_conf_read_token: "#" starts a
-// comment only at the start of a token, quotes only open at the start of a
-// token, "}" only ends a block at the start of a token, and "${" does not
-// open a block.
-type sbTokenizer struct {
-	src string
-	pos int
-}
-
-func (t *sbTokenizer) next() sbToken {
-	for t.pos < len(t.src) {
-		c := t.src[t.pos]
-		switch {
-		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
-			t.pos++
-		case c == '#':
-			for t.pos < len(t.src) && t.src[t.pos] != '\n' {
-				t.pos++
-			}
-		case c == ';':
-			t.pos++
-			return sbToken{kind: sbTokenSemicolon}
-		case c == '{':
-			t.pos++
-			return sbToken{kind: sbTokenOpen}
-		case c == '}':
-			t.pos++
-			return sbToken{kind: sbTokenClose}
-		case c == '"' || c == '\'':
-			return sbToken{kind: sbTokenWord, text: t.readQuoted(c)}
-		default:
-			return sbToken{kind: sbTokenWord, text: t.readWord()}
-		}
-	}
-	return sbToken{kind: sbTokenEOF}
-}
-
-func (t *sbTokenizer) readQuoted(quote byte) string {
-	t.pos++ // opening quote
-	start := t.pos
-	for t.pos < len(t.src) {
-		c := t.src[t.pos]
-		if c == '\\' && t.pos+1 < len(t.src) {
-			t.pos += 2
-			continue
-		}
-		if c == quote {
-			text := t.src[start:t.pos]
-			t.pos++
-			return unescapeNginxWord(text)
-		}
-		t.pos++
-	}
-	return unescapeNginxWord(t.src[start:])
-}
-
-func (t *sbTokenizer) readWord() string {
-	start := t.pos
-	variable := false
-	for t.pos < len(t.src) {
-		c := t.src[t.pos]
-		if c == '{' && variable {
-			variable = false
-			t.pos++
-			continue
-		}
-		variable = false
-		switch c {
-		case '\\':
-			t.pos += 2
-			if t.pos > len(t.src) {
-				t.pos = len(t.src)
-			}
-			continue
-		case '$':
-			variable = true
-		case ' ', '\t', '\r', '\n', ';', '{':
-			return unescapeNginxWord(t.src[start:t.pos])
-		}
-		t.pos++
-	}
-	return unescapeNginxWord(t.src[start:])
-}
-
-// skipLuaBlock skips the body of a *_by_lua_block after its opening brace.
-// The body is Lua code, so braces inside Lua strings and comments must not
-// count.
-func (t *sbTokenizer) skipLuaBlock() {
-	_, nextPos, _ := textedit.SkipLuaBlock(t.src, t.pos)
-	t.pos = nextPos
-}
-
-// unescapeNginxWord applies the escapes ngx_conf_read_token resolves.
-func unescapeNginxWord(s string) string {
-	if !strings.Contains(s, "\\") {
-		return s
-	}
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\\' && i+1 < len(s) {
-			switch s[i+1] {
-			case '"', '\'', '\\':
-				b.WriteByte(s[i+1])
-				i++
-				continue
-			case 't':
-				b.WriteByte('\t')
-				i++
-				continue
-			case 'r':
-				b.WriteByte('\r')
-				i++
-				continue
-			case 'n':
-				b.WriteByte('\n')
-				i++
-				continue
-			}
-		}
-		b.WriteByte(s[i])
-	}
-	return b.String()
-}
-
 // parseSbDirectives parses configuration text into a directive tree. It is
 // lenient: an unmatched "}" at the top level is ignored and an unterminated
 // block is closed at the end of the input.
 func parseSbDirectives(content, file string) []sbDirective {
-	t := &sbTokenizer{src: content}
-	directives, _ := parseSbBlock(t, file, 0)
+	lex := lexer.New(content, lexer.Options{SkipComments: true, AllowUnterminated: true})
+	directives, _ := parseSbBlock(lex, file, 0)
 	return directives
 }
 
-func parseSbBlock(t *sbTokenizer, file string, depth int) ([]sbDirective, bool) {
+func parseSbBlock(lex *lexer.Lexer, file string, depth int) ([]sbDirective, bool) {
 	var directives []sbDirective
 	var args []string
 
 	for {
-		tok := t.next()
-		switch tok.kind {
-		case sbTokenEOF:
+		tok, _ := lex.Next()
+		switch tok.Kind {
+		case lexer.EOF:
 			return directives, false
-		case sbTokenWord:
-			args = append(args, tok.text)
-		case sbTokenSemicolon:
+		case lexer.Word:
+			args = append(args, tok.Value)
+		case lexer.Semicolon:
 			if len(args) > 0 {
 				directives = append(directives, sbDirective{name: args[0], args: args[1:], file: file})
 			}
 			args = nil
-		case sbTokenOpen:
+		case lexer.BlockStart:
 			d := sbDirective{hasBlock: true, file: file}
 			if len(args) > 0 {
 				d.name, d.args = args[0], args[1:]
 			}
 			args = nil
-			if strings.HasSuffix(d.name, "_by_lua_block") {
-				t.skipLuaBlock()
+			if lexer.IsLuaBlockDirective(d.name) {
+				// Consume the Lua block body and its matching closing brace (if present).
+				if nextTok, _ := lex.Next(); nextTok.Kind == lexer.LuaCode {
+					_, _ = lex.Next()
+				}
 			} else {
-				d.block, _ = parseSbBlock(t, file, depth+1)
+				d.block, _ = parseSbBlock(lex, file, depth+1)
 			}
 			directives = append(directives, d)
-		case sbTokenClose:
+		case lexer.BlockEnd:
 			if depth > 0 {
 				return directives, true
 			}

@@ -13,7 +13,6 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/client"
-	"github.com/pkg/errors"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -209,7 +208,7 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 	// Since we can't directly get our own container name from inside, we'll search all temp containers
 	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true})
 	if err != nil {
-		return errors.Wrap(err, "failed to list containers")
+		return fmt.Errorf("failed to list containers: %w", err)
 	}
 
 	// Find containers with the temp prefix
@@ -234,32 +233,32 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 	// Get temp container info to get the new image
 	tempContainerInfo, err := cli.ContainerInspect(ctx, tempContainerName)
 	if err != nil {
-		return errors.Wrap(err, "failed to inspect temp container")
+		return fmt.Errorf("failed to inspect temp container: %w", err)
 	}
 	newImage := tempContainerInfo.Config.Image
 
 	// Get current container info
 	oldContainerInfo, err := cli.ContainerInspect(ctx, currentContainerName)
 	if err != nil {
-		return errors.Wrap(err, "failed to inspect current container")
+		return fmt.Errorf("failed to inspect current container: %w", err)
 	}
 
 	// 2. Stop the old container and rename to _old
 	err = cli.ContainerStop(ctx, currentContainerName, container.StopOptions{})
 	if err != nil {
-		return errors.Wrap(err, "failed to stop current container")
+		return fmt.Errorf("failed to stop current container: %w", err)
 	}
 
 	// Rename the old container with _old suffix
 	err = cli.ContainerRename(ctx, currentContainerName, currentContainerName+OldSuffix)
 	if err != nil {
-		return errors.Wrap(err, "failed to rename old container")
+		return fmt.Errorf("failed to rename old container: %w", err)
 	}
 
 	// Stop the old container
 	err = cli.ContainerStop(ctx, currentContainerName+OldSuffix, container.StopOptions{})
 	if err != nil {
-		return errors.Wrap(err, "failed to stop old container")
+		return fmt.Errorf("failed to stop old container: %w", err)
 	}
 
 	// 3. Use the old config to create and start a new container with the updated image
@@ -299,10 +298,10 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 			// Start old container
 			recoverErr = cli.ContainerStart(ctx, currentContainerName, container.StartOptions{})
 			if recoverErr == nil {
-				return errors.Wrap(err, "failed to create new container, recovered to old container")
+				return fmt.Errorf("failed to create new container, recovered to old container: %w", err)
 			}
 		}
-		return errors.Wrap(err, "failed to create new container and failed to recover")
+		return fmt.Errorf("failed to create new container and failed to recover: %w", err)
 	}
 
 	// Start the new container
@@ -322,10 +321,10 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 			// Start old container
 			recoverErr = cli.ContainerStart(ctx, currentContainerName, container.StartOptions{})
 			if recoverErr == nil {
-				return errors.Wrap(err, "failed to start new container, recovered to old container")
+				return fmt.Errorf("failed to start new container, recovered to old container: %w", err)
 			}
 		}
-		return errors.Wrap(err, "failed to start new container and failed to recover")
+		return fmt.Errorf("failed to start new container and failed to recover: %w", err)
 	}
 
 	logger.Info("Docker OTA upgrade step 2 completed successfully. New container is running.")
@@ -352,7 +351,7 @@ func UpgradeStepThree() error {
 	// Check if old container exists and remove it if it does
 	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true})
 	if err != nil {
-		return errors.Wrap(err, "failed to list containers")
+		return fmt.Errorf("failed to list containers: %w", err)
 	}
 
 	for _, c := range containers {

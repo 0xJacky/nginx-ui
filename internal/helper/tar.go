@@ -3,30 +3,30 @@ package helper
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/pkg/errors"
 )
 
 func UnTar(dst, src string) (err error) {
 	fr, err := os.Open(src)
 	if err != nil {
-		return errors.Wrap(err, "unTar open src error")
+		return fmt.Errorf("unTar open src error: %w", err)
 	}
 	defer fr.Close()
 
 	gr, err := gzip.NewReader(fr)
 	if err != nil {
-		return errors.Wrap(err, "unTar gzip.NewReader error")
+		return fmt.Errorf("unTar gzip.NewReader error: %w", err)
 	}
 	defer gr.Close()
 
 	cleanDst, err := filepath.Abs(dst)
 	if err != nil {
-		return errors.Wrap(err, "unTar resolve dst error")
+		return fmt.Errorf("unTar resolve dst error: %w", err)
 	}
 	cleanDst = filepath.Clean(cleanDst)
 	tr := tar.NewReader(gr)
@@ -37,7 +37,7 @@ func UnTar(dst, src string) (err error) {
 			return nil
 		}
 		if err != nil {
-			return errors.Wrap(err, "unTar tr.Next() error")
+			return fmt.Errorf("unTar tr.Next() error: %w", err)
 		}
 		if hdr == nil {
 			continue
@@ -51,7 +51,7 @@ func UnTar(dst, src string) (err error) {
 		switch hdr.Typeflag {
 		case tar.TypeDir:
 			if err = os.MkdirAll(dstFileDir, 0o755); err != nil {
-				return errors.Wrap(err, "unTar os.MkdirAll error")
+				return fmt.Errorf("unTar os.MkdirAll error: %w", err)
 			}
 		case tar.TypeReg:
 			if err = extractTarRegFile(dstFileDir, hdr, tr); err != nil {
@@ -80,7 +80,7 @@ func safeTarTargetPath(cleanDst, entryName string) (string, bool) {
 
 func extractTarRegFile(dstPath string, hdr *tar.Header, tr *tar.Reader) error {
 	if err := os.MkdirAll(filepath.Dir(dstPath), 0o755); err != nil {
-		return errors.Wrap(err, "unTar os.MkdirAll error")
+		return fmt.Errorf("unTar os.MkdirAll error: %w", err)
 	}
 	mode := hdr.FileInfo().Mode().Perm()
 	if mode == 0 {
@@ -88,14 +88,14 @@ func extractTarRegFile(dstPath string, hdr *tar.Header, tr *tar.Reader) error {
 	}
 	file, err := os.OpenFile(dstPath, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, mode)
 	if err != nil {
-		return errors.Wrap(err, "unTar os.OpenFile error")
+		return fmt.Errorf("unTar os.OpenFile error: %w", err)
 	}
 	if _, err = io.Copy(file, tr); err != nil {
 		_ = file.Close()
-		return errors.Wrap(err, "unTar io.Copy error")
+		return fmt.Errorf("unTar io.Copy error: %w", err)
 	}
 	if err = file.Close(); err != nil {
-		return errors.Wrap(err, "unTar file.Close error")
+		return fmt.Errorf("unTar file.Close error: %w", err)
 	}
 	return nil
 }

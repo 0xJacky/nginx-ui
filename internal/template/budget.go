@@ -6,8 +6,6 @@ import (
 	"reflect"
 	"text/template"
 	"text/template/parse"
-
-	"github.com/pkg/errors"
 )
 
 const (
@@ -47,7 +45,7 @@ func newBudget() *budget {
 func (b *budget) step() (string, error) {
 	b.steps--
 	if b.steps < 0 {
-		return "", errors.Errorf("the template runs more than %d loop iterations and template calls", maxRenderSteps)
+		return "", fmt.Errorf("the template runs more than %d loop iterations and template calls", maxRenderSteps)
 	}
 	return "", nil
 }
@@ -56,7 +54,7 @@ func (b *budget) step() (string, error) {
 // what is left. It runs before the text is built.
 func (b *budget) reserve(size int) error {
 	if size > b.built {
-		return errors.Errorf("the template builds more than %d bytes of text", maxBuiltSize)
+		return fmt.Errorf("the template builds more than %d bytes of text", maxBuiltSize)
 	}
 	return nil
 }
@@ -106,7 +104,7 @@ func (b *budget) funcs() template.FuncMap {
 		"printf": func(format string, args ...any) (string, error) {
 			padding, ok := formatPadding(format)
 			if !ok {
-				return "", errors.Errorf("printf width and precision must be numbers up to %d", maxFormatPadding)
+				return "", fmt.Errorf("printf width and precision must be numbers up to %d", maxFormatPadding)
 			}
 			if err := b.reserve(len(format) + padding + argumentsSize(args)*formatGrowth); err != nil {
 				return "", err
