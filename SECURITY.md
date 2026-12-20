@@ -7,7 +7,7 @@ Security support status for currently maintained versions:
 | Version | Support Status        |
 |---------|-----------------------|
 | 3.x     | ✅ Actively Maintained |
-| 2.x     | ✅ Actively Maintained |
+| 2.x     | ❌ End of Life         |
 | 1.x     | ❌ End of Life         |
 
 ## Vulnerability Reporting
