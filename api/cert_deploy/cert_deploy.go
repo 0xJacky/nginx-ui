@@ -42,6 +42,7 @@ func InitRouter(r *gin.RouterGroup) {
 		BeforeModify(mutationMiddleware...).
 		BeforeDestroy(mutationMiddleware...).
 		BeforeRecover(mutationMiddleware...)
+	c.AllowTrash().AllowPermanentDelete()
 	c.GetListHook(func(ctx *cosy.Ctx[model.CertDeployTarget]) {
 		ctx.SetFussy("name").SetEqual("kind", "cert_id", "enabled")
 		setTargetView(ctx)

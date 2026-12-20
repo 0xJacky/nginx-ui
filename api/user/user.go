@@ -34,8 +34,9 @@ func encryptPassword(ctx *cosy.Ctx[model.User]) {
 
 // revokeDeletedUserSessions deletes the auth tokens of a user after a soft or
 // permanent delete succeeded, which also closes the user's open connections
-// and keeps a later recover from reviving the old sessions. Cosy runs no
-// executed hook for destroy, so this wraps the handler instead.
+// and keeps a later recover from reviving the old sessions. The delete runs in
+// a transaction that is still open in an executed hook, and the auth tokens are
+// deleted through another connection, so this waits for the commit.
 func revokeDeletedUserSessions(c *gin.Context) {
 	c.Next()
 	if c.IsAborted() || c.Writer.Status() != http.StatusNoContent {
@@ -93,6 +94,7 @@ func revokeCreatedServiceTokens(ctx *cosy.Ctx[model.User]) {
 
 func InitManageUserRouter(g *gin.RouterGroup) {
 	c := cosy.Api[model.User]("users")
+	c.AllowTrash().AllowPermanentDelete()
 
 	c.CreateHook(func(c *cosy.Ctx[model.User]) {
 		c.BeforeDecodeHook(checkUserMFAPolicy)

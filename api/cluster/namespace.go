@@ -81,7 +81,7 @@ func GetNamespace(c *gin.Context) {
 }
 
 func GetNamespaceList(c *gin.Context) {
-	cosy.Core[model.Namespace](c).GormScope(func(tx *gorm.DB) *gorm.DB {
+	cosy.Core[model.Namespace](c).AllowTrash().GormScope(func(tx *gorm.DB) *gorm.DB {
 		return tx.Order("order_id ASC")
 	}).
 		SetScan(func(tx *gorm.DB) any {
@@ -157,7 +157,7 @@ func ModifyNamespace(c *gin.Context) {
 }
 
 func DeleteNamespace(c *gin.Context) {
-	cosy.Core[model.Namespace](c).Destroy()
+	cosy.Core[model.Namespace](c).AllowPermanentDelete().Destroy()
 }
 
 func RecoverNamespace(c *gin.Context) {
