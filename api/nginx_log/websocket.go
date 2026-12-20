@@ -7,16 +7,15 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
-	"github.com/0xJacky/Nginx-UI/internal/nginx_log/sink"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
 	"github.com/fsnotify/fsnotify"
 	"github.com/gin-gonic/gin"
@@ -102,7 +101,7 @@ func waitForLogControl(done <-chan struct{}, controlChan <-chan controlStruct) (
 
 // tailNginxLog tails the specified log file and sends each line to the websocket
 // until done is closed. withholdSecrets refuses the files a caller that may
-// not read secrets must not follow, see sessionLogPath.
+// not read secrets must not follow, see sessionLogPath and openLocalLog.
 func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -126,7 +125,9 @@ func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, cont
 }
 
 const (
-	localLogPollInterval        = 250 * time.Millisecond
+	localLogPollInterval = 250 * time.Millisecond
+	// unwatchedLogPollInterval applies without a watch, see watchLog.
+	unwatchedLogPollInterval    = 50 * time.Millisecond
 	defaultMaxLocalLogLineBytes = 1 << 20 // 1 MiB
 )
 
@@ -139,40 +140,19 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 	}
 
 	for {
-		logPath, err := sessionLogPath(&control, withholdSecrets)
+		logPath, err := getLogPath(&control)
 		if err != nil {
 			reportLogError(errChan, err)
 			return
 		}
 
-		stat, err := nginx.Stat(logPath)
-		if os.IsNotExist(err) {
+		file, openStat, err := openLocalLog(logPath, withholdSecrets)
+		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
 		}
 		if err != nil {
 			reportLogError(errChan, err)
-			return
-		}
-		if !stat.Mode().IsRegular() {
-			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotRegular, logPath))
-			return
-		}
-
-		file, err := sink.OpenLog(logPath)
-		if err != nil {
-			reportLogError(errChan, fmt.Errorf("error tailing log: %w", err))
-			return
-		}
-		openStat, err := file.Stat()
-		if err != nil {
-			_ = file.Close()
-			reportLogError(errChan, fmt.Errorf("error tailing log: %w", err))
-			return
-		}
-		if !openStat.Mode().IsRegular() {
-			_ = file.Close()
-			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotRegular, logPath))
 			return
 		}
 
@@ -183,11 +163,66 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 			return
 		}
 
-		control, ok = followLocalLog(done, logPath, file, openStat, offset, writer, controlChan, errChan)
+		control, ok = followLocalLog(done, logPath, withholdSecrets, file, openStat, offset, writer, controlChan, errChan)
 		if !ok {
 			return
 		}
 	}
+}
+
+// watchLog signals changes of the log at path until stop is called. changed is
+// nil when the log cannot be watched and has to be polled more often.
+//
+// That includes every platform with kqueue: around a rotation fsnotify closes
+// some descriptors twice there, which by then may belong to someone else, and
+// a watch on the directory would open every file in it. On Windows, Add waits
+// until the events before it are taken in, so each opened file gets a watcher
+// of its own, with a goroutine that does nothing else.
+func watchLog(path string) (changed <-chan struct{}, stop func()) {
+	switch runtime.GOOS {
+	case "darwin", "dragonfly", "freebsd", "netbsd", "openbsd":
+		return nil, func() {}
+	}
+	watcher, err := fsnotify.NewWatcher()
+	if err != nil {
+		return nil, func() {}
+	}
+
+	signal := make(chan struct{}, 1)
+	go func() {
+		for {
+			select {
+			case _, ok := <-watcher.Events:
+				if !ok {
+					return
+				}
+				select {
+				case signal <- struct{}{}:
+				default:
+				}
+			case _, ok := <-watcher.Errors:
+				if !ok {
+					return
+				}
+			}
+		}
+	}()
+	_ = watcher.Add(path)
+	return signal, func() { _ = watcher.Close() }
+}
+
+// splitLogLine returns where to cut a line longer than limit, so that the cut
+// does not fall inside a UTF-8 character or between a trailing CR and its LF.
+func splitLogLine(line []byte, limit int) int {
+	if limit > 1 && line[limit-1] == '\r' {
+		limit--
+	}
+	for cut := limit; cut > 0 && cut > limit-utf8.UTFMax; cut-- {
+		if utf8.RuneStart(line[cut]) {
+			return cut
+		}
+	}
+	return limit
 }
 
 // followLocalLog streams lines appended to logPath until the client selects
@@ -197,39 +232,63 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 func followLocalLog(
 	done <-chan struct{},
 	logPath string,
+	withholdSecrets bool,
 	file *os.File,
 	openStat os.FileInfo,
 	offset int64,
 	writer *helper.SafeWebSocketWriter,
 	controlChan <-chan controlStruct,
 	errChan chan<- error,
-) (controlStruct, bool) {
+) (next controlStruct, switched bool) {
 	defer func() {
 		if file != nil {
 			_ = file.Close()
 		}
 	}()
 
-	cleanPath := filepath.Clean(logPath)
-	watcher, watchErr := fsnotify.NewWatcher()
-	var watchEvents <-chan fsnotify.Event
-	var watchErrors <-chan error
-	if watchErr == nil {
-		defer func() { _ = watcher.Close() }()
-		_ = watcher.Add(filepath.Dir(cleanPath))
-		_ = watcher.Add(cleanPath)
-		watchEvents = watcher.Events
-		watchErrors = watcher.Errors
-	}
-
+	// The ticker finds everything, also a log that was rotated or created
+	// again. The watch makes new lines arrive at once and a truncation be
+	// noticed before the log grows past its old size.
 	ticker := time.NewTicker(localLogPollInterval)
 	defer ticker.Stop()
+	var changed <-chan struct{}
+	stopWatch := func() {}
+	watch := func() {
+		stopWatch()
+		interval := localLogPollInterval
+		if changed, stopWatch = watchLog(logPath); changed == nil {
+			interval = unwatchedLogPollInterval
+		}
+		ticker.Reset(interval)
+	}
+	watch()
+	defer func() { stopWatch() }()
 
 	buf := make([]byte, 32*1024)
 	var pending []byte
 	maxLineBytes := maxLocalLogLineBytes
 	if maxLineBytes <= 0 {
 		maxLineBytes = defaultMaxLocalLogLineBytes
+	}
+
+	// send writes one line. It reports false when the session is over, or when
+	// the client selected another log, which is then kept in next. Looking for
+	// that before every line matters while the log grows faster than the
+	// client reads it, because the end of the file is never reached then.
+	send := func(line []byte) bool {
+		select {
+		case <-done:
+			return false
+		case next = <-controlChan:
+			switched = true
+			return false
+		default:
+		}
+		if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
+			reportLogWriteError(errChan, err, "error tailNginxLog write message")
+			return false
+		}
+		return true
 	}
 
 	flushPending := func() bool {
@@ -240,8 +299,7 @@ func followLocalLog(
 		if line[len(line)-1] == '\r' {
 			line = line[:len(line)-1]
 		}
-		if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
-			reportLogWriteError(errChan, err, "error tailNginxLog write message")
+		if !send(line) {
 			return false
 		}
 		pending = nil
@@ -253,11 +311,6 @@ func followLocalLog(
 			return true
 		}
 		for {
-			select {
-			case <-done:
-				return false
-			default:
-			}
 			n, readErr := file.Read(buf)
 			if n > 0 {
 				offset += int64(n)
@@ -269,8 +322,7 @@ func followLocalLog(
 						if len(line) > 0 && line[len(line)-1] == '\r' {
 							line = line[:len(line)-1]
 						}
-						if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
-							reportLogWriteError(errChan, err, "error tailNginxLog write message")
+						if !send(line) {
 							return false
 						}
 						pending = pending[idx+1:]
@@ -285,12 +337,8 @@ func followLocalLog(
 					if idx < 0 && len(pending) == maxLineBytes+1 && pending[maxLineBytes] == '\r' {
 						break
 					}
-					splitLen := maxLineBytes
-					if maxLineBytes > 1 && pending[maxLineBytes-1] == '\r' {
-						splitLen = maxLineBytes - 1
-					}
-					if err := writer.WriteMessage(websocket.TextMessage, pending[:splitLen]); err != nil {
-						reportLogWriteError(errChan, err, "error tailNginxLog write message")
+					splitLen := splitLogLine(pending, maxLineBytes)
+					if !send(pending[:splitLen]) {
 						return false
 					}
 					pending = pending[splitLen:]
@@ -315,32 +363,19 @@ func followLocalLog(
 	}
 
 	reopenFile := func() bool {
-		newFile, err := sink.OpenLog(logPath)
-		if err != nil {
-			if os.IsNotExist(err) {
-				return true
-			}
-			reportLogError(errChan, fmt.Errorf("error tailing log: %w", err))
-			return false
+		newFile, newStat, err := openLocalLog(logPath, withholdSecrets)
+		if errors.Is(err, os.ErrNotExist) {
+			return true
 		}
-		newStat, err := newFile.Stat()
 		if err != nil {
-			_ = newFile.Close()
-			reportLogError(errChan, fmt.Errorf("error tailing log: %w", err))
-			return false
-		}
-		if !newStat.Mode().IsRegular() {
-			_ = newFile.Close()
-			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotRegular, logPath))
+			reportLogError(errChan, err)
 			return false
 		}
 		file = newFile
 		openStat = newStat
 		offset = 0
 		pending = nil
-		if watcher != nil {
-			_ = watcher.Add(cleanPath)
-		}
+		watch()
 		return drainFile()
 	}
 
@@ -394,24 +429,13 @@ func followLocalLog(
 
 	for {
 		select {
-		case event, ok := <-watchEvents:
-			if !ok {
-				watchEvents = nil
-				continue
-			}
-			if filepath.Clean(event.Name) != cleanPath {
-				continue
-			}
+		case <-changed:
 			if !checkAndRead() {
-				return controlStruct{}, false
-			}
-		case _, ok := <-watchErrors:
-			if !ok {
-				watchErrors = nil
+				return next, switched
 			}
 		case <-ticker.C:
 			if !checkAndRead() {
-				return controlStruct{}, false
+				return next, switched
 			}
 		case control := <-controlChan:
 			return control, true
@@ -476,7 +500,13 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 				}
 				if current.Size() < offset {
 					_ = file.Close()
-					file, err = nginx.Open(logPath)
+					resolved, checkErr := recheckLogPath(logPath, withholdSecrets)
+					if checkErr != nil {
+						ticker.Stop()
+						reportLogError(errChan, checkErr)
+						return
+					}
+					file, err = nginx.Open(resolved)
 					if err != nil {
 						ticker.Stop()
 						reportLogError(errChan, err)

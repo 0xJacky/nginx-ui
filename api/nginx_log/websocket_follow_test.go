@@ -1,0 +1,655 @@
+package nginx_log
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+	"unicode/utf8"
+
+	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/config"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
+	"github.com/stretchr/testify/require"
+)
+
+// followMarkers tells the marker lines of one requireFollowing call from those
+// of another, which may have written to a log the client followed before.
+var followMarkers atomic.Int64
+
+// requireFollowing returns once the feed follows the log that write appends
+// to and the client has read every line written so far.
+func requireFollowing(t *testing.T, frames <-chan string, write func(line string)) {
+	t.Helper()
+	marker := followMarkers.Add(1)
+	probe, synced := fmt.Sprintf("probe %d", marker), fmt.Sprintf("synced %d", marker)
+	deadline := time.After(keepaliveTestTimeout)
+	for following := false; !following; {
+		write(probe)
+		select {
+		case frame, ok := <-frames:
+			require.True(t, ok, "websocket closed before the log was followed")
+			following = frame == probe
+		case <-time.After(50 * time.Millisecond):
+		case <-deadline:
+			t.Fatal("the feed never followed the log")
+		}
+	}
+	write(synced)
+	for waitForFrame(t, frames) != synced {
+	}
+}
+
+func followTestLog(t *testing.T, ws *websocket.Conn, frames <-chan string, path string) {
+	t.Helper()
+	selectLogFile(t, ws, path)
+	requireFollowing(t, frames, func(line string) { appendToLog(t, path, line+"\n") })
+}
+
+func requireHandlerExit(t *testing.T, exited <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-exited:
+	case <-time.After(keepaliveTestTimeout):
+		t.Fatal("log handler did not exit")
+	}
+}
+
+// startScopedLogServer is startLogServer for a service token with scope.
+func startScopedLogServer(t *testing.T, scope string) (string, http.Header, <-chan struct{}) {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	exited := make(chan struct{})
+	router := gin.New()
+	router.GET("/nginx_log", func(c *gin.Context) {
+		defer close(exited)
+		c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{scope}})
+		Log(c)
+	})
+	server := httptest.NewServer(router)
+	t.Cleanup(server.Close)
+	return "ws" + strings.TrimPrefix(server.URL, "http") + "/nginx_log", http.Header{"Origin": {server.URL}}, exited
+}
+
+// requireFeedEndsWith reads the rest of the feed, which must be want alone.
+func requireFeedEndsWith(t *testing.T, frames <-chan string, want string) {
+	t.Helper()
+	var got []string
+	deadline := time.After(keepaliveTestTimeout)
+	for {
+		select {
+		case frame, ok := <-frames:
+			if !ok {
+				require.Equal(t, []string{want}, got)
+				return
+			}
+			got = append(got, frame)
+		case <-deadline:
+			t.Fatalf("the feed did not end, it sent %q", got)
+		}
+	}
+}
+
+// replaceWithLink puts a symlink to target in the place of path at once.
+func replaceWithLink(t *testing.T, target, path string) {
+	t.Helper()
+	link := path + ".next"
+	require.NoError(t, os.Symlink(target, link))
+	require.NoError(t, os.Rename(link, path))
+}
+
+// The client must not have to read everything a log has to offer before it can
+// turn to another one: a log that grows faster than that never ends.
+func TestLocalLogSwitchesWhileLogIsAheadOfClient(t *testing.T) {
+	files := setupSecretLogDir(t)
+	secondLog := filepath.Join(files.root, "second.log")
+	require.NoError(t, os.WriteFile(secondLog, nil, 0o600))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	const backlog = 64 << 10
+	line := "old " + strings.Repeat("x", 1019)
+	appendToLog(t, files.accessLog, strings.Repeat(line+"\n", backlog))
+	require.Equal(t, line, waitForFrame(t, frames))
+	selectLogFile(t, ws, secondLog)
+
+	// The lines already on their way still arrive, the rest must not.
+	oldLines := 1
+	ticker := time.NewTicker(20 * time.Millisecond)
+	defer ticker.Stop()
+	deadline := time.After(6 * keepaliveTestTimeout)
+	for switched := false; !switched; {
+		select {
+		case frame, ok := <-frames:
+			require.True(t, ok, "websocket closed before the switch")
+			if switched = frame == "new"; !switched {
+				oldLines++
+			}
+		case <-ticker.C:
+			appendToLog(t, secondLog, "new\n")
+		case <-deadline:
+			t.Fatal("the switch was not honoured")
+		}
+	}
+	require.Less(t, oldLines, backlog/2, "the switch waited for the end of the first log")
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+func TestLocalLogEndsWithClientWhileLogIsAhead(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	appendToLog(t, files.accessLog, strings.Repeat(strings.Repeat("x", 1023)+"\n", 32<<10))
+	waitForFrame(t, frames)
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// Every line arrives once and in order when the log is rotated while the
+// client is still reading the old file.
+func TestLocalLogKeepsLinesAcrossRotationWhileLogIsAhead(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	const perFile = 5000
+	batch := func(name string) (content string) {
+		var b strings.Builder
+		for i := range perFile {
+			fmt.Fprintf(&b, "%s %d %s\n", name, i, strings.Repeat("x", 200))
+		}
+		return b.String()
+	}
+	appendToLog(t, files.accessLog, batch("old"))
+	require.NoError(t, os.Rename(files.accessLog, files.accessLog+".1"))
+	require.NoError(t, os.WriteFile(files.accessLog, []byte(batch("new")), 0o600))
+
+	for _, name := range []string{"old", "new"} {
+		for i := range perFile {
+			require.Truef(t, strings.HasPrefix(waitForFrame(t, frames), fmt.Sprintf("%s %d ", name, i)),
+				"line %d of the %s file is missing", i, name)
+		}
+	}
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A log truncated while the client is still reading it is read on from its
+// start.
+func TestLocalLogFollowsCopyTruncateWhileLogIsAhead(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	appendToLog(t, files.accessLog, strings.Repeat(strings.Repeat("x", 1023)+"\n", 16<<10))
+	waitForFrame(t, frames)
+	require.NoError(t, os.Truncate(files.accessLog, 0))
+	appendToLog(t, files.accessLog, "after truncate\n")
+	for waitForFrame(t, frames) != "after truncate" {
+	}
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A quiet log does not end the feed of a client that is still there.
+func TestLocalLogKeepsIdleFeed(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	select {
+	case frame, ok := <-frames:
+		t.Fatalf("an idle log sent %q, feed open: %v", frame, ok)
+	case <-time.After(5 * localLogPollInterval):
+	}
+	appendToLog(t, files.accessLog, "after a while\n")
+	require.Equal(t, "after a while", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A short log that is truncated has grown past its old size before the ticker
+// looks at it again. It is read from its start all the same.
+func TestLocalLogNoticesTruncationOfShortLog(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	for i := range 4 {
+		info, err := os.Stat(files.accessLog)
+		require.NoError(t, err)
+		require.NoError(t, os.Truncate(files.accessLog, 0))
+		time.Sleep(localLogPollInterval / 2)
+		line := fmt.Sprintf("%d %s", i, strings.Repeat("x", int(info.Size())))
+		appendToLog(t, files.accessLog, line+"\n")
+		require.Equal(t, line, waitForFrame(t, frames))
+	}
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// Nothing is created in place of the renamed log at first. nginx keeps writing
+// to the old file until then, and the new one is read from its start.
+func TestLocalLogFollowsLateRecreation(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	rotated := files.accessLog + ".1"
+	require.NoError(t, os.Rename(files.accessLog, rotated))
+	appendToLog(t, rotated, "late line\n")
+	require.Equal(t, "late line", waitForFrame(t, frames))
+
+	require.NoError(t, os.WriteFile(files.accessLog, []byte("first line\n"), 0o600))
+	require.Equal(t, "first line", waitForFrame(t, frames))
+	appendToLog(t, files.accessLog, "second line\n")
+	require.Equal(t, "second line", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A log that is a link to a dated file keeps being followed when the link
+// moves on, also while the next file is not there yet.
+func TestLocalLogFollowsLinkInsideAllowedDirectory(t *testing.T) {
+	files := setupSecretLogDir(t)
+	current := filepath.Join(files.root, "current.log")
+	require.NoError(t, os.Symlink(files.accessLog, current))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, current)
+
+	require.NoError(t, os.Mkdir(filepath.Join(files.root, "dated"), 0o700))
+	next := filepath.Join(files.root, "dated", "next.log")
+	replaceWithLink(t, next, current)
+	// Others may ask about the link while it leads nowhere, and get a refusal
+	// that is remembered. The write makes nginx-ui forget older verdicts.
+	require.NoError(t, nginx.WriteFile(filepath.Join(files.root, "unrelated.conf"), nil, 0o600))
+	require.False(t, utils.IsValidLogPath(current))
+	appendToLog(t, files.accessLog, "last line of the old file\n")
+	require.Equal(t, "last line of the old file", waitForFrame(t, frames))
+	require.NoError(t, os.WriteFile(next, []byte("first line of the next file\n"), 0o600))
+	require.Equal(t, "first line of the next file", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A followed path is held to the allowed directories whenever it is opened,
+// not only when the client selects it.
+func TestLocalLogChecksPathOnReopen(t *testing.T) {
+	const outsideLine = "outside"
+	for name, change := range map[string]func(t *testing.T, outsideDir, logPath, target string){
+		"link moved": func(t *testing.T, outsideDir, logPath, _ string) {
+			replaceWithLink(t, filepath.Join(outsideDir, "app.log"), logPath)
+		},
+		"link moved and old target written": func(t *testing.T, outsideDir, logPath, target string) {
+			replaceWithLink(t, filepath.Join(outsideDir, "app.log"), logPath)
+			appendToLog(t, target, "\n")
+		},
+		"file replaced by link": func(t *testing.T, outsideDir, logPath, _ string) {
+			require.NoError(t, os.Remove(logPath))
+			require.NoError(t, os.Symlink(filepath.Join(outsideDir, "app.log"), logPath))
+		},
+		"directory replaced by link": func(t *testing.T, outsideDir, logPath, _ string) {
+			dir := filepath.Dir(logPath)
+			require.NoError(t, os.Rename(dir, dir+".old"))
+			require.NoError(t, os.Symlink(outsideDir, dir))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := setupSecretLogDir(t)
+			outsideDir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(outsideDir, "app.log"), []byte(outsideLine+"\n"), 0o600))
+
+			dir := filepath.Join(files.root, "site")
+			require.NoError(t, os.Mkdir(dir, 0o700))
+			logPath, target := filepath.Join(dir, "app.log"), filepath.Join(dir, "target.log")
+			require.NoError(t, os.WriteFile(target, nil, 0o600))
+			if strings.HasPrefix(name, "link moved") {
+				require.NoError(t, os.Symlink(target, logPath))
+			} else {
+				require.NoError(t, os.WriteFile(logPath, nil, 0o600))
+			}
+
+			url, header, exited := startLogServer(t)
+			ws, frames := dialLogSession(t, url, header)
+			followTestLog(t, ws, frames, logPath)
+			change(t, outsideDir, logPath, target)
+
+			want := nginx_log.ErrLogPathIsNotUnderTheLogDirWhiteList.Error()
+			frame := waitForFrame(t, frames)
+			if strings.HasSuffix(name, "old target written") && frame == "" {
+				frame = waitForFrame(t, frames)
+			}
+			require.Equal(t, want, frame)
+			requireHandlerExit(t, exited)
+		})
+	}
+}
+
+// A log replaced by a secret file is refused for a caller that may not read
+// one, as it is when that file is selected.
+func TestLocalLogChecksSecretsOnReopen(t *testing.T) {
+	for name, secret := range map[string]func(files secretLogFiles) string{
+		"key by content":         func(files secretLogFiles) string { return files.contentKey },
+		"key by extension":       func(files secretLogFiles) string { return files.extensionKey },
+		"file a directive names": func(files secretLogFiles) string { return files.referenced },
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := setupSecretLogDir(t)
+			path := secret(files)
+			content, err := os.ReadFile(path)
+			require.NoError(t, err)
+			firstLine, _, _ := strings.Cut(string(content), "\n")
+
+			for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
+				logPath := filepath.Join(files.root, scope+".log")
+				require.NoError(t, os.WriteFile(logPath, nil, 0o600))
+				url, header, exited := startScopedLogServer(t, scope)
+				ws, frames := dialLogSession(t, url, header)
+				followTestLog(t, ws, frames, logPath)
+				replaceWithLink(t, path, logPath)
+
+				if scope == model.APITokenScopeRead {
+					requireFeedEndsWith(t, frames, config.ErrSecretFileHiddenFromReadOnly.Error())
+				} else {
+					require.Equal(t, firstLine, waitForFrame(t, frames))
+				}
+				_ = ws.Close()
+				requireHandlerExit(t, exited)
+			}
+		})
+	}
+}
+
+// The file that was opened counts, whatever its name leads to afterwards.
+func TestRefuseSecretLogKnowsOpenFile(t *testing.T) {
+	files := setupSecretLogDir(t)
+	nginxConf := filepath.Join(files.root, "nginx.conf")
+	content, err := os.ReadFile(nginxConf)
+	require.NoError(t, err)
+
+	for name, test := range map[string]struct {
+		directive string // replaces the name of the password file
+		opened    string
+		// name is what the opened file went by, and leads to nginx.conf now.
+		name string
+		want error
+	}{
+		"password file":                  {files.referenced, files.referenced, "a.log", config.ErrSecretFileHiddenFromReadOnly},
+		"log":                            {files.referenced, files.accessLog, "a.log", nil},
+		"password file by a pattern":     {files.root + "/users-$host", files.accessLog, "users-a", config.ErrSecretFileHiddenFromReadOnly},
+		"password file a variable names": {"$arg_users", files.accessLog, "a.log", config.ErrSecretFileHiddenFromReadOnly},
+		"configuration":                  {"$arg_users", nginxConf, "a.log", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.NoError(t, os.WriteFile(nginxConf, []byte(strings.ReplaceAll(string(content), files.referenced, test.directive)), 0o600))
+			path := filepath.Join(files.root, test.name)
+			require.NoError(t, os.Symlink(nginxConf, path))
+			defer os.Remove(path)
+			info, err := os.Stat(test.opened)
+			require.NoError(t, err)
+			require.ErrorIs(t, refuseSecretLog(nil, info, path), test.want)
+		})
+	}
+}
+
+// ".." behind a directory link leads to the parent of the link's target, so
+// the cleaned path names another file.
+func TestLocalLogFollowsParentOfDirectoryLink(t *testing.T) {
+	files := setupSecretLogDir(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(files.root, "data", "site"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(files.root, "data", "site"), filepath.Join(files.root, "site")))
+	target := filepath.Join(files.root, "data", "access.log")
+	require.NoError(t, os.WriteFile(target, []byte("existing\n"), 0o600))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.root+"/site/../access.log")
+	select {
+	case frame := <-frames:
+		t.Fatalf("an idle log sent %q", frame)
+	case <-time.After(3 * localLogPollInterval):
+	}
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A read-only caller keeps following an ordinary log across a rotation.
+func TestLocalLogFollowsRotationForReadOnlyToken(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startScopedLogServer(t, model.APITokenScopeRead)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	require.NoError(t, os.Rename(files.accessLog, files.accessLog+".1"))
+	require.NoError(t, os.WriteFile(files.accessLog, []byte("after rotation\n"), 0o600))
+	require.Equal(t, "after rotation", waitForFrame(t, frames))
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+func openDescriptors(t *testing.T) int {
+	t.Helper()
+	entries, err := os.ReadDir("/dev/fd")
+	if err != nil {
+		t.Skip("cannot list the open descriptors:", err)
+	}
+	return len(entries)
+}
+
+// A session must not open the other files of the log directory, and must give
+// back all it opened, whatever it went through.
+func TestLocalLogReleasesDescriptorsAndGoroutines(t *testing.T) {
+	files := setupSecretLogDir(t)
+	for i := range 300 {
+		require.NoError(t, os.WriteFile(filepath.Join(files.root, fmt.Sprintf("access.log.%d.gz", i)), nil, 0o600))
+	}
+	secondLog := filepath.Join(files.root, "second.log")
+	require.NoError(t, os.WriteFile(secondLog, nil, 0o600))
+
+	const sessions = 4
+	type session struct {
+		ws     *websocket.Conn
+		frames <-chan string
+		exited <-chan struct{}
+	}
+	var servers []func() session
+	for range sessions {
+		url, header, exited := startLogServer(t)
+		servers = append(servers, func() session {
+			ws, frames := dialLogSession(t, url, header)
+			return session{ws, frames, exited}
+		})
+	}
+	descriptors, goroutines := openDescriptors(t), runtime.NumGoroutine()
+
+	var open []session
+	for _, start := range servers {
+		s := start()
+		followTestLog(t, s.ws, s.frames, files.accessLog)
+		for len(s.frames) > 0 {
+			<-s.frames
+		}
+		open = append(open, s)
+	}
+	require.Less(t, openDescriptors(t)-descriptors, 100, "a session opened the other files of the log directory")
+
+	for i := range open {
+		// Markers of the other sessions arrive as well until the switch.
+		followTestLog(t, open[i].ws, open[i].frames, secondLog)
+	}
+	require.NoError(t, os.Rename(secondLog, secondLog+".1"))
+	require.NoError(t, os.WriteFile(secondLog, []byte("rotated\n"), 0o600))
+	for _, s := range open {
+		for waitForFrame(t, s.frames) != "rotated" {
+		}
+		_ = s.ws.Close()
+		requireHandlerExit(t, s.exited)
+	}
+
+	deadline := time.Now().Add(keepaliveTestTimeout)
+	for openDescriptors(t) > descriptors || runtime.NumGoroutine() > goroutines {
+		if time.Now().After(deadline) {
+			t.Fatalf("after disconnect: %d descriptors, %d before; %d goroutines, %d before",
+				openDescriptors(t), descriptors, runtime.NumGoroutine(), goroutines)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestSplitLogLine(t *testing.T) {
+	for name, test := range map[string]struct {
+		line  string
+		limit int
+		want  int
+	}{
+		"ASCII":                       {"abcdef", 4, 4},
+		"character ends at the limit": {"abcdéf", 6, 6},
+		"two byte character":          {"abcéf", 4, 3},
+		"three byte character":        {"ab世f", 4, 2},
+		"four byte character":         {"a😀f", 4, 1},
+		"CR before the limit":         {"abc\r\n", 4, 3},
+		"no character to move":        {"\x80\x80\x80\x80\x80\x80", 4, 4},
+		"character longer than limit": {"世界", 1, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.Equal(t, test.want, splitLogLine([]byte(test.line), test.limit))
+		})
+	}
+}
+
+// Text frames must be valid UTF-8, or browsers close the connection.
+func TestLocalLogSplitsLongLineBetweenCharacters(t *testing.T) {
+	previousMax := maxLocalLogLineBytes
+	maxLocalLogLineBytes = 16
+	t.Cleanup(func() { maxLocalLogLineBytes = previousMax })
+	files := setupSecretLogDir(t)
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+
+	line := "a" + strings.Repeat("é", 20) + strings.Repeat("世", 20) + strings.Repeat("😀", 20)
+	appendToLog(t, files.accessLog, line+"\nend\n")
+	var got string
+	for frame := waitForFrame(t, frames); frame != "end"; frame = waitForFrame(t, frames) {
+		require.Truef(t, utf8.ValidString(frame), "frame %q is not valid UTF-8", frame)
+		require.LessOrEqual(t, len(frame), 16)
+		got += frame
+	}
+	require.Equal(t, line, got)
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// remoteFollowTargetBase is where the stand-in SFTP target keeps its files. It
+// must not exist on the machine running the tests.
+const remoteFollowTargetBase = "/nginxui-remote-log-follow-test"
+
+// setupRemoteLogDir makes the nginx target an SFTP stand-in and returns the
+// directory its files are found in locally.
+func setupRemoteLogDir(t *testing.T) string {
+	t.Helper()
+	if _, err := os.Lstat(remoteFollowTargetBase); err == nil {
+		t.Skip("the local disk holds the remote test path")
+	}
+	cache.InitInMemoryCache()
+	previous := *settings.NginxSettings
+	t.Cleanup(func() {
+		cache.Shutdown()
+		*settings.NginxSettings = previous
+		nginx.ResetSSHClient()
+	})
+	logDir := filepath.Join(remoteFollowTargetBase, "log")
+	settings.NginxSettings.ContainerName = ""
+	settings.NginxSettings.HostMode = settings.HostModeSSH
+	settings.NginxSettings.HostAccessMode = settings.HostAccessModeSFTP
+	settings.NginxSettings.HostKnownHostsPath = filepath.Join(t.TempDir(), "known_hosts")
+	settings.NginxSettings.LogDirWhiteList = []string{logDir}
+	settings.NginxSettings.AccessLogPath = filepath.Join(logDir, "access.log")
+	settings.NginxSettings.ErrorLogPath = filepath.Join(logDir, "error.log")
+
+	root := t.TempDir()
+	t.Cleanup(nginx.UseRootedTargetFilesystemForTesting(root))
+	return filepath.Join(root, remoteFollowTargetBase)
+}
+
+// The remote feed opens the log again when it got shorter.
+func TestRemoteLogChecksPathOnReopen(t *testing.T) {
+	refused := nginx_log.ErrLogPathIsNotUnderTheLogDirWhiteList.Error()
+	for name, test := range map[string]struct {
+		path string
+		// moved becomes a link to target, or a file of its own without one.
+		moved, target string
+		want          string
+	}{
+		"log moved inside the allowed directory": {"log/site/current.log", "log/site/current.log", "log/next/current.log", "short"},
+		"log moved out of it":                    {"log/site/current.log", "log/site/current.log", "etc/current.log", refused},
+		"directory moved out of it":              {"log/site/current.log", "log/site", "etc", refused},
+		"link into it replaced by a file":        {"etc/link.log", "etc/link.log", "", refused},
+	} {
+		t.Run(name, func(t *testing.T) {
+			localBase := setupRemoteLogDir(t)
+			remote := func(name string) string { return filepath.Join(remoteFollowTargetBase, name) }
+			for _, dir := range []string{"log/site", "log/next", "etc"} {
+				require.NoError(t, nginx.MkdirAll(remote(dir), 0o755))
+				require.NoError(t, nginx.WriteFile(remote(dir+"/current.log"), []byte("short\n"), 0o600))
+			}
+
+			require.NoError(t, nginx.Symlink(remote("log/site/current.log"), remote("etc/link.log")))
+
+			url, header, exited := startLogServer(t)
+			ws, frames := dialLogSession(t, url, header)
+			selectLogFile(t, ws, remote(test.path))
+			localLog := filepath.Join(localBase, "log", "site", "current.log")
+			requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+
+			// Changed behind the back of nginx-ui, which forgets its verdicts on
+			// paths when it writes to the target itself.
+			moved := filepath.Join(localBase, test.moved)
+			require.NoError(t, os.Rename(moved, moved+".old"))
+			if test.target == "" {
+				require.NoError(t, os.WriteFile(moved, []byte("short\n"), 0o600))
+			} else {
+				require.NoError(t, os.Symlink(filepath.Join(localBase, test.target), moved))
+			}
+			require.Equal(t, test.want, waitForFrame(t, frames))
+
+			_ = ws.Close()
+			requireHandlerExit(t, exited)
+		})
+	}
+}

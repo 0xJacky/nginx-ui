@@ -108,15 +108,29 @@ func (references *SecretReferences) opensReferencedFile(path string, files map[s
 		return false
 	}
 	info, err := references.fsys.stat(path)
-	if err != nil {
-		return false
-	}
-	for _, referenced := range files {
-		if referenced != nil && os.SameFile(info, referenced) {
+	return err == nil && holdsFile(files, info)
+}
+
+func holdsFile(files map[string]os.FileInfo, info os.FileInfo) bool {
+	for _, file := range files {
+		if file != nil && os.SameFile(info, file) {
 			return true
 		}
 	}
 	return false
+}
+
+// NamesOpenFile reports whether a secret directive names the local file that
+// was opened by the absolute name path and that info describes. It follows the
+// rules of IsSecretFile, which looks the file up by its name, and that may lead
+// to another file by now.
+func (references *SecretReferences) NamesOpenFile(path string, info os.FileInfo) bool {
+	if holdsFile(references.files, info) {
+		return true
+	}
+	variable := references.anyFile || references.matchesPattern(filepath.Clean(path)) ||
+		holdsFile(references.patternFiles, info)
+	return variable && !holdsFile(references.loaded, info)
 }
 
 // SecretBackupRedactor returns a transformer for configuration history entries
