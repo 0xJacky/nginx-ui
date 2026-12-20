@@ -76,7 +76,15 @@ func restoreSettingsSections() []restoreSettingsSection {
 				"JwtSecret": {},
 			},
 		},
-		{name: "server", prototype: cosysettings.ServerSettings},
+		{
+			name:      "server",
+			prototype: cosysettings.ServerSettings,
+			protectedFields: map[string]struct{}{
+				// As auth.TrustedProxies: it belongs to the network of the
+				// destination and decides whose client addresses are believed.
+				"TrustedProxies": {},
+			},
+		},
 		{name: "log", prototype: cosysettings.LogSettings},
 		{name: "sls", prototype: cosysettings.SLSSettings},
 	}

@@ -51,7 +51,7 @@ type settingsSection[T any] struct {
 // the steps below run in order around the settings write.
 type sectionSave struct {
 	validate  func() error
-	apply     func()
+	apply     func() error
 	afterSave func()
 	mfaPolicy *settings.Auth
 	// trustChanged is the section's trustChanged bound to the payload, nil
@@ -73,12 +73,15 @@ func (s settingsSection[T]) bind(payload *T) *sectionSave {
 			}
 			return nil
 		},
-		apply: func() {
+		apply: func() error {
 			previous = *target
-			cSettings.ProtectedFill(target, payload)
+			if err := cSettings.ProtectedFill(target, payload); err != nil {
+				return err
+			}
 			if s.onApply != nil {
 				s.onApply(&previous, target)
 			}
+			return nil
 		},
 		afterSave: func() {
 			if s.afterSave != nil {
@@ -233,6 +236,7 @@ func persistSections(c *gin.Context, saves ...*sectionSave) bool {
 	}
 
 	authorized := true
+	var applyErr error
 	err := settings.Update(func() {
 		// Recheck against the current policy while holding the settings lock.
 		for _, save := range saves {
@@ -246,10 +250,16 @@ func persistSections(c *gin.Context, saves ...*sectionSave) bool {
 			}
 		}
 		for _, save := range saves {
-			save.apply()
+			if applyErr = save.apply(); applyErr != nil {
+				return
+			}
 		}
 	})
 	if !authorized {
+		return false
+	}
+	if applyErr != nil {
+		cosy.ErrHandler(c, applyErr)
 		return false
 	}
 	if settings.IsUnstorableValue(err) {
@@ -278,8 +288,14 @@ var appSection = settingsSection[cSettings.App]{
 }
 
 var serverSection = settingsSection[cSettings.Server]{
-	name:     "server",
-	target:   func() *cSettings.Server { return cSettings.ServerSettings },
+	name:   "server",
+	target: func() *cSettings.Server { return cSettings.ServerSettings },
+	restore: func(payload *cSettings.Server) {
+		// Whoever sets the trusted proxies chooses the address the IP
+		// allowlist and the login bans see. As auth.trusted_proxies, they
+		// stay under the configuration file's control.
+		payload.TrustedProxies = cSettings.ServerSettings.TrustedProxies
+	},
 	validate: validateServerSettings,
 	afterSave: func(previous, current cSettings.Server) {
 		httpsChanged := previous.EnableHTTPS != current.EnableHTTPS

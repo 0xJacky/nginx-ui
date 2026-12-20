@@ -97,3 +97,23 @@ func TestSaveSettingsSectionOpenAITokenStaysOnSavedEndpoint(t *testing.T) {
 	assert.Equal(t, "new-token", appsettings.OpenAISettings.Token)
 	assert.Equal(t, "", appsettings.OpenAISettings.Proxy)
 }
+
+// The trusted proxies decide which client address the IP allowlist and the
+// login bans see, so a settings write must not choose them, whichever of the
+// two settings it names.
+func TestSaveSettingsSectionTrustedProxiesAreNotWritable(t *testing.T) {
+	useTempSettingsFile(t)
+	originalAuth := *appsettings.AuthSettings
+	t.Cleanup(func() { *appsettings.AuthSettings = originalAuth })
+	cSettings.ServerSettings.TrustedProxies = []string{"10.0.0.1"}
+	appsettings.AuthSettings.TrustedProxies = []string{"10.0.0.2"}
+
+	for _, section := range []string{"server", "auth"} {
+		for _, proxies := range []string{`["0.0.0.0/0"]`, `[]`, `null`} {
+			w := postSection(t, section, `{"trusted_proxies":`+proxies+`}`)
+			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		}
+	}
+	assert.Equal(t, []string{"10.0.0.1"}, cSettings.ServerSettings.TrustedProxies)
+	assert.Equal(t, []string{"10.0.0.2"}, appsettings.AuthSettings.TrustedProxies)
+}

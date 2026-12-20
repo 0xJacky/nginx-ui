@@ -20,9 +20,9 @@ Nginx UI 伺服器監聽的主機名稱。此選項用於設定 Nginx UI 伺服�
 
 - 類型：`string`
 - 支援的值：`release`，`debug`
-- 預設值：`debug`
+- 預設值：`release`（v3.2.0 及更早版本為 `debug`）
 
-此選項用於設定 Nginx UI 伺服器的執行模式，主要影響日誌輸出的級別。
+此選項用於設定 Nginx UI 伺服器的執行模式，主要影響日誌輸出的級別。在 `release` 模式下，遇到意外錯誤時只回傳 `Server Error`，`debug` 模式會回傳錯誤原文，兩種模式的日誌裡都有詳細資訊。升級不會改變 `app.ini` 中已有的值。
 
 Nginx UI 的日誌分為 6 個級別，分別為 `Debug`、`Info`、`Warn`、`Error`、`Panic` 和 `Fatal`，這些日誌級別按照嚴重程度遞增。
 
