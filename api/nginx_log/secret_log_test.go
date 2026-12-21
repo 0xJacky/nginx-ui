@@ -86,7 +86,7 @@ func setupSecretLogDir(t *testing.T) secretLogFiles {
 
 // The log allowlist can cover the configuration directory, so a caller that
 // may not read secret files must not follow one as a log.
-func TestSessionLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
+func TestCheckRemoteLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
 	files := setupSecretLogDir(t)
 
 	for name, path := range map[string]string{
@@ -94,27 +94,29 @@ func TestSessionLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
 		"key by content":          files.contentKey,
 		"file a directive names":  files.referenced,
 		"symlink to a key":        files.linkedKey,
-		"file that may be a key":  files.missing,
+		"missing file":            files.missing,
 		"access log":              files.accessLog,
 		"log quoting a key label": files.quotingLog,
 	} {
 		t.Run(name, func(t *testing.T) {
-			// Callers that may read secret files are not checked at all.
-			got, err := sessionLogPath(&controlStruct{Path: path}, false)
-			require.NoError(t, err)
-			require.Equal(t, path, got)
-
-			got, err = sessionLogPath(&controlStruct{Path: path}, true)
-			switch path {
-			case files.accessLog, files.quotingLog:
-				require.NoError(t, err)
-				require.Equal(t, path, got)
-			case files.missing:
-				require.ErrorContains(t, err, "log file does not exist")
+			for _, withholdSecrets := range []bool{false, true} {
+				got, info, err := checkRemoteLogPath(path, withholdSecrets)
+				switch {
+				case path == files.missing:
+					require.ErrorIs(t, err, os.ErrNotExist)
+				// Callers that may read secret files are not checked for them.
+				case !withholdSecrets || path == files.accessLog || path == files.quotingLog:
+					require.NoError(t, err)
+					want, err := filepath.EvalSymlinks(path)
+					require.NoError(t, err)
+					require.Equal(t, want, got)
+					require.True(t, info.Mode().IsRegular())
+					continue
+				default:
+					require.ErrorIs(t, err, config.ErrSecretFileHiddenFromReadOnly)
+				}
 				require.Empty(t, got)
-			default:
-				require.ErrorIs(t, err, config.ErrSecretFileHiddenFromReadOnly)
-				require.Empty(t, got)
+				require.Nil(t, info)
 			}
 		})
 	}
