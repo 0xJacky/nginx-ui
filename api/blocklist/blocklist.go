@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
@@ -42,6 +43,7 @@ func InitRouter(r *gin.RouterGroup) {
 	c.AllowTrash().AllowPermanentDelete()
 	c.GetListHook(func(ctx *cosy.Ctx[model.BlocklistSource]) {
 		ctx.SetFussy("name").SetEqual("kind", "enabled")
+		api.SortableColumns(ctx, "name", "enabled", "created_at", "updated_at")
 		setView(ctx)
 	})
 	c.GetHook(setView)

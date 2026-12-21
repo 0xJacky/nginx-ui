@@ -3,6 +3,7 @@ package notification
 import (
 	"net/http"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
@@ -26,9 +27,8 @@ func Get(c *gin.Context) {
 }
 
 func GetList(c *gin.Context) {
-	cosy.Core[model.Notification](c).
-		SetEqual("type").
-		PagingList()
+	core := cosy.Core[model.Notification](c).SetEqual("type")
+	api.SortableColumns(core, "type", "created_at", "updated_at").PagingList()
 }
 
 func Destroy(c *gin.Context) {

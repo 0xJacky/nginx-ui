@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
@@ -29,5 +30,6 @@ func GetConfigHistory(c *gin.Context) {
 		core.SetTransformer(config.SecretBackupRedactor(config.SecretFileReferences()))
 	}
 
-	core.PagingList()
+	// Revisions are listed by when they were saved.
+	api.SortableColumns(core, "created_at", "updated_at").PagingList()
 }

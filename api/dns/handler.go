@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	certdns "github.com/0xJacky/Nginx-UI/internal/cert/dns"
 	"github.com/0xJacky/Nginx-UI/internal/cron"
 	dnsService "github.com/0xJacky/Nginx-UI/internal/dns"
@@ -29,7 +30,7 @@ func ListDomains(c *gin.Context) {
 	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
 		core.SetTransformer(redactDomainCredential)
 	}
-	core.PagingList()
+	api.SortableColumns(core, "domain", "created_at", "updated_at").PagingList()
 }
 
 // redactDomainCredential hides the preloaded provider credential values from

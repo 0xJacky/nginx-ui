@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
@@ -81,9 +82,10 @@ func GetNamespace(c *gin.Context) {
 }
 
 func GetNamespaceList(c *gin.Context) {
-	cosy.Core[model.Namespace](c).AllowTrash().GormScope(func(tx *gorm.DB) *gorm.DB {
+	core := cosy.Core[model.Namespace](c).AllowTrash().GormScope(func(tx *gorm.DB) *gorm.DB {
 		return tx.Order("order_id ASC")
-	}).
+	})
+	api.SortableColumns(core, "created_at", "updated_at").
 		SetScan(func(tx *gorm.DB) any {
 			var namespaces []*APIRespNamespace
 

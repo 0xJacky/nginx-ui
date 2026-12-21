@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
 	"github.com/0xJacky/Nginx-UI/internal/config"
@@ -180,7 +181,7 @@ func GetCertList(c *gin.Context) {
 		}
 	}
 
-	core.PagingList()
+	api.SortableColumns(core, "name", "auto_cert", "key_type", "created_at", "updated_at").PagingList()
 }
 
 func GetCert(c *gin.Context) {

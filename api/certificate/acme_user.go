@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/api/audit"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -12,8 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
 	"github.com/uozi-tech/cosy"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 // eabCredentialFields are the request and response fields of the EAB
@@ -162,32 +161,7 @@ func ModifyAcmeUser(c *gin.Context) {
 func GetAcmeUserList(c *gin.Context) {
 	core := cosy.Core[model.AcmeUser](c).AllowTrash().SetFussy("name", "email").
 		SetTransformer(newAcmeUserResponse)
-	if sortsByEABCredential(c) {
-		core.WithoutSortOrder().GormScope(func(tx *gorm.DB) *gorm.DB {
-			return tx.Order(clause.OrderByColumn{Column: clause.Column{Table: clause.CurrentTable, Name: "id"}, Desc: true})
-		})
-	}
-	core.PagingList()
-}
-
-// sortsByEABCredential reports whether a list asks to be sorted by a stored
-// EAB credential, by its field or by its column. The order of the rows would
-// tell what the credential holds, so such a list keeps the default order.
-func sortsByEABCredential(c *gin.Context) bool {
-	sortBy := strings.TrimSpace(c.Query("sort_by"))
-	if sortBy == "" {
-		return false
-	}
-	names := append([]string{
-		query.AcmeUser.EABKeyID.ColumnName().String(),
-		query.AcmeUser.EABHMACKey.ColumnName().String(),
-	}, eabCredentialFields...)
-	for _, name := range names {
-		if strings.EqualFold(sortBy, name) {
-			return true
-		}
-	}
-	return false
+	api.SortableColumns(core, "name", "email", "ca_dir", "created_at", "updated_at").PagingList()
 }
 
 func DestroyAcmeUser(c *gin.Context) {

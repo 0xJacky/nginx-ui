@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -31,7 +32,9 @@ func InitRouter(r *gin.RouterGroup) {
 		BeforeDestroy(mutationMiddleware...).
 		BeforeRecover(mutationMiddleware...)
 	c.GetHook(redactConfigForReadOnlyTokens)
-	c.GetListHook(redactConfigForReadOnlyTokens)
+	c.GetListHook(func(ctx *cosy.Ctx[model.ExternalNotify]) {
+		api.SortableColumns(ctx, "created_at", "updated_at")
+	}, redactConfigForReadOnlyTokens)
 	// Channels provided by plugins may reject a configuration before it is
 	// stored; the built-in ones are not checked here.
 	c.CreateHook(validateNotifierConfig)

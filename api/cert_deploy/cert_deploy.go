@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/cert/deploy"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
@@ -45,6 +46,7 @@ func InitRouter(r *gin.RouterGroup) {
 	c.AllowTrash().AllowPermanentDelete()
 	c.GetListHook(func(ctx *cosy.Ctx[model.CertDeployTarget]) {
 		ctx.SetFussy("name").SetEqual("kind", "cert_id", "enabled")
+		api.SortableColumns(ctx, "name", "enabled", "created_at", "updated_at")
 		setTargetView(ctx)
 	})
 	c.GetHook(setTargetView)
