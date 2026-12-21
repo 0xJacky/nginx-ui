@@ -883,9 +883,9 @@ msgid ""
 "referrer, the address of this Nginx UI."
 msgstr ""
 "Mentre il marketplace è aperto, il tuo browser carica le icone e gli "
-"screenshot dei plugin direttamente dagli host dei cataloghi, da "
-"plugin-media.nginxui.com, dagli host dei pacchetti dei plugin e da GitHub. "
-"La descrizione e le note di rilascio di un plugin possono anche mostrare "
+"screenshot dei plugin direttamente dagli host dei cataloghi, da plugin-"
+"media.nginxui.com, dagli host dei pacchetti dei plugin e da GitHub. La "
+"descrizione e le note di rilascio di un plugin possono anche mostrare "
 "immagini da qualsiasi host scelto dal suo autore. Questi caricamenti partono "
 "dal tuo browser, quindi mostrano il suo indirizzo IP e, come referrer, "
 "l'indirizzo di questa Nginx UI."
@@ -2013,6 +2013,9 @@ msgstr ""
 msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr ""
 "Supporta la comunicazione con il backend tramite il protocollo WebSocket. "
+
+msgid "Not copied: the value changed before it was revealed"
+msgstr ""
 
 msgid "Copied"
 msgstr "Copiato"
@@ -6252,6 +6255,24 @@ msgstr ""
 "Questo token verrà mostrato una sola volta e non potrà essere recuperato in "
 "seguito. Assicurati di salvarlo in un luogo sicuro."
 
+msgid "Register successfully"
+msgstr "Registrazione riuscita"
+
+msgid "Register failed"
+msgstr "Registrazione non riuscita"
+
+msgid "Registration Status"
+msgstr "Stato della registrazione"
+
+msgid "Invalid"
+msgstr "Non valido"
+
+msgid "Register"
+msgstr "Registra"
+
+msgid "Leave blank if not required by your ACME provider"
+msgstr "Lascia vuoto se non richiesto dal tuo provider ACME"
+
 msgid "Email"
 msgstr "Email"
 
@@ -6281,14 +6302,8 @@ msgstr ""
 msgid "Leave blank if you don't need this."
 msgstr "Lascia vuoto se non ti serve."
 
-msgid "Invalid"
-msgstr "Non valido"
-
 msgid "EAB Key ID"
 msgstr "EAB Key ID"
-
-msgid "Leave blank if not required by your ACME provider"
-msgstr "Lascia vuoto se non richiesto dal tuo provider ACME"
 
 msgid ""
 "External Account Binding Key ID (optional). Required for some ACME providers "
@@ -6315,18 +6330,6 @@ msgid ""
 msgstr ""
 "Se abilitato, Nginx UI registrerà di nuovo automaticamente gli utenti "
 "all'avvio. "
-
-msgid "Register successfully"
-msgstr "Registrazione riuscita"
-
-msgid "Register failed"
-msgstr "Registrazione non riuscita"
-
-msgid "Registration Status"
-msgstr "Stato della registrazione"
-
-msgid "Register"
-msgstr "Registra"
 
 msgid "Other certificate authority"
 msgstr "Altra autorità di certificazione"
@@ -12626,6 +12629,11 @@ msgstr ""
 
 msgid "Maintenance Page"
 msgstr "Pagina di manutenzione"
+
+msgid ""
+"Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
+"port"
+msgstr ""
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"

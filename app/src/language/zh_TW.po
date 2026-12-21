@@ -1864,6 +1864,9 @@ msgstr ""
 msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "支援透過 WebSocket 協定與後端通訊。"
 
+msgid "Not copied: the value changed before it was revealed"
+msgstr ""
+
 msgid "Copied"
 msgstr "已複製"
 
@@ -5822,6 +5825,24 @@ msgid ""
 "make sure to save it in a secure location."
 msgstr "此令牌僅顯示一次且無法後續找回，請務必將其儲存在安全的地方。"
 
+msgid "Register successfully"
+msgstr "註冊成功"
+
+msgid "Register failed"
+msgstr "註冊失敗"
+
+msgid "Registration Status"
+msgstr "註冊狀態"
+
+msgid "Invalid"
+msgstr "無效"
+
+msgid "Register"
+msgstr "註冊"
+
+msgid "Leave blank if not required by your ACME provider"
+msgstr "如果您的 ACME 提供商不需要，請留空"
+
 msgid "Email"
 msgstr "電子郵件"
 
@@ -5847,14 +5868,8 @@ msgstr "註冊一個使用者或使用此帳戶透過 HTTP 代理發行憑證。
 msgid "Leave blank if you don't need this."
 msgstr "留空表示不需要此項目。"
 
-msgid "Invalid"
-msgstr "無效"
-
 msgid "EAB Key ID"
 msgstr "EAB 密鑰 ID"
-
-msgid "Leave blank if not required by your ACME provider"
-msgstr "如果您的 ACME 提供商不需要，請留空"
 
 msgid ""
 "External Account Binding Key ID (optional). Required for some ACME providers "
@@ -5876,18 +5891,6 @@ msgstr "啟動時註冊"
 msgid ""
 "When Enabled, Nginx UI will automatically re-register users upon startup. "
 msgstr "啟用後， Nginx UI 將在啟動時自動重新註冊使用者。"
-
-msgid "Register successfully"
-msgstr "註冊成功"
-
-msgid "Register failed"
-msgstr "註冊失敗"
-
-msgid "Registration Status"
-msgstr "註冊狀態"
-
-msgid "Register"
-msgstr "註冊"
 
 msgid "Other certificate authority"
 msgstr "其他憑證頒發機構"
@@ -11724,6 +11727,11 @@ msgstr ""
 
 msgid "Maintenance Page"
 msgstr "維護頁面"
+
+msgid ""
+"Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
+"port"
+msgstr ""
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
