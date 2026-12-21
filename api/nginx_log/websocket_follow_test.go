@@ -491,6 +491,117 @@ func TestLocalLogFollowsRotationForReadOnlyToken(t *testing.T) {
 	requireHandlerExit(t, exited)
 }
 
+// longSecretLogTestKey is a key file longer than a test log is when it is
+// overwritten with it, so part of the key lies past the position the feed
+// reads on from.
+var longSecretLogTestKey = "-----BEGIN PRIVATE KEY-----\n" +
+	strings.Repeat(strings.Repeat("A", 64)+"\n", 16) + "-----END PRIVATE KEY-----\n"
+
+// overwriteInPlace gives the file at path new content but keeps the file
+// itself. With truncate it is emptied first, as a plain write does; otherwise
+// content is written over the old one from the first byte on.
+func overwriteInPlace(t *testing.T, path, content string, truncate bool) {
+	t.Helper()
+	flag := os.O_WRONLY
+	if truncate {
+		flag |= os.O_TRUNC
+	}
+	file, err := os.OpenFile(path, flag, 0)
+	require.NoError(t, err)
+	defer file.Close()
+	_, err = file.WriteAt([]byte(content), 0)
+	require.NoError(t, err)
+}
+
+// requireSecretRefusedWhileReading follows a log with a read-only and with a
+// write token. Once change puts a key into the log, the read-only feed must
+// end without any line of it, and the other feed must send it.
+func requireSecretRefusedWhileReading(t *testing.T, follow func(t *testing.T, ws *websocket.Conn, frames <-chan string, scope string), change func(t *testing.T, scope string)) {
+	t.Helper()
+	for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
+		url, header, exited := startScopedLogServer(t, scope)
+		ws, frames := dialLogSession(t, url, header)
+		follow(t, ws, frames, scope)
+		change(t, scope)
+
+		if scope == model.APITokenScopeRead {
+			requireFeedEndsWith(t, frames, config.ErrSecretFileHiddenFromReadOnly.Error())
+		} else {
+			for waitForFrame(t, frames) != "-----END PRIVATE KEY-----" {
+			}
+		}
+		_ = ws.Close()
+		requireHandlerExit(t, exited)
+	}
+}
+
+// A followed log can turn into a key file without being replaced: it is
+// overwritten in place, or the key lands in its first part, which the checks
+// of a selection read. A caller that may not read secrets is refused the key
+// then as well.
+func TestLocalLogChecksSecretsWhileReading(t *testing.T) {
+	const logLine = "203.0.113.9 - - \"GET / HTTP/1.1\" 200\n"
+	longLog := strings.Repeat(logLine, 128)
+	for name, test := range map[string]struct {
+		initial string
+		change  func(t *testing.T, path string)
+	}{
+		"short log truncated and rewritten": {"", func(t *testing.T, path string) {
+			overwriteInPlace(t, path, longSecretLogTestKey, true)
+		}},
+		"short log rewritten without truncation": {"", func(t *testing.T, path string) {
+			overwriteInPlace(t, path, longSecretLogTestKey, false)
+		}},
+		"long log truncated and rewritten": {longLog, func(t *testing.T, path string) {
+			overwriteInPlace(t, path, longSecretLogTestKey, true)
+		}},
+		"key appended to a short log": {"", func(t *testing.T, path string) {
+			appendToLog(t, path, longSecretLogTestKey)
+		}},
+		"key written over the end of a log": {longLog, func(t *testing.T, path string) {
+			file, err := os.OpenFile(path, os.O_WRONLY, 0)
+			require.NoError(t, err)
+			defer file.Close()
+			// Past the first kilobytes, and on past the end.
+			_, err = file.WriteAt([]byte(longSecretLogTestKey), int64(len(longLog)-5*len(logLine)))
+			require.NoError(t, err)
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := setupSecretLogDir(t)
+			logPath := func(scope string) string { return filepath.Join(files.root, scope+".log") }
+			requireSecretRefusedWhileReading(t,
+				func(t *testing.T, ws *websocket.Conn, frames <-chan string, scope string) {
+					require.NoError(t, os.WriteFile(logPath(scope), []byte(test.initial), 0o600))
+					followTestLog(t, ws, frames, logPath(scope))
+				},
+				func(t *testing.T, scope string) { test.change(t, logPath(scope)) })
+		})
+	}
+}
+
+// A read-only caller keeps following a log that is truncated or overwritten in
+// place with other lines, and a line that quotes a key label.
+func TestLocalLogFollowsRewrittenLogForReadOnlyToken(t *testing.T) {
+	files := setupSecretLogDir(t)
+	url, header, exited := startScopedLogServer(t, model.APITokenScopeRead)
+	ws, frames := dialLogSession(t, url, header)
+	followTestLog(t, ws, frames, files.accessLog)
+	write := func(line string) { appendToLog(t, files.accessLog, line+"\n") }
+
+	require.NoError(t, os.Truncate(files.accessLog, 0))
+	requireFollowing(t, frames, write)
+	overwriteInPlace(t, files.accessLog, strings.Repeat("203.0.113.10 - - \"GET /other HTTP/1.1\" 200\n", 64), false)
+	requireFollowing(t, frames, write)
+
+	const quoting = "203.0.113.7 - - \"GET / HTTP/1.1\" 200 \"-----BEGIN PRIVATE KEY-----\""
+	write(quoting)
+	require.Equal(t, quoting, waitForFrame(t, frames))
+
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
 func openDescriptors(t *testing.T) int {
 	t.Helper()
 	entries, err := os.ReadDir("/dev/fd")
@@ -681,5 +792,144 @@ func TestRemoteLogChecksPathOnReopen(t *testing.T) {
 			_ = ws.Close()
 			requireHandlerExit(t, exited)
 		})
+	}
+}
+
+// The first selection of a remote log does not go by a verdict on the allow
+// list that was remembered before a directory on the way moved out of it.
+func TestRemoteLogChecksPathOnFirstSelection(t *testing.T) {
+	localBase := setupRemoteLogDir(t)
+	remote := func(name string) string { return filepath.Join(remoteFollowTargetBase, name) }
+	for _, dir := range []string{"log/site", "etc"} {
+		require.NoError(t, nginx.MkdirAll(remote(dir), 0o755))
+		require.NoError(t, nginx.WriteFile(remote(dir+"/current.log"), []byte("short\n"), 0o600))
+	}
+	require.NoError(t, nginx.WriteFile(remote("log/access.log"), nil, 0o600))
+	logPath := remote("log/site/current.log")
+	require.True(t, utils.IsValidLogPath(logPath))
+
+	// Changed behind the back of nginx-ui, which keeps its verdict then.
+	moved := filepath.Join(localBase, "log", "site")
+	require.NoError(t, os.Rename(moved, moved+".old"))
+	require.NoError(t, os.Symlink(filepath.Join(localBase, "etc"), moved))
+	require.True(t, utils.IsValidLogPath(logPath), "the verdict is no longer remembered")
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, logPath)
+	require.Equal(t, nginx_log.ErrLogPathIsNotUnderTheLogDirWhiteList.Error(), waitForFrame(t, frames))
+	requireHandlerExit(t, exited)
+
+	// A log that is not there is reported as such.
+	url, header, exited = startLogServer(t)
+	ws, frames = dialLogSession(t, url, header)
+	selectLogFile(t, ws, remote("log/missing.log"))
+	require.Contains(t, waitForFrame(t, frames), nginx_log.ErrLogFileNotExists.Error())
+	requireHandlerExit(t, exited)
+
+	// The access log of the settings is still followed when it is chosen by
+	// its type.
+	url, header, exited = startLogServer(t)
+	ws, frames = dialLogSession(t, url, header)
+	require.NoError(t, ws.WriteJSON(controlStruct{Type: "access"}))
+	localLog := filepath.Join(localBase, "log", "access.log")
+	requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// setupRemoteConfig gives the SFTP stand-in a configuration, which the checks
+// for secret files read.
+func setupRemoteConfig(t *testing.T) {
+	t.Helper()
+	confDir := filepath.Join(remoteFollowTargetBase, "etc", "nginx")
+	settings.NginxSettings.ConfigDir = confDir
+	settings.NginxSettings.ConfigPath = filepath.Join(confDir, "nginx.conf")
+	require.NoError(t, nginx.MkdirAll(confDir, 0o755))
+	require.NoError(t, nginx.WriteFile(settings.NginxSettings.ConfigPath, []byte("events {}\nhttp {}\n"), 0o600))
+}
+
+// The remote feed reads on from where it was as long as the log does not get
+// shorter, so a log overwritten in place with a longer key is not opened again.
+func TestRemoteLogChecksSecretsWhileReading(t *testing.T) {
+	for name, truncate := range map[string]bool{"truncated and rewritten": true, "rewritten without truncation": false} {
+		t.Run(name, func(t *testing.T) {
+			localBase := setupRemoteLogDir(t)
+			setupRemoteConfig(t)
+			require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+			localLog := func(scope string) string { return filepath.Join(localBase, "log", scope+".log") }
+			requireSecretRefusedWhileReading(t,
+				func(t *testing.T, ws *websocket.Conn, frames <-chan string, scope string) {
+					remoteLog := filepath.Join(remoteFollowTargetBase, "log", scope+".log")
+					require.NoError(t, nginx.WriteFile(remoteLog, nil, 0o600))
+					selectLogFile(t, ws, remoteLog)
+					requireFollowing(t, frames, func(line string) { appendToLog(t, localLog(scope), line+"\n") })
+				},
+				func(t *testing.T, scope string) { overwriteInPlace(t, localLog(scope), longSecretLogTestKey, truncate) })
+		})
+	}
+}
+
+// A read-only caller is refused a remote key file at its selection and still
+// follows a remote log.
+func TestRemoteLogChecksSecretsOnFirstSelection(t *testing.T) {
+	localBase := setupRemoteLogDir(t)
+	setupRemoteConfig(t)
+	keyPath := filepath.Join(remoteFollowTargetBase, "log", "privkey.pem")
+	logPath := filepath.Join(remoteFollowTargetBase, "log", "access.log")
+	require.NoError(t, nginx.MkdirAll(filepath.Dir(keyPath), 0o755))
+	require.NoError(t, nginx.WriteFile(keyPath, []byte(secretLogTestKey), 0o600))
+	require.NoError(t, nginx.WriteFile(logPath, nil, 0o600))
+
+	url, header, exited := startScopedLogServer(t, model.APITokenScopeRead)
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, keyPath)
+	requireFeedEndsWith(t, frames, config.ErrSecretFileHiddenFromReadOnly.Error())
+	requireHandlerExit(t, exited)
+
+	url, header, exited = startScopedLogServer(t, model.APITokenScopeRead)
+	ws, frames = dialLogSession(t, url, header)
+	selectLogFile(t, ws, logPath)
+	localLog := filepath.Join(localBase, "log", "access.log")
+	requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+// A remote read can end inside a line, which a later read completes. A key
+// that arrives that way is refused to a read-only caller.
+func TestRemoteLogCompletesPartialLines(t *testing.T) {
+	localBase := setupRemoteLogDir(t)
+	setupRemoteConfig(t)
+	require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+	// Up to the middle of the second line of the key's body.
+	cut := strings.Index(longSecretLogTestKey, "\n") + 1 + 65 + 38
+
+	for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
+		remoteLog := filepath.Join(remoteFollowTargetBase, "log", scope+".log")
+		localLog := filepath.Join(localBase, "log", scope+".log")
+		require.NoError(t, nginx.WriteFile(remoteLog, nil, 0o600))
+		url, header, exited := startScopedLogServer(t, scope)
+		ws, frames := dialLogSession(t, url, header)
+		selectLogFile(t, ws, remoteLog)
+		requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+
+		appendToLog(t, localLog, "line one\nPART")
+		require.Equal(t, "line one", waitForFrame(t, frames))
+		appendToLog(t, localLog, "IAL\n")
+		require.Equal(t, "PARTIAL", waitForFrame(t, frames))
+
+		appendToLog(t, localLog, longSecretLogTestKey[:cut])
+		if scope == model.APITokenScopeRead {
+			requireFeedEndsWith(t, frames, config.ErrSecretFileHiddenFromReadOnly.Error())
+		} else {
+			require.Equal(t, "-----BEGIN PRIVATE KEY-----", waitForFrame(t, frames))
+			require.Equal(t, strings.Repeat("A", 64), waitForFrame(t, frames))
+			appendToLog(t, localLog, longSecretLogTestKey[cut:])
+			for waitForFrame(t, frames) != "-----END PRIVATE KEY-----" {
+			}
+		}
+		_ = ws.Close()
+		requireHandlerExit(t, exited)
 	}
 }

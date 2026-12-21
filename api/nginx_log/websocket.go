@@ -101,7 +101,8 @@ func waitForLogControl(done <-chan struct{}, controlChan <-chan controlStruct) (
 
 // tailNginxLog tails the specified log file and sends each line to the websocket
 // until done is closed. withholdSecrets refuses the files a caller that may
-// not read secrets must not follow, see sessionLogPath and openLocalLog.
+// not read secrets must not follow, see openLocalLog, checkRemoteLogPath and
+// followedHead.
 func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	defer func() {
 		if err := recover(); err != nil {
@@ -269,6 +270,7 @@ func followLocalLog(
 
 	buf := make([]byte, 32*1024)
 	var pending []byte
+	var head followedHead
 	maxLineBytes := maxLocalLogLineBytes
 	if maxLineBytes <= 0 {
 		maxLineBytes = defaultMaxLocalLogLineBytes
@@ -286,6 +288,16 @@ func followLocalLog(
 			switched = true
 			return false
 		default:
+		}
+		// pending holds what is left of the data read, from the start of this
+		// line on. A piece of a line longer than maxLineBytes is judged as a
+		// line; with the default cap, the size of the head, a piece starts at
+		// most a few bytes before the end of the head, inside a line.
+		if withholdSecrets {
+			if err := head.checkLine(offset-int64(len(pending)), line); err != nil {
+				reportLogError(errChan, err)
+				return false
+			}
 		}
 		if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
 			reportLogWriteError(errChan, err, "error tailNginxLog write message")
@@ -316,6 +328,12 @@ func followLocalLog(
 		for {
 			n, readErr := file.Read(buf)
 			if n > 0 {
+				if withholdSecrets {
+					if err := head.checkRead(file, offset, buf[:n]); err != nil {
+						reportLogError(errChan, err)
+						return false
+					}
+				}
 				offset += int64(n)
 				pending = append(pending, buf[:n]...)
 				for {
@@ -378,6 +396,7 @@ func followLocalLog(
 		openStat = newStat
 		offset = 0
 		pending = nil
+		head.restart()
 		watch()
 		return drainFile()
 	}
@@ -398,6 +417,7 @@ func followLocalLog(
 			}
 			offset = 0
 			pending = nil
+			head.restart()
 		}
 
 		if !drainFile() {
@@ -455,14 +475,16 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 	}
 
 	for {
-		logPath, err := sessionLogPath(&control, withholdSecrets)
+		logPath, err := getLogPath(&control)
 		if err != nil {
 			reportLogError(errChan, err)
 			return
 		}
 
-		stat, err := nginx.Stat(logPath)
-		if os.IsNotExist(err) {
+		// getLogPath may go by a verdict on the allow list that is minutes
+		// old, so the checks of a reopen are made as well.
+		resolved, stat, err := checkRemoteLogPath(logPath, withholdSecrets)
+		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
 		}
@@ -470,18 +492,15 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 			reportLogError(errChan, err)
 			return
 		}
-		if !stat.Mode().IsRegular() {
-			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotRegular, logPath))
-			return
-		}
 
-		file, err := nginx.Open(logPath)
+		file, err := nginx.Open(resolved)
 		if err != nil {
 			reportLogError(errChan, err)
 			return
 		}
 		offset := stat.Size()
 		var pending []byte
+		var head followedHead
 		ticker := time.NewTicker(500 * time.Millisecond)
 		next := false
 
@@ -503,7 +522,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 				}
 				if current.Size() < offset {
 					_ = file.Close()
-					resolved, checkErr := recheckLogPath(logPath, withholdSecrets)
+					resolved, _, checkErr := checkRemoteLogPath(logPath, withholdSecrets)
 					if checkErr != nil {
 						ticker.Stop()
 						reportLogError(errChan, checkErr)
@@ -517,6 +536,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					}
 					offset = 0
 					pending = nil
+					head.restart()
 				}
 				if current.Size() == offset {
 					continue
@@ -528,6 +548,9 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					return
 				}
 				chunk, readErr := io.ReadAll(io.LimitReader(file, current.Size()-offset))
+				if readErr == nil && withholdSecrets {
+					readErr = head.checkRead(file, offset, chunk)
+				}
 				if readErr != nil {
 					ticker.Stop()
 					_ = file.Close()
@@ -536,9 +559,20 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 				}
 				offset += int64(len(chunk))
 				pending = append(pending, chunk...)
+				start := offset - int64(len(pending))
 				lines := bytes.Split(pending, []byte{'\n'})
-				pending = append(pending[:0], lines[len(lines)-1]...)
+				// A copy, as the lines share pending's memory.
+				pending = bytes.Clone(lines[len(lines)-1])
 				for _, line := range lines[:len(lines)-1] {
+					if withholdSecrets {
+						if err = head.checkLine(start, line); err != nil {
+							ticker.Stop()
+							_ = file.Close()
+							reportLogError(errChan, err)
+							return
+						}
+					}
+					start += int64(len(line)) + 1
 					if err = writer.WriteMessage(websocket.TextMessage, line); err != nil {
 						ticker.Stop()
 						_ = file.Close()
