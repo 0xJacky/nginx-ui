@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
@@ -59,9 +60,31 @@ func IsValidLogPath(logPath string) bool {
 	return result
 }
 
+// LogDirWhiteList returns the directories a log may be read from: the ones the
+// settings name, those of the default logs and the nginx prefix.
+func LogDirWhiteList() []string {
+	dirs := append([]string{}, settings.NginxSettings.LogDirWhiteList...)
+	for _, logPath := range []string{nginx.GetAccessLogPath(), nginx.GetErrorLogPath()} {
+		if logPath != "" {
+			dirs = append(dirs, filepath.Dir(logPath))
+		}
+	}
+	if prefix := nginx.GetPrefix(); prefix != "" {
+		dirs = append(dirs, prefix)
+	}
+	return dirs
+}
+
+// IsUnderLogDir reports whether path lies in one of LogDirWhiteList right now.
+// IsValidLogPath remembers that verdict instead.
+func IsUnderLogDir(path string) bool {
+	return slices.ContainsFunc(LogDirWhiteList(), func(dir string) bool {
+		return nginx.IsUnderDirectory(path, dir)
+	})
+}
+
 // isLogPathUnderWhiteList checks if a log path is under one of the paths in LogDirWhiteList
 func isLogPathUnderWhiteList(path string) bool {
-	prefix := nginx.GetPrefix()
 	// The verdict depends on the symlinks of the target filesystem, so it is
 	// kept only while the target and nginx-ui's writes to it stay the same.
 	cacheKey := fmt.Sprintf("isLogPathUnderWhiteList:%d:%s", nginx.TargetGeneration(), path)
@@ -72,22 +95,6 @@ func isLogPathUnderWhiteList(path string) bool {
 		return res.(bool)
 	}
 
-	// Only build the whitelist when cache miss occurs
-	logDirWhiteList := append([]string{}, settings.NginxSettings.LogDirWhiteList...)
-
-	accessLogPath := nginx.GetAccessLogPath()
-	errorLogPath := nginx.GetErrorLogPath()
-
-	if accessLogPath != "" {
-		logDirWhiteList = append(logDirWhiteList, filepath.Dir(accessLogPath))
-	}
-	if errorLogPath != "" {
-		logDirWhiteList = append(logDirWhiteList, filepath.Dir(errorLogPath))
-	}
-	if prefix != "" {
-		logDirWhiteList = append(logDirWhiteList, prefix)
-	}
-
 	// Cache verdicts with a TTL so changes to the whitelist settings or the
 	// default log paths take effect without a restart, and probe entries for
 	// arbitrary request-supplied paths do not accumulate forever.
@@ -95,11 +102,9 @@ func isLogPathUnderWhiteList(path string) bool {
 
 	// Check if path is under any whitelist directory
 	failuresBefore := nginx.TargetFailures()
-	for _, whitePath := range logDirWhiteList {
-		if nginx.IsUnderDirectory(path, whitePath) {
-			cache.Set(cacheKey, true, verdictTTL)
-			return true
-		}
+	if IsUnderLogDir(path) {
+		cache.Set(cacheKey, true, verdictTTL)
+		return true
 	}
 
 	// Cache the negative result as well to avoid repeated checks, unless a
