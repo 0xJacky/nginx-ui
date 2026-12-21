@@ -18,8 +18,11 @@ function renderEabField(
   // back, or a blank value, keeps what is stored. A user being added has
   // nothing stored to reveal yet.
   if (context.mode === 'edit' || Boolean(context.formData.id)) {
+    // Keyed by the user: every stored credential comes back as the same
+    // redacted value, so only the key shows the form moved to another user.
     return (
       <SensitiveInput
+        key={context.formData.id}
         modelValue={context.formData[key]}
         {...{
           'onUpdate:modelValue': (value: string) => {

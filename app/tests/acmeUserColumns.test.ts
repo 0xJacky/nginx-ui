@@ -104,6 +104,14 @@ describe('acmeUserColumns', () => {
     const hmac = renderEabColumn('eab_hmac_key', { formData, mode: 'edit' })
     expect(await (hmac.props?.resolve as () => Promise<string>)()).toBe('stored-hmac-7')
 
+    // Every user's stored credential is the same redacted value, so the
+    // field is keyed by the user to start afresh when the form moves on.
+    expect(kid.key).toBe(7)
+    expect(renderEabColumn('eab_key_id', {
+      formData: { ...formData, id: 8 },
+      mode: 'edit',
+    }).key).toBe(8)
+
     expect(getEab).toHaveBeenCalledTimes(2)
     expect(getEab.mock.calls.map(([id]) => id)).toEqual([7, 7])
     // Revealing leaves the form alone: the field writes what it revealed.
