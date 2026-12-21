@@ -289,3 +289,38 @@ func TestRegisteringAgainUsesTheStoredEABCredentials(t *testing.T) {
 		env.requireBoundToTheTestCredentials(t, after.Registration.URI)
 	})
 }
+
+// Sorting the list by a stored EAB credential would let a caller that may
+// not reveal it binary-search it: save a guess in a user of its own, then see
+// on which side of the stored value it lands. Such a list keeps the default
+// order, newest first, whichever name it gives the credential.
+func TestAcmeUserListDoesNotSortByTheEABCredentials(t *testing.T) {
+	env := setupAcmeUserAPITest(t)
+	for _, credentials := range [][2]string{{"b", "c"}, {"c", "a"}, {"a", "b"}} {
+		require.NoError(t, env.db.Create(&model.AcmeUser{
+			Name: "user-" + credentials[1], Email: "user@example.com",
+			EABKeyID: credentials[0], EABHMACKey: credentials[1],
+		}).Error)
+	}
+	order := func(t *testing.T, query string) []string {
+		t.Helper()
+		code, list, raw := env.request(t, http.MethodGet, "/acme_users?"+query, nil,
+			map[string]string{testCallerHeader: callerServiceToken})
+		require.Equal(t, http.StatusOK, code, raw)
+		names := []string{}
+		for _, item := range list["data"].([]any) {
+			names = append(names, item.(map[string]any)["name"].(string))
+		}
+		return names
+	}
+	newestFirst := []string{"user-b", "user-a", "user-c"}
+
+	// The sort itself works, so the cases below are not passing by accident.
+	require.Equal(t, []string{"user-a", "user-b", "user-c"}, order(t, "sort_by=name&order=asc"))
+
+	for _, sortBy := range []string{"eab_key_id", "eab_hmac_key", "eabhmac_key", "EAB_HMAC_KEY"} {
+		for _, direction := range []string{"asc", "desc"} {
+			assert.Equal(t, newestFirst, order(t, "sort_by="+sortBy+"&order="+direction), sortBy+" "+direction)
+		}
+	}
+}

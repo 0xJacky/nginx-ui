@@ -6,9 +6,9 @@ export interface AcmeUser extends ModelBase {
   email: string
   ca_dir: string
   registration: { body?: { status: string } }
-  /** A stored value is only ever the redaction sentinel; reveal it with getEab. */
+  /** The server answers a stored value as the redaction sentinel; reveal it with getEab. */
   eab_key_id?: string
-  /** A stored value is only ever the redaction sentinel; reveal it with getEab. */
+  /** The server answers a stored value as the redaction sentinel; reveal it with getEab. */
   eab_hmac_key?: string
 }
 
