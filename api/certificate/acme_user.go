@@ -79,6 +79,10 @@ func ModifyAcmeUser(c *gin.Context) {
 		"register_on_startup": "omitempty",
 		"eab_key_id":          "omitempty",
 		"eab_hmac_key":        "omitempty",
+	}).BeforeDecodeHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
+		// Decode the request onto the stored user, so a field the request
+		// leaves out keeps its stored value, also for the registration below.
+		ctx.Model = ctx.OriginModel
 	}).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
 		if ctx.Model.CADir == "" {
 			ctx.Model.CADir = settings.CertSettings.GetCADir()
@@ -91,6 +95,9 @@ func ModifyAcmeUser(c *gin.Context) {
 				ctx.AbortWithError(err)
 				return
 			}
+			// Only the posted fields are saved otherwise: store the new
+			// account together with the CA directory it belongs to.
+			ctx.AddSelectedFields("ca_dir", "key", "registration")
 		}
 	}).Modify()
 }

@@ -105,7 +105,6 @@ func InitAfterDatabase(ctx context.Context) {
 		classifyMarketplaceConsent,
 		registerPredefinedUser,
 		cluster.RegisterPredefinedNodes,
-		RegisterAcmeUser,
 		// Before sitecheck.Init, so the site prober sees the seeded rows.
 		demo.Seed,
 		sitecheck.Init,
@@ -120,6 +119,9 @@ func InitAfterDatabase(ctx context.Context) {
 	}
 
 	asyncs := []func(ctx context.Context){
+		// The CA can keep a registration waiting for minutes, and issuance
+		// uses the current accounts until the new ones are stored.
+		RegisterAcmeUser,
 		cert.InitRegister,
 		cron.InitCronJobs,
 		analytic.RetrieveNodesStatus,
