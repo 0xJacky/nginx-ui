@@ -117,7 +117,7 @@ func buildProxyRouteAuthorizations() map[string]proxyAuthorization {
 	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodHead, http.MethodOptions, http.MethodDelete, http.MethodConnect, http.MethodTrace} {
 		add(secure, method, "system/restart")
 	}
-	add(interactive, http.MethodGet, "settings/protected", "nodes/:id/secret", "nodes/:id/credentials", "node/credentials")
+	add(interactive, http.MethodGet, "settings/protected", "nodes/:id/secret", "acme_users/:id/eab", "nodes/:id/credentials", "node/credentials")
 	add(proxyInteractiveUser, http.MethodGet, "service_tokens", "mcp/tokens")
 	add(interactive, http.MethodPost, "users/:id/mfa/reset")
 	add(interactive, http.MethodPost, "auto_backup/:id/stored/restore", "nodes", "nodes/:id", "nodes/load_from_settings", "nodes/:id/credentials/rotate", "nodes/:id/auth-upgrade/retry", "users", "users/:id", "external_notifies", "external_notifies/:id", "external_notifies/test", "service_tokens", "service_tokens/:id/rotate", "mcp/tokens", "mcp/tokens/:id/rotate")

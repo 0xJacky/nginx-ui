@@ -2,6 +2,7 @@ import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
 import type { AcmeUser } from '@/api/acme_user'
 import { datetimeRender } from '@uozi-admin/curd'
 import { InputPassword, Tag } from 'antdv-next'
+import acmeUser from '@/api/acme_user'
 import { SensitiveInput } from '@/components/SensitiveString'
 import { CA_SERVER_OPTIONS } from '@/constants/acme'
 
@@ -12,10 +13,10 @@ function renderEabField(
   if (context.formData[key] === undefined)
     context.formData[key] = ''
 
-  const placeholder = $gettext('Leave blank if not required by your ACME provider')
-
-  // An existing ACME user may store EAB credentials worth masking behind the
-  // 2FA reveal flow. A user being added has nothing stored to reveal yet.
+  // An existing ACME user may store EAB credentials. The server answers them
+  // as the redaction sentinel and reveals them after 2FA; saving the sentinel
+  // back, or a blank value, keeps what is stored. A user being added has
+  // nothing stored to reveal yet.
   if (context.mode === 'edit' || Boolean(context.formData.id)) {
     return (
       <SensitiveInput
@@ -25,8 +26,8 @@ function renderEabField(
             context.formData[key] = value
           },
         }}
-        placeholder={placeholder}
-        resolve={() => Promise.resolve(context.formData[key] || '')}
+        placeholder={$gettext('Leave blank for no change')}
+        resolve={() => acmeUser.getEab(context.formData.id).then(credentials => credentials[key])}
       />
     )
   }
@@ -39,7 +40,7 @@ function renderEabField(
           context.formData[key] = value
         },
       }}
-      placeholder={placeholder}
+      placeholder={$gettext('Leave blank if not required by your ACME provider')}
     />
   )
 }

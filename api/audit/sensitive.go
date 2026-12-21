@@ -92,13 +92,15 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"GET /api/dns/domains":     redactResponse,
 	"GET /api/dns/domains/:id": redactResponse,
 
-	// ACME accounts carry the EAB HMAC key.
+	// ACME accounts carry the EAB HMAC key. Reads answer it as the redaction
+	// placeholder; the reveal answers it in full.
 	"GET /api/acme_users":               redactResponse,
 	"GET /api/acme_users/:id":           redactResponse,
 	"POST /api/acme_users":              redactBoth,
 	"POST /api/acme_users/:id":          redactBoth,
 	"PATCH /api/acme_users/:id":         redactResponse,
 	"POST /api/acme_users/:id/register": redactResponse,
+	"GET /api/acme_users/:id/eab":       redactResponse,
 
 	// External notifier configs hold bot tokens, webhook secrets and passwords.
 	"GET /api/external_notifies":       redactResponse,

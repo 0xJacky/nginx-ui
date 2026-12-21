@@ -38,6 +38,10 @@ const maxServiceTokenRedactionBodySize = 16 << 20
 // the route. Locally the answer to an api:write token's create or modify is
 // the whole stored record, these fields included; relayed it comes without
 // them, which is stricter.
+//
+// The ACME user handlers answer the EAB credentials as the redaction
+// placeholder to every caller, the node principal included. Their entries
+// stay for a child running an earlier version, which answers them in full.
 var serviceTokenRedactedResponseFields = map[string][]string{
 	"/api/acme_users":               {"eab_key_id", "eab_hmac_key"},
 	"/api/acme_users/:id":           {"eab_key_id", "eab_hmac_key"},

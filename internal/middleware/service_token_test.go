@@ -113,12 +113,16 @@ func TestAPIServiceTokenPolicyUsesMatchedRouteBeforeProxy(t *testing.T) {
 	router.GET("/api/domain/:name/cert", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	router.GET("/api/pty", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	router.GET("/api/nodes/:id/secret", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.GET("/api/acme_users/:id/eab", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.GET("/api/acme_users/:id", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	router.GET("/api/nodes/:id", AuthRequired(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
 	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/api/domain/example.com/cert", readToken).Code)
 	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/domain/example.com/cert", writeToken).Code)
 	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/api/pty", writeToken).Code)
 	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/api/nodes/7/secret", writeToken).Code)
+	require.Equal(t, http.StatusForbidden, serviceTokenRequest(router, http.MethodGet, "/api/acme_users/7/eab", writeToken).Code)
+	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/acme_users/7", readToken).Code)
 	require.Equal(t, http.StatusNoContent, serviceTokenRequest(router, http.MethodGet, "/api/nodes/7", readToken).Code)
 }
 

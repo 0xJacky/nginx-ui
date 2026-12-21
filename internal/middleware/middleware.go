@@ -102,6 +102,7 @@ var serviceTokenInteractivePaths = map[string]struct{}{
 }
 
 var serviceTokenInteractiveRoutes = map[string]struct{}{
+	http.MethodGet + " /api/acme_users/:id/eab":                 {},
 	http.MethodDelete + " /api/node/credentials/:credential_id": {},
 	http.MethodDelete + " /api/nodes/:id":                       {},
 	http.MethodDelete + " /api/users/:id":                       {},

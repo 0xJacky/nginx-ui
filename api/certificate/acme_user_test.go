@@ -8,6 +8,9 @@ import (
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/acmetest"
+	"github.com/0xJacky/Nginx-UI/internal/cache"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -25,13 +28,29 @@ type acmeUserAPITest struct {
 	db     *gorm.DB
 	router *gin.Engine
 	ca     *acmetest.CA
+	// twoFactorAdmin has a second factor enrolled, so the routes that need a
+	// secure session ask it for one.
+	twoFactorAdmin *model.User
 }
+
+// testCallerHeader picks who the test router authenticates a request as.
+const testCallerHeader = "X-Test-Caller"
+
+const (
+	// callerAdmin is an interactive administrator without a second factor.
+	callerAdmin          = ""
+	callerTwoFactorAdmin = "two-factor-admin"
+	callerServiceToken   = "service-token"
+	callerNode           = "node"
+)
 
 func setupAcmeUserAPITest(t *testing.T) *acmeUserAPITest {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
+	cache.InitInMemoryCache()
+	t.Cleanup(cache.Shutdown)
 	cosyModel.ClearCollection()
-	cosy.RegisterModels(model.AcmeUser{})
+	cosy.RegisterModels(model.AcmeUser{}, model.User{}, model.Passkey{})
 	previousCrypto, previousCert := *settings.CryptoSettings, *settings.CertSettings
 	settings.CryptoSettings.Secret = "acme-user-api-made-up-secret"
 	db := cosy.InitDB(sqlite.Open(testdb.DSN(t)))
@@ -45,26 +64,50 @@ func setupAcmeUserAPITest(t *testing.T) *acmeUserAPITest {
 	ca := acmetest.New(t)
 	settings.CertSettings.CADir = ca.DirectoryURL()
 
+	admin := &model.User{Model: model.Model{ID: 9}, Name: "admin", Status: true}
+	twoFactorAdmin := &model.User{Model: model.Model{ID: 10}, Name: "two-factor-admin", Status: true, OTPSecret: []byte("made-up-otp-secret")}
+	require.NoError(t, db.Create(admin).Error)
+	require.NoError(t, db.Create(twoFactorAdmin).Error)
+
 	router := gin.New()
-	router.Use(func(c *gin.Context) { c.Set("user", &model.User{Model: model.Model{ID: 9}}) })
-	router.GET("/acme_users/:id", GetAcmeUser)
-	router.POST("/acme_users", CreateAcmeUser)
-	router.POST("/acme_users/:id", ModifyAcmeUser)
-	router.POST("/acme_users/:id/register", RegisterAcmeUser)
-	return &acmeUserAPITest{db: db, router: router, ca: ca}
+	router.Use(func(c *gin.Context) {
+		switch c.GetHeader(testCallerHeader) {
+		case callerServiceToken:
+			c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{model.APITokenScopeWrite}})
+		case callerNode:
+			c.Set(nodeauth.GinPrincipalKey, &nodeauth.Principal{CredentialID: "controller", AuthMethod: model.NodeAuthMethodPaired})
+		case callerTwoFactorAdmin:
+			c.Set("user", twoFactorAdmin)
+		default:
+			c.Set("user", admin)
+		}
+	})
+	InitAcmeUserRouter(router.Group("/"))
+	return &acmeUserAPITest{db: db, router: router, ca: ca, twoFactorAdmin: twoFactorAdmin}
 }
 
 func (env *acmeUserAPITest) call(t *testing.T, method, target string, body any) (int, map[string]any) {
+	t.Helper()
+	code, decoded, _ := env.request(t, method, target, body, nil)
+	return code, decoded
+}
+
+// request sends a request with the given headers and returns the status, the
+// decoded JSON object and the raw body.
+func (env *acmeUserAPITest) request(t *testing.T, method, target string, body any, headers map[string]string) (int, map[string]any, string) {
 	t.Helper()
 	raw, err := json.Marshal(body)
 	require.NoError(t, err)
 	req := httptest.NewRequest(method, target, strings.NewReader(string(raw)))
 	req.Header.Set("Content-Type", "application/json")
+	for name, value := range headers {
+		req.Header.Set(name, value)
+	}
 	rec := httptest.NewRecorder()
 	env.router.ServeHTTP(rec, req)
 	var decoded map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &decoded)
-	return rec.Code, decoded
+	return rec.Code, decoded, rec.Body.String()
 }
 
 // edit posts the whole record the edit form has read, with the changes.
