@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 export interface UseSensitiveInputOptions {
   reveal: () => Promise<string>
@@ -12,20 +12,29 @@ export function useSensitiveInput(
   const isRevealed = ref(!model.value)
   const show = ref(!model.value)
   const isLoading = ref(false)
-  let updatingInternally = false
+  // Under v-model, defineModel only emits update:modelValue: what we write
+  // comes back as a prop when the parent re-renders, on the next flush. Keep
+  // the written value until then so that echo is not taken for an external
+  // load, which would lock the field again after each keystroke or reveal.
+  // The echo must equal what was written: a parent that rewrites it (such as
+  // a v-model modifier) gets a field that locks again, which is safe.
+  let pendingEcho: string | undefined
 
   function writeModel(value: string) {
-    updatingInternally = true
-    try {
-      model.value = value
-    }
-    finally {
-      updatingInternally = false
-    }
+    pendingEcho = value
+    model.value = value
+    // The parent has re-rendered by now; an echo that has not arrived will
+    // not, so a later change to the same value is an external one again.
+    nextTick(() => {
+      if (pendingEcho === value)
+        pendingEcho = undefined
+    })
   }
 
   watch(model, value => {
-    if (updatingInternally)
+    const isEcho = pendingEcho !== undefined && value === pendingEcho
+    pendingEcho = undefined
+    if (isEcho)
       return
 
     const isEmpty = !value
