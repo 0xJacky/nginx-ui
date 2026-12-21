@@ -240,13 +240,7 @@ func TestLocalLogFollowsAppendedLines(t *testing.T) {
 	// Give the handler time to open the file and seek to EOF.
 	time.Sleep(150 * time.Millisecond)
 
-	// Append a partial line, then finish it with CRLF, followed by a second line.
-	appendToLog(t, files.accessLog, "first ")
-	time.Sleep(50 * time.Millisecond)
-	appendToLog(t, files.accessLog, "line\r\nsecond line\n")
-
-	require.Equal(t, "first line", waitForFrame(t, frames))
-	require.Equal(t, "second line", waitForFrame(t, frames))
+	requireAppendedLines(t, frames, files.accessLog, func() { time.Sleep(50 * time.Millisecond) })
 
 	_ = ws.Close()
 	select {
@@ -254,6 +248,20 @@ func TestLocalLogFollowsAppendedLines(t *testing.T) {
 	case <-time.After(keepaliveTestTimeout):
 		t.Fatal("log handler did not exit after close")
 	}
+}
+
+// requireAppendedLines appends a partial line to the followed log at path,
+// then finishes it with CRLF, followed by a second line. settle waits until
+// the feed has read what was appended. Both lines must arrive without their
+// line endings.
+func requireAppendedLines(t *testing.T, frames <-chan string, path string, settle func()) {
+	t.Helper()
+	appendToLog(t, path, "first ")
+	settle()
+	appendToLog(t, path, "line\r\nsecond line\n")
+
+	require.Equal(t, "first line", waitForFrame(t, frames))
+	require.Equal(t, "second line", waitForFrame(t, frames))
 }
 
 func TestLocalLogFollowsCopyTruncateRotation(t *testing.T) {
@@ -341,11 +349,22 @@ func TestLocalLogSwitchesFilesOnControlMessage(t *testing.T) {
 	}
 }
 
+// testLogLineCap is the line cap of the tests that set one, see
+// useMaxLogLineBytes.
+const testLogLineCap = 16
+
+// useMaxLogLineBytes caps the lines of the feeds started from now on at limit
+// bytes until the test ends.
+func useMaxLogLineBytes(t *testing.T, limit int) {
+	t.Helper()
+	previous := maxLogLineBytes
+	maxLogLineBytes = limit
+	t.Cleanup(func() { maxLogLineBytes = previous })
+}
+
 func TestLocalLogBoundsUnterminatedLineBufferAndPreservesCRLFBoundaries(t *testing.T) {
 	useShortKeepalive(t)
-	previousMax := maxLocalLogLineBytes
-	maxLocalLogLineBytes = 16
-	t.Cleanup(func() { maxLocalLogLineBytes = previousMax })
+	useMaxLogLineBytes(t, testLogLineCap)
 
 	files := setupSecretLogDir(t)
 	url, header, exited := startLogServer(t)
@@ -354,33 +373,7 @@ func TestLocalLogBoundsUnterminatedLineBufferAndPreservesCRLFBoundaries(t *testi
 	selectLogFile(t, ws, files.accessLog)
 	time.Sleep(150 * time.Millisecond)
 
-	// Unterminated overlong line exceeding the line cap must be chunked immediately
-	// without waiting for a newline.
-	chunkA := strings.Repeat("a", 16)
-	chunkB := strings.Repeat("b", 16)
-	appendToLog(t, files.accessLog, chunkA+chunkB+"tail")
-	require.Equal(t, chunkA, waitForFrame(t, frames))
-	require.Equal(t, chunkB, waitForFrame(t, frames))
-
-	// Finish the remaining "tail" segment.
-	appendToLog(t, files.accessLog, "\n")
-	require.Equal(t, "tail", waitForFrame(t, frames))
-
-	// CRLF at maxLineBytes-1 and maxLineBytes boundaries must not produce spurious empty lines.
-	x15 := strings.Repeat("x", 15)
-	y16 := strings.Repeat("y", 16)
-	appendToLog(t, files.accessLog, x15+"\r\n"+y16+"\r\n"+"after-crlf\n")
-	require.Equal(t, x15, waitForFrame(t, frames))
-	require.Equal(t, y16, waitForFrame(t, frames))
-	require.Equal(t, "after-crlf", waitForFrame(t, frames))
-
-	// CRLF straddling two writes right at maxLineBytes must also not emit an empty line.
-	z16 := strings.Repeat("z", 16)
-	appendToLog(t, files.accessLog, z16+"\r")
-	time.Sleep(100 * time.Millisecond)
-	appendToLog(t, files.accessLog, "\nafter-split-crlf\n")
-	require.Equal(t, z16, waitForFrame(t, frames))
-	require.Equal(t, "after-split-crlf", waitForFrame(t, frames))
+	requireBoundedLines(t, frames, files.accessLog, func() { time.Sleep(100 * time.Millisecond) })
 
 	_ = ws.Close()
 	select {
@@ -388,6 +381,40 @@ func TestLocalLogBoundsUnterminatedLineBufferAndPreservesCRLFBoundaries(t *testi
 	case <-time.After(keepaliveTestTimeout):
 		t.Fatal("log handler did not exit after close")
 	}
+}
+
+// requireBoundedLines appends to the followed log at path, whose feed caps
+// lines at testLogLineCap bytes. settle waits until the feed has read what was
+// appended.
+func requireBoundedLines(t *testing.T, frames <-chan string, path string, settle func()) {
+	t.Helper()
+	// Unterminated overlong line exceeding the line cap must be chunked immediately
+	// without waiting for a newline.
+	chunkA := strings.Repeat("a", testLogLineCap)
+	chunkB := strings.Repeat("b", testLogLineCap)
+	appendToLog(t, path, chunkA+chunkB+"tail")
+	require.Equal(t, chunkA, waitForFrame(t, frames))
+	require.Equal(t, chunkB, waitForFrame(t, frames))
+
+	// Finish the remaining "tail" segment.
+	appendToLog(t, path, "\n")
+	require.Equal(t, "tail", waitForFrame(t, frames))
+
+	// CRLF at maxLineBytes-1 and maxLineBytes boundaries must not produce spurious empty lines.
+	x15 := strings.Repeat("x", testLogLineCap-1)
+	y16 := strings.Repeat("y", testLogLineCap)
+	appendToLog(t, path, x15+"\r\n"+y16+"\r\n"+"after-crlf\n")
+	require.Equal(t, x15, waitForFrame(t, frames))
+	require.Equal(t, y16, waitForFrame(t, frames))
+	require.Equal(t, "after-crlf", waitForFrame(t, frames))
+
+	// CRLF straddling two writes right at maxLineBytes must also not emit an empty line.
+	z16 := strings.Repeat("z", testLogLineCap)
+	appendToLog(t, path, z16+"\r")
+	settle()
+	appendToLog(t, path, "\nafter-split-crlf\n")
+	require.Equal(t, z16, waitForFrame(t, frames))
+	require.Equal(t, "after-split-crlf", waitForFrame(t, frames))
 }
 
 func TestLocalLogFlushesPartialLastLineOnRenameRotation(t *testing.T) {
@@ -427,17 +454,7 @@ func TestLocalLogFlushesPartialLastLineOnCopyTruncateRotation(t *testing.T) {
 	selectLogFile(t, ws, files.accessLog)
 	time.Sleep(150 * time.Millisecond)
 
-	partialLine := "buffered partial line before truncate that exceeds post-truncate size"
-	appendToLog(t, files.accessLog, partialLine)
-	// Allow the tailer to read the partial line into pending and advance offset.
-	time.Sleep(150 * time.Millisecond)
-
-	require.NoError(t, os.Truncate(files.accessLog, 0))
-	time.Sleep(100 * time.Millisecond)
-	appendToLog(t, files.accessLog, "after truncate\n")
-
-	require.Equal(t, partialLine, waitForFrame(t, frames))
-	require.Equal(t, "after truncate", waitForFrame(t, frames))
+	requirePartialLineSentOnTruncation(t, frames, files.accessLog, func() { time.Sleep(150 * time.Millisecond) })
 
 	_ = ws.Close()
 	select {
@@ -445,4 +462,23 @@ func TestLocalLogFlushesPartialLastLineOnCopyTruncateRotation(t *testing.T) {
 	case <-time.After(keepaliveTestTimeout):
 		t.Fatal("log handler did not exit after close")
 	}
+}
+
+// requirePartialLineSentOnTruncation appends a line without its end to the
+// followed log at path and truncates the log once the feed has read it, which
+// settle waits for. The line must still arrive, before the first line written
+// after the truncation.
+func requirePartialLineSentOnTruncation(t *testing.T, frames <-chan string, path string, settle func()) {
+	t.Helper()
+	partialLine := "buffered partial line before truncate that exceeds post-truncate size"
+	appendToLog(t, path, partialLine)
+	// Allow the tailer to read the partial line into pending and advance offset.
+	settle()
+
+	require.NoError(t, os.Truncate(path, 0))
+	settle()
+	appendToLog(t, path, "after truncate\n")
+
+	require.Equal(t, partialLine, waitForFrame(t, frames))
+	require.Equal(t, "after truncate", waitForFrame(t, frames))
 }

@@ -521,6 +521,11 @@ func requireSecretRefusedWhileReading(t *testing.T, follow func(t *testing.T, ws
 	for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
 		url, header, exited := startScopedLogServer(t, scope)
 		ws, frames := dialLogSession(t, url, header)
+		// A failure must not leave the feed running while the test is undone.
+		t.Cleanup(func() {
+			_ = ws.Close()
+			requireHandlerExit(t, exited)
+		})
 		follow(t, ws, frames, scope)
 		change(t, scope)
 
@@ -694,26 +699,32 @@ func TestSplitLogLine(t *testing.T) {
 
 // Text frames must be valid UTF-8, or browsers close the connection.
 func TestLocalLogSplitsLongLineBetweenCharacters(t *testing.T) {
-	previousMax := maxLocalLogLineBytes
-	maxLocalLogLineBytes = 16
-	t.Cleanup(func() { maxLocalLogLineBytes = previousMax })
+	useMaxLogLineBytes(t, testLogLineCap)
 	files := setupSecretLogDir(t)
 	url, header, exited := startLogServer(t)
 	ws, frames := dialLogSession(t, url, header)
 	followTestLog(t, ws, frames, files.accessLog)
 
-	line := "a" + strings.Repeat("é", 20) + strings.Repeat("世", 20) + strings.Repeat("😀", 20)
-	appendToLog(t, files.accessLog, line+"\nend\n")
-	var got string
-	for frame := waitForFrame(t, frames); frame != "end"; frame = waitForFrame(t, frames) {
-		require.Truef(t, utf8.ValidString(frame), "frame %q is not valid UTF-8", frame)
-		require.LessOrEqual(t, len(frame), 16)
-		got += frame
-	}
-	require.Equal(t, line, got)
+	requireLongLineSplitBetweenCharacters(t, frames, files.accessLog)
 
 	_ = ws.Close()
 	requireHandlerExit(t, exited)
+}
+
+// requireLongLineSplitBetweenCharacters appends a line of multibyte
+// characters to the followed log at path, whose feed caps lines at
+// testLogLineCap bytes. Each piece of it must be valid UTF-8.
+func requireLongLineSplitBetweenCharacters(t *testing.T, frames <-chan string, path string) {
+	t.Helper()
+	line := "a" + strings.Repeat("é", 20) + strings.Repeat("世", 20) + strings.Repeat("😀", 20)
+	appendToLog(t, path, line+"\nend\n")
+	var got string
+	for frame := waitForFrame(t, frames); frame != "end"; frame = waitForFrame(t, frames) {
+		require.Truef(t, utf8.ValidString(frame), "frame %q is not valid UTF-8", frame)
+		require.LessOrEqual(t, len(frame), testLogLineCap)
+		got += frame
+	}
+	require.Equal(t, line, got)
 }
 
 // remoteFollowTargetBase is where the stand-in SFTP target keeps its files. It
@@ -931,5 +942,120 @@ func TestRemoteLogCompletesPartialLines(t *testing.T) {
 		}
 		_ = ws.Close()
 		requireHandlerExit(t, exited)
+	}
+}
+
+// followRemoteTestLog follows an empty remote log. It returns the frames of
+// the feed, the local file that holds the log, and settle, which returns once
+// the feed has taken in what was done to the log before settle was called.
+func followRemoteTestLog(t *testing.T) (frames <-chan string, localLog string, settle func()) {
+	t.Helper()
+	localBase := setupRemoteLogDir(t)
+	remoteLog := filepath.Join(remoteFollowTargetBase, "log", "access.log")
+	localLog = filepath.Join(localBase, "log", "access.log")
+	require.NoError(t, nginx.MkdirAll(filepath.Dir(remoteLog), 0o755))
+	require.NoError(t, nginx.WriteFile(remoteLog, nil, 0o600))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	t.Cleanup(func() {
+		_ = ws.Close()
+		requireHandlerExit(t, exited)
+	})
+	selectLogFile(t, ws, remoteLog)
+	requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+	return frames, localLog, func() { settleRemoteFeed(t, remoteLog) }
+}
+
+// settleRemoteFeed returns once the remote feed of logPath has taken in what
+// was done to the log before the call. Each poll of the feed looks at the log
+// before anything else, so a poll that looked at it after the call is over
+// once the feed looks at it again. A poll that finds the log shorter looks at
+// it a second time when it opens it again, after it sent what it had read of
+// the old content; settle can return during that poll.
+func settleRemoteFeed(t *testing.T, logPath string) {
+	t.Helper()
+	var looks atomic.Int64
+	// The operations are only counted; each of them runs.
+	restore := nginx.FailTargetFilesystemForTesting(func(op, path string) error {
+		if op == "Stat" && path == logPath {
+			looks.Add(1)
+		}
+		return nil
+	})
+	defer restore()
+	deadline := time.After(keepaliveTestTimeout)
+	for looks.Load() < 2 {
+		select {
+		case <-time.After(10 * time.Millisecond):
+		case <-deadline:
+			t.Fatal("the remote feed stopped polling the log")
+		}
+	}
+}
+
+// The remote feed drops the CR of a CRLF line ending, as the local feed does.
+func TestRemoteLogDropsCarriageReturns(t *testing.T) {
+	frames, localLog, settle := followRemoteTestLog(t)
+	requireAppendedLines(t, frames, localLog, settle)
+
+	// The CR and the LF of a line end can be read by different polls.
+	appendToLog(t, localLog, "third line\r")
+	settle()
+	appendToLog(t, localLog, "\nfourth line\n")
+	require.Equal(t, "third line", waitForFrame(t, frames))
+	require.Equal(t, "fourth line", waitForFrame(t, frames))
+}
+
+// The remote feed caps lines as the local feed does, so content without a
+// line end does not wait in memory beyond the cap.
+func TestRemoteLogBoundsLongLines(t *testing.T) {
+	useMaxLogLineBytes(t, testLogLineCap)
+	frames, localLog, settle := followRemoteTestLog(t)
+	requireBoundedLines(t, frames, localLog, settle)
+	requireLongLineSplitBetweenCharacters(t, frames, localLog)
+}
+
+// The remote feed sends what it read of the last line of a log that is
+// truncated, as the local feed does.
+func TestRemoteLogFlushesPartialLastLineOnTruncation(t *testing.T) {
+	frames, localLog, settle := followRemoteTestLog(t)
+	requirePartialLineSentOnTruncation(t, frames, localLog, settle)
+}
+
+// What the remote feed sends of a line that has no end yet, a piece cut at the
+// cap or what it read before the log was truncated, is judged as a line for a
+// read-only caller.
+func TestRemoteLogChecksCutAndFlushedLinesForReadOnlyToken(t *testing.T) {
+	const begin, end = "-----BEGIN PRIVATE KEY-----", "-----END PRIVATE KEY-----"
+	for name, change := range map[string]func(t *testing.T, localLog string, settle func()){
+		"line longer than the cap": func(t *testing.T, localLog string, _ func()) {
+			appendToLog(t, localLog, begin+strings.Repeat("A", defaultMaxLogLineBytes)+"\n"+end+"\n")
+		},
+		// The feed of a read-only caller ends at the truncation, so it is not
+		// waited for. The log is shorter than before after the last write.
+		"line read before a truncation": func(t *testing.T, localLog string, settle func()) {
+			appendToLog(t, localLog, begin)
+			settle()
+			require.NoError(t, os.Truncate(localLog, 0))
+			appendToLog(t, localLog, end+"\n")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			localBase := setupRemoteLogDir(t)
+			setupRemoteConfig(t)
+			require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+			remoteLog := func(scope string) string { return filepath.Join(remoteFollowTargetBase, "log", scope+".log") }
+			localLog := func(scope string) string { return filepath.Join(localBase, "log", scope+".log") }
+			requireSecretRefusedWhileReading(t,
+				func(t *testing.T, ws *websocket.Conn, frames <-chan string, scope string) {
+					require.NoError(t, nginx.WriteFile(remoteLog(scope), nil, 0o600))
+					selectLogFile(t, ws, remoteLog(scope))
+					requireFollowing(t, frames, func(line string) { appendToLog(t, localLog(scope), line+"\n") })
+				},
+				func(t *testing.T, scope string) {
+					change(t, localLog(scope), func() { settleRemoteFeed(t, remoteLog(scope)) })
+				})
+		})
 	}
 }
