@@ -70,7 +70,8 @@ func refuseSecretLog(head []byte, opened os.FileInfo, names ...string) error {
 // followedHead judges what a feed reads from the head of a file, the part
 // refuseSecretLog looks at, for a caller that may not read secrets. While the
 // file is followed it can grow into its head or be overwritten in place, and
-// nothing is opened, so nothing else checks it again.
+// nothing is opened, so nothing else checks it again. What is written wholly
+// in front of the read position is never sent, so it is not judged either.
 type followedHead struct {
 	// tail is what was read last, at most secretLogTailBytes of it, which the
 	// file holds in front of the read position unless it was overwritten.
@@ -86,9 +87,10 @@ func (head *followedHead) restart() {
 // checkRead is called once data was read at from, before any of it is sent.
 // The head in front of from is not read again, and an overwrite that reaches
 // from has replaced what the file holds right in front of it. So the file has
-// to hold there what was read last, or the whole head is judged again.
+// to hold there what was read last, or the whole head is judged again. That
+// goes on a little past the head, for an overwrite that starts in it.
 func (head *followedHead) checkRead(file io.ReaderAt, from int64, data []byte) error {
-	if from >= secretLogHeadBytes {
+	if from >= secretLogHeadBytes+secretLogTailBytes {
 		return nil
 	}
 	if from > 0 && !head.holdsTail(file, from) {

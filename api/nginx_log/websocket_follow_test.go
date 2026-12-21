@@ -820,6 +820,13 @@ func TestRemoteLogChecksPathOnFirstSelection(t *testing.T) {
 	require.Equal(t, nginx_log.ErrLogPathIsNotUnderTheLogDirWhiteList.Error(), waitForFrame(t, frames))
 	requireHandlerExit(t, exited)
 
+	// A log that is not there is reported as such.
+	url, header, exited = startLogServer(t)
+	ws, frames = dialLogSession(t, url, header)
+	selectLogFile(t, ws, remote("log/missing.log"))
+	require.Contains(t, waitForFrame(t, frames), nginx_log.ErrLogFileNotExists.Error())
+	requireHandlerExit(t, exited)
+
 	// The access log of the settings is still followed when it is chosen by
 	// its type.
 	url, header, exited = startLogServer(t)
@@ -887,4 +894,42 @@ func TestRemoteLogChecksSecretsOnFirstSelection(t *testing.T) {
 	requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
 	_ = ws.Close()
 	requireHandlerExit(t, exited)
+}
+
+// A remote read can end inside a line, which a later read completes. A key
+// that arrives that way is refused to a read-only caller.
+func TestRemoteLogCompletesPartialLines(t *testing.T) {
+	localBase := setupRemoteLogDir(t)
+	setupRemoteConfig(t)
+	require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+	// Up to the middle of the second line of the key's body.
+	cut := strings.Index(longSecretLogTestKey, "\n") + 1 + 65 + 38
+
+	for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
+		remoteLog := filepath.Join(remoteFollowTargetBase, "log", scope+".log")
+		localLog := filepath.Join(localBase, "log", scope+".log")
+		require.NoError(t, nginx.WriteFile(remoteLog, nil, 0o600))
+		url, header, exited := startScopedLogServer(t, scope)
+		ws, frames := dialLogSession(t, url, header)
+		selectLogFile(t, ws, remoteLog)
+		requireFollowing(t, frames, func(line string) { appendToLog(t, localLog, line+"\n") })
+
+		appendToLog(t, localLog, "line one\nPART")
+		require.Equal(t, "line one", waitForFrame(t, frames))
+		appendToLog(t, localLog, "IAL\n")
+		require.Equal(t, "PARTIAL", waitForFrame(t, frames))
+
+		appendToLog(t, localLog, longSecretLogTestKey[:cut])
+		if scope == model.APITokenScopeRead {
+			requireFeedEndsWith(t, frames, config.ErrSecretFileHiddenFromReadOnly.Error())
+		} else {
+			require.Equal(t, "-----BEGIN PRIVATE KEY-----", waitForFrame(t, frames))
+			require.Equal(t, strings.Repeat("A", 64), waitForFrame(t, frames))
+			appendToLog(t, localLog, longSecretLogTestKey[cut:])
+			for waitForFrame(t, frames) != "-----END PRIVATE KEY-----" {
+			}
+		}
+		_ = ws.Close()
+		requireHandlerExit(t, exited)
+	}
 }

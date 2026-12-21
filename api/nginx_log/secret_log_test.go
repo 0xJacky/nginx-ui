@@ -135,25 +135,33 @@ func TestFollowedHeadJudgesWhatIsRead(t *testing.T) {
 		return content[:at] + with + content[min(len(content), at+len(with)):]
 	}
 
+	// bigLog reaches past the first part, and headLines is where a line
+	// starts a little before the end of that part.
+	bigLog := strings.Repeat(logLine, secretLogHeadBytes/len(logLine)+4)
+	headLines := (secretLogHeadBytes/len(logLine) - 8) * len(logLine)
+
 	for name, test := range map[string]struct {
-		// read is where the feed is, and file what the file holds then.
-		read int
-		file string
-		want error
+		// log is what the feed read, from the first byte to its position, and
+		// file what the file holds once it reads on.
+		log, file string
+		want      error
 	}{
-		"appended log line":         {len(logLines), logLines + appended, nil},
-		"appended key":              {len(logLines), logLines + secretLogTestKey, nil}, // judged line by line
-		"rewritten from the start":  {len(logLines), overwrite(logLines, 0, longSecretLogTestKey) + appended, nil},
-		"key over the end":          {len(logLines), overwrite(logLines, lastLines, longSecretLogTestKey), config.ErrSecretFileHiddenFromReadOnly},
-		"key over the whole":        {len(logLines), overwrite(logLines+logLines, 0, secretLogTestKey+strings.Repeat("A", len(logLines))), config.ErrSecretFileHiddenFromReadOnly},
-		"log lines over the end":    {len(logLines), overwrite(logLines, lastLines, appended+appended+appended+appended), nil},
-		"key written before, alone": {len(logLines), overwrite(logLines, 100, secretLogTestKey) + appended, nil},
+		"appended log line":         {logLines, logLines + appended, nil},
+		"appended key":              {logLines, logLines + secretLogTestKey, nil}, // judged line by line
+		"rewritten from the start":  {logLines, overwrite(logLines, 0, longSecretLogTestKey) + appended, nil},
+		"key over the end":          {logLines, overwrite(logLines, lastLines, longSecretLogTestKey), config.ErrSecretFileHiddenFromReadOnly},
+		"key over the whole":        {logLines, overwrite(logLines+logLines, 0, secretLogTestKey+strings.Repeat("A", len(logLines))), config.ErrSecretFileHiddenFromReadOnly},
+		"log lines over the end":    {logLines, overwrite(logLines, lastLines, appended+appended+appended+appended), nil},
+		"key written before, alone": {logLines, overwrite(logLines, 100, secretLogTestKey) + appended, nil},
+		"key from the first part over the end of a longer log": {bigLog, overwrite(bigLog, headLines, longSecretLogTestKey), config.ErrSecretFileHiddenFromReadOnly},
+		"log lines over the end of a longer log":               {bigLog, overwrite(bigLog, headLines, strings.Repeat(appended, 30)), nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var head followedHead
 			// What was read up to the read position, while the file held it.
-			require.NoError(t, head.checkRead(strings.NewReader(logLines), 0, []byte(logLines[:test.read])))
-			require.ErrorIs(t, head.checkRead(strings.NewReader(test.file), int64(test.read), []byte(test.file[test.read:])), test.want)
+			require.NoError(t, head.checkRead(strings.NewReader(test.log), 0, []byte(test.log)))
+			read := len(test.log)
+			require.ErrorIs(t, head.checkRead(strings.NewReader(test.file), int64(read), []byte(test.file[read:])), test.want)
 		})
 	}
 
@@ -165,8 +173,10 @@ func TestFollowedHeadJudgesWhatIsRead(t *testing.T) {
 	require.NoError(t, head.checkLine(0, []byte("GET / \"-----BEGIN PRIVATE KEY-----\"")))
 	require.NoError(t, head.checkLine(secretLogHeadBytes, []byte("-----BEGIN PRIVATE KEY-----")))
 
-	// Past the first part nothing is read again.
-	require.NoError(t, head.checkRead(failingReaderAt{}, secretLogHeadBytes, []byte("x")))
+	// Once what lies in front of the read position is past the first part,
+	// nothing is read again.
+	require.NoError(t, head.checkRead(failingReaderAt{}, secretLogHeadBytes+secretLogTailBytes, []byte("x")))
+	require.Error(t, head.checkRead(failingReaderAt{}, secretLogHeadBytes+secretLogTailBytes-1, []byte("x")))
 }
 
 // failingReaderAt fails every read.

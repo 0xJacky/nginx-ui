@@ -558,7 +558,8 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 				pending = append(pending, chunk...)
 				start := offset - int64(len(pending))
 				lines := bytes.Split(pending, []byte{'\n'})
-				pending = append(pending[:0], lines[len(lines)-1]...)
+				// A copy, as the lines share pending's memory.
+				pending = bytes.Clone(lines[len(lines)-1])
 				for _, line := range lines[:len(lines)-1] {
 					if withholdSecrets {
 						if err = head.checkLine(start, line); err != nil {
