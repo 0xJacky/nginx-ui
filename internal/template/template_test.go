@@ -302,3 +302,25 @@ func TestRenderPluginTextIsRestricted(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 2, strings.Count(rendered, "deny all;"), "a snippet of the user is not restricted")
 }
+
+// HTTP01PORT is written into the challenge location of every template that
+// uses it, so a stored port that is not a TCP port renders as the default.
+func TestLetsEncryptTemplateWritesChallengePortAsTCPPort(t *testing.T) {
+	previous := settings.CertSettings.HTTPChallengePort
+	t.Cleanup(func() { settings.CertSettings.HTTPChallengePort = previous })
+
+	for stored, want := range map[string]string{
+		"9180": "9180",
+		"9181": "9181",
+		"":     "9180",
+		"9180;\n}\nserver {\nlisten 8081;\naccess_log /etc/nginx-ui-template.log;\nlocation /keep {\n#": "9180",
+	} {
+		settings.CertSettings.HTTPChallengePort = stored
+
+		location, err := LetsEncryptLocation()
+		require.NoError(t, err)
+		require.Contains(t, location.Content, "proxy_pass http://127.0.0.1:"+want+";")
+		require.NotContains(t, location.Content, "access_log")
+		require.NotContains(t, location.Content, "8081")
+	}
+}

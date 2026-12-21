@@ -20,8 +20,8 @@ import (
 
 // The HTTP-01 route probe answers one question before lego talks to the CA:
 // does a request that arrives at the local Nginx on port 80 with
-// "Host: <domain>" end up at the challenge server nginx-ui runs on
-// settings.CertSettings.HTTPChallengePort?
+// "Host: <domain>" end up at the challenge server nginx-ui runs on the
+// port settings.CertSettings.GetHTTPChallengePort returns?
 //
 // It binds the challenge port exactly like lego's http01.NewProviderServer,
 // serves a random token and fetches it through Nginx. Unlike a static reading
@@ -222,7 +222,7 @@ var (
 	http01ProbeListenHost = ""
 	// http01ProbeChallengePort returns the port lego binds for HTTP-01.
 	http01ProbeChallengePort = func() string {
-		return settings.CertSettings.HTTPChallengePort
+		return settings.CertSettings.GetHTTPChallengePort()
 	}
 	// http01ProbeListen binds the challenge address for the probe.
 	http01ProbeListen = listenHTTP01Challenge

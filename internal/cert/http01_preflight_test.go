@@ -197,3 +197,16 @@ func TestValidateHTTP01ChallengeConfigReadsEffectiveConfig(t *testing.T) {
 	}
 	assert.NoError(t, ValidateHTTP01ChallengeConfig([]string{"example.com"}))
 }
+
+// The probe binds, and the preflight compares against, the same TCP port the
+// generated configuration proxies to, also for a stored value that is not one.
+func TestHTTP01ChallengePortFallsBackToDefault(t *testing.T) {
+	previousChallengePort := settings.CertSettings.HTTPChallengePort
+	t.Cleanup(func() { settings.CertSettings.HTTPChallengePort = previousChallengePort })
+
+	settings.CertSettings.HTTPChallengePort = "9180;\n}\nserver {"
+	assert.Equal(t, "9180", http01ProbeChallengePort())
+
+	settings.CertSettings.HTTPChallengePort = "9181"
+	assert.Equal(t, "9181", http01ProbeChallengePort())
+}

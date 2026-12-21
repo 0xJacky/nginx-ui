@@ -232,3 +232,19 @@ func settingsBackends(t *testing.T, allowed []string) {
 	settings.IngressSettings.AllowedBackends = allowed
 	t.Cleanup(func() { settings.IngressSettings.AllowedBackends = original })
 }
+
+// The HTTP-01 location of a rendered ingress proxies to a TCP port, whatever
+// the stored challenge port holds.
+func TestRenderWritesChallengePortAsTCPPort(t *testing.T) {
+	setupRender(t, true)
+	settings.CertSettings.HTTPChallengePort = "9180;\n}\nserver {\nlisten 8081;\naccess_log /etc/nginx-ui-ingress.log;\nlocation /keep {\n#"
+
+	ing := &model.Ingress{Name: "acme", Spec: basicSpec("acme.example.com")}
+	ing.Spec.TLS = model.IngressTLS{Mode: model.IngressTLSModeACME}
+	rendered, err := Render(ing, RenderOptions{})
+	require.NoError(t, err)
+
+	assert.Contains(t, rendered.SiteContent, "proxy_pass http://127.0.0.1:9180;")
+	assert.NotContains(t, rendered.SiteContent, "access_log")
+	assert.NotContains(t, rendered.SiteContent, "8081")
+}

@@ -26,7 +26,7 @@ func ValidateHTTP01ChallengeConfig(identifiers []string) error {
 	if err != nil || len(blocks) == 0 {
 		return NewHTTP01ChallengePreflightError(http01ProbeConfigUnreadable)
 	}
-	return validateHTTP01ChallengeConfig(blocks, settings.CertSettings.HTTPChallengePort, identifiers)
+	return validateHTTP01ChallengeConfig(blocks, settings.CertSettings.GetHTTPChallengePort(), identifiers)
 }
 
 // enabledSiteConfigCandidates returns the sites-enabled paths Nginx may load

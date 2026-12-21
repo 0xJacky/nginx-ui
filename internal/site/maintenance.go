@@ -357,7 +357,7 @@ func createMaintenanceConfigWithPayload(conf *ast.Config, baseDir string, siteNa
 		locationContent.WriteString("proxy_set_header Host $host;\n")
 		locationContent.WriteString("proxy_set_header X-Real-IP $remote_addr;\n")
 		locationContent.WriteString("proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n")
-		locationContent.WriteString(fmt.Sprintf("proxy_pass http://127.0.0.1:%s;\n", settings.CertSettings.HTTPChallengePort))
+		locationContent.WriteString(fmt.Sprintf("proxy_pass http://127.0.0.1:%s;\n", settings.CertSettings.GetHTTPChallengePort()))
 		acmeChallengeLocation.Content = maintenanceACMEAccess(ngxServer) + locationContent.String()
 
 		ngxServer.Locations = append(ngxServer.Locations, acmeChallengeLocation)
@@ -485,7 +485,7 @@ map "$%s:$uri" $%s {
 					"proxy_set_header Host $host;\n" +
 					"proxy_set_header X-Real-IP $remote_addr;\n" +
 					"proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n" +
-					fmt.Sprintf("proxy_pass http://127.0.0.1:%s;\n", settings.CertSettings.HTTPChallengePort),
+					fmt.Sprintf("proxy_pass http://127.0.0.1:%s;\n", settings.CertSettings.GetHTTPChallengePort()),
 			})
 		}
 	}

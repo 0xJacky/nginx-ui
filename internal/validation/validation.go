@@ -46,4 +46,9 @@ func Init() {
 	if err != nil {
 		logger.Fatal(err)
 	}
+
+	err = v.RegisterValidation("http_challenge_port", httpChallengePort)
+	if err != nil {
+		logger.Fatal(err)
+	}
 }

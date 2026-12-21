@@ -228,7 +228,7 @@ func parseProxyPassURL(passURL, passType string) ProxyTarget {
 			}
 
 			// Skip if this is the HTTP challenge port used by Let's Encrypt
-			if host == "127.0.0.1" && port == settings.CertSettings.HTTPChallengePort {
+			if host == "127.0.0.1" && port == settings.CertSettings.GetHTTPChallengePort() {
 				return ProxyTarget{}
 			}
 
@@ -247,7 +247,7 @@ func parseProxyPassURL(passURL, passType string) ProxyTarget {
 		target := parseServerAddress(passURL, passType, nil) // No upstream context for this function
 
 		// Skip if this is the HTTP challenge port used by Let's Encrypt
-		if target.Host == "127.0.0.1" && target.Port == settings.CertSettings.HTTPChallengePort {
+		if target.Host == "127.0.0.1" && target.Port == settings.CertSettings.GetHTTPChallengePort() {
 			return ProxyTarget{}
 		}
 
@@ -325,7 +325,7 @@ func parseServerAddress(serverAddr string, targetType string, ctx *TheUpstreamCo
 	target.Port = parsed.Port
 
 	// Skip if this is the HTTP challenge port used by Let's Encrypt
-	if target.Host == "127.0.0.1" && target.Port == settings.CertSettings.HTTPChallengePort {
+	if target.Host == "127.0.0.1" && target.Port == settings.CertSettings.GetHTTPChallengePort() {
 		return ProxyTarget{}
 	}
 

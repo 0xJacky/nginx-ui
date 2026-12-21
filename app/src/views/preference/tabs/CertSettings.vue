@@ -36,8 +36,16 @@ const { data, errors } = storeToRefs(systemSettingsStore)
         :title="$gettext('HTTP Challenge Port')"
         :description="$gettext('Port that answers validation requests while a certificate is being issued.')"
         path="cert.http_challenge_port"
+        :error="errors?.cert?.http_challenge_port ? $gettext('Enter a port number between 1 and 65535') : undefined"
       >
-        <AInputNumber v-model:value="data.cert.http_challenge_port" class="w-30" />
+        <AInputNumber
+          v-model:value="data.cert.http_challenge_port"
+          :min="1"
+          :max="65535"
+          :precision="0"
+          :status="errors?.cert?.http_challenge_port ? 'error' : undefined"
+          class="w-30"
+        />
       </SettingRow>
     </SettingPanel>
 

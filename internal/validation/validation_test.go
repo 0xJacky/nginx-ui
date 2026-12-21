@@ -374,3 +374,33 @@ func TestMaintenanceHostRule(t *testing.T) {
 		})
 	}
 }
+
+type httpChallengePortPayload struct {
+	Value string `binding:"http_challenge_port"`
+}
+
+func TestHTTPChallengePortRule(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  bool
+	}{
+		{name: "empty uses the default", value: "", want: true},
+		{name: "default", value: "9180", want: true},
+		{name: "custom", value: "8443", want: true},
+		{name: "zero", value: "0", want: false},
+		{name: "too large", value: "65536", want: false},
+		{name: "not a number", value: "port", want: false},
+		{name: "second statement", value: "9180; return 200", want: false},
+		{name: "line break", value: "9180\n}\nserver {", want: false},
+		{name: "variable", value: "$server_port", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := validate(t, httpChallengePortPayload{Value: tt.value}); got != tt.want {
+				t.Fatalf("valid = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

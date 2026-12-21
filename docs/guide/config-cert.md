@@ -61,6 +61,8 @@ This option is used to set the port for backend listening in the HTTP01 challeng
 certificates. The HTTP01 challenge is a domain validation method used by Let's Encrypt to verify that you control the
 domain for which you're requesting a certificate.
 
+The value must be a port number between 1 and 65535. Nginx UI uses `9180` instead of a value that is not one.
+
 ## Certificate Discovery
 
 When importing deployed certificates, automatic discovery scans the configured Nginx `ssl` directory for directories

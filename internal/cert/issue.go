@@ -148,7 +148,7 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) error {
 		certLogger.Info(translation.C("[Nginx UI] Setting HTTP01 challenge provider"))
 		err = client.Challenge.SetHTTP01Provider(
 			http01.NewProviderServer("",
-				settings.CertSettings.HTTPChallengePort,
+				settings.CertSettings.GetHTTPChallengePort(),
 			),
 		)
 	case DNS01:

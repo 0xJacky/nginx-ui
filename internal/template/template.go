@@ -223,7 +223,7 @@ func templateData(bindData map[string]Variable) gin.H {
 		"HTTPPORT":        cSettings.ServerSettings.Port,
 		"UNIXSOCKET":      settings.ListenerSettings.UnixSocket,
 		"NGINXUIUPSTREAM": settings.ListenerSettings.LocalUpstream(*cSettings.ServerSettings),
-		"HTTP01PORT":      settings.CertSettings.HTTPChallengePort,
+		"HTTP01PORT":      settings.CertSettings.GetHTTPChallengePort(),
 	}
 	for k, v := range bindData {
 		data[k] = v.Value

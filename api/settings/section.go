@@ -343,8 +343,21 @@ var authSection = settingsSection[settings.Auth]{
 }
 
 var certSection = settingsSection[settings.Cert]{
-	name:   "cert",
-	target: func() *settings.Cert { return settings.CertSettings },
+	name:     "cert",
+	target:   func() *settings.Cert { return settings.CertSettings },
+	validate: validateCertSettings,
+}
+
+// validateCertSettings stores the HTTP challenge port in its canonical form.
+// The port is written into generated Nginx configuration, so anything other
+// than a TCP port is refused even when the binding did not run.
+func validateCertSettings(payload *settings.Cert) error {
+	port, ok := settings.NormalizeHTTPChallengePort(payload.HTTPChallengePort)
+	if !ok {
+		return ErrInvalidHTTPChallengePort
+	}
+	payload.HTTPChallengePort = port
+	return nil
 }
 
 var httpSection = settingsSection[settings.HTTP]{
