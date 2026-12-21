@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import settings, { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
+import settings from '@/api/settings'
 import { use2FAModal } from '@/components/TwoFA'
 import { copyText } from '@/lib/helper'
+import { useSensitiveInput } from './useSensitiveInput'
 
 const props = defineProps<{
   /** Protected settings path to reveal from. Ignored when `resolve` is given. */
@@ -11,60 +12,29 @@ const props = defineProps<{
   resolve?: () => Promise<string>
 }>()
 
-const model = defineModel<string>({ required: true })
+const model = defineModel<string>({ default: '' })
 
 const { message } = useGlobalApp()
 const twoFAModal = use2FAModal()
-const revealedValue = ref('')
-const show = ref(false)
-const isLoading = ref(false)
 
-watch(model, value => {
-  if (value === PROTECTED_VALUE_PLACEHOLDER) {
-    revealedValue.value = ''
-    show.value = false
-  }
-})
-
-// While hidden, the real value must never reach the DOM: the blur below is
-// purely cosmetic, and selecting or copying the input would expose it.
-const displayValue = computed(() => {
-  if (show.value)
-    return revealedValue.value || model.value
-
-  return model.value ? 'Sensitive value hidden' : ''
-})
-
-async function ensureRevealedValue() {
-  if (revealedValue.value)
-    return revealedValue.value
-
-  isLoading.value = true
-  try {
+const {
+  displayValue,
+  getValueForCopy,
+  isLoading,
+  show,
+  toggleShow,
+  updateValue,
+} = useSensitiveInput(model, {
+  reveal: async () => {
     await twoFAModal.open()
-    const value = props.resolve
+    return props.resolve
       ? await props.resolve()
       : (await settings.get_protected_value(props.path!)).value
-    revealedValue.value = value
-    model.value = value
-    return value
-  }
-  finally {
-    isLoading.value = false
-  }
-}
-
-async function toggleShow() {
-  if (!show.value)
-    await ensureRevealedValue()
-
-  show.value = !show.value
-}
+  },
+})
 
 async function copyValue() {
-  const value = show.value
-    ? model.value
-    : await ensureRevealedValue()
+  const value = await getValueForCopy()
   try {
     await copyText(value)
     message.success($gettext('Copied'))
@@ -73,13 +43,6 @@ async function copyValue() {
     console.error(error)
     message.error($gettext('Failed to copy to clipboard'))
   }
-}
-
-function updateValue(value: string) {
-  if (!show.value)
-    return
-
-  model.value = value
 }
 </script>
 
