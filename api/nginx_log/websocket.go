@@ -128,11 +128,12 @@ func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, cont
 const (
 	localLogPollInterval = 250 * time.Millisecond
 	// unwatchedLogPollInterval applies without a watch, see watchLog.
-	unwatchedLogPollInterval    = 50 * time.Millisecond
-	defaultMaxLocalLogLineBytes = 1 << 20 // 1 MiB
+	unwatchedLogPollInterval = 50 * time.Millisecond
+	defaultMaxLogLineBytes   = 1 << 20 // 1 MiB
 )
 
-var maxLocalLogLineBytes = defaultMaxLocalLogLineBytes
+// maxLogLineBytes is the longest line a feed sends in one piece, see logLines.
+var maxLogLineBytes = defaultMaxLogLineBytes
 
 func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
 	control, ok := waitForLogControl(done, controlChan)
@@ -229,6 +230,81 @@ func splitLogLine(line []byte, limit int) int {
 	return limit
 }
 
+// logLines cuts what a feed reads from a log into the lines it sends. A line
+// ends at a '\n' and is sent without it and without a '\r' in front of it. A
+// line longer than limit is sent in pieces of at most limit bytes, cut between
+// characters, so content without a '\n' never waits in memory beyond limit.
+type logLines struct {
+	limit int
+	// pending is what was read past the last line sent.
+	pending []byte
+}
+
+func newLogLines() logLines {
+	limit := maxLogLineBytes
+	if limit <= 0 {
+		limit = defaultMaxLogLineBytes
+	}
+	return logLines{limit: limit}
+}
+
+// add takes in data, read right after what was read before, and passes each
+// line it completes to send, with how many bytes of what was read are not
+// sent yet from the first byte of the line on. It reports false as soon as
+// send does.
+func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool) bool {
+	lines.pending = append(lines.pending, data...)
+	for {
+		pending := lines.pending
+		idx := bytes.IndexByte(pending, '\n')
+		if idx >= 0 && (idx <= lines.limit || (idx == lines.limit+1 && pending[lines.limit] == '\r')) {
+			if !send(bytes.TrimSuffix(pending[:idx], []byte{'\r'}), len(pending)) {
+				return false
+			}
+			lines.pending = pending[idx+1:]
+			continue
+		}
+		if len(pending) <= lines.limit {
+			break
+		}
+		// If the buffer ends with '\r' right at limit+1, wait for one more byte
+		// so a CRLF line of length limit is not split into a trailing empty
+		// frame.
+		if idx < 0 && len(pending) == lines.limit+1 && pending[lines.limit] == '\r' {
+			break
+		}
+		splitLen := splitLogLine(pending, lines.limit)
+		if !send(pending[:splitLen], len(pending)) {
+			return false
+		}
+		lines.pending = pending[splitLen:]
+	}
+	if len(lines.pending) == 0 {
+		lines.pending = nil
+	} else if len(lines.pending) < cap(lines.pending)/2 {
+		lines.pending = append([]byte(nil), lines.pending...)
+	}
+	return true
+}
+
+// flush sends what was read of a line that has no end yet, as no more of it
+// will be read, see add.
+func (lines *logLines) flush(send func(line []byte, unsent int) bool) bool {
+	if len(lines.pending) == 0 {
+		return true
+	}
+	if !send(bytes.TrimSuffix(lines.pending, []byte{'\r'}), len(lines.pending)) {
+		return false
+	}
+	lines.pending = nil
+	return true
+}
+
+// reset forgets what was read, as the log is read from another place on.
+func (lines *logLines) reset() {
+	lines.pending = nil
+}
+
 // followLocalLog streams lines appended to logPath until the client selects
 // another log, which it returns with true. It returns false once the session
 // ends or an unrecoverable error occurs. Both the open file handle and the
@@ -269,18 +345,14 @@ func followLocalLog(
 	defer func() { stopWatch() }()
 
 	buf := make([]byte, 32*1024)
-	var pending []byte
+	lines := newLogLines()
 	var head followedHead
-	maxLineBytes := maxLocalLogLineBytes
-	if maxLineBytes <= 0 {
-		maxLineBytes = defaultMaxLocalLogLineBytes
-	}
 
 	// send writes one line. It reports false when the session is over, or when
 	// the client selected another log, which is then kept in next. Looking for
 	// that before every line matters while the log grows faster than the
 	// client reads it, because the end of the file is never reached then.
-	send := func(line []byte) bool {
+	send := func(line []byte, unsent int) bool {
 		select {
 		case <-done:
 			return false
@@ -289,12 +361,11 @@ func followLocalLog(
 			return false
 		default:
 		}
-		// pending holds what is left of the data read, from the start of this
-		// line on. A piece of a line longer than maxLineBytes is judged as a
-		// line; with the default cap, the size of the head, a piece starts at
-		// most a few bytes before the end of the head, inside a line.
+		// A piece of a line longer than the cap is judged as a line; with the
+		// default cap, the size of the head, a piece starts at most a few bytes
+		// before the end of the head, inside a line.
 		if withholdSecrets {
-			if err := head.checkLine(offset-int64(len(pending)), line); err != nil {
+			if err := head.checkLine(offset-int64(unsent), line); err != nil {
 				reportLogError(errChan, err)
 				return false
 			}
@@ -303,21 +374,6 @@ func followLocalLog(
 			reportLogWriteError(errChan, err, "error tailNginxLog write message")
 			return false
 		}
-		return true
-	}
-
-	flushPending := func() bool {
-		if len(pending) == 0 {
-			return true
-		}
-		line := pending
-		if line[len(line)-1] == '\r' {
-			line = line[:len(line)-1]
-		}
-		if !send(line) {
-			return false
-		}
-		pending = nil
 		return true
 	}
 
@@ -335,39 +391,8 @@ func followLocalLog(
 					}
 				}
 				offset += int64(n)
-				pending = append(pending, buf[:n]...)
-				for {
-					idx := bytes.IndexByte(pending, '\n')
-					if idx >= 0 && (idx <= maxLineBytes || (idx == maxLineBytes+1 && pending[maxLineBytes] == '\r')) {
-						line := pending[:idx]
-						if len(line) > 0 && line[len(line)-1] == '\r' {
-							line = line[:len(line)-1]
-						}
-						if !send(line) {
-							return false
-						}
-						pending = pending[idx+1:]
-						continue
-					}
-					if len(pending) <= maxLineBytes {
-						break
-					}
-					// If the buffer ends with '\r' right at maxLineBytes+1, wait
-					// for one more byte so a CRLF line of length maxLineBytes is
-					// not split into a trailing empty frame.
-					if idx < 0 && len(pending) == maxLineBytes+1 && pending[maxLineBytes] == '\r' {
-						break
-					}
-					splitLen := splitLogLine(pending, maxLineBytes)
-					if !send(pending[:splitLen]) {
-						return false
-					}
-					pending = pending[splitLen:]
-				}
-				if len(pending) == 0 {
-					pending = nil
-				} else if len(pending) < cap(pending)/2 {
-					pending = append([]byte(nil), pending...)
+				if !lines.add(buf[:n], send) {
+					return false
 				}
 			}
 			if readErr != nil {
@@ -395,7 +420,7 @@ func followLocalLog(
 		file = newFile
 		openStat = newStat
 		offset = 0
-		pending = nil
+		lines.reset()
 		head.restart()
 		watch()
 		return drainFile()
@@ -408,7 +433,7 @@ func followLocalLog(
 
 		// Handle copy-truncate rotation on the currently open descriptor.
 		if fi, err := file.Stat(); err == nil && fi.Size() < offset {
-			if !flushPending() {
+			if !lines.flush(send) {
 				return false
 			}
 			if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
@@ -416,7 +441,7 @@ func followLocalLog(
 				return false
 			}
 			offset = 0
-			pending = nil
+			lines.reset()
 			head.restart()
 		}
 
@@ -437,14 +462,14 @@ func followLocalLog(
 			if !drainFile() {
 				return false
 			}
-			if !flushPending() {
+			if !lines.flush(send) {
 				return false
 			}
 			_ = file.Close()
 			file = nil
 			openStat = nil
 			offset = 0
-			pending = nil
+			lines.reset()
 			return reopenFile()
 		}
 		return true
@@ -499,8 +524,21 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 			return
 		}
 		offset := stat.Size()
-		var pending []byte
+		lines := newLogLines()
 		var head followedHead
+		send := func(line []byte, unsent int) bool {
+			if withholdSecrets {
+				if err := head.checkLine(offset-int64(unsent), line); err != nil {
+					reportLogError(errChan, err)
+					return false
+				}
+			}
+			if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
+				reportLogWriteError(errChan, err, "error tailSFTPNginxLog write message")
+				return false
+			}
+			return true
+		}
 		ticker := time.NewTicker(500 * time.Millisecond)
 		next := false
 
@@ -521,6 +559,12 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					return
 				}
 				if current.Size() < offset {
+					// The end of the line read last is not coming any more.
+					if !lines.flush(send) {
+						ticker.Stop()
+						_ = file.Close()
+						return
+					}
 					_ = file.Close()
 					resolved, _, checkErr := checkRemoteLogPath(logPath, withholdSecrets)
 					if checkErr != nil {
@@ -535,7 +579,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 						return
 					}
 					offset = 0
-					pending = nil
+					lines.reset()
 					head.restart()
 				}
 				if current.Size() == offset {
@@ -558,27 +602,10 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					return
 				}
 				offset += int64(len(chunk))
-				pending = append(pending, chunk...)
-				start := offset - int64(len(pending))
-				lines := bytes.Split(pending, []byte{'\n'})
-				// A copy, as the lines share pending's memory.
-				pending = bytes.Clone(lines[len(lines)-1])
-				for _, line := range lines[:len(lines)-1] {
-					if withholdSecrets {
-						if err = head.checkLine(start, line); err != nil {
-							ticker.Stop()
-							_ = file.Close()
-							reportLogError(errChan, err)
-							return
-						}
-					}
-					start += int64(len(line)) + 1
-					if err = writer.WriteMessage(websocket.TextMessage, line); err != nil {
-						ticker.Stop()
-						_ = file.Close()
-						reportLogWriteError(errChan, err, "error tailSFTPNginxLog write message")
-						return
-					}
+				if !lines.add(chunk, send) {
+					ticker.Stop()
+					_ = file.Close()
+					return
 				}
 			}
 		}
