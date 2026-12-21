@@ -58,21 +58,38 @@ func (u *AcmeUser) GetPrivateKey() crypto.Signer {
 		D: u.Key.D,
 	}
 }
+
+// Register creates a new account at the CA with a new key, see RegisterContext.
 func (u *AcmeUser) Register() error {
+	return u.RegisterContext(context.Background())
+}
+
+// RegisterContext creates a new account at the CA with a new key. The key and
+// the account are stored on u only once the CA has accepted them, so a failed
+// registration leaves the current account of u as it was: a key stored
+// without its account would make every later request of the account fail,
+// while the record still shows it as valid. The end of ctx stops the request
+// for the account; lego reads the directory of the CA without ctx, within the
+// timeout of its HTTP client.
+func (u *AcmeUser) RegisterContext(ctx context.Context) error {
 	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return err
 	}
 
-	u.Key = PrivateKey{
-		X: privateKey.PublicKey.X,
-		Y: privateKey.PublicKey.Y,
-		D: privateKey.D,
+	// lego signs with the key of the user it is given and sends its account
+	// URL as the key ID, which the request for a new account must not carry.
+	candidate := &AcmeUser{
+		Email: u.Email,
+		Key: PrivateKey{
+			X: privateKey.PublicKey.X,
+			Y: privateKey.PublicKey.Y,
+			D: privateKey.D,
+		},
 	}
 
-	config := lego.NewConfig(u)
+	config := lego.NewConfig(candidate)
 	config.CADirURL = u.CADir
-	u.Registration = AcmeRegistration{}
 
 	// Skip TLS check
 	if config.HTTPClient != nil {
@@ -90,7 +107,6 @@ func (u *AcmeUser) Register() error {
 
 	// New users will need to register
 	var reg *acme.ExtendedAccount
-	ctx := context.Background()
 
 	// Check if EAB credentials are provided
 	if u.EABKeyID != "" && u.EABHMACKey != "" {
@@ -109,6 +125,7 @@ func (u *AcmeUser) Register() error {
 		return err
 	}
 
+	u.Key = candidate.Key
 	u.Registration = AcmeRegistration{
 		Body: reg.Account,
 		URI:  reg.Location,
