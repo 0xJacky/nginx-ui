@@ -488,3 +488,117 @@ http {
 		}
 	}
 }
+
+// After a save the dialog names the cache it wrote by its new zone. Renaming
+// the cache again from the same dialog then updates the cache the first save
+// wrote instead of adding one next to it.
+func TestUpdateNginxConfig_ProxyCacheRenamedTwiceInOneDialog(t *testing.T) {
+	const oneCacheConf = `events {
+}
+http {
+    proxy_cache_path /var/cache/nginx/one levels=1:2 keys_zone=one:1m;
+}
+`
+	const two = "/var/cache/nginx/two levels=1:2 keys_zone=two:1m"
+
+	tests := []struct {
+		name    string
+		content string
+		others  []string
+	}{
+		{"only cache", oneCacheConf, nil},
+		{"first of two", twoCachesConf, []string{two}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := tt.content
+			opt := loadDialog(t, out)
+			for _, name := range []string{"a", "b"} {
+				opt.ProxyCache.Path = "/var/cache/nginx/" + name
+				opt.ProxyCache.KeysZone = name + ":1m"
+				out = applyPerfOpt(t, out, opt)
+
+				// The zone the file now holds for this cache, as read back.
+				if got := readBack(t, out).ProxyCache.LoadedZone; got != name {
+					t.Fatalf("saving %s wrote zone %q first", name, got)
+				}
+				opt.ProxyCache.LoadedZone = name
+			}
+
+			want := append([]string{"/var/cache/nginx/b levels=1:2 use_temp_path=off keys_zone=b:1m inactive=60m max_size=1g"}, tt.others...)
+			if got := cachePaths(t, out); !slices.Equal(got, want) {
+				t.Errorf("proxy_cache_path = %q, want %q\n%s", got, want, out)
+			}
+		})
+	}
+}
+
+// Settings whose loaded zone is gone from the file, such as those of a dialog
+// that missed the answer to its last save, find the cache by its path or by
+// its zone name.
+func TestUpdateNginxConfig_ProxyCacheFoundByPathOrZone(t *testing.T) {
+	const one = "/var/cache/nginx/one levels=1:2 keys_zone=one:1m"
+	const two = "/var/cache/nginx/two levels=1:2 keys_zone=two:1m"
+
+	tests := []struct {
+		name string
+		path string
+		zone string
+		want []string
+	}{
+		{
+			"path of the second", "/var/cache/nginx/two", "renamed:1m",
+			[]string{one, "/var/cache/nginx/two levels=1:2 use_temp_path=off keys_zone=renamed:1m inactive=60m max_size=1g"},
+		},
+		{
+			"zone of the second", "/var/cache/nginx/moved", "two:8m",
+			[]string{one, "/var/cache/nginx/moved levels=1:2 use_temp_path=off keys_zone=two:8m inactive=60m max_size=1g"},
+		},
+		{
+			"neither", "/var/cache/nginx/new", "new:1m",
+			[]string{one, two, "/var/cache/nginx/new levels=1:2 use_temp_path=off keys_zone=new:1m inactive=60m max_size=1g"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opt := loadDialog(t, twoCachesConf)
+			opt.ProxyCache.LoadedZone = "gone"
+			opt.ProxyCache.Path = tt.path
+			opt.ProxyCache.KeysZone = tt.zone
+
+			out := applyPerfOpt(t, twoCachesConf, opt)
+			if got := cachePaths(t, out); !slices.Equal(got, tt.want) {
+				t.Errorf("proxy_cache_path = %q, want %q\n%s", got, tt.want, out)
+			}
+		})
+	}
+}
+
+// The dialog keeps what the user cleared after a save. Saving again from it,
+// here a change of gzip only, writes the cache as the first save did.
+func TestUpdateNginxConfig_ProxyCacheClearedOptionsStayCleared(t *testing.T) {
+	const content = `events {
+}
+http {
+    proxy_cache_path /var/cache/nginx/one levels=1:2 keys_zone=one:1m max_size=5g inactive=10m;
+}
+`
+	const want = "/var/cache/nginx/one use_temp_path=off keys_zone=one:1m"
+
+	opt := loadDialog(t, content)
+	opt.ProxyCache.Levels = ""
+	opt.ProxyCache.MaxSize = ""
+	opt.ProxyCache.Inactive = ""
+	once := applyPerfOpt(t, content, opt)
+	if got := cachePaths(t, once); !slices.Equal(got, []string{want}) {
+		t.Fatalf("proxy_cache_path = %q, want %q\n%s", got, want, once)
+	}
+
+	opt.Gzip = "on"
+	twice := applyPerfOpt(t, once, opt)
+	if got := cachePaths(t, twice); !slices.Equal(got, []string{want}) {
+		t.Errorf("proxy_cache_path after saving again = %q, want %q\n%s", got, want, twice)
+	}
+}

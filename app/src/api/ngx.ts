@@ -61,6 +61,9 @@ export interface ProxyCacheConfig {
   purger_files: string
   purger_sleep: string
   purger_threshold: string
+  // Zone name of the proxy_cache_path these settings were read from, or that
+  // the dialog last wrote them to. It tells the server which directive to update.
+  loaded_zone?: string
 }
 
 export interface NginxPerformanceInfo {

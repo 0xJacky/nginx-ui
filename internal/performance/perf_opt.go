@@ -34,8 +34,9 @@ type ProxyCacheConfig struct {
 	LoaderThreshold  string `json:"loader_threshold"`  // Loader processing threshold
 
 	// LoadedZone is the zone name of the proxy_cache_path these settings were
-	// read from. The dialog posts the settings back with it, also after the user
-	// changed the path or the zone, which tells the save which directive is meant.
+	// read from, or that the dialog last wrote them to. The dialog posts it back,
+	// also after the user changed the path or the zone, which tells the save
+	// which directive is meant.
 	LoadedZone string `json:"loaded_zone,omitempty"`
 
 	// Additionally, the following parameters are available as part of nginx commercial subscription:
@@ -267,9 +268,9 @@ func updateOrRemoveProxyCachePath(block *ast.Block, proxyCache *ProxyCacheConfig
 }
 
 // proxyCachePathIndex returns the position in block of the proxy_cache_path
-// directive proxyCache describes, or -1 when there is none. The dialog stays
-// open after a save, so the zone it loaded may have been renamed or removed by
-// then: the current path and zone name are tried next.
+// directive proxyCache describes, or -1 when there is none. When its zone is no
+// longer in the file, for example because the dialog missed the answer to a
+// save, the current path and zone name are tried next.
 func proxyCachePathIndex(block *ast.Block, proxyCache *ProxyCacheConfig) int {
 	first, current := -1, -1
 	for i, directive := range block.Directives {
