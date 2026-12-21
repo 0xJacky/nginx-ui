@@ -240,16 +240,46 @@ func TestLocalLogNoticesTruncationOfShortLog(t *testing.T) {
 	url, header, exited := startLogServer(t)
 	ws, frames := dialLogSession(t, url, header)
 	followTestLog(t, ws, frames, files.accessLog)
+	requireTruncationsNoticed(t, frames, files.accessLog)
 
+	_ = ws.Close()
+	requireHandlerExit(t, exited)
+}
+
+func requireTruncationsNoticed(t *testing.T, frames <-chan string, path string) {
+	t.Helper()
 	for i := range 4 {
-		info, err := os.Stat(files.accessLog)
+		info, err := os.Stat(path)
 		require.NoError(t, err)
-		require.NoError(t, os.Truncate(files.accessLog, 0))
+		require.NoError(t, os.Truncate(path, 0))
 		time.Sleep(localLogPollInterval / 2)
 		line := fmt.Sprintf("%d %s", i, strings.Repeat("x", int(info.Size())))
-		appendToLog(t, files.accessLog, line+"\n")
+		appendToLog(t, path, line+"\n")
 		require.Equal(t, line, waitForFrame(t, frames))
 	}
+}
+
+// A log that cannot be watched is polled more often instead.
+func TestWatchLogFallsBackWhenLogCannotBeWatched(t *testing.T) {
+	changed, stop := watchLog(filepath.Join(t.TempDir(), "missing.log"))
+	stop()
+	require.Nil(t, changed)
+}
+
+// fsnotify watches the cleaned path, and ".." behind a directory link makes
+// that a name with no file. Truncations of the log are noticed all the same.
+func TestLocalLogNoticesTruncationThroughParentOfDirectoryLink(t *testing.T) {
+	files := setupSecretLogDir(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(files.root, "data", "site"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(files.root, "data", "site"), filepath.Join(files.root, "site")))
+	target := filepath.Join(files.root, "data", "short.log")
+	require.NoError(t, os.WriteFile(target, nil, 0o600))
+
+	url, header, exited := startLogServer(t)
+	ws, frames := dialLogSession(t, url, header)
+	selectLogFile(t, ws, files.root+"/site/../short.log")
+	requireFollowing(t, frames, func(line string) { appendToLog(t, target, line+"\n") })
+	requireTruncationsNoticed(t, frames, target)
 
 	_ = ws.Close()
 	requireHandlerExit(t, exited)

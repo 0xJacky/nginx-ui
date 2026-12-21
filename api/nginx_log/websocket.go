@@ -180,7 +180,7 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 // of its own, with a goroutine that does nothing else.
 func watchLog(path string) (changed <-chan struct{}, stop func()) {
 	switch runtime.GOOS {
-	case "darwin", "dragonfly", "freebsd", "netbsd", "openbsd":
+	case "darwin", "dragonfly", "freebsd", "ios", "netbsd", "openbsd":
 		return nil, func() {}
 	}
 	watcher, err := fsnotify.NewWatcher()
@@ -207,7 +207,10 @@ func watchLog(path string) (changed <-chan struct{}, stop func()) {
 			}
 		}
 	}()
-	_ = watcher.Add(path)
+	if err := watcher.Add(path); err != nil {
+		_ = watcher.Close()
+		return nil, func() {}
+	}
 	return signal, func() { _ = watcher.Close() }
 }
 
