@@ -94,11 +94,12 @@ func (head *followedHead) checkRead(file io.ReaderAt, from int64, data []byte) e
 		return nil
 	}
 	if from > 0 && !head.holdsTail(file, from) {
-		content, err := io.ReadAll(io.NewSectionReader(file, 0, secretLogHeadBytes))
+		// The head, and on up to from, where the tail is taken from.
+		content, err := io.ReadAll(io.NewSectionReader(file, 0, max(from, secretLogHeadBytes)))
 		if err != nil {
 			return err
 		}
-		if config.HasPrivateKeyLine(content) {
+		if config.HasPrivateKeyLine(content[:min(len(content), secretLogHeadBytes)]) {
 			return config.ErrSecretFileHiddenFromReadOnly
 		}
 		head.tail = nil

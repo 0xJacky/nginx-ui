@@ -289,7 +289,10 @@ func followLocalLog(
 			return false
 		default:
 		}
-		// Every line starts what is left of the data read.
+		// pending holds what is left of the data read, from the start of this
+		// line on. A piece of a line longer than maxLineBytes is judged as a
+		// line; with the default cap, the size of the head, it starts past the
+		// head.
 		if withholdSecrets {
 			if err := head.checkLine(offset-int64(len(pending)), line); err != nil {
 				reportLogError(errChan, err)

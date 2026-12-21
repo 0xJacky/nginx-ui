@@ -179,6 +179,34 @@ func TestFollowedHeadJudgesWhatIsRead(t *testing.T) {
 	require.Error(t, head.checkRead(failingReaderAt{}, secretLogHeadBytes+secretLogTailBytes-1, []byte("x")))
 }
 
+// Right past the first part the head is read once after a selection, and
+// then only what lies in front of the read position.
+func TestFollowedHeadReadsHeadOnceAfterSelection(t *testing.T) {
+	const logLine = "203.0.113.9 - - \"GET / HTTP/1.1\" 200\n"
+	selected := strings.Repeat(logLine, secretLogHeadBytes/len(logLine)+1)
+	file := &countingReaderAt{Reader: strings.NewReader(selected + strings.Repeat(logLine, 40))}
+
+	var head followedHead
+	for from := len(selected); from < int(file.Size()); from += len(logLine) {
+		file.reads = 0
+		require.NoError(t, head.checkRead(file, int64(from), []byte(logLine)))
+		if from > len(selected) {
+			require.Equal(t, 1, file.reads, "reads at %d", from)
+		}
+	}
+}
+
+// countingReaderAt counts the reads of a file.
+type countingReaderAt struct {
+	*strings.Reader
+	reads int
+}
+
+func (file *countingReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	file.reads++
+	return file.Reader.ReadAt(p, off)
+}
+
 // failingReaderAt fails every read.
 type failingReaderAt struct{}
 
