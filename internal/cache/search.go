@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -65,6 +66,29 @@ type SearchDocument struct {
 type SearchResult struct {
 	Document SearchDocument `json:"document"`
 	Score    float64        `json:"score"`
+	// MatchedContent is set when the document matched through its content,
+	// its text or its listen ports, rather than its name or path.
+	MatchedContent bool `json:"matched_content"`
+}
+
+// contentWithheld decides which files the index keeps by name and path only.
+var contentWithheld atomic.Pointer[func(path string, content []byte) bool]
+
+// SetContentWithheldRule installs the rule that decides which files the
+// index keeps by name and path only: their text is neither held in memory nor
+// matched by a search. The config package installs its secret file rule here,
+// which this package cannot import. A nil rule indexes every file in full.
+func SetContentWithheldRule(rule func(path string, content []byte) bool) {
+	if rule == nil {
+		contentWithheld.Store(nil)
+		return
+	}
+	contentWithheld.Store(&rule)
+}
+
+func isContentWithheld(path, content string) bool {
+	rule := contentWithheld.Load()
+	return rule != nil && (*rule)(path, []byte(content))
 }
 
 // indexedDocument keeps only what matching needs. The original content is
@@ -243,6 +267,17 @@ func (si *SearchIndexer) IndexDocument(doc SearchDocument) (err error) {
 	// Additional size check as a safety measure
 	if len(doc.Content) > maxDocumentContentSize {
 		return fmt.Errorf("document content too large: %d bytes", len(doc.Content))
+	}
+
+	// Secret files, such as private keys and password lists, stay findable by
+	// name and path, but their text is dropped: a search must not tell anyone
+	// what they contain.
+	path := doc.Path
+	if path == "" {
+		path = doc.ID
+	}
+	if isContentWithheld(path, doc.Content) {
+		doc.Content = ""
 	}
 
 	hash := hashContent(doc.Content)
@@ -492,8 +527,8 @@ func (si *SearchIndexer) searchWithType(ctx context.Context, queryStr string, do
 		if docType != "" && doc.docType != docType {
 			continue
 		}
-		if score, ok := doc.score(&q); ok {
-			matches = append(matches, scoredDocument{doc: doc, score: score})
+		if score, content, ok := doc.score(&q); ok {
+			matches = append(matches, scoredDocument{doc: doc, score: score, content: content})
 		}
 	}
 
@@ -520,7 +555,8 @@ func (si *SearchIndexer) searchWithType(ctx context.Context, queryStr string, do
 				Path:      m.doc.path,
 				UpdatedAt: m.doc.updatedAt,
 			},
-			Score: m.score,
+			Score:          m.score,
+			MatchedContent: m.content,
 		}
 	}
 
@@ -532,48 +568,51 @@ func (si *SearchIndexer) searchWithType(ctx context.Context, queryStr string, do
 }
 
 type scoredDocument struct {
-	doc   *indexedDocument
-	score float64
+	doc     *indexedDocument
+	score   float64
+	content bool
 }
 
-// score returns the best matching tier for the query.
-func (d *indexedDocument) score(q *searchQuery) (float64, bool) {
+// score returns the best matching tier for the query, and whether that tier
+// matched the content (the text or the listen ports) of the document.
+func (d *indexedDocument) score(q *searchQuery) (score float64, content bool, ok bool) {
 	name := d.lowerName
 
 	// Name tiers
 	if name == q.text || strings.TrimSuffix(name, ".conf") == q.text {
-		return scoreNameExact, true
+		return scoreNameExact, false, true
 	}
 	if q.port != 0 {
 		for _, port := range d.ports {
 			if port == q.port {
-				return scorePort, true
+				// The port comes from the content, unless the name holds it too.
+				return scorePort, !strings.Contains(name, q.text), true
 			}
 		}
 	}
 	if strings.HasPrefix(name, q.text) {
-		return scoreNamePrefix + closeness(q.text, name), true
+		return scoreNamePrefix + closeness(q.text, name), false, true
 	}
 	if strings.Contains(name, q.text) {
-		return scoreNameContains + closeness(q.text, name), true
+		return scoreNameContains + closeness(q.text, name), false, true
 	}
 	if q.fuzzy {
 		if distance, ok := d.fuzzyNameDistance(q); ok {
-			return scoreNameFuzzy - float64(distance)*20 + closeness(q.text, name), true
+			return scoreNameFuzzy - float64(distance)*20 + closeness(q.text, name), false, true
 		}
 	}
 
 	// Path and content tiers. Digits in directory names are noise for numeric queries.
 	if !q.numeric && strings.Contains(d.lowerPath, q.text) {
-		return scorePathContains, true
+		return scorePathContains, false, true
 	}
 	if count := strings.Count(d.lowerContent, q.text); count > 0 {
-		return scoreContent + float64(min(count, maxContentBonus)), true
+		return scoreContent + float64(min(count, maxContentBonus)), true, true
 	}
 	if len(q.terms) > 0 && containsAllTerms(d.lowerContent, d.lowerPath, q.terms) {
-		return scoreContentTerms, true
+		return scoreContentTerms, !containsAllTerms("", d.lowerPath, q.terms), true
 	}
-	return 0, false
+	return 0, false, false
 }
 
 // closeness is a bonus below 50 that favors names close in length to the query.

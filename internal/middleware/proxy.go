@@ -368,8 +368,13 @@ func redactResponseFields(payload map[string]any, fields []string) {
 // redactReadOnlyServiceTokenProxyResponse applies the read-only rule to a
 // child node's response. A refused read replaces the response with the same
 // cosy error the local handler returns. On a route the child classifies
-// itself, a child that did not confirm doing so gets the stricter redaction.
+// itself, a child that did not confirm doing so gets the stricter redaction,
+// and its searched list is refused.
 func redactReadOnlyServiceTokenProxyResponse(response *http.Response, route string, childWithheldSecretFiles bool) error {
+	if _, searchesContent := readOnlyServiceTokenSearchedLists[route]; searchesContent &&
+		!childWithheldSecretFiles && proxyRequestSearches(response.Request) {
+		return refuseProxyResponse(response, route, ErrProxyNodeCannotWithholdSecretFiles)
+	}
 	redact := readOnlyServiceTokenProxyRedactions[route]
 	if unconfirmed, classifiedByChild := readOnlyServiceTokenUnconfirmedProxyRedactions[route]; classifiedByChild && !childWithheldSecretFiles {
 		redact = unconfirmed
@@ -394,15 +399,24 @@ func rewriteProxyJSONResponse(response *http.Response, route string, redact prox
 		if !errors.As(err, &refusal) {
 			return fmt.Errorf("redact service token response for %s: %w", route, err)
 		}
-		// A 403 is allowed here although proxy refusals avoid it: this runs
-		// only for a service token, never for the web UI's login token, so it
-		// cannot sign the web UI out.
-		response.StatusCode = http.StatusForbidden
-		response.Status = strconv.Itoa(http.StatusForbidden) + " " + http.StatusText(http.StatusForbidden)
-		response.Header.Set("Content-Type", "application/json; charset=utf-8")
-		return writeProxyJSONResponse(response, route, refusal)
+		return refuseProxyResponse(response, route, refusal)
 	}
 	return writeProxyJSONResponse(response, route, payload)
+}
+
+// refuseProxyResponse replaces a child's answer with the cosy error the local
+// handler returns. A 403 is allowed here although proxy refusals avoid it:
+// this runs only for a service token, never for the web UI's login token, so
+// it cannot sign the web UI out.
+func refuseProxyResponse(response *http.Response, route string, refusal error) error {
+	if response.Body != nil {
+		_ = response.Body.Close()
+	}
+	response.StatusCode = http.StatusForbidden
+	response.Status = strconv.Itoa(http.StatusForbidden) + " " + http.StatusText(http.StatusForbidden)
+	response.Header.Set("Content-Type", "application/json; charset=utf-8")
+	response.Header.Del("Content-Encoding")
+	return writeProxyJSONResponse(response, route, refusal)
 }
 
 func normalizeProxyResponse(resp *http.Response) int {

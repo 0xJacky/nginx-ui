@@ -197,13 +197,16 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"certificate.GetDnsCredentialList":              {routes: []string{"GET /api/dns_credentials"}},
 	"config.GetConfig":                              {routes: []string{"GET /api/config"}},
 	"config.GetConfigHistory":                       {routes: []string{"GET /api/config_histories"}},
+	"config.GetConfigs":                             {routes: []string{"GET /api/configs"}},
 	"dns.GetDomain":                                 {routes: []string{"GET /api/dns/domains/:id"}},
 	"dns.ListDomains":                               {routes: []string{"GET /api/dns/domains"}},
 	"external_notify.redactConfigForReadOnlyTokens": {routes: []string{"GET /api/external_notifies", "GET /api/external_notifies/:id"}},
 	"nginx_log.Log":                                 {routes: []string{"GET /api/nginx_log"}},
+	"sites.GetSiteList":                             {routes: []string{"GET /api/sites"}},
 	"sites.healthCheckSecretViewFor": {routes: []string{
 		"GET /api/site_navigation", "GET /api/site_navigation/health_check/:id", "GET /api/site_navigation_ws",
 	}},
+	"streams.GetStreams":         {routes: []string{"GET /api/streams"}},
 	"upstream_discovery.setView": {routes: []string{"GET /api/upstream_discoveries", "GET /api/upstream_discoveries/:id"}},
 }
 

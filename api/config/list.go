@@ -8,6 +8,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
@@ -75,6 +76,10 @@ func GetConfigs(c *gin.Context) {
 		Sort:        order,
 		NamespaceID: namespaceId,
 		IncludeDirs: true, // Keep directories for the list.go endpoint
+		// The search matches file content, which read-only service tokens
+		// may not read for secret files, also when a controller relays the
+		// list: only this node knows what its directives reference.
+		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
 	}
 
 	// Get config files from directory and create entities

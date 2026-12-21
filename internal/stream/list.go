@@ -19,6 +19,9 @@ type ListOptions struct {
 	OrderBy     string
 	Sort        string
 	NamespaceID uint64
+	// WithholdSecretFiles keeps the search from matching the content of
+	// files the caller may not read.
+	WithholdSecretFiles bool
 }
 
 // GetStreamConfigs retrieves and processes stream configurations with database integration
@@ -32,6 +35,8 @@ func GetStreamConfigs(ctx context.Context, options *ListOptions, streams []*mode
 		Sort:        options.Sort,
 		NamespaceID: options.NamespaceID,
 		IncludeDirs: false, // Filter out directories for stream configurations
+
+		WithholdSecretFiles: options.WithholdSecretFiles,
 	}
 
 	// Create processor with stream-specific logic

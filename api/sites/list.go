@@ -3,6 +3,7 @@ package sites
 import (
 	"net/http"
 
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -20,6 +21,9 @@ func GetSiteList(c *gin.Context) {
 		OrderBy:     c.Query("sort_by"),
 		Sort:        c.DefaultQuery("order", "desc"),
 		NamespaceID: cast.ToUint64(c.Query("namespace_id")),
+		// The search matches file content, which read-only service tokens
+		// may not read for secret files.
+		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
 	}
 
 	// Get sites from database

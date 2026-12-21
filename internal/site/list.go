@@ -22,6 +22,9 @@ type ListOptions struct {
 	OrderBy     string
 	Sort        string
 	NamespaceID uint64
+	// WithholdSecretFiles keeps the search from matching the content of
+	// files the caller may not read.
+	WithholdSecretFiles bool
 }
 
 // GetSiteConfigs retrieves and processes site configurations with database integration
@@ -35,6 +38,8 @@ func GetSiteConfigs(ctx context.Context, options *ListOptions, sites []*model.Si
 		Sort:        options.Sort,
 		NamespaceID: options.NamespaceID,
 		IncludeDirs: false, // Filter out directories for site configurations
+
+		WithholdSecretFiles: options.WithholdSecretFiles,
 	}
 
 	// Create processor with site-specific logic

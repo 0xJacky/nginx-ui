@@ -13,6 +13,12 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
+func init() {
+	// The search index matches file content. It keeps the files that are
+	// secret by their extension or content by name and path only.
+	cache.SetContentWithheldRule(IsSecretFileContent)
+}
+
 // GenericListOptions represents the options for listing configurations
 type GenericListOptions struct {
 	Search      string
@@ -22,6 +28,9 @@ type GenericListOptions struct {
 	Sort        string
 	NamespaceID uint64
 	IncludeDirs bool // Whether to include directories in the results, default is false (filter out directories)
+	// WithholdSecretFiles keeps the search from matching the content of
+	// files the caller may not read, see middleware.WithholdSecretFiles.
+	WithholdSecretFiles bool
 }
 
 // Entity represents a generic configuration entity interface
@@ -86,7 +95,11 @@ func GetGenericConfigs[T Entity](
 	var hasSearchResults bool
 	if options.Search != "" {
 		logger.Debugf("Starting fuzzy search for query '%s' in directory '%s'", options.Search, processor.Paths.AvailableDir)
-		searchFilteredFiles, err = performFuzzySearch(ctx, options.Search, processor.Paths.AvailableDir)
+		var readable map[string]struct{}
+		if options.WithholdSecretFiles {
+			readable = readableListedFiles(processor.Paths.AvailableDir, configFiles)
+		}
+		searchFilteredFiles, err = performFuzzySearch(ctx, options.Search, processor.Paths.AvailableDir, configFiles, readable)
 		if err != nil {
 			// Fallback to original behavior if search fails
 			logger.Debugf("Fuzzy search failed, falling back to simple string matching: %v", err)
@@ -180,8 +193,11 @@ func GetGenericConfigs[T Entity](
 	return sortedConfigs, nil
 }
 
-// performFuzzySearch performs fuzzy search using the search index
-func performFuzzySearch(ctx context.Context, query, availableDir string) ([]string, error) {
+// performFuzzySearch performs fuzzy search using the search index and
+// returns the names of the listed files that match. For a caller that is
+// refused secret files, readable is the result of readableListedFiles, and a
+// content match counts only on one of those files.
+func performFuzzySearch(ctx context.Context, query, availableDir string, listed []os.DirEntry, readable map[string]struct{}) ([]string, error) {
 
 	// Determine search type based on directory
 	var searchType string
@@ -214,9 +230,26 @@ func performFuzzySearch(ctx context.Context, query, availableDir string) ([]stri
 	}
 
 	// Extract filenames from search results
+	listedNames := make(map[string]struct{}, len(listed))
+	for _, entry := range listed {
+		listedNames[entry.Name()] = struct{}{}
+	}
 	var filenames []string
 	for _, result := range results {
 		filename := filepath.Base(result.Document.Path)
+		if _, ok := listedNames[filename]; !ok {
+			continue
+		}
+		// The search must not match content the caller may not read. The
+		// index keeps no text of files that are secret by extension or
+		// content; this leaves out the files a secret directive names and
+		// files elsewhere, including gone ones, that share a listed name. A
+		// match on the name or path stays, the list shows both anyway.
+		if readable != nil && result.MatchedContent {
+			if _, ok := readable[result.Document.Path]; !ok {
+				continue
+			}
+		}
 		filenames = append(filenames, filename)
 	}
 
@@ -225,6 +258,48 @@ func performFuzzySearch(ctx context.Context, query, availableDir string) ([]stri
 		query, availableDir, filenames, len(filenames))
 
 	return filenames, nil
+}
+
+// readableListedFiles classifies every listed file for a caller that is
+// refused secret files. It runs before the search and looks at each listed
+// file once, so the work does not depend on what the search matches. The
+// result holds the paths the index knows each readable file by: its own and,
+// for a symlink, its target's.
+func readableListedFiles(dir string, listed []os.DirEntry) map[string]struct{} {
+	references := SecretFileReferences()
+	base := nginx.GetConfPath(dir)
+	root := nginx.GetConfPath()
+	resolvedRoot, rootErr := nginx.EvalSymlinks(root)
+
+	readable := make(map[string]struct{}, len(listed))
+	for _, entry := range listed {
+		if entry.IsDir() {
+			continue
+		}
+		path := filepath.Join(base, entry.Name())
+		if IsSecretFile(path, nil, references) {
+			continue
+		}
+		readable[path] = struct{}{}
+		if entry.Type()&os.ModeSymlink == 0 {
+			continue
+		}
+		// The scanner indexes a symlink by its target, kept below the
+		// configured root when it lies there.
+		resolved, err := nginx.EvalSymlinks(path)
+		if err != nil {
+			continue
+		}
+		readable[filepath.Clean(resolved)] = struct{}{}
+		if rootErr != nil {
+			continue
+		}
+		if relative, err := filepath.Rel(resolvedRoot, resolved); err == nil &&
+			relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			readable[filepath.Join(root, relative)] = struct{}{}
+		}
+	}
+	return readable
 }
 
 // contains checks if a string slice contains a specific string

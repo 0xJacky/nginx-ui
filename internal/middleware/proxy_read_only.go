@@ -3,6 +3,7 @@ package middleware
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -53,6 +54,37 @@ var readOnlyServiceTokenUnconfirmedProxyRedactions = map[string]proxyJSONRedacto
 	"/api/config_histories": redactJSONListItems(redactJSONBackupContent),
 }
 
+// readOnlyServiceTokenSearchedLists are the lists whose search parameter also
+// matches file content. The controller asks the child to leave out the
+// content of its secret files, as for the routes above. A child that does not
+// confirm may have matched it, so the controller refuses a searched list from
+// it. A list without a search matches no content and is relayed as it is.
+var readOnlyServiceTokenSearchedLists = map[string]struct{}{
+	"/api/configs": {},
+	"/api/sites":   {},
+	"/api/streams": {},
+}
+
+// childClassifiesSecretFiles reports whether the controller asks the child
+// to withhold its own secret files on route.
+func childClassifiesSecretFiles(route string) bool {
+	_, reads := readOnlyServiceTokenUnconfirmedProxyRedactions[route]
+	_, searches := readOnlyServiceTokenSearchedLists[route]
+	return reads || searches
+}
+
+// proxyRequestSearches reports whether a relayed request carries a search. A
+// response without its request cannot show that it does not, so it counts as
+// searched.
+func proxyRequestSearches(request *http.Request) bool {
+	if request == nil || request.URL == nil {
+		return true
+	}
+	return slices.ContainsFunc(request.URL.Query()["search"], func(value string) bool {
+		return value != ""
+	})
+}
+
 // proxyReadOnlyServiceTokenQuery marks a request relayed for a read-only
 // service token. Like proxyVerifiedTwoFactorQuery it is set or removed by
 // every proxy before the node transport signs the complete query, so a client
@@ -87,7 +119,7 @@ func WithholdSecretFiles(c *gin.Context) bool {
 func setProxyReadOnlyServiceToken(request *http.Request, route string, readOnly bool) {
 	values := request.URL.Query()
 	values.Del(proxyReadOnlyServiceTokenQuery)
-	if _, classifiedByChild := readOnlyServiceTokenUnconfirmedProxyRedactions[route]; readOnly && classifiedByChild {
+	if readOnly && childClassifiesSecretFiles(route) {
 		values.Set(proxyReadOnlyServiceTokenQuery, "true")
 	}
 	request.URL.RawQuery = values.Encode()

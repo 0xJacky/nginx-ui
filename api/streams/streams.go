@@ -9,6 +9,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/clustersync"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/stream"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
@@ -76,6 +77,9 @@ func GetStreams(c *gin.Context) {
 		OrderBy:     c.Query("order_by"),
 		Sort:        c.DefaultQuery("sort", "desc"),
 		NamespaceID: cast.ToUint64(c.Query("namespace_id")),
+		// The search matches file content, which read-only service tokens
+		// may not read for secret files.
+		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
 	}
 
 	// Get streams from database
