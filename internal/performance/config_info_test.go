@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -283,6 +284,20 @@ func TestGetNginxWorkerConfigInfo_MissingFile(t *testing.T) {
 	}
 }
 
+// A file that does not parse must not load as if it held the defaults: saving
+// them once the file is repaired would overwrite its settings.
+func TestGetNginxWorkerConfigInfo_UnparseableFile(t *testing.T) {
+	writeConf(t, "worker_processes 8;\nevents {\n    worker_connections 4096;\n}\nhttp {\n    gzip on;\n")
+
+	info, err := GetNginxWorkerConfigInfo()
+	if err == nil || !strings.Contains(err.Error(), "failed to parse nginx.conf") {
+		t.Errorf("GetNginxWorkerConfigInfo() error = %v, want a parse error", err)
+	}
+	if info == nil || info.WorkerProcesses != 8 || info.WorkerConnections != 4096 {
+		t.Errorf("info = %+v, want the worker settings for the status page", info)
+	}
+}
+
 func TestGetNginxWorkerConfigInfo_WorkerProcessesAuto(t *testing.T) {
 	writeConf(t, "worker_processes auto;\nevents {\n    worker_connections 65535;\n}\n")
 
@@ -379,6 +394,7 @@ func TestGetNginxWorkerConfigInfo_ProxyCachePath(t *testing.T) {
 				LoaderFiles:      "200",
 				LoaderSleep:      "20ms",
 				LoaderThreshold:  "100ms",
+				LoadedZone:       "one",
 			},
 		},
 		{
@@ -395,6 +411,7 @@ func TestGetNginxWorkerConfigInfo_ProxyCachePath(t *testing.T) {
 				KeysZone:    "two:1m",
 				Inactive:    "60m",
 				MaxSize:     "1g",
+				LoadedZone:  "two",
 			},
 		},
 		{

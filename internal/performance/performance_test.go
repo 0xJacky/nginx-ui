@@ -75,6 +75,23 @@ func TestGetPerformanceData_StubStatusDisabled(t *testing.T) {
 	}
 }
 
+// The status page keeps its numbers while nginx.conf is broken: the running
+// nginx still uses the configuration it loaded before.
+func TestGetPerformanceData_UnparseableConfig(t *testing.T) {
+	pretendNginxRunning(t)
+	setStubStatusProvider(t, fixedStubStatus{data: &StubStatusData{Active: 5}})
+	writeConf(t, "worker_processes 8;\nevents {\n    worker_connections 4096;\n}\nhttp {\n    gzip on;\n")
+
+	got := GetPerformanceData()
+
+	if !got.Running || !got.StubStatusEnabled || got.Error != "" {
+		t.Errorf("GetPerformanceData() = %+v, want a running nginx without an error", got)
+	}
+	if got.Info.Active != 5 || got.Info.WorkerProcesses != 8 || got.Info.WorkerConnections != 4096 {
+		t.Errorf("Info = %+v, want the counters and worker settings", got.Info)
+	}
+}
+
 func TestGetNginxProcessInfo_HostViaSSH(t *testing.T) {
 	previous := settings.NginxSettings.HostMode
 	settings.NginxSettings.HostMode = settings.HostModeSSH

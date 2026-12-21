@@ -53,9 +53,11 @@ func GetPerformanceData() NginxPerformanceResponse {
 		}
 	}
 
-	// Get Nginx config information
+	// Get Nginx config information. The worker settings shown here are also
+	// known for a file that does not parse, which is not logged: this runs on
+	// every update of the status page.
 	configInfo, err := GetNginxWorkerConfigInfo()
-	if err != nil {
+	if configInfo == nil {
 		logger.Warn("Failed to get Nginx config info:", err)
 		return NginxPerformanceResponse{
 			StubStatusEnabled: stubStatusEnabled,

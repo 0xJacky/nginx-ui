@@ -11,6 +11,12 @@ import ProxyCacheConfig from './ParamsOpt/ProxyCacheConfig.vue'
 const visible = ref(false)
 const { message } = useGlobalApp()
 const loading = ref(false)
+// Whether data holds the settings read from nginx.conf. Until then OK stays
+// disabled: saving the defaults below would overwrite the settings in the file.
+const isLoaded = ref(false)
+// Changes whenever settings are loaded, so the cache form, which splits its
+// time and size fields only when it is created, shows the new values.
+const settingsVersion = ref(0)
 const data = ref<NginxConfigInfo>({
   worker_processes: '4',
   worker_connections: 1024,
@@ -54,8 +60,11 @@ async function openPerformanceModal() {
 // Load performance settings
 async function fetchPerformanceSettings() {
   loading.value = true
+  isLoaded.value = false
   try {
     data.value = await ngx.get_performance()
+    isLoaded.value = true
+    settingsVersion.value++
   }
   catch (error) {
     console.error('Failed to get Nginx performance settings:', error)
@@ -68,6 +77,8 @@ async function fetchPerformanceSettings() {
 
 // Save performance settings
 async function savePerformanceSettings() {
+  if (!isLoaded.value)
+    return
   loading.value = true
   try {
     const params: NginxPerfOpt = {
@@ -86,6 +97,13 @@ async function savePerformanceSettings() {
       proxy_cache: data.value.proxy_cache,
     }
     await ngx.update_performance(params)
+    // The dialog stays open, and the server finds the proxy cache to update by
+    // the zone name it was loaded with. A cache that was written goes by its
+    // new name from now on. Everything else stays as the user left it: the
+    // answer fills in defaults for what the file does not set.
+    const cache = data.value.proxy_cache
+    if (cache.enabled && cache.path && cache.keys_zone)
+      cache.loaded_zone = cache.keys_zone.split(':')[0]
     message.success($gettext('Performance settings saved successfully'))
   }
   catch (error) {
@@ -117,10 +135,23 @@ async function savePerformanceSettings() {
       v-model:open="visible"
       :title="$gettext('Params Optimization')"
       :mask-closable="false"
-      :ok-button-props="{ loading }"
+      :ok-button-props="{ loading, disabled: !isLoaded }"
       @ok="savePerformanceSettings"
     >
+      <AAlert
+        v-if="!loading && !isLoaded"
+        type="error"
+        show-icon
+        :title="$gettext('Failed to get Nginx performance settings')"
+      >
+        <template #action>
+          <AButton size="small" @click="fetchPerformanceSettings">
+            {{ $gettext('Retry') }}
+          </AButton>
+        </template>
+      </AAlert>
       <ATabs
+        v-else
         :items="[
           {
             key: 'performance',
@@ -139,6 +170,7 @@ async function savePerformanceSettings() {
           />
           <ProxyCacheConfig
             v-else
+            :key="settingsVersion"
             v-model="data.proxy_cache"
           />
         </template>
