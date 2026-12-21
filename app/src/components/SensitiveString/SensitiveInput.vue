@@ -8,7 +8,13 @@ const props = defineProps<{
   /** Protected settings path to reveal from. Ignored when `resolve` is given. */
   path?: string
   placeholder?: string
-  /** Reveals a value that does not live in settings, such as a node's secret. */
+  /**
+   * Reveals a value that does not live in settings, such as a node's secret.
+   * A reveal is dropped when the bound value changes while it is pending. A
+   * resolve that fetches per record, in a form whose records can share the
+   * same stored value (every node secret comes back redacted), must also key
+   * the field by the record, so one record's secret never lands in the next.
+   */
   resolve?: () => Promise<string>
 }>()
 
@@ -35,6 +41,12 @@ const {
 
 async function copyValue() {
   const value = await getValueForCopy()
+  // The field moved on to another value before the stored one arrived.
+  if (value === undefined) {
+    message.warning($gettext('Not copied: the value changed before it was revealed'))
+    return
+  }
+
   try {
     await copyText(value)
     message.success($gettext('Copied'))

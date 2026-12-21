@@ -119,9 +119,12 @@ const columns: StdTableColumn[] = [
         if (context.formData.legacy_secret === undefined)
           context.formData.legacy_secret = ''
 
+        // Keyed by the node: every stored secret comes back as the same
+        // redacted value, so only the key shows the form moved to another node.
         return context.formData.id
           ? (
               <SensitiveInput
+                key={context.formData.id}
                 v-model={context.formData.legacy_secret}
                 placeholder={$gettext('Leave blank for no change')}
                 resolve={() => nodeApi.getSecret(context.formData.id).then(({ value }) => value)}
