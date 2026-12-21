@@ -267,6 +267,11 @@ func TestRelayedServiceTokenWritesKeepRedactionInEveryShape(t *testing.T) {
 		}
 	})
 
+	// The child answers the EAB credentials as the redaction placeholder to
+	// every caller, the controller's node principal included, so an
+	// interactive administrator reads the placeholder through the relay as
+	// well. For a service token the controller still removes the fields. The
+	// record read back and saved through the relay keeps the stored values.
 	t.Run("acme user", func(t *testing.T) {
 		fields := []string{"eab_key_id", "eab_hmac_key"}
 		for _, caller := range relayedWriteCallers {
@@ -279,22 +284,43 @@ func TestRelayedServiceTokenWritesKeepRedactionInEveryShape(t *testing.T) {
 					EABKeyID: keyID, EABHMACKey: hmacKey}
 				require.NoError(t, f.db.Create(user).Error)
 				id := strconv.FormatUint(user.ID, 10)
+				requireEABRedacted := func(res *httptest.ResponseRecorder, keep string) {
+					t.Helper()
+					require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+					requireRedacted(t, res.Body.String(), keep, false, []string{keyID, hmacKey}, nil)
+					for _, field := range fields {
+						if caller.seesSecrets {
+							require.Contains(t, res.Body.String(), `"`+field+`":"`+appsettings.RedactedSensitiveValue+`"`)
+						} else {
+							require.NotContains(t, res.Body.String(), `"`+field+`"`)
+						}
+					}
+				}
 
 				// The email and directory stay the same, so the child does
 				// not register the account again.
 				res := f.relay(t, http.MethodPost, "/api/acme_users/"+id, token, map[string]any{
 					"name": name + "-renamed", "email": user.Email, "ca_dir": user.CADir,
 				})
-				require.Equal(t, http.StatusOK, res.Code, res.Body.String())
-				requireRedacted(t, res.Body.String(), name+"-renamed", caller.seesSecrets, []string{keyID, hmacKey}, fields)
+				requireEABRedacted(res, name+"-renamed")
 
 				res = f.relay(t, http.MethodGet, "/api/acme_users/"+id, token, nil)
-				require.Equal(t, http.StatusOK, res.Code, res.Body.String())
-				requireRedacted(t, res.Body.String(), name+"-renamed", caller.seesSecrets, []string{keyID, hmacKey}, fields)
+				requireEABRedacted(res, name+"-renamed")
 
 				res = f.relay(t, http.MethodGet, "/api/acme_users", token, nil)
-				require.Equal(t, http.StatusOK, res.Code, res.Body.String())
-				requireRedacted(t, res.Body.String(), name+"-renamed", caller.seesSecrets, []string{keyID, hmacKey}, fields)
+				requireEABRedacted(res, name+"-renamed")
+
+				res = f.relay(t, http.MethodGet, "/api/acme_users/"+id, token, nil)
+				var record map[string]any
+				require.NoError(t, json.Unmarshal(res.Body.Bytes(), &record))
+				record["name"] = name + "-saved"
+				res = f.relay(t, http.MethodPost, "/api/acme_users/"+id, token, record)
+				requireEABRedacted(res, name+"-saved")
+				var stored model.AcmeUser
+				require.NoError(t, f.db.First(&stored, user.ID).Error)
+				require.Equal(t, name+"-saved", stored.Name, "the child saved the record")
+				require.Equal(t, keyID, stored.EABKeyID, "the child kept the stored key ID")
+				require.Equal(t, hmacKey, stored.EABHMACKey, "the child kept the stored HMAC key")
 
 				res = f.relay(t, http.MethodDelete, "/api/acme_users/"+id, token, nil)
 				require.Equal(t, http.StatusNoContent, res.Code, res.Body.String())
@@ -305,6 +331,31 @@ func TestRelayedServiceTokenWritesKeepRedactionInEveryShape(t *testing.T) {
 				require.Equal(t, http.StatusNoContent, res.Code, res.Body.String())
 				require.Empty(t, res.Body.String())
 				require.NoError(t, f.db.First(&model.AcmeUser{}, id).Error, "the child recovered the account")
+			})
+		}
+	})
+
+	// Revealing the EAB credentials is refused through the relay: the
+	// controller refuses a service token before forwarding, and the child
+	// refuses the controller's node principal, as it does for a node's
+	// secret and the protected settings.
+	t.Run("acme user EAB reveal", func(t *testing.T) {
+		user := &model.AcmeUser{Name: "reveal-acme", Email: "reveal@example.com", CADir: "https://acme.invalid/directory",
+			EABKeyID: "REVEAL-EAB-ID", EABHMACKey: "REVEAL-EAB-HMAC"}
+		require.NoError(t, f.db.Create(user).Error)
+		path := "/api/acme_users/" + strconv.FormatUint(user.ID, 10) + "/eab"
+		for _, caller := range relayedWriteCallers {
+			t.Run(caller.name, func(t *testing.T) {
+				res := f.relay(t, http.MethodGet, path, caller.token(f), nil)
+				if caller.seesSecrets {
+					// Forwarded, then refused by the child.
+					require.Equal(t, http.StatusServiceUnavailable, res.Code, res.Body.String())
+					require.Equal(t, "403", res.Header().Get("X-Nginx-UI-Upstream-Status"))
+				} else {
+					require.Equal(t, http.StatusForbidden, res.Code, res.Body.String())
+				}
+				require.NotContains(t, res.Body.String(), user.EABKeyID)
+				require.NotContains(t, res.Body.String(), user.EABHMACKey)
 			})
 		}
 	})

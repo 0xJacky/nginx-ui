@@ -5,6 +5,8 @@
 package acmetest
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -39,7 +41,35 @@ type CA struct {
 
 type account struct {
 	key string
-	eab bool
+	eab *externalAccountBinding
+}
+
+// externalAccountBinding is the binding a new account was requested with.
+type externalAccountBinding struct {
+	keyID        string
+	signingInput string
+	signature    []byte
+}
+
+// parseExternalAccountBinding reads the binding of a request for a new
+// account, or returns nil when the request carries none.
+func parseExternalAccountBinding(raw json.RawMessage) *externalAccountBinding {
+	if len(raw) == 0 {
+		return nil
+	}
+	var jws struct{ Protected, Payload, Signature string }
+	_ = json.Unmarshal(raw, &jws)
+	header, _ := base64.RawURLEncoding.DecodeString(jws.Protected)
+	var protected struct {
+		KID string `json:"kid"`
+	}
+	_ = json.Unmarshal(header, &protected)
+	signature, _ := base64.RawURLEncoding.DecodeString(jws.Signature)
+	return &externalAccountBinding{
+		keyID:        protected.KID,
+		signingInput: jws.Protected + "." + jws.Payload,
+		signature:    signature,
+	}
 }
 
 // New starts a stand-in CA. Certificate verification is off while the test
@@ -145,7 +175,33 @@ func (ca *CA) AccountKey(uri string) string {
 func (ca *CA) BoundToExternalAccount(uri string) bool {
 	ca.mu.Lock()
 	defer ca.mu.Unlock()
-	return ca.accounts[uri].eab
+	return ca.accounts[uri].eab != nil
+}
+
+// ExternalAccountKeyID is the key ID of the external account the account was
+// bound to, or "" for an account created without a binding.
+func (ca *CA) ExternalAccountKeyID(uri string) string {
+	ca.mu.Lock()
+	defer ca.mu.Unlock()
+	if binding := ca.accounts[uri].eab; binding != nil {
+		return binding.keyID
+	}
+	return ""
+}
+
+// BoundWithHMACKey tells whether the binding of the account was signed, with
+// HS256, by the base64url encoded HMAC key.
+func (ca *CA) BoundWithHMACKey(uri, hmacEncoded string) bool {
+	ca.mu.Lock()
+	binding := ca.accounts[uri].eab
+	ca.mu.Unlock()
+	key, err := base64.RawURLEncoding.DecodeString(hmacEncoded)
+	if binding == nil || err != nil {
+		return false
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(binding.signingInput))
+	return hmac.Equal(mac.Sum(nil), binding.signature)
 }
 
 func (ca *CA) newAccount(w http.ResponseWriter, r *http.Request) {
@@ -190,11 +246,16 @@ func (ca *CA) newAccount(w http.ResponseWriter, r *http.Request) {
 
 	ca.mu.Lock()
 	uri := fmt.Sprintf("%s/account/%d", ca.URL, len(ca.accounts)+1)
-	ca.accounts[uri] = account{key: protected.JWK.X + "." + protected.JWK.Y, eab: len(request.ExternalAccountBinding) > 0}
+	ca.accounts[uri] = account{key: protected.JWK.X + "." + protected.JWK.Y, eab: parseExternalAccountBinding(request.ExternalAccountBinding)}
 	ca.mu.Unlock()
 	w.Header().Set("Location", uri)
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]any{"status": "valid", "contact": request.Contact})
+	created := map[string]any{"status": "valid", "contact": request.Contact}
+	if len(request.ExternalAccountBinding) > 0 {
+		// Some CAs, step-ca among them, repeat the binding in the account.
+		created["externalAccountBinding"] = request.ExternalAccountBinding
+	}
+	_ = json.NewEncoder(w).Encode(created)
 }
 
 // PublicKey formats a P-256 public key the way AccountKey returns it.

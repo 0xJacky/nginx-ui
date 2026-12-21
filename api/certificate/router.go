@@ -59,6 +59,9 @@ func InitCertificateWebSocketRouter(r *gin.RouterGroup) {
 func InitAcmeUserRouter(r *gin.RouterGroup) {
 	r.GET("acme_users", GetAcmeUserList)
 	r.GET("acme_users/:id", GetAcmeUser)
+	// The stored EAB credentials are revealed on the same terms as a node's
+	// secret: to an interactive administrator with a verified secure session.
+	r.GET("acme_users/:id/eab", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), RevealAcmeUserEAB)
 	o := r.Group("", middleware.RequireSecureSession())
 	{
 		o.POST("acme_users", CreateAcmeUser)
