@@ -347,7 +347,13 @@ func TestRelayedServiceTokenWritesKeepRedactionInEveryShape(t *testing.T) {
 		for _, caller := range relayedWriteCallers {
 			t.Run(caller.name, func(t *testing.T) {
 				res := f.relay(t, http.MethodGet, path, caller.token(f), nil)
-				require.NotEqual(t, http.StatusOK, res.Code, res.Body.String())
+				if caller.seesSecrets {
+					// Forwarded, then refused by the child.
+					require.Equal(t, http.StatusServiceUnavailable, res.Code, res.Body.String())
+					require.Equal(t, "403", res.Header().Get("X-Nginx-UI-Upstream-Status"))
+				} else {
+					require.Equal(t, http.StatusForbidden, res.Code, res.Body.String())
+				}
 				require.NotContains(t, res.Body.String(), user.EABKeyID)
 				require.NotContains(t, res.Body.String(), user.EABHMACKey)
 			})

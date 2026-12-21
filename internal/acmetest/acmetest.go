@@ -250,7 +250,12 @@ func (ca *CA) newAccount(w http.ResponseWriter, r *http.Request) {
 	ca.mu.Unlock()
 	w.Header().Set("Location", uri)
 	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]any{"status": "valid", "contact": request.Contact})
+	created := map[string]any{"status": "valid", "contact": request.Contact}
+	if len(request.ExternalAccountBinding) > 0 {
+		// Some CAs, step-ca among them, repeat the binding in the account.
+		created["externalAccountBinding"] = request.ExternalAccountBinding
+	}
+	_ = json.NewEncoder(w).Encode(created)
 }
 
 // PublicKey formats a P-256 public key the way AccountKey returns it.

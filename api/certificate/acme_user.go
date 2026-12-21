@@ -24,11 +24,14 @@ var eabCredentialFields = []string{"eab_key_id", "eab_hmac_key"}
 // credentials are stored secrets: a stored one is answered as the redaction
 // placeholder, for every caller, so the edit form knows it is there without
 // receiving it. RevealAcmeUserEAB hands them back behind a verified secure
-// session, like a node's secret.
+// session, like a node's secret. The account a CA returned may repeat the
+// binding the user registered with, whose header names the key ID, so it is
+// left out as well.
 func newAcmeUserResponse(user *model.AcmeUser) model.AcmeUser {
 	response := *user
 	response.EABKeyID = redactedEABCredential(user.EABKeyID)
 	response.EABHMACKey = redactedEABCredential(user.EABHMACKey)
+	response.Registration.Body.ExternalAccountBinding = nil
 	return response
 }
 

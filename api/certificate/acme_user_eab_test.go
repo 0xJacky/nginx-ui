@@ -31,6 +31,7 @@ func (env *acmeUserAPITest) createWithEAB(t *testing.T) *model.AcmeUser {
 	require.Equal(t, testEABKeyID, user.EABKeyID)
 	require.Equal(t, testEABHMACKey, user.EABHMACKey)
 	env.requireBoundToTheTestCredentials(t, user.Registration.URI)
+	require.NotEmpty(t, user.Registration.Body.ExternalAccountBinding, "the stand-in CA repeats the binding in the account")
 	return user
 }
 
@@ -41,13 +42,19 @@ func (env *acmeUserAPITest) requireBoundToTheTestCredentials(t *testing.T, uri s
 }
 
 // requireRedactedEAB checks an ACME user as an answer carries it: the stored
-// EAB credentials are the redaction placeholder and appear nowhere in the body.
+// EAB credentials are the redaction placeholder and appear nowhere in the
+// body, and the binding a CA repeated in the account, whose header names the
+// key ID, is left out.
 func requireRedactedEAB(t *testing.T, record map[string]any, raw string) {
 	t.Helper()
 	assert.Equal(t, settings.RedactedSensitiveValue, record["eab_key_id"], raw)
 	assert.Equal(t, settings.RedactedSensitiveValue, record["eab_hmac_key"], raw)
 	assert.NotContains(t, raw, testEABKeyID)
 	assert.NotContains(t, raw, testEABHMACKey)
+	assert.NotContains(t, raw, "externalAccountBinding")
+	registration, ok := record["registration"].(map[string]any)
+	require.True(t, ok, raw)
+	assert.NotEmpty(t, registration["uri"], "the rest of the account is still answered")
 }
 
 func listRecord(t *testing.T, list map[string]any, id uint64) map[string]any {
