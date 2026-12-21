@@ -192,6 +192,8 @@ func TestFollowedHeadReadsHeadOnceAfterSelection(t *testing.T) {
 		require.NoError(t, head.checkRead(file, int64(from), []byte(logLine)))
 		if from > len(selected) {
 			require.Equal(t, 1, file.reads, "reads at %d", from)
+		} else {
+			require.Greater(t, file.reads, 1, "the head was not read")
 		}
 	}
 }
