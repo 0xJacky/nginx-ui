@@ -233,7 +233,8 @@ func splitLogLine(line []byte, limit int) int {
 // logLines cuts what a feed reads from a log into the lines it sends. A line
 // ends at a '\n' and is sent without it and without a '\r' in front of it. A
 // line longer than limit is sent in pieces of at most limit bytes, cut between
-// characters, so content without a '\n' never waits in memory beyond limit.
+// characters, so at most limit bytes of a line without its end wait in memory,
+// one more for a '\r'.
 type logLines struct {
 	limit int
 	// pending is what was read past the last line sent.
@@ -254,6 +255,7 @@ func newLogLines() logLines {
 // send does.
 func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool) bool {
 	lines.pending = append(lines.pending, data...)
+	read := len(lines.pending)
 	for {
 		pending := lines.pending
 		idx := bytes.IndexByte(pending, '\n')
@@ -279,10 +281,13 @@ func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool)
 		}
 		lines.pending = pending[splitLen:]
 	}
-	if len(lines.pending) == 0 {
+	switch {
+	case len(lines.pending) == 0:
 		lines.pending = nil
-	} else if len(lines.pending) < cap(lines.pending)/2 {
-		lines.pending = append([]byte(nil), lines.pending...)
+	case len(lines.pending) < read:
+		// A copy, so that the memory of what was sent, which is a whole poll
+		// on the SFTP feed, is not kept for the rest.
+		lines.pending = bytes.Clone(lines.pending)
 	}
 	return true
 }
@@ -526,6 +531,8 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 		offset := stat.Size()
 		lines := newLogLines()
 		var head followedHead
+		// send writes one line, which may be a piece of a long one, see the
+		// send of followLocalLog.
 		send := func(line []byte, unsent int) bool {
 			if withholdSecrets {
 				if err := head.checkLine(offset-int64(unsent), line); err != nil {

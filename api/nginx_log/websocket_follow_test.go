@@ -965,7 +965,9 @@ func followRemoteTestLog(t *testing.T) (frames <-chan string, localLog string, s
 // settleRemoteFeed returns once the remote feed of logPath has taken in what
 // was done to the log before the call. Each poll of the feed looks at the log
 // before anything else, so a poll that looked at it after the call is over
-// once the feed looks at it again.
+// once the feed looks at it again. A poll that finds the log shorter looks at
+// it a second time when it opens it again, after it sent what it had read of
+// the old content; settle can return during that poll.
 func settleRemoteFeed(t *testing.T, logPath string) {
 	t.Helper()
 	var looks atomic.Int64
@@ -1007,4 +1009,41 @@ func TestRemoteLogBoundsLongLines(t *testing.T) {
 func TestRemoteLogFlushesPartialLastLineOnTruncation(t *testing.T) {
 	frames, localLog, settle := followRemoteTestLog(t)
 	requirePartialLineSentOnTruncation(t, frames, localLog, settle)
+}
+
+// What the remote feed sends of a line that has no end yet, a piece cut at the
+// cap or what it read before the log was truncated, is judged as a line for a
+// read-only caller.
+func TestRemoteLogChecksCutAndFlushedLinesForReadOnlyToken(t *testing.T) {
+	const begin, end = "-----BEGIN PRIVATE KEY-----", "-----END PRIVATE KEY-----"
+	for name, change := range map[string]func(t *testing.T, localLog string, settle func()){
+		"line longer than the cap": func(t *testing.T, localLog string, _ func()) {
+			appendToLog(t, localLog, begin+strings.Repeat("A", defaultMaxLogLineBytes)+"\n"+end+"\n")
+		},
+		// The feed of a read-only caller ends at the truncation, so it is not
+		// waited for. The log is shorter than before after the last write.
+		"line read before a truncation": func(t *testing.T, localLog string, settle func()) {
+			appendToLog(t, localLog, begin)
+			settle()
+			require.NoError(t, os.Truncate(localLog, 0))
+			appendToLog(t, localLog, end+"\n")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			localBase := setupRemoteLogDir(t)
+			setupRemoteConfig(t)
+			require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+			remoteLog := func(scope string) string { return filepath.Join(remoteFollowTargetBase, "log", scope+".log") }
+			localLog := func(scope string) string { return filepath.Join(localBase, "log", scope+".log") }
+			requireSecretRefusedWhileReading(t,
+				func(t *testing.T, ws *websocket.Conn, frames <-chan string, scope string) {
+					require.NoError(t, nginx.WriteFile(remoteLog(scope), nil, 0o600))
+					selectLogFile(t, ws, remoteLog(scope))
+					requireFollowing(t, frames, func(line string) { appendToLog(t, localLog(scope), line+"\n") })
+				},
+				func(t *testing.T, scope string) {
+					change(t, localLog(scope), func() { settleRemoteFeed(t, remoteLog(scope)) })
+				})
+		})
+	}
 }
