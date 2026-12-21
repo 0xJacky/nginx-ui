@@ -69,11 +69,20 @@ func canonicalIncludePath(path string) string {
 }
 
 func (validator *configIncludeValidator) validate(path string, content []byte, depth int) error {
+	// A walk that only records goes on past every error, skipping the file or
+	// include that caused it; see recordSourceStatements.
+	recordOnly := validator.opts.record != nil
 	if depth > maxConfigIncludeDepth || validator.files >= maxConfigIncludeFiles || validator.bytes+len(content) > maxConfigIncludeBytes {
+		if recordOnly {
+			return nil
+		}
 		return cosy.WrapErrorWithParams(ErrConfigIncludeLimitExceeded, validator.fileName(path, depth))
 	}
 	canonical := canonicalIncludePath(path)
 	if validator.active[canonical] {
+		if recordOnly {
+			return nil
+		}
 		return fmt.Errorf("cyclic nginx include: %s", path)
 	}
 	if validator.visited[canonical] {
@@ -95,6 +104,9 @@ func (validator *configIncludeValidator) validate(path string, content []byte, d
 		}
 		pattern := includeFullPath(validator.base, statement[1])
 		matches, err := resolveIncludePattern(pattern)
+		if err != nil && recordOnly {
+			return nil
+		}
 		if err != nil {
 			if _, ok := errors.AsType[*cosy.Error](err); ok {
 				return err
@@ -103,6 +115,9 @@ func (validator *configIncludeValidator) validate(path string, content []byte, d
 		}
 		for _, match := range matches {
 			included, err := readIncludedFile(match, maxConfigIncludeBytes-validator.bytes)
+			if err != nil && recordOnly {
+				continue
+			}
 			if err != nil {
 				return validator.includeReadError(match, err)
 			}
@@ -174,6 +189,17 @@ func (validator *configIncludeValidator) fileName(path string, depth int) string
 // (#2087).
 func (validator *configIncludeValidator) validateContent(path string, content []byte, depth int) error {
 	opts := validator.opts
+	if opts.record != nil {
+		recordSourceStatements(content, opts)
+		return nil
+	}
+	// A configuration derived from another one is held to the content check
+	// only for what it wrote itself: the files it includes are on disk
+	// already, and bytes it copied from a source that holds them are the
+	// source's own. See ValidateDerivedConfigFile.
+	if opts.existing != nil && (depth > 0 || opts.existing.rawContent) {
+		opts.skipDataContent = true
+	}
 
 	var found []RestrictedDirective
 	if validator.opts.found != nil {

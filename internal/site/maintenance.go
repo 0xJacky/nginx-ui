@@ -10,8 +10,10 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/0xJacky/Nginx-UI/internal/access_list"
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/dumper"
@@ -66,11 +68,17 @@ type maintenanceIncludeExpander struct {
 	visited map[string]struct{}
 }
 
+// sanitizeMaintenanceHeaderValue turns every control character into a space,
+// so a value written into the generated configuration stays on its line and
+// passes the content check of the configuration validator.
 func sanitizeMaintenanceHeaderValue(value string) string {
-	value = strings.TrimSpace(value)
-	value = strings.ReplaceAll(value, "\r", " ")
-	value = strings.ReplaceAll(value, "\n", " ")
-	return value
+	value = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, value)
+	return strings.TrimSpace(value)
 }
 
 func normalizeMaintenancePayload(payload *MaintenancePayload) MaintenancePayload {
@@ -155,7 +163,15 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	}
 
 	// Create new maintenance configuration
-	maintenanceConfig := createMaintenanceConfigWithPayload(conf, filepath.Dir(configFilePath), name, normalizedPayload)
+	maintenanceConfig := buildMaintenanceConfig(conf, filepath.Dir(configFilePath), name, normalizedPayload)
+
+	// The maintenance configuration copies statements of the site and adds
+	// locations built from settings. It is checked like a save without the
+	// two-factor step-up, keeping only the restricted statements the site
+	// itself already holds, so nothing generated here can add one.
+	if err = config.ValidateDerivedConfigFile(maintenanceConfigPath, []byte(maintenanceConfig), configFilePath, content); err != nil {
+		return err
+	}
 
 	// Write maintenance configuration to file
 	err = nginx.WriteFile(maintenanceConfigPath, []byte(maintenanceConfig), 0644)
@@ -302,6 +318,11 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 
 	return nil
 }
+
+// buildMaintenanceConfig builds the maintenance configuration
+// EnableMaintenanceWithPayload writes. Tests replace it to check what is
+// refused before anything is written.
+var buildMaintenanceConfig = createMaintenanceConfigWithPayload
 
 // createMaintenanceConfig creates a maintenance configuration based on the original config.
 // baseDir is the directory used to resolve relative include directives; pass "" to fall back
