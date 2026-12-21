@@ -122,6 +122,58 @@ func TestCheckRemoteLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
 	}
 }
 
+// followedHead judges what a feed reads from the first part of a file, and
+// the whole of that part again when the file no longer holds what was read
+// right in front of the read position.
+func TestFollowedHeadJudgesWhatIsRead(t *testing.T) {
+	const logLine = "203.0.113.9 - - \"GET / HTTP/1.1\" 200\n"
+	logLines := strings.Repeat(logLine, 256)
+	appended := "203.0.113.9 - - \"GET /next HTTP/1.1\" 200\n"
+	// lastLines is where the last lines of logLines start.
+	lastLines := len(logLines) - 3*len(logLine)
+	overwrite := func(content string, at int, with string) string {
+		return content[:at] + with + content[min(len(content), at+len(with)):]
+	}
+
+	for name, test := range map[string]struct {
+		// read is where the feed is, and file what the file holds then.
+		read int
+		file string
+		want error
+	}{
+		"appended log line":         {len(logLines), logLines + appended, nil},
+		"appended key":              {len(logLines), logLines + secretLogTestKey, nil}, // judged line by line
+		"rewritten from the start":  {len(logLines), overwrite(logLines, 0, longSecretLogTestKey) + appended, nil},
+		"key over the end":          {len(logLines), overwrite(logLines, lastLines, longSecretLogTestKey), config.ErrSecretFileHiddenFromReadOnly},
+		"key over the whole":        {len(logLines), overwrite(logLines+logLines, 0, secretLogTestKey+strings.Repeat("A", len(logLines))), config.ErrSecretFileHiddenFromReadOnly},
+		"log lines over the end":    {len(logLines), overwrite(logLines, lastLines, appended+appended+appended+appended), nil},
+		"key written before, alone": {len(logLines), overwrite(logLines, 100, secretLogTestKey) + appended, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var head followedHead
+			// What was read up to the read position, while the file held it.
+			require.NoError(t, head.checkRead(strings.NewReader(logLines), 0, []byte(logLines[:test.read])))
+			require.ErrorIs(t, head.checkRead(strings.NewReader(test.file), int64(test.read), []byte(test.file[test.read:])), test.want)
+		})
+	}
+
+	// A key line in the first part of the file is refused, a label inside a
+	// line or a key past that part is not.
+	var head followedHead
+	require.ErrorIs(t, head.checkLine(0, []byte("-----BEGIN PRIVATE KEY-----")), config.ErrSecretFileHiddenFromReadOnly)
+	require.ErrorIs(t, head.checkLine(secretLogHeadBytes-1, []byte("  -----BEGIN EC PRIVATE KEY-----")), config.ErrSecretFileHiddenFromReadOnly)
+	require.NoError(t, head.checkLine(0, []byte("GET / \"-----BEGIN PRIVATE KEY-----\"")))
+	require.NoError(t, head.checkLine(secretLogHeadBytes, []byte("-----BEGIN PRIVATE KEY-----")))
+
+	// Past the first part nothing is read again.
+	require.NoError(t, head.checkRead(failingReaderAt{}, secretLogHeadBytes, []byte("x")))
+}
+
+// failingReaderAt fails every read.
+type failingReaderAt struct{}
+
+func (failingReaderAt) ReadAt([]byte, int64) (int, error) { return 0, os.ErrClosed }
+
 // startTokenLogServer serves Log to a caller holding a service token with the
 // given scopes.
 func startTokenLogServer(t *testing.T, scopes ...string) (string, http.Header) {

@@ -17,9 +17,9 @@ import (
 // from a log. Key files are far smaller, and a log is never read in full.
 const secretLogHeadBytes = 1 << 20
 
-// secretLogPrefixBytes is how much of the start of a followed file a feed
-// keeps, to notice that the file was overwritten in place.
-const secretLogPrefixBytes = 4 << 10
+// secretLogTailBytes is how much of what it read last a feed keeps, to notice
+// that the file was overwritten in place.
+const secretLogTailBytes = 4 << 10
 
 // refuseSecretLogFile refuses a file the log allowlist covers but that holds
 // a secret: a private key, a password file or a file a secret directive
@@ -72,40 +72,54 @@ func refuseSecretLog(head []byte, opened os.FileInfo, names ...string) error {
 // file is followed it can grow into its head or be overwritten in place, and
 // nothing is opened, so nothing else checks it again.
 type followedHead struct {
-	// prefix is the start of the file as it was when the head was last read
-	// in full, at most secretLogPrefixBytes of it.
-	prefix []byte
+	// tail is what was read last, at most secretLogTailBytes of it, which the
+	// file holds in front of the read position unless it was overwritten.
+	tail []byte
 }
 
-// restart forgets the start of the file, which is read from its first byte
+// restart forgets what was read, as the file is read from its first byte
 // again.
 func (head *followedHead) restart() {
-	head.prefix = nil
+	head.tail = nil
 }
 
 // checkRead is called once data was read at from, before any of it is sent.
-// What the head holds in front of from is not read again, so the file has to
-// start as it did when the head was judged. Otherwise the whole head is judged
-// again: the file was overwritten in place.
-func (head *followedHead) checkRead(file io.ReaderAt, from int64) error {
-	if from == 0 || from >= secretLogHeadBytes {
+// The head in front of from is not read again, and an overwrite that reaches
+// from has replaced what the file holds right in front of it. So the file has
+// to hold there what was read last, or the whole head is judged again.
+func (head *followedHead) checkRead(file io.ReaderAt, from int64, data []byte) error {
+	if from >= secretLogHeadBytes {
 		return nil
 	}
-	if int64(len(head.prefix)) >= min(from, secretLogPrefixBytes) {
-		current := make([]byte, len(head.prefix))
-		if n, _ := file.ReadAt(current, 0); n == len(current) && bytes.Equal(current, head.prefix) {
-			return nil
+	if from > 0 && !head.holdsTail(file, from) {
+		content, err := io.ReadAll(io.NewSectionReader(file, 0, secretLogHeadBytes))
+		if err != nil {
+			return err
+		}
+		if config.HasPrivateKeyLine(content) {
+			return config.ErrSecretFileHiddenFromReadOnly
+		}
+		head.tail = nil
+		if end := min(from, int64(len(content))); end > 0 {
+			head.tail = bytes.Clone(content[max(0, end-secretLogTailBytes):end])
 		}
 	}
-	content, err := io.ReadAll(io.NewSectionReader(file, 0, secretLogHeadBytes))
-	if err != nil {
-		return err
+	head.tail = append(head.tail, data[max(0, len(data)-secretLogTailBytes):]...)
+	if extra := len(head.tail) - secretLogTailBytes; extra > 0 {
+		head.tail = append(head.tail[:0], head.tail[extra:]...)
 	}
-	if config.HasPrivateKeyLine(content) {
-		return config.ErrSecretFileHiddenFromReadOnly
-	}
-	head.prefix = bytes.Clone(content[:min(len(content), secretLogPrefixBytes)])
 	return nil
+}
+
+// holdsTail reports whether the file holds in front of from what was read
+// last, as far as it is known.
+func (head *followedHead) holdsTail(file io.ReaderAt, from int64) bool {
+	if int64(len(head.tail)) < min(from, secretLogTailBytes) {
+		return false
+	}
+	current := make([]byte, len(head.tail))
+	n, _ := file.ReadAt(current, from-int64(len(current)))
+	return n == len(current) && bytes.Equal(current, head.tail)
 }
 
 // checkLine refuses a line that starts at start, in the head, with a private

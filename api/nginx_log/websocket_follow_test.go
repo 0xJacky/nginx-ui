@@ -540,7 +540,8 @@ func requireSecretRefusedWhileReading(t *testing.T, follow func(t *testing.T, ws
 // of a selection read. A caller that may not read secrets is refused the key
 // then as well.
 func TestLocalLogChecksSecretsWhileReading(t *testing.T) {
-	longLog := strings.Repeat("203.0.113.9 - - \"GET / HTTP/1.1\" 200\n", 128)
+	const logLine = "203.0.113.9 - - \"GET / HTTP/1.1\" 200\n"
+	longLog := strings.Repeat(logLine, 128)
 	for name, test := range map[string]struct {
 		initial string
 		change  func(t *testing.T, path string)
@@ -556,6 +557,14 @@ func TestLocalLogChecksSecretsWhileReading(t *testing.T) {
 		}},
 		"key appended to a short log": {"", func(t *testing.T, path string) {
 			appendToLog(t, path, longSecretLogTestKey)
+		}},
+		"key written over the end of a log": {longLog, func(t *testing.T, path string) {
+			file, err := os.OpenFile(path, os.O_WRONLY, 0)
+			require.NoError(t, err)
+			defer file.Close()
+			// Past the first kilobytes, and on past the end.
+			_, err = file.WriteAt([]byte(longSecretLogTestKey), int64(len(longLog)-5*len(logLine)))
+			require.NoError(t, err)
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -326,7 +326,7 @@ func followLocalLog(
 			n, readErr := file.Read(buf)
 			if n > 0 {
 				if withholdSecrets {
-					if err := head.checkRead(file, offset); err != nil {
+					if err := head.checkRead(file, offset, buf[:n]); err != nil {
 						reportLogError(errChan, err)
 						return false
 					}
@@ -546,7 +546,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 				}
 				chunk, readErr := io.ReadAll(io.LimitReader(file, current.Size()-offset))
 				if readErr == nil && withholdSecrets {
-					readErr = head.checkRead(file, offset)
+					readErr = head.checkRead(file, offset, chunk)
 				}
 				if readErr != nil {
 					ticker.Stop()
