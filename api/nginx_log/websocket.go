@@ -250,15 +250,17 @@ func newLogLines() logLines {
 }
 
 // add takes in data, read right after what was read before, and passes each
-// line it completes to send, with how many bytes of what was read are not
-// sent yet from the first byte of the line on. It reports false as soon as
-// send does.
+// line it completes, and each piece of a line longer than the limit, to send,
+// with how many bytes of what was read are not sent yet from the first byte of
+// the line or piece on. It reports false as soon as send does.
 func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool) bool {
 	lines.pending = append(lines.pending, data...)
 	read := len(lines.pending)
 	for {
 		pending := lines.pending
-		idx := bytes.IndexByte(pending, '\n')
+		// A '\n' further on makes no difference, and a single SFTP poll can
+		// read far more than one line.
+		idx := bytes.IndexByte(pending[:min(len(pending), lines.limit+2)], '\n')
 		if idx >= 0 && (idx <= lines.limit || (idx == lines.limit+1 && pending[lines.limit] == '\r')) {
 			if !send(bytes.TrimSuffix(pending[:idx], []byte{'\r'}), len(pending)) {
 				return false

@@ -521,6 +521,11 @@ func requireSecretRefusedWhileReading(t *testing.T, follow func(t *testing.T, ws
 	for _, scope := range []string{model.APITokenScopeRead, model.APITokenScopeWrite} {
 		url, header, exited := startScopedLogServer(t, scope)
 		ws, frames := dialLogSession(t, url, header)
+		// A failure must not leave the feed running while the test is undone.
+		t.Cleanup(func() {
+			_ = ws.Close()
+			requireHandlerExit(t, exited)
+		})
 		follow(t, ws, frames, scope)
 		change(t, scope)
 
@@ -993,6 +998,13 @@ func settleRemoteFeed(t *testing.T, logPath string) {
 func TestRemoteLogDropsCarriageReturns(t *testing.T) {
 	frames, localLog, settle := followRemoteTestLog(t)
 	requireAppendedLines(t, frames, localLog, settle)
+
+	// The CR and the LF of a line end can be read by different polls.
+	appendToLog(t, localLog, "third line\r")
+	settle()
+	appendToLog(t, localLog, "\nfourth line\n")
+	require.Equal(t, "third line", waitForFrame(t, frames))
+	require.Equal(t, "fourth line", waitForFrame(t, frames))
 }
 
 // The remote feed caps lines as the local feed does, so content without a
