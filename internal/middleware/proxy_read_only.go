@@ -35,6 +35,8 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/external_notifies/:id":            redactJSONValues("config"),
 	"/api/site_navigation":                  redactJSONListItems(redactJSONHealthCheck),
 	"/api/site_navigation/health_check/:id": redactJSONHealthCheck,
+	"/api/sites/:name":                      refuseJSONSecretConfig,
+	"/api/streams/:name":                    refuseJSONSecretConfig,
 }
 
 // A file can be secret on a child node only because the child's own
@@ -48,10 +50,13 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 // A child that does not answer predates this exchange and has applied nothing,
 // so the controller cannot tell its secret files from the others. It then
 // withholds every file instead, with the redaction listed here: a refused file
-// read and history entries without content.
+// read and history entries without content. Site and stream reads return a file
+// of the child as well, so they are refused like a file read.
 var readOnlyServiceTokenUnconfirmedProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/config":           refuseJSONUnconfirmedFile,
 	"/api/config_histories": redactJSONListItems(redactJSONBackupContent),
+	"/api/sites/:name":      refuseJSONUnconfirmedFile,
+	"/api/streams/:name":    refuseJSONUnconfirmedFile,
 }
 
 // readOnlyServiceTokenSearchedLists are the lists whose search parameter also
@@ -278,6 +283,18 @@ func redactJSONPrivateKeyBackup(payload map[string]any) error {
 
 func refuseJSONPrivateKeyFile(payload map[string]any) error {
 	if jsonSecretFile(payload) {
+		return config.ErrSecretFileHiddenFromReadOnly
+	}
+	return nil
+}
+
+// refuseJSONSecretConfig refuses a relayed site or stream whose path or
+// configuration text marks it as secret. Like jsonSecretFile it does not see
+// the references the child's own configuration makes.
+func refuseJSONSecretConfig(payload map[string]any) error {
+	path, _ := payload["filepath"].(string)
+	content, _ := payload["config"].(string)
+	if config.IsSecretFileContent(path, []byte(content)) {
 		return config.ErrSecretFileHiddenFromReadOnly
 	}
 	return nil

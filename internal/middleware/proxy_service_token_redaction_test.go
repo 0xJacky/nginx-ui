@@ -202,10 +202,12 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"dns.ListDomains":                               {routes: []string{"GET /api/dns/domains"}},
 	"external_notify.redactConfigForReadOnlyTokens": {routes: []string{"GET /api/external_notifies", "GET /api/external_notifies/:id"}},
 	"nginx_log.Log":                                 {routes: []string{"GET /api/nginx_log"}},
+	"sites.GetSite":                                 {routes: []string{"GET /api/sites/:name"}},
 	"sites.GetSiteList":                             {routes: []string{"GET /api/sites"}},
 	"sites.healthCheckSecretViewFor": {routes: []string{
 		"GET /api/site_navigation", "GET /api/site_navigation/health_check/:id", "GET /api/site_navigation_ws",
 	}},
+	"streams.GetStream":          {routes: []string{"GET /api/streams/:name"}},
 	"streams.GetStreams":         {routes: []string{"GET /api/streams"}},
 	"upstream_discovery.setView": {routes: []string{"GET /api/upstream_discoveries", "GET /api/upstream_discoveries/:id"}},
 }

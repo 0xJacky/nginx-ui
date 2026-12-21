@@ -13,8 +13,10 @@ import (
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/clustersync"
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/dns"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/sitecheck"
@@ -176,6 +178,20 @@ func GetSite(c *gin.Context) {
 		return
 	}
 
+	// sites-available can hold the secret files a site uses, such as its
+	// password list. A caller that may not read them through GET /api/config
+	// may not read them here either. The check runs on the content the
+	// response is built from, before a record is created or DNS is queried.
+	content, err := nginx.ReadFile(path)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	if api.RespondSecretFileRefusal(c, guard.Check(path, content)) {
+		return
+	}
+
 	s := query.Site
 	siteModel, err := s.Where(s.Path.Eq(path)).FirstOrCreate()
 	if err != nil {
@@ -200,17 +216,11 @@ func GetSite(c *gin.Context) {
 	}
 
 	if siteModel.Advanced {
-		origContent, err := nginx.ReadFile(path)
-		if err != nil {
-			cosy.ErrHandler(c, err)
-			return
-		}
-
 		c.JSON(http.StatusOK, site.Site{
 			ModifiedAt:   file.ModTime(),
 			Site:         siteModel,
 			Name:         name,
-			Config:       string(origContent),
+			Config:       string(content),
 			AutoCert:     certModel.AutoCert == model.AutoCertEnabled,
 			Filepath:     path,
 			Status:       site.GetSiteStatus(name),
@@ -219,7 +229,7 @@ func GetSite(c *gin.Context) {
 		return
 	}
 
-	nginxConfig, err := nginx.ParseNgxConfig(path)
+	nginxConfig, err := nginx.ParseNgxConfigContent(path, content)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

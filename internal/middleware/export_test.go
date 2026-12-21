@@ -29,3 +29,7 @@ func ProxyServiceTokenRedactedRoutes() (allTokens, readOnly, refusedFeeds map[st
 // ProxyReadOnlyServiceTokenQuery lets tests stand in for a child node that
 // predates the secret file exchange by dropping the controller's marker.
 const ProxyReadOnlyServiceTokenQuery = proxyReadOnlyServiceTokenQuery
+
+// SecretFilesWithheldHeader lets tests stand in for a child node that confirms,
+// or does not confirm, that it withheld its secret files.
+const SecretFilesWithheldHeader = secretFilesWithheldHeader

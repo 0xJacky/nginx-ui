@@ -36,7 +36,8 @@ target URL stay the same. To change the kind, the target or any value, send
 every value; the placeholder mixed with other values is refused. This keeps the
 values out of API answers; it does not limit what else an `api:write` token may
 do, such as exporting a backup. Reading a
-secret file through `GET /api/config` is refused with `403` and error code
+secret file through `GET /api/config`, `GET /api/sites/:name` or
+`GET /api/streams/:name` is refused with `403` and error code
 `40019`: a `.key` or `.htpasswd` file, any file containing a PEM or PGP private
 key block, and any file that the Nginx configuration names in
 `ssl_certificate_key`, `ssl_password_file` or `ssl_key_log` (including the
@@ -44,7 +45,11 @@ key block, and any file that the Nginx configuration names in
 `ssl_ech_file`, `quic_host_key`, `auth_basic_user_file` or `auth_jwt_key_file`.
 The configuration is read the way Nginx reads it, following every `include`.
 Revisions of those files in configuration history are redacted.
-Certificates and other configuration files stay readable. The site navigation
+Certificates and other configuration files stay readable. When a remote node
+(`X-Node-ID`) runs a version that does not confirm it applies this rule, reading
+any file, site or stream of that node, and searching its configuration, site or
+stream list, is refused with `403` and error code `40304` until the node is
+upgraded. The site navigation
 WebSocket feed of a remote node (`X-Node-ID`) is refused with `403` and error
 code `40301`, because the controller cannot redact relayed frames. Use
 `GET /api/site_navigation` instead. Reading assistant conversations

@@ -33,7 +33,10 @@ func TestSetProxyReadOnlyServiceTokenIsTheControllersDecision(t *testing.T) {
 		{"read-only config list", "/api/configs", true, true},
 		{"read-only site list", "/api/sites", true, true},
 		{"read-only stream list", "/api/streams", true, true},
+		{"read-only site read", "/api/sites/:name", true, true},
+		{"read-only stream read", "/api/streams/:name", true, true},
 		{"management file read", "/api/config", false, false},
+		{"management site read", "/api/sites/:name", false, false},
 		{"management config list", "/api/configs", false, false},
 		{"read-only other route", "/api/certs", true, false},
 	} {

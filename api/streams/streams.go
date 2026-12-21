@@ -135,8 +135,14 @@ func GetStreams(c *gin.Context) {
 func GetStream(c *gin.Context) {
 	name := helper.UnescapeURL(c.Param("name"))
 
-	// Get stream information using internal logic
-	info, err := stream.GetStreamInfo(name)
+	// streams-available can hold the secret files a stream uses, such as its
+	// key passphrases. A caller that may not read them through GET
+	// /api/config may not read them here either.
+	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	info, err := stream.GetStreamInfo(name, guard)
+	if api.RespondSecretFileRefusal(c, err) {
+		return
+	}
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

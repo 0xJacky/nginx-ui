@@ -20,8 +20,10 @@ type Info struct {
 	NgxConfig  *nginx.NgxConfig
 }
 
-// GetStreamInfo retrieves comprehensive information about a stream
-func GetStreamInfo(name string) (*Info, error) {
+// GetStreamInfo retrieves comprehensive information about a stream. guard is
+// asked about the file's content before anything else is done with it, so a
+// refused read neither creates a record nor parses the file.
+func GetStreamInfo(name string, guard config.ReadGuard) (*Info, error) {
 	// Get the absolute path to the stream configuration file
 	path, err := ResolveAvailablePath(name)
 	if err != nil {
@@ -33,6 +35,14 @@ func GetStreamInfo(name string) (*Info, error) {
 		return nil, ErrStreamNotFound
 	}
 	if err != nil {
+		return nil, err
+	}
+
+	rawContent, err := nginx.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if err := guard.Check(path, rawContent); err != nil {
 		return nil, err
 	}
 
@@ -60,12 +70,6 @@ func GetStreamInfo(name string) (*Info, error) {
 		status = remoteStatus(streamModel.RemoteEnabled)
 	}
 
-	// Read raw content
-	rawContent, err := nginx.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-
 	info := &Info{
 		Path:       path,
 		Status:     status,
@@ -76,7 +80,7 @@ func GetStreamInfo(name string) (*Info, error) {
 
 	// Parse configuration if not in advanced mode
 	if !streamModel.Advanced {
-		nginxConfig, err := nginx.ParseNgxConfig(path)
+		nginxConfig, err := nginx.ParseNgxConfigContent(path, rawContent)
 		if err != nil {
 			return nil, err
 		}

@@ -294,6 +294,12 @@ func ParseNgxConfig(filename string) (ngxConfig *NgxConfig, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("error ParseNgxConfig: %w", err)
 	}
+	return ParseNgxConfigContent(filename, content)
+}
+
+// ParseNgxConfigContent parses content read from filename, so a caller that
+// checked the content it read parses exactly that content.
+func ParseNgxConfigContent(filename string, content []byte) (ngxConfig *NgxConfig, err error) {
 	c, err := parser.ParseBytes(content, parser.Options{FilePath: filename})
 	if err != nil {
 		return

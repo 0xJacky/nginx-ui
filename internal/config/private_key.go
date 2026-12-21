@@ -75,6 +75,11 @@ func IsSecretFile(path string, content []byte, references *SecretReferences) boo
 	}
 	names := []string{path}
 	if resolved != "" {
+		// A symlink opens the file it leads to, so that file's extension
+		// counts as well.
+		if IsSecretFileContent(resolved, nil) {
+			return true
+		}
 		names = append(names, resolved)
 	}
 	for _, name := range names {
