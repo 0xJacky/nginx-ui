@@ -121,9 +121,16 @@ func getNginxV() string {
 	})
 }
 
-// getNginxT executes nginx -T and returns the output
+// nginxTRetryAfter is how long a failed `nginx -T` is remembered before it
+// is run again.
+const nginxTRetryAfter = 30 * time.Second
+
+// getNginxT executes nginx -T and returns the output. The output is kept until
+// the control target changes, see ResetHostNginxState, which also forgets a
+// failure. A failure is remembered for nginxTRetryAfter, as the default log
+// paths are looked up whenever a log is opened.
 func getNginxT() string {
-	return nginxTOutputCache.get(func() string {
+	return nginxTOutputCache.getOrRetry(nginxTRetryAfter, func() string {
 		exePath := getNginxSbinPath()
 		out, err := execCommand(exePath, "-T")
 		if err != nil {
