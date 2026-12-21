@@ -13,6 +13,7 @@ import { PROTECTED_VALUE_PLACEHOLDER } from '../src/api/settings'
 // synchronously and cannot show what that round trip does to the field.
 
 const HIDDEN = 'Sensitive value hidden'
+const NOT_COPIED = 'Not copied: the value changed before it was revealed'
 const placeholder = PROTECTED_VALUE_PLACEHOLDER
 
 const calls = { twoFA: 0, reveal: 0 }
@@ -24,13 +25,15 @@ let storedValue = ''
 // release it, the way the user types the code or the server answers.
 type Step = '2FA' | 'request'
 let holding = false
-const held: { step: Step, release: () => void }[] = []
+const held: { step: Step, release: () => void, fail: (error: Error) => void }[] = []
+// The toasts the field shows.
+const messages: { type: 'success' | 'warning' | 'error', text: string }[] = []
 
 async function hold(step: Step) {
   if (!holding)
     return
-  const { promise, resolve } = Promise.withResolvers<void>()
-  held.push({ step, release: resolve })
+  const { promise, resolve, reject } = Promise.withResolvers<void>()
+  held.push({ step, release: resolve, fail: reject })
   await promise
 }
 
@@ -64,8 +67,9 @@ Object.assign(globalThis, {
   $gettext: (message: string) => message,
   useGlobalApp: () => ({
     message: {
-      success() {},
-      error() {},
+      success: (text: string) => messages.push({ type: 'success', text }),
+      warning: (text: string) => messages.push({ type: 'warning', text }),
+      error: (text: string) => messages.push({ type: 'error', text }),
     },
   }),
 })
@@ -147,6 +151,22 @@ async function release(step: Step) {
   const next = held.shift()
   expect(next?.step).toBe(step)
   next!.release()
+  await flush()
+}
+
+// Settles the newest held step, leaving older ones pending.
+async function releaseLast(step: Step) {
+  const last = held.pop()
+  expect(last?.step).toBe(step)
+  last!.release()
+  await flush()
+}
+
+// The user cancels the 2FA prompt, or the request fails.
+async function fail(step: Step) {
+  const next = held.shift()
+  expect(next?.step).toBe(step)
+  next!.fail(new Error(`${step} failed`))
   await flush()
 }
 
@@ -283,10 +303,14 @@ async function mountField(source: Source, initial: string, options: MountOptions
     })
   }
 
+  // What a click's handler rejected with, as Vue would log it.
+  const errors: unknown[] = []
+
   return {
     form,
     renders,
     emitted,
+    errors,
     links,
     async click(label: Link) {
       await clickLink(label)
@@ -295,7 +319,7 @@ async function mountField(source: Source, initial: string, options: MountOptions
     // Clicks without waiting for what the click started, such as a reveal
     // held at the 2FA prompt.
     async press(label: Link) {
-      void clickLink(label)
+      Promise.resolve(clickLink(label)).catch(error => errors.push(error))
       await flush()
     },
     // One keystroke: the input emits its whole new value.
@@ -321,6 +345,7 @@ beforeEach(() => {
   storedValue = ''
   holding = false
   held.length = 0
+  messages.length = 0
 })
 
 afterEach(() => {
@@ -642,7 +667,49 @@ describe.each(raceSources)('SensitiveInput under v-model, reveal pending, $name'
 
     expect(field.state()).toEqual({ value: source.revealed, readonly: false, model: source.revealed })
     expect(copied).toEqual([source.revealed])
+    expect(messages).toStrictEqual([
+      { type: 'success', text: 'Copied' },
+    ])
     expect(calls).toEqual({ twoFA: 1, reveal: 1 })
+  })
+
+  test('a cancelled 2FA prompt leaves the loading state, and Show asks again', async () => {
+    const field = await mountField(source, 'A-stored')
+    await field.press('Show')
+    await fail('2FA')
+    expect(field.links()).toEqual(['Copy', 'Show'])
+    expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: 'A-stored' })
+    expect(field.errors).toHaveLength(1)
+
+    // Cancelling is the user's own choice: Copy says nothing more.
+    await field.press('Copy')
+    await fail('2FA')
+    expect(field.links()).toEqual(['Copy', 'Show'])
+    expect(field.errors).toHaveLength(2)
+    expect(copied).toStrictEqual([])
+    expect(messages).toStrictEqual([])
+
+    await field.press('Show')
+    await releaseReveal()
+    expect(field.state()).toEqual({ value: source.revealed, readonly: false, model: source.revealed })
+    expect(calls).toEqual({ twoFA: 3, reveal: 1 })
+  })
+
+  test('a Copy dropped while the 2FA prompt is open says it did not copy', async () => {
+    const field = await mountField(source, 'A-stored')
+    await field.press('Copy')
+
+    storedValue = 'B-real'
+    field.form.value = 'B-stored'
+    await flush()
+    await releaseReveal()
+
+    expect(copied).toStrictEqual([])
+    expect(messages).toStrictEqual([
+      { type: 'warning', text: NOT_COPIED },
+    ])
+    expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: 'B-stored' })
+    expect(field.emitted).toEqual([])
   })
 
   test('a value replaced while the 2FA prompt is open stays locked', async () => {
@@ -660,6 +727,7 @@ describe.each(raceSources)('SensitiveInput under v-model, reveal pending, $name'
     expect(field.renders.every(render => render.readonly && render.value === HIDDEN)).toBe(true)
     expect(field.emitted).toEqual([])
     expect(field.links()).toEqual(['Copy', 'Show'])
+    expect(messages).toStrictEqual([])
 
     // Record B is revealed on its own.
     const revealedB = source.revealed.replace('A', 'B')
@@ -691,12 +759,60 @@ describe.each(sources)('SensitiveInput under v-model, request pending, $name', s
     expect(field.renders.every(render => render.readonly && render.value === HIDDEN)).toBe(true)
     expect(field.emitted).toEqual([])
     expect(field.links()).toEqual(['Copy', 'Show'])
+    expect(messages).toStrictEqual([])
 
     await field.press('Show')
     await releaseReveal()
     expect(field.state()).toEqual({ value: 'B-real', readonly: false, model: 'B-real' })
     expect(field.emitted).toEqual(['B-real'])
     expect(calls).toEqual({ twoFA: 2, reveal: 2 })
+  })
+
+  test('a failed request leaves the loading state, and Show starts a new reveal', async () => {
+    const field = await mountField(source, 'A-stored')
+    await field.press('Show')
+    await release('2FA')
+    await fail('request')
+
+    expect(field.links()).toEqual(['Copy', 'Show'])
+    expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: 'A-stored' })
+    expect(field.errors).toHaveLength(1)
+    expect(field.emitted).toEqual([])
+
+    // Copy starts a new reveal too, and Show then needs none.
+    await field.press('Copy')
+    await releaseReveal()
+    expect(copied).toEqual(['A-real'])
+    expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: 'A-real' })
+
+    await field.press('Show')
+    expect(field.state()).toEqual({ value: 'A-real', readonly: false, model: 'A-real' })
+    expect(calls).toEqual({ twoFA: 2, reveal: 2 })
+  })
+
+  test('a request that never answers is left behind when the record changes', async () => {
+    const field = await mountField(source, 'A-stored')
+    await field.press('Show')
+    await release('2FA')
+
+    // While the request is in flight for the same record, a click joins it.
+    await field.press('Loading...')
+    expect(field.links()).toEqual(['Copy', 'Loading...'])
+    expect(calls).toEqual({ twoFA: 1, reveal: 1 })
+
+    // Record A's request never answers. Record B starts a reveal of its own.
+    storedValue = 'B-real'
+    field.form.value = 'B-stored'
+    await flush()
+    expect(field.links()).toEqual(['Copy', 'Show'])
+
+    await field.press('Show')
+    await releaseLast('2FA')
+    await releaseLast('request')
+    expect(field.state()).toEqual({ value: 'B-real', readonly: false, model: 'B-real' })
+    expect(field.emitted).toEqual(['B-real'])
+    expect(calls).toEqual({ twoFA: 2, reveal: 2 })
+    expect(held.map(entry => entry.step)).toEqual(['request'])
   })
 
   test('a value cleared while the request is pending keeps what the user types', async () => {
@@ -747,6 +863,9 @@ describe.each(sources)('SensitiveInput under v-model, request pending, $name', s
     await release('request')
 
     expect(copied).toStrictEqual([])
+    expect(messages).toStrictEqual([
+      { type: 'warning', text: NOT_COPIED },
+    ])
     expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: 'B-stored' })
     expect(field.emitted).toEqual([])
   })
@@ -790,6 +909,9 @@ describe('SensitiveInput keyed by record, as in the node form', () => {
     await release('request')
 
     expect(copied).toStrictEqual([])
+    expect(messages).toStrictEqual([
+      { type: 'warning', text: NOT_COPIED },
+    ])
     expect(field.state()).toEqual({ value: HIDDEN, readonly: true, model: placeholder })
     expect(field.emitted).toEqual([])
   })

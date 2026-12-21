@@ -42,8 +42,10 @@ const {
 async function copyValue() {
   const value = await getValueForCopy()
   // The field moved on to another value before the stored one arrived.
-  if (value === undefined)
+  if (value === undefined) {
+    message.warning($gettext('Not copied: the value changed before it was revealed'))
     return
+  }
 
   try {
     await copyText(value)
