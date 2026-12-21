@@ -2,23 +2,18 @@ package middleware
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
 // IsWebSocketUpgrade reports whether the request asks to switch to the
-// WebSocket protocol.
+// WebSocket protocol. Connection and Upgrade may each arrive on several
+// lines and as comma-separated lists, and every element of every line
+// counts: the node proxy, httputil.ReverseProxy and the gorilla upgrader all
+// read every Connection line, so reading only the first one would classify a
+// request differently from them.
 func IsWebSocketUpgrade(r *http.Request) bool {
-	if !strings.EqualFold(strings.TrimSpace(r.Header.Get("Upgrade")), "websocket") {
-		return false
-	}
-	for _, part := range strings.Split(r.Header.Get("Connection"), ",") {
-		if strings.EqualFold(strings.TrimSpace(part), "upgrade") {
-			return true
-		}
-	}
-	return false
+	return upgradesToWebSocket(r.Header)
 }
 
 // ForWebSocketUpgrade picks a middleware per request: upgrade requests run
