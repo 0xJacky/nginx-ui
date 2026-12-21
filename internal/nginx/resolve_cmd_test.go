@@ -48,18 +48,21 @@ func (r *countingTRunner) count() int {
 // A failed `nginx -T` is remembered for a while, as a failed `nginx -V` is:
 // the default log paths are looked up whenever a log is opened, which would
 // otherwise run it each time. A fixed configuration is used once the wait is
-// over, or at once when the control target is reset.
+// over, or at once when nginx-ui changes a file on the target or the control
+// target is reset.
 func TestNginxTFailureIsRememberedBriefly(t *testing.T) {
 	originalResolve := resolveRunner
 	originalV := nginxVOutputCache.value
 	originalT := nginxTOutputCache.value
 	originalPrefix := nginxPrefixCache.value
+	originalPID := nginxPIDPathCache.value
 	originalSettings := *settings.NginxSettings
 	t.Cleanup(func() {
 		resolveRunner = originalResolve
 		nginxVOutputCache.set(originalV)
 		nginxTOutputCache.set(originalT)
 		nginxPrefixCache.set(originalPrefix)
+		nginxPIDPathCache.set(originalPID)
 		*settings.NginxSettings = originalSettings
 	})
 
@@ -76,6 +79,8 @@ func TestNginxTFailureIsRememberedBriefly(t *testing.T) {
 	runner := &countingTRunner{err: broken}
 	resolveRunner = func() Runner { return runner }
 	settings.NginxSettings.SbinPath = "/usr/sbin/nginx"
+	settings.NginxSettings.HostMode = ""
+	settings.NginxSettings.ContainerName = ""
 	settings.NginxSettings.AccessLogPath = ""
 	settings.NginxSettings.ErrorLogPath = ""
 	nginxVOutputCache.set("")
@@ -115,4 +120,14 @@ func TestNginxTFailureIsRememberedBriefly(t *testing.T) {
 	runner.answer(fixed, nil)
 	ResetHostNginxState()
 	requireLogPaths(accessLog, errorLog, 4)
+
+	// A configuration fixed through nginx-ui is used at once.
+	runner.answer("", broken)
+	ResetHostNginxState()
+	requireLogPaths("", "", 5)
+	runner.answer(fixed, nil)
+	if err := WriteFile(filepath.Join(dir, "nginx.conf"), []byte(fixed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	requireLogPaths(accessLog, errorLog, 6)
 }

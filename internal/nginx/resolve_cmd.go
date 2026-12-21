@@ -12,8 +12,10 @@ import (
 type nginxStringCache struct {
 	mutex sync.Mutex
 	value string
-	// failedAt is when getOrRetry last loaded nothing.
-	failedAt time.Time
+	// failedAt is when getOrRetry last loaded nothing, and failedGeneration
+	// the generation it was given then.
+	failedAt         time.Time
+	failedGeneration uint64
 }
 
 func (c *nginxStringCache) get(loader func() string) string {
@@ -28,19 +30,22 @@ func (c *nginxStringCache) get(loader func() string) string {
 // getOrRetry is get for a loader that can fail. An empty result is
 // remembered for retryAfter, so callers in between get "" at once instead of
 // each running the loader again: on a container or SSH target every run is a
-// round trip, and validation may ask once per configuration file.
-func (c *nginxStringCache) getOrRetry(retryAfter time.Duration, loader func() string) string {
+// round trip, and validation may ask once per configuration file. It is
+// remembered only while generation stays the same, for a loader whose result
+// depends on what generation counts.
+func (c *nginxStringCache) getOrRetry(retryAfter time.Duration, generation uint64, loader func() string) string {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if c.value != "" {
 		return c.value
 	}
-	if !c.failedAt.IsZero() && time.Since(c.failedAt) < retryAfter {
+	if !c.failedAt.IsZero() && c.failedGeneration == generation && time.Since(c.failedAt) < retryAfter {
 		return ""
 	}
 	c.value = loader()
 	if c.value == "" {
 		c.failedAt = time.Now()
+		c.failedGeneration = generation
 	} else {
 		c.failedAt = time.Time{}
 	}
@@ -110,7 +115,8 @@ func getNginxSbinPath() string {
 const nginxVRetryAfter = 30 * time.Second
 
 func getNginxV() string {
-	return nginxVOutputCache.getOrRetry(nginxVRetryAfter, func() string {
+	// No file on the target makes nginx -V fail or succeed.
+	return nginxVOutputCache.getOrRetry(nginxVRetryAfter, 0, func() string {
 		exePath := getNginxSbinPath()
 		out, err := execCommand(exePath, "-V")
 		if err != nil {
@@ -128,9 +134,10 @@ const nginxTRetryAfter = 30 * time.Second
 // getNginxT executes nginx -T and returns the output. The output is kept until
 // the control target changes, see ResetHostNginxState, which also forgets a
 // failure. A failure is remembered for nginxTRetryAfter, as the default log
-// paths are looked up whenever a log is opened.
+// paths are looked up whenever a log is opened, but only until nginx-ui
+// changes a file on the target, which may have fixed the configuration.
 func getNginxT() string {
-	return nginxTOutputCache.getOrRetry(nginxTRetryAfter, func() string {
+	return nginxTOutputCache.getOrRetry(nginxTRetryAfter, TargetGeneration(), func() string {
 		exePath := getNginxSbinPath()
 		out, err := execCommand(exePath, "-T")
 		if err != nil {
