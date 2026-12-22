@@ -51,7 +51,7 @@ func GetLogList(c *gin.Context) {
 	data := nginx_log.GetAllLogsWithIndexGrouped(filters...)
 
 	orderBy := c.DefaultQuery("sort_by", "name")
-	sort := c.DefaultQuery("order", "desc")
+	sort := c.DefaultQuery("order", "asc")
 
 	data = nginx_log.SortWithIndex(orderBy, sort, data)
 
