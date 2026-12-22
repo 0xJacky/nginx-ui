@@ -8,6 +8,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
@@ -106,7 +107,22 @@ func AddConfig(c *gin.Context) {
 
 	api.RecordRestrictedDirectiveSave(c, path, content, allowRestricted)
 
+	syncNodeIDs, syncOverwrite := json.SyncNodeIds, json.Overwrite
 	q := query.Config
+	// The deploy targets are this node's own setting. Another node replicates
+	// the file without them, so the stored ones survive the record's
+	// replacement below.
+	if nodeauth.IsReplicated(c.Request.Context()) && json.SyncNodeIds == nil {
+		stored, findErr := q.Where(q.Filepath.Eq(path)).Limit(1).Find()
+		if findErr != nil {
+			cosy.ErrHandler(c, findErr)
+			return
+		}
+		if len(stored) > 0 {
+			syncNodeIDs, syncOverwrite = stored[0].SyncNodeIds, stored[0].SyncOverwrite
+		}
+	}
+
 	_, err = q.Where(q.Filepath.Eq(path)).Delete()
 	if err != nil {
 		cosy.ErrHandler(c, err)
@@ -116,8 +132,8 @@ func AddConfig(c *gin.Context) {
 	cfg := &model.Config{
 		Name:          name,
 		Filepath:      path,
-		SyncNodeIds:   json.SyncNodeIds,
-		SyncOverwrite: json.Overwrite,
+		SyncNodeIds:   syncNodeIDs,
+		SyncOverwrite: syncOverwrite,
 	}
 
 	err = q.Create(cfg)

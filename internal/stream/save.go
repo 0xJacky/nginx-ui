@@ -19,6 +19,8 @@ import (
 
 // Save saves a site configuration file
 func Save(ctx context.Context, name string, content string, overwrite bool, syncNodeIds []uint64, postAction string, opts ...MutateOption) (err error) {
+	options := resolveMutateOptions(opts)
+
 	path, err := ResolveAvailablePath(name)
 	if err != nil {
 		return err
@@ -34,7 +36,7 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 		}
 	}
 
-	err = config.ValidateConfigFileWithRestricted(path, content, resolveMutateOptions(opts).allowRestrictedDirectives)
+	err = config.ValidateConfigFileWithRestricted(path, content, options.allowRestrictedDirectives)
 	if err != nil {
 		return
 	}
@@ -123,14 +125,16 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 		}
 	}
 
-	s := query.Stream
-	_, err = s.Where(s.Path.Eq(path)).
-		Select(s.SyncNodeIDs).
-		Updates(&model.Stream{
-			SyncNodeIDs: syncNodeIds,
-		})
-	if err != nil {
-		return
+	if !options.keepSyncNodes {
+		s := query.Stream
+		_, err = s.Where(s.Path.Eq(path)).
+			Select(s.SyncNodeIDs).
+			Updates(&model.Stream{
+				SyncNodeIDs: syncNodeIds,
+			})
+		if err != nil {
+			return
+		}
 	}
 
 	// Moving a stream into a remote namespace detaches it from the local Nginx.
