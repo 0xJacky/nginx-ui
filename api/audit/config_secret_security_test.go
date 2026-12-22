@@ -96,6 +96,19 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 			reqBody: `{"path":"ssl/site.der","content":"` + syntheticFileSecret + `"}`, respBody: `{"content":"` + syntheticFileSecret + `"}`, redacted: true,
 		},
 		{
+			name: "edit a path outside the configuration root", method: http.MethodPost, route: "/api/config", target: "/api/config",
+			reqBody: `{"path":"/elsewhere/shop.pass","content":"` + syntheticFileSecret + `"}`, respBody: `{"message":"failed"}`, redacted: true,
+		},
+		{
+			name: "MCP edit of a path outside the configuration root", method: http.MethodPost, route: "/mcp", target: "/mcp",
+			reqBody:  `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nginx_config_modify","arguments":{"relative_path":"/elsewhere/shop.pass","content":"` + syntheticFileSecret + `"}}}`,
+			respBody: `{"jsonrpc":"2.0","id":1,"result":{}}`, redacted: true,
+		},
+		{
+			name: "history of a file under another root", method: http.MethodGet, route: "/api/config_histories", target: "/api/config_histories?filepath=/elsewhere/shop.pass",
+			respBody: `{"data":[{"filepath":"/elsewhere/shop.pass","content":"` + syntheticFileSecret + `"}]}`, redacted: true,
+		},
+		{
 			name: "create key file", method: http.MethodPost, route: "/api/configs", target: "/api/configs",
 			reqBody: `{"name":"new.key","base_dir":"ssl","content":"` + syntheticFileSecret + `"}`, respBody: `{"content":"` + syntheticFileSecret + `"}`, redacted: true,
 		},
@@ -185,6 +198,11 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 			reqBody: `{"path":"conf.d/public.conf","content":"server { listen 80; } ` + syntheticFileSecret + `"}`, respBody: `{"message":"ok"}`,
 		},
 		{
+			// Creating a file takes a leading slash as relative to the root.
+			name: "create ordinary configuration", method: http.MethodPost, route: "/api/configs", target: "/api/configs",
+			reqBody: `{"name":"new.conf","base_dir":"/conf.d","content":"server { listen 80; } ` + syntheticFileSecret + `"}`, respBody: `{"message":"ok"}`,
+		},
+		{
 			name: "cluster sync of ordinary configuration", method: http.MethodPost, route: "/api/config_sync_batch", target: "/api/config_sync_batch",
 			reqBody:  `{"files":[{"base_dir":"conf.d","name":"public.conf","content":"server { listen 80; } ` + syntheticFileSecret + `"}]}`,
 			respBody: `{"message":"ok"}`,
@@ -210,6 +228,21 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 		{
 			name: "save ordinary stream", method: http.MethodPost, route: "/api/streams/:name", target: "/api/streams/relay.conf",
 			reqBody: `{"content":"server { listen 9000; } ` + syntheticFileSecret + `"}`, respBody: `{"config":"server { listen 9000; }"}`,
+		},
+		{
+			name: "MCP list of the root", method: http.MethodPost, route: "/mcp", target: "/mcp",
+			reqBody:  `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nginx_config_list","arguments":{"relative_path":"/"}}}`,
+			respBody: `{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"public.conf"}]}}`,
+		},
+		{
+			name: "MCP list of a directory", method: http.MethodPost, route: "/mcp", target: "/mcp",
+			reqBody:  `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"nginx_config_list","arguments":{"relative_path":"/conf.d"}}}`,
+			respBody: `{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"public.conf"}]}}`,
+		},
+		{
+			name: "cluster sync that reports a failed file", method: http.MethodPost, route: "/api/config_sync_batch", target: "/api/config_sync_batch",
+			reqBody:  `{"files":[{"base_dir":"/conf.d","name":"public.conf","content":"server { listen 80; }"}]}`,
+			respBody: `{"failures":[{"path":"/conf.d/public.conf","message":"failed"}]}`,
 		},
 		{
 			name: "other MCP tool", method: http.MethodPost, route: "/mcp", target: "/mcp",
@@ -239,9 +272,94 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 	}
 }
 
-// While a remote target is unreachable a site or stream name does not resolve,
-// and the save fails with the content already in the request.
-func TestAuditLogRedactsSiteAndStreamSavesDuringTargetOutage(t *testing.T) {
+// A client may send the content first, and then the capture limit cuts off the
+// name of the file it belongs to.
+func TestAuditLogRedactsSavesCutOffBeforeTheFileName(t *testing.T) {
+	useTempNginxConf(t)
+	long := syntheticFileSecret + strings.Repeat("x", 70<<10)
+	call := func(params string) string {
+		return `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{` + params + `}}`
+	}
+	// The path starts a few bytes before the limit.
+	cutPath := `{"content":"` + syntheticFileSecret
+	cutPath += strings.Repeat("x", 64<<10-len(cutPath)-len(`","path":"sites-av`)) + `","path":"sites-available/shop.users"}`
+
+	for _, tc := range []struct {
+		name, route, body string
+		kept              bool
+	}{
+		{"path", "/api/config", `{"content":"` + long + `","path":"sites-available/shop.users"}`, false},
+		{"part of the path", "/api/config", cutPath, false},
+		{"path first", "/api/config", `{"path":"conf.d/public.conf","content":"` + long + `"}`, true},
+		{"directory", "/api/configs", `{"name":"shop.users","content":"` + long + `","base_dir":"sites-available"}`, false},
+		{"directory and name first", "/api/configs", `{"base_dir":"conf.d","name":"public.conf","content":"` + long + `"}`, true},
+		{"replicated file", "/api/config_sync_batch", `{"files":[{"base_dir":"conf.d","name":"public.conf","content":"x"},{"content":"` + long + `","base_dir":"sites-available","name":"shop.users"}]}`, false},
+		{"replicated file, names first", "/api/config_sync_batch", `{"files":[{"base_dir":"conf.d","name":"public.conf","content":"x"},{"base_dir":"conf.d","name":"site.conf","content":"` + long + `"}]}`, true},
+		{"MCP path", "/mcp", call(`"name":"nginx_config_modify","arguments":{"content":"` + long + `","relative_path":"ssl/site.der"}`), false},
+		{"MCP path first", "/mcp", call(`"name":"nginx_config_modify","arguments":{"relative_path":"conf.d/public.conf","content":"` + long + `"}`), true},
+		{"MCP name", "/mcp", call(`"name":"nginx_config_add","arguments":{"base_dir":"ssl","content":"` + long + `","name":"site.der"}`), false},
+		{"MCP tool", "/mcp", call(`"arguments":{"content":"` + long + `","relative_path":"ssl/site.der"},"name":"nginx_config_modify"`), false},
+		{"MCP tool after the file name", "/mcp", call(`"arguments":{"name":"site.der","content":"` + long + `","base_dir":"ssl"},"name":"nginx_config_add"`), false},
+		{"other MCP tool", "/mcp", call(`"name":"nginx_site_list","arguments":{"filter":"` + long + `"}`), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := newAuditedServer(t, func(engine *gin.Engine) {
+				engine.POST(tc.route, respondWith(`{"message":"failed"}`, false))
+			})
+			server.send(t, http.MethodPost, tc.route, tc.body)
+			entry := server.waitForLogs(t, 1)[0]
+			if tc.kept {
+				assert.Contains(t, entry["req_body"], syntheticFileSecret)
+				return
+			}
+			assert.NotContains(t, entry["req_body"], syntheticFileSecret)
+		})
+	}
+}
+
+// The capture leaves out a request body of another media type, and the answer to
+// a save is cut off before the path.
+func TestAuditLogRedactsAnswersCutOffBeforeTheFileName(t *testing.T) {
+	useTempNginxConf(t)
+	server := newAuditedServer(t, func(engine *gin.Engine) {
+		engine.POST("/api/config", respondWith(`{"name":"shop.users","content":"`+syntheticFileSecret+strings.Repeat("x", 70<<10)+`","filepath":"sites-available/shop.users"}`, false))
+	})
+	response, err := http.Post(server.URL+"/api/config", "text/plain", strings.NewReader(`{"path":"sites-available/shop.users","content":"x"}`))
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	assert.NotContains(t, server.waitForLogs(t, 1)[0]["resp_body"], syntheticFileSecret)
+}
+
+// A long read names its file in the query.
+func TestAuditLogKeepsLongOrdinaryReads(t *testing.T) {
+	useTempNginxConf(t)
+	server := newAuditedServer(t, func(engine *gin.Engine) {
+		engine.GET("/api/config", respondWith(`{"name":"public.conf","content":"ordinary `+strings.Repeat("x", 70<<10)+`","filepath":"conf.d/public.conf"}`, false))
+	})
+	server.send(t, http.MethodGet, "/api/config?path=conf.d/public.conf", "")
+	assert.Contains(t, server.waitForLogs(t, 1)[0]["resp_body"], "ordinary")
+}
+
+// A request that is refused before its body is read names no file, and its
+// answer stays in the record.
+func TestAuditLogKeepsAnswersToRefusedSaves(t *testing.T) {
+	useTempNginxConf(t)
+	for _, target := range []string{"/api/config", "/api/configs", "/api/snippets"} {
+		server := newAuditedServer(t, func(engine *gin.Engine) {
+			engine.POST(target, func(c *gin.Context) {
+				c.JSON(http.StatusForbidden, gin.H{"message": "Authorization failed"})
+			})
+		})
+		server.send(t, http.MethodPost, target, `{"content":"`+syntheticFileSecret+`"}`)
+		entry := server.waitForLogs(t, 1)[0]
+		assert.Contains(t, entry["resp_body"], "Authorization failed", target)
+		assert.NotContains(t, entry["req_body"], syntheticFileSecret, target)
+	}
+}
+
+// While a remote target is unreachable no file name resolves, and the save
+// fails with the content already in the request.
+func TestAuditLogRedactsSavesDuringTargetOutage(t *testing.T) {
 	original := *settings.NginxSettings
 	t.Cleanup(func() { *settings.NginxSettings = original })
 	t.Cleanup(nginx.UseRootedTargetFilesystemForTesting(t.TempDir()))
@@ -256,16 +374,31 @@ func TestAuditLogRedactsSiteAndStreamSavesDuringTargetOutage(t *testing.T) {
 		return errors.New("connection lost")
 	}))
 
-	for _, kind := range []string{"sites", "streams"} {
-		t.Run(kind, func(t *testing.T) {
+	for _, tc := range []struct{ name, route, target, naming string }{
+		{"site", "/api/sites/:name", "/api/sites/shop.pass", ""},
+		{"stream", "/api/streams/:name", "/api/streams/shop.pass", ""},
+		{"configuration", "/api/config", "/api/config", `"path":"ssl/shop.pass",`},
+		{"configuration by absolute path", "/api/config", "/api/config", `"path":"` + root + `/ssl/shop.pass",`},
+		{"new configuration", "/api/configs", "/api/configs", `"base_dir":"ssl","name":"shop.pass",`},
+		{"new snippet", "/api/snippets", "/api/snippets", `"file":"relay.conf",`},
+		{"snippet", "/api/snippets/:file", "/api/snippets/relay.conf", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			server := newAuditedServer(t, func(engine *gin.Engine) {
-				engine.POST("/api/"+kind+"/:name", respondWith(`{"message":"failed"}`, false))
+				engine.POST(tc.route, respondWith(`{"message":"failed"}`, false))
 			})
-			server.send(t, http.MethodPost, "/api/"+kind+"/shop.pass", `{"content":"`+syntheticFileSecret+`"}`)
+			server.send(t, http.MethodPost, tc.target, `{`+tc.naming+`"content":"`+syntheticFileSecret+`"}`)
 			entry := server.waitForLogs(t, 1)[0]
 			assert.Equal(t, redactedRequestBody, entry["req_body"])
 			assert.Equal(t, redactedSessionLogs, entry["session_logs"])
 		})
+	}
+	for _, route := range []string{"/api/snippets", "/api/templates/blocks"} {
+		server := newAuditedServer(t, func(engine *gin.Engine) {
+			engine.GET(route, respondWith(`{"data":[{"name":"`+syntheticFileSecret+`"}]}`, false))
+		})
+		server.send(t, http.MethodGet, route, "")
+		assert.Equal(t, redactedResponseBody, server.waitForLogs(t, 1)[0]["resp_body"], route)
 	}
 }
 

@@ -139,8 +139,8 @@ func hasAuditSink() bool {
 // Without a known audit sink the snapshot and the sanitizer are skipped, and
 // the entry only keeps what cannot be sensitive, which costs next to nothing
 // and holds for any destination this package does not know. The request still
-// waits for the goroutine, because cosy itself reads the context
-// there. The sinks are configured at startup; if one appears while a request
+// waits for the goroutine, because cosy itself reads the context there. The
+// sinks are configured at startup; if one appears while a request
 // is in flight, that request's entry is redacted as if its snapshot were lost.
 //
 // Installing the middleware twice is harmless: the inner copy only passes the
@@ -227,7 +227,8 @@ func handleAuditLog(logMap map[string]string) {
 }
 
 // redactWithoutSnapshot fails closed when the request that produced logMap
-// cannot be identified or no audit sink is known: nothing that could carry a credential is kept.
+// cannot be identified or no audit sink is known: nothing that could carry a
+// credential is kept.
 func redactWithoutSnapshot(logMap map[string]string) {
 	logMap["req_body"] = redactedRequestBody
 	logMap["resp_body"] = redactedResponseBody
