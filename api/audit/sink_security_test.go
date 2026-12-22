@@ -12,18 +12,20 @@ import (
 	cosySettings "github.com/uozi-tech/cosy/settings"
 )
 
-// requireNoAuditSink checks that the test binary runs without an audit sink.
+// requireNoAuditSink checks that the test binary runs without a known audit sink.
 // It does not change the sink settings: cosy goroutines left over from earlier
 // tests still read them, and the race detector flags any write.
 func requireNoAuditSink(t *testing.T) {
 	t.Helper()
 	require.Nil(t, logger.GetMonitorReporter())
 	require.False(t, cosySettings.SLSSettings.Enable())
+	require.False(t, cosySettings.LogIntakeSettings.Enable())
 }
 
-// TestAuditLogSkipsSanitizingWithoutSink makes sure installs without an audit
-// sink do not pay for a redaction pass whose result nobody reads.
-func TestAuditLogSkipsSanitizingWithoutSink(t *testing.T) {
+// TestAuditLogStripsEntryWithoutKnownSink makes sure installs without an audit
+// sink do not pay for a full redaction pass, while an entry that some other
+// destination may read holds nothing sensitive.
+func TestAuditLogStripsEntryWithoutKnownSink(t *testing.T) {
 	requireNoAuditSink(t)
 
 	requestID := "no-sink-request"
@@ -34,15 +36,19 @@ func TestAuditLogSkipsSanitizingWithoutSink(t *testing.T) {
 	body := `{"password":"` + syntheticSecret + `"}`
 	logMap := map[string]string{
 		logger.FieldRequestID: requestID,
-		"req_url":             "/api/user/password",
+		"req_url":             "/api/user/password?note=" + syntheticSecret,
+		"req_header":          `{"X-Note":["` + syntheticSecret + `"]}`,
 		"req_body":            body,
+		"resp_status_code":    "200",
 	}
 	handleAuditLog(logMap)
 
-	// The entry is left as cosy built it, and the request is released.
-	assert.Equal(t, body, logMap["req_body"])
+	assert.Equal(t, redactedRequestBody, logMap["req_body"])
 	assert.Equal(t, "/api/user/password", logMap["req_url"])
-	assert.NotContains(t, logMap, "user_id")
+	assert.Equal(t, "200", logMap["resp_status_code"])
+	for field, value := range logMap {
+		assert.NotContains(t, value, syntheticSecret, field)
+	}
 	select {
 	case <-pending.released:
 	default:
@@ -53,9 +59,9 @@ func TestAuditLogSkipsSanitizingWithoutSink(t *testing.T) {
 }
 
 func TestAuditSinkConfigured(t *testing.T) {
-	assert.False(t, auditSinkConfigured(nil, &cosySettings.SLS{}))
-	assert.True(t, auditSinkConfigured(func(string, map[string]string) {}, &cosySettings.SLS{}))
-	// SLS alone keeps the sanitizer, and with it the fail-closed redaction.
+	noSLS, noIntake := &cosySettings.SLS{}, &cosySettings.LogIntake{}
+	assert.False(t, auditSinkConfigured(nil, noSLS, noIntake))
+	assert.True(t, auditSinkConfigured(func(string, map[string]string) {}, noSLS, noIntake))
 	assert.True(t, auditSinkConfigured(nil, &cosySettings.SLS{
 		AccessKeyId:         "id",
 		AccessKeySecret:     "secret",
@@ -63,7 +69,12 @@ func TestAuditSinkConfigured(t *testing.T) {
 		ProjectName:         "project",
 		APILogStoreName:     "api",
 		DefaultLogStoreName: "default",
-	}))
+	}, noIntake))
+	intake := cosySettings.LogIntake{URL: "http://intake", Token: "token", Service: "nginx-ui", APILogStoreID: "api"}
+	assert.True(t, auditSinkConfigured(nil, noSLS, &intake))
+	// Such an intake only receives the run log.
+	intake.APILogStoreID, intake.DefaultLogStoreID = "", "default"
+	assert.False(t, auditSinkConfigured(nil, noSLS, &intake))
 }
 
 // TestLoggingMiddlewareInstalledTwiceAuditsOnce makes a second installation

@@ -50,6 +50,7 @@ type requestSnapshot struct {
 	method            string
 	fullPath          string
 	nameParam         string
+	fileParam         string
 	url               url.URL
 	requestHeader     http.Header
 	responseHeader    http.Header
@@ -67,6 +68,7 @@ func newRequestSnapshot(c *gin.Context) *requestSnapshot {
 		method:            c.Request.Method,
 		fullPath:          c.FullPath(),
 		nameParam:         c.Param("name"),
+		fileParam:         c.Param("file"),
 		url:               *c.Request.URL,
 		requestHeader:     c.Request.Header.Clone(),
 		responseHeader:    c.Writer.Header().Clone(),
@@ -111,15 +113,16 @@ func pendingAuditFor(requestID string) *pendingAudit {
 	return entry.(*pendingAudit)
 }
 
-// auditSinkConfigured reports whether a finished audit entry is sent
-// anywhere. cosy only hands the entry to the monitor reporter and to SLS;
-// without either, nothing reads the sanitized copy.
-func auditSinkConfigured(reporter logger.MonitorReporter, sls *cosySettings.SLS) bool {
-	return reporter != nil || sls.Enable()
+// auditSinkConfigured reports whether a finished audit entry is known to be
+// sent somewhere: to the monitor reporter, to SLS or to a log intake. cosy does
+// not tell whether another destination is registered, so an entry without a
+// known sink is not kept as it is but stripped of everything sensitive.
+func auditSinkConfigured(reporter logger.MonitorReporter, sls *cosySettings.SLS, intake *cosySettings.LogIntake) bool {
+	return reporter != nil || sls.Enable() || (intake.Enable() && intake.APILogStoreID != "")
 }
 
 func hasAuditSink() bool {
-	return auditSinkConfigured(logger.GetMonitorReporter(), cosySettings.SLSSettings)
+	return auditSinkConfigured(logger.GetMonitorReporter(), cosySettings.SLSSettings, cosySettings.LogIntakeSettings)
 }
 
 // LoggingMiddleware records the audit log through cosy and sanitizes it.
@@ -133,8 +136,10 @@ func hasAuditSink() bool {
 // goroutine has picked it up, which is after cosy's own reads of the context.
 // The sanitizer itself never touches the context.
 //
-// Without an audit sink the snapshot and the sanitizer are skipped. The
-// request still waits for the goroutine, because cosy itself reads the context
+// Without a known audit sink the snapshot and the sanitizer are skipped, and
+// the entry only keeps what cannot be sensitive, which costs next to nothing
+// and holds for any destination this package does not know. The request still
+// waits for the goroutine, because cosy itself reads the context
 // there. The sinks are configured at startup; if one appears while a request
 // is in flight, that request's entry is redacted as if its snapshot were lost.
 //
@@ -206,11 +211,9 @@ func handleAuditLog(logMap map[string]string) {
 	// the request may now return and gin may recycle the context.
 	close(pending.released)
 
-	if !hasAuditSink() {
-		// Nobody reads the entry, so there is nothing to sanitize.
-		return
-	}
-	if snapshot == nil {
+	// Either no sink is known, and then most likely nobody reads the entry, or
+	// the snapshot was lost.
+	if snapshot == nil || !hasAuditSink() {
 		redactWithoutSnapshot(logMap)
 		return
 	}
@@ -224,7 +227,7 @@ func handleAuditLog(logMap map[string]string) {
 }
 
 // redactWithoutSnapshot fails closed when the request that produced logMap
-// cannot be identified: nothing that could carry a credential is kept.
+// cannot be identified or no audit sink is known: nothing that could carry a credential is kept.
 func redactWithoutSnapshot(logMap map[string]string) {
 	logMap["req_body"] = redactedRequestBody
 	logMap["resp_body"] = redactedResponseBody
