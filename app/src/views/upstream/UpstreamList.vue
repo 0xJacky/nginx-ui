@@ -30,6 +30,7 @@ const router = useRouter()
 const upstreams = ref<ManagedUpstreamDetail[]>([])
 const externalUpstreams = ref<ExternalUpstream[]>([])
 const managedDir = ref('')
+const inheritedSyncNodeIds = ref<number[]>([])
 const isLoading = ref(false)
 
 const isEditorOpen = ref(false)
@@ -149,6 +150,7 @@ async function loadData() {
     upstreams.value = res.data ?? []
     externalUpstreams.value = res.external ?? []
     managedDir.value = res.dir
+    inheritedSyncNodeIds.value = res.inherited_sync_node_ids ?? []
   }
   finally {
     isLoading.value = false
@@ -687,6 +689,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
     <UpstreamEditor
       v-model:open="isEditorOpen"
       :name="editingName"
+      :inherited-sync-node-ids="inheritedSyncNodeIds"
       @saved="loadData"
     />
 

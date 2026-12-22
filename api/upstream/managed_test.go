@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internalUpstream "github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -278,4 +279,39 @@ func TestManagedUpstreamAPIGuardsIngressUpstreams(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, resp)
 	_, err = os.Stat(path)
 	assert.True(t, os.IsNotExist(err))
+}
+
+// The upstream page chooses the nodes a group syncs to. No node with these ids
+// exists, so nothing is sent.
+func TestManagedUpstreamSyncTargetsOverHTTP(t *testing.T) {
+	router, confDir := managedAPI(t)
+	require.NoError(t, config.SaveDirectorySyncTargets(filepath.Join(confDir, "conf.d"), []uint64{5}, true))
+
+	status, resp := doJSON(t, router, http.MethodGet, "/upstreams", "")
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, []any{5.0}, resp["inherited_sync_node_ids"])
+
+	status, resp = doJSON(t, router, http.MethodPost, "/upstreams",
+		`{"name":"app","servers":[{"address":"127.0.0.1:8081"}],"sync_node_ids":[7,8],"sync_overwrite":true}`)
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, []any{7.0, 8.0}, resp["sync_node_ids"])
+	assert.Equal(t, true, resp["sync_overwrite"])
+	assert.Equal(t, []any{5.0}, resp["inherited_sync_node_ids"])
+
+	// A client that does not send the targets leaves them alone.
+	status, resp = doJSON(t, router, http.MethodPost, "/upstreams/app",
+		`{"servers":[{"address":"127.0.0.1:8082"}]}`)
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, []any{7.0, 8.0}, resp["sync_node_ids"])
+
+	status, resp = doJSON(t, router, http.MethodPost, "/upstreams/app",
+		`{"servers":[{"address":"127.0.0.1:8082"}],"sync_node_ids":[]}`)
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, []any{}, resp["sync_node_ids"])
+	assert.Equal(t, []any{5.0}, resp["inherited_sync_node_ids"])
+
+	status, resp = doJSON(t, router, http.MethodGet, "/upstreams/app", "")
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, []any{}, resp["sync_node_ids"])
+	assert.Equal(t, false, resp["sync_overwrite"])
 }
