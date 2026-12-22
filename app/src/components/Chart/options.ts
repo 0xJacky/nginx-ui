@@ -109,7 +109,7 @@ export interface AreaOptionInput {
 
 /** Live area chart of the server dashboard. It redraws every second, so nothing is animated. */
 export function buildAreaOption({ series, isDark, max, yFormatter }: AreaOptionInput): EChartsOption {
-  const data = series.map(item => item.data.map(({ x, y }): [number, number] => [
+  const data = series.map(item => item.data.map(({ x, y }): [number, number | null] => [
     new Date(x).getTime(),
     y,
   ]))
@@ -120,11 +120,12 @@ export function buildAreaOption({ series, isDark, max, yFormatter }: AreaOptionI
   for (const [x, y] of data.flat()) {
     first = Math.min(first, x)
     last = Math.max(last, x)
-    if (y > dataMax)
+    if (y !== null && y > dataMax)
       dataMax = y
   }
   // A single sample has no extent, which ECharts would widen to two days.
   const isSingleTime = first === last
+  const isEmpty = first > last
   const axisMax = max ?? niceAxisMax(dataMax)
 
   return {
@@ -152,10 +153,10 @@ export function buildAreaOption({ series, isDark, max, yFormatter }: AreaOptionI
       type: 'time',
       min: isSingleTime
         ? first - 1000
-        : 'dataMin',
+        : isEmpty ? 'dataMin' : first,
       max: isSingleTime
         ? last + 1000
-        : 'dataMax',
+        : isEmpty ? 'dataMax' : last,
       splitNumber: 3,
       axisLine: chartAxisLine,
       axisTick: chartAxisTick,

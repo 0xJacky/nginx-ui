@@ -45,6 +45,7 @@ var envPrefixMap = map[string]interface{}{
 	"NGINX_LOG":      NginxLogSettings,
 	"NODE":           NodeSettings,
 	"OPENAI":         OpenAISettings,
+	"ANALYTIC":       AnalyticSettings,
 	"SITE_CHECK":     SiteCheckSettings,
 	"UPSTREAM_CHECK": UpstreamCheckSettings,
 	"INGRESS":        IngressSettings,
@@ -74,6 +75,7 @@ func init() {
 	sections.Set("nginx_log", NginxLogSettings)
 	sections.Set("node", NodeSettings)
 	sections.Set("openai", OpenAISettings)
+	sections.Set("analytic", AnalyticSettings)
 	sections.Set("site_check", SiteCheckSettings)
 	sections.Set("upstream_check", UpstreamCheckSettings)
 	sections.Set("ingress", IngressSettings)

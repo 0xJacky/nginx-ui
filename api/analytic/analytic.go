@@ -12,9 +12,11 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/version"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/load"
+	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 
 	"github.com/gin-gonic/gin"
@@ -216,10 +218,21 @@ func GetAnalyticInit(c *gin.Context) {
 			Writes: analytic.DiskWriteRecord,
 			Reads:  analytic.DiskReadRecord,
 		},
-		Memory:  memory,
-		Disk:    diskStat,
-		LoadAvg: loadAvg,
+		Memory:      memory,
+		Disk:        diskStat,
+		LoadAvg:     loadAvg,
+		HistoryDays: settings.AnalyticSettings.GetHistoryDays(),
 	})
+}
+
+// GetHistory returns the recorded server statistics of a time range.
+func GetHistory(c *gin.Context) {
+	history, err := analytic.GetHistory(c.Query("range"), time.Now())
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, history)
 }
 
 func GetNode(c *gin.Context) {

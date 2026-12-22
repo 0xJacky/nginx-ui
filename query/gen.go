@@ -19,6 +19,7 @@ var (
 	Q                        = new(Query)
 	AccessList               *accessList
 	AcmeUser                 *acmeUser
+	AnalyticHistory          *analyticHistory
 	AuthToken                *authToken
 	AutoBackup               *autoBackup
 	BanIP                    *banIP
@@ -59,6 +60,7 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	*Q = *Use(db, opts...)
 	AccessList = &Q.AccessList
 	AcmeUser = &Q.AcmeUser
+	AnalyticHistory = &Q.AnalyticHistory
 	AuthToken = &Q.AuthToken
 	AutoBackup = &Q.AutoBackup
 	BanIP = &Q.BanIP
@@ -100,6 +102,7 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		db:                       db,
 		AccessList:               newAccessList(db, opts...),
 		AcmeUser:                 newAcmeUser(db, opts...),
+		AnalyticHistory:          newAnalyticHistory(db, opts...),
 		AuthToken:                newAuthToken(db, opts...),
 		AutoBackup:               newAutoBackup(db, opts...),
 		BanIP:                    newBanIP(db, opts...),
@@ -142,6 +145,7 @@ type Query struct {
 
 	AccessList               accessList
 	AcmeUser                 acmeUser
+	AnalyticHistory          analyticHistory
 	AuthToken                authToken
 	AutoBackup               autoBackup
 	BanIP                    banIP
@@ -187,6 +191,7 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		db:                       db,
 		AccessList:               q.AccessList.clone(db),
 		AcmeUser:                 q.AcmeUser.clone(db),
+		AnalyticHistory:          q.AnalyticHistory.clone(db),
 		AuthToken:                q.AuthToken.clone(db),
 		AutoBackup:               q.AutoBackup.clone(db),
 		BanIP:                    q.BanIP.clone(db),
@@ -237,6 +242,7 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		db:                       db,
 		AccessList:               q.AccessList.replaceDB(db),
 		AcmeUser:                 q.AcmeUser.replaceDB(db),
+		AnalyticHistory:          q.AnalyticHistory.replaceDB(db),
 		AuthToken:                q.AuthToken.replaceDB(db),
 		AutoBackup:               q.AutoBackup.replaceDB(db),
 		BanIP:                    q.BanIP.replaceDB(db),
@@ -277,6 +283,7 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 type queryCtx struct {
 	AccessList               *accessListDo
 	AcmeUser                 *acmeUserDo
+	AnalyticHistory          *analyticHistoryDo
 	AuthToken                *authTokenDo
 	AutoBackup               *autoBackupDo
 	BanIP                    *banIPDo
@@ -317,6 +324,7 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 	return &queryCtx{
 		AccessList:               q.AccessList.WithContext(ctx),
 		AcmeUser:                 q.AcmeUser.WithContext(ctx),
+		AnalyticHistory:          q.AnalyticHistory.WithContext(ctx),
 		AuthToken:                q.AuthToken.WithContext(ctx),
 		AutoBackup:               q.AutoBackup.WithContext(ctx),
 		BanIP:                    q.BanIP.WithContext(ctx),

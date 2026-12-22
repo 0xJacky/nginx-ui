@@ -69,9 +69,11 @@ func RecordServerAnalytic(ctx context.Context) {
 			return
 		case <-time.After(1 * time.Second):
 			now := time.Now()
-			recordCpu(now) // this func will spend more than 1 second.
-			recordNetwork()
-			recordDiskIO(now)
+			var sample historySample
+			sample.cpuUser, sample.cpuTotal = recordCpu(now) // this func will spend more than 1 second.
+			sample.netRecv, sample.netSent = recordNetwork()
+			sample.diskReads, sample.diskWrite = recordDiskIO(now)
+			history.add(time.Now(), sample)
 		}
 	}
 }
