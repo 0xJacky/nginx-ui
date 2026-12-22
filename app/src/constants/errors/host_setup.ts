@@ -1,4 +1,11 @@
 export default {
+  520020: () => $gettext('Container name is required for external container mode'),
+  520021: () => $gettext('Container name contains invalid characters'),
+  520022: () => $gettext('Host address and user are required for SSH mode'),
+  520024: () => $gettext('SSH mode requires a valid private key source'),
+  520025: () => $gettext('Private key and known hosts paths are required for SSH mode'),
+  520026: () => $gettext('SSH mode requires a supported service manager'),
+  520027: () => $gettext('Invalid nginx control mode'),
   520007: () => $gettext('{0} contains characters that are unsafe to paste into the generated host instructions: {1}'),
   520008: () => $gettext('Public key must be a single valid OpenSSH key line'),
   520009: () => $gettext('Access mode must be either sftp or mounted'),
