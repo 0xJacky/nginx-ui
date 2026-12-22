@@ -14,9 +14,9 @@ The MCP Nginx Service Management module provides a set of tools and resources fo
 ### Reload Nginx
 
 - Type: `tool`
-- Name: `nginx_reload`
+- Name: `reload_nginx`
 
 ### Restart Nginx Service
 
 - Type: `tool`
-- Name: `nginx_restart`
+- Name: `restart_nginx`

@@ -14,9 +14,9 @@ MCP Nginx 服務管理模組提供了一組工具和資源，用於監控和控�
 ### 重新加載 Nginx
 
 - 類型：`tool`
-- 名稱：`nginx_reload`
+- 名稱：`reload_nginx`
 
 ### 重啟 Nginx 服務
 
 - 類型：`tool`
-- 名稱：`nginx_restart`
+- 名稱：`restart_nginx`
