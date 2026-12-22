@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/0xJacky/Nginx-UI/internal/template"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 )
@@ -36,7 +38,11 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/site_navigation":                  redactJSONListItems(redactJSONHealthCheck),
 	"/api/site_navigation/health_check/:id": redactJSONHealthCheck,
 	"/api/sites/:name":                      refuseJSONSecretConfig,
+	"/api/snippets":                         redactJSONListItems(redactJSONSecretSnippetHeader),
+	snippetProxyRoute:                       refuseJSONSecretSnippet,
 	"/api/streams/:name":                    refuseJSONSecretConfig,
+	templateBlockProxyRoute:                 onlySnippetTemplates(refuseJSONSecretSnippet),
+	"/api/templates/blocks":                 redactJSONListItems(onlySnippetTemplates(redactJSONSecretSnippetHeader)),
 }
 
 // A file can be secret on a child node only because the child's own
@@ -50,13 +56,50 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 // A child that does not answer predates this exchange and has applied nothing,
 // so the controller cannot tell its secret files from the others. It then
 // withholds every file instead, with the redaction listed here: a refused file
-// read and history entries without content. Site and stream reads return a file
-// of the child as well, so they are refused like a file read.
+// read and history entries without content. Site, stream and snippet reads and
+// templates rendered from a snippet return a file of the child as well, so they
+// are refused like a file read. Lists name every snippet, but without what they
+// read from its header.
 var readOnlyServiceTokenUnconfirmedProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/config":           refuseJSONUnconfirmedFile,
 	"/api/config_histories": redactJSONListItems(redactJSONBackupContent),
 	"/api/sites/:name":      refuseJSONUnconfirmedFile,
+	"/api/snippets":         redactJSONListItems(redactJSONSnippetHeader),
+	snippetProxyRoute:       refuseJSONUnconfirmedFile,
 	"/api/streams/:name":    refuseJSONUnconfirmedFile,
+	templateBlockProxyRoute: onlySnippetTemplates(refuseJSONUnconfirmedFile),
+	"/api/templates/blocks": redactJSONListItems(onlySnippetTemplates(redactJSONSnippetHeader)),
+}
+
+// templateBlockProxyRoute renders a template that is built in, comes from a
+// plugin or, when the request asks for it, is a snippet of the node.
+const templateBlockProxyRoute = "/api/templates/block/:name"
+
+// snippetProxyRoute returns one snippet of the node.
+const snippetProxyRoute = "/api/snippets/:file"
+
+// refusesUnconfirmedSnippet reports whether a child's answer to a read-only
+// service token opened one of its snippets, so that it is refused when the
+// child does not confirm. Errors count as well, since they can quote the header
+// or the content that does not parse. Only a refused credential and a rate
+// limit are relayed as they are; a gateway error in front of the child cannot
+// be told from an error of its handler.
+func refusesUnconfirmedSnippet(route string, request *http.Request, upstreamStatus int) bool {
+	switch upstreamStatus {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests:
+		return false
+	}
+	return route == snippetProxyRoute ||
+		route == templateBlockProxyRoute && proxyRequestRendersSnippet(request)
+}
+
+// proxyRequestRendersSnippet reports whether a relayed template request asks
+// for a snippet. Like proxyRequestSearches it assumes so without a request.
+func proxyRequestRendersSnippet(request *http.Request) bool {
+	if request == nil || request.URL == nil {
+		return true
+	}
+	return slices.Contains(request.URL.Query()["origin"], template.OriginCustom)
 }
 
 // readOnlyServiceTokenSearchedLists are the lists whose search parameter also
@@ -296,6 +339,62 @@ func refuseJSONSecretConfig(payload map[string]any) error {
 	content, _ := payload["config"].(string)
 	if config.IsSecretFileContent(path, []byte(content)) {
 		return config.ErrSecretFileHiddenFromReadOnly
+	}
+	return nil
+}
+
+// jsonHoldsPrivateKey judges a relayed snippet by everything it shows. A
+// rendered snippet is spread over several fields, and the header is part of
+// the file as well.
+func jsonHoldsPrivateKey(payload map[string]any) (bool, error) {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return false, err
+	}
+	return config.IsSecretFileContent("", encoded), nil
+}
+
+func refuseJSONSecretSnippet(payload map[string]any) error {
+	secret, err := jsonHoldsPrivateKey(payload)
+	if err != nil {
+		return err
+	}
+	if secret {
+		return config.ErrSecretFileHiddenFromReadOnly
+	}
+	return nil
+}
+
+// onlySnippetTemplates applies redact to the templates that are a snippet of
+// the child. Built-in and plugin templates are no file of its configuration.
+func onlySnippetTemplates(redact proxyJSONRedactor) proxyJSONRedactor {
+	return func(payload map[string]any) error {
+		if payload["origin"] != template.OriginCustom {
+			return nil
+		}
+		return redact(payload)
+	}
+}
+
+func redactJSONSecretSnippetHeader(payload map[string]any) error {
+	secret, err := jsonHoldsPrivateKey(payload)
+	if err != nil || !secret {
+		return err
+	}
+	return redactJSONSnippetHeader(payload)
+}
+
+// redactJSONSnippetHeader leaves a listed snippet as the local lists show one
+// the caller may not read: under its file name, without its header.
+func redactJSONSnippetHeader(payload map[string]any) error {
+	file, ok := payload["file"].(string)
+	if !ok {
+		file, _ = payload["filename"].(string)
+	}
+	payload["name"] = strings.TrimSuffix(file, ".conf")
+	payload["author"] = ""
+	for _, field := range []string{"name_i18n", "description", "variables"} {
+		payload[field] = map[string]any{}
 	}
 	return nil
 }

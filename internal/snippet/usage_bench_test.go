@@ -41,7 +41,7 @@ func BenchmarkListScanning(b *testing.B) {
 	writeSites(b, false)
 	b.ResetTimer()
 	for b.Loop() {
-		if _, err := List(); err != nil {
+		if _, err := List(nil); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -52,7 +52,7 @@ func BenchmarkListIndexed(b *testing.B) {
 	writeSites(b, true)
 	b.ResetTimer()
 	for b.Loop() {
-		if _, err := List(); err != nil {
+		if _, err := List(nil); err != nil {
 			b.Fatal(err)
 		}
 	}

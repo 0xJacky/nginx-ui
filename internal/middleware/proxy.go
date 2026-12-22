@@ -194,6 +194,9 @@ func configureProxyResponse(
 		upstreamStatus := normalizeProxyResponse(resp)
 		childWithheldSecretFiles := takeSecretFilesWithheld(resp)
 		if hidesStoredSecrets {
+			if !childWithheldSecretFiles && refusesUnconfirmedSnippet(route, resp.Request, upstreamStatus) {
+				return refuseProxyResponse(resp, route, ErrProxyNodeCannotWithholdSecretFiles)
+			}
 			relayChildSecretFileRefusal(resp, route, upstreamStatus, childWithheldSecretFiles)
 		}
 		if upstreamStatus >= http.StatusOK && upstreamStatus < http.StatusMultipleChoices {

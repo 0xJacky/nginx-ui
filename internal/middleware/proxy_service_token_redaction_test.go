@@ -207,9 +207,13 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"sites.healthCheckSecretViewFor": {routes: []string{
 		"GET /api/site_navigation", "GET /api/site_navigation/health_check/:id", "GET /api/site_navigation_ws",
 	}},
-	"streams.GetStream":          {routes: []string{"GET /api/streams/:name"}},
-	"streams.GetStreams":         {routes: []string{"GET /api/streams"}},
-	"upstream_discovery.setView": {routes: []string{"GET /api/upstream_discoveries", "GET /api/upstream_discoveries/:id"}},
+	"snippet.GetSnippet":            {routes: []string{"GET /api/snippets/:file"}},
+	"snippet.GetSnippets":           {routes: []string{"GET /api/snippets"}},
+	"streams.GetStream":             {routes: []string{"GET /api/streams/:name"}},
+	"streams.GetStreams":            {routes: []string{"GET /api/streams"}},
+	"template.GetTemplateBlock":     {routes: []string{"GET /api/templates/block/:name"}},
+	"template.GetTemplateBlockList": {routes: []string{"GET /api/templates/blocks"}},
+	"upstream_discovery.setView":    {routes: []string{"GET /api/upstream_discoveries", "GET /api/upstream_discoveries/:id"}},
 }
 
 // serviceTokenChecks are the identifiers a handler uses to tell a service

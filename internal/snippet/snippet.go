@@ -98,12 +98,12 @@ func ValidFile(file string) bool {
 }
 
 // List returns the snippets sorted by file name. A snippet whose header does
-// not parse is listed under its file name.
-func List() ([]Snippet, error) {
-	return readAll(usageIndex())
+// not parse, or whose content guard refuses, is listed under its file name.
+func List(guard config.ReadGuard) ([]Snippet, error) {
+	return readAll(usageIndex(), guard)
 }
 
-func readAll(usage map[string][]string) ([]Snippet, error) {
+func readAll(usage map[string][]string, guard config.ReadGuard) ([]Snippet, error) {
 	entries, err := nginx.ReadDir(Dir())
 	if errors.Is(err, fs.ErrNotExist) {
 		return []Snippet{}, nil
@@ -121,18 +121,32 @@ func readAll(usage map[string][]string) ([]Snippet, error) {
 		if info, err := entry.Info(); err == nil {
 			s.ModifiedAt = info.ModTime()
 		}
-		if h, ok := indexedHeader(file); ok {
+		if h, ok := readHeader(file, guard); ok {
 			s.applyHeader(h)
-		} else if content, err := nginx.ReadFile(filepath.Join(Dir(), file)); err == nil {
-			if h, _, err := parse(content); err == nil {
-				s.applyHeader(h)
-			}
 		}
 		s.fillDefaults()
 		snippets = append(snippets, s)
 	}
 	slices.SortFunc(snippets, func(a, b Snippet) int { return strings.Compare(a.File, b.File) })
 	return snippets, nil
+}
+
+// readHeader returns the header of a listed snippet. The header the scanner
+// recorded saves reading the file, but a guard judges the content, so with one
+// the file is read and the header comes from the content it allowed.
+func readHeader(file string, guard config.ReadGuard) (header, bool) {
+	if guard == nil {
+		if h, ok := indexedHeader(file); ok {
+			return h, true
+		}
+	}
+	abs := filepath.Join(Dir(), file)
+	content, err := nginx.ReadFile(abs)
+	if err != nil || guard.Check(abs, content) != nil {
+		return header{}, false
+	}
+	h, _, err := parse(content)
+	return h, err == nil
 }
 
 func (s *Snippet) applyHeader(h header) {
@@ -161,8 +175,9 @@ func (s *Snippet) fillDefaults() {
 	}
 }
 
-// Get returns one snippet with its body.
-func Get(file string) (Snippet, error) {
+// Get returns one snippet with its body. guard is asked about the file's
+// content before its header is parsed.
+func Get(file string, guard config.ReadGuard) (Snippet, error) {
 	if !ValidFile(file) {
 		return Snippet{}, ErrInvalidFile
 	}
@@ -174,6 +189,9 @@ func Get(file string) (Snippet, error) {
 	}
 	content, err := nginx.ReadFile(abs)
 	if err != nil {
+		return Snippet{}, err
+	}
+	if err := guard.Check(abs, content); err != nil {
 		return Snippet{}, err
 	}
 	h, body, err := parse(content)
@@ -252,7 +270,8 @@ func Save(ctx context.Context, p SaveParams, userName string) (Snippet, error) {
 	if err = config.Save(ctx, abs, string(content), nil, userName); err != nil {
 		return Snippet{}, err
 	}
-	return Get(p.File)
+	// Saving needs write access, which reads every file.
+	return Get(p.File, nil)
 }
 
 // names reads the name of a header. A plain string is the English name, as
@@ -355,14 +374,19 @@ func Delete(file string, remover Remover) (string, error) {
 }
 
 // Render renders a snippet like a block template, for the config template
-// panel of the site editor.
-func Render(file string, bindData map[string]template.Variable) (template.ConfigDetail, error) {
+// panel of the site editor. guard is asked about the file's content before it
+// is parsed or rendered.
+func Render(file string, bindData map[string]template.Variable, guard config.ReadGuard) (template.ConfigDetail, error) {
 	if !ValidFile(file) {
 		return template.ConfigDetail{}, ErrInvalidFile
 	}
-	content, err := nginx.ReadFile(filepath.Join(Dir(), file))
+	abs := filepath.Join(Dir(), file)
+	content, err := nginx.ReadFile(abs)
 	if err != nil {
 		return template.ConfigDetail{}, ErrNotFound
+	}
+	if err := guard.Check(abs, content); err != nil {
+		return template.ConfigDetail{}, err
 	}
 	_, body, err := parse(content)
 	if err != nil {
@@ -371,9 +395,11 @@ func Render(file string, bindData map[string]template.Variable) (template.Config
 	return template.RenderBlock(file, []byte(template.TrimActionLines(body)), bindData)
 }
 
-// TemplateInfo describes the snippets like block templates.
-func TemplateInfo() []template.ConfigInfoItem {
-	snippets, err := readAll(map[string][]string{})
+// TemplateInfo describes the snippets like block templates. A snippet whose
+// content guard refuses goes by its file name, without the details from its
+// header.
+func TemplateInfo(guard config.ReadGuard) []template.ConfigInfoItem {
+	snippets, err := readAll(map[string][]string{}, guard)
 	if err != nil {
 		return nil
 	}
