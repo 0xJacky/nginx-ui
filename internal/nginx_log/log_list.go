@@ -1,6 +1,7 @@
 package nginx_log
 
 import (
+	"cmp"
 	"slices"
 )
 
@@ -13,107 +14,52 @@ func typeToInt(t string) int {
 	return 1
 }
 
-// sortCompare compares two log entries based on the specified key and order
-// Returns true if i should come after j in the sorted list
-func sortCompare(i, j *NginxLogCache, key string, order string) bool {
-	flag := false
-
-	switch key {
-	case "type":
-		flag = typeToInt(i.Type) > typeToInt(j.Type)
-	default:
-		fallthrough
-	case "name":
-		flag = i.Name > j.Name
+// indexStatusToInt ranks an index status: indexed > indexing > not_indexed.
+// Any other status ranks below them.
+func indexStatusToInt(status string) int {
+	switch status {
+	case IndexStatusIndexed:
+		return 3
+	case IndexStatusIndexing:
+		return 2
+	case IndexStatusNotIndexed:
+		return 1
 	}
-
-	if order == "asc" {
-		flag = !flag
-	}
-
-	return flag
+	return 0
 }
 
-// Sort sorts a list of NginxLogCache entries by the specified key and order
-// Supported keys: "type", "name"
-// Supported orders: "asc", "desc"
-func Sort(key string, order string, configs []*NginxLogCache) []*NginxLogCache {
-	slices.SortStableFunc(configs, func(i, j *NginxLogCache) int {
-		if sortCompare(i, j, key, order) {
-			return 1
-		}
-		return -1
-	})
-	return configs
-}
-
-// sortCompareWithIndex compares two log entries with index status based on the specified key and order
-// Returns true if i should come after j in the sorted list
-func sortCompareWithIndex(i, j *NginxLogWithIndex, key string, order string) bool {
-	flag := false
-
+// compareWithIndex compares two log entries by key, in ascending order. An
+// unknown key compares by name. A log that was never indexed has 0 as its
+// time, size and count, so it is the smallest value of these columns.
+func compareWithIndex(a, b *NginxLogWithIndex, key string) int {
 	switch key {
 	case "type":
-		flag = typeToInt(i.Type) > typeToInt(j.Type)
+		return cmp.Compare(typeToInt(a.Type), typeToInt(b.Type))
 	case "index_status":
-		// Sort order: indexed > indexing > not_indexed
-		statusOrder := map[string]int{
-			IndexStatusIndexed:    3,
-			IndexStatusIndexing:   2,
-			IndexStatusNotIndexed: 1,
-		}
-		iOrder := statusOrder[i.IndexStatus]
-		jOrder := statusOrder[j.IndexStatus]
-		flag = iOrder < jOrder
+		return cmp.Compare(indexStatusToInt(a.IndexStatus), indexStatusToInt(b.IndexStatus))
 	case "last_indexed":
-		// Sort by last indexed time (more recent first)
-		if i.LastIndexed != 0 && j.LastIndexed != 0 {
-			flag = i.LastIndexed > j.LastIndexed
-		} else if i.LastIndexed == 0 && j.LastIndexed != 0 {
-			flag = true // 0 comes after non-zero
-		} else if i.LastIndexed != 0 && j.LastIndexed == 0 {
-			flag = false // non-zero comes before 0
-		}
+		return cmp.Compare(a.LastIndexed, b.LastIndexed)
 	case "last_size":
-		// Sort by file size
-		if i.LastSize != 0 && j.LastSize != 0 {
-			flag = i.LastSize > j.LastSize
-		} else if i.LastSize == 0 && j.LastSize != 0 {
-			flag = true
-		} else if i.LastSize != 0 && j.LastSize == 0 {
-			flag = false
-		}
+		return cmp.Compare(a.LastSize, b.LastSize)
 	case "document_count":
-		// Sort by document count
-		if i.DocumentCount != 0 && j.DocumentCount != 0 {
-			flag = i.DocumentCount > j.DocumentCount
-		} else if i.DocumentCount == 0 && j.DocumentCount != 0 {
-			flag = true
-		} else if i.DocumentCount != 0 && j.DocumentCount == 0 {
-			flag = false
-		}
+		return cmp.Compare(a.DocumentCount, b.DocumentCount)
 	default:
-		fallthrough
-	case "name":
-		flag = i.Name > j.Name
+		return cmp.Compare(a.Name, b.Name)
 	}
-
-	if order == "asc" {
-		flag = !flag
-	}
-
-	return flag
 }
 
-// SortWithIndex sorts a list of NginxLogWithIndex entries by the specified key and order
-// Supported keys: "type", "name", "is_indexed", "last_indexed", "last_size", "document_count"
-// Supported orders: "asc", "desc"
+// SortWithIndex sorts a list of NginxLogWithIndex entries in place by the
+// specified key, descending when order is "desc" and ascending otherwise.
+// Supported keys: "type", "name", "index_status", "last_indexed", "last_size", "document_count"
+// Entries with equal values are listed by name and then path, A to Z in both
+// directions.
 func SortWithIndex(key string, order string, configs []*NginxLogWithIndex) []*NginxLogWithIndex {
-	slices.SortStableFunc(configs, func(i, j *NginxLogWithIndex) int {
-		if sortCompareWithIndex(i, j, key, order) {
-			return 1
+	slices.SortStableFunc(configs, func(a, b *NginxLogWithIndex) int {
+		result := compareWithIndex(a, b, key)
+		if order == "desc" {
+			result = -result
 		}
-		return -1
+		return cmp.Or(result, cmp.Compare(a.Name, b.Name), cmp.Compare(a.Path, b.Path))
 	})
 	return configs
 }

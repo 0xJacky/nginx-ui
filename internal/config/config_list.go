@@ -1,19 +1,14 @@
 package config
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/uozi-tech/cosy/logger"
 )
-
-type ConfigsSort struct {
-	Key        string
-	Order      string
-	ConfigList []Config
-}
 
 func boolToInt(b bool) int {
 	if b {
@@ -22,52 +17,40 @@ func boolToInt(b bool) int {
 	return 0
 }
 
-func (c ConfigsSort) Len() int {
-	return len(c.ConfigList)
-}
-
-func (c ConfigsSort) Less(i, j int) bool {
-	flag := false
-
-	switch c.Key {
+// compareConfigs compares two entries by key alone. It returns 0 for equal
+// values and for an unknown key.
+func compareConfigs(a, b Config, key string) int {
+	switch key {
 	case "name":
-		flag = c.ConfigList[i].Name > c.ConfigList[j].Name
+		return cmp.Compare(a.Name, b.Name)
 	case "modified_at":
-		flag = c.ConfigList[i].ModifiedAt.After(c.ConfigList[j].ModifiedAt)
+		return a.ModifiedAt.Compare(b.ModifiedAt)
 	case "status":
-		flag = c.ConfigList[i].Status > c.ConfigList[j].Status
+		return cmp.Compare(a.Status, b.Status)
 	case "namespace_id":
-		flag = c.ConfigList[i].NamespaceID > c.ConfigList[j].NamespaceID
+		return cmp.Compare(a.NamespaceID, b.NamespaceID)
 	case "index":
-		flag = c.ConfigList[i].Index > c.ConfigList[j].Index
+		return cmp.Compare(a.Index, b.Index)
 	}
-
-	if c.ConfigList[i].IsDir != c.ConfigList[j].IsDir {
-		// Sort folders and files separately
-		flag = boolToInt(c.ConfigList[i].IsDir) < boolToInt(c.ConfigList[j].IsDir)
-	}
-
-	if c.Order == "asc" {
-		flag = !flag
-	}
-
-	return flag
+	return 0
 }
 
-func (c ConfigsSort) Swap(i, j int) {
-	c.ConfigList[i], c.ConfigList[j] = c.ConfigList[j], c.ConfigList[i]
-}
-
+// Sort sorts configs in place by key, ascending when order is "asc" and
+// descending otherwise. Folders and files stay apart: folders come first in
+// ascending order and last in descending order. Entries with equal values are
+// listed by name, A to Z in both directions.
 func Sort(key string, order string, configs []Config) []Config {
-	configsSort := ConfigsSort{
-		Key:        key,
-		ConfigList: configs,
-		Order:      order,
-	}
-
-	sort.Sort(configsSort)
-
-	return configsSort.ConfigList
+	slices.SortStableFunc(configs, func(a, b Config) int {
+		result := cmp.Or(
+			boolToInt(b.IsDir)-boolToInt(a.IsDir),
+			compareConfigs(a, b, key),
+		)
+		if order != "asc" {
+			result = -result
+		}
+		return cmp.Or(result, cmp.Compare(a.Name, b.Name))
+	})
+	return configs
 }
 
 func GetConfigList(relativePath string, filter func(file os.FileInfo) bool) ([]Config, error) {

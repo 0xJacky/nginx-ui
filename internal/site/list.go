@@ -48,7 +48,7 @@ func GetSiteConfigs(ctx context.Context, options *ListOptions, sites []*model.Si
 			AvailableDir: "sites-available",
 			EnabledDir:   "sites-enabled",
 		},
-		StatusMapBuilder: config.SiteStatusMapBuilder(MaintenanceSuffix),
+		StatusMapBuilder: remoteStatusMapBuilder(sites),
 		ConfigBuilder:    newConfigBuilder(),
 		FilterMatcher:    config.DefaultFilterMatcher,
 	}
@@ -58,7 +58,10 @@ func GetSiteConfigs(ctx context.Context, options *ListOptions, sites []*model.Si
 		return nil, err
 	}
 
-	configs = applyRemoteStatus(configs, sites, options.Status)
+	if configs == nil {
+		// Encode an empty list as [] instead of null.
+		configs = []config.Config{}
+	}
 	return attachSiteMetadata(configs, sites)
 }
 
@@ -132,31 +135,19 @@ func attachSiteMetadata(configs []config.Config, sites []*model.Site) ([]config.
 	return configs, nil
 }
 
-// applyRemoteStatus overrides the filesystem derived status for sites owned by a
-// remote namespace, where the deployment intent is stored in the database.
-func applyRemoteStatus(configs []config.Config, sites []*model.Site, statusFilter string) []config.Config {
-	remote := make(map[string]bool, len(sites))
-	for _, siteModel := range sites {
-		if siteModel.Namespace.IsRemoteDeploy() {
-			remote[filepath.Base(siteModel.Path)] = siteModel.RemoteEnabled
+// remoteStatusMapBuilder overrides the filesystem derived status for sites
+// owned by a remote namespace, where the deployment intent is stored in the
+// database. It does so before the list is filtered and sorted by status.
+func remoteStatusMapBuilder(sites []*model.Site) config.StatusMapBuilder {
+	return func(configFiles, enabledConfig []os.DirEntry) map[string]config.Status {
+		statusMap := config.SiteStatusMapBuilder(MaintenanceSuffix)(configFiles, enabledConfig)
+		for _, siteModel := range sites {
+			if siteModel.Namespace.IsRemoteDeploy() {
+				statusMap[filepath.Base(siteModel.Path)] = config.Status(remoteStatus(siteModel.RemoteEnabled))
+			}
 		}
+		return statusMap
 	}
-	if len(remote) == 0 {
-		return configs
-	}
-
-	filtered := make([]config.Config, 0, len(configs))
-	for _, item := range configs {
-		if enabled, ok := remote[item.Name]; ok {
-			item.Status = config.Status(remoteStatus(enabled))
-		}
-		if statusFilter != "" && string(item.Status) != statusFilter {
-			continue
-		}
-		filtered = append(filtered, item)
-	}
-
-	return filtered
 }
 
 // newConfigBuilder returns the builder of one list call. The nginx default
