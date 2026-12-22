@@ -14,12 +14,12 @@ Set the role in **Manage Users**. Users that existed before roles were introduce
 A read-only user sees what an [access token](./cli) with the `api:read` scope sees:
 
 - sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden;
-- the dashboards, the raw Nginx logs, notifications and the list of users;
+- the dashboards, new lines of the Nginx logs as they are written, notifications and the list of users;
 - the same on the other nodes of a cluster, within the limits of a read-only token there.
 
 They manage their own password, two-factor methods, passkeys, language and access tokens. They cannot change their username.
 
-They cannot change anything else. This also covers the terminal, the AI assistant, reloading Nginx, backups, updates, revealing stored secrets, and the functions of plugins. The structured log view and its analytics are not available either; the raw log view is.
+They cannot change anything else. This also covers the terminal, the AI assistant, reloading Nginx, backups, updates, revealing stored secrets, and the functions of plugins. Older log lines, the structured log view and its analytics are not available either.
 
 ::: warning
 Read-only does not mean harmless. The configuration can show internal addresses, and logs can contain personal data. Give the role only to people who may see both.
