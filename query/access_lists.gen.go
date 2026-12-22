@@ -36,6 +36,7 @@ func newAccessList(db *gorm.DB, opts ...gen.DOOption) accessList {
 	_accessList.Slug = field.NewString(tableName, "slug")
 	_accessList.Rules = field.NewField(tableName, "rules")
 	_accessList.Fallback = field.NewString(tableName, "fallback")
+	_accessList.ReloadPending = field.NewBool(tableName, "reload_pending")
 
 	_accessList.fillFieldMap()
 
@@ -45,15 +46,16 @@ func newAccessList(db *gorm.DB, opts ...gen.DOOption) accessList {
 type accessList struct {
 	accessListDo
 
-	ALL       field.Asterisk
-	ID        field.Uint64
-	CreatedAt field.Time
-	UpdatedAt field.Time
-	DeletedAt field.Field
-	Name      field.String
-	Slug      field.String
-	Rules     field.Field
-	Fallback  field.String
+	ALL           field.Asterisk
+	ID            field.Uint64
+	CreatedAt     field.Time
+	UpdatedAt     field.Time
+	DeletedAt     field.Field
+	Name          field.String
+	Slug          field.String
+	Rules         field.Field
+	Fallback      field.String
+	ReloadPending field.Bool
 
 	fieldMap map[string]field.Expr
 }
@@ -78,6 +80,7 @@ func (a *accessList) updateTableName(table string) *accessList {
 	a.Slug = field.NewString(table, "slug")
 	a.Rules = field.NewField(table, "rules")
 	a.Fallback = field.NewString(table, "fallback")
+	a.ReloadPending = field.NewBool(table, "reload_pending")
 
 	a.fillFieldMap()
 
@@ -94,7 +97,7 @@ func (a *accessList) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (a *accessList) fillFieldMap() {
-	a.fieldMap = make(map[string]field.Expr, 8)
+	a.fieldMap = make(map[string]field.Expr, 9)
 	a.fieldMap["id"] = a.ID
 	a.fieldMap["created_at"] = a.CreatedAt
 	a.fieldMap["updated_at"] = a.UpdatedAt
@@ -103,6 +106,7 @@ func (a *accessList) fillFieldMap() {
 	a.fieldMap["slug"] = a.Slug
 	a.fieldMap["rules"] = a.Rules
 	a.fieldMap["fallback"] = a.Fallback
+	a.fieldMap["reload_pending"] = a.ReloadPending
 }
 
 func (a accessList) clone(db *gorm.DB) accessList {

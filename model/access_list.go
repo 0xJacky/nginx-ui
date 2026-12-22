@@ -26,6 +26,10 @@ type AccessList struct {
 	Slug     string       `json:"slug" gorm:"uniqueIndex;not null"`
 	Rules    []AccessRule `json:"rules" gorm:"serializer:json"`
 	Fallback string       `json:"fallback" gorm:"default:deny"`
+	// ReloadPending marks a list whose stored file passed the configuration
+	// test while Nginx still runs the previous one, because the caller asked to
+	// limit how often Nginx reloads.
+	ReloadPending bool `json:"reload_pending" gorm:"default:false"`
 }
 
 // AccessRule is one line of an access list.

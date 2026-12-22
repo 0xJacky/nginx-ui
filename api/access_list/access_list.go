@@ -1,19 +1,17 @@
 package access_list
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	internalaccess "github.com/0xJacky/Nginx-UI/internal/access_list"
-	"github.com/0xJacky/Nginx-UI/internal/clustersync"
-	"github.com/0xJacky/Nginx-UI/internal/site"
-	"github.com/0xJacky/Nginx-UI/internal/stream"
+	"github.com/0xJacky/Nginx-UI/internal/access_list/replicate"
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
-	"github.com/uozi-tech/cosy/logger"
 )
 
 // accessListItem is a list as the list page shows it.
@@ -22,6 +20,18 @@ type accessListItem struct {
 	Warnings []internalaccess.Warning `json:"warnings"`
 	// UsedBy counts the lists, sites and streams that use the list.
 	UsedBy int `json:"used_by"`
+	// ApplyState is only set in the response of a save.
+	ApplyState config.ApplyState `json:"apply_state,omitempty"`
+	*internalaccess.PendingReload
+}
+
+// newAccessListItem describes a list together with the reload it waits for.
+func newAccessListItem(list *model.AccessList) accessListItem {
+	item := accessListItem{AccessList: list, Warnings: internalaccess.Warnings(list)}
+	if list.ReloadPending {
+		item.PendingReload = internalaccess.CurrentPendingReload()
+	}
+	return item
 }
 
 type accessListPayload struct {
@@ -77,11 +87,9 @@ func GetAccessLists(c *gin.Context) {
 
 	items := make([]accessListItem, 0, len(lists))
 	for _, l := range lists {
-		items = append(items, accessListItem{
-			AccessList: l,
-			Warnings:   internalaccess.Warnings(l),
-			UsedBy:     usage[l.Slug] + len(internalaccess.DirectDependents(l.ID, lists)),
-		})
+		item := newAccessListItem(l)
+		item.UsedBy = usage[l.Slug] + len(internalaccess.DirectDependents(l.ID, lists))
+		items = append(items, item)
 	}
 
 	c.JSON(http.StatusOK, model.DataList{
@@ -106,7 +114,7 @@ func GetAccessList(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, accessListItem{AccessList: list, Warnings: internalaccess.Warnings(list)})
+	c.JSON(http.StatusOK, newAccessListItem(list))
 }
 
 // GetAccessListUsage returns the lists, sites and streams that use a list.
@@ -149,65 +157,43 @@ func CreateAccessList(c *gin.Context) {
 	if !cosy.BindAndValid(c, &json) {
 		return
 	}
-	saveAccessList(c, json.toModel(0))
+	saveAccessList(c, json.toModel(0), 0)
 }
 
 // ModifyAccessList updates a list. The slug is fixed at creation and ignored.
+// A client that updates lists often sets min_reload_interval, in seconds, to
+// share one reload between the updates of that interval.
 func ModifyAccessList(c *gin.Context) {
 	id, ok := parseID(c)
 	if !ok {
 		return
 	}
-	var json accessListPayload
+	var json struct {
+		accessListPayload
+		MinReloadInterval int `json:"min_reload_interval" binding:"min=0,max=3600"`
+	}
 	if !cosy.BindAndValid(c, &json) {
 		return
 	}
-	saveAccessList(c, json.toModel(id))
+	saveAccessList(c, json.toModel(id), time.Duration(json.MinReloadInterval)*time.Second)
 }
 
-func saveAccessList(c *gin.Context, list *model.AccessList) {
-	result, err := internalaccess.Save(list)
+func saveAccessList(c *gin.Context, list *model.AccessList, minReloadInterval time.Duration) {
+	result, err := internalaccess.SaveCoalesced(list, minReloadInterval)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
 
-	go syncAccessLists(result.Slugs, result.References)
+	// The nodes reload for every push, so a deferred reload replicates the list
+	// when it runs.
+	if result.ApplyState != config.ApplyStateReloadPending {
+		go replicate.Push(result.Slugs, result.References)
+	}
 
-	c.JSON(http.StatusOK, accessListItem{AccessList: result.List, Warnings: internalaccess.Warnings(result.List)})
-}
-
-// syncAccessLists replicates changed list files to the nodes of the sites and
-// streams that include them.
-func syncAccessLists(slugs []string, refs []internalaccess.Reference) {
-	seen := map[uint64]bool{}
-	var nodeIDs []uint64
-	for _, ref := range refs {
-		var nodes []*model.Node
-		switch ref.Kind {
-		case internalaccess.RefKindSite:
-			nodes = site.GetSyncNodes(ref.Name)
-		case internalaccess.RefKindStream:
-			nodes = stream.GetSyncNodes(ref.Name)
-		}
-		for _, node := range nodes {
-			if !seen[node.ID] {
-				seen[node.ID] = true
-				nodeIDs = append(nodeIDs, node.ID)
-			}
-		}
-	}
-	if len(nodeIDs) == 0 {
-		return
-	}
-	summary, err := clustersync.PushAccessLists(context.Background(), slugs, nodeIDs)
-	if err != nil {
-		logger.Errorf("Syncing access lists failed: %v", err)
-		return
-	}
-	if summary.Failed > 0 {
-		logger.Errorf("Syncing access lists failed on %d of %d node pushes", summary.Failed, summary.Total)
-	}
+	item := newAccessListItem(result.List)
+	item.ApplyState = result.ApplyState
+	c.JSON(http.StatusOK, item)
 }
 
 // DeleteAccessList removes a list nothing uses.

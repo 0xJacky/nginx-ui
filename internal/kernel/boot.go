@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"runtime/debug"
 
+	"github.com/0xJacky/Nginx-UI/internal/access_list/replicate"
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
@@ -130,6 +131,7 @@ func InitAfterDatabase(ctx context.Context) {
 		nginx_log.InitializeServices,
 		user.InitTokenCache,
 		ingress.Start,
+		replicate.Init,
 	}
 
 	for _, v := range asyncs {

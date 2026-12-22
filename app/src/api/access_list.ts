@@ -24,6 +24,10 @@ export interface AccessList extends ModelBase {
   rules: AccessRule[]
   warnings?: AccessListWarning[]
   used_by?: number
+  // The stored rules wait for a reload an API client asked to share.
+  reload_pending?: boolean
+  reload_at?: string
+  reload_error?: string
 }
 
 export interface AccessListPayload {

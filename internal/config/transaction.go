@@ -191,13 +191,22 @@ func (t *FileTransaction) RollbackAndReload() error {
 	return reloadRestored()
 }
 
+// Test validates the configuration on disk without reloading Nginx, and rolls
+// the files back when Nginx rejects them.
+func (t *FileTransaction) Test() error {
+	if result := nginx.Control(nginx.TestConfig); result.IsError() {
+		return RollbackError(result.GetError(), t.Rollback)
+	}
+	return nil
+}
+
 // TestAndReload validates the configuration on disk before reloading Nginx.
 // A rejected configuration is rolled back, because the running Nginx keeps
 // serving its old in-memory configuration and invalid content left on disk
 // would only surface on the next Nginx start, when every vhost goes down.
 func (t *FileTransaction) TestAndReload() error {
-	if result := nginx.Control(nginx.TestConfig); result.IsError() {
-		return RollbackError(result.GetError(), t.Rollback)
+	if err := t.Test(); err != nil {
+		return err
 	}
 
 	if result := nginx.Control(nginx.Reload); result.IsError() {

@@ -21,6 +21,10 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('Restart Remote Nginx Success'),
     content: (args: any) => $gettext('Restart Nginx on %{node} successfully', args),
   },
+  'Access List Reload Failed': {
+    title: () => $gettext('Access List Reload Failed'),
+    content: (args: any) => $gettext('Access lists %{lists} are stored but not applied, because Nginx could not be reloaded: %{error}', args),
+  },
   'Auto Backup Configuration Error': {
     title: () => $gettext('Auto Backup Configuration Error'),
     content: (args: any) => $gettext('Storage configuration validation failed for backup task %{backup_name}, error: %{error}', args),

@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -16,6 +17,12 @@ import (
 // changed. Tests replace it to exercise the rollback path without Nginx.
 var testAndReload = func(tx *config.FileTransaction) error {
 	return tx.TestAndReload()
+}
+
+// testOnly validates the rendered files without loading them. Tests replace it
+// as well.
+var testOnly = func(tx *config.FileTransaction) error {
+	return tx.Test()
 }
 
 // rollbackAndReload restores the files and reloads Nginx after the database
@@ -32,6 +39,10 @@ type SaveResult struct {
 	Slugs []string `json:"slugs"`
 	// References are the sites and streams that include one of Slugs.
 	References []Reference `json:"references"`
+	// ApplyState says whether the running Nginx uses the saved list. Slugs and
+	// References are replicated by the save when it is applied, and by the
+	// deferred reload when it is pending.
+	ApplyState config.ApplyState `json:"apply_state"`
 }
 
 // All returns every stored access list.
@@ -78,6 +89,15 @@ func Preview(list *model.AccessList) (content string, warnings []Warning, err er
 // busy timeout. A rejected test leaves the database untouched, and a failed
 // database write restores the files and the running configuration.
 func Save(list *model.AccessList) (*SaveResult, error) {
+	return SaveCoalesced(list, 0)
+}
+
+// SaveCoalesced is Save for a caller that updates lists often. When Nginx
+// loaded its configuration less than minInterval ago, the list is rendered,
+// tested and stored, but the reload waits until the interval has passed, and
+// every save until then shares it. An interval of 0 always reloads at once,
+// which also applies the lists that were still waiting.
+func SaveCoalesced(list *model.AccessList, minInterval time.Duration) (*SaveResult, error) {
 	lists, err := All()
 	if err != nil {
 		return nil, err
@@ -130,27 +150,49 @@ func Save(list *model.AccessList) (*SaveResult, error) {
 	refs := FilterReferences(ScanReferences(), slugs...)
 
 	inUse := len(refs) > 0
-	files, err := writeFiles(rendered, inUse)
+	reloadAt := lastConfigLoad().Add(minInterval)
+	isDeferred := inUse && minInterval > 0 && reloadAt.After(time.Now())
+	apply := testAndReload
+	switch {
+	case !inUse:
+		apply = nil
+	case isDeferred:
+		apply = testOnly
+	}
+	files, err := writeFiles(rendered, apply)
 	if err != nil {
 		return nil, err
 	}
 
+	list.ReloadPending = isDeferred
 	if err = model.UseDB().Save(list).Error; err != nil {
 		rollback := files.Rollback
-		if inUse {
+		if inUse && !isDeferred {
 			rollback = func() error { return rollbackAndReload(files) }
 		}
 		return nil, config.RollbackError(err, rollback)
 	}
 
-	return &SaveResult{List: list, Slugs: slugs, References: refs}, nil
+	result := &SaveResult{List: list, Slugs: slugs, References: refs, ApplyState: config.ApplyStateNotEnabled}
+	switch {
+	case isDeferred:
+		result.ApplyState = config.ApplyStateReloadPending
+		deferReload(reloadAt)
+	case inUse:
+		result.ApplyState = config.ApplyStateApplied
+		// The reload loaded every file on disk, so the lists that waited for one
+		// are live too.
+		settlePending()
+	}
+	return result, nil
 }
 
-// writeFiles renders the files and, when anything includes them, tests and
-// reloads Nginx. A file nothing includes is never loaded, so testing it would
-// only let an unrelated broken site block the save. On success it returns the
-// transaction so the caller can still undo the files.
-func writeFiles(rendered map[string]string, inUse bool) (*config.FileTransaction, error) {
+// writeFiles renders the files and runs apply, which tests them and usually
+// reloads Nginx. It is nil when nothing includes the files: they are never
+// loaded, so testing them would only let an unrelated broken site block the
+// save. On success it returns the transaction so the caller can still undo the
+// files.
+func writeFiles(rendered map[string]string, apply func(*config.FileTransaction) error) (*config.FileTransaction, error) {
 	if err := nginx.MkdirAll(Dir(), 0o755); err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrWriteAccessListFile, err.Error())
 	}
@@ -161,10 +203,10 @@ func writeFiles(rendered map[string]string, inUse bool) (*config.FileTransaction
 			return nil, config.RollbackError(cosy.WrapErrorWithParams(ErrWriteAccessListFile, err.Error()), tx.Rollback)
 		}
 	}
-	if !inUse {
+	if apply == nil {
 		return tx, nil
 	}
-	if err := testAndReload(tx); err != nil {
+	if err := apply(tx); err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrNginxTestFailed, err.Error())
 	}
 	return tx, nil
