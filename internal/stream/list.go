@@ -45,7 +45,7 @@ func GetStreamConfigs(ctx context.Context, options *ListOptions, streams []*mode
 			AvailableDir: "streams-available",
 			EnabledDir:   "streams-enabled",
 		},
-		StatusMapBuilder: config.DefaultStatusMapBuilder,
+		StatusMapBuilder: remoteStatusMapBuilder(streams),
 		ConfigBuilder:    buildConfig,
 		FilterMatcher:    config.DefaultFilterMatcher,
 	}
@@ -54,35 +54,26 @@ func GetStreamConfigs(ctx context.Context, options *ListOptions, streams []*mode
 	if err != nil {
 		return nil, err
 	}
-
-	return applyRemoteStatus(configs, streams, options.Status), nil
+	if configs == nil {
+		// Encode an empty list as [] instead of null.
+		configs = []config.Config{}
+	}
+	return configs, nil
 }
 
-// applyRemoteStatus overrides the filesystem derived status for streams owned by
-// a remote namespace, where the deployment intent is stored in the database.
-func applyRemoteStatus(configs []config.Config, streams []*model.Stream, statusFilter string) []config.Config {
-	remote := make(map[string]bool, len(streams))
-	for _, streamModel := range streams {
-		if streamModel.Namespace.IsRemoteDeploy() {
-			remote[filepath.Base(streamModel.Path)] = streamModel.RemoteEnabled
+// remoteStatusMapBuilder overrides the filesystem derived status for streams
+// owned by a remote namespace, where the deployment intent is stored in the
+// database. It does so before the list is filtered and sorted by status.
+func remoteStatusMapBuilder(streams []*model.Stream) config.StatusMapBuilder {
+	return func(configFiles, enabledConfig []os.DirEntry) map[string]config.Status {
+		statusMap := config.DefaultStatusMapBuilder(configFiles, enabledConfig)
+		for _, streamModel := range streams {
+			if streamModel.Namespace.IsRemoteDeploy() {
+				statusMap[filepath.Base(streamModel.Path)] = remoteStatus(streamModel.RemoteEnabled)
+			}
 		}
+		return statusMap
 	}
-	if len(remote) == 0 {
-		return configs
-	}
-
-	filtered := make([]config.Config, 0, len(configs))
-	for _, item := range configs {
-		if enabled, ok := remote[item.Name]; ok {
-			item.Status = remoteStatus(enabled)
-		}
-		if statusFilter != "" && string(item.Status) != statusFilter {
-			continue
-		}
-		filtered = append(filtered, item)
-	}
-
-	return filtered
 }
 
 // buildConfig creates a config.Config from file information with stream-specific data

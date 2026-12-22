@@ -1,6 +1,7 @@
 package streams
 
 import (
+	"cmp"
 	"net/http"
 	"strconv"
 	"time"
@@ -69,13 +70,14 @@ func buildStreamProxyTargets(fileName string) []config.ProxyTarget {
 }
 
 func GetStreams(c *gin.Context) {
-	// Parse query parameters
+	// Parse query parameters. The list table sends sort_by and order. order_by
+	// and sort are the former names, still accepted from existing API clients.
 	options := &stream.ListOptions{
 		Search:      c.Query("search"),
 		Name:        c.Query("name"),
 		Status:      c.Query("status"),
-		OrderBy:     c.Query("order_by"),
-		Sort:        c.DefaultQuery("sort", "desc"),
+		OrderBy:     cmp.Or(c.Query("sort_by"), c.Query("order_by")),
+		Sort:        cmp.Or(c.Query("order"), c.Query("sort"), "desc"),
 		NamespaceID: cast.ToUint64(c.Query("namespace_id")),
 		// The search matches file content, which read-only service tokens
 		// may not read for secret files.

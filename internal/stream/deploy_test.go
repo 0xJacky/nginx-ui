@@ -1,9 +1,15 @@
 package stream
 
 import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 )
 
@@ -16,11 +22,7 @@ func TestRemoteStatusMapsDeploymentIntent(t *testing.T) {
 	}
 }
 
-func TestApplyRemoteStatusOverridesFilesystemStatus(t *testing.T) {
-	configs := []config.Config{
-		{Name: "remote.conf", Status: config.StatusDisabled},
-		{Name: "local.conf", Status: config.StatusEnabled},
-	}
+func TestRemoteStatusMapOverridesFilesystemStatus(t *testing.T) {
 	streams := []*model.Stream{
 		{
 			Path:          "/etc/nginx/streams-available/remote.conf",
@@ -28,39 +30,72 @@ func TestApplyRemoteStatusOverridesFilesystemStatus(t *testing.T) {
 			Namespace:     &model.Namespace{DeployMode: model.DeployModeRemote},
 		},
 		{
-			Path:      "/etc/nginx/streams-available/local.conf",
-			Namespace: &model.Namespace{DeployMode: model.DeployModeLocal},
+			Path:          "/etc/nginx/streams-available/local.conf",
+			RemoteEnabled: true,
+			Namespace:     &model.Namespace{DeployMode: model.DeployModeLocal},
 		},
 	}
 
-	got := applyRemoteStatus(configs, streams, "")
+	got := remoteStatusMapBuilder(streams)(nil, nil)
 
-	if len(got) != 2 {
-		t.Fatalf("expected both streams, got %d", len(got))
+	if got["remote.conf"] != config.StatusEnabled {
+		t.Fatalf("remote stream must report its deployment intent, got %q", got["remote.conf"])
 	}
-	if got[0].Status != config.StatusEnabled {
-		t.Fatalf("remote stream must report its deployment intent, got %q", got[0].Status)
-	}
-	if got[1].Status != config.StatusEnabled {
-		t.Fatalf("local stream status must be untouched, got %q", got[1].Status)
+	if status, ok := got["local.conf"]; ok {
+		t.Fatalf("local stream status must be untouched, got %q", status)
 	}
 }
 
-func TestApplyRemoteStatusReappliesStatusFilter(t *testing.T) {
-	configs := []config.Config{
-		{Name: "remote.conf", Status: config.StatusDisabled},
-		{Name: "other.conf", Status: config.StatusEnabled},
-	}
-	streams := []*model.Stream{
-		{
-			Path:      "/etc/nginx/streams-available/remote.conf",
-			Namespace: &model.Namespace{DeployMode: model.DeployModeRemote},
-		},
+// TestGetStreamConfigsFiltersAndSortsByRemoteStatus uses remote streams whose
+// local streams-enabled directory says the opposite of the deployment intent.
+func TestGetStreamConfigsFiltersAndSortsByRemoteStatus(t *testing.T) {
+	env := setupDeleteTest(t)
+
+	namespace := &model.Namespace{Name: "all-node", DeployMode: model.DeployModeRemote}
+	if err := env.db.Create(namespace).Error; err != nil {
+		t.Fatalf("failed to create namespace: %v", err)
 	}
 
-	got := applyRemoteStatus(configs, streams, string(config.StatusEnabled))
+	var streams []*model.Stream
+	for name, enabled := range map[string]bool{"a-on": true, "b-off": false, "c-on": true, "d-off": false} {
+		streamModel := env.addStream(t, name, namespace.ID, enabled)
+		streamModel.Namespace = namespace
+		streams = append(streams, streamModel)
+		if !enabled {
+			if err := os.WriteFile(filepath.Join(env.enabledDir, nginx.GetConfSymlinkPath(name)), nil, 0o644); err != nil {
+				t.Fatalf("failed to enable %s locally: %v", name, err)
+			}
+		}
+	}
 
-	if len(got) != 1 || got[0].Name != "other.conf" {
-		t.Fatalf("the disabled remote stream must be filtered out, got %+v", got)
+	on, off := config.StatusEnabled, config.StatusDisabled
+	for _, tc := range []struct {
+		filter, order string
+		want          []config.Status
+	}{
+		{"", "asc", []config.Status{off, off, on, on}},
+		{"", "desc", []config.Status{on, on, off, off}},
+		{string(on), "asc", []config.Status{on, on}},
+		{string(off), "asc", []config.Status{off, off}},
+	} {
+		configs, err := GetStreamConfigs(context.Background(), &ListOptions{
+			NamespaceID: namespace.ID,
+			Status:      tc.filter,
+			OrderBy:     "status",
+			Sort:        tc.order,
+		}, streams)
+		if err != nil {
+			t.Fatalf("GetStreamConfigs failed: %v", err)
+		}
+		got := make([]config.Status, 0, len(configs))
+		for _, item := range configs {
+			got = append(got, item.Status)
+			if want := remoteStatus(strings.HasSuffix(item.Name, "-on")); item.Status != want {
+				t.Fatalf("%s has status %q, want %q", item.Name, item.Status, want)
+			}
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Fatalf("filter %q, order %s: got %v, want %v", tc.filter, tc.order, got, tc.want)
+		}
 	}
 }
