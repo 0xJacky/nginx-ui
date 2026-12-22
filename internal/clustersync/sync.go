@@ -175,6 +175,9 @@ func buildItems(scope Scope, namespace *model.Namespace) ([]item, error) {
 		if accessItem, ok := accessListItem(includedAccessLists(managedFiles)); ok {
 			items = append(items, accessItem)
 		}
+		if passwordItem, ok := passwordFileItem(usedPasswordFiles(managedFiles)); ok {
+			items = append(items, passwordItem)
+		}
 		if snippetsItem, ok := snippetItem(includedSnippets(managedFiles)); ok {
 			items = append(items, snippetsItem)
 		}

@@ -91,6 +91,7 @@ func buildProxyRouteAuthorizations() map[string]proxyAuthorization {
 	add(secure, http.MethodPost,
 		"configs", "config", "config_mkdir", "config_rename", "config_delete", "config_sync_batch", "config_sync_directory",
 		"access_lists", "access_lists/:id", "access_control/batch",
+		"basic_auth_files", "basic_auth_files/:id", "basic_auth_files/:id/users",
 		"snippets", "snippets/:file", "snippet_sync",
 		"nginx/reload", "nginx/restart", "nginx/stub_status", "nginx/performance", "nginx/modules/refresh",
 		"streams/:name", "streams/:name/rename", "streams/:name/enable", "streams/:name/disable", "streams/:name/duplicate", "streams/:name/advance",
@@ -105,8 +106,8 @@ func buildProxyRouteAuthorizations() map[string]proxyAuthorization {
 		"upstreams", "upstreams/:name", "upstream/server_state", "upstream/convert",
 		"self_check/:name/fix", "nginx_log/index/rebuild", "nginx_log/settings/advanced_indexing/enable", "nginx_log/settings/advanced_indexing/disable", "site_navigation/test_health_check/:id",
 	)
-	add(secure, http.MethodPut, "sites", "streams", "site_navigation/health_check/sync", "cert_sync", "dns/domains/:id/records/:record_id", "dns/domains/:id/ddns", "upstream/socket/:socket")
-	add(secure, http.MethodDelete, "site_navigation/monitors/:id", "access_lists/:id", "snippets/:file", "streams/:name", "auto_cert/:name", "sites/:name", "dns_credentials/:id", "certs/:id", "cert_advisories/ignores/:id", "cert_sync", "acme_users/:id", "dns/domains/:id", "dns/domains/:id/records/:record_id", "dns/domains/:id/ddns", "settings/auth/banned_ip", "namespaces/:id", "auto_backup/:id", "upstreams/:name")
+	add(secure, http.MethodPut, "sites", "streams", "site_navigation/health_check/sync", "cert_sync", "dns/domains/:id/records/:record_id", "dns/domains/:id/ddns", "upstream/socket/:socket", "basic_auth_files/:id/users/:username")
+	add(secure, http.MethodDelete, "site_navigation/monitors/:id", "access_lists/:id", "snippets/:file", "streams/:name", "auto_cert/:name", "sites/:name", "dns_credentials/:id", "certs/:id", "cert_advisories/ignores/:id", "cert_sync", "acme_users/:id", "dns/domains/:id", "dns/domains/:id/records/:record_id", "dns/domains/:id/ddns", "settings/auth/banned_ip", "namespaces/:id", "auto_backup/:id", "upstreams/:name", "basic_auth_files/:id", "basic_auth_files/:id/users/:username")
 	add(secure, http.MethodPatch, "acme_users/:id", "auto_backup/:id", "dns_credentials/:id", "dns/domains/:id", "namespaces/:id")
 	add(secure, http.MethodPut, "ingresses", "ingresses/:name")
 	add(secure, http.MethodDelete, "ingresses/:name")
