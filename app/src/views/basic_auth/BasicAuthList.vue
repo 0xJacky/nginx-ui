@@ -4,17 +4,19 @@ import type { BasicAuthFile } from '@/api/basic_auth'
 import { PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
 import basicAuth from '@/api/basic_auth'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import BasicAuthEditor from './components/BasicAuthEditor.vue'
 
 const { modal } = App.useApp()
+const { isReadOnly } = useReadOnly()
 
 const files = ref<BasicAuthFile[]>([])
 const isLoading = ref(false)
 const isEditorOpen = ref(false)
 const editing = ref<BasicAuthFile>()
 
-const columns: TableColumnsType<BasicAuthFile> = [
+const columns = computed<TableColumnsType<BasicAuthFile>>(() => [
   {
     title: () => $gettext('Name'),
     key: 'name',
@@ -34,13 +36,17 @@ const columns: TableColumnsType<BasicAuthFile> = [
     key: 'updated_at',
     width: 170,
   },
-  {
-    title: () => $gettext('Actions'),
-    key: 'actions',
-    width: 140,
-    fixed: 'right',
-  },
-]
+  ...(isReadOnly.value
+    ? []
+    : [
+        {
+          title: () => $gettext('Actions'),
+          key: 'actions',
+          width: 140,
+          fixed: 'right' as const,
+        },
+      ]),
+])
 
 async function loadData() {
   isLoading.value = true
@@ -108,6 +114,7 @@ function confirmDelete(file: BasicAuthFile) {
           </template>
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="primary"
           data-testid="basic-auth-create"
           @click="openEditor()"

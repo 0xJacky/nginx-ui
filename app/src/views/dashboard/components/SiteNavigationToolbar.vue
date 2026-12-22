@@ -64,6 +64,7 @@ interface Emits {
         </AButton>
 
         <AButton
+          v-if="!isReadOnly"
           data-testid="add-site-monitor"
           @click="$emit('addMonitor')"
         >

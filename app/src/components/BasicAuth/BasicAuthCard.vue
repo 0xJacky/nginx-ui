@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useReadOnly } from '@/composables/useReadOnly'
 import { fileOptions, OffValue, selectValue, toChange } from './options'
 import { useBasicAuthStore } from './store'
 
@@ -6,6 +7,7 @@ const props = defineProps<{
   serverIdx: number
 }>()
 
+const { isReadOnly } = useReadOnly()
 const store = useBasicAuthStore()
 const { files, isApplying } = storeToRefs(store)
 
@@ -37,7 +39,7 @@ function onChange(selected: unknown) {
 </script>
 
 <template>
-  <div class="mb-4">
+  <div v-if="!isReadOnly" class="mb-4">
     <AFlex align="center" justify="space-between" class="mb-2">
       <h3 class="mb-0!">
         {{ $gettext('Password Protection') }}

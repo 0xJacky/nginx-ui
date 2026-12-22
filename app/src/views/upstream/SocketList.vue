@@ -230,7 +230,9 @@ onMounted(() => Promise.all([
             </ATag>
           </template>
           <template v-if="column.key === 'probe_kind'">
-            <span v-if="record.is_consul">{{ $gettext('Built-in') }}</span>
+            <span v-if="record.is_consul || isReadOnly">
+              {{ probeKindLabel(probeKinds, record.is_consul ? '' : record.probe_kind, $gettext('Built-in')) }}
+            </span>
             <AButton
               v-else
               type="link"
