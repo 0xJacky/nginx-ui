@@ -11,6 +11,8 @@ The authentication settings contain two switches:
 - **Require MFA for all users** applies to every account on this instance.
 - **Require local MFA for SSO sign-in** also applies local MFA verification and
   required enrollment to OIDC and Casdoor sign-in. It is off by default.
+  Users [created by OIDC](./config-oidc#how-created-users-behave) enroll at
+  their first sign-in when both switches are on.
 
 ## New installations
 
