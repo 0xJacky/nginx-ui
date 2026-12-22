@@ -88,9 +88,9 @@ var readOnlyProxyRedactionCases = []struct {
 	{
 		name:    "certificate detail",
 		route:   "/api/certs/:id",
-		body:    `{"id":1,"name":"example","ssl_certificate":"-----BEGIN CERTIFICATE-----","ssl_certificate_key":"` + proxyTestPrivateKey + `","ssl_certificate_key_path":"/etc/nginx/ssl/example.key"}`,
+		body:    `{"id":1,"name":"example","ssl_certificate":"` + proxyTestPrivateKey + `","ssl_certificate_key":"` + proxyTestPrivateKey + `","ssl_certificate_key_path":"/etc/nginx/ssl/example.key"}`,
 		secrets: []string{"PRIVATE KEY"},
-		keep:    []string{`"ssl_certificate_key_path"`, "BEGIN CERTIFICATE"},
+		keep:    []string{`"ssl_certificate_key_path"`},
 	},
 	{
 		name:    "config history",
@@ -164,6 +164,38 @@ var serviceTokenProxyPlaceholderCases = []struct {
 		secrets: []string{"probe-form-secret"},
 		keep:    []string{`"password"`, `"plugin:redis"`},
 	},
+}
+
+// A relayed certificate whose private key shows up in a field the controller
+// does not know is refused, and so is one it cannot read.
+func TestConfigureProxyResponseRefusesUnexpectedCertificateAnswers(t *testing.T) {
+	newProxy := func() *httputil.ReverseProxy {
+		proxy := &httputil.ReverseProxy{}
+		configureProxyResponse(proxy, 42, "/api/certs/:id", true, true, nil)
+		return proxy
+	}
+
+	for _, body := range []string{
+		`{"id":1,"bundle":"` + proxyTestPrivateKey + `"}`,
+		`{"id":1,"resource":{"files":["` + proxyTestPrivateKey + `"]}}`,
+	} {
+		response := newProxyTestResponse(body)
+		require.NoError(t, newProxy().ModifyResponse(response))
+		relayed, err := io.ReadAll(response.Body)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusForbidden, response.StatusCode)
+		assert.NotContains(t, string(relayed), "PRIVATE KEY")
+		assert.Contains(t, string(relayed), "40019")
+	}
+
+	response := newProxyTestResponse(`{"id":1,"ssl_certificate":["` + proxyTestPrivateKey + `"]}`)
+	require.ErrorIs(t, newProxy().ModifyResponse(response), errProxyRedactionShape)
+
+	key := newProxyTestResponse(`{"id":1,"ssl_certificate_key":["key-text"]}`)
+	require.NoError(t, newProxy().ModifyResponse(key))
+	relayed, err := io.ReadAll(key.Body)
+	require.NoError(t, err)
+	assert.NotContains(t, string(relayed), "key-text")
 }
 
 func TestConfigureProxyResponseRedactsProbeConfigForEveryServiceToken(t *testing.T) {

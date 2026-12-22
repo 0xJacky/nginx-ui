@@ -202,9 +202,13 @@ func GetCert(c *gin.Context) {
 	certificate := Transformer(certModel)
 	// The private key is a stored secret. Read-only service tokens keep the
 	// certificate, its metadata and the key path, while api:write tokens keep
-	// the key for export and administrators keep it for the editor.
-	if internalmcp.IsReadOnlyServiceTokenRequest(c) && certificate.SSLCertificateKey != "" {
-		certificate.SSLCertificateKey = settings.RedactedSensitiveValue
+	// the key for export and administrators keep it for the editor. The
+	// certificate file can hold more than certificates, such as the key.
+	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		certificate.SSLCertificate = cert.CertificatesOnly(certificate.SSLCertificate)
+		if certificate.SSLCertificateKey != "" {
+			certificate.SSLCertificateKey = settings.RedactedSensitiveValue
+		}
 	}
 
 	c.JSON(http.StatusOK, certificate)

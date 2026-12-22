@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -28,7 +29,7 @@ var errProxyRedactionShape = errors.New("response shape is invalid")
 // handler applies, keeping the response shape and replacing values with the
 // shared placeholder.
 var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
-	"/api/certs/:id":                        redactJSONString("ssl_certificate_key"),
+	"/api/certs/:id":                        redactJSONCertificate,
 	"/api/config":                           refuseJSONPrivateKeyFile,
 	"/api/config_histories":                 redactJSONListItems(redactJSONPrivateKeyBackup),
 	"/api/dns/domains":                      redactJSONListItems(redactJSONDomainCredential),
@@ -39,9 +40,9 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/site_navigation/health_check/:id": redactJSONHealthCheck,
 	"/api/sites/:name":                      refuseJSONSecretConfig,
 	"/api/snippets":                         redactJSONListItems(redactJSONSecretSnippetHeader),
-	snippetProxyRoute:                       refuseJSONSecretSnippet,
+	snippetProxyRoute:                       refuseJSONPrivateKey,
 	"/api/streams/:name":                    refuseJSONSecretConfig,
-	templateBlockProxyRoute:                 onlySnippetTemplates(refuseJSONSecretSnippet),
+	templateBlockProxyRoute:                 onlySnippetTemplates(refuseJSONPrivateKey),
 	"/api/templates/blocks":                 redactJSONListItems(onlySnippetTemplates(redactJSONSecretSnippetHeader)),
 }
 
@@ -265,13 +266,23 @@ func redactJSONValues(path ...string) proxyJSONRedactor {
 	}
 }
 
-func redactJSONString(field string) proxyJSONRedactor {
-	return func(payload map[string]any) error {
-		if value, ok := payload[field].(string); ok && value != "" {
-			payload[field] = settings.RedactedSensitiveValue
+// redactJSONCertificate leaves a relayed certificate as the local handler
+// answers it: the certificates of the certificate file and a placeholder for
+// the private key. The controller judges the content itself, so this works
+// with every version of the child. No other field should hold a private key;
+// an answer that shows a PEM private key in one is refused.
+func redactJSONCertificate(payload map[string]any) error {
+	if value := payload["ssl_certificate"]; value != nil {
+		content, ok := value.(string)
+		if !ok {
+			return errProxyRedactionShape
 		}
-		return nil
+		payload["ssl_certificate"] = cert.CertificatesOnly(content)
 	}
+	if value := payload["ssl_certificate_key"]; value != nil && value != "" {
+		payload["ssl_certificate_key"] = settings.RedactedSensitiveValue
+	}
+	return refuseJSONPrivateKey(payload)
 }
 
 func redactJSONDomainCredential(payload map[string]any) error {
@@ -343,9 +354,9 @@ func refuseJSONSecretConfig(payload map[string]any) error {
 	return nil
 }
 
-// jsonHoldsPrivateKey judges a relayed snippet by everything it shows. A
-// rendered snippet is spread over several fields, and the header is part of
-// the file as well.
+// jsonHoldsPrivateKey judges a relayed answer by everything it shows. A
+// rendered snippet, for one, is spread over several fields, and its header is
+// part of the file as well.
 func jsonHoldsPrivateKey(payload map[string]any) (bool, error) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -354,7 +365,7 @@ func jsonHoldsPrivateKey(payload map[string]any) (bool, error) {
 	return config.IsSecretFileContent("", encoded), nil
 }
 
-func refuseJSONSecretSnippet(payload map[string]any) error {
+func refuseJSONPrivateKey(payload map[string]any) error {
 	secret, err := jsonHoldsPrivateKey(payload)
 	if err != nil {
 		return err

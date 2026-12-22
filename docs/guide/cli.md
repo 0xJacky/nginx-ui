@@ -23,7 +23,9 @@ keep their shape and every non-secret field, but secret values are replaced by
 `__NGINX_UI_REDACTED__`. This covers notifier configuration values, site health
 check header values, request bodies and the passwords and query values of
 their probe and click URLs, DNS provider credentials attached to DNS domains, and
-the private key in certificate details. The DNS credential, ACME account and
+the private key in certificate details. The certificate in those details holds
+only the certificates of its file, without a private key or other content kept
+in the same file. The DNS credential, ACME account and
 auto-backup endpoints omit their credential fields for every service token,
 including the S3 keys and the form values of a plugin storage backend
 (`storage_config`). The form values of a plugin probe kind on a site health

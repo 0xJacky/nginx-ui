@@ -23,6 +23,27 @@ func IsCertificate(pemStr string) bool {
 	return err == nil
 }
 
+// CertificatesOnly returns the certificates of a PEM file in their order,
+// encoded anew. Whatever else the file holds is left out: private keys and
+// other PEM blocks, block headers, and text around the blocks. Nginx accepts a
+// certificate and its key in one file, so the content of a certificate file is
+// not always public. It returns an empty string when there is no certificate.
+func CertificatesOnly(pemStr string) string {
+	var certificates strings.Builder
+	rest := []byte(pemStr)
+	for {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			return certificates.String()
+		}
+		// The label alone does not tell what a block holds.
+		if _, err := x509.ParseCertificate(block.Bytes); err == nil {
+			certificates.Write(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: block.Bytes}))
+		}
+	}
+}
+
 func IsPrivateKey(pemStr string) bool {
 	block, _ := pem.Decode([]byte(pemStr))
 	if block == nil {
