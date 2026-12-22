@@ -22,6 +22,9 @@ func CurrentUser(c *gin.Context) *model.User {
 func ActorName(c *gin.Context) string {
 	if value, ok := c.Get(internalmcp.ServiceTokenPrincipalKey); ok {
 		if principal, valid := value.(*internalmcp.ServiceTokenPrincipal); valid && principal != nil {
+			if principal.UserSession {
+				return principal.Name
+			}
 			return "token:" + principal.Name
 		}
 	}

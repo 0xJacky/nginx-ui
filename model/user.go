@@ -28,12 +28,22 @@ type RecoveryCodes struct {
 	LegacyRecoveryCodeUsedAt *int64          `json:"legacy_recovery_code_used_at,omitempty" gorm:"serializer:unixtime;type:datetime;default:null"`
 }
 
+// The roles of a user. An administrator may do everything. Any other value
+// than UserRoleAdmin counts as read-only, see internal/middleware for what
+// such a user may reach.
+const (
+	UserRoleAdmin    = "admin"
+	UserRoleReadOnly = "read_only"
+)
+
 type User struct {
 	Model
 
 	Name            string        `json:"name" cosy:"add:max=255;update:omitempty,max=255;list:fussy;db_unique"`
 	Password        string        `json:"-" cosy:"json:password;add:required,max=72,notrim;update:omitempty,max=72,notrim"`
 	Status          bool          `json:"status" cosy:"update:omitempty" gorm:"default:1"`
+	Role            string        `json:"role" cosy:"add:omitempty,oneof=admin read_only;update:omitempty,oneof=admin read_only" gorm:"type:varchar(16);not null;default:admin"`
+	RoleSource      string        `json:"role_source" gorm:"-"`
 	OTPSecret       []byte        `json:"-" gorm:"type:blob"`
 	RecoveryCodes   RecoveryCodes `json:"-" gorm:"serializer:json[aes]"`
 	EnabledTwoFA    bool          `json:"enabled_2fa" gorm:"-"`
@@ -67,6 +77,7 @@ func (u *User) AfterFind(tx *gorm.DB) error {
 	}
 
 	u.EnabledTwoFA = enabled
+	u.RoleSource = u.roleSource()
 	u.MFAPolicySource = u.MFAPolicy()
 	u.MFAPending = u.MFAPolicySource != "optional" && !(u.EnabledOTP() || enabled && settings.WebAuthnSettings.Configured())
 	return nil
@@ -81,6 +92,22 @@ func (u *User) MFAPolicy() string {
 		return "user"
 	}
 	return "optional"
+}
+
+// IsAdmin reports whether the user is an administrator. A user without a role
+// is not one; the column defaults to administrator for users that existed
+// before roles did.
+func (u *User) IsAdmin() bool {
+	return u.Role == UserRoleAdmin
+}
+
+// roleSource names who decides the role: "oidc" when the groups at the
+// provider set it at every login, otherwise "local".
+func (u *User) roleSource() string {
+	if u.CreatedByOIDC() && settings.OIDCSettings.ManagesRoles() {
+		return "oidc"
+	}
+	return "local"
 }
 
 // CreatedByOIDC reports whether the user was created for a provider account.

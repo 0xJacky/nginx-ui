@@ -87,6 +87,10 @@ func mcpAuthRequired() gin.HandlerFunc {
 			currentUser, ok := user.GetTokenUser(token)
 			if ok {
 				c.Set("user", currentUser)
+				if !currentUser.IsAdmin() {
+					// Held to the tools of a token with the mcp:read scope.
+					c.Set(internalmcp.ServiceTokenPrincipalKey, internalmcp.ReadOnlyUserPrincipal(currentUser))
+				}
 				c.Next()
 				return
 			}

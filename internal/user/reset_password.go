@@ -87,17 +87,24 @@ func ResetInitUserPassword(ctx context.Context, command *cli.Command) error {
 	return nil
 }
 
-// updateInitUserPassword sets the password of the initial user and enables
-// it. When the user was disabled, the service tokens it created are revoked
-// in the same transaction: they ended with the account, and enabling it again
-// must not bring them back. A database the server has not migrated to service
+// updateInitUserPassword sets the password of the initial user, enables it
+// and makes it an administrator, so the command recovers an instance nobody
+// can manage. When the user was disabled, the service tokens it created are
+// revoked in the same transaction: they ended with the account, and enabling
+// it again must not bring them back. A database the server has not migrated to service
 // tokens yet has none to revoke, and the reset must still work there.
 func updateInitUserPassword(password string, wasDisabled bool) error {
 	return model.UseDB().Transaction(func(tx *gorm.DB) error {
+		// A database the server has not migrated to roles yet has none to set.
+		role := ""
+		if tx.Migrator().HasColumn(&model.User{}, "role") {
+			role = model.UserRoleAdmin
+		}
 		u := query.Use(tx).User
 		if _, err := u.Where(u.ID.Eq(1)).Updates(&model.User{
 			Password: password,
 			Status:   true,
+			Role:     role,
 		}); err != nil {
 			return err
 		}

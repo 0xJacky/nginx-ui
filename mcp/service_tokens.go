@@ -50,7 +50,7 @@ func initServiceTokenManagementRouter(group *gin.RouterGroup) {
 
 func ListServiceTokens(c *gin.Context) {
 	var records []model.MCPServiceToken
-	if err := model.UseDB().Order("created_at DESC").Find(&records).Error; err != nil {
+	if err := manageableServiceTokens(c).Order("created_at DESC").Find(&records).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
@@ -82,6 +82,9 @@ func CreateServiceToken(c *gin.Context) {
 }
 
 func RotateServiceToken(c *gin.Context) {
+	if !requireManageableServiceToken(c) {
+		return
+	}
 	record, rawToken, err := internalmcp.RotateServiceToken(c.Param("id"))
 	if err != nil {
 		status := http.StatusInternalServerError
@@ -96,6 +99,9 @@ func RotateServiceToken(c *gin.Context) {
 }
 
 func RevokeServiceToken(c *gin.Context) {
+	if !requireManageableServiceToken(c) {
+		return
+	}
 	err := internalmcp.RevokeServiceToken(c.Param("id"))
 	if err != nil {
 		status := http.StatusInternalServerError
@@ -106,6 +112,34 @@ func RevokeServiceToken(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+// manageableServiceTokens selects the tokens the current user may see and
+// manage: all of them for an administrator, their own for anyone else.
+func manageableServiceTokens(c *gin.Context) *gorm.DB {
+	tokens := model.UseDB().Model(&model.MCPServiceToken{})
+	if value, ok := c.Get("user"); ok {
+		if currentUser, valid := value.(*model.User); valid && currentUser.IsAdmin() {
+			return tokens
+		}
+	}
+	return tokens.Where("creator_id = ?", currentMCPUserID(c))
+}
+
+// requireManageableServiceToken answers 404 for a token of someone else, as
+// for one that does not exist.
+func requireManageableServiceToken(c *gin.Context) bool {
+	var record model.MCPServiceToken
+	err := manageableServiceTokens(c).Where("public_id = ?", c.Param("id")).First(&record).Error
+	if err == nil {
+		return true
+	}
+	status := http.StatusInternalServerError
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		status = http.StatusNotFound
+	}
+	c.JSON(status, gin.H{"message": err.Error()})
+	return false
 }
 
 func newServiceTokenResponse(record *model.MCPServiceToken, rawToken string) serviceTokenResponse {

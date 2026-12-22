@@ -22,13 +22,34 @@ import (
 
 const ServiceTokenPrincipalKey = "ServiceTokenPrincipal"
 
-var errServiceTokenCreatorInactive = errors.New("service token creator is not an active user")
+var (
+	errServiceTokenCreatorInactive = errors.New("service token creator is not an active user")
+	errServiceTokenNeedsAdmin      = errors.New("only an administrator can create a token with a write scope")
+)
 
 type ServiceTokenPrincipal struct {
 	PublicID  string
 	Name      string
 	Scopes    []string
 	CreatorID uint64
+	// UserSession marks the login of a read-only user. It is held to the
+	// rules of a read-only token, but it is a person and not a token.
+	UserSession bool
+	// ReadOnlyCreator marks a token whose creator is a read-only user, so it
+	// reaches no more than that user does.
+	ReadOnlyCreator bool
+}
+
+// ReadOnlyUserPrincipal is the principal the requests of a read-only user
+// carry, so that whatever is refused to or hidden from a token without a
+// write scope is refused to and hidden from the user as well.
+func ReadOnlyUserPrincipal(u *model.User) *ServiceTokenPrincipal {
+	return &ServiceTokenPrincipal{
+		Name:        u.Name,
+		Scopes:      []string{model.APITokenScopeRead, model.MCPTokenScopeRead},
+		CreatorID:   u.ID,
+		UserSession: true,
+	}
 }
 
 func (principal *ServiceTokenPrincipal) HasScope(scope string) bool {
@@ -91,12 +112,15 @@ func CreateServiceToken(name string, scopes []string, expiresAt *time.Time, crea
 		if err := tx.Create(record).Error; err != nil {
 			return err
 		}
-		active, err := serviceTokenCreatorActive(tx, creatorID)
+		creator, err := activeServiceTokenCreator(tx, creatorID)
 		if err != nil {
 			return err
 		}
-		if !active {
+		if creator == nil {
 			return errServiceTokenCreatorInactive
+		}
+		if !creator.IsAdmin() && slices.ContainsFunc(normalizedScopes, isWriteScope) {
+			return errServiceTokenNeedsAdmin
 		}
 		return nil
 	})
@@ -168,22 +192,68 @@ func RevokeServiceTokensByCreator(tx *gorm.DB, creatorID uint64) error {
 		Update("revoked_at", time.Now()).Error
 }
 
-// serviceTokenCreatorActive reports whether the user who created a service
-// token is enabled and has not been deleted. A disabled, soft deleted or
-// permanently deleted user matches no row, and so does a token without a
-// creator. Like the session check, it reads the database on every call, so a
-// change made by another process is seen at once.
-func serviceTokenCreatorActive(tx *gorm.DB, creatorID uint64) (bool, error) {
-	if creatorID == 0 {
-		return false, nil
+// RevokeWriteServiceTokensByCreator revokes the tokens with a write scope a
+// user created. It runs in the transaction that makes the user read-only. The
+// check of the creator's role would hold such a token to its read scopes
+// anyway, but it must not regain its write scopes when the role changes back.
+func RevokeWriteServiceTokensByCreator(tx *gorm.DB, creatorID uint64) error {
+	if tx == nil {
+		return errors.New("database unavailable")
 	}
-	var creator struct{ ID uint64 }
-	err := tx.Model(&model.User{}).Select("id").
+	tx = tx.Session(&gorm.Session{NewDB: true})
+	var records []model.MCPServiceToken
+	if err := tx.Where("creator_id = ? AND revoked_at IS NULL", creatorID).Find(&records).Error; err != nil {
+		return err
+	}
+	for i := range records {
+		if !slices.ContainsFunc(records[i].Scopes, isWriteScope) {
+			continue
+		}
+		if err := tx.Model(&records[i]).Update("revoked_at", time.Now()).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isWriteScope(scope string) bool {
+	return readScopeOf(scope) != scope
+}
+
+// readScopeOf returns the read scope that a write scope includes, and any
+// other scope as it is.
+func readScopeOf(scope string) string {
+	switch scope {
+	case model.APITokenScopeWrite:
+		return model.APITokenScopeRead
+	case model.MCPTokenScopeWrite:
+		return model.MCPTokenScopeRead
+	}
+	return scope
+}
+
+// activeServiceTokenCreator returns the id and role of the user who created a
+// service token, or nil when the user is not enabled or has been deleted. A
+// disabled, soft deleted or permanently deleted user matches no row, and so
+// does a token without a creator. Like the session check, it reads the
+// database on every call, so a change made by another process is seen at once.
+func activeServiceTokenCreator(tx *gorm.DB, creatorID uint64) (*model.User, error) {
+	if creatorID == 0 {
+		return nil, nil
+	}
+	var creator struct {
+		ID   uint64
+		Role string
+	}
+	err := tx.Model(&model.User{}).Select("id", "role").
 		Where("id = ? AND status = ?", creatorID, true).Take(&creator).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, nil
+		return nil, nil
 	}
-	return err == nil, err
+	if err != nil {
+		return nil, err
+	}
+	return &model.User{Model: model.Model{ID: creator.ID}, Role: creator.Role}, nil
 }
 
 func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal, error) {
@@ -212,11 +282,11 @@ func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal,
 	// The token is only as valid as the account that issued it. The check
 	// follows the secret comparison, so only the holder of a real token
 	// learns anything about the creator.
-	active, err := serviceTokenCreatorActive(database, record.CreatorID)
+	creator, err := activeServiceTokenCreator(database, record.CreatorID)
 	if err != nil {
 		return nil, errors.New("service token creator is unavailable")
 	}
-	if !active {
+	if creator == nil {
 		// Revoke the token for good, as the session check deletes the
 		// sessions of a disabled user: the account may have been changed by
 		// another process, and enabling it later must not revive the token.
@@ -227,11 +297,18 @@ func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal,
 	if err := database.Model(&record).Update("last_used_at", now).Error; err != nil {
 		return nil, err
 	}
+	scopes := append([]string(nil), record.Scopes...)
+	if !creator.IsAdmin() {
+		for i, scope := range scopes {
+			scopes[i] = readScopeOf(scope)
+		}
+	}
 	return &ServiceTokenPrincipal{
-		PublicID:  record.PublicID,
-		Name:      record.Name,
-		Scopes:    append([]string(nil), record.Scopes...),
-		CreatorID: record.CreatorID,
+		PublicID:        record.PublicID,
+		Name:            record.Name,
+		Scopes:          scopes,
+		CreatorID:       record.CreatorID,
+		ReadOnlyCreator: !creator.IsAdmin(),
 	}, nil
 }
 
