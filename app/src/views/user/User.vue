@@ -36,7 +36,7 @@ async function beforeSave(data: Record<string, unknown>) {
       </AButton>
     </template>
   </StdCurd>
-  <AModal :open="!!selectedUser" :title="$gettext('MFA Settings')" :footer="null" destroy-on-close @cancel="selectedUser = undefined">
+  <AModal :open="!!selectedUser" :title="$gettext('MFA Settings')" :footer="null" destroy-on-hidden @cancel="selectedUser = undefined">
     <UserMFA v-if="selectedUser" :key="selectedUser.id" :record="selectedUser" @saved="table?.refresh()" />
   </AModal>
 </template>
