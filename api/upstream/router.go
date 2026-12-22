@@ -8,6 +8,7 @@ import (
 func InitHTTPRouter(r *gin.RouterGroup) {
 	r.GET("/upstream/availability", GetAvailability)
 	r.GET("/upstream/sockets", GetSocketList)
+	r.GET("/upstream/socket/:socket", GetSocketConfig)
 	r.GET("/upstream/health_check/status", GetHealthCheckStatus)
 
 	// Standalone upstream groups managed by Nginx UI.

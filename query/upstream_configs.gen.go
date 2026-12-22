@@ -34,6 +34,10 @@ func newUpstreamConfig(db *gorm.DB, opts ...gen.DOOption) upstreamConfig {
 	_upstreamConfig.DeletedAt = field.NewField(tableName, "deleted_at")
 	_upstreamConfig.Socket = field.NewString(tableName, "socket")
 	_upstreamConfig.Enabled = field.NewBool(tableName, "enabled")
+	_upstreamConfig.ProbeKind = field.NewString(tableName, "probe_kind")
+	_upstreamConfig.ProbeConfig = field.NewField(tableName, "probe_config")
+	_upstreamConfig.ProbeInterval = field.NewInt(tableName, "probe_interval")
+	_upstreamConfig.ProbeTimeout = field.NewInt(tableName, "probe_timeout")
 
 	_upstreamConfig.fillFieldMap()
 
@@ -43,13 +47,17 @@ func newUpstreamConfig(db *gorm.DB, opts ...gen.DOOption) upstreamConfig {
 type upstreamConfig struct {
 	upstreamConfigDo
 
-	ALL       field.Asterisk
-	ID        field.Uint64
-	CreatedAt field.Time
-	UpdatedAt field.Time
-	DeletedAt field.Field
-	Socket    field.String
-	Enabled   field.Bool
+	ALL           field.Asterisk
+	ID            field.Uint64
+	CreatedAt     field.Time
+	UpdatedAt     field.Time
+	DeletedAt     field.Field
+	Socket        field.String
+	Enabled       field.Bool
+	ProbeKind     field.String
+	ProbeConfig   field.Field
+	ProbeInterval field.Int
+	ProbeTimeout  field.Int
 
 	fieldMap map[string]field.Expr
 }
@@ -72,6 +80,10 @@ func (u *upstreamConfig) updateTableName(table string) *upstreamConfig {
 	u.DeletedAt = field.NewField(table, "deleted_at")
 	u.Socket = field.NewString(table, "socket")
 	u.Enabled = field.NewBool(table, "enabled")
+	u.ProbeKind = field.NewString(table, "probe_kind")
+	u.ProbeConfig = field.NewField(table, "probe_config")
+	u.ProbeInterval = field.NewInt(table, "probe_interval")
+	u.ProbeTimeout = field.NewInt(table, "probe_timeout")
 
 	u.fillFieldMap()
 
@@ -88,13 +100,17 @@ func (u *upstreamConfig) GetFieldByName(fieldName string) (field.OrderExpr, bool
 }
 
 func (u *upstreamConfig) fillFieldMap() {
-	u.fieldMap = make(map[string]field.Expr, 6)
+	u.fieldMap = make(map[string]field.Expr, 10)
 	u.fieldMap["id"] = u.ID
 	u.fieldMap["created_at"] = u.CreatedAt
 	u.fieldMap["updated_at"] = u.UpdatedAt
 	u.fieldMap["deleted_at"] = u.DeletedAt
 	u.fieldMap["socket"] = u.Socket
 	u.fieldMap["enabled"] = u.Enabled
+	u.fieldMap["probe_kind"] = u.ProbeKind
+	u.fieldMap["probe_config"] = u.ProbeConfig
+	u.fieldMap["probe_interval"] = u.ProbeInterval
+	u.fieldMap["probe_timeout"] = u.ProbeTimeout
 }
 
 func (u upstreamConfig) clone(db *gorm.DB) upstreamConfig {

@@ -44,6 +44,11 @@ type Service struct {
 	cachedDisabledSockets     map[string]bool
 	disabledSocketsCacheMutex sync.RWMutex
 	disabledSocketsCacheValid bool // true if cache is valid, false if needs refresh
+	// probeConfigs is part of that cache: the sockets checked with a plugin
+	// probe kind.
+	probeConfigs map[string]model.UpstreamConfig
+	// probeRuns tracks the plugin probes per socket, guarded by targetsMutex.
+	probeRuns map[string]*probeRun
 }
 
 var (
@@ -78,6 +83,7 @@ func GetUpstreamService() *Service {
 			Upstreams:                 make(map[string]*Definition),
 			lastUpdateTime:            time.Now(),
 			disabledSocketsCacheValid: false, // Initialize as invalid to force first load
+			probeRuns:                 make(map[string]*probeRun),
 		}
 	})
 	return upstreamService
@@ -229,10 +235,8 @@ func (s *Service) GetAvailabilityMap() map[string]*Status {
 	result := make(map[string]*Status)
 	for k, v := range s.availabilityMap {
 		// Create a copy of the status
-		result[k] = &Status{
-			Online:  v.Online,
-			Latency: v.Latency,
-		}
+		status := *v
+		result[k] = &status
 	}
 	return result
 }
@@ -274,11 +278,13 @@ func (s *Service) PerformAvailabilityTest() {
 
 	// Get disabled sockets from cache or database
 	disabledSockets := s.getDisabledSockets()
+	probeConfigs := s.getProbeConfigs()
 
 	// Separate targets into traditional and consul groups from the start
 	s.targetsMutex.RLock()
 	regularTargets := make([]ProxyTarget, 0, len(s.targets))
 	consulTargets := make([]ProxyTarget, 0, len(s.targets))
+	probeTargets := make(map[string]ProxyTarget, len(probeConfigs))
 
 	for _, targetInfo := range s.targets {
 		// Check if this socket is disabled
@@ -288,7 +294,9 @@ func (s *Service) PerformAvailabilityTest() {
 			continue
 		}
 
-		if targetInfo.ProxyTarget.IsConsul {
+		if _, hasProbe := probeConfigs[socketAddr]; hasProbe && !targetInfo.ProxyTarget.IsConsul {
+			probeTargets[socketAddr] = targetInfo.ProxyTarget
+		} else if targetInfo.ProxyTarget.IsConsul {
 			consulTargets = append(consulTargets, targetInfo.ProxyTarget)
 		} else {
 			regularTargets = append(regularTargets, targetInfo.ProxyTarget)
@@ -315,8 +323,16 @@ func (s *Service) PerformAvailabilityTest() {
 
 	// Update availability map
 	s.targetsMutex.Lock()
+	for socket := range probeTargets {
+		// A plugin probe runs on its own schedule. Its last result stays.
+		if previous, ok := s.availabilityMap[socket]; ok && previous.ProbeKind == probeConfigs[socket].ProbeKind {
+			results[socket] = previous
+		}
+	}
 	s.availabilityMap = results
 	s.targetsMutex.Unlock()
+
+	s.startDueProbes(probeTargets, probeConfigs)
 
 	// logger.Debug("Availability test completed for", len(results), "targets")
 }
@@ -362,18 +378,24 @@ func (s *Service) getDisabledSockets() map[string]bool {
 	}
 
 	var configs []model.UpstreamConfig
-	if err := db.Where("enabled = ?", false).Find(&configs).Error; err != nil {
+	if err := db.Where("enabled = ? OR probe_kind <> ?", false, "").Find(&configs).Error; err != nil {
 		logger.Error("Failed to query disabled sockets:", err)
 		return disabled
 	}
 
+	probeConfigs := make(map[string]model.UpstreamConfig)
 	for _, config := range configs {
-		disabled[config.Socket] = true
+		if !config.Enabled {
+			disabled[config.Socket] = true
+		} else {
+			probeConfigs[config.Socket] = config
+		}
 	}
 
 	// Update cache and mark as valid
 	s.disabledSocketsCacheMutex.Lock()
 	s.cachedDisabledSockets = disabled
+	s.probeConfigs = probeConfigs
 	s.disabledSocketsCacheValid = true
 	s.disabledSocketsCacheMutex.Unlock()
 
@@ -401,6 +423,7 @@ func (s *Service) ClearTargets() {
 	s.targets = make(map[string]*TargetInfo)
 	s.availabilityMap = make(map[string]*Status)
 	s.configTargets = make(map[string][]string)
+	s.probeRuns = make(map[string]*probeRun)
 	s.lastUpdateTime = time.Now()
 	s.targetsMutex.Unlock()
 

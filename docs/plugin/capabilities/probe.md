@@ -4,10 +4,11 @@ outline: [2, 3]
 
 # Health Checks
 
-A `probe` plugin adds ways to check whether a site is healthy, beyond the
-built-in HTTP and gRPC checks: a TCP banner, a database login, a status API.
-Its kinds appear as choices in a site's health check, and Nginx UI runs the
-chosen kind on the check's schedule.
+A `probe` plugin adds ways to check whether a site or an upstream server is
+healthy, beyond the built-in checks: a TCP banner, a database login, a status
+API. Its kinds appear as choices in a site's health check and as the check
+method of an upstream server, and Nginx UI runs the chosen kind on the check's
+schedule.
 
 | Method | Required | Purpose |
 | --- | --- | --- |
@@ -60,9 +61,20 @@ translation is missing.
 | Field | Meaning |
 | --- | --- |
 | `kind` | The `code` of the kind. |
-| `target` | What to check: the site URL, or the custom target of the health check. A kind uses the parts it needs, a TCP check only the host name. |
+| `target` | What to check, see [Targets](#targets). |
 | `config` | The values of the check form. Treat them as secret. |
 | `timeout_seconds` | How long Nginx UI waits. Finish within it. |
+
+### Targets
+
+| Checked | `target` |
+| --- | --- |
+| A site | The site URL, or the custom target of the health check. |
+| An upstream server | `<scheme>://<host>:<port>`. The scheme is the one of the pass directive that uses the server (`http`, `https`, `grpc` or `grpcs`), or `tcp` when there is none, as in a stream. A unix socket is passed as `unix:<path>`. |
+
+A kind uses the parts it needs, a TCP check only the host name. One that asks
+for the port in its form should fall back to the port of the target when the
+field is empty, so the same form works for an upstream server.
 
 ```json
 { "jsonrpc": "2.0", "id": 34, "result": { "status": "down", "latency_ms": 10000, "message": "no banner within 10s" } }
@@ -84,3 +96,14 @@ Nginx UI shows a failed call (an error, a timeout, a missing plugin)
 differently from `down`, so the person can tell a down target from a check
 that did not run. It counts `degraded` as online with a message and allows
 five seconds beyond `timeout_seconds`.
+
+## Upstream Servers
+
+On **Upstream → Upstream Sockets**, the check method of a server can be changed
+from the built-in TCP or TLS connect to a plugin kind, with an interval (60
+seconds by default) and a timeout (5 seconds by default) of its own. A new
+interval takes effect with the next sweep of the upstream check, so it is never
+shorter than the interval of that check.
+
+The result is only shown. Nginx UI does not mark a server `down`, change its
+configuration or influence how nginx balances requests.

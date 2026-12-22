@@ -3,6 +3,12 @@ import { http } from '@uozi-admin/request'
 export interface UpstreamStatus {
   online: boolean
   latency: number
+  /** Plugin probe kind behind the result; absent for the built-in connect. */
+  probe_kind?: string
+  /** What the probe reported. */
+  message?: string
+  /** The check could not run, as opposed to a server that is down. */
+  check_failed?: boolean
 }
 
 export interface UpstreamAvailabilityResponse {
@@ -28,6 +34,7 @@ export interface SocketInfo {
   last_check: string
   status: UpstreamStatus | null
   enabled: boolean
+  probe_kind: string
 }
 
 export interface SocketListResponse {
@@ -40,8 +47,25 @@ export interface UpstreamHealthCheckStatusResponse {
   interval_seconds: number
 }
 
+/** How a server is checked. */
+export interface SocketConfig {
+  socket: string
+  enabled: boolean
+  probe_kind?: string
+  probe_config?: Record<string, string>
+  probe_interval?: number
+  probe_timeout?: number
+}
+
 export interface UpdateSocketConfigRequest {
   enabled: boolean
+  /** Left out, the check stays as it is. An empty kind is the built-in connect. */
+  probe?: {
+    kind: string
+    config?: Record<string, string>
+    interval?: number
+    timeout?: number
+  }
 }
 
 export type UpstreamMethod = '' | 'least_conn' | 'ip_hash' | 'hash' | 'random'
@@ -191,6 +215,10 @@ const upstream = {
 
   getHealthCheckStatus(): Promise<UpstreamHealthCheckStatusResponse> {
     return http.get('/upstream/health_check/status')
+  },
+
+  getSocketConfig(socket: string): Promise<SocketConfig> {
+    return http.get(`/upstream/socket/${encodeURIComponent(socket)}`)
   },
 
   // Update socket configuration

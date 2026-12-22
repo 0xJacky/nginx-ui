@@ -1,23 +1,34 @@
 <script setup lang="ts">
 import type { TableColumnsType } from 'antdv-next'
-import type { SocketInfo } from '@/api/upstream'
+import type { ProbeKindInfo } from '@/api/site_navigation'
+import type { SocketInfo, UpstreamStatus } from '@/api/upstream'
 import { ReloadOutlined } from '@antdv-next/icons'
-import { message, Tag } from 'antdv-next'
+import { message, Tag, Tooltip } from 'antdv-next'
+import { siteNavigationApi } from '@/api/site_navigation'
 import upstream from '@/api/upstream'
 import { useProxyAvailability } from '@/composables/useProxyAvailability'
 import { formatDateTime } from '@/lib/helper'
+import { probeKindLabel } from '@/plugin/probeKind'
+import SocketProbeModal from './components/SocketProbeModal.vue'
 import UpstreamDiscoveries from './components/UpstreamDiscoveries.vue'
 
 const dataSource = ref<SocketInfo[]>([])
 const loading = ref(false)
 const globalHealthCheckEnabled = ref(true)
+// Ways of checking a server that plugins offer next to the built-in connect
+const probeKinds = ref<ProbeKindInfo[]>([])
+const probeTarget = ref<SocketInfo>()
+const probeModalVisible = ref(false)
 
 // Subscribe to the shared availability socket for this page's lifetime. The
 // connection is reference counted, so it is only closed once no other page
 // needs it either.
 const proxyAvailabilityStore = useProxyAvailability()
 
-const columns: TableColumnsType<SocketInfo> = [
+// The column only shows up when there is a choice to make, or one was made.
+const hasProbeColumn = computed(() => probeKinds.value.length > 0 || dataSource.value.some(socket => socket.probe_kind))
+
+const columns = computed<TableColumnsType<SocketInfo>>(() => [
   {
     title: () => $gettext('Socket'),
     dataIndex: 'socket',
@@ -48,17 +59,15 @@ const columns: TableColumnsType<SocketInfo> = [
         return $gettext('No Data')
       }
       const status = record.status
-      return h('div', { class: 'flex items-center' }, [
+      return h(Tooltip, { title: status.message }, () => h('div', { class: 'flex items-center' }, [
         h(Tag, {
-          color: status.online ? 'success' : 'error',
+          ...socketStatusTag(status),
           class: 'mr-2',
-        }, () => status.online
-          ? $gettext('Online')
-          : $gettext('Offline')),
+        }, () => socketStatusText(status)),
         status.online
           ? h('span', `${status.latency.toFixed(2)}ms`)
           : null,
-      ])
+      ]))
     },
   },
   {
@@ -72,13 +81,43 @@ const columns: TableColumnsType<SocketInfo> = [
         : '-'
     },
   },
+  ...(hasProbeColumn.value
+    ? [
+        {
+          title: () => $gettext('Check Method'),
+          key: 'probe_kind',
+          width: 200,
+        },
+      ]
+    : []),
   {
     title: () => $gettext('Health Check'),
     key: 'enabled',
     width: 50,
     fixed: 'right',
   },
-]
+])
+
+function socketStatusTag(status: UpstreamStatus) {
+  if (status.check_failed)
+    return { color: 'warning' }
+  return {
+    color: status.online ? 'success' : 'error',
+  }
+}
+
+function socketStatusText(status: UpstreamStatus): string {
+  if (status.check_failed)
+    return $gettext('Check failed')
+  return status.online
+    ? $gettext('Online')
+    : $gettext('Offline')
+}
+
+function openProbeSettings(socket: SocketInfo) {
+  probeTarget.value = socket
+  probeModalVisible.value = true
+}
 
 // Merge socket list with real-time availability data
 function mergeSocketData(sockets: SocketInfo[]): SocketInfo[] {
@@ -89,10 +128,7 @@ function mergeSocketData(sockets: SocketInfo[]): SocketInfo[] {
     if (availabilityResult) {
       return {
         ...socket,
-        status: {
-          online: availabilityResult.online,
-          latency: availabilityResult.latency,
-        },
+        status: { ...availabilityResult },
         last_check: new Date().toISOString(),
       }
     }
@@ -135,9 +171,20 @@ async function handleToggleEnabled(socket: string, enabled: boolean | string | n
   }
 }
 
-onMounted(async () => {
-  await loadData()
-})
+async function loadProbeKinds() {
+  try {
+    probeKinds.value = (await siteNavigationApi.getProbeKinds()).data
+  }
+  catch {
+    // Without the list every server keeps the check it has.
+    probeKinds.value = []
+  }
+}
+
+onMounted(() => Promise.all([
+  loadData(),
+  loadProbeKinds(),
+]))
 </script>
 
 <template>
@@ -179,6 +226,19 @@ onMounted(async () => {
               {{ record.socket }}
             </ATag>
           </template>
+          <template v-if="column.key === 'probe_kind'">
+            <span v-if="record.is_consul">{{ $gettext('Built-in') }}</span>
+            <AButton
+              v-else
+              type="link"
+              size="small"
+              class="px-0"
+              :data-testid="`upstream-probe-${record.socket}`"
+              @click="openProbeSettings(record)"
+            >
+              {{ probeKindLabel(probeKinds, record.probe_kind, $gettext('Built-in')) }}
+            </AButton>
+          </template>
           <template v-if="column.key === 'enabled'">
             <ASwitch
               v-model:checked="record.enabled"
@@ -189,6 +249,13 @@ onMounted(async () => {
         </template>
       </ATable>
     </ACard>
+
+    <SocketProbeModal
+      v-model:open="probeModalVisible"
+      :socket="probeTarget"
+      :probe-kinds="probeKinds"
+      @saved="loadData"
+    />
 
     <!-- Upstreams whose servers a discovery plugin keeps in step. -->
     <div class="mt-4">

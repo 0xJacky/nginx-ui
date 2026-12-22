@@ -164,6 +164,10 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"POST /api/site_navigation/health_check/:id":      redactRequest,
 	"PUT /api/site_navigation/health_check/sync":      redactRequest,
 	"POST /api/site_navigation/test_health_check/:id": redactRequest,
+
+	// The same form values, for the check of an upstream server.
+	"GET /api/upstream/socket/:socket": redactResponse,
+	"PUT /api/upstream/socket/:socket": redactRequest,
 }
 
 // SensitiveRoutes lists the "METHOD /route/template" keys whose bodies are

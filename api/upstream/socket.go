@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sort"
 
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -24,6 +25,7 @@ type SocketInfo struct {
 	LastCheck    string           `json:"last_check"`    // last time health check was performed
 	Status       *upstream.Status `json:"status"`        // health check status
 	Enabled      bool             `json:"enabled"`       // whether health check is enabled
+	ProbeKind    string           `json:"probe_kind"`    // plugin probe kind the check uses, empty for the built-in connect
 }
 
 // GetSocketList returns all sockets with their configuration and health status
@@ -45,9 +47,9 @@ func GetSocketList(c *gin.Context) {
 	}
 
 	// Create a map for quick lookup of enabled status
-	configMap := make(map[string]bool)
+	configMap := make(map[string]*model.UpstreamConfig, len(configs))
 	for _, config := range configs {
-		configMap[config.Socket] = config.Enabled
+		configMap[config.Socket] = config
 	}
 
 	// Build response
@@ -57,8 +59,10 @@ func GetSocketList(c *gin.Context) {
 
 		// Get enabled status from database, default to true if not found
 		enabled := true
-		if val, exists := configMap[socketAddr]; exists {
-			enabled = val
+		probeKind := ""
+		if config, exists := configMap[socketAddr]; exists {
+			enabled = config.Enabled
+			probeKind = config.ProbeKind
 		}
 
 		// Get health status
@@ -80,6 +84,7 @@ func GetSocketList(c *gin.Context) {
 			LastCheck:    target.LastSeen.Format("2006-01-02 15:04:05"),
 			Status:       status,
 			Enabled:      enabled,
+			ProbeKind:    probeKind,
 		}
 		result = append(result, info)
 	}
@@ -102,51 +107,75 @@ func GetHealthCheckStatus(c *gin.Context) {
 	})
 }
 
+// GetSocketConfig returns how a socket is checked. A service token gets the
+// form values of a plugin probe kind redacted: the plugin defines that form, so
+// any of its values may be a credential.
+func GetSocketConfig(c *gin.Context) {
+	config, err := loadSocketConfig(c.Param("socket"))
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	if internalmcp.IsServiceTokenRequest(c) {
+		config.ProbeConfig = internalmcp.RedactValues(config.ProbeConfig)
+	}
+	c.JSON(http.StatusOK, config)
+}
+
+// loadSocketConfig returns the stored configuration of a socket, or the default
+// of one that has none yet.
+func loadSocketConfig(socket string) (*model.UpstreamConfig, error) {
+	u := query.UpstreamConfig
+	configs, err := u.Where(u.Socket.Eq(socket)).Limit(1).Find()
+	if err != nil {
+		return nil, err
+	}
+	if len(configs) == 0 {
+		return &model.UpstreamConfig{Socket: socket, Enabled: true}, nil
+	}
+	return configs[0], nil
+}
+
 // UpdateSocketConfigRequest represents the request body for updating socket config
 type UpdateSocketConfigRequest struct {
 	Enabled bool `json:"enabled"`
+	// Probe changes how the socket is checked. Left out, the check stays as it is.
+	Probe *upstream.ProbeSettings `json:"probe"`
 }
 
-// UpdateSocketConfig updates the enabled status of a socket
+// UpdateSocketConfig updates the enabled status and the check of a socket
 func UpdateSocketConfig(c *gin.Context) {
-	socket := c.Param("socket")
-
 	var req UpdateSocketConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
 
-	u := query.UpstreamConfig
-
-	// Check if config exists
-	config, err := u.Where(u.Socket.Eq(socket)).First()
+	config, err := loadSocketConfig(c.Param("socket"))
 	if err != nil {
-		// Create new config if not found
-		config = &model.UpstreamConfig{
-			Socket:  socket,
-			Enabled: req.Enabled,
-		}
-		if err := u.Create(config); err != nil {
-			logger.Error("Failed to create socket config:", err)
-			cosy.ErrHandler(c, err)
-			return
-		}
-		// Invalidate cache after creating new config
-		service := upstream.GetUpstreamService()
-		service.InvalidateDisabledSocketsCache()
-	} else {
-		// Update existing config
-		if _, err := u.Where(u.Socket.Eq(socket)).Update(u.Enabled, req.Enabled); err != nil {
-			logger.Error("Failed to update socket config:", err)
+		cosy.ErrHandler(c, err)
+		return
+	}
+	config.Enabled = req.Enabled
+	if req.Probe != nil {
+		if err = req.Probe.Apply(config); err != nil {
 			cosy.ErrHandler(c, err)
 			return
 		}
 	}
+	if err = query.UpstreamConfig.Save(config); err != nil {
+		logger.Error("Failed to save socket config:", err)
+		cosy.ErrHandler(c, err)
+		return
+	}
 
-	// Invalidate the disabled sockets cache to ensure changes take effect immediately
+	// Let the change take effect immediately
 	service := upstream.GetUpstreamService()
-	service.InvalidateDisabledSocketsCache()
+	if req.Probe != nil {
+		service.ProbeConfigChanged(config.Socket)
+	} else {
+		service.InvalidateDisabledSocketsCache()
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Socket config updated successfully",
