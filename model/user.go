@@ -42,6 +42,10 @@ type User struct {
 	MFAPolicySource string        `json:"mfa_policy_source" gorm:"-"`
 	MFAPending      bool          `json:"mfa_pending" gorm:"-"`
 	Language        string        `json:"language" gorm:"default:en"`
+	// OIDCIssuer and OIDCSubject name the provider account a user was created
+	// for on its first OIDC login. Both are empty for every other user.
+	OIDCIssuer  string `json:"-" gorm:"column:oidc_issuer"`
+	OIDCSubject string `json:"-" gorm:"column:oidc_subject"`
 }
 
 type AuthToken struct {
@@ -77,6 +81,18 @@ func (u *User) MFAPolicy() string {
 		return "user"
 	}
 	return "optional"
+}
+
+// CreatedByOIDC reports whether the user was created for a provider account.
+// Only that account may sign in to it through OIDC.
+func (u *User) CreatedByOIDC() bool {
+	return u.OIDCSubject != ""
+}
+
+// ProviderLoginOnly reports whether the user can start a login only at the
+// OIDC provider. It holds until an administrator sets a local password.
+func (u *User) ProviderLoginOnly() bool {
+	return u.CreatedByOIDC() && u.Password == ""
 }
 
 func (u *User) EnabledOTP() bool {

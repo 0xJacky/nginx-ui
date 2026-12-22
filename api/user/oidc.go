@@ -169,17 +169,27 @@ func OIDCCallback(c *gin.Context) {
 		return
 	}
 
-	u, err := user.GetUser(username)
+	u, err := user.ResolveOIDCUser(user.OIDCIdentity{
+		Issuer:          idToken.Issuer,
+		Subject:         idToken.Subject,
+		Username:        username,
+		UnverifiedEmail: resolvedBy == "email" && !oidcEmailVerified(claims),
+		Groups:          oidcGroups(claims, settings.OIDCSettings.GetGroupsClaim()),
+	})
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			respondOIDCError(c, redirectUri, http.StatusForbidden, "User not exist", gin.H{
-				"identifier":        settings.OIDCSettings.Identifier,
-				"resolved_by":       resolvedBy,
-				"resolved_username": username,
-			})
-		} else {
+		var refused user.OIDCLoginRefused
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			refused = "User not exist"
+		case !errors.As(err, &refused):
 			respondOIDCCosyError(c, redirectUri, err)
+			return
 		}
+		respondOIDCError(c, redirectUri, http.StatusForbidden, refused.Error(), gin.H{
+			"identifier":        settings.OIDCSettings.Identifier,
+			"resolved_by":       resolvedBy,
+			"resolved_username": username,
+		})
 		return
 	}
 
@@ -251,6 +261,24 @@ func oidcEmailVerified(claims map[string]any) bool {
 		return strings.EqualFold(v, "true")
 	}
 	return false
+}
+
+// oidcGroups reads the groups of the account from a top-level claim holding a
+// list of strings or a single string. Anything else counts as no group.
+func oidcGroups(claims map[string]any, claim string) []string {
+	switch value := claims[claim].(type) {
+	case string:
+		return []string{value}
+	case []any:
+		groups := make([]string, 0, len(value))
+		for _, element := range value {
+			if group, ok := element.(string); ok {
+				groups = append(groups, group)
+			}
+		}
+		return groups
+	}
+	return nil
 }
 
 func buildOIDCFrontendLoginRedirect(redirectUri string, token string) string {
