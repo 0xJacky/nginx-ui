@@ -6,10 +6,11 @@ MCP (Model Context Protocol) is a special interface provided by Nginx UI that al
 
 ## Feature Overview
 
-The MCP module is divided into two main functional areas:
+The MCP module is divided into three main functional areas:
 
 - [Configuration File Management](./mcp-config.md) - Various operations for managing Nginx configuration files
 - [Nginx Service Management](./mcp-nginx.md) - Control and monitor Nginx service status
+- [Certificate Management](./mcp-certificate.md) - List certificates and issue new ones
 
 ## Interface
 
@@ -37,7 +38,7 @@ smallest MCP scope the client needs:
   containing a PEM private key block), and `nginx_config_history` replaces the
   content of private key revisions with `__NGINX_UI_REDACTED__`.
 - `mcp:write` permits mutating tools and includes MCP read access, including
-  private key material.
+  private key files read through `nginx_config_get`.
 
 Send the token in the `Authorization` header:
 
@@ -68,4 +69,5 @@ MCP is mainly used in the following scenarios:
 1. AI-driven Nginx configuration management
 2. Integration with automated operations tools
 3. Integration of third-party systems with Nginx UI
-4. Providing machine-readable APIs for automation scripts
+4. Issuing certificates and following their renewal
+5. Providing machine-readable APIs for automation scripts
