@@ -177,3 +177,49 @@ func TestSaveSiteRejectsLongDescription(t *testing.T) {
 	})
 	assert.Equal(t, http.StatusNotAcceptable, response.Code)
 }
+
+// The node that receives a replicated save says whether the change is live.
+func TestSaveSiteReportsApplyState(t *testing.T) {
+	remote := func(t *testing.T, db *gorm.DB) {
+		require.NoError(t, db.Model(&model.Namespace{}).Where("id = 1").
+			Update("deploy_mode", model.DeployModeRemote).Error)
+	}
+	cases := []struct {
+		name    string
+		enabled bool
+		action  string
+		prepare func(t *testing.T, db *gorm.DB)
+		want    string
+	}{
+		{name: "reloaded", enabled: true, action: model.PostSyncActionReloadNginx, want: "applied"},
+		{name: "only staged", enabled: true, want: "reload_pending"},
+		{name: "not enabled", action: model.PostSyncActionReloadNginx, want: "not_enabled"},
+		{
+			name: "namespace that deploys to other nodes only", enabled: true,
+			action: model.PostSyncActionReloadNginx, prepare: remote, want: "not_enabled",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db := setupManagedSiteAPITest(t, replicatedSiteName, "", tc.enabled)
+			if tc.prepare != nil {
+				tc.prepare(t, db)
+			}
+			response := postReplicatedSite(t, gin.H{
+				"content": "server {\n    listen 8080;\n}\n", "overwrite": true,
+				"post_action": tc.action, "namespace": "production",
+			})
+			require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+			assert.Equal(t, tc.want, body["apply_state"])
+		})
+	}
+
+	// Reading a site says nothing about it.
+	setupManagedSiteAPITest(t, replicatedSiteName, "", true)
+	response := serveManagedSiteRequest(t, http.MethodGet, "/api/sites/"+replicatedSiteName, nil)
+	require.Equal(t, http.StatusOK, response.Code)
+	assert.NotContains(t, response.Body.String(), "apply_state")
+}

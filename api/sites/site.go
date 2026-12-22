@@ -161,6 +161,12 @@ func refreshSiteNavigationIfRunning() {
 }
 
 func GetSite(c *gin.Context) {
+	respondSite(c, "")
+}
+
+// respondSite answers with the site named in the path. A save passes what
+// became of the file in the running Nginx.
+func respondSite(c *gin.Context, applyState config.ApplyState) {
 	name := helper.UnescapeURL(c.Param("name"))
 	if rejectInvalidSiteName(c, name) {
 		return
@@ -227,6 +233,7 @@ func GetSite(c *gin.Context) {
 			Filepath:     path,
 			Status:       site.GetSiteStatus(name),
 			ProxyTargets: buildProxyTargets(name),
+			ApplyState:   applyState,
 		})
 		return
 	}
@@ -262,6 +269,7 @@ func GetSite(c *gin.Context) {
 		Filepath:     path,
 		Status:       site.GetSiteStatus(name),
 		ProxyTargets: buildProxyTargets(name),
+		ApplyState:   applyState,
 	})
 }
 
@@ -319,10 +327,12 @@ func SaveSite(c *gin.Context) {
 	// own settings: whatever it did not send stays as this node has it.
 	isReplicated := nodeauth.IsReplicated(c.Request.Context())
 
+	var applyState config.ApplyState
 	err = site.Save(c.Request.Context(), name, json.Content, json.Overwrite, namespaceID, json.SyncNodeIDs, json.PostAction,
 		site.Force(json.Force), site.AllowRestrictedDirectives(allowRestricted),
 		site.KeepNamespace(isReplicated && namespaceID == 0),
-		site.KeepSyncNodes(isReplicated && json.SyncNodeIDs == nil))
+		site.KeepSyncNodes(isReplicated && json.SyncNodeIDs == nil),
+		site.ReportApplyState(&applyState))
 	if err != nil {
 		if api.RespondRestrictedDirectiveError(c, path, json.Content, err) {
 			return
@@ -371,7 +381,7 @@ func SaveSite(c *gin.Context) {
 
 	refreshSiteNavigationIfRunning()
 
-	GetSite(c)
+	respondSite(c, applyState)
 }
 
 func RenameSite(c *gin.Context) {

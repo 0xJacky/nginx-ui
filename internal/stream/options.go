@@ -1,5 +1,7 @@
 package stream
 
+import "github.com/0xJacky/Nginx-UI/internal/config"
+
 // MutateOption adjusts a stream mutation. Options are additive, so a caller
 // that passes none keeps the default behavior.
 type MutateOption func(*mutateOptions)
@@ -7,6 +9,7 @@ type MutateOption func(*mutateOptions)
 type mutateOptions struct {
 	allowRestrictedDirectives bool
 	keepSyncNodes             bool
+	applyState                *config.ApplyState
 }
 
 // AllowRestrictedDirectives keeps the restricted js_*, perl* and load_module
@@ -27,6 +30,20 @@ func AllowRestrictedDirectives(allow bool) MutateOption {
 func KeepSyncNodes(keep bool) MutateOption {
 	return func(o *mutateOptions) {
 		o.keepSyncNodes = keep
+	}
+}
+
+// ReportApplyState stores in state what became of the saved file in the running
+// Nginx. It is only set when the save succeeds that far.
+func ReportApplyState(state *config.ApplyState) MutateOption {
+	return func(o *mutateOptions) {
+		o.applyState = state
+	}
+}
+
+func (o mutateOptions) reportApplyState(state config.ApplyState) {
+	if o.applyState != nil {
+		*o.applyState = state
 	}
 }
 

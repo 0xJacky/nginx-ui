@@ -90,9 +90,11 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 		name, isEnabled, remoteDeploy, postAction)
 
 	if !isEnabled {
+		options.reportApplyState(config.ApplyStateNotEnabled)
 		logger.Infof("Skipping Nginx test and reload after stream save: stream=%q reason=not_enabled post_action=%q",
 			name, postAction)
 	} else if remoteDeploy {
+		options.reportApplyState(config.ApplyStateNotEnabled)
 		logger.Infof("Skipping Nginx test and reload after stream save: stream=%q reason=remote_deploy post_action=%q",
 			name, postAction)
 	} else {
@@ -118,8 +120,10 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 					return config.RestoreAndReload(path, snapshot)
 				})
 			}
+			options.reportApplyState(config.ApplyStateApplied)
 			logger.Infof("Nginx reload after stream save succeeded: stream=%q", name)
 		} else {
+			options.reportApplyState(config.ApplyStateReloadPending)
 			logger.Infof("Skipping Nginx reload after stream save: stream=%q reason=post_action post_action=%q",
 				name, postAction)
 		}
@@ -208,8 +212,9 @@ func syncSave(ctx context.Context, name string, content string) {
 				notification.Error("Save Remote Stream Error", "Save stream %{name} to %{node} failed", NewSyncResult(node.Name, name, resp))
 				return
 			}
-			logger.Infof("Remote stream save succeeded: stream=%q node=%q", name, node.Name)
-			notification.Success("Save Remote Stream Success", "Save stream %{name} to %{node} successfully", NewSyncResult(node.Name, name, resp))
+			result := NewSyncResult(node.Name, name, resp)
+			logger.Infof("Remote stream save succeeded: stream=%q node=%q apply_state=%q", name, node.Name, result.ApplyState())
+			notifyRemoteSave(result)
 
 			// Mirror the deployment intent only on the node that accepted this
 			// save. Broadcasting here once per successful node creates N-by-N
@@ -223,4 +228,19 @@ func syncSave(ctx context.Context, name string, content string) {
 	}
 
 	wg.Wait()
+}
+
+// notifyRemoteSave reports a save a node accepted, telling a change that is
+// live there from one that only waits for a reload. A node that does not
+// enable the stream, or that runs an older version and does not say, is reported
+// as saved and nothing more.
+func notifyRemoteSave(result *SyncResult) {
+	switch result.ApplyState() {
+	case config.ApplyStateApplied:
+		notification.Success("Save Remote Stream Success", "Stream %{name} is saved to %{node} and applied", result)
+	case config.ApplyStateReloadPending:
+		notification.Info("Remote Stream Reload Pending", "Stream %{name} is saved to %{node} but not live yet, reload Nginx on the node to apply it", result)
+	default:
+		notification.Success("Save Remote Stream Success", "Save stream %{name} to %{node} successfully", result)
+	}
 }

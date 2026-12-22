@@ -87,6 +87,12 @@ const ErrorDetails = defineComponent({
   },
 })
 
+// A node also answers a change it accepted, so only the other notifications
+// carry a response that explains an error.
+function responseIsNoError(type: NotificationTypeT) {
+  return type === NotificationTypeT.Success || type === NotificationTypeT.Info
+}
+
 export function detailRender(args: Pick<CustomRenderArgs, 'record' | 'text'>) {
   try {
     return (
@@ -94,7 +100,7 @@ export function detailRender(args: Pick<CustomRenderArgs, 'record' | 'text'>) {
         <div>
           {$gettext(args.record.content, args.record.details)}
         </div>
-        {args.record.details?.response && args.record.type !== NotificationTypeT.Success && (
+        {args.record.details?.response && !responseIsNoError(args.record.type) && (
           <div>
             <ErrorDetails response={args.record.details.response} />
           </div>

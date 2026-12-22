@@ -36,6 +36,8 @@ type Stream struct {
 	Namespace    *model.Namespace     `json:"namespace,omitempty"`
 	SyncNodeIDs  []uint64             `json:"sync_node_ids" gorm:"serializer:json"`
 	ProxyTargets []config.ProxyTarget `json:"proxy_targets,omitempty"`
+	// ApplyState is only set in the response of a save.
+	ApplyState config.ApplyState `json:"apply_state,omitempty"`
 }
 
 // buildProxyTargets processes stream proxy targets similar to list.go logic
@@ -136,6 +138,12 @@ func GetStreams(c *gin.Context) {
 }
 
 func GetStream(c *gin.Context) {
+	respondStream(c, "")
+}
+
+// respondStream answers with the stream named in the path. A save passes what
+// became of the file in the running Nginx.
+func respondStream(c *gin.Context, applyState config.ApplyState) {
 	name := helper.UnescapeURL(c.Param("name"))
 
 	// streams-available can hold the secret files a stream uses, such as its
@@ -162,6 +170,7 @@ func GetStream(c *gin.Context) {
 		Namespace:    info.Model.Namespace,
 		SyncNodeIDs:  info.Model.SyncNodeIDs,
 		ProxyTargets: buildStreamProxyTargets(name),
+		ApplyState:   applyState,
 	}
 
 	if info.Model.Advanced {
@@ -218,8 +227,10 @@ func SaveStream(c *gin.Context) {
 	// SaveStreamConfig ignores a zero id.
 	keepSyncNodes := nodeauth.IsReplicated(c.Request.Context()) && json.SyncNodeIDs == nil
 
+	var applyState config.ApplyState
 	err = stream.SaveStreamConfig(c.Request.Context(), name, json.Content, namespaceID, json.SyncNodeIDs, json.Overwrite, json.PostAction,
-		stream.AllowRestrictedDirectives(allowRestricted), stream.KeepSyncNodes(keepSyncNodes))
+		stream.AllowRestrictedDirectives(allowRestricted), stream.KeepSyncNodes(keepSyncNodes),
+		stream.ReportApplyState(&applyState))
 	if err != nil {
 		api.ConfigSaveError(c, path, json.Content, err)
 		return
@@ -228,7 +239,7 @@ func SaveStream(c *gin.Context) {
 	api.RecordRestrictedDirectiveSave(c, path, json.Content, allowRestricted)
 
 	// Return the updated stream
-	GetStream(c)
+	respondStream(c, applyState)
 }
 
 func EnableStream(c *gin.Context) {
