@@ -1,5 +1,14 @@
 package settings
 
+import (
+	"slices"
+	"strings"
+)
+
+// DefaultOIDCGroupsClaim is the claim AllowedGroups is matched against when
+// GroupsClaim is empty.
+const DefaultOIDCGroupsClaim = "groups"
+
 type OIDC struct {
 	ClientId     string `json:"client_id" protected:"true"`
 	ClientSecret string `json:"client_secret" protected:"true" sensitive:"true"`
@@ -11,6 +20,44 @@ type OIDC struct {
 	// even when the provider does not assert email_verified=true. Only enable
 	// it for providers that never emit email_verified but control the address.
 	TrustUnverifiedEmail bool `json:"trust_unverified_email" protected:"true"`
+	// AutoCreateUser creates a local user on the first login of a provider
+	// account that has none. It has no effect while AllowedGroups is empty.
+	AutoCreateUser bool `json:"auto_create_user" protected:"true"`
+	// GroupsClaim is the ID token claim that lists the groups of the account.
+	GroupsClaim string `json:"groups_claim" protected:"true"`
+	// AllowedGroups are the groups whose members get a local user.
+	AllowedGroups []string `json:"allowed_groups" protected:"true"`
 }
 
 var OIDCSettings = &OIDC{}
+
+// GetGroupsClaim returns the claim that lists the groups of an account.
+func (o *OIDC) GetGroupsClaim() string {
+	if claim := strings.TrimSpace(o.GroupsClaim); claim != "" {
+		return claim
+	}
+	return DefaultOIDCGroupsClaim
+}
+
+// GetAllowedGroups returns the configured groups without blank entries, so a
+// stray separator cannot match an account whose claim holds an empty string.
+func (o *OIDC) GetAllowedGroups() []string {
+	return configuredGroups(o.AllowedGroups)
+}
+
+func configuredGroups(groups []string) []string {
+	configured := make([]string, 0, len(groups))
+	for _, group := range groups {
+		if group = strings.TrimSpace(group); group != "" && !slices.Contains(configured, group) {
+			configured = append(configured, group)
+		}
+	}
+	return configured
+}
+
+// AutoCreateEnabled reports whether a first login may create a user. Without
+// an allowed group everyone the provider knows would get one, so the option
+// stays off then.
+func (o *OIDC) AutoCreateEnabled() bool {
+	return o.AutoCreateUser && len(o.GetAllowedGroups()) > 0
+}

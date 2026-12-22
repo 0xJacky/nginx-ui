@@ -215,6 +215,9 @@ export interface OIDCSettings {
   scopes: string
   identifier: string
   trust_unverified_email: boolean
+  auto_create_user: boolean
+  groups_claim: string
+  allowed_groups: string[]
 }
 
 export interface PluginSettings {

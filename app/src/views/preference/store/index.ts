@@ -100,6 +100,9 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       scopes: '',
       identifier: '',
       trust_unverified_email: false,
+      auto_create_user: false,
+      groups_claim: '',
+      allowed_groups: [],
     },
     cert: {
       email: '',

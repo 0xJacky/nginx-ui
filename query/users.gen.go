@@ -40,6 +40,8 @@ func newUser(db *gorm.DB, opts ...gen.DOOption) user {
 	_user.MFARequired = field.NewBool(tableName, "mfa_required")
 	_user.MFAVersion = field.NewUint64(tableName, "mfa_version")
 	_user.Language = field.NewString(tableName, "language")
+	_user.OIDCIssuer = field.NewString(tableName, "oidc_issuer")
+	_user.OIDCSubject = field.NewString(tableName, "oidc_subject")
 
 	_user.fillFieldMap()
 
@@ -62,6 +64,8 @@ type user struct {
 	MFARequired   field.Bool
 	MFAVersion    field.Uint64
 	Language      field.String
+	OIDCIssuer    field.String
+	OIDCSubject   field.String
 
 	fieldMap map[string]field.Expr
 }
@@ -90,6 +94,8 @@ func (u *user) updateTableName(table string) *user {
 	u.MFARequired = field.NewBool(table, "mfa_required")
 	u.MFAVersion = field.NewUint64(table, "mfa_version")
 	u.Language = field.NewString(table, "language")
+	u.OIDCIssuer = field.NewString(table, "oidc_issuer")
+	u.OIDCSubject = field.NewString(table, "oidc_subject")
 
 	u.fillFieldMap()
 
@@ -106,7 +112,7 @@ func (u *user) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (u *user) fillFieldMap() {
-	u.fieldMap = make(map[string]field.Expr, 12)
+	u.fieldMap = make(map[string]field.Expr, 14)
 	u.fieldMap["id"] = u.ID
 	u.fieldMap["created_at"] = u.CreatedAt
 	u.fieldMap["updated_at"] = u.UpdatedAt
@@ -119,6 +125,8 @@ func (u *user) fillFieldMap() {
 	u.fieldMap["mfa_required"] = u.MFARequired
 	u.fieldMap["mfa_version"] = u.MFAVersion
 	u.fieldMap["language"] = u.Language
+	u.fieldMap["oidc_issuer"] = u.OIDCIssuer
+	u.fieldMap["oidc_subject"] = u.OIDCSubject
 }
 
 func (u user) clone(db *gorm.DB) user {

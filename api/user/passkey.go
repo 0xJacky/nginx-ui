@@ -291,6 +291,13 @@ func FinishPasskeyLogin(c *gin.Context) {
 		return
 	}
 
+	// The provider decides at every login whether such an account may still
+	// sign in, so a passkey is only its second factor.
+	if outUser.ProviderLoginOnly() {
+		cosy.ErrHandler(c, user.ErrProviderLoginOnly)
+		return
+	}
+
 	// login success, clear banned record
 	user.ClearBanIP(c.ClientIP())
 

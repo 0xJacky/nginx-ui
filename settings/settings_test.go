@@ -48,6 +48,9 @@ func TestSetup(t *testing.T) {
 	_ = os.Setenv("NGINX_UI_OIDC_SCOPES", "openid profile email username")
 	_ = os.Setenv("NGINX_UI_OIDC_IDENTIFIER", "username")
 	_ = os.Setenv("NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL", "true")
+	_ = os.Setenv("NGINX_UI_OIDC_AUTO_CREATE_USER", "true")
+	_ = os.Setenv("NGINX_UI_OIDC_GROUPS_CLAIM", "roles")
+	_ = os.Setenv("NGINX_UI_OIDC_ALLOWED_GROUPS", "nginx-admins,nginx-users")
 
 	// Cert
 	_ = os.Setenv("NGINX_UI_CERT_EMAIL", "test")
@@ -145,6 +148,9 @@ func TestSetup(t *testing.T) {
 	assert.Equal(t, "openid profile email username", OIDCSettings.Scopes)
 	assert.Equal(t, "username", OIDCSettings.Identifier)
 	assert.True(t, OIDCSettings.TrustUnverifiedEmail)
+	assert.True(t, OIDCSettings.AutoCreateEnabled())
+	assert.Equal(t, "roles", OIDCSettings.GetGroupsClaim())
+	assert.Equal(t, []string{"nginx-admins", "nginx-users"}, OIDCSettings.GetAllowedGroups())
 
 	// Cert
 	assert.Equal(t, "test", CertSettings.Email)

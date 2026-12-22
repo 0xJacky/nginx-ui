@@ -38,7 +38,7 @@ When set, the value replaces the defaults entirely, so include `openid` yourself
 - Type: `string`
 
 The ID token claim whose value must equal the Nginx UI username, for example `sub`, `email`, `preferred_username`, `oid`, or `upn`.
-The user must already exist in Nginx UI; OIDC signs users in, it does not create accounts.
+The user must already exist in Nginx UI, unless you let OIDC [create users](#creating-users-on-the-first-login).
 Nginx UI usernames can be up to 255 characters, so a full email address or UPN fits.
 
 When Identifier is set, only that claim is used. If the claim is missing, is not a string, or is empty, the login is refused and the error names the claim; there is no fallback to other claims.
@@ -62,6 +62,61 @@ Accept the `email` claim as the identifier even when the provider does not send 
 Some providers, such as Microsoft Entra ID, never emit `email_verified`. Prefer a stable claim like `sub`, `oid`, or `preferred_username` for those providers.
 Enable this option only if you are certain the provider does not let users set an email address they do not own: anyone who can make the provider issue a token with a matching `email` value can sign in as that Nginx UI user.
 
+## Creating users on the first login
+
+By default an administrator adds every user before they can sign in. With the three settings below, Nginx UI creates the user itself when a provider account signs in for the first time.
+
+```ini
+[oidc]
+AutoCreateUser = true
+GroupsClaim    = groups
+AllowedGroups  = nginx-ui-admins
+```
+
+::: warning
+Every Nginx UI user is a full administrator, who can change the Nginx configuration and open a terminal on the host. List only groups whose members may do that.
+:::
+
+### AutoCreateUser
+- Type: `bool`
+- Default: `false`
+
+Create a local user when an allowed account signs in and no user matches it.
+The option has no effect while `AllowedGroups` is empty: otherwise everyone your provider knows would become an administrator.
+
+### GroupsClaim
+- Type: `string`
+- Default: `groups`
+
+The ID token claim that lists the groups of the account. It must be a top-level claim that holds a string or a list of strings; the UserInfo endpoint is not read. Many providers only send it after you add a scope or a claim mapping, and then you may also have to add that scope to [Scopes](#scopes).
+
+### AllowedGroups
+- Type: `string`, comma-separated
+
+```ini
+[oidc]
+AllowedGroups = nginx-ui-admins, web-team
+```
+
+The groups whose members get a user. One matching group is enough. Names are compared exactly, including upper and lower case. Write a comma inside a name as `\,`, for example `cn=nginx\,ou=groups\,dc=example\,dc=com`.
+
+### How created users behave
+
+- **They belong to one provider account.** Nginx UI stores the issuer and the `sub` claim with the user. Another account cannot sign in to it, even if it gets the same username later. If the username changes at the provider, the account keeps its Nginx UI user and the old name.
+- **The group is checked at every login.** After an account leaves the allowed groups, its next login is refused. This also holds after you turn `AutoCreateUser` off, so keep `AllowedGroups` while such users exist. Sessions that are already open last up to 24 hours and access tokens until they expire; disable the user in Nginx UI to end both at once.
+- **They have no password.** Password login is refused, and so is signing in with a passkey alone. The user cannot set a password either; an administrator can set one in Manage Users, which allows both. The `reset-password` command only affects the initial user.
+- **MFA** works as for every other OIDC login: when MFA is required and [MFARequiredForSSO](./config-auth#mfarequiredforsso) is on, the first login goes straight to enrolling a second factor. Without it, the provider is responsible for MFA. Enrolling from the profile page asks for the current password, so it needs one set by an administrator.
+
+### Users that already exist
+
+- Users added by an administrator keep working as before: they are matched by username, and `AllowedGroups` does not apply to them.
+- A disabled user stays disabled. The login is refused.
+- A deleted user stays deleted, and no new user is created under its name. Recover it from the trash, or delete it permanently to let the account start over with a new user.
+- No user is created when its name differs from an existing one only in case, when it has leading or trailing spaces or invisible characters, or when it is longer than 255 characters.
+- No user is created from an unverified email address, even with `TrustUnverifiedEmail`. Use another [Identifier](#identifier) in that case.
+
+If you move to another provider, or its issuer URL changes, the created users no longer match. Delete them permanently, so that new ones are created at the next login.
+
 ## Entra ID example
 
 ```ini
@@ -80,4 +135,4 @@ Entra ID does not emit `email_verified`, so `Identifier = email` is refused unle
 Register the redirect URI in the Entra ID app registration (Authentication > Redirect URI, web platform).
 Note that Entra ID authorization codes are long (around 1300 characters); Nginx UI accepts codes of any length, so no truncation or "Missing code or state" errors should occur.
 
-The same options can be set with environment variables: `NGINX_UI_OIDC_ENDPOINT`, `NGINX_UI_OIDC_CLIENT_ID`, `NGINX_UI_OIDC_CLIENT_SECRET`, `NGINX_UI_OIDC_REDIRECT_URI`, `NGINX_UI_OIDC_SCOPES`, `NGINX_UI_OIDC_IDENTIFIER`, `NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL`.
+The same options can be set with environment variables: `NGINX_UI_OIDC_ENDPOINT`, `NGINX_UI_OIDC_CLIENT_ID`, `NGINX_UI_OIDC_CLIENT_SECRET`, `NGINX_UI_OIDC_REDIRECT_URI`, `NGINX_UI_OIDC_SCOPES`, `NGINX_UI_OIDC_IDENTIFIER`, `NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL`, `NGINX_UI_OIDC_AUTO_CREATE_USER`, `NGINX_UI_OIDC_GROUPS_CLAIM`, `NGINX_UI_OIDC_ALLOWED_GROUPS`.

@@ -80,6 +80,8 @@ func listSettingCases() []listSettingCase {
 			[]string{"https://plugins.example.com/v1/index.json", "https://mirror.example.com/index.json"}},
 		{"plugin", "TrustedPublicKeys", &PluginSettings.TrustedPublicKeys,
 			[]string{"RWQfirstkeyfirstkeyfirstkeyfirstkeyfirstkeyfirstkeyf First", "RWQsecondkeysecondkeysecondkeysecondkeysecondkeysec"}},
+		{"oidc", "AllowedGroups", &OIDCSettings.AllowedGroups,
+			[]string{"nginx-admins", "web-team"}},
 		{"auth", "TrustedProxies", &AuthSettings.TrustedProxies, []string{"10.0.0.0/8", "192.168.1.1"}},
 		{"auth", "IPWhiteList", &AuthSettings.IPWhiteList, []string{"127.0.0.1", "192.168.1.1"}},
 		{"nginx", "LogDirWhiteList", &NginxSettings.LogDirWhiteList, []string{"/var/log/nginx", "/srv/logs"}},
