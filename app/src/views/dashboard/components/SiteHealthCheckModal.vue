@@ -6,7 +6,7 @@ import { CloseOutlined, PlusOutlined } from '@antdv-next/icons'
 import { listExternalNotifies } from '@/api/external_notify'
 import { siteNavigationApi } from '@/api/site_navigation'
 import PluginConfigForm from '@/components/PluginConfigForm'
-import { translatePluginText } from '@/plugin/text'
+import { createProbeKindOptions } from '@/plugin/probeKind'
 import { applyBulkSiteAlerts } from '../bulkSiteAlerts'
 
 interface Props {
@@ -108,25 +108,11 @@ const selectedProbeKind = computed(() => probeKinds.value.find(kind => kind.kind
 
 // The selector only shows up when a plugin offers a kind, or when the site
 // still uses one whose plugin is gone.
-const probeKindOptions = computed<SelectProps['options']>(() => {
-  const options = [
-    {
-      label: $gettext('Built-in HTTP / gRPC check'),
-      value: '',
-    },
-    ...probeKinds.value.map(kind => ({
-      label: translatePluginText(kind.name),
-      value: kind.kind,
-    })),
-  ]
-  if (usesProbeKind.value && !selectedProbeKind.value) {
-    options.push({
-      label: $gettext('%{kind} (unavailable)', { kind: formData.value.probeKind }),
-      value: formData.value.probeKind,
-    })
-  }
-  return options
-})
+const probeKindOptions = computed(() => createProbeKindOptions(
+  probeKinds.value,
+  formData.value.probeKind,
+  $gettext('Built-in HTTP / gRPC check'),
+))
 
 function handleProbeKindChange() {
   formData.value.probeConfig = {}

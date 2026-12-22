@@ -209,13 +209,17 @@ function serverStatus(isDown: boolean, socket: string | undefined): ServerStatus
 
 function serverTitle(isDown: boolean, socket: string | undefined) {
   const health = serverHealth(isDown, socket, proxyAvailabilityStore.availabilityResults)
+  // What a plugin probe reported, if one checks the server.
+  const detail = health.result?.message
+    ? ` · ${health.result.message}`
+    : ''
   switch (health.state) {
     case 'disabled':
       return $gettext('Disabled')
     case 'online':
-      return `${$gettext('Online')} · ${health.result!.latency.toFixed(2)}ms`
+      return `${$gettext('Online')} · ${health.result!.latency.toFixed(2)}ms${detail}`
     case 'offline':
-      return $gettext('Offline')
+      return `${$gettext('Offline')}${detail}`
     default:
       return $gettext('No Data')
   }

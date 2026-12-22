@@ -15,6 +15,14 @@ const MaxConcurrentWorker = 10
 type Status struct {
 	Online  bool    `json:"online"`
 	Latency float32 `json:"latency"`
+	// ProbeKind is the plugin probe kind behind the result, empty for the
+	// built-in connect.
+	ProbeKind string `json:"probe_kind,omitempty"`
+	// Message is what the probe reported.
+	Message string `json:"message,omitempty"`
+	// CheckFailed marks a check that could not run, for example because its
+	// plugin is disabled, as opposed to a server that is down.
+	CheckFailed bool `json:"check_failed,omitempty"`
 }
 
 // Prober overrides how upstream targets are probed.

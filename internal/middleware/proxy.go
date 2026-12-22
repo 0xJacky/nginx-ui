@@ -62,12 +62,13 @@ var serviceTokenRedactedResponseFields = map[string][]string{
 // serviceTokenRedactedResponseFields the keys stay and the values are replaced
 // with the shared placeholder, mirroring the local handler, so a client that
 // saves the record back sends the placeholder the child knows to keep. The
-// form values of a plugin probe kind (a site's probe_config) are hidden from
+// form values of a plugin probe kind (the probe_config of a site or an upstream server) are hidden from
 // api:write tokens too, because the plugin defines that form and any of its
 // values may be a credential.
 var serviceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/site_navigation":                  redactJSONListItems(redactJSONValues("probe_config")),
 	"/api/site_navigation/health_check/:id": redactJSONValues("probe_config"),
+	"/api/upstream/socket/:socket":          redactJSONValues("probe_config"),
 }
 
 type proxyLogFunc func(message string, keysAndValues ...any)

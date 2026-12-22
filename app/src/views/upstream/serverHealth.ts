@@ -1,6 +1,7 @@
 export interface ServerProbeResult {
   online: boolean
   latency: number
+  message?: string
 }
 
 export type ServerHealthState = 'disabled' | 'unknown' | 'online' | 'offline'

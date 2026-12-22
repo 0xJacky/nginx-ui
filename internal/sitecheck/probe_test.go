@@ -37,15 +37,7 @@ func (s *fakeProbeSource) Probe(_ context.Context, kind string, req ProbeRequest
 // withProbeSource registers a source for one test only.
 func withProbeSource(t *testing.T, source ProbeSource) {
 	t.Helper()
-	probeSourcesMutex.Lock()
-	previous := probeSources
-	probeSources = append(append([]ProbeSource(nil), previous...), source)
-	probeSourcesMutex.Unlock()
-	t.Cleanup(func() {
-		probeSourcesMutex.Lock()
-		probeSources = previous
-		probeSourcesMutex.Unlock()
-	})
+	t.Cleanup(RegisterProbeSource(source))
 }
 
 func TestProbeResultMapping(t *testing.T) {

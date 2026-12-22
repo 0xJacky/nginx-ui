@@ -213,6 +213,7 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"streams.GetStreams":            {routes: []string{"GET /api/streams"}},
 	"template.GetTemplateBlock":     {routes: []string{"GET /api/templates/block/:name"}},
 	"template.GetTemplateBlockList": {routes: []string{"GET /api/templates/blocks"}},
+	"upstream.GetSocketConfig":      {routes: []string{"GET /api/upstream/socket/:socket"}},
 	"upstream_discovery.setView":    {routes: []string{"GET /api/upstream_discoveries", "GET /api/upstream_discoveries/:id"}},
 }
 
