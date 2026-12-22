@@ -355,6 +355,47 @@ msgstr "Välj autentiseringsuppgifter"
 msgid "Manage"
 msgstr "Hantera"
 
+msgid "No password"
+msgstr "Inget lösenord"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"Den här servern har auth_basic-direktiv som inte har skrivits av Nginx UI. "
+"Ta bort dem för att välja en lösenordsfil här."
+
+msgid "Visitors are not asked for a password."
+msgstr "Besökare behöver inte ange något lösenord."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"Besökare måste logga in som en användare i %{name}. Location-block kan ärva "
+"kravet, vara öppna eller använda en annan fil."
+
+msgid "Password Protection"
+msgstr "Lösenordsskydd"
+
+msgid "Manage password files"
+msgstr "Hantera lösenordsfiler"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr ""
+"Det här location-blocket har auth_basic-direktiv som inte har skrivits av "
+"Nginx UI."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr "Hålls öppet så att certifikatförnyelser kan nå ACME-utmaningen."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "Besökare måste logga in som en användare i %{name}."
+
+msgid "Same as the server."
+msgstr "Samma som servern."
+
 msgid "Local"
 msgstr "Lokal"
 
@@ -974,6 +1015,11 @@ msgstr "Läs mer i dokumentationen"
 msgid "Your account has no second factor"
 msgstr "Ditt konto har ingen andra faktor"
 
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr ""
+"Konfigurera en autentiseringsapp eller en passkey för att skydda din "
+"inloggning."
+
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
@@ -1401,6 +1447,16 @@ msgstr "Nginx på fjärrnod startades om"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "Nginx på %{node} startades om"
 
+msgid "Access List Reload Failed"
+msgstr "Omladdning av åtkomstlista misslyckades"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"Åtkomstlistorna %{lists} har sparats men inte tillämpats, eftersom Nginx "
+"inte kunde laddas om: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "Konfigurationsfel för automatisk säkerhetskopiering"
 
@@ -1765,6 +1821,19 @@ msgstr "Sparande av webbplatsen %{name} på %{node} misslyckades"
 msgid "Save Remote Site Success"
 msgstr "Fjärrwebbplats sparades"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "Webbplatsen %{name} har sparats på %{node} och tillämpats"
+
+msgid "Remote Site Reload Pending"
+msgstr "Omladdning av fjärrwebbplats väntar"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"Webbplatsen %{name} har sparats på %{node} men är inte aktiv ännu. Ladda om "
+"Nginx på noden för att tillämpa den"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "Webbplatsen %{name} sparades på %{node}"
 
@@ -1841,6 +1910,19 @@ msgstr "Sparande av stream %{name} på %{node} misslyckades"
 
 msgid "Save Remote Stream Success"
 msgstr "Fjärr-stream sparades"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Streamen %{name} har sparats på %{node} och tillämpats"
+
+msgid "Remote Stream Reload Pending"
+msgstr "Omladdning av fjärrstream väntar"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"Streamen %{name} har sparats på %{node} men är inte aktiv ännu. Ladda om "
+"Nginx på noden för att tillämpa den"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "Stream %{name} sparades på %{node}"
@@ -1997,7 +2079,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "Stöd för kommunikation med backend via WebSocket-protokollet. "
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "Inte kopierat: värdet ändrades innan det visades"
 
 msgid "Copied"
 msgstr "Kopierat"
@@ -2526,6 +2608,9 @@ msgstr "Det gick inte att skriva åtkomstlistfilen: {0}"
 msgid "Node analytics failed: {0}"
 msgstr "Nodanalysen misslyckades: {0}"
 
+msgid "Unknown time range"
+msgstr "Okänt tidsintervall"
+
 msgid "Failed to create temporary directory"
 msgstr "Det gick inte att skapa temporär katalog"
 
@@ -2780,6 +2865,62 @@ msgstr "Det gick inte att skapa lagringskatalogen {0}: {1}"
 
 msgid "Cannot access storage path {0}: {1}"
 msgstr "Kan inte komma åt lagringssökvägen {0}: {1}"
+
+msgid "Password file name is required and must be a single line"
+msgstr "Namn på lösenordsfilen krävs och måste vara på en enda rad"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "Identifieraren {0} används redan av en annan lösenordsfil"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
+msgstr ""
+"{0} finns redan och har inte skapats av Nginx UI; välj en annan identifierare"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "Det här hashformatet stöds inte av Nginx på det här systemet"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"Användarnamnet får bara innehålla bokstäver, siffror och . _ @ + -, måste "
+"börja med en bokstav eller siffra och får vara högst 64 tecken långt"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr ""
+"Lösenordet måste vara 1 till {0} byte långt och får inte innehålla styrtecken"
+
+msgid "User {0} already exists in this password file"
+msgstr "Användaren {0} finns redan i den här lösenordsfilen"
+
+msgid "Password file is still used by {0}"
+msgstr "Lösenordsfilen används fortfarande av {0}"
+
+msgid "Password file {0} does not exist"
+msgstr "Lösenordsfilen {0} finns inte"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} innehåller auth_basic-direktiv som inte har skrivits av Nginx UI; ta "
+"bort dem först"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "Okänt läge för grundläggande autentisering {0}"
+
+msgid "Password file not found"
+msgstr "Lösenordsfilen hittades inte"
+
+msgid "User {0} does not exist in this password file"
+msgstr "Användaren {0} finns inte i den här lösenordsfilen"
+
+msgid "Failed to read password file: {0}"
+msgstr "Det gick inte att läsa lösenordsfilen: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "Det gick inte att skriva lösenordsfilen: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Okänd certifikatvarning: {0}"
@@ -3042,6 +3183,26 @@ msgstr ""
 "Att spara begränsade Nginx-direktiv kräver tvåfaktorsautentisering på ditt "
 "konto: {0} i {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "Målfilen {0} finns redan"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Omladdning av Nginx misslyckades: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "Kan inte ta bort skyddad sökväg"
+
+msgid "File or directory not found: {0}"
+msgstr "Fil eller katalog hittades inte: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr ""
+"Du har inte behörighet att ta bort en fil utanför konfigurationssökvägen för "
+"Nginx"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "Kan inte ta bort konfigurationskatalogen för Nginx"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "Sökvägen ligger inuti modulkatalogen för Nginx: {0}"
 
@@ -3064,26 +3225,6 @@ msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr ""
 "Nginx-direktivet {0} skriver utanför logg- och tempkatalogerna för Nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "Målfilen {0} finns redan"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Omladdning av Nginx misslyckades: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "Kan inte ta bort skyddad sökväg"
-
-msgid "File or directory not found: {0}"
-msgstr "Fil eller katalog hittades inte: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr ""
-"Du har inte behörighet att ta bort en fil utanför konfigurationssökvägen för "
-"Nginx"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "Kan inte ta bort konfigurationskatalogen för Nginx"
 
 msgid "Plain text is empty"
 msgstr "Klartexten är tom"
@@ -3172,25 +3313,25 @@ msgstr ""
 "misslyckades: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "Containernamn krävs för läget med extern container"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "Containernamnet innehåller ogiltiga tecken"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "Värdadress och användare krävs för SSH-läget"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "SSH-läget kräver en giltig källa för den privata nyckeln"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "Sökvägar till den privata nyckeln och known_hosts krävs för SSH-läget"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "SSH-läget kräver en tjänstehanterare som stöds"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "Ogiltigt läge för Nginx-styrning"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3428,6 +3569,9 @@ msgstr ""
 "Den här begäran kan inte vidarebefordras till fjärrnoden eftersom noden är "
 "inaktiverad"
 
+msgid "Your account is read-only"
+msgstr "Ditt konto är skrivskyddat"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3484,17 +3628,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath är tom, se https://nginxui.com/guide/"
 "config-nginx.html för mer information"
 
-msgid "Log indexer not available"
-msgstr "Loggindexeraren är inte tillgänglig"
-
-msgid "Analytics service not available"
-msgstr "Analystjänsten är inte tillgänglig"
-
 msgid "Log file does not exist"
 msgstr "Loggfilen finns inte"
 
 msgid "Log path is not under whitelist"
 msgstr "Loggsökvägen finns inte på tillåtelselistan"
+
+msgid "Log file is not a regular file"
+msgstr "Loggfilen är inte en vanlig fil"
+
+msgid "Invalid websocket message type"
+msgstr "Ogiltig WebSocket-meddelandetyp"
+
+msgid "Log indexer not available"
+msgstr "Loggindexeraren är inte tillgänglig"
+
+msgid "Analytics service not available"
+msgstr "Analystjänsten är inte tillgänglig"
 
 msgid "Cannot access log file"
 msgstr "Kan inte komma åt loggfilen"
@@ -3522,12 +3672,6 @@ msgstr "Det gick inte att hämta indexstatus"
 
 msgid "Failed to get persistence stats"
 msgstr "Det gick inte att hämta lagringsstatistik"
-
-msgid "Log file is not a regular file"
-msgstr "Loggfilen är inte en vanlig fil"
-
-msgid "Invalid websocket message type"
-msgstr "Ogiltig WebSocket-meddelandetyp"
 
 msgid "Modern searcher service not available"
 msgstr "Den moderna söktjänsten är inte tillgänglig"
@@ -3953,14 +4097,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "En betrodd utgivare har inte förväntat format eller anges två gånger"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"Värdet för {0} kan inte lagras i app.ini. Ta bort ett avslutande omvänt "
-"snedstreck, trippla citattecken intill en radbrytning eller en %(name)s-"
-"referens från det"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3968,7 +4104,15 @@ msgstr ""
 "varifrån de installeras"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "Porten för HTTP-utmaning måste vara ett tal mellan 1 och 65535"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"Värdet för {0} kan inte lagras i app.ini. Ta bort ett avslutande omvänt "
+"snedstreck, trippla citattecken intill en radbrytning eller en %(name)s-"
+"referens från det"
 
 msgid "Site not found"
 msgstr "Webbplatsen hittades inte"
@@ -3991,6 +4135,17 @@ msgid ""
 msgstr ""
 "Webbplatsen hanteras av ingress {0}; ändra i ingress-resursen istället eller "
 "tvinga igenom ändringen"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "Ogiltig övervaknings-URL: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr ""
+"Övervakningens namn måste vara på en enda rad och får vara högst 100 tecken "
+"långt"
+
+msgid "Monitor not found"
+msgstr "Övervakningen hittades inte"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4152,6 +4307,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} definieras mer än en gång i {1}"
 
+msgid "Invalid probe kind: {0}"
+msgstr "Ogiltig kontrolltyp: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "Kontrollintervallet måste vara mellan {0} och {1} sekunder"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "Kontrollens tidsgräns måste vara mellan {0} och {1} sekunder"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"Kontrollinställningarna innehåller platshållaren för dolda värden; skicka "
+"alla värden eller utelämna inställningarna"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4309,6 +4480,12 @@ msgstr "MFA-verifiering krävs"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "Kan inte ta bort den sista obligatoriska MFA-metoden"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "Det här kontot kan bara logga in via enkel inloggning (SSO)"
+
+msgid "At least one enabled administrator must remain"
+msgstr "Minst en aktiverad administratör måste finnas kvar"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "För många misslyckade försök, försök igen senare"
@@ -5579,6 +5756,9 @@ msgstr "Webbsidor och API"
 msgid "unknown"
 msgstr "okänd"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr "Ditt konto är skrivskyddat. Be en administratör att göra ändringar."
+
 msgid "Logout successful"
 msgstr "Utloggad"
 
@@ -5629,6 +5809,9 @@ msgstr ""
 "görs vid nästa sidbyte eller återanslutning; ladda om sidan för att försöka "
 "igen nu."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (otillgänglig)"
+
 msgid "Home"
 msgstr "Start"
 
@@ -5649,6 +5832,9 @@ msgstr "Säkerhetskopiering"
 
 msgid "Auto Backup"
 msgstr "Automatisk säkerhetskopiering"
+
+msgid "Password Files"
+msgstr "Lösenordsfiler"
 
 msgid "ACME User"
 msgstr "ACME-användare"
@@ -5776,6 +5962,9 @@ msgstr "Upstream-grupper"
 msgid "Upstream Sockets"
 msgstr "Upstream-sockets"
 
+msgid "Upstream Traffic"
+msgstr "Upstream-trafik"
+
 msgid "Manage Users"
 msgstr "Hantera användare"
 
@@ -5799,6 +5988,20 @@ msgstr "Åtgärder"
 
 msgid "List %{name}"
 msgstr "Lista %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"Reglerna är sparade och testade. Nginx använder dem från och med "
+"omladdningen %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"Reglerna är sparade och testade. Nginx använder dem från och med nästa "
+"omladdning."
+
+msgid "The last reload failed: %{error}"
+msgstr "Den senaste omladdningen misslyckades: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "Åtkomstlistan %{name} används fortfarande"
@@ -5830,6 +6033,9 @@ msgstr ""
 "En åtkomstlista samlar IP-adresser på ett ställe. Välj den för en server "
 "eller ett location-block i webbplatsredigeraren; ändrar du listan här "
 "uppdateras alla webbplatser som använder den."
+
+msgid "Reload pending"
+msgstr "Omladdning väntar"
 
 msgid "Deny"
 msgstr "Neka"
@@ -6199,6 +6405,115 @@ msgid ""
 msgstr ""
 "Den här token visas bara en gång och kan inte hämtas igen senare. Se till "
 "att spara den på en säker plats."
+
+msgid "Users"
+msgstr "Användare"
+
+msgid "Password file %{name} is still in use"
+msgstr "Lösenordsfilen %{name} används fortfarande"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"Används av %{sites}. Stäng av lösenordsskyddet där eller välj en annan fil "
+"först."
+
+msgid "Delete password file %{name}?"
+msgstr "Ta bort lösenordsfilen %{name}?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} och dess användare kommer att tas bort."
+
+msgid "Password file %{name} deleted"
+msgstr "Lösenordsfilen %{name} har tagits bort"
+
+msgid "Create Password File"
+msgstr "Skapa lösenordsfil"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"En lösenordsfil innehåller de användare som får logga in på en webbplats med "
+"grundläggande autentisering. Välj den för en server eller ett location-block "
+"i webbplatsredigeraren. Lösenordsfiler som du har skapat själv visas inte "
+"och ändras aldrig."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"Filen saknas, så Nginx nekar alla besökare på de webbplatser som använder "
+"den. När du lägger till en användare skapas den igen."
+
+msgid "Missing"
+msgstr "Saknas"
+
+msgid "No users, nobody can sign in"
+msgstr "Inga användare, ingen kan logga in"
+
+msgid "Password file created. Add its users now."
+msgstr "Lösenordsfilen har skapats. Lägg till användare nu."
+
+msgid "Password of %{name} changed"
+msgstr "Lösenordet för %{name} har ändrats"
+
+msgid "User %{name} added"
+msgstr "Användaren %{name} har lagts till"
+
+msgid "User %{name} deleted"
+msgstr "Användaren %{name} har tagits bort"
+
+msgid "Edit Password File %{name}"
+msgstr "Redigera lösenordsfilen %{name}"
+
+msgid "Staff"
+msgstr "Personal"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"Kan inte ändras efter att filen har skapats, så att webbplatserna fortsätter "
+"att fungera när filen byter namn."
+
+msgid "Password Hash"
+msgstr "Lösenordshash"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"Automatisk väljer det starkaste formatet som Nginx på det här systemet kan "
+"kontrollera. Välj Apache MD5 när webbplatserna även driftsätts på en nod med "
+"Windows, macOS eller OpenWrt. Befintliga lösenord behåller sitt format tills "
+"de ändras."
+
+msgid "Create"
+msgstr "Skapa"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "Ändringar gäller direkt, utan omladdning av Nginx."
+
+msgid "Change Password"
+msgstr "Byt lösenord"
+
+msgid "Delete user %{name}?"
+msgstr "Ta bort användaren %{name}?"
+
+msgid "Username"
+msgstr "Användarnamn"
+
+msgid "New Password"
+msgstr "Nytt lösenord"
+
+msgid "Password"
+msgstr "Lösenord"
+
+msgid "Add User"
+msgstr "Lägg till användare"
 
 msgid "Register successfully"
 msgstr "Registreringen lyckades"
@@ -7726,14 +8041,14 @@ msgstr "Ogiltig förfrågan för hälsokontroll"
 msgid "%{days}d"
 msgstr "%{days}d"
 
+msgid "Monitor"
+msgstr "Övervakning"
+
 msgid "Paused"
 msgstr "Pausad"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "Inbyggd HTTP-/gRPC-kontroll"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (otillgänglig)"
 
 msgid "Informational Responses (1xx)"
 msgstr "Informativa svar (1xx)"
@@ -7776,6 +8091,9 @@ msgstr "Konfigurationen för hälsokontroll sparades"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Sparat lokalt, men synkronisering misslyckades för %{count} nod(er)"
+
+msgid "Monitor deleted"
+msgstr "Övervakningen har tagits bort"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Testet lyckades! Svarstid: %{response_time} ms"
@@ -7972,8 +8290,40 @@ msgstr "Aviseringskanaler"
 msgid "Select notification channels"
 msgstr "Välj aviseringskanaler"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "Ta bort den här övervakningen och dess aviseringsinställningar?"
+
 msgid "Test"
 msgstr "Testa"
+
+msgid "Monitor Name"
+msgstr "Övervakningens namn"
+
+msgid "Defaults to the host of the URL"
+msgstr "Som standard används värden i URL:en"
+
+msgid "Monitor URL"
+msgstr "Övervaknings-URL"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"Absolut http-, https-, grpc- eller grpcs-URL utan användarinformation eller "
+"fragment."
+
+msgid "Monitor added"
+msgstr "Övervakningen har lagts till"
+
+msgid "Add Monitor"
+msgstr "Lägg till övervakning"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"Övervaka en URL som inte hanteras av den här Nginx UI-instansen. Aviseringar "
+"och kontrollinställningar kan ändras på dess kort."
 
 msgid "Disconnected"
 msgstr "Frånkopplad"
@@ -8048,6 +8398,21 @@ msgstr "Skrivningar"
 msgid "Reads"
 msgstr "Läsningar"
 
+msgid "Live"
+msgstr "Live"
+
+msgid "1 hour"
+msgstr "1 timme"
+
+msgid "12 hours"
+msgstr "12 timmar"
+
+msgid "1 day"
+msgstr "1 dag"
+
+msgid "7 days"
+msgstr "7 dagar"
+
 msgid "Server Info"
 msgstr "Serverinformation"
 
@@ -8090,6 +8455,9 @@ msgstr "Totalt mottaget"
 msgid "Total Send"
 msgstr "Totalt skickat"
 
+msgid "Time range of the charts"
+msgstr "Diagrammens tidsintervall"
+
 msgid "CPU Status"
 msgstr "CPU-status"
 
@@ -8117,6 +8485,9 @@ msgid ""
 msgstr ""
 "Webbplatser visas här när du har konfigurerat Nginx-serverblock med giltiga "
 "server_name-direktiv (exklusive localhost)."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "Du kan också lägga till övervakning av valfri annan URL."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8531,9 +8902,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "Posten stämmer redan överens"
-
-msgid "Create"
-msgstr "Skapa"
 
 msgid "Update"
 msgstr "Uppdatera"
@@ -9631,6 +9999,10 @@ msgstr "Filter"
 msgid "Filter log content"
 msgstr "Filtrera logginnehåll"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"Ett skrivskyddat konto ser de rader som skrivs medan den här sidan är öppen."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -10126,12 +10498,6 @@ msgstr "Inloggningen lyckades"
 
 msgid "Authenticating..."
 msgstr "Autentiserar..."
-
-msgid "Username"
-msgstr "Användarnamn"
-
-msgid "Password"
-msgstr "Lösenord"
 
 msgid "SSO Login"
 msgstr "SSO-inloggning"
@@ -12385,7 +12751,7 @@ msgid "The url is invalid"
 msgstr "URL:en är ogiltig"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "Ange ett portnummer mellan 1 och 65535"
 
 msgid "Renewal"
 msgstr "Förnyelse"
@@ -12484,6 +12850,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"Ange ett HTTP- eller HTTPS-ursprung med ett värdnamn eller en IP-adress och "
+"en valfri port"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -14918,9 +15286,6 @@ msgstr ""
 msgid "Starting"
 msgstr "Startar"
 
-msgid "Missing"
-msgstr "Saknas"
-
 msgid "Incompatible"
 msgstr "Inkompatibelt"
 
@@ -15095,6 +15460,24 @@ msgstr ""
 "Du öppnar den här terminalen över en osäker HTTP-anslutning på en domän som "
 "inte är localhost. Detta kan exponera känslig information."
 
+msgid "Built-in TCP / TLS connect"
+msgstr "Inbyggd TCP / TLS-anslutning"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"Kontrollen rapporterar bara statusen. Nginx fortsätter att skicka trafik "
+"till servern, och dess konfiguration ändras inte."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"Den plugin som tillhandahåller den här kontrollen är inte aktiverad. "
+"Kontrollen misslyckas tills den aktiveras igen eller en annan kontrollmetod "
+"väljs."
+
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
 "underscores."
@@ -15221,6 +15604,19 @@ msgstr ""
 "Ett direktiv per rad, till exempel keepalive_timeout eller "
 "keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"Senare ändringar av den här gruppen, även när en server stängs av, förs över "
+"till dessa noder. Om du tar bort en nod här finns filen kvar på den."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "Skriv över filen om den redan finns på noden"
+
+msgid "Inherited from a directory deploy:"
+msgstr "Ärvs från en katalogdriftsättning:"
+
 msgid "Referenced By"
 msgstr "Refereras av"
 
@@ -15247,6 +15643,11 @@ msgid "Monitor the health of every proxy target and toggle its health check."
 msgstr ""
 "Övervaka hälsan för varje proxymål och slå på eller av dess hälsokontroll."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr ""
+"Jämför förfrågningar, fel, trafik och svarstider för upstream-servrarna."
+
 msgid "Socket"
 msgstr "Socket"
 
@@ -15258,6 +15659,9 @@ msgstr "Hälsostatus"
 
 msgid "Last Check"
 msgstr "Senaste kontroll"
+
+msgid "Check failed"
+msgstr "Kontrollen misslyckades"
 
 msgid "Upstream health checks are globally paused"
 msgstr "Hälsokontroller för upstreams är globalt pausade"
@@ -15358,8 +15762,99 @@ msgstr ""
 "här. Ett block i en webbplats kan konverteras till en delad grupp som även "
 "andra webbplatser kan använda."
 
+msgid "30 days"
+msgstr "30 dagar"
+
+msgid "All access logs"
+msgstr "Alla åtkomstloggar"
+
+msgid "Requests"
+msgstr "Förfrågningar"
+
+msgid "5xx Errors"
+msgstr "5xx-fel"
+
+msgid "4xx Errors"
+msgstr "4xx-fel"
+
+msgid "Average Response Time"
+msgstr "Genomsnittlig svarstid"
+
+msgid "Longest Response Time"
+msgstr "Längsta svarstid"
+
+msgid "Log indexing is turned off"
+msgstr "Loggindexering är avstängd"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"Siffrorna kommer från de indexerade åtkomstloggarna. Aktivera först "
+"avancerad indexering i logglistan."
+
+msgid "Open log list"
+msgstr "Öppna logglistan"
+
+msgid "Access log"
+msgstr "Åtkomstlogg"
+
+msgid "Time range"
+msgstr "Tidsintervall"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "Loggar som inte registrerar upstream-servrar: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"Standardformatet för loggar anger inte vilken server som besvarade en "
+"förfrågan. Lägg till det här formatet i http-blocket i nginx.conf:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "Ange det sedan i webbplatsernas access_log-direktiv, till exempel:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"Egna format som innehåller $upstream_addr känns också igen. Endast "
+"förfrågningar som loggas efter ändringen räknas."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"En förfrågan som Nginx skickade vidare till en annan server räknas för varje "
+"server som provades. Servrar som inte kunde nås räknas som 502, och de som "
+"inte svarade i tid som 504."
+
+msgid "Administrator"
+msgstr "Administratör"
+
+msgid "Read-only"
+msgstr "Skrivskyddad"
+
 msgid "MFA Settings"
 msgstr "MFA-inställningar"
+
+msgid "Role"
+msgstr "Roll"
+
+msgid "Set by the groups at the identity provider"
+msgstr "Anges av grupperna hos identitetsleverantören"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"En skrivskyddad användare ser konfigurationen utan lagrade hemligheter och "
+"kan bara ändra sitt eget konto. För en användare som skapats via enkel "
+"inloggning (SSO) med administratörsgrupper anges rollen på nytt vid nästa "
+"inloggning."
 
 msgid "Require MFA for this user"
 msgstr "Kräv MFA för den här användaren"
@@ -15436,12 +15931,6 @@ msgstr "MFA krävs för ditt konto. Du kan inte ta bort din sista MFA-metod."
 
 msgid "Security Settings"
 msgstr "Säkerhetsinställningar"
-
-msgid "Change Password"
-msgstr "Byt lösenord"
-
-msgid "New Password"
-msgstr "Nytt lösenord"
 
 msgid "Confirm New Password"
 msgstr "Bekräfta nytt lösenord"

@@ -367,6 +367,51 @@ msgstr "Zugangsdaten auswählen"
 msgid "Manage"
 msgstr "Verwalten"
 
+msgid "No password"
+msgstr "Kein Passwort"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"Dieser Server enthält auth_basic-Direktiven, die nicht von Nginx UI "
+"geschrieben wurden. Entfernen Sie diese, um hier eine Passwortdatei "
+"auszuwählen."
+
+msgid "Visitors are not asked for a password."
+msgstr "Besucher werden nicht nach einem Passwort gefragt."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"Besucher müssen sich als Benutzer aus %{name} anmelden. Locations können "
+"dies übernehmen, ohne Passwort zugänglich sein oder eine andere Datei "
+"verwenden."
+
+msgid "Password Protection"
+msgstr "Passwortschutz"
+
+msgid "Manage password files"
+msgstr "Passwortdateien verwalten"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr ""
+"Diese Location enthält auth_basic-Direktiven, die nicht von Nginx UI "
+"geschrieben wurden."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr ""
+"Bleibt ohne Passwort zugänglich, damit Zertifikatserneuerungen die ACME-"
+"Challenge erreichen können."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "Besucher müssen sich als Benutzer aus %{name} anmelden."
+
+msgid "Same as the server."
+msgstr "Wie beim Server."
+
 msgid "Local"
 msgstr "Lokal"
 
@@ -795,25 +840,25 @@ msgid "Delete"
 msgstr "Löschen"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "Anfragen an den Plugin-Marktplatz"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "Anfragen an den Plugin-Marktplatz zulassen?"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "Marktplatz-Anfragen sind zugelassen"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "Marktplatz-Anfragen sind deaktiviert"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "Ihre Auswahl konnte nicht gespeichert werden"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "Der Hinweis konnte nicht geschlossen werden"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "Nginx UI kontaktiert den Plugin-Marktplatz"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -823,27 +868,34 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"Diese Installation kontaktiert den Plugin-Marktplatz unter "
+"plugins.nginxui.com einmal täglich sowie beim Öffnen der Plugin-Seite und "
+"lädt das DNS-01-Plugin herunter, wenn ein Zertifikat es benötigt und es "
+"fehlt. Installationen, die es vor der Einführung dieses Hinweises bereits "
+"gab, tun dies weiterhin, sofern Sie es nicht deaktivieren. Die Anfragen "
+"enthalten weder eine Instanz-ID noch ein Konto, die Server sehen jedoch Ihre "
+"öffentliche IP-Adresse."
 
 msgid "Got it"
-msgstr ""
+msgstr "Verstanden"
 
 msgid "Details"
 msgstr "Details"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "Plugin-Einstellungen"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "Diese Auswahl gilt für den Knoten %{name}."
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "Bis Sie sich entscheiden, wird nichts an den Marktplatz gesendet."
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "Marktplatz-Anfragen deaktivieren"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "Nicht zulassen"
 
 msgid "Allow"
 msgstr "Zulassen"
@@ -852,14 +904,19 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"Der Plugin-Marktplatz ist ein Online-Katalog. Wenn Sie ihn verwenden, sendet "
+"Nginx UI Anfragen ins Internet, auch im Hintergrund. Um diese Anfragen geht "
+"es."
 
 msgid "What is contacted"
-msgstr ""
+msgstr "Was kontaktiert wird"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"Die Plugin-Kataloge: %{hosts}. Der offizielle Katalog stellt auch die Liste "
+"der Partner-Signaturschlüssel bereit."
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -867,6 +924,11 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"Die Adressen, die ein Katalog für Plugin-Beschreibungen und -Pakete angibt. "
+"Beim offiziellen Katalog liegen sie auf GitHub. Nginx UI ruft GitHub-Dateien "
+"über den in den Einstellungen festgelegten GitHub-Proxy ab "
+"(cloud.nginxui.com, sofern Sie ihn nicht geändert haben) und direkt von "
+"GitHub, wenn der Proxy ablehnt."
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -876,15 +938,25 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"Solange der Marktplatz geöffnet ist, lädt Ihr Browser Plugin-Symbole und "
+"Screenshots direkt von den Katalog-Hosts, von plugin-media.nginxui.com, von "
+"den Hosts der Plugin-Pakete und von GitHub. Die Beschreibung und die "
+"Versionshinweise eines Plugins können außerdem Bilder von beliebigen Hosts "
+"anzeigen, die der Autor gewählt hat. Diese Abrufe gehen von Ihrem Browser "
+"aus und übermitteln daher dessen IP-Adresse und als Referrer die Adresse "
+"dieser Nginx-UI-Instanz."
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "Wann Anfragen gesendet werden"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"Etwa 5 Minuten nach dem Start von Nginx UI und danach einmal täglich: um den "
+"Katalog zu aktualisieren, die installierten Plugins auf Updates zu prüfen "
+"und diese zu installieren, falls automatische Updates aktiviert sind."
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -892,41 +964,62 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"Beim Start von Nginx UI und einmal täglich: um die Liste der Partner-"
+"Schlüssel zu aktualisieren, das DNS-01-Plugin zu installieren, wenn ein "
+"Zertifikat DNS-01 verwendet und das Plugin fehlt, und ein offizielles Plugin "
+"zu aktualisieren, das nach einem Upgrade von Nginx UI nicht mehr "
+"funktioniert."
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"Wenn Sie die Plugin-Seite oder den Marktplatz öffnen, ein Plugin ansehen, "
+"installieren oder aktualisieren, eine Katalogadresse testen oder Plugins mit "
+"Cluster-Knoten synchronisieren."
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"Wenn die automatische Cluster-Synchronisierung für ein Plugin aktiviert ist: "
+"sobald ein Knoten nicht auf dem aktuellen Stand ist; dies wird alle 10 "
+"Minuten geprüft."
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "Was die Anfragen enthalten"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"Es handelt sich um einfache Datei-Downloads (GET-Anfragen) über HTTPS. "
+"Unverschlüsseltes HTTP wird nur für eine Katalog- oder Proxy-Adresse "
+"verwendet, die Sie mit http:// angegeben haben, oder für Downloads, nachdem "
+"Sie unsichere Download-Adressen zugelassen haben."
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"Nginx UI fügt weder eine Instanz-ID noch ein Konto noch eine Liste Ihrer "
+"installierten Plugins hinzu."
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"Wie jede Anfrage übermitteln sie dem Server Ihre öffentliche IP-Adresse, und "
+"ein Download zeigt, welches Plugin in welcher Version angefordert wurde."
 
 msgid "Your choice"
-msgstr ""
+msgstr "Ihre Auswahl"
 
 msgid "If you allow them, the marketplace works as described above."
 msgstr ""
+"Wenn Sie die Anfragen zulassen, funktioniert der Marktplatz wie oben "
+"beschrieben."
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -934,26 +1027,42 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"Andernfalls sendet Nginx UI keine dieser Anfragen. Plugins lassen sich "
+"weiterhin aus hochgeladenen Dateien und aus dem Verzeichnis für Offline-"
+"Pakete installieren. Zertifikate, die DNS-01 verwenden, benötigen das DNS-01-"
+"Plugin. Es ist im offiziellen Docker-Image enthalten; bei anderen "
+"Installationen muss es dann aus einer Datei installiert werden."
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
 msgstr ""
+"Sie können dies jederzeit unter Einstellungen > Plugins > Marktplatz-"
+"Anfragen ändern."
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "Mehr dazu in der Dokumentation"
 
 msgid "Your account has no second factor"
+msgstr "Ihr Konto hat keinen zweiten Faktor"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
 msgstr ""
+"Richten Sie eine Authenticator-App oder einen Passkey ein, um Ihre Anmeldung "
+"zu schützen."
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"Sensible Aktionen werden nur bei Konten mit Authenticator-App oder Passkey "
+"durch eine zusätzliche Verifizierung bestätigt. Richten Sie eines davon ein "
+"und erwägen Sie dann, „MFA für alle Benutzer erforderlich“ zu aktivieren, "
+"damit sich jedes Konto registrieren muss."
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "2FA einrichten"
 
 msgid "Require MFA for all users"
 msgstr "MFA für alle Benutzer erforderlich"
@@ -1379,6 +1488,16 @@ msgstr "Neustart von Remote-Nginx erfolgreich"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "Nginx auf %{node} erfolgreich neu gestartet"
 
+msgid "Access List Reload Failed"
+msgstr "Neuladen der Zugriffsliste fehlgeschlagen"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"Die Zugriffslisten %{lists} sind gespeichert, aber nicht angewendet, da "
+"Nginx nicht neu geladen werden konnte: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "Fehler bei der automatischen Sicherungskonfiguration"
 
@@ -1499,51 +1618,61 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "Zertifikat %{cert_name} erfolgreich auf %{node_name} synchronisiert"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "Zertifikat kann nicht erneuert werden"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"Das Zertifikat %{name} fordert OCSP Must-Staple an, das Let's Encrypt nicht "
+"mehr ausstellt"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "Zertifizierungsstelle eingestellt"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
 msgstr ""
+"Das Zertifikat %{name} verwendet Buypass, das keine Zertifikate mehr "
+"ausstellt"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "Automatische Zertifikatserneuerung deaktiviert"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "Die automatische Erneuerung des Zertifikats %{name} ist deaktiviert"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "Clientzertifikat-Verwendung entfernt"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"Das Zertifikat %{name} ist ein Upstream-Clientzertifikat, aber seine CA "
+"stellt keine Client-Authentifizierung mehr aus"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "Zertifikatsvalidierung nicht verfügbar"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
 msgstr ""
+"Kein aktiviertes Plugin stellt den DNS-Anbieter %{provider} des Zertifikats %"
+"{name} bereit"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "Die DNS-Zugangsdaten des Zertifikats %{name} fehlen"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "Zertifikatserneuerungsintervall zu lang"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"Das Erneuerungsintervall von %{days} Tagen ist zu lang für die %{validity} "
+"Tage gültigen Zertifikate, die Let's Encrypt ab %{date} ausstellt"
 
 msgid "Sync Config Error"
 msgstr "Fehler beim Synchronisieren der Konfiguration"
@@ -1739,6 +1868,19 @@ msgstr "Speichern der Site %{name} auf %{node} fehlgeschlagen"
 msgid "Save Remote Site Success"
 msgstr "Speichern der Remote-Site erfolgreich"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "Die Website %{name} wurde auf %{node} gespeichert und angewendet"
+
+msgid "Remote Site Reload Pending"
+msgstr "Neuladen der Remote-Website ausstehend"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"Die Website %{name} wurde auf %{node} gespeichert, ist aber noch nicht "
+"aktiv. Laden Sie Nginx auf dem Knoten neu, um sie anzuwenden"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "Website %{name} erfolgreich auf %{node} gespeichert"
 
@@ -1815,6 +1957,19 @@ msgstr "Speichern des Streams %{name} auf %{node} fehlgeschlagen"
 
 msgid "Save Remote Stream Success"
 msgstr "Remote-Stream erfolgreich gespeichert"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Der Stream %{name} wurde auf %{node} gespeichert und angewendet"
+
+msgid "Remote Stream Reload Pending"
+msgstr "Neuladen des Remote-Streams ausstehend"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"Der Stream %{name} wurde auf %{node} gespeichert, ist aber noch nicht aktiv. "
+"Laden Sie Nginx auf dem Knoten neu, um ihn anzuwenden"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "Stream %{name} erfolgreich auf %{node} gespeichert"
@@ -1977,7 +2132,7 @@ msgstr ""
 "Unterstützt die Kommunikation mit dem Backend über das WebSocket-Protokoll."
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "Nicht kopiert: Der Wert hat sich geändert, bevor er angezeigt wurde"
 
 msgid "Copied"
 msgstr "Kopiert"
@@ -2334,6 +2489,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"Let's Encrypt lehnt seit %{date} Zertifikatsanfragen mit OCSP Must Staple "
+"ab, daher ist die Option deaktiviert."
 
 msgid "Failed to get performance data"
 msgstr "Fehler beim Abrufen der Leistungsdaten"
@@ -2511,6 +2668,9 @@ msgstr "Fehler beim Schreiben der Zugriffslisten-Datei: {0}"
 
 msgid "Node analytics failed: {0}"
 msgstr "Knotenanalyse fehlgeschlagen: {0}"
+
+msgid "Unknown time range"
+msgstr "Unbekannter Zeitraum"
 
 msgid "Failed to create temporary directory"
 msgstr "Fehler beim Erstellen des temporären Verzeichnisses"
@@ -2766,20 +2926,81 @@ msgstr "Fehler beim Erstellen des Speicherverzeichnisses {0}: {1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "Auf den Speicherpfad {0} kann nicht zugegriffen werden: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "Der Name der Passwortdatei ist erforderlich und muss einzeilig sein"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "Die Kennung {0} wird bereits von einer anderen Passwortdatei verwendet"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
 msgstr ""
+"{0} existiert bereits und wurde nicht von Nginx UI erstellt; wählen Sie eine "
+"andere Kennung"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "Dieses Hash-Format wird vom Nginx auf diesem System nicht unterstützt"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"Der Benutzername darf nur Buchstaben, Ziffern und . _ @ + - enthalten, muss "
+"mit einem Buchstaben oder einer Ziffer beginnen und darf höchstens 64 "
+"Zeichen lang sein"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr ""
+"Das Passwort muss 1 bis {0} Bytes lang sein und darf keine Steuerzeichen "
+"enthalten"
+
+msgid "User {0} already exists in this password file"
+msgstr "Der Benutzer {0} existiert bereits in dieser Passwortdatei"
+
+msgid "Password file is still used by {0}"
+msgstr "Die Passwortdatei wird noch von {0} verwendet"
+
+msgid "Password file {0} does not exist"
+msgstr "Die Passwortdatei {0} existiert nicht"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} enthält auth_basic-Direktiven, die nicht von Nginx UI geschrieben "
+"wurden; entfernen Sie diese zuerst"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "Unbekannter Basic-Auth-Modus {0}"
+
+msgid "Password file not found"
+msgstr "Passwortdatei nicht gefunden"
+
+msgid "User {0} does not exist in this password file"
+msgstr "Der Benutzer {0} existiert nicht in dieser Passwortdatei"
+
+msgid "Failed to read password file: {0}"
+msgstr "Fehler beim Lesen der Passwortdatei: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "Fehler beim Schreiben der Passwortdatei: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "Unbekannter Zertifikatshinweis: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "Um alle Hinweise zu ignorieren, muss ein Zertifikat angegeben werden"
 
 msgid "{0} applies to the node, ignore it without a certificate"
 msgstr ""
+"{0} gilt für den Knoten; ignorieren Sie den Hinweis ohne Angabe eines "
+"Zertifikats"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "Für {0} gibt es keine automatische Behebung"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "Für das Zertifikat liegt kein Hinweis {0} vor"
 
 msgid "Database is not initialized"
 msgstr "Datenbank ist nicht initialisiert"
@@ -3039,6 +3260,24 @@ msgstr ""
 "Zum Speichern eingeschränkter Nginx-Direktiven ist die Zwei-Faktor-"
 "Authentifizierung für Ihr Konto erforderlich: {0} in {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "Zieldatei: {0} existiert bereits"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Nginx-Neustart fehlgeschlagen: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "Geschützter Pfad kann nicht gelöscht werden"
+
+msgid "File or directory not found: {0}"
+msgstr "Datei oder Verzeichnis nicht gefunden: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "Sie dürfen keine Datei außerhalb des nginx-Konfigurationspfads löschen"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "Das nginx-Konfigurationsverzeichnis kann nicht gelöscht werden"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "Der Pfad liegt im nginx-Modulverzeichnis: {0}"
 
@@ -3063,24 +3302,6 @@ msgid ""
 msgstr ""
 "Die nginx-Direktive {0} schreibt außerhalb der Log- und Temp-Verzeichnisse "
 "von nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "Zieldatei: {0} existiert bereits"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Nginx-Neustart fehlgeschlagen: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "Geschützter Pfad kann nicht gelöscht werden"
-
-msgid "File or directory not found: {0}"
-msgstr "Datei oder Verzeichnis nicht gefunden: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "Sie dürfen keine Datei außerhalb des nginx-Konfigurationspfads löschen"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "Das nginx-Konfigurationsverzeichnis kann nicht gelöscht werden"
 
 msgid "Plain text is empty"
 msgstr "Klartext ist leer"
@@ -3169,25 +3390,27 @@ msgstr ""
 "fehlgeschlagen: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "Der Containername ist für den Modus „Externer Container“ erforderlich"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "Der Containername enthält ungültige Zeichen"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "Host-Adresse und Benutzer sind für den SSH-Modus erforderlich"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "Der SSH-Modus erfordert eine gültige Quelle für den privaten Schlüssel"
 
 msgid "Private key and known hosts paths are required for SSH mode"
 msgstr ""
+"Die Pfade zum privaten Schlüssel und zu known_hosts sind für den SSH-Modus "
+"erforderlich"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "Der SSH-Modus erfordert einen unterstützten Dienstmanager"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "Ungültiger Nginx-Steuerungsmodus"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3433,6 +3656,9 @@ msgstr ""
 "Diese Anfrage kann nicht an den Remote-Knoten weitergeleitet werden, da der "
 "Knoten deaktiviert ist"
 
+msgid "Your account is read-only"
+msgstr "Ihr Konto ist schreibgeschützt"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3489,17 +3715,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath ist leer, weitere Informationen "
 "finden Sie unter https://nginxui.com/guide/config-nginx.html"
 
-msgid "Log indexer not available"
-msgstr "Log-Indexer nicht verfügbar"
-
-msgid "Analytics service not available"
-msgstr "Analysedienst nicht verfügbar"
-
 msgid "Log file does not exist"
 msgstr "Protokolldatei existiert nicht"
 
 msgid "Log path is not under whitelist"
 msgstr "Der Protokollpfad befindet sich nicht in der Whitelist"
+
+msgid "Log file is not a regular file"
+msgstr "Die Protokolldatei ist keine reguläre Datei"
+
+msgid "Invalid websocket message type"
+msgstr "Ungültiger WebSocket-Nachrichtentyp"
+
+msgid "Log indexer not available"
+msgstr "Log-Indexer nicht verfügbar"
+
+msgid "Analytics service not available"
+msgstr "Analysedienst nicht verfügbar"
 
 msgid "Cannot access log file"
 msgstr "Auf die Protokolldatei kann nicht zugegriffen werden"
@@ -3527,12 +3759,6 @@ msgstr "Fehler beim Abrufen des Indexstatus"
 
 msgid "Failed to get persistence stats"
 msgstr "Fehler beim Abrufen der Persistenzstatistiken"
-
-msgid "Log file is not a regular file"
-msgstr "Die Protokolldatei ist keine reguläre Datei"
-
-msgid "Invalid websocket message type"
-msgstr "Ungültiger WebSocket-Nachrichtentyp"
 
 msgid "Modern searcher service not available"
 msgstr "Moderner Suchdienst nicht verfügbar"
@@ -3721,16 +3947,17 @@ msgstr ""
 "Administrator tun"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "Dieses Plugin kann seine Einstellungen nicht testen"
 
 msgid "Enter {0} again to use it with a changed {1}"
 msgstr ""
+"Geben Sie {0} erneut ein, um den Wert nach der Änderung von {1} zu verwenden"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "Ein Einstellungstest dieses Plugins läuft noch"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "Die Einstellungen sind zu umfangreich, um getestet zu werden"
 
 msgid "Storage backend {0} is not available"
 msgstr "Speicher-Backend {0} ist nicht verfügbar"
@@ -3795,7 +4022,7 @@ msgid "Deploy target field {0} is required"
 msgstr "Das Feld {0} des Bereitstellungsziels ist erforderlich"
 
 msgid "Plugin http redirect leaves its own http route"
-msgstr ""
+msgstr "Die HTTP-Weiterleitung des Plugins verlässt dessen eigene HTTP-Route"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Der Plugin-Marktplatz ist deaktiviert"
@@ -3841,13 +4068,15 @@ msgstr ""
 "Der Marktplatz enthält kein weiteres vertrauenswürdiges Paket dieses Plugins"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "In der Anfrage fehlt die Liste der Marktplatz-Quellen"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
 msgstr ""
+"Anfragen an den Plugin-Marktplatz müssen erst von einem Administrator "
+"zugelassen werden"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "Die Entscheidung zur Marktplatz-Zustimmung ist ungültig"
 
 msgid "Task not found"
 msgstr "Aufgabe nicht gefunden"
@@ -3967,14 +4196,6 @@ msgstr ""
 "doppelt aufgeführt"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"Der Wert von {0} kann nicht in app.ini gespeichert werden. Entfernen Sie "
-"daraus einen abschließenden Backslash, dreifache Anführungszeichen neben "
-"einem Zeilenumbruch oder einen %(name)s-Verweis"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3982,7 +4203,15 @@ msgstr ""
 "oder von wo er sie installiert"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "Der HTTP-Challenge-Port muss eine Zahl zwischen 1 und 65535 sein"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"Der Wert von {0} kann nicht in app.ini gespeichert werden. Entfernen Sie "
+"daraus einen abschließenden Backslash, dreifache Anführungszeichen neben "
+"einem Zeilenumbruch oder einen %(name)s-Verweis"
 
 msgid "Site not found"
 msgstr "Website nicht gefunden"
@@ -4005,6 +4234,16 @@ msgid ""
 msgstr ""
 "Die Seite wird von ingress {0} verwaltet; ändern Sie stattdessen den ingress "
 "oder erzwingen Sie die Änderung"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "Ungültige Monitor-URL: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr ""
+"Der Monitorname muss einzeilig sein und darf höchstens 100 Zeichen lang sein"
+
+msgid "Monitor not found"
+msgstr "Monitor nicht gefunden"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4167,6 +4406,22 @@ msgstr ""
 
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} ist in {1} mehr als einmal definiert"
+
+msgid "Invalid probe kind: {0}"
+msgstr "Ungültiger Prüfungstyp: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "Das Prüfintervall muss zwischen {0} und {1} Sekunden liegen"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "Das Timeout der Prüfung muss zwischen {0} und {1} Sekunden liegen"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"Die Prüfeinstellungen enthalten den Platzhalter für ausgeblendete Werte; "
+"senden Sie alle Werte oder lassen Sie die Einstellungen weg"
 
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
@@ -4332,6 +4587,12 @@ msgstr "MFA-Verifizierung erforderlich"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "Die letzte erforderliche MFA-Methode kann nicht entfernt werden"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "Dieses Konto kann sich nur über Single Sign-on anmelden"
+
+msgid "At least one enabled administrator must remain"
+msgstr "Mindestens ein aktivierter Administrator muss bestehen bleiben"
 
 msgid "Too many failed attempts, please try again later"
 msgstr ""
@@ -5639,6 +5900,11 @@ msgstr "Webseiten und API"
 msgid "unknown"
 msgstr "unbekannt"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr ""
+"Ihr Konto ist schreibgeschützt. Bitten Sie einen Administrator, Änderungen "
+"vorzunehmen."
+
 msgid "Logout successful"
 msgstr "Logout erfolgreich"
 
@@ -5691,6 +5957,9 @@ msgstr ""
 "nächsten Seitenwechsel oder bei der nächsten Verbindung wird es erneut "
 "versucht; laden Sie die Seite neu, um es sofort zu wiederholen."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (nicht verfügbar)"
+
 msgid "Home"
 msgstr "Startseite"
 
@@ -5711,6 +5980,9 @@ msgstr "Sicherung"
 
 msgid "Auto Backup"
 msgstr "Automatische Sicherung"
+
+msgid "Password Files"
+msgstr "Passwortdateien"
 
 msgid "ACME User"
 msgstr "ACME-Benutzer"
@@ -5838,6 +6110,9 @@ msgstr "Upstream-Gruppen"
 msgid "Upstream Sockets"
 msgstr "Upstream-Sockets"
 
+msgid "Upstream Traffic"
+msgstr "Upstream-Traffic"
+
 msgid "Manage Users"
 msgstr "Verwalte Benutzer"
 
@@ -5861,6 +6136,20 @@ msgstr "Aktionen"
 
 msgid "List %{name}"
 msgstr "Liste %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"Die Regeln sind gespeichert und getestet. Nginx verwendet sie ab dem "
+"Neuladen um %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"Die Regeln sind gespeichert und getestet. Nginx verwendet sie ab dem "
+"nächsten Neuladen."
+
+msgid "The last reload failed: %{error}"
+msgstr "Das letzte Neuladen ist fehlgeschlagen: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "Zugriffsliste %{name} wird noch verwendet"
@@ -5892,6 +6181,9 @@ msgstr ""
 "Eine Zugriffsliste verwaltet IP-Adressen an einem Ort. Wählen Sie sie für "
 "einen Server oder einen Standort im Website-Editor; Änderungen an der Liste "
 "hier aktualisieren jede Website, die sie verwendet."
+
+msgid "Reload pending"
+msgstr "Neuladen ausstehend"
 
 msgid "Deny"
 msgstr "Ablehnen"
@@ -6267,6 +6559,115 @@ msgstr ""
 "abgerufen werden. Bitte stellen Sie sicher, dass Sie es an einem sicheren "
 "Ort speichern."
 
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "Password file %{name} is still in use"
+msgstr "Die Passwortdatei %{name} wird noch verwendet"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"Verwendet von %{sites}. Deaktivieren Sie dort den Passwortschutz oder wählen "
+"Sie zuerst eine andere Datei."
+
+msgid "Delete password file %{name}?"
+msgstr "Passwortdatei %{name} löschen?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} und die darin enthaltenen Benutzer werden entfernt."
+
+msgid "Password file %{name} deleted"
+msgstr "Passwortdatei %{name} gelöscht"
+
+msgid "Create Password File"
+msgstr "Passwortdatei erstellen"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"Eine Passwortdatei enthält die Benutzer, die sich per Basic-"
+"Authentifizierung bei einer Website anmelden dürfen. Wählen Sie sie im "
+"Website-Editor für einen Server oder eine Location aus. Selbst erstellte "
+"Passwortdateien werden weder aufgeführt noch geändert."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"Die Datei fehlt, daher weist Nginx alle Besucher der Websites ab, die sie "
+"verwenden. Beim Hinzufügen eines Benutzers wird sie neu erstellt."
+
+msgid "Missing"
+msgstr "Fehlt"
+
+msgid "No users, nobody can sign in"
+msgstr "Keine Benutzer, niemand kann sich anmelden"
+
+msgid "Password file created. Add its users now."
+msgstr "Passwortdatei erstellt. Fügen Sie jetzt Benutzer hinzu."
+
+msgid "Password of %{name} changed"
+msgstr "Passwort von %{name} geändert"
+
+msgid "User %{name} added"
+msgstr "Benutzer %{name} hinzugefügt"
+
+msgid "User %{name} deleted"
+msgstr "Benutzer %{name} gelöscht"
+
+msgid "Edit Password File %{name}"
+msgstr "Passwortdatei %{name} bearbeiten"
+
+msgid "Staff"
+msgstr "Mitarbeiter"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"Nach dem Erstellen unveränderlich, damit Websites weiter funktionieren, wenn "
+"die Datei umbenannt wird."
+
+msgid "Password Hash"
+msgstr "Passwort-Hash"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"„Automatisch“ wählt das stärkste Format, das der Nginx dieses Systems prüfen "
+"kann. Wählen Sie Apache MD5, wenn die Websites auch auf einem Knoten mit "
+"Windows, macOS oder OpenWrt bereitgestellt werden. Vorhandene Passwörter "
+"behalten ihr Format, bis sie geändert werden."
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "Änderungen gelten sofort, ohne dass Nginx neu geladen wird."
+
+msgid "Change Password"
+msgstr "Passwort ändern"
+
+msgid "Delete user %{name}?"
+msgstr "Benutzer %{name} löschen?"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "New Password"
+msgstr "Neues Passwort"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Add User"
+msgstr "Benutzer hinzufügen"
+
 msgid "Register successfully"
 msgstr "Erfolgreich registriert"
 
@@ -6347,141 +6748,179 @@ msgstr ""
 "Wenn aktiviert, registriert Nginx UI Benutzer beim Start automatisch neu."
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "Andere Zertifizierungsstelle"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "OCSP Must Staple wird nicht mehr ausgestellt"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "Buypass stellt keine Zertifikate mehr aus"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "Automatische Erneuerung ist deaktiviert"
 
 msgid "Client authentication usage is no longer issued"
 msgstr ""
+"Zertifikate für die Client-Authentifizierung werden nicht mehr ausgestellt"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "DNS-01-Validierung ist nicht verfügbar"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "Der Erneuerungsschwellenwert ist für kürzere Laufzeiten zu hoch"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt lehnt seit %{date} Zertifikatsanfragen mit OCSP Must Staple "
+"ab, daher schlägt die Erneuerung eines solchen Zertifikats fehl."
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt lehnt Zertifikatsanfragen mit OCSP Must Staple ab, daher "
+"schlägt die Erneuerung eines solchen Zertifikats fehl."
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"Buypass hat die Ausstellung von Zertifikaten am %{date} eingestellt, daher "
+"schlägt die Erneuerung eines Zertifikats über Buypass fehl."
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
 msgstr ""
+"Buypass hat die Ausstellung von Zertifikaten eingestellt, daher schlägt die "
+"Erneuerung eines Zertifikats über Buypass fehl."
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"Nginx UI erneuert das Zertifikat nicht. Es läuft daher ab, sofern es nicht "
+"auf anderem Weg erneuert wird."
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"Öffentliche Zertifizierungsstellen nehmen die TLS-Client-Authentifizierung "
+"nicht mehr in die von ihnen ausgestellten Zertifikate auf. Upstream-Server, "
+"die dies prüfen, lehnen das Zertifikat nach der nächsten Erneuerung "
+"möglicherweise ab."
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"Das Zertifikat wird über DNS validiert, aber seine DNS-Zugangsdaten fehlen "
+"oder kein aktiviertes Plugin stellt seinen DNS-Anbieter bereit. Die nächste "
+"Erneuerung schlägt daher fehl."
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"Ab %{date} ausgestellte Zertifikate von Let's Encrypt sind %{days} Tage "
+"gültig. Bei einem Erneuerungsschwellenwert von mehr als der Hälfte davon "
+"werden sie weit früher als nötig erneuert."
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"Let's Encrypt verkürzt die Laufzeit seiner Zertifikate. Bei einem "
+"Erneuerungsschwellenwert von mehr als der halben Laufzeit werden Zertifikate "
+"weit früher als nötig erneuert."
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr ""
+"Deaktivieren Sie OCSP Must Staple und stellen Sie das Zertifikat erneut aus."
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
 msgstr ""
+"Wählen Sie für das Zertifikat einen ACME-Benutzer einer anderen "
+"Zertifizierungsstelle und stellen Sie es dann erneut aus."
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"Aktivieren Sie die automatische Erneuerung wieder oder ignorieren Sie diesen "
+"Hinweis, wenn das Zertifikat an anderer Stelle erneuert wird."
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"Sorgen Sie dafür, dass die Upstream-Server ein Zertifikat ohne Client-"
+"Authentifizierung akzeptieren, oder verwenden Sie in diesen Konfigurationen "
+"ein Clientzertifikat einer privaten CA."
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"Fügen Sie die DNS-Zugangsdaten erneut hinzu und wählen Sie sie im Zertifikat "
+"aus, oder aktivieren Sie das Plugin, das den DNS-Anbieter bereitstellt."
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
 msgstr ""
+"Setzen Sie den Schwellenwert für die Zertifikatserneuerung in den "
+"Einstellungen auf höchstens %{days} Tage."
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr ""
+"Senken Sie den Schwellenwert für die Zertifikatserneuerung in den "
+"Einstellungen."
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "Gilt ab %{date}"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "Bevorstehend"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "Gilt seit %{date}"
 
 msgid "Active"
 msgstr "Aktiv"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "Deaktivieren und neu ausstellen"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "Automatische Erneuerung aktivieren"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "ACME-Benutzer ändern"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "Plugins öffnen"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "DNS-Zugangsdaten öffnen"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "Zertifikatseinstellungen öffnen"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "Dieser Hinweis für dieses Zertifikat"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "Alle Hinweise für dieses Zertifikat"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "Dieser Hinweis für alle Zertifikate"
 
 msgid "Advanced options"
 msgstr "Erweiterte Optionen"
@@ -6584,7 +7023,7 @@ msgid "Renewal failed"
 msgstr "Erneuerung fehlgeschlagen"
 
 msgid "Needs action"
-msgstr ""
+msgstr "Handlungsbedarf"
 
 msgid "Failed to scan certificates"
 msgstr "Zertifikate konnten nicht durchsucht werden"
@@ -6611,7 +7050,7 @@ msgid "Search by name or domain"
 msgstr "Nach Name oder Domain suchen"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "Migrationsleitfaden"
 
 msgid "Discover Certificates"
 msgstr "Zertifikate suchen"
@@ -6718,21 +7157,21 @@ msgid "Certificate issued successfully"
 msgstr "Zertifikat erfolgreich ausgestellt"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "OCSP Must Staple deaktiviert, das Zertifikat wird erneut ausgestellt"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "Problem behoben"
 
 msgid "Ignore"
-msgstr ""
+msgstr "Ignorieren"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "Zertifikat erneut ausstellen"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "In %{count} Konfiguration als Clientzertifikat verwendet"
+msgstr[1] "In %{count} Konfigurationen als Clientzertifikat verwendet"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6741,87 +7180,100 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"Der Erneuerungsschwellenwert beträgt %{threshold} Tage. Er gilt für %{count} "
+"Let's-Encrypt-Zertifikat."
 msgstr[1] ""
+"Der Erneuerungsschwellenwert beträgt %{threshold} Tage. Er gilt für %{count} "
+"Let's-Encrypt-Zertifikate."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"Das aktuelle Zertifikat enthält noch die Client-Authentifizierung, erneuerte "
+"Zertifikate nicht mehr."
 
 msgid "The current certificate already has no client authentication."
 msgstr ""
+"Das aktuelle Zertifikat enthält bereits keine Client-Authentifizierung mehr."
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "Kein aktiviertes Plugin stellt den DNS-Anbieter %{provider} bereit."
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "Die DNS-Zugangsdaten dieses Zertifikats existieren nicht mehr."
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "Hinweis ignoriert"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "Hinweis ignorieren"
 
 msgid "Scope"
-msgstr ""
+msgstr "Geltungsbereich"
 
 msgid "Reason"
-msgstr ""
+msgstr "Grund"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"Ignorierte Hinweise zählen nicht mehr als Handlungsbedarf und lösen keine "
+"Benachrichtigungen aus. Sie können im Migrationsleitfaden wiederhergestellt "
+"werden."
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "Optional, z. B. außerhalb von Nginx UI erneuert"
 
 msgid "What to do:"
-msgstr ""
+msgstr "Was zu tun ist:"
 
 msgid "Learn more"
 msgstr "Mehr erfahren"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "Hinweis wiederhergestellt"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "Leitfaden zur Zertifikatsmigration"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"Zertifizierungsstellen ändern von Zeit zu Zeit ihre Regeln. Die folgenden "
+"Zertifikate sind betroffen; führen Sie die Schritte aus, damit sie weiterhin "
+"erneuert werden."
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "Hinweise für %{name} werden angezeigt"
 
 msgid "Show all"
-msgstr ""
+msgstr "Alle anzeigen"
 
 msgid "This node"
-msgstr ""
+msgstr "Dieser Knoten"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "Für dieses Zertifikat besteht kein Handlungsbedarf"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "Für kein Zertifikat besteht Handlungsbedarf"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "Ignoriert (%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "Alle Hinweise"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "Ignoriert am %{date}"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Blendet %{count} Hinweis aus"
+msgstr[1] "Blendet %{count} Hinweise aus"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "Dieses Auto-Zertifikatselement ist ungültig, bitte entferne es."
@@ -7774,14 +8226,14 @@ msgstr "Ungültige Health-Check-Anfrage"
 msgid "%{days}d"
 msgstr "%{days}T"
 
+msgid "Monitor"
+msgstr "Monitor"
+
 msgid "Paused"
 msgstr "Pausiert"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "Integrierte HTTP-/gRPC-Prüfung"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (nicht verfügbar)"
 
 msgid "Informational Responses (1xx)"
 msgstr "Informationelle Antworten (1xx)"
@@ -7799,22 +8251,25 @@ msgid "Server Error Responses (5xx)"
 msgstr "Server-Fehlerantworten (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "Benachrichtigungskanäle konnten nicht geladen werden"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "Fehlerbenachrichtigungen für alle Websites"
 
 msgid "Health Check Configuration"
 msgstr "Konfiguration der Gesundheitsprüfung"
 
 msgid "Could not update notifications for these sites"
 msgstr ""
+"Die Benachrichtigungen für diese Websites konnten nicht aktualisiert werden"
 
 msgid "Saved locally, but some nodes failed to synchronize"
 msgstr ""
+"Lokal gespeichert, aber einige Knoten konnten nicht synchronisiert werden"
 
 msgid "Failure notification settings applied to all sites"
 msgstr ""
+"Einstellungen für Fehlerbenachrichtigungen auf alle Websites angewendet"
 
 msgid "Failed to save health check configuration"
 msgstr "Fehler beim Speichern der Gesundheitsprüfungskonfiguration"
@@ -7826,6 +8281,9 @@ msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr ""
 "Lokal gespeichert, aber die Synchronisation mit %{count} Knoten ist "
 "fehlgeschlagen"
+
+msgid "Monitor deleted"
+msgstr "Monitor gelöscht"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Test erfolgreich! Antwortzeit: %{response_time}ms"
@@ -7839,14 +8297,17 @@ msgstr ""
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Einmalig auf %{count} Website im Dashboard anwenden"
+msgstr[1] "Einmalig auf %{count} Websites im Dashboard anwenden"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"Beim Aktivieren werden die Benachrichtigungsregeln und -kanäle jeder Website "
+"ersetzt. Beim Deaktivieren bleiben die Regeln und Kanäle jeder Website "
+"erhalten. Health-Checks und künftige Websites sind nicht betroffen."
 
 msgid "Server Name"
 msgstr "Servername"
@@ -8022,8 +8483,41 @@ msgstr "Benachrichtigungskanäle"
 msgid "Select notification channels"
 msgstr "Benachrichtigungskanäle auswählen"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "Diesen Monitor und seine Benachrichtigungseinstellungen löschen?"
+
 msgid "Test"
 msgstr "Test"
+
+msgid "Monitor Name"
+msgstr "Monitorname"
+
+msgid "Defaults to the host of the URL"
+msgstr "Standardmäßig der Host der URL"
+
+msgid "Monitor URL"
+msgstr "Monitor-URL"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"Absolute http-, https-, grpc- oder grpcs-URL ohne Benutzerinformationen oder "
+"Fragment."
+
+msgid "Monitor added"
+msgstr "Monitor hinzugefügt"
+
+msgid "Add Monitor"
+msgstr "Monitor hinzufügen"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"Überwachen Sie eine URL, die nicht von dieser Nginx-UI-Instanz "
+"bereitgestellt wird. Benachrichtigungen und Prüfeinstellungen können auf der "
+"zugehörigen Karte geändert werden."
 
 msgid "Disconnected"
 msgstr "Getrennt"
@@ -8099,6 +8593,21 @@ msgstr "Writes"
 msgid "Reads"
 msgstr "Aufrufe"
 
+msgid "Live"
+msgstr "Live"
+
+msgid "1 hour"
+msgstr "1 Stunde"
+
+msgid "12 hours"
+msgstr "12 Stunden"
+
+msgid "1 day"
+msgstr "1 Tag"
+
+msgid "7 days"
+msgstr "7 Tage"
+
 msgid "Server Info"
 msgstr "Serverinformationen"
 
@@ -8141,6 +8650,9 @@ msgstr "Gesamter Empfang"
 msgid "Total Send"
 msgstr "Gesendet insgesamt"
 
+msgid "Time range of the charts"
+msgstr "Zeitraum der Diagramme"
+
 msgid "CPU Status"
 msgstr "CPU-Status"
 
@@ -8168,6 +8680,9 @@ msgid ""
 msgstr ""
 "Websites werden hier angezeigt, sobald Sie Nginx-Serverblöcke mit gültigen "
 "server_name-Direktiven (localhost ausgenommen) konfiguriert haben."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "Sie können auch einen Monitor für jede andere URL hinzufügen."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8593,9 +9108,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "Eintrag stimmt bereits überein"
-
-msgid "Create"
-msgstr "Erstellen"
 
 msgid "Update"
 msgstr "Aktualisieren"
@@ -9169,20 +9681,27 @@ msgid "Password (*)"
 msgstr "Passwort (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "MFA für alle Benutzer erforderlich (empfohlen)"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
 msgstr ""
+"Dies wird durch die Umgebungsvariable NGINX_UI_AUTH_MFA_REQUIRED festgelegt."
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"Nach der Installation richtet jedes Konto bei der ersten Anmeldung eine "
+"Authenticator-App ein und erhält Wiederherstellungscodes. Sie können dies "
+"später in den Einstellungen ändern."
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"Konten ohne zweiten Faktor melden sich nur mit einem Passwort an, und "
+"sensible Aktionen werden bei ihnen nicht zusätzlich bestätigt. Sie können "
+"dies später in den Einstellungen aktivieren."
 
 msgid "System restored successfully."
 msgstr "System erfolgreich wiederhergestellt."
@@ -9704,6 +10223,11 @@ msgstr "Filter"
 msgid "Filter log content"
 msgstr "Loginhalt filtern"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"Ein schreibgeschütztes Konto sieht nur die Zeilen, die geschrieben werden, "
+"während diese Seite geöffnet ist."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -10219,12 +10743,6 @@ msgstr "Login erfolgreich"
 msgid "Authenticating..."
 msgstr "Authentifizierung läuft..."
 
-msgid "Username"
-msgstr "Benutzername"
-
-msgid "Password"
-msgstr "Passwort"
-
 msgid "SSO Login"
 msgstr "SSO-Anmeldung"
 
@@ -10427,12 +10945,15 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"Der Marktplatz sendet Anfragen ins Internet, auch im Hintergrund. Beim "
+"Deaktivieren werden sie sofort beendet. Um ihn zu aktivieren, prüfen Sie die "
+"Anfragen unten und lassen Sie sie zu."
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "Marktplatz-Anfragen"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "Was der Marktplatz wann ins Internet sendet."
 
 msgid "Sources"
 msgstr "Quellen"
@@ -10516,20 +11037,26 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "Lokaler Port zum Auslesen der Nginx-Verbindungsstatistiken."
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "IPv4-Listen-Adresse"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"IPv4-Adresse, an die die listen-Direktiven neu generierter Server gebunden "
+"werden. Leer lassen, um auf allen Schnittstellen zu lauschen. Bestehende "
+"Websites werden nicht geändert."
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "IPv6-Listen-Adresse"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"IPv6-Adresse, an die die listen-Direktiven neu generierter Server gebunden "
+"werden. Leer lassen, um auf allen Schnittstellen zu lauschen. Bestehende "
+"Websites werden nicht geändert."
 
 msgid "Maintenance host"
 msgstr "Wartungshost"
@@ -12547,7 +13074,7 @@ msgid "The url is invalid"
 msgstr "Die URL ist ungültig"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "Geben Sie eine Portnummer zwischen 1 und 65535 ein"
 
 msgid "Renewal"
 msgstr "Erneuerung"
@@ -12617,23 +13144,27 @@ msgid "Listen Address"
 msgstr "Listen-Adresse"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "Geben Sie eine gültige IPv4-Adresse ein"
 
 msgid "All interfaces"
 msgstr "Alle Schnittstellen"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "Geben Sie eine gültige IPv6-Adresse ein"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
 msgstr ""
+"Nginx läuft auf einem anderen Rechner, daher können dessen Adressen hier "
+"nicht ermittelt werden. Geben Sie sie manuell ein."
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"Nginx UI läuft in einem Container. Die vorgeschlagenen Adressen gehören nur "
+"dann zum Server, wenn der Container das Host-Netzwerk verwendet."
 
 msgid "Maintenance Page"
 msgstr "Wartungsseite"
@@ -12642,6 +13173,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"Geben Sie einen HTTP- oder HTTPS-Origin mit Hostname oder IP-Adresse und "
+"optionalem Port ein"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12842,27 +13375,33 @@ msgid "Advanced"
 msgstr "Erweitert"
 
 msgid "Allowed"
-msgstr ""
+msgstr "Zugelassen"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "Wartet auf eine Entscheidung"
 
 msgid "The requests the marketplace sends to the internet are allowed."
-msgstr ""
+msgstr "Die Anfragen, die der Marktplatz ins Internet sendet, sind zugelassen."
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
 msgstr ""
+"Zugelassen, da es diese Installation schon gab, bevor Nginx UI danach "
+"gefragt hat."
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
 msgstr ""
+"Es wird nichts an den Marktplatz gesendet, bis ein Administrator dessen "
+"Anfragen geprüft und zugelassen hat."
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
 msgstr ""
+"Es wird nichts an den Marktplatz gesendet. Um ihn zu aktivieren, prüfen Sie "
+"die Anfragen und lassen Sie sie zu."
 
 msgid "Marketplace"
 msgstr "Marktplatz"
@@ -12871,12 +13410,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"Der Marktplatz sendet Anfragen ins Internet, auch im Hintergrund. Beim "
+"Aktivieren werden sie zugelassen, beim Deaktivieren werden alle beendet."
 
 msgid "Review"
-msgstr ""
+msgstr "Ansehen"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "Ansehen und entscheiden"
 
 msgid "Official catalog"
 msgstr "Offizieller Katalog"
@@ -14632,20 +15173,25 @@ msgid "All sources"
 msgstr "Alle Quellen"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "Der Marktplatz wartet auf Ihre Erlaubnis"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"Beim Laden des Katalogs werden Anfragen ins Internet gesendet. Es wird "
+"nichts gesendet, bis ein Administrator sich darüber informiert und die "
+"Anfragen zugelassen hat."
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "Der Marktplatz ist deaktiviert"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"Es werden keine Anfragen an die Plugin-Kataloge gesendet. Plugins werden aus "
+"hochgeladenen Dateien und aus dem Verzeichnis für Offline-Pakete installiert."
 
 msgid "The marketplace is unavailable"
 msgstr "Der Marktplatz ist nicht verfügbar"
@@ -15097,9 +15643,6 @@ msgstr ""
 msgid "Starting"
 msgstr "Wird gestartet"
 
-msgid "Missing"
-msgstr "Fehlt"
-
 msgid "Incompatible"
 msgstr "Inkompatibel"
 
@@ -15139,6 +15682,8 @@ msgstr[1] "%{count} nicht gespeichert"
 
 msgid "Enter this secret again to use it with the changed %{field}"
 msgstr ""
+"Geben Sie dieses Geheimnis erneut ein, um es nach der Änderung von %{field} "
+"zu verwenden"
 
 msgid "Failed to load the plugin settings"
 msgstr "Die Plugin-Einstellungen konnten nicht geladen werden"
@@ -15150,16 +15695,16 @@ msgid "Failed to save the plugin settings"
 msgstr "Die Plugin-Einstellungen konnten nicht gespeichert werden"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "Die Plugin-Einstellungen konnten nicht getestet werden"
 
 msgid "This plugin has no settings."
 msgstr "Dieses Plugin hat keine Einstellungen."
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "Einstellungstest bestanden"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "Einstellungstest fehlgeschlagen"
 
 msgid "Sync %{name} to nodes"
 msgstr "%{name} mit Knoten synchronisieren"
@@ -15276,6 +15821,24 @@ msgid ""
 msgstr ""
 "Sie greifen auf dieses Terminal über eine unsichere HTTP-Verbindung in einer "
 "Nicht-Localhost-Domäne zu. Dies könnte sensible Informationen preisgeben."
+
+msgid "Built-in TCP / TLS connect"
+msgstr "Integrierter TCP / TLS-Verbindungstest"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"Die Prüfung meldet nur den Status. Nginx sendet weiterhin Datenverkehr an "
+"den Server, und dessen Konfiguration wird nicht geändert."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"Das Plugin, das diese Prüfung bereitstellt, ist nicht aktiviert. Die Prüfung "
+"schlägt fehl, bis es wieder aktiviert oder eine andere Prüfmethode "
+"ausgewählt wird."
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -15403,6 +15966,20 @@ msgstr ""
 "Eine Direktive pro Zeile, zum Beispiel keepalive_timeout oder "
 "keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"Spätere Änderungen an dieser Gruppe, auch das Abschalten eines Servers, "
+"werden auf diese Knoten übertragen. Wenn Sie hier einen Knoten entfernen, "
+"bleibt die Datei auf ihm erhalten."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "Datei überschreiben, wenn sie auf dem Knoten bereits existiert"
+
+msgid "Inherited from a directory deploy:"
+msgstr "Aus der Bereitstellung eines Verzeichnisses übernommen:"
+
 msgid "Referenced By"
 msgstr "Referenziert von"
 
@@ -15430,6 +16007,12 @@ msgstr ""
 "Überwachen Sie die Gesundheit jedes Proxy-Ziels und aktivieren oder "
 "deaktivieren Sie dessen Gesundheitsprüfung."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr ""
+"Vergleichen Sie Anfragen, Fehler, Datenverkehr und Antwortzeiten der "
+"Upstream-Server."
+
 msgid "Socket"
 msgstr "Socket"
 
@@ -15441,6 +16024,9 @@ msgstr "Gesundheitszustand"
 
 msgid "Last Check"
 msgstr "Letzte Überprüfung"
+
+msgid "Check failed"
+msgstr "Prüfung fehlgeschlagen"
 
 msgid "Upstream health checks are globally paused"
 msgstr "Upstream-Zustandsprüfungen sind global pausiert"
@@ -15543,8 +16129,100 @@ msgstr ""
 "Site kann in eine gemeinsame Gruppe umgewandelt werden, die auch von anderen "
 "Sites genutzt werden kann."
 
+msgid "30 days"
+msgstr "30 Tage"
+
+msgid "All access logs"
+msgstr "Alle Zugriffsprotokolle"
+
+msgid "Requests"
+msgstr "Anfragen"
+
+msgid "5xx Errors"
+msgstr "5xx-Fehler"
+
+msgid "4xx Errors"
+msgstr "4xx-Fehler"
+
+msgid "Average Response Time"
+msgstr "Durchschnittliche Antwortzeit"
+
+msgid "Longest Response Time"
+msgstr "Längste Antwortzeit"
+
+msgid "Log indexing is turned off"
+msgstr "Protokollindizierung ist deaktiviert"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"Die Zahlen stammen aus den indizierten Zugriffsprotokollen. Aktivieren Sie "
+"zuerst die erweiterte Indizierung in der Protokollliste."
+
+msgid "Open log list"
+msgstr "Protokollliste öffnen"
+
+msgid "Access log"
+msgstr "Zugriffsprotokoll"
+
+msgid "Time range"
+msgstr "Zeitraum"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "Protokolle ohne Angaben zu Upstream-Servern: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"Das Standard-Log-Format gibt nicht an, welcher Server eine Anfrage "
+"beantwortet hat. Fügen Sie dieses Format dem http-Block der nginx.conf hinzu:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr ""
+"Geben Sie es dann in den access_log-Direktiven der Websites an, zum Beispiel:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"Eigene Formate, die $upstream_addr enthalten, werden ebenfalls erkannt. Es "
+"werden nur Anfragen gezählt, die nach der Änderung protokolliert wurden."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"Eine Anfrage, die Nginx an einen anderen Server weitergegeben hat, zählt für "
+"jeden Server, bei dem es versucht wurde. Nicht erreichbare Server zählen als "
+"502, Server, die nicht rechtzeitig geantwortet haben, als 504."
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Read-only"
+msgstr "Nur Lesezugriff"
+
 msgid "MFA Settings"
 msgstr "MFA-Einstellungen"
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Set by the groups at the identity provider"
+msgstr "Durch die Gruppen beim Identitätsanbieter festgelegt"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"Ein Benutzer mit reinem Lesezugriff sieht die Konfiguration ohne "
+"gespeicherte Geheimnisse und kann nur sein eigenes Konto ändern. Bei "
+"Benutzern, die über Single Sign-on mit Administratorgruppen angelegt wurden, "
+"wird die Rolle bei der nächsten Anmeldung neu gesetzt."
 
 msgid "Require MFA for this user"
 msgstr "MFA für diesen Benutzer erforderlich"
@@ -15622,12 +16300,6 @@ msgstr ""
 
 msgid "Security Settings"
 msgstr "Sicherheitseinstellungen"
-
-msgid "Change Password"
-msgstr "Passwort ändern"
-
-msgid "New Password"
-msgstr "Neues Passwort"
 
 msgid "Confirm New Password"
 msgstr "Neues Passwort bestätigen"

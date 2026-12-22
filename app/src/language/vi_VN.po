@@ -351,6 +351,45 @@ msgstr "Chọn thông tin xác thực"
 msgid "Manage"
 msgstr "Quản lý"
 
+msgid "No password"
+msgstr "Không có mật khẩu"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"Máy chủ này có các chỉ thị auth_basic không do Nginx UI tạo. Hãy xóa chúng "
+"để chọn tệp mật khẩu tại đây."
+
+msgid "Visitors are not asked for a password."
+msgstr "Khách truy cập không bị yêu cầu nhập mật khẩu."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"Khách truy cập phải đăng nhập bằng một người dùng của %{name}. Các vị trí có "
+"thể kế thừa, mở truy cập hoặc dùng tệp khác."
+
+msgid "Password Protection"
+msgstr "Bảo vệ bằng mật khẩu"
+
+msgid "Manage password files"
+msgstr "Quản lý tệp mật khẩu"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr "Vị trí này có các chỉ thị auth_basic không do Nginx UI tạo."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr "Được để mở để việc gia hạn chứng chỉ có thể truy cập ACME challenge."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "Khách truy cập phải đăng nhập bằng một người dùng của %{name}."
+
+msgid "Same as the server."
+msgstr "Giống như máy chủ."
+
 msgid "Local"
 msgstr "Cục bộ"
 
@@ -769,25 +808,25 @@ msgid "Delete"
 msgstr "Xoá"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "Yêu cầu của chợ plugin"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "Cho phép các yêu cầu của chợ plugin?"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "Yêu cầu của chợ plugin đã được cho phép"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "Yêu cầu của chợ plugin đã bị tắt"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "Không thể lưu lựa chọn của bạn"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "Không thể đóng thông báo"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "Nginx UI kết nối đến chợ plugin"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -797,27 +836,33 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"Bản cài đặt này kết nối đến chợ plugin tại plugins.nginxui.com mỗi ngày một "
+"lần và khi bạn mở trang Plugin, đồng thời tải xuống plugin DNS-01 khi một "
+"chứng chỉ cần đến mà plugin chưa có. Các bản cài đặt có từ trước khi thông "
+"báo này được thêm vào sẽ tiếp tục như vậy trừ khi bạn tắt đi. Các yêu cầu "
+"không chứa ID phiên bản hay tài khoản, nhưng máy chủ sẽ thấy địa chỉ IP công "
+"cộng của bạn."
 
 msgid "Got it"
-msgstr ""
+msgstr "Đã hiểu"
 
 msgid "Details"
 msgstr "Chi tiết"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "Cài đặt plugin"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "Lựa chọn này áp dụng cho nút %{name}."
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "Không có gì được gửi đến chợ plugin cho đến khi bạn lựa chọn."
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "Tắt yêu cầu của chợ plugin"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "Không cho phép"
 
 msgid "Allow"
 msgstr "Cho phép"
@@ -826,14 +871,19 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"Chợ plugin là một danh mục trực tuyến. Sử dụng chợ plugin đồng nghĩa với "
+"việc Nginx UI gửi yêu cầu ra internet, kể cả khi chạy nền. Dưới đây là các "
+"yêu cầu đó."
 
 msgid "What is contacted"
-msgstr ""
+msgstr "Những nơi được kết nối đến"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"Các danh mục plugin: %{hosts}. Danh mục chính thức cũng cung cấp danh sách "
+"khóa ký của đối tác."
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -841,6 +891,10 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"Các địa chỉ mà danh mục liệt kê cho phần mô tả và gói plugin. Với danh mục "
+"chính thức, chúng nằm trên GitHub. Nginx UI lấy tệp GitHub qua proxy GitHub "
+"được đặt trong Cài đặt, mặc định là cloud.nginxui.com nếu bạn chưa thay đổi, "
+"và lấy trực tiếp từ GitHub khi proxy từ chối."
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -850,15 +904,24 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"Khi chợ plugin đang mở, trình duyệt của bạn tải biểu tượng và ảnh chụp màn "
+"hình của plugin trực tiếp từ các máy chủ danh mục, plugin-media.nginxui.com, "
+"các máy chủ chứa gói plugin và GitHub. Phần mô tả và ghi chú phát hành của "
+"plugin cũng có thể hiển thị hình ảnh từ bất kỳ máy chủ nào do tác giả chọn. "
+"Các lượt tải này xuất phát từ trình duyệt của bạn nên sẽ để lộ địa chỉ IP "
+"của trình duyệt và địa chỉ của Nginx UI này dưới dạng referrer."
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "Khi nào yêu cầu được gửi"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"Khoảng 5 phút sau khi Nginx UI khởi động, sau đó mỗi ngày một lần: để làm "
+"mới danh mục, kiểm tra bản cập nhật cho các plugin đã cài đặt và cài đặt "
+"chúng nếu tự động cập nhật đang bật."
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -866,41 +929,56 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"Khi Nginx UI khởi động và mỗi ngày một lần: để làm mới danh sách khóa của "
+"đối tác, cài đặt plugin DNS-01 khi có chứng chỉ dùng DNS-01 mà plugin chưa "
+"có, và cập nhật plugin chính thức ngừng hoạt động sau khi nâng cấp Nginx UI."
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"Khi bạn mở trang Plugin hoặc chợ plugin, xem một plugin, cài đặt hoặc cập "
+"nhật plugin, kiểm tra địa chỉ danh mục hoặc đồng bộ plugin đến các nút trong "
+"cụm."
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"Khi bật tự động đồng bộ cụm cho một plugin: mỗi khi có nút bị chậm phiên "
+"bản, được kiểm tra 10 phút một lần."
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "Yêu cầu chứa những gì"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"Đó chỉ là các lượt tải tệp thông thường (yêu cầu GET) qua HTTPS. HTTP thuần "
+"chỉ được dùng cho địa chỉ danh mục hoặc proxy mà bạn đặt với http://, hoặc "
+"cho các lượt tải xuống sau khi bạn cho phép địa chỉ tải xuống không an toàn."
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"Nginx UI không thêm ID phiên bản, tài khoản hay danh sách plugin đã cài đặt "
+"của bạn."
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"Như mọi yêu cầu khác, chúng cho máy chủ thấy địa chỉ IP công cộng của bạn, "
+"và mỗi lượt tải xuống cho biết plugin và phiên bản nào được yêu cầu."
 
 msgid "Your choice"
-msgstr ""
+msgstr "Lựa chọn của bạn"
 
 msgid "If you allow them, the marketplace works as described above."
-msgstr ""
+msgstr "Nếu bạn cho phép, chợ plugin sẽ hoạt động như mô tả ở trên."
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -908,26 +986,41 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"Nếu bạn không cho phép, Nginx UI sẽ không gửi yêu cầu nào trong số này. "
+"Plugin vẫn có thể được cài đặt từ tệp tải lên và từ thư mục gói ngoại tuyến. "
+"Các chứng chỉ dùng DNS-01 cần plugin DNS-01; image Docker chính thức đã kèm "
+"sẵn plugin này, còn các bản cài đặt khác khi đó phải cài đặt từ tệp."
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
 msgstr ""
+"Bạn có thể thay đổi điều này bất cứ lúc nào trong Cài đặt > Plugin > Yêu cầu "
+"của chợ plugin."
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "Đọc thêm trong tài liệu"
 
 msgid "Your account has no second factor"
+msgstr "Tài khoản của bạn chưa có yếu tố xác thực thứ hai"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
 msgstr ""
+"Thiết lập ứng dụng xác thực hoặc khóa truy cập để bảo vệ việc đăng nhập của "
+"bạn."
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"Các thao tác nhạy cảm chỉ được xác nhận bằng bước xác minh bổ sung đối với "
+"những tài khoản có ứng dụng xác thực hoặc khóa truy cập. Hãy thiết lập một "
+"trong hai, rồi cân nhắc bật 'Yêu cầu MFA cho tất cả người dùng' để mọi tài "
+"khoản đều phải đăng ký."
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "Thiết lập 2FA"
 
 msgid "Require MFA for all users"
 msgstr "Yêu cầu MFA cho tất cả người dùng"
@@ -1341,6 +1434,16 @@ msgstr "Khởi động lại Nginx từ xa thành công"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "Khởi động lại Nginx thành công trên %{node}"
 
+msgid "Access List Reload Failed"
+msgstr "Tải lại danh sách truy cập thất bại"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"Danh sách truy cập %{lists} đã được lưu nhưng chưa được áp dụng vì không thể "
+"tải lại Nginx: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "Lỗi cấu hình sao lưu tự động"
 
@@ -1455,51 +1558,59 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "Đồng bộ chứng chỉ %{cert_name} tới %{node_name} thành công"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "Không thể gia hạn chứng chỉ"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"Chứng chỉ %{name} yêu cầu OCSP Must-Staple, tính năng mà Let's Encrypt không "
+"còn cấp"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "Tổ chức cấp chứng chỉ đã ngừng hoạt động"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
-msgstr ""
+msgstr "Chứng chỉ %{name} dùng Buypass, tổ chức không còn cấp chứng chỉ"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "Tự động gia hạn chứng chỉ đã bị tắt"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "Tự động gia hạn của chứng chỉ %{name} đang tắt"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "Mục đích sử dụng chứng chỉ máy khách đã bị loại bỏ"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"Chứng chỉ %{name} là chứng chỉ máy khách cho upstream, nhưng CA của nó không "
+"còn cấp chứng chỉ xác thực máy khách"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "Không thể xác thực chứng chỉ"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
 msgstr ""
+"Không có plugin nào đang bật cung cấp nhà cung cấp DNS %{provider} của chứng "
+"chỉ %{name}"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "Thiếu thông tin xác thực DNS của chứng chỉ %{name}"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "Khoảng thời gian gia hạn chứng chỉ quá dài"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"Khoảng thời gian gia hạn %{days} ngày là quá dài đối với các chứng chỉ có "
+"hiệu lực %{validity} ngày mà Let's Encrypt cấp từ %{date}"
 
 msgid "Sync Config Error"
 msgstr "Lỗi đồng bộ cấu hình"
@@ -1682,6 +1793,19 @@ msgstr "Lưu trang %{name} vào %{node} thất bại"
 msgid "Save Remote Site Success"
 msgstr "Lưu trang từ xa thành công"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "Trang web %{name} đã được lưu vào %{node} và áp dụng"
+
+msgid "Remote Site Reload Pending"
+msgstr "Trang web từ xa đang chờ tải lại"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"Trang web %{name} đã được lưu vào %{node} nhưng chưa có hiệu lực, hãy tải "
+"lại Nginx trên nút đó để áp dụng"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "Đã lưu trang %{name} vào %{node} thành công"
 
@@ -1757,6 +1881,19 @@ msgstr "Lưu luồng %{name} vào %{node} thất bại"
 
 msgid "Save Remote Stream Success"
 msgstr "Lưu luồng từ xa thành công"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Luồng %{name} đã được lưu vào %{node} và áp dụng"
+
+msgid "Remote Stream Reload Pending"
+msgstr "Luồng từ xa đang chờ tải lại"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"Luồng %{name} đã được lưu vào %{node} nhưng chưa có hiệu lực, hãy tải lại "
+"Nginx trên nút đó để áp dụng"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "Đã lưu luồng %{name} vào %{node} thành công"
@@ -1914,7 +2051,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "Hỗ trợ giao tiếp với backend thông qua giao thức WebSocket."
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "Chưa sao chép: giá trị đã thay đổi trước khi được hiển thị"
 
 msgid "Copied"
 msgstr "Đã sao chép"
@@ -2077,7 +2214,7 @@ msgid "Or"
 msgstr "Hoặc"
 
 msgid "Authenticate with a passkey"
-msgstr "Xác thực với một cô ấy"
+msgstr "Xác thực bằng khóa truy cập"
 
 msgid "Use recovery code"
 msgstr "Sử dụng mã khôi phục"
@@ -2257,6 +2394,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"Let's Encrypt đã từ chối các yêu cầu chứng chỉ có OCSP Must Staple kể từ %"
+"{date}, vì vậy tùy chọn này đang tắt."
 
 msgid "Failed to get performance data"
 msgstr "Không thể lấy dữ liệu hiệu suất"
@@ -2434,6 +2573,9 @@ msgstr "Không thể ghi tệp danh sách truy cập: {0}"
 
 msgid "Node analytics failed: {0}"
 msgstr "Phân tích nút thất bại: {0}"
+
+msgid "Unknown time range"
+msgstr "Khoảng thời gian không xác định"
 
 msgid "Failed to create temporary directory"
 msgstr "Không thể tạo thư mục tạm thời"
@@ -2686,20 +2828,73 @@ msgstr "Không thể tạo thư mục lưu trữ {0}: {1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "Không thể truy cập đường dẫn lưu trữ {0}: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "Tên tệp mật khẩu là bắt buộc và phải là một dòng duy nhất"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "Định danh {0} đã được sử dụng bởi một tệp mật khẩu khác"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
+msgstr "{0} đã tồn tại và không do Nginx UI tạo; hãy chọn định danh khác"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "Nginx trên hệ thống này không hỗ trợ định dạng băm này"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
 msgstr ""
+"Tên người dùng chỉ được dùng chữ cái, chữ số và . _ @ + -, bắt đầu bằng chữ "
+"cái hoặc chữ số và có tối đa 64 ký tự"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "Mật khẩu phải có từ 1 đến {0} byte và không chứa ký tự điều khiển"
+
+msgid "User {0} already exists in this password file"
+msgstr "Người dùng {0} đã tồn tại trong tệp mật khẩu này"
+
+msgid "Password file is still used by {0}"
+msgstr "Tệp mật khẩu vẫn đang được {0} sử dụng"
+
+msgid "Password file {0} does not exist"
+msgstr "Tệp mật khẩu {0} không tồn tại"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} chứa các chỉ thị auth_basic không do Nginx UI tạo; hãy xóa chúng trước"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "Chế độ xác thực cơ bản không xác định {0}"
+
+msgid "Password file not found"
+msgstr "Không tìm thấy tệp mật khẩu"
+
+msgid "User {0} does not exist in this password file"
+msgstr "Người dùng {0} không tồn tại trong tệp mật khẩu này"
+
+msgid "Failed to read password file: {0}"
+msgstr "Không thể đọc tệp mật khẩu: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "Không thể ghi tệp mật khẩu: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "Khuyến cáo chứng chỉ không xác định: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "Cần chỉ định một chứng chỉ để bỏ qua mọi khuyến cáo"
 
 msgid "{0} applies to the node, ignore it without a certificate"
-msgstr ""
+msgstr "{0} áp dụng cho nút, hãy bỏ qua mà không chỉ định chứng chỉ"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "{0} không có cách khắc phục tự động"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "Chứng chỉ không có khuyến cáo {0}"
 
 msgid "Database is not initialized"
 msgstr "Cơ sở dữ liệu chưa được khởi tạo"
@@ -2944,6 +3139,24 @@ msgstr ""
 "Lưu các chỉ thị nginx bị hạn chế yêu cầu xác thực hai yếu tố trên tài khoản "
 "của bạn: {0} trong {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "Tệp đích: {0} đã tồn tại"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Tải lại Nginx thất bại: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "Không thể xóa đường dẫn được bảo vệ"
+
+msgid "File or directory not found: {0}"
+msgstr "Không tìm thấy tệp hoặc thư mục: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "Bạn không được phép xóa một tệp bên ngoài đường dẫn cấu hình nginx"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "Không thể xóa thư mục cấu hình nginx"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "Đường dẫn nằm trong thư mục mô-đun của nginx: {0}"
 
@@ -2966,24 +3179,6 @@ msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr ""
 "Chỉ thị nginx {0} ghi ra ngoài thư mục nhật ký và thư mục tạm của nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "Tệp đích: {0} đã tồn tại"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Tải lại Nginx thất bại: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "Không thể xóa đường dẫn được bảo vệ"
-
-msgid "File or directory not found: {0}"
-msgstr "Không tìm thấy tệp hoặc thư mục: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "Bạn không được phép xóa một tệp bên ngoài đường dẫn cấu hình nginx"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "Không thể xóa thư mục cấu hình nginx"
 
 msgid "Plain text is empty"
 msgstr "Văn bản thuần túy trống"
@@ -3070,25 +3265,25 @@ msgid "Decompression succeeded but failed to delete compressed file: {0}"
 msgstr "Giải nén thành công nhưng không thể xóa tệp đã nén: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "Cần có tên container cho chế độ container bên ngoài"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "Tên container chứa ký tự không hợp lệ"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "Cần có địa chỉ host và người dùng cho chế độ SSH"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "Chế độ SSH yêu cầu nguồn khóa riêng hợp lệ"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "Cần có đường dẫn khóa riêng và known hosts cho chế độ SSH"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "Chế độ SSH yêu cầu trình quản lý dịch vụ được hỗ trợ"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "Chế độ điều khiển Nginx không hợp lệ"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3321,6 +3516,9 @@ msgid ""
 "disabled"
 msgstr "Không thể chuyển tiếp yêu cầu này đến nút từ xa vì nút đã bị tắt"
 
+msgid "Your account is read-only"
+msgstr "Tài khoản của bạn chỉ có quyền đọc"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3377,17 +3575,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath trống, tham khảo https://nginxui.com/"
 "guide/config-nginx.html để biết thêm thông tin"
 
-msgid "Log indexer not available"
-msgstr "Bộ lập chỉ mục nhật ký không khả dụng"
-
-msgid "Analytics service not available"
-msgstr "Dịch vụ phân tích không khả dụng"
-
 msgid "Log file does not exist"
 msgstr "Tập tin nhật ký không tồn tại"
 
 msgid "Log path is not under whitelist"
 msgstr "Đường dẫn nhật ký không nằm trong danh sách trắng"
+
+msgid "Log file is not a regular file"
+msgstr "Tập tin nhật ký không phải là tập tin thông thường"
+
+msgid "Invalid websocket message type"
+msgstr "Loại tin nhắn WebSocket không hợp lệ"
+
+msgid "Log indexer not available"
+msgstr "Bộ lập chỉ mục nhật ký không khả dụng"
+
+msgid "Analytics service not available"
+msgstr "Dịch vụ phân tích không khả dụng"
 
 msgid "Cannot access log file"
 msgstr "Không thể truy cập tệp nhật ký"
@@ -3415,12 +3619,6 @@ msgstr "Không thể lấy trạng thái chỉ mục"
 
 msgid "Failed to get persistence stats"
 msgstr "Không thể lấy thống kê duy trì"
-
-msgid "Log file is not a regular file"
-msgstr "Tập tin nhật ký không phải là tập tin thông thường"
-
-msgid "Invalid websocket message type"
-msgstr "Loại tin nhắn WebSocket không hợp lệ"
 
 msgid "Modern searcher service not available"
 msgstr "Dịch vụ tìm kiếm hiện đại không khả dụng"
@@ -3600,16 +3798,16 @@ msgstr ""
 "trị viên thực hiện"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "Plugin này không thể kiểm tra cài đặt của nó"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "Nhập lại {0} để sử dụng với {1} đã thay đổi"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "Một lượt kiểm tra cài đặt của plugin này vẫn đang chạy"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "Cài đặt quá lớn để kiểm tra"
 
 msgid "Storage backend {0} is not available"
 msgstr "Backend lưu trữ {0} không khả dụng"
@@ -3672,6 +3870,7 @@ msgstr "Trường {0} của đích triển khai là bắt buộc"
 
 msgid "Plugin http redirect leaves its own http route"
 msgstr ""
+"Chuyển hướng http của plugin đi ra ngoài tuyến http mà plugin đã khai báo"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Chợ plugin đã bị tắt"
@@ -3716,13 +3915,13 @@ msgid "The marketplace has no more trusted package of this plugin"
 msgstr "Chợ plugin không còn gói đáng tin cậy nào của plugin này"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "Yêu cầu thiếu danh sách nguồn chợ plugin"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
-msgstr ""
+msgstr "Yêu cầu của chợ plugin đang chờ quản trị viên cho phép"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "Quyết định đồng ý đối với chợ plugin không hợp lệ"
 
 msgid "Task not found"
 msgstr "Không tìm thấy tác vụ"
@@ -3833,14 +4032,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "Nhà xuất bản tin cậy không đúng định dạng hoặc bị liệt kê hai lần"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"Không thể lưu giá trị của {0} vào app.ini. Hãy xóa dấu gạch chéo ngược ở "
-"cuối, dấu ngoặc kép ba bên cạnh dấu xuống dòng hoặc tham chiếu %(name)s khỏi "
-"giá trị đó"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3848,7 +4039,15 @@ msgstr ""
 "nguồn cài đặt chúng"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "Cổng thử thách HTTP phải là một số từ 1 đến 65535"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"Không thể lưu giá trị của {0} vào app.ini. Hãy xóa dấu gạch chéo ngược ở "
+"cuối, dấu ngoặc kép ba bên cạnh dấu xuống dòng hoặc tham chiếu %(name)s khỏi "
+"giá trị đó"
 
 msgid "Site not found"
 msgstr "Không tìm thấy trang web"
@@ -3871,6 +4070,15 @@ msgid ""
 msgstr ""
 "Trang web được quản lý bởi ingress {0}; hãy thay đổi ingress thay vào đó "
 "hoặc buộc thay đổi"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "URL giám sát không hợp lệ: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "Tên mục giám sát phải là một dòng duy nhất, tối đa 100 ký tự"
+
+msgid "Monitor not found"
+msgstr "Không tìm thấy mục giám sát"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4029,6 +4237,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} được định nghĩa nhiều hơn một lần trong {1}"
 
+msgid "Invalid probe kind: {0}"
+msgstr "Loại thăm dò không hợp lệ: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "Khoảng thời gian kiểm tra phải từ {0} đến {1} giây"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "Thời gian chờ kiểm tra phải từ {0} đến {1} giây"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"Cài đặt kiểm tra chứa phần giữ chỗ cho giá trị ẩn; hãy gửi đầy đủ mọi giá "
+"trị hoặc bỏ phần cài đặt này"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4186,6 +4410,12 @@ msgstr "Yêu cầu xác minh MFA"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "Không thể xóa phương thức MFA bắt buộc cuối cùng"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "Tài khoản này chỉ có thể đăng nhập qua đăng nhập một lần (SSO)"
+
+msgid "At least one enabled administrator must remain"
+msgstr "Phải còn ít nhất một quản trị viên đang được bật"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "Quá nhiều lần thất bại, vui lòng thử lại sau"
@@ -5449,6 +5679,10 @@ msgstr "Trang web và API"
 msgid "unknown"
 msgstr "không xác định"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr ""
+"Tài khoản của bạn chỉ có quyền đọc. Hãy nhờ quản trị viên thực hiện thay đổi."
+
 msgid "Logout successful"
 msgstr "Đã đăng xuất"
 
@@ -5497,6 +5731,9 @@ msgstr ""
 "Thao tác sẽ được thử lại ở trang tiếp theo hoặc khi kết nối lại; hãy tải lại "
 "trang để thử lại ngay."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (không khả dụng)"
+
 msgid "Home"
 msgstr "Trang chủ"
 
@@ -5517,6 +5754,9 @@ msgstr "Sao lưu"
 
 msgid "Auto Backup"
 msgstr "Sao lưu tự động"
+
+msgid "Password Files"
+msgstr "Tệp mật khẩu"
 
 msgid "ACME User"
 msgstr "Người dùng ACME"
@@ -5644,6 +5884,9 @@ msgstr "Nhóm Upstream"
 msgid "Upstream Sockets"
 msgstr "Các cổng Upstream"
 
+msgid "Upstream Traffic"
+msgstr "Lưu lượng Upstream"
+
 msgid "Manage Users"
 msgstr "Người dùng"
 
@@ -5667,6 +5910,20 @@ msgstr "Hành động"
 
 msgid "List %{name}"
 msgstr "Danh sách %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"Các quy tắc đã được lưu và kiểm tra. Nginx sẽ sử dụng chúng từ lần tải lại "
+"lúc %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"Các quy tắc đã được lưu và kiểm tra. Nginx sẽ sử dụng chúng từ lần tải lại "
+"tiếp theo."
+
+msgid "The last reload failed: %{error}"
+msgstr "Lần tải lại gần nhất thất bại: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "Danh sách truy cập %{name} vẫn đang được sử dụng"
@@ -5698,6 +5955,9 @@ msgstr ""
 "Danh sách truy cập giữ địa chỉ IP ở một nơi. Chọn danh sách cho một máy chủ "
 "hoặc vị trí trong trình chỉnh sửa trang web; thay đổi danh sách tại đây sẽ "
 "cập nhật mọi trang web sử dụng nó."
+
+msgid "Reload pending"
+msgstr "Đang chờ tải lại"
 
 msgid "Deny"
 msgstr "Từ chối"
@@ -6067,6 +6327,114 @@ msgstr ""
 "Mã thông báo này sẽ chỉ hiển thị một lần và không thể lấy lại sau này. Vui "
 "lòng đảm bảo lưu trữ nó ở nơi an toàn."
 
+msgid "Users"
+msgstr "Người dùng"
+
+msgid "Password file %{name} is still in use"
+msgstr "Tệp mật khẩu %{name} vẫn đang được sử dụng"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"Đang được %{sites} sử dụng. Hãy tắt bảo vệ bằng mật khẩu ở đó hoặc chọn tệp "
+"khác trước."
+
+msgid "Delete password file %{name}?"
+msgstr "Xóa tệp mật khẩu %{name}?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} và những người dùng trong đó sẽ bị xóa."
+
+msgid "Password file %{name} deleted"
+msgstr "Đã xóa tệp mật khẩu %{name}"
+
+msgid "Create Password File"
+msgstr "Tạo tệp mật khẩu"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"Tệp mật khẩu chứa những người dùng được phép đăng nhập vào một trang web "
+"bằng xác thực cơ bản. Chọn tệp cho một máy chủ hoặc vị trí trong trình chỉnh "
+"sửa trang web. Các tệp mật khẩu do bạn tự tạo sẽ không được liệt kê và không "
+"bao giờ bị thay đổi."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"Tệp bị thiếu nên Nginx từ chối mọi khách truy cập của các trang web sử dụng "
+"tệp này. Thêm một người dùng sẽ tạo lại tệp."
+
+msgid "Missing"
+msgstr "Thiếu"
+
+msgid "No users, nobody can sign in"
+msgstr "Chưa có người dùng, không ai có thể đăng nhập"
+
+msgid "Password file created. Add its users now."
+msgstr "Đã tạo tệp mật khẩu. Hãy thêm người dùng ngay."
+
+msgid "Password of %{name} changed"
+msgstr "Đã đổi mật khẩu của %{name}"
+
+msgid "User %{name} added"
+msgstr "Đã thêm người dùng %{name}"
+
+msgid "User %{name} deleted"
+msgstr "Đã xóa người dùng %{name}"
+
+msgid "Edit Password File %{name}"
+msgstr "Chỉnh sửa tệp mật khẩu %{name}"
+
+msgid "Staff"
+msgstr "Nhân viên"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"Cố định sau khi tạo, để các trang web vẫn hoạt động khi tệp được đổi tên."
+
+msgid "Password Hash"
+msgstr "Băm mật khẩu"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"Chế độ tự động chọn định dạng mạnh nhất mà Nginx trên hệ thống này có thể "
+"kiểm tra. Hãy chọn Apache MD5 khi các trang web cũng được triển khai đến nút "
+"chạy Windows, macOS hoặc OpenWrt. Mật khẩu hiện có giữ nguyên định dạng cho "
+"đến khi được thay đổi."
+
+msgid "Create"
+msgstr "Tạo"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "Thay đổi được áp dụng ngay mà không cần tải lại Nginx."
+
+msgid "Change Password"
+msgstr "Đổi mật khẩu"
+
+msgid "Delete user %{name}?"
+msgstr "Xóa người dùng %{name}?"
+
+msgid "Username"
+msgstr "Username"
+
+msgid "New Password"
+msgstr "Mật khẩu mới"
+
+msgid "Password"
+msgstr "Mật khẩu"
+
+msgid "Add User"
+msgstr "Thêm người dùng"
+
 msgid "Register successfully"
 msgstr "Đăng ký thành công"
 
@@ -6146,141 +6514,172 @@ msgstr ""
 "Khi được bật, Nginx UI sẽ tự động đăng ký lại người dùng khi khởi động."
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "Tổ chức cấp chứng chỉ khác"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "OCSP Must Staple không còn được cấp"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "Buypass không còn cấp chứng chỉ"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "Tự động gia hạn đang tắt"
 
 msgid "Client authentication usage is no longer issued"
-msgstr ""
+msgstr "Mục đích xác thực máy khách không còn được cấp"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "Xác thực DNS-01 không khả dụng"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "Ngưỡng gia hạn quá dài so với thời hạn hiệu lực ngắn hơn"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt đã từ chối các yêu cầu chứng chỉ có OCSP Must Staple kể từ %"
+"{date}, vì vậy việc gia hạn chứng chỉ loại này sẽ thất bại."
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt từ chối các yêu cầu chứng chỉ có OCSP Must Staple, vì vậy việc "
+"gia hạn chứng chỉ loại này sẽ thất bại."
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"Buypass đã ngừng cấp chứng chỉ vào %{date}, vì vậy việc gia hạn chứng chỉ "
+"qua tổ chức này sẽ thất bại."
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
 msgstr ""
+"Buypass đã ngừng cấp chứng chỉ, vì vậy việc gia hạn chứng chỉ qua tổ chức "
+"này sẽ thất bại."
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"Nginx UI không gia hạn chứng chỉ này, vì vậy chứng chỉ sẽ hết hạn trừ khi "
+"được gia hạn bằng cách khác."
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"Các tổ chức cấp chứng chỉ công cộng đang ngừng đưa xác thực máy khách TLS "
+"vào chứng chỉ họ cấp. Các máy chủ upstream có kiểm tra mục này có thể từ "
+"chối chứng chỉ sau lần gia hạn tới."
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"Chứng chỉ được xác thực qua DNS, nhưng thông tin xác thực DNS bị thiếu hoặc "
+"không có plugin nào đang bật cung cấp nhà cung cấp DNS của chứng chỉ, vì vậy "
+"lần gia hạn tới sẽ thất bại."
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"Chứng chỉ Let's Encrypt được cấp từ %{date} có hiệu lực %{days} ngày. Ngưỡng "
+"gia hạn lớn hơn một nửa thời gian đó sẽ khiến chứng chỉ được gia hạn sớm hơn "
+"nhiều so với mức cần thiết."
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"Let's Encrypt đang rút ngắn thời hạn hiệu lực của chứng chỉ. Ngưỡng gia hạn "
+"lớn hơn một nửa thời hạn sẽ khiến chứng chỉ được gia hạn sớm hơn nhiều so "
+"với mức cần thiết."
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
-msgstr ""
+msgstr "Tắt OCSP Must Staple rồi cấp lại chứng chỉ."
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
 msgstr ""
+"Chọn người dùng ACME của một tổ chức cấp chứng chỉ khác cho chứng chỉ, rồi "
+"cấp lại."
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"Bật lại tự động gia hạn, hoặc bỏ qua khuyến cáo này nếu chứng chỉ được gia "
+"hạn ở nơi khác."
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"Hãy để các máy chủ upstream chấp nhận chứng chỉ không có xác thực máy khách, "
+"hoặc dùng chứng chỉ máy khách từ CA riêng trong các cấu hình này."
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"Thêm lại thông tin xác thực DNS và chọn nó trong chứng chỉ, hoặc bật plugin "
+"cung cấp nhà cung cấp DNS đó."
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
 msgstr ""
+"Đặt ngưỡng gia hạn chứng chỉ trong Cài đặt thành %{days} ngày trở xuống."
 
 msgid "Lower the certificate renewal threshold in Preferences."
-msgstr ""
+msgstr "Giảm ngưỡng gia hạn chứng chỉ trong Cài đặt."
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "Có hiệu lực từ %{date}"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "Sắp tới"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "Đã có hiệu lực từ %{date}"
 
 msgid "Active"
 msgstr "Đang hoạt động"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "Tắt và cấp lại"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "Bật tự động gia hạn"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "Đổi người dùng ACME"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "Mở trang plugin"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "Mở thông tin xác thực DNS"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "Mở cài đặt chứng chỉ"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "Khuyến cáo này cho chứng chỉ này"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "Mọi khuyến cáo cho chứng chỉ này"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "Khuyến cáo này cho tất cả chứng chỉ"
 
 msgid "Advanced options"
 msgstr "Tùy chọn nâng cao"
@@ -6384,7 +6783,7 @@ msgid "Renewal failed"
 msgstr "Gia hạn thất bại"
 
 msgid "Needs action"
-msgstr ""
+msgstr "Cần xử lý"
 
 msgid "Failed to scan certificates"
 msgstr "Không quét được chứng chỉ"
@@ -6411,7 +6810,7 @@ msgid "Search by name or domain"
 msgstr "Tìm theo tên hoặc tên miền"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "Hướng dẫn chuyển đổi"
 
 msgid "Discover Certificates"
 msgstr "Khám phá chứng chỉ"
@@ -6517,20 +6916,20 @@ msgid "Certificate issued successfully"
 msgstr "Chứng chỉ đã được cấp thành công"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "Đã tắt OCSP Must Staple, đang cấp lại chứng chỉ"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "Đã khắc phục khuyến cáo"
 
 msgid "Ignore"
-msgstr ""
+msgstr "Bỏ qua"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "Cấp lại chứng chỉ"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
+msgstr[0] "Được dùng làm chứng chỉ máy khách trong %{count} cấu hình"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6539,85 +6938,94 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"Ngưỡng gia hạn là %{threshold} ngày. Ngưỡng này áp dụng cho %{count} chứng "
+"chỉ Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"Chứng chỉ hiện tại vẫn có xác thực máy khách; các chứng chỉ được gia hạn sẽ "
+"không có."
 
 msgid "The current certificate already has no client authentication."
-msgstr ""
+msgstr "Chứng chỉ hiện tại đã không còn xác thực máy khách."
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "Không có plugin nào đang bật cung cấp nhà cung cấp DNS %{provider}."
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "Thông tin xác thực DNS của chứng chỉ này không còn tồn tại."
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "Đã bỏ qua khuyến cáo"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "Bỏ qua khuyến cáo"
 
 msgid "Scope"
-msgstr ""
+msgstr "Phạm vi"
 
 msgid "Reason"
-msgstr ""
+msgstr "Lý do"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"Các khuyến cáo đã bỏ qua không còn được tính là cần xử lý và không gửi thông "
+"báo. Bạn có thể khôi phục chúng trong hướng dẫn chuyển đổi."
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "Không bắt buộc, ví dụ: được gia hạn bên ngoài Nginx UI"
 
 msgid "What to do:"
-msgstr ""
+msgstr "Việc cần làm:"
 
 msgid "Learn more"
 msgstr "Tìm hiểu thêm"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "Đã khôi phục khuyến cáo"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "Hướng dẫn chuyển đổi chứng chỉ"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"Các tổ chức cấp chứng chỉ thỉnh thoảng thay đổi quy định của họ. Các chứng "
+"chỉ dưới đây bị ảnh hưởng; hãy làm theo các bước để chúng tiếp tục được gia "
+"hạn."
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "Đang hiển thị khuyến cáo của %{name}"
 
 msgid "Show all"
-msgstr ""
+msgstr "Hiện tất cả"
 
 msgid "This node"
-msgstr ""
+msgstr "Nút này"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "Chứng chỉ này không cần xử lý"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "Không có chứng chỉ nào cần xử lý"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "Đã bỏ qua (%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "Mọi khuyến cáo"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "Đã bỏ qua vào %{date}"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
+msgstr[0] "Ẩn %{count} khuyến cáo"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "Mục Chứng chỉ tự động này không hợp lệ, vui lòng xóa nó"
@@ -7542,14 +7950,14 @@ msgstr "Yêu cầu kiểm tra tình trạng không hợp lệ"
 msgid "%{days}d"
 msgstr "%{days}ng"
 
+msgid "Monitor"
+msgstr "Mục giám sát"
+
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "Kiểm tra HTTP / gRPC tích hợp"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (không khả dụng)"
 
 msgid "Informational Responses (1xx)"
 msgstr "Phản hồi thông tin (1xx)"
@@ -7567,22 +7975,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "Phản hồi lỗi máy chủ (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "Không thể tải kênh thông báo"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "Thông báo lỗi cho tất cả trang web"
 
 msgid "Health Check Configuration"
 msgstr "Cấu hình kiểm tra trạng thái"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "Không thể cập nhật thông báo cho các trang web này"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "Đã lưu cục bộ, nhưng một số nút đồng bộ thất bại"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "Đã áp dụng cài đặt thông báo lỗi cho tất cả trang web"
 
 msgid "Failed to save health check configuration"
 msgstr "Không thể lưu cấu hình kiểm tra trạng thái"
@@ -7592,6 +8000,9 @@ msgstr "Cấu hình kiểm tra sức khỏe đã được lưu thành công"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Đã lưu cục bộ, nhưng không đồng bộ được %{count} nút"
+
+msgid "Monitor deleted"
+msgstr "Đã xóa mục giám sát"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Kiểm tra thành công! Thời gian phản hồi: %{response_time}ms"
@@ -7604,13 +8015,16 @@ msgstr "Kiểm tra thất bại: Không thể thực hiện kiểm tra tình tr�
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
+msgstr[0] "Áp dụng một lần cho %{count} trang web trên bảng điều khiển"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"Khi bật, quy tắc cảnh báo và kênh của từng trang web sẽ bị thay thế. Khi "
+"tắt, quy tắc và kênh của từng trang web được giữ nguyên. Kiểm tra sức khỏe "
+"và các trang web thêm sau này không bị ảnh hưởng."
 
 msgid "Server Name"
 msgstr "Tên máy chủ"
@@ -7783,8 +8197,40 @@ msgstr "Kênh thông báo"
 msgid "Select notification channels"
 msgstr "Chọn kênh thông báo"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "Xóa mục giám sát này và cài đặt cảnh báo của nó?"
+
 msgid "Test"
 msgstr "Kiểm tra"
+
+msgid "Monitor Name"
+msgstr "Tên mục giám sát"
+
+msgid "Defaults to the host of the URL"
+msgstr "Mặc định là host của URL"
+
+msgid "Monitor URL"
+msgstr "URL giám sát"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"URL tuyệt đối dạng http, https, grpc hoặc grpcs, không có thông tin người "
+"dùng hay fragment."
+
+msgid "Monitor added"
+msgstr "Đã thêm mục giám sát"
+
+msgid "Add Monitor"
+msgstr "Thêm mục giám sát"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"Theo dõi một URL không do Nginx UI này phục vụ. Bạn có thể thay đổi cảnh báo "
+"và cài đặt kiểm tra trên thẻ của nó."
 
 msgid "Disconnected"
 msgstr "Ngắt kết nối"
@@ -7863,6 +8309,21 @@ msgstr "Ghi"
 msgid "Reads"
 msgstr "Đọc"
 
+msgid "Live"
+msgstr "Trực tiếp"
+
+msgid "1 hour"
+msgstr "1 giờ"
+
+msgid "12 hours"
+msgstr "12 giờ"
+
+msgid "1 day"
+msgstr "1 ngày"
+
+msgid "7 days"
+msgstr "7 ngày"
+
 msgid "Server Info"
 msgstr "Thông tin máy chủ"
 
@@ -7905,6 +8366,9 @@ msgstr "Tổng nhận"
 msgid "Total Send"
 msgstr "Tổng gửi"
 
+msgid "Time range of the charts"
+msgstr "Khoảng thời gian của biểu đồ"
+
 msgid "CPU Status"
 msgstr "Trạng thái CPU"
 
@@ -7932,6 +8396,9 @@ msgid ""
 msgstr ""
 "Các trang web sẽ xuất hiện ở đây sau khi bạn cấu hình các khối máy chủ nginx "
 "với các chỉ thị server_name hợp lệ (không bao gồm localhost)."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "Bạn cũng có thể thêm mục giám sát cho bất kỳ URL nào khác."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8345,9 +8812,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "Bản ghi đã khớp"
-
-msgid "Create"
-msgstr "Tạo"
 
 msgid "Update"
 msgstr "Cập nhật"
@@ -8905,20 +9369,26 @@ msgid "Password (*)"
 msgstr "Mật khẩu (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "Yêu cầu MFA cho tất cả người dùng (khuyến nghị)"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "Mục này được đặt bởi biến môi trường NGINX_UI_AUTH_MFA_REQUIRED."
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"Sau khi cài đặt, mỗi tài khoản sẽ thiết lập ứng dụng xác thực ở lần đăng "
+"nhập đầu tiên và nhận mã khôi phục. Bạn có thể thay đổi điều này sau trong "
+"Cài đặt."
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"Các tài khoản không có yếu tố thứ hai chỉ đăng nhập bằng mật khẩu, và các "
+"thao tác nhạy cảm của họ không được xác nhận. Bạn có thể bật điều này sau "
+"trong Cài đặt."
 
 msgid "System restored successfully."
 msgstr "Hệ thống đã được khôi phục thành công."
@@ -9428,6 +9898,10 @@ msgstr "Lọc"
 msgid "Filter log content"
 msgstr "Lọc nội dung nhật ký"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"Tài khoản chỉ đọc chỉ thấy các dòng được ghi trong khi trang này đang mở."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -9921,12 +10395,6 @@ msgstr "Đăng nhập thành công"
 msgid "Authenticating..."
 msgstr "Đang xác thực..."
 
-msgid "Username"
-msgstr "Username"
-
-msgid "Password"
-msgstr "Mật khẩu"
-
 msgid "SSO Login"
 msgstr "Đăng nhập SSO"
 
@@ -10117,12 +10585,15 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"Chợ plugin gửi yêu cầu ra internet, kể cả khi chạy nền. Tắt chợ plugin sẽ "
+"dừng các yêu cầu ngay lập tức. Để bật, hãy xem lại các yêu cầu bên dưới và "
+"cho phép chúng."
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "Yêu cầu của chợ plugin"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "Chợ plugin gửi gì ra internet và gửi khi nào."
 
 msgid "Sources"
 msgstr "Nguồn"
@@ -10200,20 +10671,26 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "Cổng cục bộ dùng để đọc thống kê kết nối của Nginx."
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "Địa chỉ IPv4 lắng nghe"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"Địa chỉ IPv4 mà các chỉ thị listen của máy chủ mới tạo sẽ gắn vào. Để trống "
+"để lắng nghe trên tất cả giao diện mạng. Các trang web hiện có không bị thay "
+"đổi."
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "Địa chỉ IPv6 lắng nghe"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"Địa chỉ IPv6 mà các chỉ thị listen của máy chủ mới tạo sẽ gắn vào. Để trống "
+"để lắng nghe trên tất cả giao diện mạng. Các trang web hiện có không bị thay "
+"đổi."
 
 msgid "Maintenance host"
 msgstr "Máy chủ bảo trì"
@@ -12142,7 +12619,7 @@ msgid "The url is invalid"
 msgstr "URL không hợp lệ"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "Nhập số cổng từ 1 đến 65535"
 
 msgid "Renewal"
 msgstr "Gia hạn"
@@ -12212,23 +12689,27 @@ msgid "Listen Address"
 msgstr "Địa chỉ lắng nghe"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "Nhập địa chỉ IPv4 hợp lệ"
 
 msgid "All interfaces"
 msgstr "Tất cả giao diện"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "Nhập địa chỉ IPv6 hợp lệ"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
 msgstr ""
+"Nginx chạy trên một máy khác nên không thể phát hiện địa chỉ của nó tại đây. "
+"Hãy nhập thủ công."
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"Nginx UI chạy trong container. Các địa chỉ được đề xuất chỉ thuộc về máy chủ "
+"khi container dùng mạng của host."
 
 msgid "Maintenance Page"
 msgstr "Trang bảo trì"
@@ -12237,6 +12718,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"Nhập một origin HTTP hoặc HTTPS gồm tên máy chủ hoặc địa chỉ IP và cổng "
+"(không bắt buộc)"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12435,27 +12918,31 @@ msgid "Advanced"
 msgstr "Nâng cao"
 
 msgid "Allowed"
-msgstr ""
+msgstr "Đã cho phép"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "Đang chờ trả lời"
 
 msgid "The requests the marketplace sends to the internet are allowed."
-msgstr ""
+msgstr "Các yêu cầu mà chợ plugin gửi ra internet đã được cho phép."
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
-msgstr ""
+msgstr "Được cho phép vì bản cài đặt này đã có trước khi Nginx UI bắt đầu hỏi."
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
 msgstr ""
+"Không có gì được gửi đến chợ plugin cho đến khi quản trị viên xem lại và cho "
+"phép các yêu cầu."
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
 msgstr ""
+"Không có gì được gửi đến chợ plugin. Để bật, hãy xem lại các yêu cầu và cho "
+"phép chúng."
 
 msgid "Marketplace"
 msgstr "Chợ plugin"
@@ -12464,12 +12951,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"Chợ plugin gửi yêu cầu ra internet, kể cả khi chạy nền. Bật chợ plugin là "
+"cho phép các yêu cầu này, tắt là dừng tất cả."
 
 msgid "Review"
-msgstr ""
+msgstr "Xem lại"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "Xem lại và quyết định"
 
 msgid "Official catalog"
 msgstr "Danh mục chính thức"
@@ -14168,20 +14657,24 @@ msgid "All sources"
 msgstr "Tất cả nguồn"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "Chợ plugin đang chờ bạn cho phép"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"Việc tải danh mục sẽ gửi yêu cầu ra internet. Không có gì được gửi cho đến "
+"khi quản trị viên đọc nội dung các yêu cầu và cho phép chúng."
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "Chợ plugin đã bị tắt"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"Không có yêu cầu nào được gửi đến các danh mục plugin. Plugin được cài đặt "
+"từ tệp tải lên và từ thư mục gói ngoại tuyến."
 
 msgid "The marketplace is unavailable"
 msgstr "Chợ plugin không khả dụng"
@@ -14611,9 +15104,6 @@ msgstr ""
 msgid "Starting"
 msgstr "Đang khởi động"
 
-msgid "Missing"
-msgstr "Thiếu"
-
 msgid "Incompatible"
 msgstr "Không tương thích"
 
@@ -14650,7 +15140,7 @@ msgid_plural "%{count} unsaved"
 msgstr[0] "%{count} chưa lưu"
 
 msgid "Enter this secret again to use it with the changed %{field}"
-msgstr ""
+msgstr "Nhập lại giá trị bí mật này để sử dụng với %{field} đã thay đổi"
 
 msgid "Failed to load the plugin settings"
 msgstr "Tải cài đặt plugin thất bại"
@@ -14662,16 +15152,16 @@ msgid "Failed to save the plugin settings"
 msgstr "Lưu cài đặt plugin thất bại"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "Không thể kiểm tra cài đặt plugin"
 
 msgid "This plugin has no settings."
 msgstr "Plugin này không có cài đặt."
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "Kiểm tra cài đặt thành công"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "Kiểm tra cài đặt thất bại"
 
 msgid "Sync %{name} to nodes"
 msgstr "Đồng bộ %{name} đến các nút"
@@ -14779,6 +15269,23 @@ msgstr ""
 "Bạn đang truy cập thiết bị đầu cuối này thông qua kết nối HTTP không an toàn "
 "trên một miền không phải localhost. Điều này có thể làm lộ thông tin nhạy "
 "cảm."
+
+msgid "Built-in TCP / TLS connect"
+msgstr "Kết nối TCP / TLS tích hợp sẵn"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"Việc kiểm tra chỉ báo cáo trạng thái. Nginx vẫn tiếp tục gửi lưu lượng đến "
+"máy chủ và cấu hình không bị thay đổi."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"Plugin cung cấp kiểu kiểm tra này chưa được bật. Việc kiểm tra sẽ thất bại "
+"cho đến khi plugin được bật lại hoặc bạn chọn phương thức kiểm tra khác."
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -14903,6 +15410,19 @@ msgid ""
 msgstr ""
 "Mỗi dòng một chỉ thị, ví dụ: keepalive_timeout hoặc keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"Các thay đổi sau này của nhóm, kể cả việc tắt một máy chủ, cũng được áp dụng "
+"cho các nút này. Bỏ một nút tại đây vẫn giữ lại tệp trên nút đó."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "Ghi đè tệp nếu đã tồn tại trên nút"
+
+msgid "Inherited from a directory deploy:"
+msgstr "Kế thừa từ việc triển khai thư mục:"
+
 msgid "Referenced By"
 msgstr "Được tham chiếu bởi"
 
@@ -14930,6 +15450,12 @@ msgstr ""
 "Theo dõi tình trạng của mọi mục tiêu proxy và bật/tắt kiểm tra sức khỏe của "
 "chúng."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr ""
+"So sánh số yêu cầu, lỗi, lưu lượng và thời gian phản hồi của các máy chủ "
+"upstream."
+
 msgid "Socket"
 msgstr "Socket"
 
@@ -14941,6 +15467,9 @@ msgstr "Trạng thái sức khỏe"
 
 msgid "Last Check"
 msgstr "Lần kiểm tra cuối"
+
+msgid "Check failed"
+msgstr "Kiểm tra thất bại"
 
 msgid "Upstream health checks are globally paused"
 msgstr "Kiểm tra sức khoẻ upstream đang tạm dừng toàn cục"
@@ -15040,8 +15569,101 @@ msgstr ""
 "chủ tại đây. Một khối bên trong trang web có thể được chuyển thành nhóm chia "
 "sẻ mà các trang web khác cũng có thể sử dụng."
 
+msgid "30 days"
+msgstr "30 ngày"
+
+msgid "All access logs"
+msgstr "Tất cả nhật ký truy cập"
+
+msgid "Requests"
+msgstr "Yêu cầu"
+
+msgid "5xx Errors"
+msgstr "Lỗi 5xx"
+
+msgid "4xx Errors"
+msgstr "Lỗi 4xx"
+
+msgid "Average Response Time"
+msgstr "Thời gian phản hồi trung bình"
+
+msgid "Longest Response Time"
+msgstr "Thời gian phản hồi dài nhất"
+
+msgid "Log indexing is turned off"
+msgstr "Lập chỉ mục nhật ký đang tắt"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"Các số liệu được lấy từ nhật ký truy cập đã lập chỉ mục. Trước tiên hãy bật "
+"lập chỉ mục nâng cao trong danh sách nhật ký."
+
+msgid "Open log list"
+msgstr "Mở danh sách nhật ký"
+
+msgid "Access log"
+msgstr "Nhật ký truy cập"
+
+msgid "Time range"
+msgstr "Khoảng thời gian"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "Số nhật ký không ghi lại máy chủ upstream: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"Định dạng nhật ký mặc định không cho biết máy chủ nào đã trả lời yêu cầu. "
+"Hãy thêm định dạng này vào khối http của nginx.conf:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr ""
+"Sau đó ghi tên định dạng này trong các chỉ thị access_log của trang web, ví "
+"dụ:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"Các định dạng riêng của bạn có chứa $upstream_addr cũng được nhận diện. Chỉ "
+"những yêu cầu được ghi nhật ký sau khi thay đổi mới được tính."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"Yêu cầu được nginx chuyển sang máy chủ khác sẽ được tính cho mọi máy chủ mà "
+"nginx đã thử. Máy chủ không thể kết nối được tính là 502, còn máy chủ không "
+"trả lời kịp thời được tính là 504."
+
+msgid "Administrator"
+msgstr "Quản trị viên"
+
+msgid "Read-only"
+msgstr "Chỉ đọc"
+
 msgid "MFA Settings"
 msgstr "Cài đặt MFA"
+
+msgid "Role"
+msgstr "Vai trò"
+
+msgid "Set by the groups at the identity provider"
+msgstr "Được đặt theo các nhóm tại nhà cung cấp danh tính"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"Người dùng chỉ đọc thấy được cấu hình nhưng không thấy các bí mật đã lưu, và "
+"chỉ thay đổi được tài khoản của chính mình. Với người dùng được tạo qua đăng "
+"nhập một lần (SSO) có nhóm quản trị, lần đăng nhập tiếp theo sẽ đặt lại vai "
+"trò."
 
 msgid "Require MFA for this user"
 msgstr "Yêu cầu MFA cho người dùng này"
@@ -15121,12 +15743,6 @@ msgstr ""
 
 msgid "Security Settings"
 msgstr "Cài đặt bảo mật"
-
-msgid "Change Password"
-msgstr "Đổi mật khẩu"
-
-msgid "New Password"
-msgstr "Mật khẩu mới"
 
 msgid "Confirm New Password"
 msgstr "Xác nhận mật khẩu mới"

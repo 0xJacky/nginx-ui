@@ -360,6 +360,47 @@ msgstr "認証情報を選択"
 msgid "Manage"
 msgstr "管理"
 
+msgid "No password"
+msgstr "パスワードなし"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"このサーバーには、Nginx UI で作成されていない auth_basic ディレクティブがあり"
+"ます。ここでパスワードファイルを選択するには、それらを削除してください。"
+
+msgid "Visitors are not asked for a password."
+msgstr "訪問者にパスワードは求められません。"
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"訪問者は %{name} のユーザーとしてサインインする必要があります。ロケーションで"
+"は、これを継承するか、開放するか、別のファイルを使用できます。"
+
+msgid "Password Protection"
+msgstr "パスワード保護"
+
+msgid "Manage password files"
+msgstr "パスワードファイルを管理"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr ""
+"このロケーションには、Nginx UI で作成されていない auth_basic ディレクティブが"
+"あります。"
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr "証明書の更新時に ACME チャレンジへ到達できるように、開放されています。"
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "訪問者は %{name} のユーザーとしてサインインする必要があります。"
+
+msgid "Same as the server."
+msgstr "サーバーと同じです。"
+
 msgid "Local"
 msgstr "ローカル"
 
@@ -781,25 +822,25 @@ msgid "Delete"
 msgstr "削除"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "プラグインマーケットプレイスのリクエスト"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "プラグインマーケットプレイスのリクエストを許可しますか？"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "マーケットプレイスのリクエストは許可されています"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "マーケットプレイスのリクエストはオフになっています"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "選択内容を保存できませんでした"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "お知らせを閉じられませんでした"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "Nginx UI はプラグインマーケットプレイスに接続します"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -809,27 +850,33 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"このインストール環境は、1 日 1 回とプラグインページを開いたときに "
+"plugins.nginxui.com のプラグインマーケットプレイスに接続し、証明書に DNS-01 "
+"プラグインが必要で見つからない場合はそれをダウンロードします。このお知らせが"
+"追加される前からあるインストール環境では、オフにしない限りこの動作が続きま"
+"す。リクエストにインスタンス ID やアカウントは含まれませんが、サーバー側には"
+"パブリック IP アドレスが伝わります。"
 
 msgid "Got it"
-msgstr ""
+msgstr "了解"
 
 msgid "Details"
 msgstr "詳細"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "プラグイン設定"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "この選択はノード %{name} に適用されます。"
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "選択するまで、マーケットプレイスには何も送信されません。"
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "マーケットプレイスのリクエストをオフにする"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "許可しない"
 
 msgid "Allow"
 msgstr "許可"
@@ -838,14 +885,19 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"プラグインマーケットプレイスはオンラインカタログです。使用すると、Nginx UI は"
+"バックグラウンドも含めてインターネットにリクエストを送信します。その内容は次"
+"のとおりです。"
 
 msgid "What is contacted"
-msgstr ""
+msgstr "接続先"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"プラグインカタログ: %{hosts}。公式カタログは、パートナーの署名鍵のリストも提"
+"供します。"
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -853,6 +905,10 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"カタログに記載された、プラグインの説明とパッケージのアドレス。公式カタログの"
+"場合は GitHub にあります。Nginx UI は、設定で指定された GitHub プロキシ（変更"
+"していなければ cloud.nginxui.com）を経由して GitHub のファイルを取得し、プロ"
+"キシに拒否された場合は GitHub から直接取得します。"
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -862,15 +918,24 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"マーケットプレイスを開いている間、ブラウザーはプラグインのアイコンとスクリー"
+"ンショットを、カタログのホスト、plugin-media.nginxui.com、プラグインパッケー"
+"ジのホスト、GitHub から直接読み込みます。プラグインの説明とリリースノートに"
+"は、作者が選んだ任意のホストの画像が表示されることもあります。これらの読み込"
+"みはブラウザーから行われるため、ブラウザーの IP アドレスと、リファラーとして"
+"この Nginx UI のアドレスが伝わります。"
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "リクエストが送信されるタイミング"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"Nginx UI の起動から約 5 分後と、その後 1 日 1 回: カタログを更新し、インス"
+"トール済みプラグインの更新を確認し、自動更新がオンの場合はインストールしま"
+"す。"
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -878,41 +943,56 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"Nginx UI の起動時と 1 日 1 回: パートナーの鍵リストを更新し、証明書が DNS-01 "
+"を使用していてプラグインがない場合は DNS-01 プラグインをインストールし、"
+"Nginx UI のアップグレード後に動作しなくなった公式プラグインを更新します。"
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"プラグインページやマーケットプレイスを開いたとき、プラグインを表示・インス"
+"トール・更新したとき、カタログのアドレスをテストしたとき、またはプラグインを"
+"クラスターノードに同期したとき。"
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"プラグインの自動クラスター同期がオンの場合: ノードのバージョンが遅れていると"
+"き（10 分ごとに確認）。"
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "リクエストに含まれる情報"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"HTTPS による単純なファイルのダウンロード（GET リクエスト）です。平文の HTTP "
+"が使われるのは、http:// で設定したカタログやプロキシのアドレス、または安全で"
+"ないダウンロードアドレスを許可した後のダウンロードに限られます。"
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"Nginx UI は、インスタンス ID、アカウント、インストール済みプラグインのリスト"
+"を付加しません。"
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"ほかのリクエストと同様に、サーバーにはパブリック IP アドレスが伝わり、ダウン"
+"ロード時には要求したプラグインとバージョンが分かります。"
 
 msgid "Your choice"
-msgstr ""
+msgstr "選択肢"
 
 msgid "If you allow them, the marketplace works as described above."
-msgstr ""
+msgstr "許可すると、マーケットプレイスは上記のとおりに動作します。"
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -920,26 +1000,40 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"許可しない場合、Nginx UI はこれらのリクエストを一切送信しません。その場合も、"
+"アップロードしたファイルやオフラインパッケージディレクトリからプラグインをイ"
+"ンストールできます。DNS-01 を使用する証明書には DNS-01 プラグインが必要です。"
+"公式 Docker イメージには含まれていますが、その他のインストール環境ではファイ"
+"ルからインストールする必要があります。"
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
 msgstr ""
+"この設定は「設定 > プラグイン > マーケットプレイスのリクエスト」でいつでも変"
+"更できます。"
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "詳しくはドキュメントを参照"
 
 msgid "Your account has no second factor"
-msgstr ""
+msgstr "アカウントに二要素認証が設定されていません"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr "サインインを保護するため、認証アプリまたはパスキーを設定してください。"
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"機密性の高い操作で追加の本人確認が行われるのは、認証アプリまたはパスキーを設"
+"定したアカウントのみです。いずれかを設定したうえで、すべてのアカウントに登録"
+"を義務付ける「すべてのユーザーに MFA を必須にする」をオンにすることを検討して"
+"ください。"
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "2FA を設定"
 
 msgid "Require MFA for all users"
 msgstr "すべてのユーザーに MFA を必須にする"
@@ -1357,6 +1451,16 @@ msgstr "リモートNginxの再起動成功"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "%{node} での Nginx の再起動が成功しました"
 
+msgid "Access List Reload Failed"
+msgstr "アクセスリストの再読み込みに失敗しました"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"アクセスリスト %{lists} は保存されましたが、Nginx を再読み込みできなかったた"
+"め適用されていません: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "自動バックアップ設定エラー"
 
@@ -1474,51 +1578,61 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "証明書 %{cert_name} を %{node_name} に同期しました"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "証明書を更新できません"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"証明書 %{name} は OCSP Must-Staple を要求していますが、Let's Encrypt はこれを"
+"含む証明書の発行を終了しました"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "認証局のサービス終了"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
 msgstr ""
+"証明書 %{name} は Buypass を使用していますが、Buypass は証明書の発行を終了し"
+"ました"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "証明書の自動更新が無効です"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "証明書 %{name} の自動更新がオフになっています"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "クライアント証明書の用途が廃止されました"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"証明書 %{name} はアップストリームへのクライアント証明書ですが、その CA はクラ"
+"イアント認証用の証明書の発行を終了しました"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "証明書の検証を利用できません"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
 msgstr ""
+"証明書 %{name} の DNS プロバイダー %{provider} を提供する有効なプラグインがあ"
+"りません"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "証明書 %{name} の DNS 認証情報が見つかりません"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "証明書の更新間隔が長すぎます"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"更新間隔の %{days} 日は、Let's Encrypt が %{date} から発行する有効期間 %"
+"{validity} 日の証明書には長すぎます"
 
 msgid "Sync Config Error"
 msgstr "設定同期エラー"
@@ -1701,6 +1815,19 @@ msgstr "サイト %{name} を %{node} に保存できませんでした"
 msgid "Save Remote Site Success"
 msgstr "リモートサイトの保存に成功しました"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "サイト %{name} を %{node} に保存し、適用しました"
+
+msgid "Remote Site Reload Pending"
+msgstr "リモートサイトの再読み込み待ち"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"サイト %{name} は %{node} に保存されましたが、まだ反映されていません。適用す"
+"るには、そのノードで Nginx を再読み込みしてください"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "サイト %{name} を %{node} に正常に保存しました"
 
@@ -1778,6 +1905,19 @@ msgstr "ストリーム %{name} を %{node} に保存できませんでした"
 
 msgid "Save Remote Stream Success"
 msgstr "リモートストリームの保存に成功しました"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "ストリーム %{name} を %{node} に保存し、適用しました"
+
+msgid "Remote Stream Reload Pending"
+msgstr "リモートストリームの再読み込み待ち"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"ストリーム %{name} は %{node} に保存されましたが、まだ反映されていません。適"
+"用するには、そのノードで Nginx を再読み込みしてください"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "ストリーム %{name} を %{node} に正常に保存しました"
@@ -1935,7 +2075,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "WebSocket プロトコルを通じてバックエンドとの通信をサポートします。"
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "コピーされませんでした: 表示される前に値が変更されました"
 
 msgid "Copied"
 msgstr "コピーしました"
@@ -2278,6 +2418,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"Let's Encrypt は %{date} 以降、OCSP Must Staple を要求する証明書リクエストを"
+"拒否しているため、このオプションはオフになっています。"
 
 msgid "Failed to get performance data"
 msgstr "パフォーマンスデータの取得に失敗しました"
@@ -2454,6 +2596,9 @@ msgstr "アクセスリストファイルの書き込みに失敗しました: {
 
 msgid "Node analytics failed: {0}"
 msgstr "ノードの分析に失敗しました: {0}"
+
+msgid "Unknown time range"
+msgstr "不明な期間です"
 
 msgid "Failed to create temporary directory"
 msgstr "一時ディレクトリの作成に失敗しました"
@@ -2707,20 +2852,76 @@ msgstr "ストレージディレクトリの作成に失敗しました {0}: {1}
 msgid "Cannot access storage path {0}: {1}"
 msgstr "ストレージパス {0} にアクセスできません: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "パスワードファイル名は必須で、1 行である必要があります"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "識別子 {0} は既に別のパスワードファイルで使用されています"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
 msgstr ""
+"{0} は既に存在し、Nginx UI で作成されたものではありません。別の識別子を選択し"
+"てください"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "このハッシュ形式は、このシステムの Nginx ではサポートされていません"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"ユーザー名には英数字と . _ @ + - を使用し、先頭は英数字、長さは 64 文字以内に"
+"する必要があります"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "パスワードは 1 ～ {0} バイトで、制御文字を含めることはできません"
+
+msgid "User {0} already exists in this password file"
+msgstr "ユーザー {0} はこのパスワードファイルに既に存在します"
+
+msgid "Password file is still used by {0}"
+msgstr "パスワードファイルはまだ {0} によって使用されています"
+
+msgid "Password file {0} does not exist"
+msgstr "パスワードファイル {0} は存在しません"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} には、Nginx UI で作成されていない auth_basic ディレクティブが含まれていま"
+"す。先に削除してください"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "不明なベーシック認証モード {0}"
+
+msgid "Password file not found"
+msgstr "パスワードファイルが見つかりません"
+
+msgid "User {0} does not exist in this password file"
+msgstr "ユーザー {0} はこのパスワードファイルに存在しません"
+
+msgid "Failed to read password file: {0}"
+msgstr "パスワードファイルの読み取りに失敗しました: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "パスワードファイルの書き込みに失敗しました: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "不明な証明書アドバイザリ: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "すべてのアドバイザリを無視するには、証明書の指定が必要です"
 
 msgid "{0} applies to the node, ignore it without a certificate"
-msgstr ""
+msgstr "{0} はノードに適用されるため、証明書を指定せずに無視してください"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "{0} には自動修正がありません"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "この証明書に {0} のアドバイザリはありません"
 
 msgid "Database is not initialized"
 msgstr "データベースが初期化されていません"
@@ -2970,6 +3171,24 @@ msgstr ""
 "制限付きの nginx ディレクティブを保存するには、アカウントの二要素認証が必要で"
 "す：{1} 内の {0}"
 
+msgid "Destination file: {0} already exists"
+msgstr "宛先ファイル: {0} は既に存在します"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Nginx の再読み込みに失敗しました: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "保護されたパスを削除できません"
+
+msgid "File or directory not found: {0}"
+msgstr "ファイルまたはディレクトリが見つかりません: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "nginx 設定パスの外にあるファイルを削除することは許可されていません"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "nginx 設定ディレクトリを削除できません"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "パスが nginx モジュールディレクトリ内にあります：{0}"
 
@@ -2993,24 +3212,6 @@ msgid ""
 msgstr ""
 "nginx ディレクティブ {0} が nginx のログディレクトリおよび一時ディレクトリの"
 "外に書き込みます：{1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "宛先ファイル: {0} は既に存在します"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Nginx の再読み込みに失敗しました: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "保護されたパスを削除できません"
-
-msgid "File or directory not found: {0}"
-msgstr "ファイルまたはディレクトリが見つかりません: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "nginx 設定パスの外にあるファイルを削除することは許可されていません"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "nginx 設定ディレクトリを削除できません"
 
 msgid "Plain text is empty"
 msgstr "プレーンテキストが空です"
@@ -3097,25 +3298,25 @@ msgid "Decompression succeeded but failed to delete compressed file: {0}"
 msgstr "解凍に成功しましたが、圧縮ファイルの削除に失敗しました: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "外部コンテナモードにはコンテナ名が必要です"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "コンテナ名に無効な文字が含まれています"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "SSH モードにはホストのアドレスとユーザーが必要です"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "SSH モードには有効な秘密鍵のソースが必要です"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "SSH モードには秘密鍵と known hosts のパスが必要です"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "SSH モードにはサポートされているサービスマネージャーが必要です"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "無効な Nginx 制御モードです"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3356,6 +3557,9 @@ msgid ""
 msgstr ""
 "ノードが無効になっているため、このリクエストをリモートノードに転送できません"
 
+msgid "Your account is read-only"
+msgstr "アカウントは読み取り専用です"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3411,17 +3615,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath が空です。詳細については https://"
 "nginxui.com/guide/config-nginx.html を参照してください"
 
-msgid "Log indexer not available"
-msgstr "ログインデクサが利用できません"
-
-msgid "Analytics service not available"
-msgstr "分析サービスが利用できません"
-
 msgid "Log file does not exist"
 msgstr "ログファイルが存在しません"
 
 msgid "Log path is not under whitelist"
 msgstr "ログパスはホワイトリストに含まれていません"
+
+msgid "Log file is not a regular file"
+msgstr "ログファイルは通常のファイルではありません"
+
+msgid "Invalid websocket message type"
+msgstr "無効なWebSocketメッセージタイプ"
+
+msgid "Log indexer not available"
+msgstr "ログインデクサが利用できません"
+
+msgid "Analytics service not available"
+msgstr "分析サービスが利用できません"
 
 msgid "Cannot access log file"
 msgstr "ログファイルにアクセスできません"
@@ -3449,12 +3659,6 @@ msgstr "インデックスステータスの取得に失敗しました"
 
 msgid "Failed to get persistence stats"
 msgstr "永続性統計の取得に失敗しました"
-
-msgid "Log file is not a regular file"
-msgstr "ログファイルは通常のファイルではありません"
-
-msgid "Invalid websocket message type"
-msgstr "無効なWebSocketメッセージタイプ"
 
 msgid "Modern searcher service not available"
 msgstr "最新の検索サービスは利用できません"
@@ -3639,16 +3843,16 @@ msgstr ""
 "あります"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "このプラグインは設定をテストできません"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "変更した {1} で使用するには、{0} をもう一度入力してください"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "このプラグインの設定テストはまだ実行中です"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "設定が大きすぎるためテストできません"
 
 msgid "Storage backend {0} is not available"
 msgstr "ストレージバックエンド {0} は利用できません"
@@ -3712,7 +3916,7 @@ msgid "Deploy target field {0} is required"
 msgstr "デプロイ先のフィールド {0} は必須です"
 
 msgid "Plugin http redirect leaves its own http route"
-msgstr ""
+msgstr "プラグインの HTTP リダイレクト先が、自身の HTTP ルートの範囲外です"
 
 msgid "Plugin marketplace is disabled"
 msgstr "プラグインマーケットプレイスは無効です"
@@ -3758,13 +3962,13 @@ msgstr ""
 "マーケットプレイスにはこのプラグインの信頼できるパッケージがもうありません"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "リクエストにマーケットプレイスのソースリストがありません"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
-msgstr ""
+msgstr "プラグインマーケットプレイスのリクエストは、管理者の許可を待っています"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "マーケットプレイスの許可に関する選択が無効です"
 
 msgid "Task not found"
 msgstr "タスクが見つかりません"
@@ -3877,13 +4081,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "信頼済み発行元の形式が正しくないか、重複しています。"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"{0} の値は app.ini に保存できません。末尾のバックスラッシュ、改行に隣接する三"
-"重引用符、または %(name)s 参照を削除してください"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3891,7 +4088,14 @@ msgstr ""
 "です"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "HTTP チャレンジポートは 1 ～ 65535 の数値である必要があります"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"{0} の値は app.ini に保存できません。末尾のバックスラッシュ、改行に隣接する三"
+"重引用符、または %(name)s 参照を削除してください"
 
 msgid "Site not found"
 msgstr "サイトが見つかりません"
@@ -3914,6 +4118,15 @@ msgid ""
 msgstr ""
 "サイトは ingress {0} によって管理されています。ingress を変更するか、変更を強"
 "制してください"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "無効なモニター URL: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "モニター名は 100 文字以内の 1 行である必要があります"
+
+msgid "Monitor not found"
+msgstr "モニターが見つかりません"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4074,6 +4287,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} は {1} 内で複数回定義されています"
 
+msgid "Invalid probe kind: {0}"
+msgstr "無効なチェックの種類: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "チェック間隔は {0} ～ {1} 秒である必要があります"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "チェックのタイムアウトは {0} ～ {1} 秒である必要があります"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"チェック設定に秘匿値のプレースホルダーが含まれています。すべての値を送信する"
+"か、設定を省略してください"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4232,6 +4461,12 @@ msgstr "MFA の検証が必要です"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "最後に必要な MFA 方式を削除できません"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "このアカウントはシングルサインオンでのみサインインできます"
+
+msgid "At least one enabled administrator must remain"
+msgstr "有効な管理者が少なくとも 1 人必要です"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "失敗回数が多すぎます。しばらくしてからもう一度お試しください"
@@ -5492,6 +5727,10 @@ msgstr "Web ページと API"
 msgid "unknown"
 msgstr "不明"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr ""
+"アカウントは読み取り専用です。変更が必要な場合は管理者に依頼してください。"
+
 msgid "Logout successful"
 msgstr "ログアウトしました"
 
@@ -5541,6 +5780,9 @@ msgstr ""
 "トリーミングは利用できません。次のページへの移動時または再接続時に再試行され"
 "ます。今すぐ再試行するにはページを再読み込みしてください。"
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind}（利用不可）"
+
 msgid "Home"
 msgstr "ホーム"
 
@@ -5561,6 +5803,9 @@ msgstr "バックアップ"
 
 msgid "Auto Backup"
 msgstr "自動バックアップ"
+
+msgid "Password Files"
+msgstr "パスワードファイル"
 
 msgid "ACME User"
 msgstr "ACMEユーザー"
@@ -5688,6 +5933,9 @@ msgstr "Upstream グループ"
 msgid "Upstream Sockets"
 msgstr "アップストリーム ソケット"
 
+msgid "Upstream Traffic"
+msgstr "アップストリームトラフィック"
+
 msgid "Manage Users"
 msgstr "ユーザー管理"
 
@@ -5711,6 +5959,20 @@ msgstr "操作"
 
 msgid "List %{name}"
 msgstr "リスト %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"ルールは保存され、テスト済みです。Nginx は %{time} の再読み込みからこれらを使"
+"用します。"
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"ルールは保存され、テスト済みです。Nginx は次回の再読み込みからこれらを使用し"
+"ます。"
+
+msgid "The last reload failed: %{error}"
+msgstr "前回の再読み込みに失敗しました: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "アクセスリスト %{name} はまだ使用中です"
@@ -5742,6 +6004,9 @@ msgstr ""
 "アクセスリストは IP アドレスを一元管理します。サイトエディターでサーバーまた"
 "はロケーションに割り当てることができ、ここでリストを変更すると使用中のすべて"
 "のサイトが更新されます。"
+
+msgid "Reload pending"
+msgstr "再読み込み待ち"
 
 msgid "Deny"
 msgstr "拒否"
@@ -6115,6 +6380,114 @@ msgstr ""
 "このトークンは一度しか表示されず、後で取得することはできません。必ず安全な場"
 "所に保存してください。"
 
+msgid "Users"
+msgstr "ユーザー"
+
+msgid "Password file %{name} is still in use"
+msgstr "パスワードファイル %{name} はまだ使用中です"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"%{sites} で使用されています。先にそこでパスワード保護をオフにするか、別のファ"
+"イルを選択してください。"
+
+msgid "Delete password file %{name}?"
+msgstr "パスワードファイル %{name} を削除しますか？"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} とそのユーザーが削除されます。"
+
+msgid "Password file %{name} deleted"
+msgstr "パスワードファイル %{name} を削除しました"
+
+msgid "Create Password File"
+msgstr "パスワードファイルを作成"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"パスワードファイルには、ベーシック認証でサイトにサインインできるユーザーを保"
+"存します。サイトエディターでサーバーまたはロケーションに割り当ててください。"
+"自分で作成したパスワードファイルはここには表示されず、変更されることもありま"
+"せん。"
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"ファイルが見つからないため、Nginx はこれを使用するサイトへのすべての訪問者を"
+"拒否します。ユーザーを追加するとファイルが再作成されます。"
+
+msgid "Missing"
+msgstr "欠落"
+
+msgid "No users, nobody can sign in"
+msgstr "ユーザーがいないため、誰もサインインできません"
+
+msgid "Password file created. Add its users now."
+msgstr "パスワードファイルを作成しました。続けてユーザーを追加してください。"
+
+msgid "Password of %{name} changed"
+msgstr "%{name} のパスワードを変更しました"
+
+msgid "User %{name} added"
+msgstr "ユーザー %{name} を追加しました"
+
+msgid "User %{name} deleted"
+msgstr "ユーザー %{name} を削除しました"
+
+msgid "Edit Password File %{name}"
+msgstr "パスワードファイル %{name} を編集"
+
+msgid "Staff"
+msgstr "スタッフ"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"作成後は変更できません。そのため、ファイル名を変更してもサイトは引き続き動作"
+"します。"
+
+msgid "Password Hash"
+msgstr "パスワードハッシュ"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"「自動」では、このシステムの Nginx が検証できる最も強力な形式が選択されます。"
+"サイトを Windows、macOS、OpenWrt のノードにもデプロイする場合は Apache MD5 を"
+"選択してください。既存のパスワードは、変更されるまで現在の形式のままです。"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "変更は Nginx を再読み込みしなくてもすぐに適用されます。"
+
+msgid "Change Password"
+msgstr "パスワードを変更する"
+
+msgid "Delete user %{name}?"
+msgstr "ユーザー %{name} を削除しますか？"
+
+msgid "Username"
+msgstr "ユーザー名"
+
+msgid "New Password"
+msgstr "新しいパスワード"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Add User"
+msgstr "ユーザーを追加"
+
 msgid "Register successfully"
 msgstr "登録に成功しました"
 
@@ -6193,141 +6566,166 @@ msgid ""
 msgstr "有効にすると、Nginx UI は起動時にユーザーを自動的に再登録します。"
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "その他の認証局"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "OCSP Must Staple の発行は終了しました"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "Buypass は証明書の発行を終了しました"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "自動更新がオフになっています"
 
 msgid "Client authentication usage is no longer issued"
-msgstr ""
+msgstr "クライアント認証用途の発行は終了しました"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "DNS-01 検証を利用できません"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "更新のしきい値が、短縮される有効期間に対して長すぎます"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt は %{date} 以降、OCSP Must Staple を要求する証明書リクエストを"
+"拒否しているため、そのような証明書の更新は失敗します。"
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt は OCSP Must Staple を要求する証明書リクエストを拒否するため、"
+"そのような証明書の更新は失敗します。"
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"Buypass は %{date} に証明書の発行を終了したため、Buypass を通じた証明書の更新"
+"は失敗します。"
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
 msgstr ""
+"Buypass は証明書の発行を終了したため、Buypass を通じた証明書の更新は失敗しま"
+"す。"
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"Nginx UI はこの証明書を更新しないため、別の方法で更新しない限り期限切れになり"
+"ます。"
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"パブリック認証局は、発行する証明書に TLS クライアント認証を含めなくなります。"
+"これを確認するアップストリームサーバーは、次回の更新後に証明書を拒否する可能"
+"性があります。"
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"この証明書は DNS で検証されますが、DNS 認証情報が見つからないか、DNS プロバイ"
+"ダーを提供する有効なプラグインがないため、次回の更新は失敗します。"
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"%{date} 以降に発行される Let's Encrypt の証明書の有効期間は %{days} 日です。"
+"更新のしきい値がその半分を超えていると、必要以上に早く更新されます。"
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"Let's Encrypt は証明書の有効期間を短縮しています。更新のしきい値が有効期間の"
+"半分を超えていると、証明書が必要以上に早く更新されます。"
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
-msgstr ""
+msgstr "OCSP Must Staple をオフにして、証明書を再発行してください。"
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
-msgstr ""
+msgstr "証明書に別の認証局の ACME ユーザーを選択し、再発行してください。"
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"自動更新を再びオンにするか、証明書を別の場所で更新している場合はこのアドバイ"
+"ザリを無視してください。"
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"アップストリームサーバーがクライアント認証なしの証明書を受け入れるようにする"
+"か、これらの設定でプライベート CA のクライアント証明書を使用してください。"
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"DNS 認証情報を追加し直して証明書で選択するか、DNS プロバイダーを提供するプラ"
+"グインを有効にしてください。"
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
-msgstr ""
+msgstr "設定で証明書の更新しきい値を %{days} 日以下にしてください。"
 
 msgid "Lower the certificate renewal threshold in Preferences."
-msgstr ""
+msgstr "設定で証明書の更新しきい値を下げてください。"
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "%{date} から適用"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "適用予定"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "%{date} から適用中"
 
 msgid "Active"
 msgstr "有効"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "オフにして再発行"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "自動更新をオンにする"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "ACME ユーザーを変更"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "プラグインを開く"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "DNS 認証情報を開く"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "証明書の設定を開く"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "この証明書のこのアドバイザリ"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "この証明書のすべてのアドバイザリ"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "すべての証明書のこのアドバイザリ"
 
 msgid "Advanced options"
 msgstr "詳細オプション"
@@ -6430,7 +6828,7 @@ msgid "Renewal failed"
 msgstr "更新に失敗しました"
 
 msgid "Needs action"
-msgstr ""
+msgstr "対応が必要"
 
 msgid "Failed to scan certificates"
 msgstr "証明書のスキャンに失敗しました"
@@ -6457,7 +6855,7 @@ msgid "Search by name or domain"
 msgstr "名前またはドメインで検索"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "移行ガイド"
 
 msgid "Discover Certificates"
 msgstr "証明書を検出"
@@ -6563,20 +6961,20 @@ msgid "Certificate issued successfully"
 msgstr "証明書が正常に発行されました"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "OCSP Must Staple をオフにしました。証明書を再発行しています"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "アドバイザリに対処しました"
 
 msgid "Ignore"
-msgstr ""
+msgstr "無視"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "証明書を再発行"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
+msgstr[0] "%{count} 件の設定でクライアント証明書として使用されています"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6585,85 +6983,93 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"更新のしきい値は %{threshold} 日です。%{count} 件の Let's Encrypt 証明書に適"
+"用されます。"
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"現在の証明書にはまだクライアント認証が含まれていますが、更新後の証明書には含"
+"まれません。"
 
 msgid "The current certificate already has no client authentication."
-msgstr ""
+msgstr "現在の証明書には、すでにクライアント認証が含まれていません。"
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "DNS プロバイダー %{provider} を提供する有効なプラグインがありません。"
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "この証明書の DNS 認証情報はもう存在しません。"
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "アドバイザリを無視しました"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "アドバイザリを無視"
 
 msgid "Scope"
-msgstr ""
+msgstr "範囲"
 
 msgid "Reason"
-msgstr ""
+msgstr "理由"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"無視したアドバイザリは対応が必要なものとして数えられなくなり、通知も送信され"
+"ません。移行ガイドで元に戻せます。"
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "任意。例: Nginx UI の外部で更新"
 
 msgid "What to do:"
-msgstr ""
+msgstr "対処方法:"
 
 msgid "Learn more"
 msgstr "詳細を見る"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "アドバイザリを元に戻しました"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "証明書移行ガイド"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"認証局は随時ルールを変更します。以下の証明書が影響を受けます。今後も更新が続"
+"くように、手順に従ってください。"
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "%{name} のアドバイザリを表示しています"
 
 msgid "Show all"
-msgstr ""
+msgstr "すべて表示"
 
 msgid "This node"
-msgstr ""
+msgstr "このノード"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "この証明書に必要な対応はありません"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "対応が必要な証明書はありません"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "無視済み (%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "すべてのアドバイザリ"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "%{date} に無視"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
+msgstr[0] "%{count} 件のアドバイザリを非表示"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "この自動証明書項目は無効です。削除してください。"
@@ -7583,14 +7989,14 @@ msgstr "無効なヘルスチェックリクエスト"
 msgid "%{days}d"
 msgstr "%{days}日"
 
+msgid "Monitor"
+msgstr "モニター"
+
 msgid "Paused"
 msgstr "一時停止中"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "組み込みの HTTP / gRPC チェック"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind}（利用不可）"
 
 msgid "Informational Responses (1xx)"
 msgstr "情報応答 (1xx)"
@@ -7608,22 +8014,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "サーバーエラーレスポンス (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "通知チャンネルの読み込みに失敗しました"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "すべてのサイトの障害通知"
 
 msgid "Health Check Configuration"
 msgstr "ヘルスチェック設定"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "次のサイトの通知を更新できませんでした"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "ローカルには保存されましたが、一部のノードの同期に失敗しました"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "障害通知の設定をすべてのサイトに適用しました"
 
 msgid "Failed to save health check configuration"
 msgstr "ヘルスチェック設定の保存に失敗しました"
@@ -7633,6 +8039,9 @@ msgstr "ヘルスチェック設定が正常に保存されました"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "ローカルには保存しましたが、%{count} 個のノードへの同期に失敗しました"
+
+msgid "Monitor deleted"
+msgstr "モニターを削除しました"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "テスト成功！ 応答時間: %{response_time}ms"
@@ -7645,13 +8054,16 @@ msgstr "テスト失敗: ヘルスチェックを実行できませんでした"
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
+msgstr[0] "ダッシュボードのサイト %{count} 件に 1 回だけ適用"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"有効にすると、各サイトのアラートルールとチャンネルが置き換えられます。無効に"
+"した場合、各サイトのルールとチャンネルは保持されます。ヘルスチェックと今後追"
+"加されるサイトには影響しません。"
 
 msgid "Server Name"
 msgstr "サーバー名"
@@ -7825,8 +8237,40 @@ msgstr "通知チャンネル"
 msgid "Select notification channels"
 msgstr "通知チャンネルを選択"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "このモニターとアラート設定を削除しますか？"
+
 msgid "Test"
 msgstr "テスト"
+
+msgid "Monitor Name"
+msgstr "モニター名"
+
+msgid "Defaults to the host of the URL"
+msgstr "デフォルトは URL のホスト"
+
+msgid "Monitor URL"
+msgstr "モニター URL"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"http、https、grpc、grpcs の絶対 URL。ユーザー情報やフラグメントは含められませ"
+"ん。"
+
+msgid "Monitor added"
+msgstr "モニターを追加しました"
+
+msgid "Add Monitor"
+msgstr "モニターを追加"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"この Nginx UI が提供していない URL を監視します。アラートとチェックの設定は"
+"カードから変更できます。"
 
 msgid "Disconnected"
 msgstr "切断されました"
@@ -7900,6 +8344,21 @@ msgstr "書き込み"
 msgid "Reads"
 msgstr "読み取り"
 
+msgid "Live"
+msgstr "リアルタイム"
+
+msgid "1 hour"
+msgstr "1 時間"
+
+msgid "12 hours"
+msgstr "12 時間"
+
+msgid "1 day"
+msgstr "1 日"
+
+msgid "7 days"
+msgstr "7 日"
+
 msgid "Server Info"
 msgstr "サーバー情報"
 
@@ -7942,6 +8401,9 @@ msgstr "総受信"
 msgid "Total Send"
 msgstr "総送信"
 
+msgid "Time range of the charts"
+msgstr "グラフの期間"
+
 msgid "CPU Status"
 msgstr "CPUステータス"
 
@@ -7969,6 +8431,9 @@ msgid ""
 msgstr ""
 "nginx サーバーブロックに有効な server_name ディレクティブ（localhost を除く）"
 "を設定すると、サイトがここに表示されます。"
+
+msgid "You can also add a monitor for any other URL."
+msgstr "その他の任意の URL のモニターを追加することもできます。"
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8381,9 +8846,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "レコードは既に一致しています"
-
-msgid "Create"
-msgstr "作成"
 
 msgid "Update"
 msgstr "更新"
@@ -8937,20 +9399,24 @@ msgid "Password (*)"
 msgstr "パスワード (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "すべてのユーザーに MFA を必須にする（推奨）"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "これは環境変数 NGINX_UI_AUTH_MFA_REQUIRED で設定されています。"
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"インストール後、各アカウントは初回サインイン時に認証アプリを設定し、リカバ"
+"リーコードを受け取ります。これは後から設定で変更できます。"
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"二要素認証のないアカウントはパスワードのみでサインインし、機密性の高い操作で"
+"も確認は行われません。これは後から設定でオンにできます。"
 
 msgid "System restored successfully."
 msgstr "システムの復元が完了しました。"
@@ -9463,6 +9929,11 @@ msgstr "フィルター"
 msgid "Filter log content"
 msgstr "ログ内容をフィルタリング"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"読み取り専用アカウントには、このページを開いている間に書き込まれた行のみが表"
+"示されます。"
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -9959,12 +10430,6 @@ msgstr "ログインに成功しました"
 msgid "Authenticating..."
 msgstr "認証中..."
 
-msgid "Username"
-msgstr "ユーザー名"
-
-msgid "Password"
-msgstr "パスワード"
-
 msgid "SSO Login"
 msgstr "SSOログイン"
 
@@ -10159,12 +10624,15 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"マーケットプレイスは、バックグラウンドも含めてインターネットにリクエストを送"
+"信します。オフにすると直ちに停止します。オンにするには、以下のリクエストを確"
+"認して許可してください。"
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "マーケットプレイスのリクエスト"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "マーケットプレイスがインターネットに送信する内容とタイミング。"
 
 msgid "Sources"
 msgstr "ソース"
@@ -10249,20 +10717,26 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "Nginx の接続統計を読み取るために使用するローカルポートです。"
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "リッスンする IPv4 アドレス"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"新しく生成されるサーバーの listen ディレクティブがバインドする IPv4 アドレス"
+"です。空欄の場合はすべてのインターフェースでリッスンします。既存のサイトは変"
+"更されません。"
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "リッスンする IPv6 アドレス"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"新しく生成されるサーバーの listen ディレクティブがバインドする IPv6 アドレス"
+"です。空欄の場合はすべてのインターフェースでリッスンします。既存のサイトは変"
+"更されません。"
 
 msgid "Maintenance host"
 msgstr "メンテナンスホスト"
@@ -12199,7 +12673,7 @@ msgid "The url is invalid"
 msgstr "URLが無効です"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "1 ～ 65535 のポート番号を入力してください"
 
 msgid "Renewal"
 msgstr "更新"
@@ -12269,23 +12743,27 @@ msgid "Listen Address"
 msgstr "リッスンアドレス"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "有効な IPv4 アドレスを入力してください"
 
 msgid "All interfaces"
 msgstr "すべてのインターフェース"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "有効な IPv6 アドレスを入力してください"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
 msgstr ""
+"Nginx は別のマシンで動作しているため、ここではアドレスを検出できません。手動"
+"で入力してください。"
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"Nginx UI はコンテナ内で動作しています。候補のアドレスがサーバーのものになるの"
+"は、コンテナがホストネットワークを使用している場合のみです。"
 
 msgid "Maintenance Page"
 msgstr "メンテナンスページ"
@@ -12294,6 +12772,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"ホスト名または IP アドレスと、必要に応じてポートを含む HTTP または HTTPS のオ"
+"リジンを入力してください"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12494,27 +12974,34 @@ msgid "Advanced"
 msgstr "詳細"
 
 msgid "Allowed"
-msgstr ""
+msgstr "許可済み"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "回答待ち"
 
 msgid "The requests the marketplace sends to the internet are allowed."
 msgstr ""
+"マーケットプレイスがインターネットに送信するリクエストは許可されています。"
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
 msgstr ""
+"Nginx UI が確認を求めるようになる前からあるインストール環境のため、許可されて"
+"います。"
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
 msgstr ""
+"管理者がリクエストを確認して許可するまで、マーケットプレイスには何も送信され"
+"ません。"
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
 msgstr ""
+"マーケットプレイスには何も送信されません。オンにするには、リクエストを確認し"
+"て許可してください。"
 
 msgid "Marketplace"
 msgstr "マーケットプレイス"
@@ -12523,12 +13010,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"マーケットプレイスは、バックグラウンドも含めてインターネットにリクエストを送"
+"信します。オンにするとリクエストを許可し、オフにするとすべて停止します。"
 
 msgid "Review"
-msgstr ""
+msgstr "確認"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "確認して選択"
 
 msgid "Official catalog"
 msgstr "公式カタログ"
@@ -14217,20 +14706,24 @@ msgid "All sources"
 msgstr "すべてのソース"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "マーケットプレイスは許可を待っています"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"カタログを読み込むと、インターネットにリクエストが送信されます。管理者が内容"
+"を確認して許可するまで、何も送信されません。"
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "マーケットプレイスはオフになっています"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"プラグインカタログにリクエストは送信されません。プラグインは、アップロードし"
+"たファイルやオフラインパッケージディレクトリからインストールできます。"
 
 msgid "The marketplace is unavailable"
 msgstr "マーケットプレイスを利用できません"
@@ -14672,9 +15165,6 @@ msgstr ""
 msgid "Starting"
 msgstr "起動中"
 
-msgid "Missing"
-msgstr "欠落"
-
 msgid "Incompatible"
 msgstr "非互換"
 
@@ -14712,6 +15202,7 @@ msgstr[0] "%{count} 件未保存"
 
 msgid "Enter this secret again to use it with the changed %{field}"
 msgstr ""
+"変更した %{field} で使用するには、このシークレットをもう一度入力してください"
 
 msgid "Failed to load the plugin settings"
 msgstr "プラグイン設定の読み込みに失敗しました"
@@ -14723,16 +15214,16 @@ msgid "Failed to save the plugin settings"
 msgstr "プラグイン設定の保存に失敗しました"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "プラグイン設定のテストに失敗しました"
 
 msgid "This plugin has no settings."
 msgstr "このプラグインには設定項目がありません。"
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "設定テストに合格しました"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "設定テストに失敗しました"
 
 msgid "Sync %{name} to nodes"
 msgstr "%{name} をノードへ同期"
@@ -14840,6 +15331,23 @@ msgid ""
 msgstr ""
 "あなたは非 localhostドメインで安全でないHTTP 接続を介してこのターミナルにアク"
 "セスしています。これにより機密情報が漏洩する可能性があります。"
+
+msgid "Built-in TCP / TLS connect"
+msgstr "組み込みの TCP / TLS 接続"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"このチェックは状態を報告するだけです。Nginx は引き続きサーバーにトラフィック"
+"を送信し、設定も変更されません。"
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"このチェックを提供するプラグインが無効になっています。再度有効にするか、別の"
+"チェック方法を選択するまで、チェックは失敗します。"
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -14965,6 +15473,19 @@ msgstr ""
 "1 行につき 1 つのディレクティブを指定してください。例：keepalive_timeout や "
 "keepalive_requests。"
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"サーバーをオフにする操作を含め、このグループへの今後の変更はこれらのノードに"
+"も反映されます。ここでノードを外しても、そのノード上のファイルは残ります。"
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "ノードにファイルが既に存在する場合は上書きする"
+
+msgid "Inherited from a directory deploy:"
+msgstr "ディレクトリのデプロイから継承:"
+
 msgid "Referenced By"
 msgstr "参照元"
 
@@ -14991,6 +15512,12 @@ msgid "Monitor the health of every proxy target and toggle its health check."
 msgstr ""
 "すべてのプロキシターゲットの状態を監視し、ヘルスチェックを切り替えます。"
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr ""
+"アップストリームサーバーのリクエスト、エラー、トラフィック、応答時間を比較し"
+"ます。"
+
 msgid "Socket"
 msgstr "ソケット"
 
@@ -15002,6 +15529,9 @@ msgstr "健康状態"
 
 msgid "Last Check"
 msgstr "最終確認"
+
+msgid "Check failed"
+msgstr "チェックに失敗しました"
 
 msgid "Upstream health checks are globally paused"
 msgstr "アップストリームのヘルスチェックは全体で一時停止しています"
@@ -15101,8 +15631,98 @@ msgstr ""
 "切り替えられます。サイト内のブロックは、他のサイトでも使用できる共有グループ"
 "に変換できます。"
 
+msgid "30 days"
+msgstr "30 日"
+
+msgid "All access logs"
+msgstr "すべてのアクセスログ"
+
+msgid "Requests"
+msgstr "リクエスト数"
+
+msgid "5xx Errors"
+msgstr "5xx エラー"
+
+msgid "4xx Errors"
+msgstr "4xx エラー"
+
+msgid "Average Response Time"
+msgstr "平均応答時間"
+
+msgid "Longest Response Time"
+msgstr "最長応答時間"
+
+msgid "Log indexing is turned off"
+msgstr "ログのインデックス作成がオフになっています"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"数値は、インデックス化されたアクセスログから取得されます。先にログリストで高"
+"度なインデックスを有効にしてください。"
+
+msgid "Open log list"
+msgstr "ログリストを開く"
+
+msgid "Access log"
+msgstr "アクセスログ"
+
+msgid "Time range"
+msgstr "期間"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "アップストリームサーバーを記録していないログ: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"デフォルトのログ形式では、どのサーバーがリクエストに応答したか分かりません。"
+"次の形式を nginx.conf の http ブロックに追加してください:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "次に、サイトの access_log ディレクティブでその形式名を指定します。例:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"$upstream_addr を含む独自の形式も認識されます。変更後に記録されたリクエストの"
+"みが集計されます。"
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"nginx が別のサーバーに回したリクエストは、試行したすべてのサーバーで集計され"
+"ます。到達できなかったサーバーは 502、時間内に応答しなかったサーバーは 504 と"
+"して集計されます。"
+
+msgid "Administrator"
+msgstr "管理者"
+
+msgid "Read-only"
+msgstr "読み取り専用"
+
 msgid "MFA Settings"
 msgstr "MFA 設定"
+
+msgid "Role"
+msgstr "ロール"
+
+msgid "Set by the groups at the identity provider"
+msgstr "ID プロバイダーのグループによって設定されています"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"読み取り専用ユーザーには、保存済みのシークレットを除いた設定が表示され、変更"
+"できるのは自分のアカウントのみです。管理者グループを使用するシングルサインオ"
+"ンで作成されたユーザーの場合、次回ログイン時にロールが再設定されます。"
 
 msgid "Require MFA for this user"
 msgstr "このユーザーに MFA を必須にする"
@@ -15179,12 +15799,6 @@ msgstr ""
 
 msgid "Security Settings"
 msgstr "セキュリティ設定"
-
-msgid "Change Password"
-msgstr "パスワードを変更する"
-
-msgid "New Password"
-msgstr "新しいパスワード"
 
 msgid "Confirm New Password"
 msgstr "新しいパスワードを確認"
