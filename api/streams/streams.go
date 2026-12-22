@@ -11,6 +11,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/stream"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -210,8 +211,13 @@ func SaveStream(c *gin.Context) {
 
 	allowRestricted := api.AllowRestrictedDirectives(c, json.AllowRestrictedDirectives)
 
+	// A replicated save changes this node's own sync targets only when the
+	// sender sent some. The namespace is kept in the same way, because
+	// SaveStreamConfig ignores a zero id.
+	keepSyncNodes := nodeauth.IsReplicated(c.Request.Context()) && json.SyncNodeIDs == nil
+
 	err = stream.SaveStreamConfig(c.Request.Context(), name, json.Content, namespaceID, json.SyncNodeIDs, json.Overwrite, json.PostAction,
-		stream.AllowRestrictedDirectives(allowRestricted))
+		stream.AllowRestrictedDirectives(allowRestricted), stream.KeepSyncNodes(keepSyncNodes))
 	if err != nil {
 		api.ConfigSaveError(c, path, json.Content, err)
 		return

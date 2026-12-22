@@ -6,6 +6,7 @@ type MutateOption func(*mutateOptions)
 
 type mutateOptions struct {
 	allowRestrictedDirectives bool
+	keepSyncNodes             bool
 }
 
 // AllowRestrictedDirectives keeps the restricted js_*, perl* and load_module
@@ -16,6 +17,16 @@ type mutateOptions struct {
 func AllowRestrictedDirectives(allow bool) MutateOption {
 	return func(o *mutateOptions) {
 		o.allowRestrictedDirectives = allow
+	}
+}
+
+// KeepSyncNodes leaves the sync targets stored on the stream alone and ignores
+// the ones given to Save. A change replicated from another node uses it when
+// the sender sent no targets: they are this node's own setting, and clearing
+// them would switch off the sync of nodes that list each other.
+func KeepSyncNodes(keep bool) MutateOption {
+	return func(o *mutateOptions) {
+		o.keepSyncNodes = keep
 	}
 }
 
