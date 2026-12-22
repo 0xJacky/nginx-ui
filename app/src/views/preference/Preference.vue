@@ -5,6 +5,7 @@ import type { PreferenceSectionKey } from './sections'
 import { LeftOutlined, RightOutlined } from '@antdv-next/icons'
 import { useMediaQuery } from '@vueuse/core'
 import { SETTING_ROW_CONTEXT } from '@/components/SettingPanel'
+import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import { useGlobalStore } from '@/pinia'
 import {
@@ -33,6 +34,8 @@ import {
   findSectionForPath,
 } from './sections'
 import useSystemSettingsStore from './store'
+
+const { isReadOnly } = useReadOnly()
 
 const sectionComponents: Record<PreferenceSectionKey, Component> = {
   server: ServerSettings,
@@ -253,11 +256,14 @@ onMounted(async () => {
           </p>
         </header>
 
-        <component
-          :is="sectionComponents[activeSection.key]"
-          :key="activeSection.key"
-          v-on="sectionListeners"
-        />
+        <!-- Everyone manages their own access tokens. -->
+        <AConfigProvider :component-disabled="isReadOnly && activeSection.key !== 'access_tokens'">
+          <component
+            :is="sectionComponents[activeSection.key]"
+            :key="activeSection.key"
+            v-on="sectionListeners"
+          />
+        </AConfigProvider>
       </main>
     </div>
   </ACard>

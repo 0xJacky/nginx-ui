@@ -6,7 +6,10 @@ import namespace from '@/api/namespace'
 import NodeSelector from '@/components/NodeSelector'
 import use2FAModal from '@/components/TwoFA/use2FAModal'
 import { useClusterSync, waitForSyncTask } from '@/composables/useClusterSync'
+import { useReadOnly } from '@/composables/useReadOnly'
 import columns from './columns'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 const table = useTemplateRef('table')
 const { message } = useGlobalApp()
@@ -48,19 +51,21 @@ function syncNamespace(record: Namespace) {
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     ref="table"
     :title="$gettext('Namespaces')"
     :api="namespace"
     :columns="columns"
     :scroll-x="600"
     disable-export
-    row-draggable
+    :row-draggable="!isReadOnly"
     :row-draggable-options="{
       onEnd: handleDragEnd,
     }"
   >
     <template #beforeActions="{ record }">
       <AButton
+        v-if="!isReadOnly"
         type="link"
         size="small"
         :loading="syncingId === record.id"

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { StdCurd } from '@uozi-admin/curd'
 import notification from '@/api/notification'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useUserStore } from '@/pinia'
 import notificationColumns from './notificationColumns'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 const { unreadCount } = storeToRefs(useUserStore())
 const { message } = useGlobalApp()
@@ -23,6 +26,7 @@ watch(unreadCount, () => {
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     ref="curd"
     :scroll-x="1080"
     :title="$gettext('Notification')"
@@ -35,6 +39,7 @@ watch(unreadCount, () => {
   >
     <template #beforeListActions>
       <APopconfirm
+        v-if="!isReadOnly"
         :cancel-text="$gettext('No')"
         :ok-text="$gettext('OK')"
         :title="$gettext('Are you sure you want to clear all notifications?')"

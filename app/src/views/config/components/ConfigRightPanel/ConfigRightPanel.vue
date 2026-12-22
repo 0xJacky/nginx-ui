@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import type { Config } from '@/api/config'
 import { useElementSize } from '@vueuse/core'
+import { useReadOnly } from '@/composables/useReadOnly'
 import Basic from './Basic.vue'
 import Chat from './Chat.vue'
+
+defineProps<ConfigRightPanelProps>()
+
+const { isReadOnly } = useReadOnly()
 
 interface ConfigRightPanelProps {
   addMode: boolean
@@ -11,7 +16,6 @@ interface ConfigRightPanelProps {
   origName: string
 }
 
-defineProps<ConfigRightPanelProps>()
 const data = defineModel<Config>('data', { required: true })
 
 const activeKey = ref('basic')
@@ -43,10 +47,12 @@ const chatHeight = computed(() => {
             key: 'basic',
             label: $gettext('Basic'),
           },
-          {
-            key: 'chat',
-            label: $gettext('Chat'),
-          },
+          ...(!isReadOnly
+            ? [{
+              key: 'chat',
+              label: $gettext('Chat'),
+            }]
+            : []),
         ]"
         :styles="{
           header: {

@@ -17,11 +17,14 @@ import { message } from 'antdv-next'
 import upstream from '@/api/upstream'
 import ConvertUpstreamModal from '@/components/NgxConfigEditor/ConvertUpstreamModal.vue'
 import { useProxyAvailability } from '@/composables/useProxyAvailability'
+import { useReadOnly } from '@/composables/useReadOnly'
 import UpstreamEditor from './components/UpstreamEditor.vue'
 import UpstreamServerLine from './components/UpstreamServerLine.vue'
 import { refusingIngress, upstreamIngressName } from './ingressOwner'
 import { disablesLastPrimary, filterUpstreams, normalizeKeyword } from './serverFilter'
 import { serverHealth } from './serverHealth'
+
+const { isReadOnly } = useReadOnly()
 
 const { modal } = App.useApp()
 
@@ -404,6 +407,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           :status="serverStatus(server.down, server.socket)"
           :status-title="serverTitle(server.down, server.socket)"
           :locked-reason="ingressLockReason(record)"
+          :is-read-only="isReadOnly"
           :is-toggling="isToggling({ upstream: record.name, configPath: record.path }, server.address)"
           @toggle="isEnabled => requestToggle({ upstream: record.name, configPath: record.path }, server.address, isEnabled)"
         />
@@ -439,10 +443,10 @@ function confirmDelete(record: ManagedUpstreamDetail) {
             :data-testid="`upstream-edit-${record.name}`"
             @click="openEdit(record.name)"
           >
-            {{ ingressLockReason(record) ? $gettext('View') : $gettext('Edit') }}
+            {{ ingressLockReason(record) || isReadOnly ? $gettext('View') : $gettext('Edit') }}
           </AButton>
         </ATooltip>
-        <ATooltip :title="ingressLockReason(record)">
+        <ATooltip v-if="!isReadOnly" :title="ingressLockReason(record)">
           <span class="inline-flex">
             <AButton
               type="link"
@@ -470,7 +474,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           :weight="server.weight"
           :status="serverStatus(server.down, server.socket)"
           :status-title="serverTitle(server.down, server.socket)"
-          :is-read-only="record.read_only"
+          :is-read-only="record.read_only || isReadOnly"
           :is-toggling="isToggling({ upstream: record.name, configPath: record.config_path }, server.address)"
           @toggle="isEnabled => requestToggle({ upstream: record.name, configPath: record.config_path }, server.address, isEnabled)"
         />
@@ -499,7 +503,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           {{ record.config_path }}
         </span>
         <AButton
-          v-if="canConvert(record)"
+          v-if="!isReadOnly && canConvert(record)"
           type="link"
           size="small"
           :data-testid="`upstream-convert-${record.name}`"
@@ -522,6 +526,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           </template>
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="primary"
           data-testid="upstream-create"
           @click="openCreate"

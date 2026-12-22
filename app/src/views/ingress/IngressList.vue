@@ -7,11 +7,14 @@ import { breakpointsAntDesign, createReusableTemplate, useBreakpoints, useDocume
 import { useRouteQuery } from '@vueuse/router'
 import { Checkbox, message } from 'antdv-next'
 import ingressApi from '@/api/ingress'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime, fromNow } from '@/lib/helper'
 import IngressCertExpiry from './components/IngressCertExpiry.vue'
 import IngressDetail from './components/IngressDetail.vue'
 import IngressPhaseTag from './components/IngressPhaseTag.vue'
 import { backendHealth, backendHealthColor, filterIngresses, hostUrl, isGenerationBehind, ownersOf } from './ingressStatus'
+
+const { isReadOnly } = useReadOnly()
 
 const { modal } = App.useApp()
 
@@ -297,6 +300,7 @@ const [DefineGeneration, Generation] = createReusableTemplate<{ record: Ingress 
           </AButton>
         </RouterLink>
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           :loading="reconciling[record.name]"

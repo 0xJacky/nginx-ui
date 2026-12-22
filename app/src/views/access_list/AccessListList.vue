@@ -4,9 +4,12 @@ import type { AccessList } from '@/api/access_list'
 import { ExclamationCircleOutlined, PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
 import accessList from '@/api/access_list'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import AccessListEditor from './components/AccessListEditor.vue'
 import { warningText } from './warnings'
+
+const { isReadOnly } = useReadOnly()
 
 const { modal } = App.useApp()
 
@@ -137,6 +140,7 @@ function confirmDelete(record: AccessList) {
           </template>
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="primary"
           data-testid="access-list-create"
           @click="openCreate"
@@ -223,9 +227,10 @@ function confirmDelete(record: AccessList) {
               :data-testid="`access-list-edit-${record.slug}`"
               @click="openEdit(record.id)"
             >
-              {{ $gettext('Edit') }}
+              {{ isReadOnly ? $gettext('View') : $gettext('Edit') }}
             </AButton>
             <AButton
+              v-if="!isReadOnly"
               type="link"
               size="small"
               danger

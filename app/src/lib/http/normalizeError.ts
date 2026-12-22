@@ -15,8 +15,20 @@ export function shouldLogoutOnAuthFailure(error: unknown, token: string): boolea
     ? headers.get('Authorization')
     : headers?.Authorization ?? headers?.authorization
 
+  // A failed authentication has no error scope. A refusal that has one is about
+  // the request, like one the role of the user does not allow, and the session
+  // stays valid.
+  if (typeof asRecord(response?.data)?.scope === 'string')
+    return false
+
   // Late failures from a previous login must not invalidate its replacement.
   return response?.status === 403 && !!token && config?.skipAuthRedirect !== true && requestToken === token
+}
+
+/** Whether the server refused the request because the user is read-only. */
+export function isReadOnlyUserRefusal(error: unknown): boolean {
+  const body = asRecord(asRecord(asRecord(error)?.response)?.data)
+  return body?.scope === 'middleware' && Number(body.code) === 40305
 }
 
 export function normalizeHttpError(error: unknown): CosyError {

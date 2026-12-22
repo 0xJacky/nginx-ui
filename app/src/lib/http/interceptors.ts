@@ -12,7 +12,7 @@ import { ENCODED_PATH_PREFIX, encodePathParam, normalizeRequestUrl, PATH_PARAMS_
 import { useSettingsStore, useUserStore } from '@/pinia'
 import router from '@/routes'
 import { handleApiError, markApiErrorReported, summarizeRequestError, useMessageDedupe } from './error'
-import { normalizeHttpError, shouldLogoutOnAuthFailure } from './normalizeError'
+import { isReadOnlyUserRefusal, normalizeHttpError, shouldLogoutOnAuthFailure } from './normalizeError'
 
 const { setRequestInterceptor, setResponseInterceptor } = useAxios()
 
@@ -198,6 +198,19 @@ export function setupResponseInterceptor() {
       if (error?.code === 'ERR_CANCELED' || /canceled/i.test(error?.message || '')) {
         return Promise.reject(error)
       }
+      // Handle JSON error that comes back as Blob for blob request type.
+      // The checks below read the body.
+      if (error?.response?.data instanceof Blob && error?.response?.data?.type === 'application/json') {
+        try {
+          const text = await error.response.data.text()
+          error.response.data = JSON.parse(text)
+        }
+        catch (e) {
+          // If parsing fails, we'll continue with the original error.response.data
+          console.error('Failed to parse blob error response as JSON', e)
+        }
+      }
+
       // Setup stores and refs
       const user = useUserStore()
       const { token } = storeToRefs(user)
@@ -260,19 +273,11 @@ export function setupResponseInterceptor() {
               // the route navigation is still in flight.
               return Promise.reject(normalizeHttpError(error))
             }
+            // The role changed while the page was open; fetch the profile so
+            // the interface stops offering what is refused.
+            if (isReadOnlyUserRefusal(error) && !user.isReadOnly)
+              user.getCurrentUser().catch(() => {})
             break
-        }
-      }
-
-      // Handle JSON error that comes back as Blob for blob request type
-      if (error?.response?.data instanceof Blob && error?.response?.data?.type === 'application/json') {
-        try {
-          const text = await error.response.data.text()
-          error.response.data = JSON.parse(text)
-        }
-        catch (e) {
-          // If parsing fails, we'll continue with the original error.response.data
-          console.error('Failed to parse blob error response as JSON', e)
         }
       }
 

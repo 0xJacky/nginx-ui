@@ -6,9 +6,12 @@ import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import { message } from 'antdv-next'
 import auto_cert from '@/api/auto_cert'
 import dns_credential from '@/api/dns_credential'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translatePluginText } from '@/plugin/text'
 import DNSChallenge from './components/DNSChallenge.vue'
 import DnsCredentialForm from './components/DnsCredentialForm.vue'
+
+const { curdProps } = useReadOnly()
 
 const dnsProviders = ref<DNSProvider[]>([])
 const refCurd = useTemplateRef('refCurd')
@@ -164,6 +167,7 @@ const columns: StdTableColumn[] = [
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     ref="refCurd"
     :title="$gettext('DNS Credentials')"
     :api="dns_credential"

@@ -57,6 +57,8 @@ onMounted(() => {
   init()
 
   void userStore.refreshTwoFAStatus()
+  // The role may have changed since the profile was stored.
+  userStore.getCurrentUser().catch(() => {})
 
   // Start monitoring for node availability
   nodeAvailabilityStore.startMonitoring()
@@ -122,15 +124,24 @@ provide('breadList', breadList)
           <Breadcrumb show-node compact />
         </div>
         <MFANudgeBanner />
-        <MarketplaceConsent />
+        <MarketplaceConsent v-if="!userStore.isReadOnly" />
+        <AAlert
+          v-if="userStore.isReadOnly"
+          banner
+          closable
+          type="info"
+          :title="$gettext('Your account is read-only. Ask an administrator to make changes.')"
+        />
         <div class="router-view">
           <RouterView v-slot="{ Component, route }">
-            <Transition name="slide-fade" @after-enter="handleRouteEnter">
-              <component
-                :is="Component"
-                :key="route.path"
-              />
-            </Transition>
+            <AConfigProvider :component-disabled="userStore.isReadOnly && !!route.meta.disabledForReadOnly">
+              <Transition name="slide-fade" @after-enter="handleRouteEnter">
+                <component
+                  :is="Component"
+                  :key="route.path"
+                />
+              </Transition>
+            </AConfigProvider>
           </RouterView>
         </div>
       </ALayoutContent>

@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import type { PluginInfo, PluginManifest, PluginManifestI18n, WebappEntry, WebappEntryPage } from '@/api/plugin'
 import pluginApi from '@/api/plugin'
 import gettext from '@/gettext'
+import { useUserStore } from '@/pinia/moudule/user'
 import router, { NOT_FOUND_ROUTE_NAME } from '@/routes'
 import { createBundleSource } from './bundles'
 import { injectScript, scriptQueue, withVersion } from './chunks'
@@ -271,6 +272,11 @@ export function usePluginLoader() {
     store.loading = true
 
     try {
+      // The server refuses read-only users every request to a plugin, so its
+      // pages would only show errors.
+      if (useUserStore().isReadOnly)
+        return
+
       const entries = await pluginApi.getWebapp().catch(error => {
         console.error('[plugin] failed to list plugin bundles', error)
         return [] as WebappEntry[]

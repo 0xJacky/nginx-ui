@@ -33,6 +33,7 @@ export const dashboardRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/dashboard/NginxDashBoard.vue'),
         name: 'NginxPerformance',
         meta: {
+          disabledForReadOnly: true,
           name: () => $gettext('Nginx'),
         },
       },
@@ -41,6 +42,7 @@ export const dashboardRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/dashboard/SiteNavigation.vue'),
         name: 'SiteNavigation',
         meta: {
+          disabledForReadOnly: true,
           name: () => $gettext('Sites'),
         },
       },

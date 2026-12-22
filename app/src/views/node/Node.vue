@@ -4,9 +4,12 @@ import type { AnalyticNode } from '@/api/node'
 import { StdCurd } from '@uozi-admin/curd'
 import nodeApi from '@/api/node'
 import FooterToolBar from '@/components/FooterToolbar'
+import { useReadOnly } from '@/composables/useReadOnly'
 import BatchUpgrader from './BatchUpgrader.vue'
 import envColumns from './nodeColumns'
 import SyncConfigs from './SyncConfigs.vue'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 const route = useRoute()
 const { message } = useGlobalApp()
@@ -134,6 +137,7 @@ const inTrash = computed(() => {
 <template>
   <div>
     <StdCurd
+      v-bind="curdProps"
       ref="curd"
       v-model:selected-row-keys="selectedNodeIds"
       v-model:selected-rows="selectedNodes"
@@ -154,7 +158,7 @@ const inTrash = computed(() => {
       disable-export
     >
       <template #beforeAdd>
-        <AButton size="small" type="link" :loading="loadingFromSettings" @click="loadFromSettings">
+        <AButton v-if="!isReadOnly" size="small" type="link" :loading="loadingFromSettings" @click="loadFromSettings">
           {{ $gettext('Load from settings') }}
         </AButton>
       </template>
@@ -183,7 +187,7 @@ const inTrash = computed(() => {
 
     <SyncConfigs ref="refSyncConfigs" />
 
-    <FooterToolBar v-if="!inTrash">
+    <FooterToolBar v-if="!inTrash && !isReadOnly">
       <ASpace>
         <ATooltip
           v-if="selectedNodeIds.length === 0"

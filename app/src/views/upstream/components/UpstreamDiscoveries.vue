@@ -5,8 +5,11 @@ import { StdCurd } from '@uozi-admin/curd'
 import { Tag } from 'antdv-next'
 import upstreamDiscovery, { refreshUpstreamDiscovery } from '@/api/upstream_discovery'
 import GeneratedInclude, { formatInterval, RefreshResult } from '@/components/GeneratedInclude'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { discoveryProviderLabel, loadDiscoveryProviders } from '../discovery'
 import UpstreamDiscoveryEditor from './UpstreamDiscoveryEditor.vue'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 // Upstreams whose servers an upstream.discovery plugin resolves.
 const { message } = useGlobalApp()
@@ -140,6 +143,7 @@ const columns: StdTableColumn[] = [
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     ref="curd"
     :title="$gettext('Service Discovery')"
     :columns="columns"
@@ -148,6 +152,7 @@ const columns: StdTableColumn[] = [
   >
     <template #beforeActions="{ record }">
       <AButton
+        v-if="!isReadOnly"
         type="link"
         size="small"
         :loading="refreshingStates[record.id] || false"

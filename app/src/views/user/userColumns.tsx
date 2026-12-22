@@ -1,6 +1,8 @@
 import type { StdTableColumn } from '@uozi-admin/curd'
+import type { UserRole } from '@/api/user'
 import { datetimeRender } from '@uozi-admin/curd'
 import { Tag } from 'antdv-next'
+import { userRoles } from './role'
 
 const columns: StdTableColumn[] = [
   {
@@ -27,6 +29,35 @@ const columns: StdTableColumn[] = [
     },
     hiddenInTable: true,
     hiddenInDetail: true,
+  },
+  {
+    title: () => $gettext('Role'),
+    dataIndex: 'role',
+    customRender: ({ text, record }) => (
+      <span
+        title={record.role_source === 'oidc'
+          ? $gettext('Set by the groups at the identity provider')
+          : undefined}
+      >
+        <Tag color={text === 'admin'
+          ? 'blue'
+          : 'default'}
+        >
+          {userRoles[text as UserRole]?.() ?? text}
+        </Tag>
+      </span>
+    ),
+    edit: {
+      type: 'select',
+      select: {
+        mask: userRoles,
+      },
+      formItem: {
+        required: true,
+        extra: () => $gettext('A read-only user sees the configuration without stored secrets and changes only their own account. For a user created by single sign-on with admin groups, the next login sets the role again.'),
+      },
+    },
+    pure: true,
   },
   {
     title: () => $gettext('Require MFA for this user'),

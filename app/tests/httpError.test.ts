@@ -1,6 +1,6 @@
 import { AxiosHeaders } from 'axios'
 import { describe, expect, test } from 'bun:test'
-import { normalizeHttpError, shouldLogoutOnAuthFailure } from '../src/lib/http/normalizeError'
+import { isReadOnlyUserRefusal, normalizeHttpError, shouldLogoutOnAuthFailure } from '../src/lib/http/normalizeError'
 
 Object.assign(globalThis, {
   $gettext: (message: string) => message,
@@ -31,6 +31,40 @@ describe('HTTP error normalization', () => {
       config: { ...config, skipAuthRedirect: true },
       response: { status: 403 },
     }, 'current-token')).toBe(false)
+  })
+  test('a refused request keeps the session, a failed authentication ends it', () => {
+    const config = {
+      headers: new AxiosHeaders({ Authorization: 'current-token' }),
+    }
+    const readOnly = {
+      config,
+      response: {
+        status: 403,
+        data: { scope: 'middleware', code: 40305, message: 'your account is read-only' },
+      },
+    }
+    expect(shouldLogoutOnAuthFailure(readOnly, 'current-token')).toBe(false)
+    expect(isReadOnlyUserRefusal(readOnly)).toBe(true)
+
+    const secretFile = {
+      config,
+      response: {
+        status: 403,
+        data: { scope: 'config', code: 40019 },
+      },
+    }
+    expect(shouldLogoutOnAuthFailure(secretFile, 'current-token')).toBe(false)
+    expect(isReadOnlyUserRefusal(secretFile)).toBe(false)
+
+    const signedOut = {
+      config,
+      response: {
+        status: 403,
+        data: { message: 'Authorization failed' },
+      },
+    }
+    expect(shouldLogoutOnAuthFailure(signedOut, 'current-token')).toBe(true)
+    expect(isReadOnlyUserRefusal(signedOut)).toBe(false)
   })
   test('HTML errors show the status instead of the response body', async () => {
     const error = normalizeHttpError({

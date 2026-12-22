@@ -14,6 +14,10 @@ declare module 'vue-router' {
     hiddenInSidebar?: boolean | (() => boolean)
     hideChildren?: boolean
     noAuth?: boolean
+    /** Hidden from read-only users: the page only serves to change something. */
+    adminOnly?: boolean
+    /** Read-only users see the page with its controls disabled. */
+    disabledForReadOnly?: boolean
     status_code?: number
     error?: () => string
     lastRouteName?: string

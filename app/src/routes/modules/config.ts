@@ -17,6 +17,7 @@ export const configRoutes: RouteRecordRaw[] = [
     name: 'Add Configuration',
     component: () => import('@/views/config/ConfigEditor.vue'),
     meta: {
+      adminOnly: true,
       name: () => $gettext('Add Configuration'),
       hiddenInSidebar: true,
       lastRouteName: 'Manage Configs',
@@ -27,6 +28,7 @@ export const configRoutes: RouteRecordRaw[] = [
     name: 'Edit Configuration',
     component: () => import('@/views/config/ConfigEditor.vue'),
     meta: {
+      disabledForReadOnly: true,
       name: () => $gettext('Edit Configuration'),
       hiddenInSidebar: true,
       lastRouteName: 'Manage Configs',

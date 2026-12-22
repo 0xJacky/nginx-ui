@@ -5,8 +5,11 @@ import { BatchAccessModal } from '@/components/AccessControl'
 import FooterToolBar from '@/components/FooterToolbar'
 import InspectConfig from '@/components/InspectConfig'
 import NamespaceTabs from '@/components/NamespaceTabs'
+import { useReadOnly } from '@/composables/useReadOnly'
 import columns from './columns'
 import StreamDuplicate from './components/StreamDuplicate.vue'
+
+const { isReadOnly } = useReadOnly()
 
 const route = useRoute()
 const router = useRouter()
@@ -89,7 +92,7 @@ function handleAddStream() {
     >
       <template #beforeListActions>
         <div class="flex items-center cursor-default">
-          <a class="mr-4" @click="add">{{ $gettext('Add') }}</a>
+          <a v-if="!isReadOnly" class="mr-4" @click="add">{{ $gettext('Add') }}</a>
         </div>
       </template>
 
@@ -100,6 +103,7 @@ function handleAddStream() {
 
       <template #afterActions="{ record }">
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           @click="handle_click_duplicate(record.name)"
@@ -107,6 +111,7 @@ function handleAddStream() {
           {{ $gettext('Duplicate') }}
         </AButton>
         <APopconfirm
+          v-if="!isReadOnly"
           :cancel-text="$gettext('No')"
           :ok-text="$gettext('OK')"
           :title="$gettext('Are you sure you want to delete?')"
@@ -143,7 +148,7 @@ function handleAddStream() {
       @duplicated="() => curd.refresh()"
     />
 
-    <FooterToolBar v-if="selectedStreamNames.length > 0">
+    <FooterToolBar v-if="!isReadOnly && selectedStreamNames.length > 0">
       <template #extra>
         {{ $gettext('%{count} streams selected', { count: String(selectedStreamNames.length) }) }}
       </template>

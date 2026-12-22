@@ -7,12 +7,15 @@ import { message } from 'antdv-next'
 import dayjs from 'dayjs'
 import snippet from '@/api/snippet'
 import ReactiveFromNow from '@/components/ReactiveFromNow'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import BuiltinTemplates from './components/BuiltinTemplates.vue'
 import SnippetPeek from './components/SnippetPeek.vue'
 import SnippetSync from './components/SnippetSync.vue'
 import SnippetUsage from './components/SnippetUsage.vue'
 import { localize, useSnippetDescription } from './description'
+
+const { isReadOnly } = useReadOnly()
 
 const { modal } = App.useApp()
 const { current: language, describe } = useSnippetDescription()
@@ -197,6 +200,7 @@ const [DefineActions, ActionsCell] = createReusableTemplate<{ record: Snippet }>
           </template>
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           :aria-label="$gettext('Synchronize')"
           @click="isSyncOpen = true"
         >
@@ -210,6 +214,7 @@ const [DefineActions, ActionsCell] = createReusableTemplate<{ record: Snippet }>
           </span>
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="primary"
           :aria-label="$gettext('Create Snippet')"
           @click="openCreate"
@@ -293,6 +298,7 @@ const [DefineActions, ActionsCell] = createReusableTemplate<{ record: Snippet }>
           {{ $gettext('Edit') }}
         </AButton>
         <ATooltip
+          v-if="!isReadOnly"
           :title="record.used_by.length > 0
             ? $gettext('Remove the snippet from the files that include it first.')
             : undefined"
@@ -355,6 +361,7 @@ const [DefineActions, ActionsCell] = createReusableTemplate<{ record: Snippet }>
           :description="$gettext('No snippets yet')"
         >
           <AButton
+            v-if="!isReadOnly"
             type="primary"
             @click="openCreate"
           >

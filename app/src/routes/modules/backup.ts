@@ -25,6 +25,7 @@ export const backupRoutes: RouteRecordRaw[] = [
         name: 'BackupAndRestore',
         component: () => import('@/views/backup/index.vue'),
         meta: {
+          adminOnly: true,
           name: () => $gettext('Backup'),
         },
       },

@@ -5,9 +5,12 @@ import { StdCurd } from '@uozi-admin/curd'
 import { Tag, Tooltip } from 'antdv-next'
 import blocklistSource, { refreshBlocklistSource } from '@/api/blocklist'
 import GeneratedInclude, { formatInterval, RefreshResult } from '@/components/GeneratedInclude'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { blocklistKindLabel, loadBlocklistKinds } from './blocklists'
 import ApplyBlocklistModal from './components/ApplyBlocklistModal.vue'
 import BlocklistSourceEditor from './components/BlocklistSourceEditor.vue'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 const { message } = useGlobalApp()
 const refreshingStates = ref<Record<number, boolean>>({})
@@ -188,6 +191,7 @@ const columns: StdTableColumn[] = [
       :message="$gettext('Blocklist sources fetch lists of addresses to deny from plugins and write them as deny rules to a file of their own. Apply a source to sites directly or add its include line to a server or location block.')"
     />
     <StdCurd
+      v-bind="curdProps"
       ref="curd"
       :title="$gettext('Blocklists')"
       :columns="columns"
@@ -196,6 +200,7 @@ const columns: StdTableColumn[] = [
     >
       <template #beforeActions="{ record }">
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           @click="openApplyModal(record as BlocklistSource)"
@@ -203,6 +208,7 @@ const columns: StdTableColumn[] = [
           {{ $gettext('Apply to Sites') }}
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           :loading="refreshingStates[record.id] || false"
