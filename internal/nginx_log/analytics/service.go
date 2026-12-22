@@ -19,6 +19,8 @@ type Service interface {
 	GetGeoDistributionByProvince(ctx context.Context, req *GeoQueryRequest, countryCode, province string) (*GeoDistribution, error)
 	GetTopCountries(ctx context.Context, req *GeoQueryRequest) ([]CountryStats, error)
 
+	GetUpstreamStats(ctx context.Context, req *UpstreamQueryRequest) (*UpstreamStats, error)
+
 	ValidateLogPath(logPath string) error
 	ValidateTimeRange(startTime, endTime int64) error
 

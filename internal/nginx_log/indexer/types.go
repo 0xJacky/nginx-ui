@@ -315,10 +315,16 @@ type LogDocument struct {
 	DeviceType   string   `json:"device_type,omitempty"`
 	RequestTime  float64  `json:"request_time,omitempty"`
 	UpstreamTime *float64 `json:"upstream_time,omitempty"`
-	FilePath     string   `json:"file_path"`     // Actual physical file path (e.g., /var/log/nginx/access.log.1.gz)
-	MainLogPath  string   `json:"main_log_path"` // Main log group path (e.g., /var/log/nginx/access.log)
-	Raw          string   `json:"raw"`
-	Level        string   `json:"level,omitempty"` // Severity of an error log entry
+	// Upstream servers and their answers as nginx wrote them, one value per
+	// server that was tried. Empty when the log format does not record them.
+	UpstreamAddr   string `json:"upstream_addr,omitempty"`
+	UpstreamStatus string `json:"upstream_status,omitempty"`
+	UpstreamTimes  string `json:"upstream_times,omitempty"`
+	UpstreamBytes  string `json:"upstream_bytes,omitempty"`
+	FilePath       string `json:"file_path"`     // Actual physical file path (e.g., /var/log/nginx/access.log.1.gz)
+	MainLogPath    string `json:"main_log_path"` // Main log group path (e.g., /var/log/nginx/access.log)
+	Raw            string `json:"raw"`
+	Level          string `json:"level,omitempty"` // Severity of an error log entry
 }
 
 // IndexJob represents a single indexing job

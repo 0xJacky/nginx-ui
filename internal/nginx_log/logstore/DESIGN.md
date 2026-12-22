@@ -79,6 +79,7 @@ the columns it reads.
 | bytes_sent | uvarint |
 | request_time, upstream_time | milliseconds as uvarint (upstream: 0 = absent, else ms+1) |
 | ip, method, path, protocol, referer, user_agent, browser, browser_version, os, os_version, device_type, region_code, province, city, c1..c4 | per-block dictionary (one payload) + fixed-width ids (uint8/16/32, a second payload) |
+| upstream_addr, upstream_status, upstream_times, upstream_bytes | like the other dictionary columns, left out of blocks without a value |
 | raw | `\n`-joined lines |
 
 `file_path` and `main_log_path` are not stored per row. The segment they live

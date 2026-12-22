@@ -323,6 +323,38 @@ export interface DashboardAnalytics {
   summary: DashboardSummary
 }
 
+// Traffic of one upstream server
+export interface UpstreamServerStats {
+  address: string
+  requests: number
+  server_errors: number
+  client_errors: number
+  bytes: number
+  // Seconds; null when no response time was recorded
+  avg_response_time: number | null
+  max_response_time: number | null
+}
+
+export interface UpstreamStatsRequest {
+  log_path?: string
+  start_time?: number
+  end_time?: number
+}
+
+export interface UpstreamStats {
+  indexing_enabled: boolean
+  logs: {
+    path: string
+    name: string
+    records_upstream: boolean
+  }[]
+  // A log_format directive that records the upstream servers
+  log_format: string
+  log_format_name: string
+  requests: number
+  servers: UpstreamServerStats[]
+}
+
 export interface WorldMapData {
   code: string
   value: number
@@ -410,6 +442,10 @@ const nginx_log = extendCurdApi(useCurdApi('/nginx_logs'), {
   // Dashboard analytics API
   getDashboardAnalytics(data: DashboardRequest): Promise<DashboardAnalytics> {
     return http.post('/nginx_log/dashboard', data)
+  },
+
+  getUpstreamStats(params: UpstreamStatsRequest): Promise<UpstreamStats> {
+    return http.get('/nginx_log/upstreams', { params })
   },
 
   // Geographic analytics APIs

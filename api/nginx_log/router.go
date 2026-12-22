@@ -19,6 +19,7 @@ func InitRouter(r *gin.RouterGroup) {
 	r.POST("nginx_log/geo/china", GetChinaMapData)
 	r.POST("nginx_log/geo/china/city", GetChinaCityMapData)
 	r.POST("nginx_log/geo/stats", GetGeoStats)
+	r.GET("nginx_log/upstreams", GetUpstreamStats)
 	r.POST("nginx_log/index/rebuild", middleware.RequireSecureSession(), RebuildIndex)
 	r.POST("nginx_log/settings/advanced_indexing/enable", middleware.RequireSecureSession(), EnableAdvancedIndexing)
 	r.POST("nginx_log/settings/advanced_indexing/disable", middleware.RequireSecureSession(), DisableAdvancedIndexing)

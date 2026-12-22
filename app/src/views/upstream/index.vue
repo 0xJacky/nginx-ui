@@ -13,6 +13,11 @@ const entries = computed<EntryItem[]>(() => [
     description: $gettext('Monitor the health of every proxy target and toggle its health check.'),
     path: '/upstream/sockets',
   },
+  {
+    title: $gettext('Upstream Traffic'),
+    description: $gettext('Compare requests, errors, traffic and response times of the upstream servers.'),
+    path: '/upstream/traffic',
+  },
 ])
 </script>
 

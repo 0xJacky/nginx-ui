@@ -42,6 +42,42 @@ Countries are resolved from the GeoLite2 Country database embedded in Nginx UI, 
 
 Location is stored while a line is indexed. After you install or change a database, rebuild the index of a log to apply it to lines that were already indexed.
 
+### Upstream traffic
+
+**Upstream > Upstream Traffic** shows requests, 4xx and 5xx errors, traffic and response times for every upstream server. The figures come from the indexed access logs, so indexing has to be enabled.
+
+The `combined` log format of Nginx does not record which server answered a request. Add a format that does to the `http` block of `nginx.conf`:
+
+```nginx
+log_format nginx_ui_upstream
+    '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent '
+    '"$http_referer" "$http_user_agent" $request_time '
+    'upstream_addr="$upstream_addr" upstream_status="$upstream_status" '
+    'upstream_response_time="$upstream_response_time" upstream_bytes_received="$upstream_bytes_received"';
+```
+
+Then use it in the `access_log` directive of each site:
+
+```nginx
+access_log /var/log/nginx/example.access.log nginx_ui_upstream;
+```
+
+The format starts like `combined`, so other tools that read the log keep working. `$upstream_bytes_received` needs Nginx 1.11.4 or later; use `$upstream_response_length` on older versions.
+
+A format of your own works too when all of the following is true:
+
+- it starts with the fields of `combined`;
+- it contains `$upstream_addr`, and `$upstream_status`, `$upstream_response_time` and `$upstream_bytes_received` or `$upstream_response_length` for the other columns;
+- it separates variables with some text or a space;
+- it uses the default escaping, not `escape=json` or `escape=none`.
+
+How the figures are counted:
+
+- A request that Nginx passed on to another server counts once for every server it tried. Nginx records status 502 for a server it could not connect to, and 504 for one that did not answer in time.
+- Traffic is what the server sent. When the format does not record it, the size of the answer to the client counts for the last server.
+- Requests that Nginx answered itself, for example from its cache, are left out.
+- Lines that were indexed before the upgrade to a version with this page have no upstream data. Rebuild the index of the log if they were already written in such a format.
+
 ## IndexingEnabled
 
 - Type: `boolean`

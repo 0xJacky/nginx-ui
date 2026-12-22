@@ -30,6 +30,10 @@ func LogDocumentToRow(doc *LogDocument) *logstore.Row {
 		DeviceType:     doc.DeviceType,
 		RequestTime:    doc.RequestTime,
 		UpstreamTime:   doc.UpstreamTime,
+		UpstreamAddr:   doc.UpstreamAddr,
+		UpstreamStatus: doc.UpstreamStatus,
+		UpstreamTimes:  doc.UpstreamTimes,
+		UpstreamBytes:  doc.UpstreamBytes,
 		Raw:            doc.Raw,
 		Level:          doc.Level,
 	}
