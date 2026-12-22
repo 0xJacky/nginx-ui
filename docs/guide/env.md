@@ -72,8 +72,10 @@ See [MFA policy and recovery](./mfa#new-installations).
 | AutoCreateUser        | NGINX_UI_OIDC_AUTO_CREATE_USER        |
 | GroupsClaim           | NGINX_UI_OIDC_GROUPS_CLAIM            |
 | AllowedGroups         | NGINX_UI_OIDC_ALLOWED_GROUPS          |
+| AdminGroups           | NGINX_UI_OIDC_ADMIN_GROUPS            |
 
-Separate several groups in `NGINX_UI_OIDC_ALLOWED_GROUPS` with commas. A group whose
+Separate several groups in `NGINX_UI_OIDC_ALLOWED_GROUPS` and
+`NGINX_UI_OIDC_ADMIN_GROUPS` with commas. A group whose
 name contains a comma can only be set in `app.ini`, see
 [AllowedGroups](./config-oidc#allowedgroups).
 
