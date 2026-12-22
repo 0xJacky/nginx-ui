@@ -2,6 +2,7 @@
 import { HistoryOutlined, ThunderboltOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
 import { AccessControlCard, LocationAccessSelect, LocationAccessTag, useAccessControlStore } from '@/components/AccessControl'
+import { BasicAuthCard, LocationBasicAuthSelect, LocationBasicAuthTag, useBasicAuthStore } from '@/components/BasicAuth'
 import CodeEditor from '@/components/CodeEditor/CodeEditor.vue'
 import ConfigHistory from '@/components/ConfigHistory'
 import FooterToolBar from '@/components/FooterToolbar'
@@ -105,11 +106,19 @@ const inspectConfigRef = useTemplateRef<InstanceType<typeof InspectConfig>>('ins
 // The access control card, the location selects and the right panel read the
 // access state of the open site from this store.
 const accessControl = useAccessControlStore()
+const basicAuth = useBasicAuthStore()
 watch(advanceMode, value => {
   accessControl.advanced = value
+  basicAuth.advanced = value
 }, { immediate: true })
-onMounted(() => accessControl.activate())
-onBeforeUnmount(() => accessControl.deactivate())
+onMounted(() => {
+  accessControl.activate()
+  basicAuth.activate()
+})
+onBeforeUnmount(() => {
+  accessControl.deactivate()
+  basicAuth.deactivate()
+})
 
 // Vue Router can reuse this component when only the site name changes, so reload
 // on the route parameter instead of on mount alone.
@@ -277,12 +286,15 @@ async function save() {
                 :cert-info="certInfoMap?.[tabIdx]"
               />
               <AccessControlCard :server-idx="tabIdx" />
+              <BasicAuthCard :server-idx="tabIdx" />
             </template>
             <template #location-label="{ serverIdx, locationIdx }">
               <LocationAccessTag :server-idx="serverIdx" :location-idx="locationIdx" />
+              <LocationBasicAuthTag :server-idx="serverIdx" :location-idx="locationIdx" />
             </template>
             <template #location-form="{ serverIdx, locationIdx }">
               <LocationAccessSelect :server-idx="serverIdx" :location-idx="locationIdx" />
+              <LocationBasicAuthSelect :server-idx="serverIdx" :location-idx="locationIdx" />
             </template>
           </NgxConfigEditor>
         </div>

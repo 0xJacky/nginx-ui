@@ -23,6 +23,7 @@ var (
 	AuthToken                *authToken
 	AutoBackup               *autoBackup
 	BanIP                    *banIP
+	BasicAuthFile            *basicAuthFile
 	BlocklistSource          *blocklistSource
 	Cert                     *cert
 	CertAdvisoryIgnore       *certAdvisoryIgnore
@@ -64,6 +65,7 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	AuthToken = &Q.AuthToken
 	AutoBackup = &Q.AutoBackup
 	BanIP = &Q.BanIP
+	BasicAuthFile = &Q.BasicAuthFile
 	BlocklistSource = &Q.BlocklistSource
 	Cert = &Q.Cert
 	CertAdvisoryIgnore = &Q.CertAdvisoryIgnore
@@ -106,6 +108,7 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		AuthToken:                newAuthToken(db, opts...),
 		AutoBackup:               newAutoBackup(db, opts...),
 		BanIP:                    newBanIP(db, opts...),
+		BasicAuthFile:            newBasicAuthFile(db, opts...),
 		BlocklistSource:          newBlocklistSource(db, opts...),
 		Cert:                     newCert(db, opts...),
 		CertAdvisoryIgnore:       newCertAdvisoryIgnore(db, opts...),
@@ -149,6 +152,7 @@ type Query struct {
 	AuthToken                authToken
 	AutoBackup               autoBackup
 	BanIP                    banIP
+	BasicAuthFile            basicAuthFile
 	BlocklistSource          blocklistSource
 	Cert                     cert
 	CertAdvisoryIgnore       certAdvisoryIgnore
@@ -195,6 +199,7 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		AuthToken:                q.AuthToken.clone(db),
 		AutoBackup:               q.AutoBackup.clone(db),
 		BanIP:                    q.BanIP.clone(db),
+		BasicAuthFile:            q.BasicAuthFile.clone(db),
 		BlocklistSource:          q.BlocklistSource.clone(db),
 		Cert:                     q.Cert.clone(db),
 		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.clone(db),
@@ -246,6 +251,7 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		AuthToken:                q.AuthToken.replaceDB(db),
 		AutoBackup:               q.AutoBackup.replaceDB(db),
 		BanIP:                    q.BanIP.replaceDB(db),
+		BasicAuthFile:            q.BasicAuthFile.replaceDB(db),
 		BlocklistSource:          q.BlocklistSource.replaceDB(db),
 		Cert:                     q.Cert.replaceDB(db),
 		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.replaceDB(db),
@@ -287,6 +293,7 @@ type queryCtx struct {
 	AuthToken                *authTokenDo
 	AutoBackup               *autoBackupDo
 	BanIP                    *banIPDo
+	BasicAuthFile            *basicAuthFileDo
 	BlocklistSource          *blocklistSourceDo
 	Cert                     *certDo
 	CertAdvisoryIgnore       *certAdvisoryIgnoreDo
@@ -328,6 +335,7 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		AuthToken:                q.AuthToken.WithContext(ctx),
 		AutoBackup:               q.AutoBackup.WithContext(ctx),
 		BanIP:                    q.BanIP.WithContext(ctx),
+		BasicAuthFile:            q.BasicAuthFile.WithContext(ctx),
 		BlocklistSource:          q.BlocklistSource.WithContext(ctx),
 		Cert:                     q.Cert.WithContext(ctx),
 		CertAdvisoryIgnore:       q.CertAdvisoryIgnore.WithContext(ctx),

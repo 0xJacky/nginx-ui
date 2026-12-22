@@ -64,6 +64,7 @@ func GenerateAllModel() []any {
 		UpstreamConfig{},
 		AccessList{},
 		AnalyticHistory{},
+		BasicAuthFile{},
 		Ingress{},
 		Plugin{},
 		PluginKV{},

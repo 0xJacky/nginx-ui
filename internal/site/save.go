@@ -227,6 +227,7 @@ func WaitForSync() {
 func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
+	clustersync.PushPasswordFilesToNodes(content, nodes)
 	clustersync.PushSnippetsToNodes(content, nodes)
 	clustersync.PushCertificatesToNodes(content, nodes)
 

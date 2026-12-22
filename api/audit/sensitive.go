@@ -110,6 +110,10 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"PATCH /api/external_notifies/:id": redactResponse,
 	"POST /api/external_notifies/test": redactRequest,
 
+	// Basic auth passwords, which are only ever sent in a request.
+	"POST /api/basic_auth_files/:id/users":          redactRequest,
+	"PUT /api/basic_auth_files/:id/users/:username": redactRequest,
+
 	// Backups: S3 keys, the backup archive and its decryption token.
 	"GET /api/auto_backup":               redactResponse,
 	"GET /api/auto_backup/:id":           redactResponse,
