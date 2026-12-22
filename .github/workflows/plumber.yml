@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Plumber Score
-        uses: getplumber/plumber@5af465042dd0f62daaecc670b7cae4c32100179e # v0.7.38
+        uses: getplumber/plumber@09facb2dc36d715eaa31dc0a4a97008cde99cf5e # v0.7.39
         with:
           soft-fail: true
           upload-sarif: false
@@ -85,7 +85,7 @@ jobs:
           persist-credentials: false
 
       - name: Plumber Score
-        uses: getplumber/plumber@5af465042dd0f62daaecc670b7cae4c32100179e # v0.7.38
+        uses: getplumber/plumber@09facb2dc36d715eaa31dc0a4a97008cde99cf5e # v0.7.39
         with:
           soft-fail: true
           upload-sarif: false
