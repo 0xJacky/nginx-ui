@@ -101,7 +101,7 @@
 | `backends[].name` | 1–16 個字元，`[a-z0-9-]`；在該 Ingress 內不得重複 |
 | `backends[].lb` | `round_robin`（預設）、`least_conn`、`ip_hash` |
 | `backends[].servers[].address` | `host:port`，其中 IP 主機必須位於 `[ingress] AllowedBackends` 之內（預設為 `127.0.0.1/32`、`::1/128`），連接埠不限；每個 backend 至少要有一個 server |
-| `routes[].path_prefix` | 以 `/` 開頭，不得包含空格、`;`、`{`、`}`、引號或 `#`；在該 Ingress 內不得重複；最長前綴優先 |
+| `routes[].path_prefix` | 以 `/` 開頭，不得包含空格、`;`、`{`、`}`、引號、控制字元或 `#`；在該 Ingress 內不得重複；最長前綴優先 |
 | `routes[].backend` | 必須是該 Ingress 中某個 backend 的名稱 |
 | timeouts | nginx 時間值（`60s`、`5m`） |
 | sizes | nginx 大小值（`0`、`512k`、`64m`、`1g`） |
@@ -110,7 +110,7 @@
 | `tls.challenge` | `http01`（預設）或 `dns01`（需要 `dns_credential_id`） |
 | `tls.key_type` | 與憑證簽發相同（`2048`、`3072`、`4096`、`P256`、`P384`）；預設為 `2048` |
 | `policy.rate_limit` | 依用戶端位址計算；`rps` 為 1–10000，`burst` 為 0–100000 |
-| `policy.extra_headers` | 標頭名稱為 `[A-Za-z0-9-]`，值不得包含 `;`、`{`、`}`、引號與換行 |
+| `policy.extra_headers` | 標頭名稱為 `[A-Za-z0-9-]`，值不得包含 `;`、`{`、`}`、引號與控制字元 |
 
 ## 產生的檔案
 

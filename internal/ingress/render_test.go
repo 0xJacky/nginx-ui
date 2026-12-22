@@ -76,13 +76,18 @@ func goldenText(r *Rendered) string {
 	return b.String()
 }
 
-func TestRenderGolden(t *testing.T) {
-	tests := []struct {
-		name  string
-		ing   *model.Ingress
-		cert  CertState
-		http2 bool
-	}{
+// renderCase is an ingress with the certificate state it renders with and the
+// golden file, named after the case, that holds its output.
+type renderCase struct {
+	name  string
+	ing   *model.Ingress
+	cert  CertState
+	http2 bool
+}
+
+// renderCases are the golden cases of the renderer.
+func renderCases() []renderCase {
+	return []renderCase{
 		{
 			name: "basic_http",
 			ing:  &model.Ingress{Name: "basic", Spec: basicSpec("app.example.com")},
@@ -167,8 +172,10 @@ func TestRenderGolden(t *testing.T) {
 			}},
 		},
 	}
+}
 
-	for _, tt := range tests {
+func TestRenderGolden(t *testing.T) {
+	for _, tt := range renderCases() {
 		t.Run(tt.name, func(t *testing.T) {
 			setupRender(t, tt.http2)
 			rendered, err := Render(tt.ing, RenderOptions{Cert: tt.cert})

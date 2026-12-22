@@ -104,7 +104,7 @@
 | `backends[].name` | 1–16 个字符，`[a-z0-9-]`；在 Ingress 内唯一 |
 | `backends[].lb` | `round_robin`（默认）、`least_conn`、`ip_hash` |
 | `backends[].servers[].address` | `host:port`，其中 IP 主机必须位于 `[ingress] AllowedBackends` 范围内（默认 `127.0.0.1/32`、`::1/128`），端口不限；每个 backend 至少一个 server |
-| `routes[].path_prefix` | 以 `/` 开头，不含空格、`;`、`{`、`}`、引号或 `#`；在 Ingress 内唯一；最长前缀优先 |
+| `routes[].path_prefix` | 以 `/` 开头，不含空格、`;`、`{`、`}`、引号、控制字符或 `#`；在 Ingress 内唯一；最长前缀优先 |
 | `routes[].backend` | 必须是该 Ingress 中某个 backend 的名称 |
 | timeouts | nginx 时间值（`60s`、`5m`） |
 | sizes | nginx 大小值（`0`、`512k`、`64m`、`1g`） |
@@ -113,7 +113,7 @@
 | `tls.challenge` | `http01`（默认）或 `dns01`（需要 `dns_credential_id`） |
 | `tls.key_type` | 与证书签发相同（`2048`、`3072`、`4096`、`P256`、`P384`）；默认 `2048` |
 | `policy.rate_limit` | 按客户端地址限流；`rps` 1–10000，`burst` 0–100000 |
-| `policy.extra_headers` | 请求头名称 `[A-Za-z0-9-]`，值不含 `;`、`{`、`}`、引号、换行 |
+| `policy.extra_headers` | 请求头名称 `[A-Za-z0-9-]`，值不含 `;`、`{`、`}`、引号、控制字符 |
 
 ## 生成的文件
 

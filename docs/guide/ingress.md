@@ -114,7 +114,7 @@ or while the checker is off).
 | `backends[].name` | 1–16 chars, `[a-z0-9-]`; unique in the ingress |
 | `backends[].lb` | `round_robin` (default), `least_conn`, `ip_hash` |
 | `backends[].servers[].address` | `host:port` with an IP host inside `[ingress] AllowedBackends` (default `127.0.0.1/32`, `::1/128`) (any port); at least one server per backend |
-| `routes[].path_prefix` | starts with `/`, no spaces, `;`, `{`, `}`, quotes or `#`; unique in the ingress; longest prefix wins |
+| `routes[].path_prefix` | starts with `/`, no spaces, `;`, `{`, `}`, quotes, control characters or `#`; unique in the ingress; longest prefix wins |
 | `routes[].backend` | names a backend of the ingress |
 | timeouts | nginx time values (`60s`, `5m`) |
 | sizes | nginx sizes (`0`, `512k`, `64m`, `1g`) |
@@ -123,7 +123,7 @@ or while the checker is off).
 | `tls.challenge` | `http01` (default) or `dns01` (needs `dns_credential_id`) |
 | `tls.key_type` | as in certificate issuance (`2048`, `3072`, `4096`, `P256`, `P384`); default `2048` |
 | `policy.rate_limit` | per client address; `rps` 1–10000, `burst` 0–100000 |
-| `policy.extra_headers` | header names `[A-Za-z0-9-]`, values without `;`, `{`, `}`, quotes, newlines |
+| `policy.extra_headers` | header names `[A-Za-z0-9-]`, values without `;`, `{`, `}`, quotes, control characters |
 
 ## Generated files
 
