@@ -77,6 +77,10 @@ type SiteConfig struct {
 	// ProbeConfig holds the form values of a plugin probe kind. They may
 	// contain credentials, so they are encrypted at rest.
 	ProbeConfig map[string]string `gorm:"serializer:json[aes]" json:"probe_config,omitempty" cosy:"all:omitempty"`
+	// External marks a monitor the user added for a URL this instance does not
+	// serve. SiteName is its display name, and it belongs to no site, so the
+	// upkeep of the entries of indexed sites never touches it.
+	External bool `gorm:"index;not null;default:false" json:"external,omitempty"`
 }
 
 // GetURL returns the computed URL for this site config

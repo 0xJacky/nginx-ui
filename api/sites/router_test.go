@@ -62,6 +62,8 @@ func TestHealthCheckRoutesRejectDemoRequests(t *testing.T) {
 	}{
 		{name: "stored update", method: http.MethodPost, path: "/api/site_navigation/health_check/1"},
 		{name: "stored sync", method: http.MethodPut, path: "/api/site_navigation/health_check/sync"},
+		{name: "new monitor", method: http.MethodPost, path: "/api/site_navigation/monitors"},
+		{name: "deleted monitor", method: http.MethodDelete, path: "/api/site_navigation/monitors/1"},
 		{name: "direct test", method: http.MethodPost, path: "/api/site_navigation/test_health_check/1"},
 	}
 
@@ -87,6 +89,8 @@ func TestHealthCheckRoutesRemainAvailableOutsideDemo(t *testing.T) {
 	}{
 		{name: "stored update", method: http.MethodPost, path: "/api/site_navigation/health_check/1"},
 		{name: "stored sync", method: http.MethodPut, path: "/api/site_navigation/health_check/sync"},
+		{name: "new monitor", method: http.MethodPost, path: "/api/site_navigation/monitors"},
+		{name: "deleted monitor", method: http.MethodDelete, path: "/api/site_navigation/monitors/1"},
 		{name: "direct test", method: http.MethodPost, path: "/api/site_navigation/test_health_check/1"},
 	}
 

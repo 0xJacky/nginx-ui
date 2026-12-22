@@ -163,6 +163,7 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"GET /api/site_navigation/health_check/:id":       redactResponse,
 	"POST /api/site_navigation/health_check/:id":      redactRequest,
 	"PUT /api/site_navigation/health_check/sync":      redactRequest,
+	"POST /api/site_navigation/monitors":              redactBoth,
 	"POST /api/site_navigation/test_health_check/:id": redactRequest,
 
 	// The same form values, for the check of an upstream server.

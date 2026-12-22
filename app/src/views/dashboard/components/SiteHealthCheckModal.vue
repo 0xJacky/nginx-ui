@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { SelectProps } from 'antdv-next'
 import type { ExternalNotify } from '@/api/external_notify'
-import type { EnhancedHealthCheckConfig, HeaderItem, ProbeKindInfo, SiteInfo } from '@/api/site_navigation'
+import type { EnhancedHealthCheckConfig, HeaderItem, MonitorTarget, ProbeKindInfo, SiteInfo } from '@/api/site_navigation'
 import { CloseOutlined, PlusOutlined } from '@antdv-next/icons'
 import { listExternalNotifies } from '@/api/external_notify'
 import { siteNavigationApi } from '@/api/site_navigation'
 import PluginConfigForm from '@/components/PluginConfigForm'
 import { createProbeKindOptions } from '@/plugin/probeKind'
 import { applyBulkSiteAlerts } from '../bulkSiteAlerts'
+import { isMonitorURL, monitorProtocol } from '../siteMonitor'
+import SiteMonitorFields from './SiteMonitorFields.vue'
 
 interface Props {
   site?: SiteInfo
@@ -100,6 +102,17 @@ const formData = ref<EnhancedHealthCheckConfig>({
   // Plugin probe kind
   probeKind: '',
   probeConfig: {},
+})
+
+// Name and URL of a monitor added by hand; a site takes both from its
+// configuration.
+const monitor = ref<MonitorTarget>()
+const deleting = ref(false)
+
+// The URL of a monitor decides the protocol of its check.
+watch(() => monitor.value?.url, url => {
+  if (url && isMonitorURL(url))
+    formData.value.protocol = monitorProtocol(url)
 })
 
 const usesProbeKind = computed(() => formData.value.probeKind !== '')
@@ -231,6 +244,9 @@ watch(visible, async (open, _, onCleanup) => {
   })
   const site = props.site
   formLoaded.value = false
+  monitor.value = site?.external
+    ? { name: site.site_name || '', url: site.display_url || '' }
+    : undefined
   if (props.bulkSites) {
     resetForm()
     bulkEnabled.value = undefined
@@ -507,7 +523,7 @@ function getAlertSettings(enabled: boolean) {
 
 const canSave = computed(() => {
   if (!props.bulkSites)
-    return formLoaded.value
+    return formLoaded.value && (!monitor.value || isMonitorURL(monitor.value.url))
   return props.bulkSites.size > 0 && bulkEnabled.value !== undefined && (!bulkEnabled.value || formLoaded.value)
 })
 
@@ -614,6 +630,7 @@ async function saveSite() {
     health_check_alert: getAlertSettings(config.alertEnabled),
     probe_kind: config.probeKind || undefined,
     probe_config: config.probeKind ? config.probeConfig : undefined,
+    monitor: monitor.value,
   }
 
   const response = await siteNavigationApi.updateHealthCheck(props.site.id, backendConfig)
@@ -623,6 +640,25 @@ async function saveSite() {
     message.warning($gettext('Saved locally, but failed to synchronize %{count} node(s)', {
       count: String(failedNodes.length),
     }))
+  }
+}
+
+async function handleDelete() {
+  if (!props.site)
+    return
+
+  deleting.value = true
+  try {
+    await siteNavigationApi.deleteMonitor(props.site.id)
+    message.success($gettext('Monitor deleted'))
+    emit('refresh')
+    visible.value = false
+  }
+  catch (error) {
+    console.error('Failed to delete monitor:', error)
+  }
+  finally {
+    deleting.value = false
   }
 }
 
@@ -652,7 +688,8 @@ async function handleTest() {
       grpc_service: formData.value.grpcService,
       grpc_method: formData.value.grpcMethod,
       timeout: formData.value.timeout,
-      target_url: formData.value.targetURL,
+      // Test the URL in the form, which may not be saved yet.
+      target_url: formData.value.targetURL || monitor.value?.url.trim() || '',
     }
 
     // Call test API endpoint (we'll need to create this)
@@ -694,7 +731,7 @@ async function handleTest() {
         :title="$ngettext('Apply once to %{count} dashboard site', 'Apply once to %{count} dashboard sites', bulkSites.size, { count: String(bulkSites.size) })"
         :description="$gettext('Enabling replaces the alert rules and channels for each site. Disabling keeps each site’s rules and channels. Health checks and future sites are unaffected.')"
       />
-      <div v-else class="mb-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+      <div v-else-if="!monitor" class="mb-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
         <div>
           <span class="font-medium">{{ $gettext('Server Name') }}:</span>
           <span class="ml-1">{{ getServerNameDisplay() }}</span>
@@ -703,6 +740,8 @@ async function handleTest() {
 
       <AForm :model="formData" :disabled="saving" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
         <div v-if="!bulkSites">
+          <SiteMonitorFields v-if="monitor" v-model="monitor" />
+
           <!-- Enable/Disable Health Check -->
           <AFormItem :label="$gettext('Enable Health Check')">
             <div class="flex items-center gap-2">
@@ -744,7 +783,7 @@ async function handleTest() {
           </template>
 
           <!-- Protocol Selection -->
-          <AFormItem v-if="!usesProbeKind" :label="$gettext('Protocol')">
+          <AFormItem v-if="!usesProbeKind && !monitor" :label="$gettext('Protocol')">
             <ARadioGroup v-model:value="formData.protocol">
               <ARadio value="http">
                 HTTP
@@ -762,6 +801,7 @@ async function handleTest() {
           </AFormItem>
 
           <AFormItem
+            v-if="!monitor || formData.targetURL"
             :label="$gettext('Custom Health Check Target')"
             :help="$gettext('Optional absolute URL. Use it when the public address differs from the actual upstream host or port.')"
           >
@@ -792,7 +832,7 @@ async function handleTest() {
                 </AFormItem>
               </ACol>
               <ACol :span="12">
-                <AFormItem :label="$gettext('Path')">
+                <AFormItem v-if="!monitor" :label="$gettext('Path')">
                   <AInput v-model:value="formData.path" placeholder="/" />
                 </AFormItem>
               </ACol>
@@ -1044,6 +1084,17 @@ async function handleTest() {
     </div>
 
     <template #footer>
+      <APopconfirm
+        v-if="monitor"
+        :title="$gettext('Delete this monitor and its alert settings?')"
+        :ok-text="$gettext('Delete')"
+        :cancel-text="$gettext('Cancel')"
+        @confirm="handleDelete"
+      >
+        <AButton danger :loading="deleting" :disabled="saving" data-testid="delete-site-monitor">
+          {{ $gettext('Delete') }}
+        </AButton>
+      </APopconfirm>
       <AButton :disabled="saving" @click="handleCancel">
         {{ $gettext('Cancel') }}
       </AButton>

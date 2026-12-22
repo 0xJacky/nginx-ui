@@ -178,6 +178,9 @@ function getSiteTitle(site: SiteInfo): string {
           <h3 class="site-title">
             {{ getSiteTitle(site) }}
           </h3>
+          <ATag v-if="site.external" variant="filled" data-testid="site-monitor-tag">
+            {{ $gettext('Monitor') }}
+          </ATag>
         </div>
       </div>
 
