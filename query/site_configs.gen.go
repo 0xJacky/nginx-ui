@@ -52,6 +52,7 @@ func newSiteConfig(db *gorm.DB, opts ...gen.DOOption) siteConfig {
 	_siteConfig.HealthCheckAlert = field.NewField(tableName, "health_check_alert")
 	_siteConfig.ProbeKind = field.NewString(tableName, "probe_kind")
 	_siteConfig.ProbeConfig = field.NewField(tableName, "probe_config")
+	_siteConfig.External = field.NewBool(tableName, "external")
 
 	_siteConfig.fillFieldMap()
 
@@ -86,6 +87,7 @@ type siteConfig struct {
 	HealthCheckAlert   field.Field
 	ProbeKind          field.String
 	ProbeConfig        field.Field
+	External           field.Bool
 
 	fieldMap map[string]field.Expr
 }
@@ -126,6 +128,7 @@ func (s *siteConfig) updateTableName(table string) *siteConfig {
 	s.HealthCheckAlert = field.NewField(table, "health_check_alert")
 	s.ProbeKind = field.NewString(table, "probe_kind")
 	s.ProbeConfig = field.NewField(table, "probe_config")
+	s.External = field.NewBool(table, "external")
 
 	s.fillFieldMap()
 
@@ -142,7 +145,7 @@ func (s *siteConfig) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (s *siteConfig) fillFieldMap() {
-	s.fieldMap = make(map[string]field.Expr, 24)
+	s.fieldMap = make(map[string]field.Expr, 25)
 	s.fieldMap["id"] = s.ID
 	s.fieldMap["created_at"] = s.CreatedAt
 	s.fieldMap["updated_at"] = s.UpdatedAt
@@ -167,6 +170,7 @@ func (s *siteConfig) fillFieldMap() {
 	s.fieldMap["health_check_alert"] = s.HealthCheckAlert
 	s.fieldMap["probe_kind"] = s.ProbeKind
 	s.fieldMap["probe_config"] = s.ProbeConfig
+	s.fieldMap["external"] = s.External
 }
 
 func (s siteConfig) clone(db *gorm.DB) siteConfig {

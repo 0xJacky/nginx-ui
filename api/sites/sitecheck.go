@@ -145,6 +145,9 @@ func (view healthCheckSecretView) redact(siteConfig *model.SiteConfig) {
 		return
 	}
 	siteConfig.ProbeConfig = internalmcp.RedactValues(siteConfig.ProbeConfig)
+	if view == hideHealthCheckSecrets && siteConfig.External {
+		siteConfig.DisplayURL = internalmcp.RedactURLCredentials(siteConfig.DisplayURL)
+	}
 	if view != hideHealthCheckSecrets || siteConfig.HealthCheckConfig == nil {
 		return
 	}
@@ -187,8 +190,9 @@ func redactSiteInfos(sites []*sitecheck.SiteInfo, view healthCheckSecretView) []
 // at a target of its own choosing, so it has to send every value itself. The
 // placeholder mixed with other values is refused rather than compared with the
 // stored values, so the answer never tells whether a guessed value is right.
-// A probe_config without the placeholder is used as sent.
-func restoreRedactedProbeConfig(stored *model.SiteConfig, kind string, config *model.HealthCheckConfig, submitted map[string]string) (map[string]string, error) {
+// A probe_config without the placeholder is used as sent. storedURL is the URL
+// the site or monitor had before this request.
+func restoreRedactedProbeConfig(stored *model.SiteConfig, storedURL, kind string, config *model.HealthCheckConfig, submitted map[string]string) (map[string]string, error) {
 	if sitecheck.IsBuiltinProbeKind(kind) {
 		return submitted, nil
 	}
@@ -199,7 +203,7 @@ func restoreRedactedProbeConfig(stored *model.SiteConfig, kind string, config *m
 		if kind != stored.ProbeKind || len(stored.ProbeConfig) == 0 {
 			return nil, nil
 		}
-		if probeTarget(config) != probeTarget(stored.HealthCheckConfig) {
+		if probeTarget(config, stored.GetURL()) != probeTarget(stored.HealthCheckConfig, storedURL) {
 			return nil, fmt.Errorf("probe_config is required when the probe target changes")
 		}
 		return maps.Clone(stored.ProbeConfig), nil
@@ -215,7 +219,7 @@ func restoreRedactedProbeConfig(stored *model.SiteConfig, kind string, config *m
 	if kind != stored.ProbeKind {
 		return nil, fmt.Errorf("probe_config carries the redaction placeholder, but probe_kind differs from the stored kind; send every value")
 	}
-	if probeTarget(config) != probeTarget(stored.HealthCheckConfig) {
+	if probeTarget(config, stored.GetURL()) != probeTarget(stored.HealthCheckConfig, storedURL) {
 		return nil, fmt.Errorf("probe_config carries the redaction placeholder, but the probe target changed; send every value")
 	}
 	return maps.Clone(stored.ProbeConfig), nil
@@ -230,13 +234,15 @@ func carriesRedactionPlaceholder(values map[string]string) bool {
 	return false
 }
 
-// probeTarget is the URL a plugin probe kind checks when it is not the site's
-// own URL, which this request cannot change.
-func probeTarget(config *model.HealthCheckConfig) string {
-	if config == nil {
-		return ""
+// probeTarget is the URL a plugin probe kind checks. siteURL is the URL of the
+// site or monitor, used when the check has no target of its own.
+func probeTarget(config *model.HealthCheckConfig, siteURL string) string {
+	if config != nil {
+		if target := strings.TrimSpace(config.TargetURL); target != "" {
+			return target
+		}
 	}
-	return strings.TrimSpace(config.TargetURL)
+	return siteURL
 }
 
 // createDefaultHealthCheckConfig creates default health check configuration
@@ -271,6 +277,9 @@ type updateHealthCheckRequest struct {
 	// built-in check. ProbeConfig holds the values of its form.
 	ProbeKind   string            `json:"probe_kind,omitempty"`
 	ProbeConfig map[string]string `json:"probe_config,omitempty"`
+	// Monitor renames or moves a monitor the user added. It is not valid for a
+	// site, whose name and URL come from its configuration.
+	Monitor *monitorTarget `json:"monitor,omitempty"`
 }
 
 type healthCheckSyncPayload struct {
@@ -299,14 +308,8 @@ func validateHealthCheckRequest(req *updateHealthCheckRequest) error {
 
 	targetURL := strings.TrimSpace(req.HealthCheckConfig.TargetURL)
 	if targetURL != "" {
-		parsed, err := url.ParseRequestURI(targetURL)
-		if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.Fragment != "" {
-			return fmt.Errorf("target_url must be an absolute URL without user information or a fragment")
-		}
-		switch strings.ToLower(parsed.Scheme) {
-		case "http", "https", "grpc", "grpcs":
-		default:
-			return fmt.Errorf("target_url scheme must be http, https, grpc, or grpcs")
+		if _, err := sitecheck.ParseCheckURL("target_url", targetURL); err != nil {
+			return err
 		}
 	}
 
@@ -363,8 +366,7 @@ func updateHealthCheckConfig(siteConfig *model.SiteConfig, req *updateHealthChec
 
 	// Select every field explicitly so false values are persisted while GORM's
 	// model-field serializers still encode the JSON configuration columns.
-	return model.UseDB().Model(siteConfig).Select(
-		"HealthCheckEnabled",
+	fields := []any{
 		"CheckInterval",
 		"Timeout",
 		"UserAgent",
@@ -375,10 +377,20 @@ func updateHealthCheckConfig(siteConfig *model.SiteConfig, req *updateHealthChec
 		"HealthCheckAlert",
 		"ProbeKind",
 		"ProbeConfig",
-	).Updates(siteConfig).Error
+	}
+	if siteConfig.External {
+		// The URL of a monitor decides how it is checked.
+		siteConfig.HealthCheckConfig.Protocol = siteConfig.Scheme
+		fields = append(fields, "SiteName", "Host", "Port", "Scheme", "DisplayURL")
+	}
+	return model.UseDB().Model(siteConfig).Select("HealthCheckEnabled", fields...).Updates(siteConfig).Error
 }
 
 func synchronizeHealthCheck(siteConfig *model.SiteConfig, req *updateHealthCheckRequest) []gin.H {
+	// A monitor belongs to this node, even if its name is that of a site.
+	if siteConfig.External {
+		return []gin.H{}
+	}
 	nodes := internalsite.GetSyncNodes(siteConfig.SiteName)
 	results := make([]gin.H, 0, len(nodes))
 	remoteConfig := *req
@@ -433,8 +445,19 @@ func UpdateHealthCheck(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
+	previousURL := siteConfig.GetURL()
+	if req.Monitor != nil {
+		if !siteConfig.External {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "monitor is only valid for a monitor added by hand"})
+			return
+		}
+		if err := sitecheck.SetMonitorTarget(siteConfig, req.Monitor.Name, req.Monitor.URL); err != nil {
+			cosy.ErrHandler(c, err)
+			return
+		}
+	}
 	// Restore before synchronizing too: the other nodes need the real values.
-	req.ProbeConfig, err = restoreRedactedProbeConfig(siteConfig, req.ProbeKind, req.HealthCheckConfig, req.ProbeConfig)
+	req.ProbeConfig, err = restoreRedactedProbeConfig(siteConfig, previousURL, req.ProbeKind, req.HealthCheckConfig, req.ProbeConfig)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -502,6 +525,36 @@ func SyncHealthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Health check configuration synchronized successfully"})
 }
 
+// monitorTarget is what a monitor for an arbitrary URL watches.
+type monitorTarget struct {
+	Name string `json:"name"`
+	URL  string `json:"url" binding:"required"`
+}
+
+// CreateMonitor adds a monitor for a URL this instance does not serve. It
+// starts with the default check settings and is edited like those of a site.
+func CreateMonitor(c *gin.Context) {
+	var req monitorTarget
+	if !cosy.BindAndValid(c, &req) {
+		return
+	}
+	monitor, err := sitecheck.CreateMonitor(req.Name, req.URL)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, monitor)
+}
+
+// DeleteMonitor removes a monitor added by hand.
+func DeleteMonitor(c *gin.Context) {
+	if err := sitecheck.DeleteMonitor(cast.ToUint64(c.Param("id"))); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusNoContent, nil)
+}
+
 // GetProbeKinds lists the probe kinds plugins offer next to the built-in
 // check. The site check form shows a kind selector only when it is not empty.
 func GetProbeKinds(c *gin.Context) {
@@ -533,7 +586,7 @@ func TestHealthCheck(c *gin.Context) {
 	}
 
 	if !sitecheck.IsBuiltinProbeKind(req.ProbeKind) {
-		probeConfig, err := restoreRedactedProbeConfig(siteConfig, req.ProbeKind, req.Config, req.ProbeConfig)
+		probeConfig, err := restoreRedactedProbeConfig(siteConfig, siteConfig.GetURL(), req.ProbeKind, req.Config, req.ProbeConfig)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return

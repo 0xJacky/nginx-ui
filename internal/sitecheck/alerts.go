@@ -59,7 +59,7 @@ func evaluateSiteHealthAlert(config *model.SiteConfig, info *SiteInfo) {
 	defer unlock()
 
 	db := model.UseDB()
-	if db == nil {
+	if db == nil || isDeletedMonitor(db, config) {
 		return
 	}
 

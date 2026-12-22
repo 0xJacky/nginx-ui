@@ -154,43 +154,46 @@ func (sc *SiteChecker) CollectSites() {
 			if url != "" {
 				logger.Debugf("Adding site URL: %s", url)
 				config := getOrCreateSiteConfigForURL(siteName, url)
-				protocol := "http" // default protocol
-				if config.HealthCheckConfig != nil && config.HealthCheckConfig.Protocol != "" {
-					protocol = config.HealthCheckConfig.Protocol
-					logger.Debugf("Site %s using protocol: %s", url, protocol)
-				} else {
-					logger.Debugf("Site %s using default protocol: %s", url, protocol)
-				}
-
-				siteInfo := &SiteInfo{
-					SiteConfig:                  *config,
-					Name:                        extractDomainName(url),
-					Status:                      StatusChecking,
-					EffectiveHealthCheckEnabled: settings.SiteCheckSettings.Enabled && config.HealthCheckEnabled,
-				}
-				if previous := previousSites[url]; previous != nil {
-					siteInfo.Status = previous.Status
-					siteInfo.StatusCode = previous.StatusCode
-					siteInfo.ResponseTime = previous.ResponseTime
-					siteInfo.FaviconURL = previous.FaviconURL
-					siteInfo.FaviconData = previous.FaviconData
-					siteInfo.Title = previous.Title
-					siteInfo.LastChecked = previous.LastChecked
-					siteInfo.Error = previous.Error
-					siteInfo.ErrorType = previous.ErrorType
-					siteInfo.CertDaysRemaining = previous.CertDaysRemaining
-				}
-				if !settings.SiteCheckSettings.Enabled {
-					siteInfo.HealthCheckDisabledReason = "global"
-				} else if !config.HealthCheckEnabled {
-					siteInfo.HealthCheckDisabledReason = "site"
-				}
-				sc.sites[url] = siteInfo
+				sc.sites[url] = collectedSiteInfo(config, url, previousSites[url])
 			}
 		}
 	}
 
+	for _, monitor := range externalMonitors() {
+		key := monitor.SiteKey
+		sc.sites[key] = collectedSiteInfo(monitor, monitor.GetURL(), previousSites[key])
+	}
+
 	logger.Debugf("Collected %d enabled sites for checking", len(sc.sites))
+}
+
+// collectedSiteInfo describes a collected site, keeping the result of its last
+// check until the next one.
+func collectedSiteInfo(config *model.SiteConfig, siteURL string, previous *SiteInfo) *SiteInfo {
+	siteInfo := &SiteInfo{
+		SiteConfig:                  *config,
+		Name:                        extractDomainName(siteURL),
+		Status:                      StatusChecking,
+		EffectiveHealthCheckEnabled: settings.SiteCheckSettings.Enabled && config.HealthCheckEnabled,
+	}
+	if previous != nil {
+		siteInfo.Status = previous.Status
+		siteInfo.StatusCode = previous.StatusCode
+		siteInfo.ResponseTime = previous.ResponseTime
+		siteInfo.FaviconURL = previous.FaviconURL
+		siteInfo.FaviconData = previous.FaviconData
+		siteInfo.Title = previous.Title
+		siteInfo.LastChecked = previous.LastChecked
+		siteInfo.Error = previous.Error
+		siteInfo.ErrorType = previous.ErrorType
+		siteInfo.CertDaysRemaining = previous.CertDaysRemaining
+	}
+	if !settings.SiteCheckSettings.Enabled {
+		siteInfo.HealthCheckDisabledReason = "global"
+	} else if !config.HealthCheckEnabled {
+		siteInfo.HealthCheckDisabledReason = "site"
+	}
+	return siteInfo
 }
 
 // loadAllSiteConfigs loads all site configs from database and caches them
@@ -361,6 +364,7 @@ func resolveSiteIndexByNameInTx(tx *gorm.DB, siteName string) uint64 {
 func countSiteConfigsWithEmptyIndex() int64 {
 	var count int64
 	err := model.UseDB().Model(&model.SiteConfig{}).
+		Scopes(indexedSitesOnly).
 		Where("site_index IS NULL OR site_index = 0").
 		Count(&count).Error
 	if err != nil {
@@ -436,12 +440,13 @@ func resetAllSiteCheckTables(reason string) error {
 		}
 	}()
 
-	if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&model.SiteConfig{}).Error; err != nil {
+	if err := tx.Scopes(indexedSitesOnly).Delete(&model.SiteConfig{}).Error; err != nil {
 		tx.Rollback()
 		return err
 	}
 
-	if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&model.SiteHealthAlertState{}).Error; err != nil {
+	externalKeys := tx.Model(&model.SiteConfig{}).Select("site_key").Where("external = ?", true)
+	if err := tx.Where("site_key NOT IN (?)", externalKeys).Delete(&model.SiteHealthAlertState{}).Error; err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -496,7 +501,7 @@ func deduplicateSiteConfigs(tx *gorm.DB) (int, error) {
 
 	markStaleRows := func(where string, args ...any) error {
 		var rows []model.SiteConfig
-		if err := tx.Where(where, args...).Order("updated_at desc, id desc").Find(&rows).Error; err != nil {
+		if err := tx.Scopes(indexedSitesOnly).Where(where, args...).Order("updated_at desc, id desc").Find(&rows).Error; err != nil {
 			return err
 		}
 		for i := 1; i < len(rows); i++ {
@@ -614,7 +619,7 @@ func upgradeSiteConfigAssociations() (updated int, deduplicated int, unresolved 
 	}()
 
 	var configs []model.SiteConfig
-	if err = tx.Find(&configs).Error; err != nil {
+	if err = tx.Scopes(indexedSitesOnly).Find(&configs).Error; err != nil {
 		tx.Rollback()
 		return 0, 0, 0, err
 	}
@@ -879,7 +884,7 @@ func findSiteConfigByIndex(siteIndex uint64, siteName, host, scheme string) (*mo
 // secondary server_name (#2036).
 func firstSiteConfig(conds ...gen.Condition) (*model.SiteConfig, error) {
 	sc := query.SiteConfig
-	configs, err := sc.Where(conds...).Order(sc.ID).Limit(1).Find()
+	configs, err := sc.Where(conds...).Where(sc.External.Is(false)).Order(sc.ID).Limit(1).Find()
 	if err != nil {
 		return nil, err
 	}
@@ -1110,7 +1115,12 @@ func (sc *SiteChecker) siteInfoFromProbe(siteName, siteURL string, config *model
 func (sc *SiteChecker) checkSite(ctx context.Context, siteName, siteURL string) (*SiteInfo, error) {
 	// Try enhanced health check first if config exists
 	config, err := LoadSiteConfig(siteName, siteURL)
+	return sc.checkSiteWithConfig(ctx, siteURL, siteName, siteURL, config, err)
+}
 
+// checkSiteWithConfig checks a site whose configuration is loaded. key is where
+// the checker keeps its result.
+func (sc *SiteChecker) checkSiteWithConfig(ctx context.Context, key, siteName, siteURL string, config *model.SiteConfig, err error) (*SiteInfo, error) {
 	// If health check is disabled, return cached metadata without issuing any network requests (#1446)
 	if err == nil && config != nil && !config.HealthCheckEnabled {
 		siteInfo := &SiteInfo{
@@ -1121,7 +1131,7 @@ func (sc *SiteChecker) checkSite(ctx context.Context, siteName, siteURL string) 
 			HealthCheckDisabledReason:   "site",
 		}
 
-		if existing := sc.getExistingSiteSnapshot(siteURL); existing != nil {
+		if existing := sc.getExistingSiteSnapshot(key); existing != nil {
 			siteInfo.FaviconURL = existing.FaviconURL
 			siteInfo.FaviconData = existing.FaviconData
 			siteInfo.Status = existing.Status
@@ -1155,7 +1165,7 @@ func (sc *SiteChecker) checkSite(ctx context.Context, siteName, siteURL string) 
 	// A probe kind a source serves replaces the built-in check entirely.
 	if err == nil && config != nil && !IsBuiltinProbeKind(config.ProbeKind) {
 		siteInfo := sc.siteInfoFromProbe(siteName, siteURL, config, probeWithKind(ctx, siteURL, config))
-		if existing := sc.getExistingSiteSnapshot(siteURL); existing != nil {
+		if existing := sc.getExistingSiteSnapshot(key); existing != nil {
 			siteInfo.FaviconURL = existing.FaviconURL
 			siteInfo.FaviconData = existing.FaviconData
 		}
@@ -1174,7 +1184,9 @@ func (sc *SiteChecker) checkSite(ctx context.Context, siteName, siteURL string) 
 			siteInfo.EffectiveHealthCheckEnabled = settings.SiteCheckSettings.Enabled && config.HealthCheckEnabled
 
 			// Set health check protocol and display URL
-			siteInfo.DisplayURL = generateDisplayURL(siteURL, config.HealthCheckConfig.Protocol)
+			if !config.External {
+				siteInfo.DisplayURL = generateDisplayURL(siteURL, config.HealthCheckConfig.Protocol)
+			}
 
 			// Try to get favicon if enabled and not a gRPC check.
 			// Reuse the body fetched by the health check whenever possible
@@ -1370,6 +1382,11 @@ func (sc *SiteChecker) checkAllSites(ctx context.Context, force bool) {
 				FollowRedirects: snapshot.FollowRedirects,
 			})
 			key = dedupeKey(target) + "|" + string(fingerprint)
+			// Monitors of one host usually differ in the path, which the host
+			// and port do not tell apart.
+			if snapshot.External {
+				key = snapshot.SiteKey
+			}
 		}
 		groups[key] = append(groups[key], raw)
 	}
@@ -1394,7 +1411,13 @@ func (sc *SiteChecker) checkAllSites(ctx context.Context, force bool) {
 				siteName = primarySnapshot.SiteName
 			}
 			sc.mu.RUnlock()
-			siteInfo, err := sc.checkSite(ctx, siteName, primary)
+			var siteInfo *SiteInfo
+			var err error
+			if primarySnapshot != nil && primarySnapshot.External {
+				siteInfo, err = sc.checkMonitor(ctx, primarySnapshot)
+			} else {
+				siteInfo, err = sc.checkSite(ctx, siteName, primary)
+			}
 			if err != nil {
 				logger.Errorf("Failed to check site %s: %v", primary, err)
 				return
@@ -1402,6 +1425,10 @@ func (sc *SiteChecker) checkAllSites(ctx context.Context, force bool) {
 
 			sc.mu.Lock()
 			for _, alias := range aliases {
+				// A monitor may have been deleted while it was checked.
+				if _, isCollected := sc.sites[alias]; !isCollected && siteInfo.External {
+					continue
+				}
 				if alias == primary {
 					sc.sites[alias] = siteInfo
 					continue

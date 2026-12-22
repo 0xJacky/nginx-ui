@@ -9,6 +9,34 @@ open enough concurrent outbound TCP flows to exhaust conntrack tables on
 consumer routers (UniFi etc.). See
 [issue #1608](https://github.com/0xJacky/nginx-ui/issues/1608).
 
+## Monitors for other URLs
+
+Next to the sites Nginx UI serves, the Dashboard can watch any other URL, such
+as a service on another host. Choose **Add Monitor** on the Dashboard's Sites
+tab and enter an `http`, `https`, `grpc` or `grpcs` URL. The name is optional
+and defaults to the host.
+
+A monitor is checked in the same sweep as the sites and has the same check
+settings, alerts and [probe kinds from plugins](/plugin/capabilities/probe). To
+change its name, URL or settings, or to delete it, open the settings mode of the
+page and the settings of its card.
+
+- Monitors are independent of the site configurations. Removing or renaming a
+  site never changes or removes one.
+- They belong to the node they were added on and are not synchronized to other
+  nodes.
+- The checks run from the Nginx UI host, so a URL can point into its private
+  network. Adding, changing and deleting monitors needs the same rights as
+  changing a site.
+- Nothing is checked while `Enabled` below is `false`.
+
+The API is `POST /api/site_navigation/monitors` with `name` and `url`, and
+`DELETE /api/site_navigation/monitors/:id`. Settings are changed through
+`POST /api/site_navigation/health_check/:id`, where an additional
+`"monitor": {"name": …, "url": …}` renames or moves a monitor. A monitor whose
+plugin probe stores values can only be moved when the request carries all of
+them.
+
 ## Enabled
 
 - Type: `bool`

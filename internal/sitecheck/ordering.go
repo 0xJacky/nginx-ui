@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -27,7 +28,7 @@ func applyCustomOrdering(sites []*SiteInfo) []*SiteInfo {
 	orderMap := make(map[string]int)
 	hasCustomOrder := false
 	for _, config := range configs {
-		orderMap[config.GetURL()] = config.CustomOrder
+		orderMap[orderKey(config)] = config.CustomOrder
 		if config.CustomOrder != 0 {
 			hasCustomOrder = true
 		}
@@ -39,8 +40,8 @@ func applyCustomOrdering(sites []*SiteInfo) []*SiteInfo {
 
 	// Sort sites based on custom order, with fallback to default ordering
 	sort.Slice(sites, func(i, j int) bool {
-		urlI := sites[i].GetURL()
-		urlJ := sites[j].GetURL()
+		urlI := orderKey(&sites[i].SiteConfig)
+		urlJ := orderKey(&sites[j].SiteConfig)
 		orderI, hasOrderI := orderMap[urlI]
 		orderJ, hasOrderJ := orderMap[urlJ]
 
@@ -65,6 +66,15 @@ func applyCustomOrdering(sites []*SiteInfo) []*SiteInfo {
 	})
 
 	return sites
+}
+
+// orderKey identifies an entry in the custom order. A monitor may watch the
+// same URL as a site or another monitor.
+func orderKey(config *model.SiteConfig) string {
+	if config.External {
+		return config.SiteKey
+	}
+	return config.GetURL()
 }
 
 // applyDefaultOrdering applies the default stable sorting

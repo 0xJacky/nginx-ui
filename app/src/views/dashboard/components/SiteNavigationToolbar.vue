@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CloseOutlined,
+  PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
   SettingOutlined,
@@ -20,6 +21,7 @@ interface Emits {
   (e: 'saveOrder'): void
   (e: 'bulkAlerts'): void
   (e: 'cancelSettings'): void
+  (e: 'addMonitor'): void
 }
 
 defineProps<Props>()
@@ -55,6 +57,16 @@ defineEmits<Emits>()
           @click="$emit('bulkAlerts')"
         >
           {{ $gettext('Failure notifications for all sites') }}
+        </AButton>
+
+        <AButton
+          data-testid="add-site-monitor"
+          @click="$emit('addMonitor')"
+        >
+          <template #icon>
+            <PlusOutlined />
+          </template>
+          {{ $gettext('Add Monitor') }}
         </AButton>
 
         <AButton

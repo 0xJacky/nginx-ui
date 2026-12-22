@@ -25,6 +25,8 @@ export interface SiteInfo {
   error_type?: SiteErrorType // machine-readable category for `error`
   effective_health_check_enabled: boolean
   health_check_disabled_reason?: 'global' | 'site'
+  /** A monitor added by hand for a URL this instance does not serve. */
+  external?: boolean
   health_check_config?: {
     click_url?: string
   }
@@ -74,6 +76,14 @@ export interface HealthCheckConfig {
   /** A probe kind a plugin provides; absent means the built-in check. */
   probe_kind?: string
   probe_config?: Record<string, string>
+  /** Renames or moves a monitor; not valid for a site. */
+  monitor?: MonitorTarget
+}
+
+/** What a monitor added by hand watches. */
+export interface MonitorTarget {
+  name: string
+  url: string
 }
 
 /** A way of checking a site a plugin offers next to the built-in check. */
@@ -202,6 +212,15 @@ export const siteNavigationApi = {
   // Test health check configuration
   testHealthCheck(id: number, config: HealthCheckTestConfig, probe: HealthCheckTestProbe = {}): Promise<{ success: boolean, response_time?: number, error?: string }> {
     return http.post(`/site_navigation/test_health_check/${id}`, { config, ...probe })
+  },
+
+  // Add a monitor for a URL this instance does not serve
+  createMonitor(target: MonitorTarget): Promise<SiteInfo> {
+    return http.post('/site_navigation/monitors', target)
+  },
+
+  deleteMonitor(id: number): Promise<void> {
+    return http.delete(`/site_navigation/monitors/${id}`)
   },
 
   // Probe kinds plugins offer next to the built-in check
