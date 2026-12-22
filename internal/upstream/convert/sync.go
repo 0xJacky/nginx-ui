@@ -11,6 +11,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/internal/site"
+	"github.com/0xJacky/Nginx-UI/internal/upstream/managed"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
@@ -67,6 +68,9 @@ func siteSyncNodes(p *plan) []*model.Node {
 // at all. Nodes that only receive conf.d get the new group file, as a
 // managed upstream save would send it.
 //
+// The nodes of the site also become sync targets of the group, so later changes
+// to it reach the nodes that got it here.
+//
 // A conversion another node replicated here is not mirrored again: that node
 // already reached every target, and mirroring it back would loop.
 func startSync(ctx context.Context, p *plan, cfg *model.Config, userName string) {
@@ -79,6 +83,10 @@ func startSync(ctx context.Context, p *plan, cfg *model.Config, userName string)
 	nodeIDs := make([]uint64, 0, len(nodes))
 	for _, node := range nodes {
 		nodeIDs = append(nodeIDs, node.ID)
+	}
+
+	if err := managed.AddSyncTargets(cfg, nodeIDs); err != nil {
+		logger.Error(err)
 	}
 
 	if err := config.SyncToRemoteServerExcept(ctx, cfg, userName, nodeIDs); err != nil {

@@ -81,6 +81,18 @@ func saveSyncTargets(cfg *model.Config) error {
 	return err
 }
 
+// AddSyncTargets makes nodeIDs deploy targets of the group file cfg records,
+// next to the ones it has. Later changes to the group replace the file on the
+// nodes, so the overwrite switch goes on with them.
+func AddSyncTargets(cfg *model.Config, nodeIDs []uint64) error {
+	if len(nodeIDs) == 0 {
+		return nil
+	}
+	cfg.SyncNodeIds = lo.Union(cfg.SyncNodeIds, nodeIDs)
+	cfg.SyncOverwrite = true
+	return saveSyncTargets(cfg)
+}
+
 func nonNil(nodeIDs []uint64) []uint64 {
 	if nodeIDs == nil {
 		return []uint64{}
