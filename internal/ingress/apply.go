@@ -183,6 +183,10 @@ func runBatch(ctx context.Context, applies, removes []*model.Ingress, certStates
 			item.result.fail(applyReasonRenderFailed, err)
 			continue
 		}
+		if err := validateGeneratedFiles(item); err != nil {
+			item.result.fail(applyReasonRenderFailed, err)
+			continue
+		}
 		active = append(active, item)
 	}
 	prepared = active
@@ -532,13 +536,44 @@ func checkUpstreamFiles(sitePath string, upstreams map[string]string) error {
 	return nil
 }
 
-func writeItem(tx *fileTxn, item *preparedItem, claimed map[string]string, dryRun bool) error {
+// validateGeneratedFiles creates the directories of the item and holds every
+// generated file the apply would write to the rules of a configuration save
+// without the two-factor step-up: an ingress is applied by a worker, on
+// behalf of a user or a service token, so nobody can confirm a restricted
+// directive, and the renderer emits none. The one thing a valid spec can
+// hold that the rules refuse is a C1 control character (U+0080 to U+009F) in
+// a path prefix or header value. A file that already holds the
+// rendered content is not written, so it is not checked. The error only
+// concerns this item; nothing of it has been written yet.
+func validateGeneratedFiles(item *preparedItem) error {
+	// The directories come first, so the write path is resolved as it will be
+	// at the time of the write.
 	for _, dir := range []string{filepath.Dir(item.sitePath), filepath.Dir(item.enabledPath), managed.Dir()} {
 		if err := nginx.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
 	}
 
+	check := func(path, content string) error {
+		state, err := compareFile(path, content)
+		if err != nil || state == "" {
+			return err
+		}
+		if err := config.ValidateConfigFile(path, content); err != nil {
+			return fmt.Errorf("generated file %s was refused: %w", filepath.Base(path), err)
+		}
+		return nil
+	}
+	for _, upstreamName := range sortedKeys(item.rendered.Upstreams) {
+		if err := check(item.upstreams[upstreamName], item.rendered.Upstreams[upstreamName]); err != nil {
+			return err
+		}
+	}
+	return check(item.sitePath, item.rendered.SiteContent)
+}
+
+// writeItem writes the files of an item that passed validateGeneratedFiles.
+func writeItem(tx *fileTxn, item *preparedItem, claimed map[string]string, dryRun bool) error {
 	before := tx.changes
 	// Read the previous rendering before the site file is replaced.
 	stale := staleUpstreams(item, item.rendered.Upstreams, claimed)
