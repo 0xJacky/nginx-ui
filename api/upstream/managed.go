@@ -93,6 +93,8 @@ func ListManagedUpstreams(c *gin.Context) {
 		"data":     items,
 		"external": external,
 		"dir":      managed.Dir(),
+		// The nodes a new group reaches without choosing any.
+		"inherited_sync_node_ids": managed.InheritedSyncNodeIDs(),
 	})
 }
 
@@ -107,12 +109,33 @@ func GetManagedUpstream(c *gin.Context) {
 	c.JSON(http.StatusOK, detail)
 }
 
+// syncTargetsRequest carries the nodes a group syncs to. Leaving out
+// sync_node_ids keeps the stored targets, so a client that does not know them
+// cannot clear them; an empty list does.
+type syncTargetsRequest struct {
+	SyncNodeIDs   *[]uint64 `json:"sync_node_ids"`
+	SyncOverwrite bool      `json:"sync_overwrite"`
+}
+
+func (r syncTargetsRequest) targets() *managed.SyncTargets {
+	if r.SyncNodeIDs == nil {
+		return nil
+	}
+	return &managed.SyncTargets{NodeIDs: *r.SyncNodeIDs, Overwrite: r.SyncOverwrite}
+}
+
 // createUpstreamRequest lets a create call leave out `zone`: the outer field
 // shadows Upstream.Zone when decoding, so its absence can be told apart from
 // an explicit false.
 type createUpstreamRequest struct {
 	managed.Upstream
+	syncTargetsRequest
 	Zone *bool `json:"zone"`
+}
+
+type updateUpstreamRequest struct {
+	managed.Upstream
+	syncTargetsRequest
 }
 
 // CreateManagedUpstream adds a new upstream group. New groups get a shared
@@ -124,7 +147,7 @@ func CreateManagedUpstream(c *gin.Context) {
 	}
 	req.Upstream.Zone = req.Zone == nil || *req.Zone
 
-	detail, err := managed.Save(&req.Upstream, true, api.ActorName(c))
+	detail, err := managed.SaveWithTargets(&req.Upstream, true, api.ActorName(c), req.targets())
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -136,7 +159,7 @@ func CreateManagedUpstream(c *gin.Context) {
 // name in the path wins over the body, because renaming would orphan every
 // site that references the group.
 func UpdateManagedUpstream(c *gin.Context) {
-	var req managed.Upstream
+	var req updateUpstreamRequest
 	if !cosy.BindAndValid(c, &req) {
 		return
 	}
@@ -145,7 +168,7 @@ func UpdateManagedUpstream(c *gin.Context) {
 		return
 	}
 
-	detail, err := managed.Save(&req, false, api.ActorName(c))
+	detail, err := managed.SaveWithTargets(&req.Upstream, false, api.ActorName(c), req.targets())
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

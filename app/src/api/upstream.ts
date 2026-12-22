@@ -75,6 +75,13 @@ export interface ManagedUpstream {
   extra_directives?: string
 }
 
+// The nodes a group syncs to. They are the deploy targets of its file; leaving
+// them out of a save keeps the stored ones.
+export interface ManagedUpstreamSyncRequest {
+  sync_node_ids?: number[]
+  sync_overwrite?: boolean
+}
+
 export interface UpstreamReference {
   type: 'site' | 'config'
   name: string
@@ -85,6 +92,11 @@ export interface ManagedUpstreamDetail extends ManagedUpstream {
   path: string
   content: string
   references: UpstreamReference[]
+  // Only present on a single group, not in the list.
+  sync_node_ids?: number[]
+  sync_overwrite?: boolean
+  // Nodes the group also reaches because its directory is deployed to them.
+  inherited_sync_node_ids?: number[]
   // "ingress:<name>" when an ingress generates the group; its next apply
   // overwrites changes, so the API refuses them unless forced.
   managed_by?: string
@@ -136,6 +148,8 @@ export interface ManagedUpstreamListResponse {
   data: ManagedUpstreamDetail[]
   external: ExternalUpstream[]
   dir: string
+  // Nodes a new group reaches without choosing any.
+  inherited_sync_node_ids?: number[]
 }
 
 export interface ConvertSiteUpstreamRequest {
@@ -193,11 +207,11 @@ const upstream = {
     return http.get(`/upstreams/${encodeURIComponent(name)}`)
   },
 
-  createManaged(data: ManagedUpstream): Promise<ManagedUpstreamDetail> {
+  createManaged(data: ManagedUpstream & ManagedUpstreamSyncRequest): Promise<ManagedUpstreamDetail> {
     return http.post('/upstreams', data)
   },
 
-  updateManaged(name: string, data: ManagedUpstream, force?: boolean): Promise<ManagedUpstreamDetail> {
+  updateManaged(name: string, data: ManagedUpstream & ManagedUpstreamSyncRequest, force?: boolean): Promise<ManagedUpstreamDetail> {
     return http.post(`/upstreams/${encodeURIComponent(name)}`, data, forceConfig(force))
   },
 

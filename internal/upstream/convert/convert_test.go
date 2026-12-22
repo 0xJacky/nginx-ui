@@ -276,6 +276,11 @@ func TestConvertKeepsNamespaceAndSyncSettings(t *testing.T) {
 	record, err := query.Site.Where(query.Site.Path.Eq(sitePath)).First()
 	require.NoError(t, err)
 	assert.Equal(t, namespace.ID, record.NamespaceID)
+
+	group, err := query.Config.Where(query.Config.Filepath.Eq(groupPath(confDir, "legacy_pool"))).First()
+	require.NoError(t, err)
+	assert.Empty(t, group.SyncNodeIds)
+	assert.False(t, group.SyncOverwrite)
 }
 
 func TestConvertMirrorsToSyncNodes(t *testing.T) {
@@ -337,6 +342,12 @@ func TestConvertMirrorsToSyncNodes(t *testing.T) {
 	record, err := query.Site.Where(query.Site.Path.Eq(sitePath)).First()
 	require.NoError(t, err)
 	assert.Equal(t, []uint64{node.ID}, []uint64(record.SyncNodeIDs))
+
+	// Later changes to the group follow to the node as well.
+	group, err := query.Config.Where(query.Config.Filepath.Eq(groupPath(confDir, "legacy_pool"))).First()
+	require.NoError(t, err)
+	assert.Equal(t, []uint64{node.ID}, []uint64(group.SyncNodeIds))
+	assert.True(t, group.SyncOverwrite)
 }
 
 func TestConvertRollsBackBothFilesWhenTestFails(t *testing.T) {

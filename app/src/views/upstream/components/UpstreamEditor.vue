@@ -6,15 +6,20 @@ import { watchDebounced } from '@vueuse/core'
 import { message } from 'antdv-next'
 import upstream from '@/api/upstream'
 import CodeEditor from '@/components/CodeEditor'
+import NodeSelector from '@/components/NodeSelector'
 import { translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
+import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 import ManagedSiteAlert from '@/views/site/components/ManagedSiteAlert.vue'
 import { refusingIngress } from '../ingressOwner'
+import { initialSyncTargets, syncTargetsPayload } from '../syncTargets'
 import { DEFAULT_ZONE_SIZE_KB, kbToZoneSize, MIN_ZONE_SIZE_KB, zoneSizeToKb } from '../zoneSize'
 
 const props = defineProps<{
   // Name of the upstream to edit; empty to create a new one.
   name?: string
+  // Nodes a new group reaches through a directory deploy.
+  inheritedSyncNodeIds?: number[]
 }>()
 
 const emit = defineEmits<{
@@ -68,6 +73,18 @@ const previewContent = ref('')
 const previewError = ref('')
 
 const isEditing = computed(() => !!props.name)
+
+// Kept out of the form: the targets are not part of the previewed file.
+const loadedSync = ref(initialSyncTargets())
+const sync = ref(initialSyncTargets())
+const inheritedNodeIds = ref<number[]>([])
+
+const nodeStore = useNodeAvailabilityStore()
+const hasNodes = computed(() => nodeStore.getAllNodes().length > 0)
+
+function nodeName(id: number) {
+  return nodeStore.getNodeStatus(id)?.name ?? `#${id}`
+}
 
 // A group an ingress generates is overwritten by the ingress's next apply, so
 // the form stays locked until the operator chooses to edit it anyway; the save
@@ -142,6 +159,9 @@ async function load() {
   previewError.value = ''
   managedBy.value = ''
   forceManaged.value = false
+  loadedSync.value = initialSyncTargets()
+  sync.value = initialSyncTargets()
+  inheritedNodeIds.value = props.inheritedSyncNodeIds ?? []
 
   if (!props.name)
     return
@@ -169,6 +189,9 @@ async function load() {
       extra_directives: detail.extra_directives ?? '',
     })
     references.value = detail.references
+    loadedSync.value = initialSyncTargets(detail)
+    sync.value = initialSyncTargets(detail)
+    inheritedNodeIds.value = detail.inherited_sync_node_ids ?? []
     managedBy.value = detail.managed_by ?? ''
     filePath.value = detail.path
     previewContent.value = detail.content
@@ -219,7 +242,10 @@ function removeServer(index: number) {
 async function save() {
   isSaving.value = true
   try {
-    const payload = toPayload()
+    const payload = {
+      ...toPayload(),
+      ...syncTargetsPayload(loadedSync.value, sync.value),
+    }
     const detail = isEditing.value
       ? await upstream.updateManaged(payload.name, payload, forceManaged.value)
       : await upstream.createManaged(payload)
@@ -444,6 +470,41 @@ async function save() {
             :auto-size="{ minRows: 2, maxRows: 6 }"
             :placeholder="extraDirectivesPlaceholder"
           />
+        </AFormItem>
+
+        <AFormItem
+          v-if="hasNodes || inheritedNodeIds.length > 0"
+          :label="$gettext('Sync to other nodes')"
+          :extra="$gettext('Later changes to this group, including switching a server off, follow to these nodes. Removing a node here leaves the file on it.')"
+        >
+          <NodeSelector
+            v-if="hasNodes"
+            v-model:target="sync.nodeIds"
+            hidden-local
+            data-testid="upstream-sync-nodes"
+          />
+          <ACheckbox
+            v-if="sync.nodeIds.length > 0"
+            v-model:checked="sync.overwrite"
+            class="mt-2"
+            data-testid="upstream-sync-overwrite"
+          >
+            {{ $gettext('Overwrite the file if it already exists on the node') }}
+          </ACheckbox>
+          <div
+            v-if="inheritedNodeIds.length > 0"
+            class="mt-2 flex flex-wrap items-center gap-2 text-gray-500 dark:text-gray-400"
+            data-testid="upstream-sync-inherited"
+          >
+            <span>{{ $gettext('Inherited from a directory deploy:') }}</span>
+            <ATag
+              v-for="id in inheritedNodeIds"
+              :key="id"
+              class="me-0"
+            >
+              {{ nodeName(id) }}
+            </ATag>
+          </div>
         </AFormItem>
 
         <AFormItem

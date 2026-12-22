@@ -41,6 +41,8 @@ type Detail struct {
 	Path       string      `json:"path"`
 	Content    string      `json:"content"`
 	References []Reference `json:"references"`
+	// SyncState is read for a single group only; the list leaves it out.
+	*SyncState
 	// ManagedBy is "ingress:<name>" when an ingress generates the upstream,
 	// so its next apply overwrites changes made here. The API layer fills it
 	// in, because resolving the owner needs the ingress store.
@@ -198,7 +200,11 @@ func Get(name string) (*Detail, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newDetail(u, path, content, refs), nil
+	detail := newDetail(u, path, content, refs)
+	if detail.SyncState, err = syncState(path); err != nil {
+		return nil, err
+	}
+	return detail, nil
 }
 
 // newDetail wraps a parsed upstream for the API and resolves the socket of
@@ -251,8 +257,16 @@ func samePath(a, b string) bool {
 // Save writes the upstream, then tests and reloads nginx. A rejected
 // configuration is rolled back by config.Save. create selects between adding a
 // new upstream and replacing an existing one; renaming is not supported
-// because sites reference the group by its name.
+// because sites reference the group by its name. The change is replicated to
+// the nodes the group already syncs to.
 func Save(u *Upstream, create bool, userName string) (*Detail, error) {
+	return SaveWithTargets(u, create, userName, nil)
+}
+
+// SaveWithTargets is Save that also sets the nodes the group syncs to, starting
+// with this change. Nil targets keep the stored ones. A rejected configuration
+// leaves the stored targets as they were.
+func SaveWithTargets(u *Upstream, create bool, userName string, targets *SyncTargets) (*Detail, error) {
 	content, err := Prepare(u)
 	if err != nil {
 		return nil, err
@@ -293,8 +307,20 @@ func Save(u *Upstream, create bool, userName string) (*Detail, error) {
 		return nil, cosy.WrapErrorWithParams(ErrConfDirUnavailable, err.Error())
 	}
 
-	if err := config.Save(context.Background(), path, content, nil, userName); err != nil {
+	// Without a record config.Save looks up the stored one, targets included.
+	var cfg *model.Config
+	if targets != nil {
+		if cfg, err = syncRecord(path, targets); err != nil {
+			return nil, err
+		}
+	}
+	if err := config.Save(context.Background(), path, content, cfg, userName); err != nil {
 		return nil, ExplainZoneConflict(u, err)
+	}
+	if cfg != nil {
+		if err := saveSyncTargets(cfg); err != nil {
+			return nil, err
+		}
 	}
 
 	// Refresh the availability service right away instead of waiting for the
