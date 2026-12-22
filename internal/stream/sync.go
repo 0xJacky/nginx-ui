@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -78,6 +79,13 @@ func NewSyncResult(node string, siteName string, resp *resty.Response) (s *SyncR
 		logger.Error(err)
 	}
 	return
+}
+
+// ApplyState returns what the node reported about a save, or "" when it runs a
+// version that does not report it.
+func (s *SyncResult) ApplyState() config.ApplyState {
+	state, _ := s.Response["apply_state"].(string)
+	return config.ApplyState(state)
 }
 
 func (s *SyncResult) SetNewName(name string) *SyncResult {

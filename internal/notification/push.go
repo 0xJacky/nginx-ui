@@ -54,6 +54,7 @@ var notificationURLByTitle = map[string]string{
 	"Rename Remote Site Success":              "#/sites/list",
 	"Save Remote Site Error":                  "#/sites/list",
 	"Save Remote Site Success":                "#/sites/list",
+	"Remote Site Reload Pending":              "#/sites/list",
 	"Site Health Check Failed":                "#/sites/list",
 	"Site Health Check Recovered":             "#/sites/list",
 	"Delete Remote Stream Error":              "#/streams",
@@ -66,6 +67,7 @@ var notificationURLByTitle = map[string]string{
 	"Rename Remote Stream Success":            "#/streams",
 	"Save Remote Stream Error":                "#/streams",
 	"Save Remote Stream Success":              "#/streams",
+	"Remote Stream Reload Pending":            "#/streams",
 	"All Recovery Codes Have Been Used":       "#/profile",
 }
 

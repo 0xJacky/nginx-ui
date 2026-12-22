@@ -104,9 +104,11 @@ func SaveLocked(ctx context.Context, name string, content string, overwrite bool
 		name, isEnabled, remoteDeploy, postAction)
 
 	if !isEnabled {
+		options.reportApplyState(config.ApplyStateNotEnabled)
 		logger.Infof("Skipping Nginx test and reload after site save: site=%q reason=not_enabled post_action=%q",
 			name, postAction)
 	} else if remoteDeploy {
+		options.reportApplyState(config.ApplyStateNotEnabled)
 		logger.Infof("Skipping Nginx test and reload after site save: site=%q reason=remote_deploy post_action=%q",
 			name, postAction)
 	} else {
@@ -130,8 +132,10 @@ func SaveLocked(ctx context.Context, name string, content string, overwrite bool
 					return restoreConfigAndReload(path, snapshot)
 				})
 			}
+			options.reportApplyState(config.ApplyStateApplied)
 			logger.Infof("Nginx reload after site save succeeded: site=%q", name)
 		} else {
+			options.reportApplyState(config.ApplyStateReloadPending)
 			logger.Infof("Skipping Nginx reload after site save: site=%q reason=post_action post_action=%q",
 				name, postAction)
 		}
@@ -261,8 +265,9 @@ func syncSave(ctx context.Context, name string, content string) {
 				notification.Error("Save Remote Site Error", "Save site %{name} to %{node} failed", NewSyncResult(node.Name, name, resp))
 				return
 			}
-			logger.Infof("Remote site save succeeded: site=%q node=%q", name, node.Name)
-			notification.Success("Save Remote Site Success", "Save site %{name} to %{node} successfully", NewSyncResult(node.Name, name, resp))
+			result := NewSyncResult(node.Name, name, resp)
+			logger.Infof("Remote site save succeeded: site=%q node=%q apply_state=%q", name, node.Name, result.ApplyState())
+			notifyRemoteSave(result)
 
 			// Mirror the deployment intent only on the node that accepted this
 			// save. Broadcasting here once per successful node creates N-by-N
@@ -276,4 +281,19 @@ func syncSave(ctx context.Context, name string, content string) {
 	}
 
 	wg.Wait()
+}
+
+// notifyRemoteSave reports a save a node accepted, telling a change that is
+// live there from one that only waits for a reload. A node that does not
+// enable the site, or that runs an older version and does not say, is reported
+// as saved and nothing more.
+func notifyRemoteSave(result *SyncResult) {
+	switch result.ApplyState() {
+	case config.ApplyStateApplied:
+		notification.Success("Save Remote Site Success", "Site %{name} is saved to %{node} and applied", result)
+	case config.ApplyStateReloadPending:
+		notification.Info("Remote Site Reload Pending", "Site %{name} is saved to %{node} but not live yet, reload Nginx on the node to apply it", result)
+	default:
+		notification.Success("Save Remote Site Success", "Save site %{name} to %{node} successfully", result)
+	}
 }

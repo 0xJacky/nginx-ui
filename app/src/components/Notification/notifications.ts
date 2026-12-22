@@ -239,6 +239,14 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
   },
   'Save Remote Site Success': {
     title: () => $gettext('Save Remote Site Success'),
+    content: (args: any) => $gettext('Site %{name} is saved to %{node} and applied', args),
+  },
+  'Remote Site Reload Pending': {
+    title: () => $gettext('Remote Site Reload Pending'),
+    content: (args: any) => $gettext('Site %{name} is saved to %{node} but not live yet, reload Nginx on the node to apply it', args),
+  },
+  'Save Remote Site Success_1': {
+    title: () => $gettext('Save Remote Site Success'),
     content: (args: any) => $gettext('Save site %{name} to %{node} successfully', args),
   },
   'Site Health Check Failed': {
@@ -286,6 +294,14 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     content: (args: any) => $gettext('Save stream %{name} to %{node} failed', args),
   },
   'Save Remote Stream Success': {
+    title: () => $gettext('Save Remote Stream Success'),
+    content: (args: any) => $gettext('Stream %{name} is saved to %{node} and applied', args),
+  },
+  'Remote Stream Reload Pending': {
+    title: () => $gettext('Remote Stream Reload Pending'),
+    content: (args: any) => $gettext('Stream %{name} is saved to %{node} but not live yet, reload Nginx on the node to apply it', args),
+  },
+  'Save Remote Stream Success_1': {
     title: () => $gettext('Save Remote Stream Success'),
     content: (args: any) => $gettext('Save stream %{name} to %{node} successfully', args),
   },

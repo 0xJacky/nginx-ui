@@ -122,3 +122,21 @@ func TestOrdinaryStreamSaveClearsSyncNodes(t *testing.T) {
 		})
 	}
 }
+
+// The node that receives a replicated save says whether the change is live.
+func TestSaveStreamReportsApplyState(t *testing.T) {
+	for action, want := range map[string]string{
+		model.PostSyncActionReloadNginx: "applied",
+		"":                              "reload_pending",
+	} {
+		setupStreamWithNodeSettings(t)
+		response := postStream(t, gin.H{
+			"content": "server {\n    listen 9001;\n}\n", "overwrite": true, "post_action": action,
+		}, true)
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+
+		var body map[string]any
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+		assert.Equal(t, want, body["apply_state"])
+	}
+}
