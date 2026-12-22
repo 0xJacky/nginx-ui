@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import type { CPUInfoStat, DiskStat, HostInfoStat, LoadStat, MemStat } from '@/api/analytic'
+import type { ChartRange } from './analyticHistory'
+import type { AnalyticHistory, CPUInfoStat, DiskStat, HostInfoStat, LoadStat, MemStat } from '@/api/analytic'
 import type { Series } from '@/components/Chart/types'
+import { useIntervalFn } from '@vueuse/core'
 import analytic from '@/api/analytic'
 import AreaChart from '@/components/Chart/AreaChart.vue'
 import RadialBarChart from '@/components/Chart/RadialBarChart.vue'
 import { bytesToSize } from '@/lib/helper'
 import { useWebSocket } from '@/lib/websocket'
 import { useSettingsStore } from '@/pinia'
+import { availableRanges, historySeries } from './analyticHistory'
 
 const settings = useSettingsStore()
 
@@ -67,6 +70,61 @@ const disk_io_analytic = reactive([
     data: [],
   },
 ]) as Series[]
+
+// The live series above keep running while a recorded range is shown.
+const chartRange = ref<ChartRange>('live')
+const historyDays = ref(0)
+const chartHistory = shallowRef<AnalyticHistory>()
+
+const rangeOptions = computed(() => [
+  {
+    label: $gettext('Live'),
+    value: 'live',
+  },
+  ...availableRanges(historyDays.value).map(range => ({
+    label: {
+      '1h': $gettext('1 hour'),
+      '12h': $gettext('12 hours'),
+      '1d': $gettext('1 day'),
+      '7d': $gettext('7 days'),
+    }[range],
+    value: range,
+  })),
+])
+
+async function loadHistory() {
+  const range = chartRange.value
+  if (range === 'live')
+    return
+  const result = await analytic.history(range)
+  // Another range may have been chosen in the meantime.
+  if (range === chartRange.value)
+    chartHistory.value = result
+}
+
+watch(chartRange, () => {
+  chartHistory.value = undefined
+  loadHistory()
+})
+useIntervalFn(loadHistory, 60_000)
+
+type HistoryKey = Parameters<typeof historySeries>[1]
+
+function chartSeries(live: Series[], keys: HistoryKey[]): Series[] {
+  if (chartRange.value === 'live')
+    return live
+  const history = chartHistory.value
+  return live.map(({ name }, index) => ({
+    name,
+    data: history
+      ? historySeries(history, keys[index])
+      : [],
+  }))
+}
+
+const cpu_series = computed(() => chartSeries(cpu_analytic_series, ['cpu_user', 'cpu_total']))
+const net_series = computed(() => chartSeries(net_analytic, ['net_recv', 'net_sent']))
+const disk_io_series = computed(() => chartSeries(disk_io_analytic, ['disk_writes', 'disk_reads']))
 
 const memory = reactive({
   total: '',
@@ -160,6 +218,7 @@ onMounted(async () => {
   Object.assign(memory, r.memory)
   Object.assign(disk, r.disk)
   ipAddresses.value = r.ip_addresses ?? []
+  historyDays.value = r.history_days ?? 0
 
   // uptime
   handle_uptime(r.host?.uptime)
@@ -412,6 +471,14 @@ function wsOnMessage(m: MessageEvent) {
         </ACard>
       </ACol>
     </ARow>
+    <AFlex v-if="rangeOptions.length > 1" justify="end" class="mb-4 px-2">
+      <ASegmented
+        v-model:value="chartRange"
+        :options="rangeOptions"
+        :aria-label="$gettext('Time range of the charts')"
+        data-testid="analytic-range"
+      />
+    </AFlex>
     <ARow
       :gutter="[{ xs: 0, sm: 16 }, 16]"
       class="row-two"
@@ -436,7 +503,7 @@ function wsOnMessage(m: MessageEvent) {
             </template>
           </AStatistic>
           <AreaChart
-            :series="cpu_analytic_series"
+            :series="cpu_series"
             :y-formatter="cpu_formatter"
             :max="100"
           />
@@ -476,7 +543,7 @@ function wsOnMessage(m: MessageEvent) {
             </ACol>
           </ARow>
           <AreaChart
-            :series="net_analytic"
+            :series="net_series"
             :y-formatter="net_formatter"
           />
         </ACard>
@@ -514,7 +581,7 @@ function wsOnMessage(m: MessageEvent) {
               </AStatistic>
             </ACol>
           </ARow>
-          <AreaChart :series="disk_io_analytic" />
+          <AreaChart :series="disk_io_series" />
         </ACard>
       </ACol>
     </ARow>

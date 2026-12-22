@@ -51,4 +51,7 @@ type InitResp struct {
 	Memory      analytic.MemStat  `json:"memory"`
 	Disk        analytic.DiskStat `json:"disk"`
 	LoadAvg     *load.AvgStat     `json:"loadavg"`
+	// HistoryDays is how far the time ranges of the charts reach back, zero
+	// when no history is kept.
+	HistoryDays int `json:"history_days"`
 }

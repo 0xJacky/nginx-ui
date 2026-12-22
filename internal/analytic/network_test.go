@@ -121,3 +121,10 @@ func TestBuildCountedInterfaceSetCountsBondOnce(t *testing.T) {
 		t.Fatalf("expected bond slaves without IPs to be excluded so traffic is not double counted")
 	}
 }
+
+func TestNamedInterfaceSetCountsExactlyTheConfiguredOnes(t *testing.T) {
+	got := namedInterfaceSet([]string{" wg0 ", "br-lan", ""})
+	if len(got) != 2 || !got["wg0"] || !got["br-lan"] {
+		t.Fatalf("counted interfaces = %v", got)
+	}
+}

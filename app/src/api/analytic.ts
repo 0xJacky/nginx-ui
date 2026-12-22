@@ -114,11 +114,38 @@ export interface AnalyticInit {
   disk: DiskStat
   memory: MemStat
   loadavg: LoadStat
+  // Days of recorded history; missing on nodes that do not record any.
+  history_days?: number
+}
+
+export type HistoryRange = '1h' | '12h' | '1d' | '7d'
+
+export interface HistoryPoint {
+  time: number
+  cpu_user: number
+  cpu_total: number
+  net_recv: number
+  net_sent: number
+  disk_reads: number
+  disk_writes: number
+}
+
+export interface AnalyticHistory {
+  // Milliseconds
+  start: number
+  step: number
+  // One entry per step; null when nothing was recorded in that time.
+  points: (HistoryPoint | null)[]
 }
 
 const analytic = {
   init(): Promise<AnalyticInit> {
     return http.get('/analytic/init')
+  },
+  history(range: HistoryRange): Promise<AnalyticHistory> {
+    return http.get('/analytic/history', {
+      params: { range },
+    })
   },
   serverWebSocketUrl: '/api/analytic',
   nodesWebSocketUrl: '/api/analytic/nodes',

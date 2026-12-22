@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/shirou/gopsutil/v4/net"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -38,6 +39,18 @@ func buildCountedInterfaceSet(interfaces []networkInterfaceInfo) map[string]bool
 	for _, iface := range interfaces {
 		if shouldCountNetworkInterface(iface) {
 			countedInterfaces[iface.Name] = true
+		}
+	}
+	return countedInterfaces
+}
+
+// namedInterfaceSet counts exactly the interfaces the user configured, virtual
+// ones included.
+func namedInterfaceSet(names []string) map[string]bool {
+	countedInterfaces := make(map[string]bool, len(names))
+	for _, name := range names {
+		if name = strings.TrimSpace(name); name != "" {
+			countedInterfaces[name] = true
 		}
 	}
 	return countedInterfaces
@@ -121,6 +134,9 @@ func GetNetworkStat() (data *net.IOCountersStat, err error) {
 	}
 
 	countedInterfaces := buildCountedInterfaceSet(interfaceInfos)
+	if names := settings.AnalyticSettings.NetworkInterfaces; len(names) > 0 {
+		countedInterfaces = namedInterfaceSet(names)
+	}
 
 	// Accumulate stats only from counted interfaces
 	for _, stat := range networkStats {

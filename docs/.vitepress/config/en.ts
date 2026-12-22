@@ -74,6 +74,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           text: 'Configuration',
           collapsed: false,
           items: [
+            { text: 'Analytic', link: '/guide/config-analytic' },
             { text: 'App', link: '/guide/config-app' },
             { text: 'Auth', link: '/guide/config-auth' },
             { text: 'Backup', link: '/guide/config-backup' },

@@ -14,6 +14,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/process"
 
 	"code.pfad.fr/risefront"
+	"github.com/0xJacky/Nginx-UI/internal/analytic"
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/migrate"
@@ -130,6 +131,7 @@ func Program(ctx context.Context, confPath string) func(l []net.Listener) error 
 				logger.Errorf("Error during server shutdown: %v", err)
 			}
 		}
+		analytic.FlushHistory()
 
 		return nil
 	}

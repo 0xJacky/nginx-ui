@@ -63,6 +63,7 @@ func GenerateAllModel() []any {
 		SiteHealthAlertState{},
 		UpstreamConfig{},
 		AccessList{},
+		AnalyticHistory{},
 		Ingress{},
 		Plugin{},
 		PluginKV{},

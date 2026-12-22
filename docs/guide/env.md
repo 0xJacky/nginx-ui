@@ -26,6 +26,12 @@ Applicable for version v2.0.0-beta.37 and above.
 |-----------------------|----------------------|
 | Name                  | NGINX_UI_DB_NAME     |
 
+## Analytic
+| Configuration Setting | Environment Variable                 |
+|-----------------------|--------------------------------------|
+| HistoryDays           | NGINX_UI_ANALYTIC_HISTORY_DAYS       |
+| NetworkInterfaces     | NGINX_UI_ANALYTIC_NETWORK_INTERFACES |
+
 ## Auth
 | Configuration Setting | Environment Variable                |
 |-----------------------|-------------------------------------|
