@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import { ClusterOutlined, MoreOutlined, PlusOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, useBreakpoints } from '@vueuse/core'
 import { Modal } from 'antdv-next'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { DirectiveEditor, useNgxConfigStore } from '.'
 import ConvertUpstreamModal from './ConvertUpstreamModal.vue'
 import { findDeclaredZone } from './convertZone'
@@ -19,6 +20,8 @@ const props = withDefaults(defineProps<{
 }>(), {
   context: 'http',
 })
+
+const { isReadOnly } = useReadOnly()
 
 const [modal, ContextHolder] = Modal.useModal()
 
@@ -220,7 +223,7 @@ function renameOK() {
                 <span>{{ $gettext('Enabled') }}</span>
                 <ASwitch
                   :checked="isUpstreamServerEnabled(directive)"
-                  :disabled="!hasUpstreamServerAddress(directive)"
+                  :disabled="isReadOnly || !hasUpstreamServerAddress(directive)"
                   :aria-label="$gettext('Enabled')"
                   @change="isEnabled => setUpstreamServerEnabled(directive, isEnabled)"
                 />

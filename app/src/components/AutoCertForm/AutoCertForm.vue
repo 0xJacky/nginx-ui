@@ -9,6 +9,7 @@ import PluginSlot from '@/components/PluginSlot'
 import { useDns01Plugin } from '@/composables/useDns01Plugin'
 import { useMainNodeDns01 } from '@/composables/useMainNodeDns01'
 import { useMustStapleSupport } from '@/composables/useMustStapleSupport'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { DefaultAutoCertKeyType, PrivateKeyTypeList } from '@/constants'
 import { isIPAddress } from '@/utils/certificate'
 import ACMEUserSelector from '@/views/certificate/components/ACMEUserSelector.vue'
@@ -27,6 +28,8 @@ const props = defineProps<{
   /** Editing a certificate that already exists, as opposed to issuing one. */
   existing?: boolean
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const data = defineModel<AutoCertOptions>('options', {
   required: true,
@@ -347,7 +350,7 @@ defineExpose({
         >
           <ASelect
             v-model:value="data.key_type"
-            :disabled="keyTypeReadOnly"
+            :disabled="isReadOnly || keyTypeReadOnly"
             :options="keyTypeOptions"
           />
         </AFormItem>
@@ -393,7 +396,7 @@ defineExpose({
         </div>
         <ASwitch
           v-model:checked="data.must_staple"
-          :disabled="!isMustStapleSupported"
+          :disabled="isReadOnly || !isMustStapleSupported"
           :aria-label="$gettext('OCSP Must Staple')"
         />
       </div>

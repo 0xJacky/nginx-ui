@@ -16,6 +16,7 @@ import {
 } from '@antdv-next/icons'
 import { PluginIcon } from '@nginxui/plugin-market-ui'
 import { localizedPluginDescription, localizedPluginName } from '@/api/plugin'
+import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import { webLink } from '@/lib/helper/webLink'
 import { capabilityIcon, capabilityLabel } from './capabilities'
@@ -48,6 +49,8 @@ const emit = defineEmits<{
   updateDetails: []
   updated: []
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const name = computed(() => localizedPluginName(props.plugin, gettext.current))
 const description = computed(() => localizedPluginDescription(props.plugin, gettext.current))
@@ -170,7 +173,7 @@ function onMenuClick({ key }: { key: string | number }) {
         <ATooltip :title="toggleHint">
           <ASwitch
             :checked="plugin.enabled"
-            :disabled="toggleDisabled"
+            :disabled="isReadOnly || toggleDisabled"
             :loading="toggling"
             @change="checked => emit('toggle', Boolean(checked))"
           />

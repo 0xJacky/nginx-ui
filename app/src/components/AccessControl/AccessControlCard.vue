@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useReadOnly } from '@/composables/useReadOnly'
 import { listOptions, PublicValue } from './options'
 import { useAccessControlStore } from './store'
 
@@ -8,6 +9,8 @@ const props = withDefaults(defineProps<{
 }>(), {
   context: 'http',
 })
+
+const { isReadOnly } = useReadOnly()
 
 const store = useAccessControlStore()
 const { lists, isApplying, isLoadingLists, stateError } = storeToRefs(store)
@@ -48,7 +51,7 @@ function onChange(selected: unknown) {
 </script>
 
 <template>
-  <div class="mb-4">
+  <div v-if="!isReadOnly" class="mb-4">
     <AFlex align="center" justify="space-between" class="mb-2">
       <h3 class="mb-0!">
         {{ $gettext('Access Control') }}

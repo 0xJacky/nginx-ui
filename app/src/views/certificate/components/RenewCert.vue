@@ -2,6 +2,7 @@
 import type { AutoCertOptions } from '@/api/auto_cert'
 import { SyncOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useGlobalStore } from '@/pinia'
 import { useCertStore } from '../store'
 import IssueCertModal from './IssueCertModal.vue'
@@ -16,6 +17,8 @@ const emit = defineEmits<{
   renewed: [void]
   saved: [void]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const certStore = useCertStore()
 const refModal = useTemplateRef('refModal')
@@ -47,7 +50,7 @@ const { processingStatus } = storeToRefs(globalStore)
     >
       <AButton
         type="primary"
-        :disabled="processingStatus.auto_cert_processing"
+        :disabled="isReadOnly || processingStatus.auto_cert_processing"
         @click="issueCert"
       >
         <template #icon>

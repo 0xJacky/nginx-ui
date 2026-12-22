@@ -2,6 +2,7 @@
 import type { Rule } from 'antdv-next'
 import type { SettingsField, SettingsSchema } from '@/api/plugin'
 import ListFieldInput from '@/components/ListFieldInput'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translatePluginText as t } from '@/plugin/text'
 import { changedSettingKeys } from './settingsForm'
 
@@ -22,6 +23,8 @@ const emit = defineEmits<{
   discard: []
   test: []
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const values = defineModel<Record<string, unknown>>('values', {
   required: true,
@@ -146,7 +149,7 @@ const rules = computed(() => {
     <AButton
       v-if="props.canTest"
       :loading="props.testing"
-      :disabled="props.saving"
+      :disabled="isReadOnly || props.saving"
       class="mb-4"
       @click="emit('test')"
     >
@@ -158,7 +161,7 @@ const rules = computed(() => {
         {{ $ngettext('%{count} unsaved', '%{count} unsaved', changedCount, { count: String(changedCount) }) }}
       </span>
       <div class="flex gap-2">
-        <AButton :disabled="props.saving" @click="emit('discard')">
+        <AButton :disabled="isReadOnly || props.saving" @click="emit('discard')">
           {{ $gettext('Discard') }}
         </AButton>
         <AButton type="primary" html-type="submit" :loading="props.saving">

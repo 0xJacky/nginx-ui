@@ -10,12 +10,14 @@ import { useDebounceFn } from '@vueuse/core'
 import accessList from '@/api/access_list'
 import { useNgxConfigStore } from '@/components/NgxConfigEditor'
 import { patchNgxConfig } from '@/components/NgxConfigEditor/patchConfig'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translateError } from '@/lib/http/error'
 
 // Access state of the site or stream open in the editor. The backend detects
 // and rewrites the access directives, so basic mode, advanced mode and the
 // batch actions share one implementation.
 export const useAccessControlStore = defineStore('accessControl', () => {
+  const { isReadOnly } = useReadOnly()
   const ngxConfigStore = useNgxConfigStore()
   const { ngxConfig, configText } = storeToRefs(ngxConfigStore)
 
@@ -46,7 +48,8 @@ export const useAccessControlStore = defineStore('accessControl', () => {
   let seq = 0
 
   async function refresh() {
-    if (!active.value)
+    // Parsing the submitted configuration is refused to read-only users.
+    if (!active.value || isReadOnly.value)
       return
     const ticket = ++seq
     try {

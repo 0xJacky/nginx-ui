@@ -157,7 +157,7 @@ async function save() {
 
       <FooterToolBar>
         <ASpace>
-          <AButton @click="router.push('/streams')">
+          <AButton :disabled="false" @click="router.push('/streams')">
             {{ $gettext('Back') }}
           </AButton>
           <AButton

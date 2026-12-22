@@ -5,10 +5,13 @@ import type { NgxDirective, NgxServer } from '@/api/ngx'
 import type { SiteDNSRecord } from '@/api/site'
 import { Tag } from 'antdv-next'
 import { Fragment, h } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { isAllowedDnsProvider } from '@/constants/dns_providers'
 import { useDnsStore } from '@/pinia/moudule/dns'
 import { findMatchingDNSRecordIds } from '@/utils/dnsRecordMatching'
 import { useSiteEditorStore } from '../SiteEditor/store'
+
+const { isReadOnly } = useReadOnly()
 
 const { message } = useGlobalApp()
 const dnsStore = useDnsStore()
@@ -649,7 +652,7 @@ async function recreateRecord(linkedRecord: LinkedDNSRecord) {
               size="small"
               danger
               :loading="loading"
-              :disabled="!linkedRecord.recreateContent"
+              :disabled="isReadOnly || !linkedRecord.recreateContent"
               @click="recreateRecord(linkedRecord)"
             >
               {{ $gettext('Recreate DNS Record') }}
@@ -683,7 +686,7 @@ async function recreateRecord(linkedRecord: LinkedDNSRecord) {
               mode="multiple"
               :placeholder="$gettext('Select existing record')"
               :loading="loading"
-              :disabled="createNewRecord"
+              :disabled="isReadOnly || createNewRecord"
               max-tag-count="responsive"
               :options="recordOptions"
               allow-clear

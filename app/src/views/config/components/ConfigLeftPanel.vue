@@ -298,7 +298,7 @@ function openHistory() {
 
     <FooterToolbar>
       <ASpace>
-        <AButton @click="goBack">
+        <AButton :disabled="false" @click="goBack">
           {{ $gettext('Back') }}
         </AButton>
         <AButton @click="formatCode">

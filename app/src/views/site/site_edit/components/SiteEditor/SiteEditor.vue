@@ -10,6 +10,7 @@ import InspectConfig from '@/components/InspectConfig'
 import NgxConfigEditor from '@/components/NgxConfigEditor'
 import { siteUpstreamContextKey } from '@/components/NgxConfigEditor/siteUpstreamContext'
 import UpstreamCards from '@/components/UpstreamCards/UpstreamCards.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { ConfigStatus } from '@/constants'
 import ManagedSiteAlert from '@/views/site/components/ManagedSiteAlert.vue'
 import Cert from '@/views/site/site_edit/components/Cert'
@@ -18,6 +19,8 @@ import EditorHTTPSCard from '@/views/site/site_edit/components/HTTPS/EditorHTTPS
 import { extractSiteDomains, hasTLSServer, sameStringList } from '@/views/site/site_edit/components/HTTPS/siteHTTPSState'
 import QuickSetupModal from '@/views/site/site_edit/components/QuickSetupModal.vue'
 import { useSiteEditorStore } from './store'
+
+const { isReadOnly } = useReadOnly()
 
 const route = useRoute()
 
@@ -183,7 +186,7 @@ async function save() {
         </AButton>
         <AButton
           type="link"
-          :disabled="isManagedLocked"
+          :disabled="isManagedLocked || isReadOnly"
           @click="quickSetupOpen = true"
         >
           <template #icon>
@@ -303,13 +306,13 @@ async function save() {
 
     <FooterToolBar>
       <ASpace>
-        <AButton @click="$router.push('/sites/list')">
+        <AButton :disabled="false" @click="$router.push('/sites/list')">
           {{ $gettext('Back') }}
         </AButton>
         <AButton
           type="primary"
           :loading="saving"
-          :disabled="isManagedLocked"
+          :disabled="isManagedLocked || isReadOnly"
           @click="save"
         >
           {{ $gettext('Save') }}

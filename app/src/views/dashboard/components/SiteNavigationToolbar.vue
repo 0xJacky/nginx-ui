@@ -6,6 +6,13 @@ import {
   SaveOutlined,
   SettingOutlined,
 } from '@antdv-next/icons'
+import { useReadOnly } from '@/composables/useReadOnly'
+
+defineProps<Props>()
+
+defineEmits<Emits>()
+
+const { isReadOnly } = useReadOnly()
 
 interface Props {
   isConnected: boolean
@@ -23,9 +30,6 @@ interface Emits {
   (e: 'cancelSettings'): void
   (e: 'addMonitor'): void
 }
-
-defineProps<Props>()
-defineEmits<Emits>()
 </script>
 
 <template>
@@ -53,7 +57,7 @@ defineEmits<Emits>()
       <div class="flex flex-wrap gap-2">
         <AButton
           v-if="settingsMode"
-          :disabled="!hasSites"
+          :disabled="isReadOnly || !hasSites"
           @click="$emit('bulkAlerts')"
         >
           {{ $gettext('Failure notifications for all sites') }}

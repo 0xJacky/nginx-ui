@@ -4,6 +4,7 @@ import type { OpenaiSettings } from '@/api/settings'
 import type { CosyError } from '@/lib/http/types'
 import { debounce } from 'lodash'
 import llm from '@/api/llm'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
 
@@ -37,6 +38,7 @@ export function useLLMModelDiscovery(openai: Ref<OpenaiSettings | undefined>, is
   const models = ref<LLMModel[]>()
   const errorMessage = ref('')
 
+  const { isReadOnly } = useReadOnly()
   let controller: AbortController | undefined
 
   const connection = computed(() => {
@@ -55,7 +57,8 @@ export function useLLMModelDiscovery(openai: Ref<OpenaiSettings | undefined>, is
 
   async function refresh() {
     const request = connection.value
-    if (!request)
+    // Asking the provider is refused to read-only users.
+    if (!request || isReadOnly.value)
       return
 
     controller?.abort()

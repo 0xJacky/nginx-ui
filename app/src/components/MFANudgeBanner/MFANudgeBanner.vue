@@ -5,7 +5,7 @@ import { useUserStore } from '@/pinia'
 
 const router = useRouter()
 const userStore = useUserStore()
-const { info, twoFAStatus } = storeToRefs(userStore)
+const { info, isReadOnly, twoFAStatus } = storeToRefs(userStore)
 
 // The 2FA status and the demo flag both describe the node this browser
 // signed in to, not the selected node. The banner stays hidden until the
@@ -74,14 +74,17 @@ function openPolicy() {
     @close="dismiss"
   >
     <template #description>
-      <div>
+      <div v-if="isReadOnly">
+        {{ $gettext('Set up an authenticator app or a passkey to protect your sign-in.') }}
+      </div>
+      <div v-else>
         {{ $gettext('Sensitive actions are only confirmed with step-up verification for accounts that have an authenticator app or a passkey. Set one up, then consider turning on \'Require MFA for all users\' so every account must enroll.') }}
       </div>
       <AFlex class="mt-2" wrap="wrap" gap="small">
         <AButton size="small" type="primary" @click="openEnrolment">
           {{ $gettext('Set up 2FA') }}
         </AButton>
-        <AButton size="small" @click="openPolicy">
+        <AButton v-if="!isReadOnly" size="small" @click="openPolicy">
           {{ $gettext('Require MFA for all users') }}
         </AButton>
       </AFlex>

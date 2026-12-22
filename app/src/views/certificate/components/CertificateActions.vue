@@ -18,7 +18,7 @@ function handleBack() {
 <template>
   <FooterToolBar>
     <ASpace>
-      <AButton @click="handleBack">
+      <AButton :disabled="false" @click="handleBack">
         {{ $gettext('Back') }}
       </AButton>
 

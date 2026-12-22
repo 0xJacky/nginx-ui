@@ -4,11 +4,14 @@ import { CopyOutlined } from '@antdv-next/icons'
 import snippet from '@/api/snippet'
 import BaseEditor from '@/components/BaseEditor'
 import FooterToolBar from '@/components/FooterToolbar'
+import { useReadOnly } from '@/composables/useReadOnly'
 import SnippetCode from './components/SnippetCode.vue'
 import SnippetPreview from './components/SnippetPreview.vue'
 import VariableSummary from './components/VariableSummary.vue'
 import { useSnippetDescription } from './description'
 import { toRows } from './variables'
+
+const { isReadOnly } = useReadOnly()
 
 const route = useRoute()
 const router = useRouter()
@@ -92,7 +95,7 @@ function copyAsSnippet() {
           :lines="[8, 40]"
           readonly
         />
-        <section class="mt-6">
+        <section v-if="!isReadOnly" class="mt-6">
           <div class="mb-3 flex flex-wrap items-baseline gap-x-2">
             <span class="text-base font-medium">{{ $gettext('Preview') }}</span>
             <span class="hint text-sm">{{ $gettext('Updates as the snippet changes.') }}</span>
@@ -159,12 +162,12 @@ function copyAsSnippet() {
 
   <FooterToolBar>
     <ASpace>
-      <AButton @click="router.push({ path: '/sites/snippets', query: { tab: 'builtin' } })">
+      <AButton :disabled="false" @click="router.push({ path: '/sites/snippets', query: { tab: 'builtin' } })">
         {{ $gettext('Back') }}
       </AButton>
       <AButton
         type="primary"
-        :disabled="!source"
+        :disabled="isReadOnly || !source"
         @click="copyAsSnippet"
       >
         <template #icon>

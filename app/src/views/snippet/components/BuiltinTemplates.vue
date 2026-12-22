@@ -3,6 +3,7 @@ import type { TableColumnsType } from 'antdv-next'
 import type { BuiltinTemplate } from '@/api/snippet'
 import { CopyOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, useBreakpoints } from '@vueuse/core'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useSnippetDescription } from '../description'
 import SnippetPeek from './SnippetPeek.vue'
 
@@ -11,6 +12,8 @@ const props = defineProps<{
   loading: boolean
   filterText: string
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const router = useRouter()
 const { describe } = useSnippetDescription()
@@ -151,6 +154,7 @@ function copyAsSnippet(template: BuiltinTemplate) {
           class="mt-1"
         >
           <AButton
+            v-if="!isReadOnly"
             size="small"
             @click="copyAsSnippet(record as BuiltinTemplate)"
           >
@@ -177,6 +181,7 @@ function copyAsSnippet(template: BuiltinTemplate) {
           {{ $gettext('View') }}
         </AButton>
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           @click="copyAsSnippet(record as BuiltinTemplate)"

@@ -2,11 +2,14 @@
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
 import { useGlobalApp } from '@/composables/useGlobalApp'
 import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { getErrorMessage } from '@/lib/http'
 import { isTwoFactorCancelled } from '@/lib/http/error'
 import { marketplaceConsentView, marketplaceSwitchState } from '@/lib/plugin/marketplaceConsent'
 import TrustedPublishers from '../components/TrustedPublishers.vue'
 import useSystemSettingsStore from '../store'
+
+const { isReadOnly } = useReadOnly()
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)
@@ -157,7 +160,7 @@ const cpuLimit = limitModel('cpu_percent')
         <ASwitch
           v-if="marketplaceSwitch.mode === 'answer'"
           :checked="marketplaceSwitch.checked"
-          :disabled="!marketplaceSwitch.editable"
+          :disabled="isReadOnly || !marketplaceSwitch.editable"
           :loading="consent.saving.value"
           data-testid="marketplace-switch"
           @change="onMarketplaceSwitch"
@@ -246,7 +249,7 @@ const cpuLimit = limitModel('cpu_percent')
         <AInputNumber
           v-model:value="memoryLimit"
           :min="0"
-          :disabled="!resourceLimitsSupported"
+          :disabled="isReadOnly || !resourceLimitsSupported"
           :placeholder="$gettext('Unlimited')"
           suffix="MiB"
           class="w-40"
@@ -260,7 +263,7 @@ const cpuLimit = limitModel('cpu_percent')
         <AInputNumber
           v-model:value="cpuLimit"
           :min="0"
-          :disabled="!resourceLimitsSupported"
+          :disabled="isReadOnly || !resourceLimitsSupported"
           :placeholder="$gettext('Unlimited')"
           suffix="%"
           class="w-40"

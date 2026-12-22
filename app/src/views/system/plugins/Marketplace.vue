@@ -6,6 +6,7 @@ import { ArrowUpOutlined, DisconnectOutlined, ReloadOutlined, SafetyCertificateO
 import { refDebounced } from '@vueuse/core'
 import { catalogEntryName, getMarketplaceList } from '@/api/plugin_marketplace'
 import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
+import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import { getErrorMessage } from '@/lib/http'
 import { marketplaceConsentView, mayLoadMarketplace } from '@/lib/plugin/marketplaceConsent'
@@ -18,6 +19,8 @@ import PluginDetailDrawer from './marketplace/PluginDetailDrawer.vue'
 import { rememberSources, useSourceName } from './marketplace/sources'
 import SourcesModal from './marketplace/SourcesModal.vue'
 import { findSingleUpdateEntry } from './updates'
+
+const { isReadOnly } = useReadOnly()
 
 const updatesOnly = defineModel<boolean>('updatesOnly', { default: false })
 
@@ -258,13 +261,13 @@ onMounted(async () => {
 
       <div class="ml-auto flex flex-wrap gap-2">
         <!-- Refreshing and checking the sources both read the catalogs. -->
-        <AButton :loading="loading" :disabled="isBlocked" @click="refreshAll(true)">
+        <AButton :loading="loading" :disabled="isReadOnly || isBlocked" @click="refreshAll(true)">
           <template #icon>
             <ReloadOutlined />
           </template>
           {{ $gettext('Refresh') }}
         </AButton>
-        <AButton :disabled="isBlocked" @click="sourcesOpen = true">
+        <AButton :disabled="isReadOnly || isBlocked" @click="sourcesOpen = true">
           <template #icon>
             <SettingOutlined />
           </template>
