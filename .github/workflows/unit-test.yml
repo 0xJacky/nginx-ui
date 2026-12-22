@@ -18,6 +18,7 @@ on:
       - ".github/workflows/build.yml"
       - ".github/workflows/unit-test.yml"
       - ".github/scripts/**"
+      - "app/src/constants/errors/**"
   pull_request:
     paths:
       - "**/*.go"
@@ -33,6 +34,7 @@ on:
       - ".github/workflows/build.yml"
       - ".github/workflows/unit-test.yml"
       - ".github/scripts/**"
+      - "app/src/constants/errors/**"
 
 permissions:
   contents: read
@@ -54,6 +56,19 @@ jobs:
 
       - name: Download Go modules
         run: bash .github/scripts/retry.sh -- go mod download
+
+      - name: Check generated error definitions
+        env:
+          # Build like the unit tests below, so that they reuse the packages.
+          GOFLAGS: -race
+        run: |
+          go generate ./cmd/errdef
+          # git diff leaves out files that git does not know yet.
+          git add --intent-to-add app/src/constants/errors
+          if ! git diff --exit-code -- app/src/constants/errors; then
+            echo "::error title=Error definitions are out of date::Run 'go generate ./cmd/errdef' in the project root and commit the changes in app/src/constants/errors."
+            exit 1
+          fi
 
       - name: Run unit tests
         run: >-
