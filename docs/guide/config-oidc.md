@@ -4,6 +4,8 @@ This section describes how to configure an OpenID Connect identity provider (for
 
 Login is done through the IdP's authorization code flow. Nginx UI opens your browser to the provider, the provider redirects back to `/api/oidc_callback` with a one-time authorization code, and Nginx UI exchanges that code for a token to identify the user.
 
+To use accounts from LDAP or Active Directory, see [LDAP and Active Directory](./ldap-through-oidc).
+
 ## Endpoint
 - Type: `string`
 

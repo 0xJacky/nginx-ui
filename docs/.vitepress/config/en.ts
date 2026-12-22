@@ -69,6 +69,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           items: [
             { text: 'Command Line Interface', link: '/guide/cli' },
             { text: 'User Roles', link: '/guide/user-roles' },
+            { text: 'LDAP and Active Directory', link: '/guide/ldap-through-oidc' },
             { text: 'MFA Policy and Recovery', link: '/guide/mfa' },
             { text: 'Ingress API', link: '/guide/ingress' },
             { text: 'Access Lists', link: '/guide/access-lists' },
