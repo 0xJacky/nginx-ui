@@ -352,6 +352,48 @@ msgstr "اختر بيانات الاعتماد"
 msgid "Manage"
 msgstr "إدارة"
 
+msgid "No password"
+msgstr "بدون كلمة مرور"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"يحتوي هذا الخادم على توجيهات auth_basic لم تُكتب بواسطة Nginx UI. أزلها "
+"لاختيار ملف كلمات مرور هنا."
+
+msgid "Visitors are not asked for a password."
+msgstr "لا يُطلب من الزوار إدخال كلمة مرور."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"يجب على الزوار تسجيل الدخول كأحد مستخدمي %{name}. يمكن للمواقع (location) أن "
+"ترث هذا الإعداد أو تتيح الوصول بلا قيود أو تستخدم ملفًا آخر."
+
+msgid "Password Protection"
+msgstr "الحماية بكلمة مرور"
+
+msgid "Manage password files"
+msgstr "إدارة ملفات كلمات المرور"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr ""
+"يحتوي هذا الموقع (location) على توجيهات auth_basic لم تُكتب بواسطة Nginx UI."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr ""
+"يبقى مفتوحًا بدون كلمة مرور حتى تتمكن عمليات تجديد الشهادات من الوصول إلى "
+"تحدي ACME."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "يجب على الزوار تسجيل الدخول كأحد مستخدمي %{name}."
+
+msgid "Same as the server."
+msgstr "مثل إعداد الخادم."
+
 msgid "Local"
 msgstr "محلي"
 
@@ -770,25 +812,25 @@ msgid "Delete"
 msgstr "حذف"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "طلبات سوق الإضافات"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "هل تريد السماح بطلبات سوق الإضافات؟"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "طلبات السوق مسموح بها"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "طلبات السوق معطّلة"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "فشل حفظ اختيارك"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "فشل إخفاء الإشعار"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "يتصل Nginx UI بسوق الإضافات"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -798,27 +840,32 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"يتصل هذا التثبيت بسوق الإضافات على plugins.nginxui.com مرة يوميًا وعند فتح "
+"صفحة الإضافات، وينزّل إضافة DNS-01 عندما تحتاج إليها شهادة وتكون غير موجودة. "
+"تستمر التثبيتات التي كانت موجودة قبل إضافة هذا الإشعار في ذلك ما لم توقفه. "
+"لا تحمل الطلبات معرّف المثيل ولا أي حساب، لكن الخوادم ترى عنوان IP العام "
+"الخاص بك."
 
 msgid "Got it"
-msgstr ""
+msgstr "فهمت"
 
 msgid "Details"
 msgstr "تفاصيل"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "إعدادات الإضافات"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "ينطبق هذا الاختيار على العقدة %{name}."
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "لن يُرسل أي شيء إلى السوق حتى تختار."
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "إيقاف طلبات السوق"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "عدم السماح"
 
 msgid "Allow"
 msgstr "السماح"
@@ -827,14 +874,18 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"سوق الإضافات هو فهرس على الإنترنت. استخدامه يعني أن Nginx UI يرسل طلبات إلى "
+"الإنترنت، وفي الخلفية أيضًا. فيما يلي تفاصيل هذه الطلبات."
 
 msgid "What is contacted"
-msgstr ""
+msgstr "الجهات التي يتم الاتصال بها"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"فهارس الإضافات: %{hosts}. يوفّر الفهرس الرسمي أيضًا قائمة مفاتيح التوقيع "
+"الخاصة بالشركاء."
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -842,6 +893,10 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"العناوين التي يدرجها الفهرس لأوصاف الإضافات وحزمها. بالنسبة إلى الفهرس "
+"الرسمي، توجد هذه العناوين على GitHub. يجلب Nginx UI ملفات GitHub عبر وكيل "
+"GitHub المحدد في التفضيلات، وهو cloud.nginxui.com ما لم تغيّره، ويجلبها "
+"مباشرة من GitHub عندما يرفض الوكيل الطلب."
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -851,15 +906,22 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"أثناء فتح السوق، يحمّل متصفحك أيقونات الإضافات ولقطات الشاشة مباشرة من مضيفي "
+"الفهارس ومن plugin-media.nginxui.com ومن مضيفي حزم الإضافات ومن GitHub. قد "
+"يعرض وصف الإضافة وملاحظات إصدارها أيضًا صورًا من أي مضيف اختاره مؤلفها. تصدر "
+"عمليات التحميل هذه من متصفحك، ولذلك تُظهر عنوان IP الخاص به، وتُظهر عنوان "
+"Nginx UI هذا بصفته المُحيل."
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "متى تُرسل الطلبات"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"بعد بدء تشغيل Nginx UI بنحو 5 دقائق ثم مرة يوميًا: لتحديث الفهرس، والتحقق من "
+"وجود تحديثات للإضافات المثبتة، وتثبيتها إذا كانت التحديثات التلقائية مفعّلة."
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -867,41 +929,54 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"عند بدء تشغيل Nginx UI ومرة يوميًا: لتحديث قائمة مفاتيح الشركاء، وتثبيت إضافة "
+"DNS-01 عندما تستخدم شهادة DNS-01 وتكون الإضافة غير موجودة، وتحديث إضافة "
+"رسمية توقفت عن العمل بعد ترقية Nginx UI."
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"عند فتح صفحة الإضافات أو السوق، أو عرض إضافة، أو تثبيت إضافة أو تحديثها، أو "
+"اختبار عنوان فهرس، أو مزامنة الإضافات مع عقد المجموعة."
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"عند تفعيل المزامنة التلقائية مع المجموعة لإضافة ما: كلما كانت عقدة متأخرة عن "
+"الإصدار الحالي، ويجري التحقق من ذلك كل 10 دقائق."
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "ما تحمله الطلبات"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"هي عمليات تنزيل عادية للملفات (طلبات GET) عبر HTTPS. لا يُستخدم HTTP العادي "
+"إلا لعنوان فهرس أو وكيل حددته ببادئة http://، أو لعمليات التنزيل بعد أن تسمح "
+"بعناوين التنزيل غير الآمنة."
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"لا يضيف Nginx UI معرّف المثيل ولا أي حساب ولا قائمة بالإضافات المثبتة لديك."
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"مثل أي طلب، تُظهر للخادم عنوان IP العام الخاص بك، ويُظهر التنزيل الإضافة "
+"والإصدار المطلوبين."
 
 msgid "Your choice"
-msgstr ""
+msgstr "اختيارك"
 
 msgid "If you allow them, the marketplace works as described above."
-msgstr ""
+msgstr "إذا سمحت بها، يعمل السوق كما هو موضح أعلاه."
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -909,26 +984,36 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"إذا لم تسمح بها، فلن يرسل Nginx UI أيًا من هذه الطلبات. يظل بالإمكان تثبيت "
+"الإضافات من ملفات مرفوعة ومن دليل الحزم دون اتصال. تحتاج الشهادات التي "
+"تستخدم DNS-01 إلى إضافة DNS-01، وهي مضمّنة في صورة Docker الرسمية، بينما "
+"يتعيّن على التثبيتات الأخرى تثبيتها من ملف."
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
-msgstr ""
+msgstr "يمكنك تغيير ذلك في أي وقت من التفضيلات > الإضافات > طلبات السوق."
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "اقرأ المزيد في التوثيق"
 
 msgid "Your account has no second factor"
-msgstr ""
+msgstr "لا يحتوي حسابك على عامل تحقق ثانٍ"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr "قم بإعداد تطبيق مصادقة أو مفتاح مرور لحماية تسجيل دخولك."
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"لا تُؤكَّد الإجراءات الحساسة بتحقق إضافي إلا للحسابات التي لديها تطبيق مصادقة "
+"أو مفتاح مرور. قم بإعداد أحدهما، ثم فكّر في تفعيل «اشتراط MFA لجميع "
+"المستخدمين» حتى يتعيّن على كل حساب التسجيل."
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "إعداد المصادقة الثنائية"
 
 msgid "Require MFA for all users"
 msgstr "اشتراط MFA لجميع المستخدمين"
@@ -1335,6 +1420,16 @@ msgstr "إعادة تشغيل Nginx البعيد بنجاح"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "تم إعادة تشغيل Nginx بنجاح على %{node}"
 
+msgid "Access List Reload Failed"
+msgstr "فشلت إعادة تحميل قائمة الوصول"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"تم حفظ قوائم الوصول %{lists} ولكن لم يتم تطبيقها، لأنه تعذّرت إعادة تحميل "
+"Nginx: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "خطأ في تكوين النسخ الاحتياطي التلقائي"
 
@@ -1446,51 +1541,56 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "تمت مزامنة الشهادة %{cert_name} إلى %{node_name} بنجاح"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "تعذّر تجديد الشهادة"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"تطلب الشهادة %{name} خيار OCSP Must-Staple الذي لم يعد Let's Encrypt يصدره"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "توقفت جهة إصدار الشهادات عن العمل"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
-msgstr ""
+msgstr "تستخدم الشهادة %{name} جهة Buypass التي لم تعد تصدر شهادات"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "التجديد التلقائي للشهادة معطّل"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "التجديد التلقائي للشهادة %{name} معطّل"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "أُزيل استخدام شهادة العميل"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"الشهادة %{name} هي شهادة عميل لـ upstream، لكن جهة إصدارها لم تعد تصدر "
+"شهادات لمصادقة العميل"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "التحقق من صحة الشهادة غير متاح"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
-msgstr ""
+msgstr "لا توجد إضافة مفعّلة توفّر مزود DNS %{provider} للشهادة %{name}"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "بيانات اعتماد DNS للشهادة %{name} مفقودة"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "فترة تجديد الشهادة طويلة جدًا"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"فترة التجديد البالغة %{days} يومًا طويلة جدًا بالنسبة إلى الشهادات الصالحة "
+"لمدة %{validity} يومًا التي يصدرها Let's Encrypt ابتداءً من %{date}"
 
 msgid "Sync Config Error"
 msgstr "خطأ في تزامن التكوين"
@@ -1669,6 +1769,19 @@ msgstr "فشل حفظ الموقع %{name} إلى %{node}"
 msgid "Save Remote Site Success"
 msgstr "حفظ الموقع البعيد بنجاح"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "تم حفظ الموقع %{name} على %{node} وتطبيقه"
+
+msgid "Remote Site Reload Pending"
+msgstr "الموقع البعيد بانتظار إعادة التحميل"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"تم حفظ الموقع %{name} على %{node} لكنه لم يدخل حيز التنفيذ بعد، أعد تحميل "
+"Nginx على العقدة لتطبيقه"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "تم حفظ الموقع %{name} على %{node} بنجاح"
 
@@ -1744,6 +1857,19 @@ msgstr "فشل حفظ الدفق %{name} إلى %{node}"
 
 msgid "Save Remote Stream Success"
 msgstr "حفظ البث عن بُعد بنجاح"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "تم حفظ البث %{name} على %{node} وتطبيقه"
+
+msgid "Remote Stream Reload Pending"
+msgstr "البث عن بُعد بانتظار إعادة التحميل"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"تم حفظ البث %{name} على %{node} لكنه لم يدخل حيز التنفيذ بعد، أعد تحميل "
+"Nginx على العقدة لتطبيقه"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "تم حفظ الدفق %{name} في %{node} بنجاح"
@@ -1895,7 +2021,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "دعم التواصل مع الخادم الخلفي عبر بروتوكول WebSocket."
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "لم يتم النسخ: تغيّرت القيمة قبل إظهارها"
 
 msgid "Copied"
 msgstr "تم النسخ"
@@ -2232,6 +2358,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"يرفض Let's Encrypt طلبات الشهادات التي تطلب OCSP Must Staple منذ %{date}، "
+"ولذلك فإن الخيار معطّل."
 
 msgid "Failed to get performance data"
 msgstr "فشل في الحصول على بيانات الأداء"
@@ -2406,6 +2534,9 @@ msgstr "فشل في كتابة ملف قائمة الوصول: {0}"
 
 msgid "Node analytics failed: {0}"
 msgstr "فشل تحليل العقد: {0}"
+
+msgid "Unknown time range"
+msgstr "نطاق زمني غير معروف"
 
 msgid "Failed to create temporary directory"
 msgstr "فشل إنشاء الدليل المؤقت"
@@ -2658,20 +2789,72 @@ msgstr "فشل في إنشاء دليل التخزين {0}: {1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "لا يمكن الوصول إلى مسار التخزين {0}: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "اسم ملف كلمات المرور مطلوب ويجب أن يكون في سطر واحد"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "المعرّف {0} مستخدم بالفعل في ملف كلمات مرور آخر"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
+msgstr "{0} موجود بالفعل ولم يتم إنشاؤه بواسطة Nginx UI؛ اختر معرّفًا آخر"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "تنسيق التجزئة هذا غير مدعوم من Nginx على هذا النظام"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
 msgstr ""
+"يجب أن يتكون اسم المستخدم من أحرف وأرقام والرموز . _ @ + -، وأن يبدأ بحرف أو "
+"رقم، وألا يتجاوز 64 حرفًا"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "يجب أن يتراوح طول كلمة المرور بين 1 و{0} بايت وألا تحتوي على أحرف تحكم"
+
+msgid "User {0} already exists in this password file"
+msgstr "المستخدم {0} موجود بالفعل في ملف كلمات المرور هذا"
+
+msgid "Password file is still used by {0}"
+msgstr "لا يزال ملف كلمات المرور مستخدمًا من قبل {0}"
+
+msgid "Password file {0} does not exist"
+msgstr "ملف كلمات المرور {0} غير موجود"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr "يحتوي {0} على توجيهات auth_basic لم تُكتب بواسطة Nginx UI؛ أزلها أولًا"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "وضع المصادقة الأساسية غير معروف {0}"
+
+msgid "Password file not found"
+msgstr "لم يتم العثور على ملف كلمات المرور"
+
+msgid "User {0} does not exist in this password file"
+msgstr "المستخدم {0} غير موجود في ملف كلمات المرور هذا"
+
+msgid "Failed to read password file: {0}"
+msgstr "فشلت قراءة ملف كلمات المرور: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "فشلت كتابة ملف كلمات المرور: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "تنبيه شهادة غير معروف: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "يتطلب تجاهل جميع التنبيهات تحديد شهادة"
 
 msgid "{0} applies to the node, ignore it without a certificate"
-msgstr ""
+msgstr "ينطبق {0} على العقدة، تجاهله دون تحديد شهادة"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "لا يوجد إصلاح تلقائي لـ {0}"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "لا يوجد للشهادة تنبيه {0}"
 
 msgid "Database is not initialized"
 msgstr "قاعدة البيانات غير مهيأة"
@@ -2911,6 +3094,24 @@ msgid ""
 "your account: {0} in {1}"
 msgstr "يتطلب حفظ توجيهات nginx المقيّدة مصادقة ثنائية على حسابك: {0} في {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "الملف الوجهة: {0} موجود بالفعل"
+
+msgid "Nginx reload failed: {0}"
+msgstr "فشل إعادة تحميل Nginx: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "لا يمكن حذف المسار المحمي"
+
+msgid "File or directory not found: {0}"
+msgstr "الملف أو الدليل غير موجود: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "غير مسموح لك بحذف ملف خارج مسار تكوين nginx"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "لا يمكن حذف دليل تكوين nginx"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "المسار داخل دليل وحدات nginx: {0}"
 
@@ -2932,24 +3133,6 @@ msgstr "الملفات المضمَّنة تتجاوز حدود التحقق ع�
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr "توجيه nginx {0} يكتب خارج دليلي السجلات والملفات المؤقتة لـ nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "الملف الوجهة: {0} موجود بالفعل"
-
-msgid "Nginx reload failed: {0}"
-msgstr "فشل إعادة تحميل Nginx: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "لا يمكن حذف المسار المحمي"
-
-msgid "File or directory not found: {0}"
-msgstr "الملف أو الدليل غير موجود: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "غير مسموح لك بحذف ملف خارج مسار تكوين nginx"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "لا يمكن حذف دليل تكوين nginx"
 
 msgid "Plain text is empty"
 msgstr "النص العادي فارغ"
@@ -3036,25 +3219,25 @@ msgid "Decompression succeeded but failed to delete compressed file: {0}"
 msgstr "تم التفكيك بنجاح لكن فشل حذف الملف المضغوط: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "اسم الحاوية مطلوب في وضع الحاوية الخارجية"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "يحتوي اسم الحاوية على أحرف غير صالحة"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "عنوان المضيف والمستخدم مطلوبان في وضع SSH"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "يتطلب وضع SSH مصدرًا صالحًا للمفتاح الخاص"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "مسارا المفتاح الخاص وملف known hosts مطلوبان في وضع SSH"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "يتطلب وضع SSH مدير خدمات مدعومًا"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "وضع التحكم في Nginx غير صالح"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3281,6 +3464,9 @@ msgid ""
 "disabled"
 msgstr "لا يمكن تمرير هذا الطلب إلى العقدة البعيدة لأن العقدة معطّلة"
 
+msgid "Your account is read-only"
+msgstr "حسابك للقراءة فقط"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3336,17 +3522,23 @@ msgstr ""
 "إعدادات.Settings.NginxLogSettings.AccessLogPath فارغة، راجع https://"
 "nginxui.com/guide/config-nginx.html لمزيد من المعلومات"
 
-msgid "Log indexer not available"
-msgstr "فهرس السجلات غير متاح"
-
-msgid "Analytics service not available"
-msgstr "خدمة التحليلات غير متوفرة"
-
 msgid "Log file does not exist"
 msgstr "ملف السجل غير موجود"
 
 msgid "Log path is not under whitelist"
 msgstr "مسار السجل ليس ضمن القائمة البيضاء"
+
+msgid "Log file is not a regular file"
+msgstr "ملف السجل ليس ملفًا عاديًا"
+
+msgid "Invalid websocket message type"
+msgstr "نوع رسالة WebSocket غير صالح"
+
+msgid "Log indexer not available"
+msgstr "فهرس السجلات غير متاح"
+
+msgid "Analytics service not available"
+msgstr "خدمة التحليلات غير متوفرة"
 
 msgid "Cannot access log file"
 msgstr "لا يمكن الوصول إلى ملف السجل"
@@ -3374,12 +3566,6 @@ msgstr "فشل في الحصول على حالة الفهرس"
 
 msgid "Failed to get persistence stats"
 msgstr "فشل في الحصول على إحصائيات الثبات"
-
-msgid "Log file is not a regular file"
-msgstr "ملف السجل ليس ملفًا عاديًا"
-
-msgid "Invalid websocket message type"
-msgstr "نوع رسالة WebSocket غير صالح"
 
 msgid "Modern searcher service not available"
 msgstr "خدمة البحث الحديثة غير متاحة"
@@ -3555,16 +3741,16 @@ msgstr ""
 "رمز الخدمة لا يمكنه الموافقة على أذونات الإضافة، يجب أن يقوم بذلك مسؤول"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "لا يمكن لهذه الإضافة اختبار إعداداتها"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "أدخل {0} مرة أخرى لاستخدامه مع القيمة المعدّلة لـ {1}"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "لا يزال اختبار إعدادات هذه الإضافة قيد التشغيل"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "الإعدادات أكبر من أن يتم اختبارها"
 
 msgid "Storage backend {0} is not available"
 msgstr "واجهة التخزين {0} غير متاحة"
@@ -3624,6 +3810,7 @@ msgstr "حقل هدف النشر {0} مطلوب"
 
 msgid "Plugin http redirect leaves its own http route"
 msgstr ""
+"أعادت الاستجابة توجيه طلب http الخاص بالإضافة إلى خارج مسار http المعلن لها"
 
 msgid "Plugin marketplace is disabled"
 msgstr "سوق الإضافات معطّل"
@@ -3668,13 +3855,13 @@ msgid "The marketplace has no more trusted package of this plugin"
 msgstr "لا يحتوي السوق على حزمة موثوقة أخرى لهذه الإضافة"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "قائمة مصادر السوق مفقودة من الطلب"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
-msgstr ""
+msgstr "طلبات سوق الإضافات بانتظار أن يسمح بها مسؤول"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "قرار الموافقة على طلبات السوق غير صالح"
 
 msgid "Task not found"
 msgstr "المهمة غير موجودة"
@@ -3784,13 +3971,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "الناشر الموثوق ليس بالتنسيق المتوقع أو مدرج مرتين"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"لا يمكن تخزين قيمة {0} في app.ini. أزل منها الشرطة المائلة العكسية في "
-"النهاية، أو علامات الاقتباس الثلاثية المجاورة لفاصل سطر، أو مرجع %(name)s"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3798,7 +3978,14 @@ msgstr ""
 "تثبّتها منه"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "يجب أن يكون منفذ تحدي HTTP رقمًا بين 1 و65535"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"لا يمكن تخزين قيمة {0} في app.ini. أزل منها الشرطة المائلة العكسية في "
+"النهاية، أو علامات الاقتباس الثلاثية المجاورة لفاصل سطر، أو مرجع %(name)s"
 
 msgid "Site not found"
 msgstr "الموقع غير موجود"
@@ -3820,6 +4007,15 @@ msgid ""
 "change"
 msgstr ""
 "الموقع يُدار بواسطة ingress {0}؛ قم بتغيير ingress بدلاً من ذلك أو أفرض التغيير"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "عنوان URL للمراقبة غير صالح: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "يجب أن يكون اسم المراقبة في سطر واحد لا يتجاوز 100 حرف"
+
+msgid "Monitor not found"
+msgstr "لم يتم العثور على المراقبة"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -3978,6 +4174,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "تم تعريف upstream {0} أكثر من مرة في {1}"
 
+msgid "Invalid probe kind: {0}"
+msgstr "نوع الفحص غير صالح: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "يجب أن تتراوح فترة الفحص بين {0} و{1} ثانية"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "يجب أن تتراوح مهلة الفحص بين {0} و{1} ثانية"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"تحتوي إعدادات الفحص على المؤشر النائب للإخفاء؛ أرسل كل القيم أو لا تُدرج "
+"الإعدادات"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4134,6 +4346,12 @@ msgstr "مطلوب التحقق عبر MFA"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "لا يمكن إزالة طريقة MFA المطلوبة الأخيرة"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "لا يمكن لهذا الحساب تسجيل الدخول إلا عبر تسجيل الدخول الموحد (SSO)"
+
+msgid "At least one enabled administrator must remain"
+msgstr "يجب أن يبقى مسؤول واحد مفعّل على الأقل"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "محاولات فاشلة كثيرة جدًا، يرجى المحاولة لاحقًا"
@@ -5366,6 +5584,9 @@ msgstr "صفحات الويب وواجهة API"
 msgid "unknown"
 msgstr "غير معروف"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr "حسابك للقراءة فقط. اطلب من مسؤول إجراء التغييرات."
+
 msgid "Logout successful"
 msgstr "تم تسجيل الخروج بنجاح"
 
@@ -5410,6 +5631,9 @@ msgstr ""
 "متاحة حتى ينجح ذلك. ستُعاد المحاولة عند الانتقال إلى الصفحة التالية أو عند "
 "إعادة الاتصال؛ أعد تحميل الصفحة لإعادة المحاولة الآن."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (غير متاح)"
+
 msgid "Home"
 msgstr "الصفحة الرئيسية"
 
@@ -5430,6 +5654,9 @@ msgstr "النسخ الاحتياطي"
 
 msgid "Auto Backup"
 msgstr "النسخ الاحتياطي التلقائي"
+
+msgid "Password Files"
+msgstr "ملفات كلمات المرور"
 
 msgid "ACME User"
 msgstr "مستخدم ACME"
@@ -5501,7 +5728,7 @@ msgid "Log List"
 msgstr "قائمة السجلات"
 
 msgid "Preference"
-msgstr "تفضيل"
+msgstr "التفضيلات"
 
 msgid "Host SSH Setup"
 msgstr "إعداد SSH للمضيف"
@@ -5557,6 +5784,9 @@ msgstr "مجموعات Upstream"
 msgid "Upstream Sockets"
 msgstr "المآخذ العلوية"
 
+msgid "Upstream Traffic"
+msgstr "حركة مرور Upstream"
+
 msgid "Manage Users"
 msgstr "إدارة المستخدمين"
 
@@ -5580,6 +5810,18 @@ msgstr "الإجراءات"
 
 msgid "List %{name}"
 msgstr "قائمة %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"تم حفظ القواعد واختبارها. يستخدمها Nginx اعتبارًا من إعادة التحميل في %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"تم حفظ القواعد واختبارها. سيستخدمها Nginx اعتبارًا من إعادة التحميل التالية."
+
+msgid "The last reload failed: %{error}"
+msgstr "فشلت آخر عملية إعادة تحميل: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "قائمة الوصول %{name} لا تزال قيد الاستخدام"
@@ -5610,6 +5852,9 @@ msgid ""
 msgstr ""
 "تحفظ قائمة الوصول عناوين IP في مكان واحد. اخترها لخادم أو موقع في محرر "
 "الموقع؛ وعند تغيير القائمة هنا سيتم تحديث كل موقع يستخدمها."
+
+msgid "Reload pending"
+msgstr "بانتظار إعادة التحميل"
 
 msgid "Deny"
 msgstr "رفض"
@@ -5970,6 +6215,109 @@ msgstr ""
 "سيتم عرض هذا الرمز مرة واحدة فقط ولا يمكن استرداده لاحقًا. يرجى التأكد من "
 "حفظه في مكان آمن."
 
+msgid "Users"
+msgstr "المستخدمون"
+
+msgid "Password file %{name} is still in use"
+msgstr "ملف كلمات المرور %{name} لا يزال قيد الاستخدام"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr "يستخدمه %{sites}. أوقف الحماية بكلمة مرور هناك أو اختر ملفًا آخر أولًا."
+
+msgid "Delete password file %{name}?"
+msgstr "هل تريد حذف ملف كلمات المرور %{name}؟"
+
+msgid "%{path} and its users will be removed."
+msgstr "ستتم إزالة %{path} ومستخدميه."
+
+msgid "Password file %{name} deleted"
+msgstr "تم حذف ملف كلمات المرور %{name}"
+
+msgid "Create Password File"
+msgstr "إنشاء ملف كلمات مرور"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"يحتوي ملف كلمات المرور على المستخدمين المسموح لهم بتسجيل الدخول إلى موقع "
+"بالمصادقة الأساسية. اختره لخادم أو location في محرر الموقع. ملفات كلمات "
+"المرور التي أنشأتها بنفسك لا تظهر في القائمة ولا يتم تغييرها أبدًا."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"الملف مفقود، ولذلك يرفض Nginx جميع زوار المواقع التي تستخدمه. ستؤدي إضافة "
+"مستخدم إلى إنشائه من جديد."
+
+msgid "Missing"
+msgstr "مفقودة"
+
+msgid "No users, nobody can sign in"
+msgstr "لا يوجد مستخدمون، ولا يمكن لأحد تسجيل الدخول"
+
+msgid "Password file created. Add its users now."
+msgstr "تم إنشاء ملف كلمات المرور. أضف مستخدميه الآن."
+
+msgid "Password of %{name} changed"
+msgstr "تم تغيير كلمة مرور %{name}"
+
+msgid "User %{name} added"
+msgstr "تمت إضافة المستخدم %{name}"
+
+msgid "User %{name} deleted"
+msgstr "تم حذف المستخدم %{name}"
+
+msgid "Edit Password File %{name}"
+msgstr "تعديل ملف كلمات المرور %{name}"
+
+msgid "Staff"
+msgstr "الموظفون"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr "ثابت بعد الإنشاء، حتى تستمر المواقع في العمل عند إعادة تسمية الملف."
+
+msgid "Password Hash"
+msgstr "تجزئة كلمة المرور"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"يختار الوضع التلقائي أقوى تنسيق يستطيع Nginx على هذا النظام التحقق منه. اختر "
+"Apache MD5 عندما تُنشر المواقع أيضًا على عقدة تعمل بنظام Windows أو macOS أو "
+"OpenWrt. تحتفظ كلمات المرور الحالية بتنسيقها حتى يتم تغييرها."
+
+msgid "Create"
+msgstr "إنشاء"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "تُطبَّق التغييرات فورًا دون إعادة تحميل Nginx."
+
+msgid "Change Password"
+msgstr "تغيير كلمة المرور"
+
+msgid "Delete user %{name}?"
+msgstr "هل تريد حذف المستخدم %{name}؟"
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "New Password"
+msgstr "كلمة مرور جديدة"
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "Add User"
+msgstr "إضافة مستخدم"
+
 msgid "Register successfully"
 msgstr "تم التسجيل بنجاح"
 
@@ -6045,141 +6393,163 @@ msgstr ""
 "عند التمكين، سيقوم Nginx UI بإعادة تسجيل المستخدمين تلقائيًا عند بدء التشغيل."
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "جهة إصدار شهادات أخرى"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "لم يعد يتم إصدار OCSP Must Staple"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "لم تعد Buypass تصدر شهادات"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "التجديد التلقائي معطّل"
 
 msgid "Client authentication usage is no longer issued"
-msgstr ""
+msgstr "لم يعد يتم إصدار استخدام مصادقة العميل"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "التحقق عبر DNS-01 غير متاح"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "حد التجديد طويل جدًا بالنسبة إلى مدد الصلاحية الأقصر"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"يرفض Let's Encrypt طلبات الشهادات التي تطلب OCSP Must Staple منذ %{date}، "
+"ولذلك يفشل تجديد هذه الشهادات."
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"يرفض Let's Encrypt طلبات الشهادات التي تطلب OCSP Must Staple، ولذلك يفشل "
+"تجديد هذه الشهادات."
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"توقفت Buypass عن إصدار الشهادات في %{date}، ولذلك يفشل تجديد أي شهادة من "
+"خلالها."
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
-msgstr ""
+msgstr "توقفت Buypass عن إصدار الشهادات، ولذلك يفشل تجديد أي شهادة من خلالها."
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"لا يجدّد Nginx UI هذه الشهادة، ولذلك ستنتهي صلاحيتها ما لم تُجدَّد بطريقة أخرى."
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"تتوقف جهات إصدار الشهادات العامة عن تضمين مصادقة عميل TLS في الشهادات التي "
+"تصدرها. قد ترفض خوادم upstream التي تتحقق منها الشهادة بعد تجديدها التالي."
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"يتم التحقق من الشهادة عبر DNS، لكن بيانات اعتماد DNS الخاصة بها مفقودة أو لا "
+"توجد إضافة مفعّلة توفّر مزود DNS الخاص بها، ولذلك سيفشل التجديد التالي."
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"تكون شهادات Let's Encrypt الصادرة ابتداءً من %{date} صالحة لمدة %{days} يومًا. "
+"إذا تجاوز حد التجديد نصف هذه المدة، فستُجدَّد الشهادات قبل الحاجة بوقت طويل."
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"يقلّص Let's Encrypt مدة صلاحية الشهادات. إذا تجاوز حد التجديد نصف مدة "
+"الصلاحية، فستُجدَّد الشهادات قبل الحاجة بوقت طويل."
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
-msgstr ""
+msgstr "أوقف OCSP Must Staple ثم أصدر الشهادة مرة أخرى."
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
 msgstr ""
+"اختر للشهادة مستخدم ACME تابعًا لجهة إصدار شهادات أخرى، ثم أصدرها مرة أخرى."
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"أعد تفعيل التجديد التلقائي، أو تجاهل هذا التنبيه إذا كانت الشهادة تُجدَّد في "
+"مكان آخر."
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"اجعل خوادم upstream تقبل شهادة بدون مصادقة العميل، أو استخدم في هذه "
+"التكوينات شهادة عميل من CA خاصة."
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"أضف بيانات اعتماد DNS مرة أخرى وحددها في الشهادة، أو فعّل الإضافة التي توفّر "
+"مزود DNS."
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
-msgstr ""
+msgstr "اضبط حد تجديد الشهادة في التفضيلات على %{days} يومًا أو أقل."
 
 msgid "Lower the certificate renewal threshold in Preferences."
-msgstr ""
+msgstr "خفّض حد تجديد الشهادة في التفضيلات."
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "يسري اعتبارًا من %{date}"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "قادم"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "سارٍ منذ %{date}"
 
 msgid "Active"
 msgstr "نشط"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "إيقاف وإعادة الإصدار"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "تفعيل التجديد التلقائي"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "تغيير مستخدم ACME"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "فتح الإضافات"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "فتح بيانات اعتماد DNS"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "فتح إعدادات الشهادة"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "هذا التنبيه لهذه الشهادة"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "جميع التنبيهات لهذه الشهادة"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "هذا التنبيه لجميع الشهادات"
 
 msgid "Advanced options"
 msgstr "خيارات متقدمة"
@@ -6281,7 +6651,7 @@ msgid "Renewal failed"
 msgstr "فشل التجديد"
 
 msgid "Needs action"
-msgstr ""
+msgstr "يتطلب إجراءً"
 
 msgid "Failed to scan certificates"
 msgstr "فشل فحص الشهادات"
@@ -6308,7 +6678,7 @@ msgid "Search by name or domain"
 msgstr "البحث بالاسم أو النطاق"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "دليل الترحيل"
 
 msgid "Discover Certificates"
 msgstr "اكتشاف الشهادات"
@@ -6419,25 +6789,25 @@ msgid "Certificate issued successfully"
 msgstr "تم إصدار الشهادة بنجاح"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "تم إيقاف OCSP Must Staple، ويجري إصدار الشهادة مرة أخرى"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "تمت معالجة التنبيه"
 
 msgid "Ignore"
-msgstr ""
+msgstr "تجاهل"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "إصدار الشهادة مرة أخرى"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "مستخدمة كشهادة عميل في %{count} تكوين"
+msgstr[1] "مستخدمة كشهادة عميل في تكوين واحد"
+msgstr[2] "مستخدمة كشهادة عميل في تكوينين"
+msgstr[3] "مستخدمة كشهادة عميل في %{count} تكوينات"
+msgstr[4] "مستخدمة كشهادة عميل في %{count} تكوينًا"
+msgstr[5] "مستخدمة كشهادة عميل في %{count} تكوين"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6446,95 +6816,108 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"حد التجديد هو %{threshold} يومًا. لا ينطبق على أي شهادة من Let's Encrypt (%"
+"{count})."
 msgstr[1] ""
+"حد التجديد هو %{threshold} يومًا. ينطبق على شهادة واحدة من Let's Encrypt."
 msgstr[2] ""
+"حد التجديد هو %{threshold} يومًا. ينطبق على شهادتين من Let's Encrypt."
 msgstr[3] ""
+"حد التجديد هو %{threshold} يومًا. ينطبق على %{count} شهادات من Let's Encrypt."
 msgstr[4] ""
+"حد التجديد هو %{threshold} يومًا. ينطبق على %{count} شهادة من Let's Encrypt."
 msgstr[5] ""
+"حد التجديد هو %{threshold} يومًا. ينطبق على %{count} شهادة من Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"لا تزال الشهادة الحالية تتضمن مصادقة العميل؛ أما الشهادات المجددة فلن "
+"تتضمنها."
 
 msgid "The current certificate already has no client authentication."
-msgstr ""
+msgstr "الشهادة الحالية لا تتضمن مصادقة العميل بالفعل."
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "لا توجد إضافة مفعّلة توفّر مزود DNS %{provider}."
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "لم تعد بيانات اعتماد DNS لهذه الشهادة موجودة."
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "تم تجاهل التنبيه"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "تجاهل التنبيه"
 
 msgid "Scope"
-msgstr ""
+msgstr "النطاق"
 
 msgid "Reason"
-msgstr ""
+msgstr "السبب"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"لا تُحتسب التنبيهات المتجاهَلة ضمن ما يتطلب إجراءً ولا ترسل إشعارات. يمكن "
+"استعادتها في دليل الترحيل."
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "اختياري، مثل: تُجدَّد خارج Nginx UI"
 
 msgid "What to do:"
-msgstr ""
+msgstr "ما يجب فعله:"
 
 msgid "Learn more"
 msgstr "اعرف المزيد"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "تمت استعادة التنبيه"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "دليل ترحيل الشهادات"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"تغيّر جهات إصدار الشهادات قواعدها من وقت لآخر. الشهادات أدناه متأثرة بذلك؛ "
+"اتبع الخطوات حتى يستمر تجديدها."
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "عرض تنبيهات %{name}"
 
 msgid "Show all"
-msgstr ""
+msgstr "عرض الكل"
 
 msgid "This node"
-msgstr ""
+msgstr "هذه العقدة"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "لا تتطلب هذه الشهادة أي إجراء"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "لا توجد شهادات تتطلب إجراءً"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "المتجاهَلة (%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "جميع التنبيهات"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "تم تجاهله في %{date}"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "يخفي %{count} تنبيه"
+msgstr[1] "يخفي تنبيهًا واحدًا"
+msgstr[2] "يخفي تنبيهين"
+msgstr[3] "يخفي %{count} تنبيهات"
+msgstr[4] "يخفي %{count} تنبيهًا"
+msgstr[5] "يخفي %{count} تنبيه"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "هذا العنصر في الشهادة التلقائية غير صالح، يرجى إزالته."
@@ -7451,14 +7834,14 @@ msgstr "طلب فحص الصحة غير صالح"
 msgid "%{days}d"
 msgstr "%{days}ي"
 
+msgid "Monitor"
+msgstr "مراقبة"
+
 msgid "Paused"
 msgstr "متوقف مؤقتًا"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "فحص HTTP / gRPC المدمج"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (غير متاح)"
 
 msgid "Informational Responses (1xx)"
 msgstr "الردود المعلوماتية (1xx)"
@@ -7476,22 +7859,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "استجابات خطأ الخادم (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "فشل تحميل قنوات الإشعارات"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "إشعارات الأعطال لجميع المواقع"
 
 msgid "Health Check Configuration"
 msgstr "تكوين فحص الصحة"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "تعذّر تحديث الإشعارات لهذه المواقع"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "تم الحفظ محليًا، لكن فشلت المزامنة مع بعض العقد"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "تم تطبيق إعدادات إشعارات الأعطال على جميع المواقع"
 
 msgid "Failed to save health check configuration"
 msgstr "فشل حفظ تكوين فحص الصحة"
@@ -7501,6 +7884,9 @@ msgstr "تم حفظ تكوين فحص الصحة بنجاح"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "تم الحفظ محليًا، لكن فشلت المزامنة مع %{count} عقدة"
+
+msgid "Monitor deleted"
+msgstr "تم حذف المراقبة"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "تم الاختبار بنجاح! وقت الاستجابة: %{response_time} مللي ثانية"
@@ -7513,18 +7899,20 @@ msgstr "فشل الاختبار: تعذر إجراء فحص الحالة"
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
-msgstr[4] ""
-msgstr[5] ""
+msgstr[0] "تطبيق لمرة واحدة على %{count} موقع في لوحة المعلومات"
+msgstr[1] "تطبيق لمرة واحدة على موقع واحد في لوحة المعلومات"
+msgstr[2] "تطبيق لمرة واحدة على موقعين في لوحة المعلومات"
+msgstr[3] "تطبيق لمرة واحدة على %{count} مواقع في لوحة المعلومات"
+msgstr[4] "تطبيق لمرة واحدة على %{count} موقعًا في لوحة المعلومات"
+msgstr[5] "تطبيق لمرة واحدة على %{count} موقع في لوحة المعلومات"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"يؤدي التفعيل إلى استبدال قواعد التنبيه وقنواته لكل موقع. يحتفظ التعطيل "
+"بقواعد كل موقع وقنواته. لا تتأثر فحوصات الصحة والمواقع المستقبلية."
 
 msgid "Server Name"
 msgstr "اسم الخادم"
@@ -7697,8 +8085,40 @@ msgstr "قنوات الإشعارات"
 msgid "Select notification channels"
 msgstr "حدد قنوات الإشعارات"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "هل تريد حذف هذه المراقبة وإعدادات التنبيه الخاصة بها؟"
+
 msgid "Test"
 msgstr "اختبار"
+
+msgid "Monitor Name"
+msgstr "اسم المراقبة"
+
+msgid "Defaults to the host of the URL"
+msgstr "المضيف الوارد في عنوان URL افتراضيًا"
+
+msgid "Monitor URL"
+msgstr "عنوان URL للمراقبة"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"عنوان URL مطلق يبدأ بـ http أو https أو grpc أو grpcs، بدون معلومات مستخدم "
+"أو جزء (fragment)."
+
+msgid "Monitor added"
+msgstr "تمت إضافة المراقبة"
+
+msgid "Add Monitor"
+msgstr "إضافة مراقبة"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"راقب عنوان URL لا يقدّمه Nginx UI هذا. يمكن تغيير التنبيهات وإعدادات الفحص من "
+"بطاقته."
 
 msgid "Disconnected"
 msgstr "غير متصل"
@@ -7773,6 +8193,21 @@ msgstr "يكتب"
 msgid "Reads"
 msgstr "يقرأ"
 
+msgid "Live"
+msgstr "مباشر"
+
+msgid "1 hour"
+msgstr "ساعة واحدة"
+
+msgid "12 hours"
+msgstr "12 ساعة"
+
+msgid "1 day"
+msgstr "يوم واحد"
+
+msgid "7 days"
+msgstr "7 أيام"
+
 msgid "Server Info"
 msgstr "معلومات الخادم"
 
@@ -7815,6 +8250,9 @@ msgstr "إجمالي الاستقبال"
 msgid "Total Send"
 msgstr "إجمالي الإرسال"
 
+msgid "Time range of the charts"
+msgstr "النطاق الزمني للمخططات"
+
 msgid "CPU Status"
 msgstr "حالة CPU"
 
@@ -7842,6 +8280,9 @@ msgid ""
 msgstr ""
 "ستظهر المواقع هنا بمجرد تكوين كتل خادم nginx مع توجيهات server_name صالحة "
 "(باستثناء localhost)."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "يمكنك أيضًا إضافة مراقبة لأي عنوان URL آخر."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8249,9 +8690,6 @@ msgstr "لا تدعم Huawei Cloud تغيير خط الدقة لسجل موجو�
 
 msgid "Record already matches"
 msgstr "السجل مطابق بالفعل"
-
-msgid "Create"
-msgstr "إنشاء"
 
 msgid "Update"
 msgstr "تحديث"
@@ -8807,20 +9245,24 @@ msgid "Password (*)"
 msgstr "كلمة المرور (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "اشتراط MFA لجميع المستخدمين (موصى به)"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "يتم ضبط هذا بواسطة متغير البيئة NGINX_UI_AUTH_MFA_REQUIRED."
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"بعد التثبيت، يقوم كل حساب بإعداد تطبيق مصادقة عند أول تسجيل دخول ويحصل على "
+"رموز استرداد. يمكنك تغيير ذلك لاحقًا في التفضيلات."
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"تسجّل الحسابات التي ليس لديها عامل ثانٍ الدخول بكلمة مرور فقط، ولا يُطلب منها "
+"تأكيد الإجراءات الحساسة. يمكنك تفعيل ذلك لاحقًا في التفضيلات."
 
 msgid "System restored successfully."
 msgstr "تم استعادة النظام بنجاح."
@@ -9323,6 +9765,9 @@ msgstr "تصفيه"
 msgid "Filter log content"
 msgstr "تصفية محتوى السجل"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr "يرى الحساب المخصص للقراءة فقط الأسطر المكتوبة أثناء فتح هذه الصفحة."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -9804,12 +10249,6 @@ msgstr "تم تسجيل الدخول بنجاح"
 msgid "Authenticating..."
 msgstr "يتم المصادقة..."
 
-msgid "Username"
-msgstr "اسم المستخدم"
-
-msgid "Password"
-msgstr "كلمة المرور"
-
 msgid "SSO Login"
 msgstr "تسجيل الدخول عبر SSO"
 
@@ -9995,12 +10434,14 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"يرسل السوق طلبات إلى الإنترنت، وفي الخلفية أيضًا. يؤدي إيقافه إلى توقفها على "
+"الفور. لتفعيله، راجع الطلبات أدناه واسمح بها."
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "طلبات السوق"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "ما يرسله السوق إلى الإنترنت، ومتى."
 
 msgid "Sources"
 msgstr "المصادر"
@@ -10075,20 +10516,24 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "المنفذ المحلي المستخدم لقراءة إحصائيات اتصالات Nginx."
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "عنوان استماع IPv4"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"عنوان IPv4 الذي ترتبط به توجيهات listen في الخوادم المُنشأة حديثًا. اتركه "
+"فارغًا للاستماع على جميع الواجهات. لا يتم تغيير المواقع الحالية."
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "عنوان استماع IPv6"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"عنوان IPv6 الذي ترتبط به توجيهات listen في الخوادم المُنشأة حديثًا. اتركه "
+"فارغًا للاستماع على جميع الواجهات. لا يتم تغيير المواقع الحالية."
 
 msgid "Maintenance host"
 msgstr "مضيف الصيانة"
@@ -11945,7 +12390,7 @@ msgstr ""
 "المصادقة الخاص بهم أو مفتاح المرور."
 
 msgid "Require local MFA for SSO sign-in"
-msgstr " exigir المصادقة متعددة العوامل المحلية لتسجيل الدخول عبر SSO"
+msgstr "طلب المصادقة متعددة العوامل المحلية لتسجيل الدخول عبر SSO"
 
 msgid ""
 "Apply local MFA verification and enrollment requirements to OIDC and Casdoor "
@@ -11974,7 +12419,7 @@ msgid "The url is invalid"
 msgstr "عنوان URL غير صالح"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "أدخل رقم منفذ بين 1 و65535"
 
 msgid "Renewal"
 msgstr "التجديد"
@@ -12041,23 +12486,26 @@ msgid "Listen Address"
 msgstr "عنوان الاستماع"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "أدخل عنوان IPv4 صالحًا"
 
 msgid "All interfaces"
 msgstr "جميع الواجهات"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "أدخل عنوان IPv6 صالحًا"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
 msgstr ""
+"يعمل Nginx على جهاز آخر، ولذلك لا يمكن اكتشاف عناوينه هنا. أدخلها يدويًا."
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"يعمل Nginx UI داخل حاوية. لا تنتمي العناوين المقترحة إلى الخادم إلا إذا كانت "
+"الحاوية تستخدم شبكة المضيف."
 
 msgid "Maintenance Page"
 msgstr "صفحة الصيانة"
@@ -12066,6 +12514,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"أدخل أصل (origin) من نوع HTTP أو HTTPS يتضمن اسم مضيف أو عنوان IP ومنفذًا "
+"اختياريًا"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12265,27 +12715,27 @@ msgid "Advanced"
 msgstr "متقدم"
 
 msgid "Allowed"
-msgstr ""
+msgstr "مسموح بها"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "بانتظار الرد"
 
 msgid "The requests the marketplace sends to the internet are allowed."
-msgstr ""
+msgstr "الطلبات التي يرسلها السوق إلى الإنترنت مسموح بها."
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
-msgstr ""
+msgstr "مسموح بها لأن هذا التثبيت كان موجودًا قبل أن يبدأ Nginx UI بطلب الإذن."
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
-msgstr ""
+msgstr "لن يُرسل أي شيء إلى السوق حتى يراجع مسؤول طلباته ويسمح بها."
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
-msgstr ""
+msgstr "لا يُرسل أي شيء إلى السوق. لتفعيله، راجع الطلبات واسمح بها."
 
 msgid "Marketplace"
 msgstr "السوق"
@@ -12294,12 +12744,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"يرسل السوق طلبات إلى الإنترنت، وفي الخلفية أيضًا. يؤدي تفعيله إلى السماح بها، "
+"وإيقافه إلى منعها جميعًا."
 
 msgid "Review"
-msgstr ""
+msgstr "مراجعة"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "المراجعة واتخاذ القرار"
 
 msgid "Official catalog"
 msgstr "الفهرس الرسمي"
@@ -14002,20 +14454,24 @@ msgid "All sources"
 msgstr "كل المصادر"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "السوق بانتظار إذنك"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"يؤدي تحميل الفهرس إلى إرسال طلبات إلى الإنترنت. لن يُرسل أي شيء حتى يطّلع "
+"مسؤول على ماهية هذه الطلبات ويسمح بها."
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "السوق معطّل"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"لا يُرسل أي طلب إلى فهارس الإضافات. تُثبَّت الإضافات من ملفات مرفوعة ومن دليل "
+"الحزم دون اتصال."
 
 msgid "The marketplace is unavailable"
 msgstr "السوق غير متاح"
@@ -14448,9 +14904,6 @@ msgstr "توسّع الإضافات Nginx UI بقدرات إضافية. ثبّت
 msgid "Starting"
 msgstr "جارٍ البدء"
 
-msgid "Missing"
-msgstr "مفقودة"
-
 msgid "Incompatible"
 msgstr "غير متوافقة"
 
@@ -14490,7 +14943,7 @@ msgstr[4] "%{count} غير محفوظ"
 msgstr[5] "%{count} غير محفوظ"
 
 msgid "Enter this secret again to use it with the changed %{field}"
-msgstr ""
+msgstr "أدخل هذه القيمة السرية مرة أخرى لاستخدامها مع %{field} بعد تغييره"
 
 msgid "Failed to load the plugin settings"
 msgstr "فشل تحميل إعدادات الإضافة"
@@ -14502,16 +14955,16 @@ msgid "Failed to save the plugin settings"
 msgstr "فشل حفظ إعدادات الإضافة"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "فشل اختبار إعدادات الإضافة"
 
 msgid "This plugin has no settings."
 msgstr "لا تحتوي هذه الإضافة على إعدادات."
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "نجح اختبار الإعدادات"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "لم تجتز الإعدادات الاختبار"
 
 msgid "Sync %{name} to nodes"
 msgstr "مزامنة %{name} مع العقد"
@@ -14627,6 +15080,23 @@ msgid ""
 msgstr ""
 "أنت تتصل بهذا الطرف عبر اتصال HTTP غير آمن في نطاق غير محلي. قد يؤدي هذا إلى "
 "كشف معلومات حساسة."
+
+msgid "Built-in TCP / TLS connect"
+msgstr "اتصال TCP / TLS المدمج"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"يقتصر الفحص على الإبلاغ عن الحالة. يستمر Nginx في إرسال حركة المرور إلى "
+"الخادم، ولا يتغير تكوينه."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"الإضافة التي توفّر هذا الفحص غير مفعّلة. سيفشل الفحص حتى يُعاد تفعيلها أو تُحدَّد "
+"طريقة فحص أخرى."
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -14748,6 +15218,19 @@ msgid ""
 msgstr ""
 "موجّه واحد في كل سطر، على سبيل المثال keepalive_timeout أو keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"ستنتقل التغييرات اللاحقة على هذه المجموعة إلى هذه العقد، بما في ذلك إيقاف "
+"خادم. إزالة عقدة هنا تُبقي الملف عليها."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "استبدال الملف إذا كان موجودًا بالفعل على العقدة"
+
+msgid "Inherited from a directory deploy:"
+msgstr "موروثة من نشر دليل:"
+
 msgid "Referenced By"
 msgstr "يُشار إليه بواسطة"
 
@@ -14772,6 +15255,10 @@ msgstr ""
 msgid "Monitor the health of every proxy target and toggle its health check."
 msgstr "راقب صحة كل هدف وكلاء التحويل وقم بتبديل فحص صحته."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr "قارن الطلبات والأخطاء وحركة المرور وأوقات الاستجابة لخوادم upstream."
+
 msgid "Socket"
 msgstr "المنفذ"
 
@@ -14783,6 +15270,9 @@ msgstr "حالة الصحة"
 
 msgid "Last Check"
 msgstr "آخر التحقق"
+
+msgid "Check failed"
+msgstr "فشل الفحص"
 
 msgid "Upstream health checks are globally paused"
 msgstr "فحوصات سلامة الخوادم العليا متوقفة مؤقتًا بشكل عام"
@@ -14878,8 +15368,97 @@ msgstr ""
 "إعداداتها في ملفها الخاص؛ يمكن تشغيل الخوادم وإيقافها من هنا. يمكن تحويل "
 "كتلة داخل موقع إلى مجموعة مشتركة يمكن لمواقع أخرى استخدامها أيضًا."
 
+msgid "30 days"
+msgstr "30 يومًا"
+
+msgid "All access logs"
+msgstr "جميع سجلات الوصول"
+
+msgid "Requests"
+msgstr "الطلبات"
+
+msgid "5xx Errors"
+msgstr "أخطاء 5xx"
+
+msgid "4xx Errors"
+msgstr "أخطاء 4xx"
+
+msgid "Average Response Time"
+msgstr "متوسط وقت الاستجابة"
+
+msgid "Longest Response Time"
+msgstr "أطول وقت استجابة"
+
+msgid "Log indexing is turned off"
+msgstr "فهرسة السجلات معطّلة"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"تأتي هذه الأرقام من سجلات الوصول المفهرسة. فعّل الفهرسة المتقدمة في قائمة "
+"السجلات أولًا."
+
+msgid "Open log list"
+msgstr "فتح قائمة السجلات"
+
+msgid "Access log"
+msgstr "سجل الوصول"
+
+msgid "Time range"
+msgstr "النطاق الزمني"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "السجلات التي لا تسجّل خوادم upstream: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"لا يوضح تنسيق السجل الافتراضي أي خادم أجاب عن الطلب. أضف هذا التنسيق إلى "
+"كتلة http في nginx.conf:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "ثم اذكر اسمه في توجيهات access_log الخاصة بالمواقع، على سبيل المثال:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"يتم التعرف أيضًا على التنسيقات الخاصة بك التي تحتوي على $upstream_addr. لا "
+"تُحتسب سوى الطلبات المسجّلة بعد التغيير."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"الطلب الذي مرّره nginx إلى خادم آخر يُحتسب لكل خادم جرّبه. تُحتسب الخوادم التي "
+"تعذّر الوصول إليها على أنها 502، والتي لم تستجب في الوقت المحدد على أنها 504."
+
+msgid "Administrator"
+msgstr "مسؤول"
+
+msgid "Read-only"
+msgstr "للقراءة فقط"
+
 msgid "MFA Settings"
 msgstr "إعدادات MFA"
+
+msgid "Role"
+msgstr "الدور"
+
+msgid "Set by the groups at the identity provider"
+msgstr "يتم تحديده حسب المجموعات لدى مزود الهوية"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"يرى المستخدم المخصص للقراءة فقط التكوين دون الأسرار المخزنة، ولا يغيّر سوى "
+"حسابه. بالنسبة إلى المستخدم الذي أُنشئ عبر تسجيل الدخول الموحد (SSO) مع "
+"مجموعات مسؤولين، يُعاد تحديد الدور عند تسجيل الدخول التالي."
 
 msgid "Require MFA for this user"
 msgstr "اشتراط MFA لهذا المستخدم"
@@ -14955,12 +15534,6 @@ msgstr "MFA مطلوب لحسابك. لا يمكنك إزالة آخر طريق�
 
 msgid "Security Settings"
 msgstr "إعدادات الأمان"
-
-msgid "Change Password"
-msgstr "تغيير كلمة المرور"
-
-msgid "New Password"
-msgstr "كلمة مرور جديدة"
 
 msgid "Confirm New Password"
 msgstr "تأكيد كلمة المرور الجديدة"

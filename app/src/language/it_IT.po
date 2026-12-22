@@ -362,6 +362,47 @@ msgstr "Seleziona credenziale"
 msgid "Manage"
 msgstr "Gestisci"
 
+msgid "No password"
+msgstr "Nessuna password"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"Questo server ha direttive auth_basic non scritte da Nginx UI. Rimuovile per "
+"scegliere qui un file delle password."
+
+msgid "Visitors are not asked for a password."
+msgstr "Ai visitatori non viene chiesta alcuna password."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"I visitatori devono accedere come utente di %{name}. Le location possono "
+"ereditarlo, essere aperte o usare un altro file."
+
+msgid "Password Protection"
+msgstr "Protezione con password"
+
+msgid "Manage password files"
+msgstr "Gestisci file delle password"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr "Questa location ha direttive auth_basic non scritte da Nginx UI."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr ""
+"Mantenuta aperta affinché i rinnovi dei certificati possano raggiungere la "
+"challenge ACME."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "I visitatori devono accedere come utente di %{name}."
+
+msgid "Same as the server."
+msgstr "Come il server."
+
 msgid "Local"
 msgstr "Locale"
 
@@ -986,6 +1027,11 @@ msgstr "Maggiori informazioni nella documentazione"
 msgid "Your account has no second factor"
 msgstr "Il tuo account non ha un secondo fattore"
 
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr ""
+"Configura un'app di autenticazione o una passkey per proteggere il tuo "
+"accesso."
+
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
@@ -1418,6 +1464,16 @@ msgstr "Riavvio Nginx remoto riuscito"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "Nginx riavviato con successo su %{node}"
 
+msgid "Access List Reload Failed"
+msgstr "Ricaricamento delle liste di accesso non riuscito"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"Le liste di accesso %{lists} sono salvate ma non applicate, perché non è "
+"stato possibile ricaricare Nginx: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "Errore configurazione backup automatico"
 
@@ -1779,6 +1835,19 @@ msgstr "Salvataggio del sito %{name} su %{node} non riuscito"
 msgid "Save Remote Site Success"
 msgstr "Salvataggio sito remoto riuscito"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "Il sito %{name} è stato salvato su %{node} e applicato"
+
+msgid "Remote Site Reload Pending"
+msgstr "Ricaricamento del sito remoto in sospeso"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"Il sito %{name} è stato salvato su %{node} ma non è ancora attivo; ricarica "
+"Nginx sul nodo per applicarlo"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "Sito %{name} salvato con successo su %{node}"
 
@@ -1855,6 +1924,19 @@ msgstr "Salvataggio dello stream %{name} su %{node} non riuscito"
 
 msgid "Save Remote Stream Success"
 msgstr "Salvataggio stream remoto riuscito"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Lo stream %{name} è stato salvato su %{node} e applicato"
+
+msgid "Remote Stream Reload Pending"
+msgstr "Ricaricamento dello stream remoto in sospeso"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"Lo stream %{name} è stato salvato su %{node} ma non è ancora attivo; "
+"ricarica Nginx sul nodo per applicarlo"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "Stream %{name} salvato con successo su %{node}"
@@ -2015,7 +2097,7 @@ msgstr ""
 "Supporta la comunicazione con il backend tramite il protocollo WebSocket. "
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "Non copiato: il valore è cambiato prima di essere mostrato"
 
 msgid "Copied"
 msgstr "Copiato"
@@ -2544,6 +2626,9 @@ msgstr "Impossibile scrivere il file della lista di accesso: {0}"
 msgid "Node analytics failed: {0}"
 msgstr "Analisi del nodo non riuscita: {0}"
 
+msgid "Unknown time range"
+msgstr "Intervallo di tempo sconosciuto"
+
 msgid "Failed to create temporary directory"
 msgstr "Impossibile creare la directory temporanea"
 
@@ -2797,6 +2882,62 @@ msgstr "Impossibile creare la directory di archiviazione {0}: {1}"
 
 msgid "Cannot access storage path {0}: {1}"
 msgstr "Impossibile accedere al percorso di archiviazione {0}: {1}"
+
+msgid "Password file name is required and must be a single line"
+msgstr ""
+"Il nome del file delle password è obbligatorio e deve stare su una sola riga"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "L'identificatore {0} è già usato da un altro file delle password"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
+msgstr ""
+"{0} esiste già e non è stato creato da Nginx UI; scegli un altro "
+"identificatore"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "Questo formato di hash non è supportato da Nginx su questo sistema"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"Il nome utente deve usare lettere, cifre e . _ @ + -, iniziare con una "
+"lettera o una cifra e avere al massimo 64 caratteri"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "La password deve avere da 1 a {0} byte e nessun carattere di controllo"
+
+msgid "User {0} already exists in this password file"
+msgstr "L'utente {0} esiste già in questo file delle password"
+
+msgid "Password file is still used by {0}"
+msgstr "Il file delle password è ancora usato da {0}"
+
+msgid "Password file {0} does not exist"
+msgstr "Il file delle password {0} non esiste"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} contiene direttive auth_basic non scritte da Nginx UI; prima rimuovile"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "Modalità di autenticazione di base sconosciuta: {0}"
+
+msgid "Password file not found"
+msgstr "File delle password non trovato"
+
+msgid "User {0} does not exist in this password file"
+msgstr "L'utente {0} non esiste in questo file delle password"
+
+msgid "Failed to read password file: {0}"
+msgstr "Impossibile leggere il file delle password: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "Impossibile scrivere il file delle password: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Avviso sui certificati sconosciuto: {0}"
@@ -3064,6 +3205,26 @@ msgstr ""
 "Il salvataggio di direttive nginx con restrizioni richiede l'autenticazione "
 "a due fattori sul tuo account: {0} in {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "Il file di destinazione {0} esiste già"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Ricaricamento di Nginx non riuscito: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "Impossibile eliminare un percorso protetto"
+
+msgid "File or directory not found: {0}"
+msgstr "File o directory non trovati: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr ""
+"Non è consentito eliminare file al di fuori del percorso di configurazione "
+"di nginx"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "Impossibile eliminare la directory di configurazione di nginx"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "Il percorso si trova nella directory dei moduli di nginx: {0}"
 
@@ -3087,26 +3248,6 @@ msgid ""
 msgstr ""
 "La direttiva nginx {0} scrive fuori dalle directory di log e temporanee di "
 "nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "Il file di destinazione {0} esiste già"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Ricaricamento di Nginx non riuscito: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "Impossibile eliminare un percorso protetto"
-
-msgid "File or directory not found: {0}"
-msgstr "File o directory non trovati: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr ""
-"Non è consentito eliminare file al di fuori del percorso di configurazione "
-"di nginx"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "Impossibile eliminare la directory di configurazione di nginx"
 
 msgid "Plain text is empty"
 msgstr "Il testo in chiaro è vuoto"
@@ -3195,25 +3336,27 @@ msgstr ""
 "Decompressione riuscita, ma impossibile eliminare il file compresso: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "Il nome del container è obbligatorio per la modalità container esterno"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "Il nome del container contiene caratteri non validi"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "L'indirizzo dell'host e l'utente sono obbligatori per la modalità SSH"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "La modalità SSH richiede un'origine valida per la chiave privata"
 
 msgid "Private key and known hosts paths are required for SSH mode"
 msgstr ""
+"I percorsi della chiave privata e di known_hosts sono obbligatori per la "
+"modalità SSH"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "La modalità SSH richiede un gestore dei servizi supportato"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "Modalità di controllo di Nginx non valida"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3456,6 +3599,9 @@ msgstr ""
 "Questa richiesta non può essere inoltrata al nodo remoto perché il nodo è "
 "disabilitato"
 
+msgid "Your account is read-only"
+msgstr "Il tuo account è di sola lettura"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3512,17 +3658,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath è vuoto, consulta https://"
 "nginxui.com/guide/config-nginx.html per maggiori informazioni"
 
-msgid "Log indexer not available"
-msgstr "Indicizzatore dei log non disponibile"
-
-msgid "Analytics service not available"
-msgstr "Servizio di analisi non disponibile"
-
 msgid "Log file does not exist"
 msgstr "Il file di log non esiste"
 
 msgid "Log path is not under whitelist"
 msgstr "Il percorso del log non è nella whitelist"
+
+msgid "Log file is not a regular file"
+msgstr "Il file di log non è un file regolare"
+
+msgid "Invalid websocket message type"
+msgstr "Tipo di messaggio websocket non valido"
+
+msgid "Log indexer not available"
+msgstr "Indicizzatore dei log non disponibile"
+
+msgid "Analytics service not available"
+msgstr "Servizio di analisi non disponibile"
 
 msgid "Cannot access log file"
 msgstr "Impossibile accedere al file di log"
@@ -3550,12 +3702,6 @@ msgstr "Impossibile ottenere lo stato dell'indice"
 
 msgid "Failed to get persistence stats"
 msgstr "Impossibile ottenere le statistiche di persistenza"
-
-msgid "Log file is not a regular file"
-msgstr "Il file di log non è un file regolare"
-
-msgid "Invalid websocket message type"
-msgstr "Tipo di messaggio websocket non valido"
 
 msgid "Modern searcher service not available"
 msgstr "Servizio di ricerca moderno non disponibile"
@@ -3998,14 +4144,6 @@ msgstr ""
 "Un editore attendibile non è nel formato previsto o è elencato due volte"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"Il valore di {0} non può essere salvato in app.ini. Rimuovi la barra "
-"rovesciata finale, le virgolette triple accanto a un a capo o il riferimento "
-"%(name)s"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -4014,6 +4152,15 @@ msgstr ""
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
 msgstr ""
+"La porta della challenge HTTP deve essere un numero compreso tra 1 e 65535"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
+msgstr ""
+"Il valore di {0} non può essere salvato in app.ini. Rimuovi la barra "
+"rovesciata finale, le virgolette triple accanto a un a capo o il riferimento "
+"%(name)s"
 
 msgid "Site not found"
 msgstr "Sito non trovato"
@@ -4036,6 +4183,16 @@ msgid ""
 msgstr ""
 "Il sito è gestito da ingress {0}; modifica l'ingress al suo posto o forza la "
 "modifica"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "URL del monitor non valido: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr ""
+"Il nome del monitor deve stare su una sola riga di al massimo 100 caratteri"
+
+msgid "Monitor not found"
+msgstr "Monitor non trovato"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4200,6 +4357,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "L'upstream {0} è definito più di una volta in {1}"
 
+msgid "Invalid probe kind: {0}"
+msgstr "Tipo di verifica non valido: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "L'intervallo di controllo deve essere compreso tra {0} e {1} secondi"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "Il timeout del controllo deve essere compreso tra {0} e {1} secondi"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"Le impostazioni del controllo contengono il segnaposto dei valori nascosti; "
+"invia tutti i valori oppure ometti le impostazioni"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4362,6 +4535,12 @@ msgstr "È richiesta la verifica MFA"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "Non è possibile rimuovere l'ultimo metodo MFA richiesto"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "Questo account può accedere solo tramite single sign-on"
+
+msgid "At least one enabled administrator must remain"
+msgstr "Deve rimanere almeno un amministratore abilitato"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "Troppi tentativi falliti, riprova più tardi"
@@ -5651,6 +5830,11 @@ msgstr "Pagine web e API"
 msgid "unknown"
 msgstr "sconosciuto"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr ""
+"Il tuo account è di sola lettura. Chiedi a un amministratore di apportare le "
+"modifiche."
+
 msgid "Logout successful"
 msgstr "Disconnessione riuscita"
 
@@ -5706,6 +5890,9 @@ msgstr ""
 "l'operazione non riesce. Viene ritentata alla pagina successiva o alla "
 "riconnessione; ricarica la pagina per riprovare subito."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (non disponibile)"
+
 msgid "Home"
 msgstr "Home"
 
@@ -5726,6 +5913,9 @@ msgstr "Backup"
 
 msgid "Auto Backup"
 msgstr "Backup automatico"
+
+msgid "Password Files"
+msgstr "File delle password"
 
 msgid "ACME User"
 msgstr "Utente ACME"
@@ -5853,6 +6043,9 @@ msgstr "Gruppi upstream"
 msgid "Upstream Sockets"
 msgstr "Socket upstream"
 
+msgid "Upstream Traffic"
+msgstr "Traffico upstream"
+
 msgid "Manage Users"
 msgstr "Gestisci utenti"
 
@@ -5876,6 +6069,20 @@ msgstr "Azioni"
 
 msgid "List %{name}"
 msgstr "Lista %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"Le regole sono salvate e verificate. Nginx le userà a partire dal "
+"ricaricamento previsto per %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"Le regole sono salvate e verificate. Nginx le userà a partire dal prossimo "
+"ricaricamento."
+
+msgid "The last reload failed: %{error}"
+msgstr "L'ultimo ricaricamento non è riuscito: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "La lista di accesso %{name} è ancora in uso"
@@ -5907,6 +6114,9 @@ msgstr ""
 "Una lista di accesso tiene gli indirizzi IP in un unico posto. Sceglila per "
 "un server o una location nell'editor del sito; modificando la lista qui si "
 "aggiornano tutti i siti che la usano."
+
+msgid "Reload pending"
+msgstr "Ricaricamento in sospeso"
 
 msgid "Deny"
 msgstr "Nega"
@@ -6278,6 +6488,115 @@ msgid ""
 msgstr ""
 "Questo token verrà mostrato una sola volta e non potrà essere recuperato in "
 "seguito. Assicurati di salvarlo in un luogo sicuro."
+
+msgid "Users"
+msgstr "Utenti"
+
+msgid "Password file %{name} is still in use"
+msgstr "Il file delle password %{name} è ancora in uso"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"Usato da %{sites}. Prima disattiva lì la protezione con password o scegli un "
+"altro file."
+
+msgid "Delete password file %{name}?"
+msgstr "Eliminare il file delle password %{name}?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} e i suoi utenti verranno rimossi."
+
+msgid "Password file %{name} deleted"
+msgstr "File delle password %{name} eliminato"
+
+msgid "Create Password File"
+msgstr "Crea file delle password"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"Un file delle password contiene gli utenti che possono accedere a un sito "
+"con l'autenticazione di base. Sceglilo per un server o una location "
+"nell'editor del sito. I file delle password creati da te manualmente non "
+"sono elencati e non vengono mai modificati."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"Il file è mancante, quindi Nginx nega l'accesso a tutti i visitatori dei "
+"siti che lo usano. Aggiungendo un utente viene creato di nuovo."
+
+msgid "Missing"
+msgstr "Mancante"
+
+msgid "No users, nobody can sign in"
+msgstr "Nessun utente, nessuno può accedere"
+
+msgid "Password file created. Add its users now."
+msgstr "File delle password creato. Ora aggiungi gli utenti."
+
+msgid "Password of %{name} changed"
+msgstr "Password di %{name} modificata"
+
+msgid "User %{name} added"
+msgstr "Utente %{name} aggiunto"
+
+msgid "User %{name} deleted"
+msgstr "Utente %{name} eliminato"
+
+msgid "Edit Password File %{name}"
+msgstr "Modifica file delle password %{name}"
+
+msgid "Staff"
+msgstr "Personale"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"Non modificabile dopo la creazione, così i siti continuano a funzionare "
+"quando il file viene rinominato."
+
+msgid "Password Hash"
+msgstr "Hash della password"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"L'opzione automatica sceglie il formato più robusto che Nginx su questo "
+"sistema può verificare. Scegli Apache MD5 se i siti vengono distribuiti "
+"anche su un nodo con Windows, macOS o OpenWrt. Le password esistenti "
+"mantengono il loro formato finché non vengono modificate."
+
+msgid "Create"
+msgstr "Crea"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "Le modifiche si applicano subito, senza ricaricare Nginx."
+
+msgid "Change Password"
+msgstr "Cambia password"
+
+msgid "Delete user %{name}?"
+msgstr "Eliminare l'utente %{name}?"
+
+msgid "Username"
+msgstr "Nome utente"
+
+msgid "New Password"
+msgstr "Nuova password"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Add User"
+msgstr "Aggiungi utente"
 
 msgid "Register successfully"
 msgstr "Registrazione riuscita"
@@ -7822,14 +8141,14 @@ msgstr "Richiesta di controllo di salute non valida"
 msgid "%{days}d"
 msgstr "%{days}g"
 
+msgid "Monitor"
+msgstr "Monitor"
+
 msgid "Paused"
 msgstr "In pausa"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "Controllo HTTP / gRPC integrato"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (non disponibile)"
 
 msgid "Informational Responses (1xx)"
 msgstr "Risposte informative (1xx)"
@@ -7873,6 +8192,9 @@ msgstr "Configurazione del controllo di salute salvata con successo"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Salvato localmente, ma impossibile sincronizzare %{count} nodo/i"
+
+msgid "Monitor deleted"
+msgstr "Monitor eliminato"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Test riuscito! Tempo di risposta: %{response_time}ms"
@@ -8071,8 +8393,40 @@ msgstr "Canali di notifica"
 msgid "Select notification channels"
 msgstr "Seleziona i canali di notifica"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "Eliminare questo monitor e le sue impostazioni di avviso?"
+
 msgid "Test"
 msgstr "Test"
+
+msgid "Monitor Name"
+msgstr "Nome del monitor"
+
+msgid "Defaults to the host of the URL"
+msgstr "Per impostazione predefinita, l'host dell'URL"
+
+msgid "Monitor URL"
+msgstr "URL del monitor"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"URL assoluto http, https, grpc o grpcs, senza informazioni utente né "
+"frammento."
+
+msgid "Monitor added"
+msgstr "Monitor aggiunto"
+
+msgid "Add Monitor"
+msgstr "Aggiungi monitor"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"Monitora un URL non servito da questo Nginx UI. Gli avvisi e le impostazioni "
+"di controllo si possono modificare nella sua scheda."
 
 msgid "Disconnected"
 msgstr "Disconnesso"
@@ -8151,6 +8505,21 @@ msgstr "Scritture"
 msgid "Reads"
 msgstr "Letture"
 
+msgid "Live"
+msgstr "In tempo reale"
+
+msgid "1 hour"
+msgstr "1 ora"
+
+msgid "12 hours"
+msgstr "12 ore"
+
+msgid "1 day"
+msgstr "1 giorno"
+
+msgid "7 days"
+msgstr "7 giorni"
+
 msgid "Server Info"
 msgstr "Informazioni sul server"
 
@@ -8193,6 +8562,9 @@ msgstr "Totale ricevuto"
 msgid "Total Send"
 msgstr "Totale inviato"
 
+msgid "Time range of the charts"
+msgstr "Intervallo di tempo dei grafici"
+
 msgid "CPU Status"
 msgstr "Stato della CPU"
 
@@ -8220,6 +8592,9 @@ msgid ""
 msgstr ""
 "I siti appariranno qui dopo aver configurato blocchi server nginx con "
 "direttive server_name valide (localhost escluso)."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "Puoi anche aggiungere un monitor per qualsiasi altro URL."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8637,9 +9012,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "Il record corrisponde già"
-
-msgid "Create"
-msgstr "Crea"
 
 msgid "Update"
 msgstr "Aggiorna"
@@ -9753,6 +10125,11 @@ msgstr "Filtro"
 msgid "Filter log content"
 msgstr "Filtra il contenuto del log"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"Un account di sola lettura vede le righe scritte mentre questa pagina è "
+"aperta."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -10259,12 +10636,6 @@ msgstr "Accesso riuscito"
 
 msgid "Authenticating..."
 msgstr "Autenticazione in corso..."
-
-msgid "Username"
-msgstr "Nome utente"
-
-msgid "Password"
-msgstr "Password"
 
 msgid "SSO Login"
 msgstr "Accesso SSO"
@@ -12561,7 +12932,7 @@ msgid "The url is invalid"
 msgstr "L'URL non è valido"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "Inserisci un numero di porta compreso tra 1 e 65535"
 
 msgid "Renewal"
 msgstr "Rinnovo"
@@ -12661,6 +13032,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"Inserisci un'origine HTTP o HTTPS con un nome host o un indirizzo IP e una "
+"porta facoltativa"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -15104,9 +15477,6 @@ msgstr ""
 msgid "Starting"
 msgstr "Avvio in corso"
 
-msgid "Missing"
-msgstr "Mancante"
-
 msgid "Incompatible"
 msgstr "Incompatibile"
 
@@ -15282,6 +15652,24 @@ msgstr ""
 "un dominio diverso da localhost. Questo potrebbe esporre informazioni "
 "sensibili."
 
+msgid "Built-in TCP / TLS connect"
+msgstr "Connessione TCP / TLS integrata"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"Il controllo segnala solo lo stato. Nginx continua a inviare traffico al "
+"server e la sua configurazione non viene modificata."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"Il plugin che fornisce questo controllo non è abilitato. Il controllo "
+"fallisce finché il plugin non viene riabilitato o non si seleziona un altro "
+"metodo di controllo."
+
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
 "underscores."
@@ -15407,6 +15795,20 @@ msgid ""
 msgstr ""
 "Una direttiva per riga, ad esempio keepalive_timeout o keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"Le modifiche successive a questo gruppo, inclusa la disattivazione di un "
+"server, vengono propagate a questi nodi. Se rimuovi un nodo qui, il file "
+"resta sul nodo."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "Sovrascrivi il file se esiste già sul nodo"
+
+msgid "Inherited from a directory deploy:"
+msgstr "Ereditati dalla distribuzione di una directory:"
+
 msgid "Referenced By"
 msgstr "Referenziato da"
 
@@ -15434,6 +15836,12 @@ msgstr ""
 "Monitora lo stato di salute di ogni destinazione proxy e attiva o disattiva "
 "il relativo controllo."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr ""
+"Confronta richieste, errori, traffico e tempi di risposta dei server "
+"upstream."
+
 msgid "Socket"
 msgstr "Socket"
 
@@ -15445,6 +15853,9 @@ msgstr "Stato di salute"
 
 msgid "Last Check"
 msgstr "Ultimo controllo"
+
+msgid "Check failed"
+msgstr "Controllo non riuscito"
 
 msgid "Upstream health checks are globally paused"
 msgstr "I controlli di salute degli upstream sono in pausa globalmente"
@@ -15547,8 +15958,99 @@ msgstr ""
 "può essere convertito in un gruppo condiviso utilizzabile anche da altri "
 "siti."
 
+msgid "30 days"
+msgstr "30 giorni"
+
+msgid "All access logs"
+msgstr "Tutti i log di accesso"
+
+msgid "Requests"
+msgstr "Richieste"
+
+msgid "5xx Errors"
+msgstr "Errori 5xx"
+
+msgid "4xx Errors"
+msgstr "Errori 4xx"
+
+msgid "Average Response Time"
+msgstr "Tempo di risposta medio"
+
+msgid "Longest Response Time"
+msgstr "Tempo di risposta massimo"
+
+msgid "Log indexing is turned off"
+msgstr "L'indicizzazione dei log è disattivata"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"I dati provengono dai log di accesso indicizzati. Prima abilita "
+"l'indicizzazione avanzata nell'elenco log."
+
+msgid "Open log list"
+msgstr "Apri elenco log"
+
+msgid "Access log"
+msgstr "Log di accesso"
+
+msgid "Time range"
+msgstr "Intervallo di tempo"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "Log che non registrano i server upstream: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"Il formato di log predefinito non indica quale server ha risposto a una "
+"richiesta. Aggiungi questo formato al blocco http di nginx.conf:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "Poi indicalo nelle direttive access_log dei siti, ad esempio:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"Vengono riconosciuti anche i tuoi formati che contengono $upstream_addr. "
+"Vengono conteggiate solo le richieste registrate dopo la modifica."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"Una richiesta che nginx ha passato a un altro server viene conteggiata per "
+"ogni server provato. I server non raggiungibili contano come 502, quelli che "
+"non hanno risposto in tempo come 504."
+
+msgid "Administrator"
+msgstr "Amministratore"
+
+msgid "Read-only"
+msgstr "Sola lettura"
+
 msgid "MFA Settings"
 msgstr "Impostazioni MFA"
+
+msgid "Role"
+msgstr "Ruolo"
+
+msgid "Set by the groups at the identity provider"
+msgstr "Impostato dai gruppi del provider di identità"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"Un utente di sola lettura vede la configurazione senza i segreti archiviati "
+"e modifica solo il proprio account. Per un utente creato tramite single sign-"
+"on con gruppi di amministratori, l'accesso successivo imposta di nuovo il "
+"ruolo."
 
 msgid "Require MFA for this user"
 msgstr "Richiedi MFA per questo utente"
@@ -15626,12 +16128,6 @@ msgstr ""
 
 msgid "Security Settings"
 msgstr "Impostazioni di sicurezza"
-
-msgid "Change Password"
-msgstr "Cambia password"
-
-msgid "New Password"
-msgstr "Nuova password"
 
 msgid "Confirm New Password"
 msgstr "Conferma nuova password"

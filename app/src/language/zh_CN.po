@@ -329,6 +329,44 @@ msgstr "选择凭证"
 msgid "Manage"
 msgstr "管理"
 
+msgid "No password"
+msgstr "无密码"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"此服务器存在不由 Nginx UI 编写的 auth_basic 指令。请先移除它们，再在此处选择"
+"密码文件。"
+
+msgid "Visitors are not asked for a password."
+msgstr "访客无需输入密码。"
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"访客必须以 %{name} 中的用户身份登录。位置可以继承它、开放访问或使用其他文件。"
+
+msgid "Password Protection"
+msgstr "密码保护"
+
+msgid "Manage password files"
+msgstr "管理密码文件"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr "此位置存在不由 Nginx UI 编写的 auth_basic 指令。"
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr "保持开放，以便证书续签时能访问 ACME 验证文件。"
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "访客必须以 %{name} 中的用户身份登录。"
+
+msgid "Same as the server."
+msgstr "与服务器相同。"
+
 msgid "Local"
 msgstr "本地"
 
@@ -912,16 +950,21 @@ msgid "Read more in the documentation"
 msgstr "在文档中了解更多"
 
 msgid "Your account has no second factor"
-msgstr ""
+msgstr "您的账户没有第二重验证"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr "请绑定认证器应用或通行密钥，保护您的登录。"
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"只有绑定了认证器应用或通行密钥的账户，执行敏感操作时才会进行二次验证。请先完"
+"成绑定，再考虑开启“对所有用户强制启用 MFA”，让每个账户都必须绑定。"
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "设置 2FA"
 
 msgid "Require MFA for all users"
 msgstr "对所有用户强制启用 MFA"
@@ -1317,6 +1360,14 @@ msgstr "重启远程 Nginx 成功"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "在 %{node} 上重启 Nginx 成功"
 
+msgid "Access List Reload Failed"
+msgstr "访问列表重载失败"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr "访问列表 %{lists} 已保存但未生效，因为 Nginx 重载失败：%{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "自动备份配置错误"
 
@@ -1641,6 +1692,17 @@ msgstr "将站点 %{name} 保存到 %{node} 失败"
 msgid "Save Remote Site Success"
 msgstr "保存远程站点成功"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "站点 %{name} 已保存到 %{node} 并生效"
+
+msgid "Remote Site Reload Pending"
+msgstr "远程站点等待重载"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr "站点 %{name} 已保存到 %{node}，但尚未生效，请在该节点上重载 Nginx"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "成功将站点 %{name} 保存到 %{node} 中"
 
@@ -1715,6 +1777,17 @@ msgstr "将 Stream %{name} 保存到 %{node} 失败"
 
 msgid "Save Remote Stream Success"
 msgstr "保存远程 Stream 成功"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Stream %{name} 已保存到 %{node} 并生效"
+
+msgid "Remote Stream Reload Pending"
+msgstr "远程 Stream 等待重载"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr "Stream %{name} 已保存到 %{node}，但尚未生效，请在该节点上重载 Nginx"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "成功将 Stream %{name} 保存到 %{node} 中"
@@ -1861,7 +1934,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "支持通过 WebSocket 协议与后端通信。"
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "未复制：显示之前该值已发生变化"
 
 msgid "Copied"
 msgstr "已拷贝"
@@ -2359,6 +2432,9 @@ msgstr "写入访问列表文件失败：{0}"
 msgid "Node analytics failed: {0}"
 msgstr "节点分析失败: {0}"
 
+msgid "Unknown time range"
+msgstr "未知的时间范围"
+
 msgid "Failed to create temporary directory"
 msgstr "创建临时目录失败"
 
@@ -2607,6 +2683,58 @@ msgstr "创建存储目录失败 {0}：{1}"
 
 msgid "Cannot access storage path {0}: {1}"
 msgstr "无法访问存储路径 {0}：{1}"
+
+msgid "Password file name is required and must be a single line"
+msgstr "密码文件名称为必填项，且必须为单行"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "标识符 {0} 已被其他密码文件使用"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
+msgstr "{0} 已存在且不是由 Nginx UI 创建的，请换一个标识符"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "此系统上的 Nginx 不支持该哈希格式"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"用户名只能包含字母、数字和 . _ @ + -，必须以字母或数字开头，且不超过 64 个字"
+"符"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "密码长度必须为 1 到 {0} 字节，且不能包含控制字符"
+
+msgid "User {0} already exists in this password file"
+msgstr "此密码文件中已存在用户 {0}"
+
+msgid "Password file is still used by {0}"
+msgstr "密码文件仍被 {0} 使用"
+
+msgid "Password file {0} does not exist"
+msgstr "密码文件 {0} 不存在"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr "{0} 中存在不由 Nginx UI 编写的 auth_basic 指令，请先移除"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "未知的基本认证模式 {0}"
+
+msgid "Password file not found"
+msgstr "未找到密码文件"
+
+msgid "User {0} does not exist in this password file"
+msgstr "此密码文件中不存在用户 {0}"
+
+msgid "Failed to read password file: {0}"
+msgstr "读取密码文件失败：{0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "写入密码文件失败：{0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "未知的证书提示：{0}"
@@ -2861,6 +2989,24 @@ msgid ""
 "your account: {0} in {1}"
 msgstr "保存受限的 nginx 指令需要为您的账户启用两步验证：{1} 中的 {0}"
 
+msgid "Destination file: {0} already exists"
+msgstr "目标文件: {0} 已存在"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Nginx 重载失败：{0}"
+
+msgid "Cannot delete protected path"
+msgstr "无法删除受保护的路径"
+
+msgid "File or directory not found: {0}"
+msgstr "未找到文件或目录：{0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "不允许删除 nginx 配置路径之外的文件"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "无法删除 nginx 配置目录"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "路径位于 nginx 模块目录内：{0}"
 
@@ -2882,24 +3028,6 @@ msgstr "包含的文件超出校验限制，位置：{0}"
 msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr "nginx 指令 {0} 写入的位置在 nginx 日志和临时目录之外：{1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "目标文件: {0} 已存在"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Nginx 重载失败：{0}"
-
-msgid "Cannot delete protected path"
-msgstr "无法删除受保护的路径"
-
-msgid "File or directory not found: {0}"
-msgstr "未找到文件或目录：{0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "不允许删除 nginx 配置路径之外的文件"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "无法删除 nginx 配置目录"
 
 msgid "Plain text is empty"
 msgstr "原文为空"
@@ -2986,25 +3114,25 @@ msgid "Decompression succeeded but failed to delete compressed file: {0}"
 msgstr "解压成功但删除压缩文件失败: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "外部容器模式必须填写容器名称"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "容器名称包含无效字符"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "SSH 模式必须填写主机地址和用户"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "SSH 模式需要有效的私钥来源"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "SSH 模式必须填写私钥路径和 known hosts 路径"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "SSH 模式需要受支持的服务管理器"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "无效的 Nginx 控制模式"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3227,6 +3355,9 @@ msgid ""
 "disabled"
 msgstr "该远程节点已禁用，无法转发此请求"
 
+msgid "Your account is read-only"
+msgstr "您的账户为只读"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3277,17 +3408,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath 为空，更多信息请参阅 https://"
 "nginxui.com/guide/config-nginx.html"
 
-msgid "Log indexer not available"
-msgstr "日志索引器不可用"
-
-msgid "Analytics service not available"
-msgstr "分析服务不可用"
-
 msgid "Log file does not exist"
 msgstr "日志文件不存在"
 
 msgid "Log path is not under whitelist"
 msgstr "日志路径不在白名单中"
+
+msgid "Log file is not a regular file"
+msgstr "日志文件不是常规文件"
+
+msgid "Invalid websocket message type"
+msgstr "无效的 WebSocket 消息类型"
+
+msgid "Log indexer not available"
+msgstr "日志索引器不可用"
+
+msgid "Analytics service not available"
+msgstr "分析服务不可用"
 
 msgid "Cannot access log file"
 msgstr "无法访问日志文件"
@@ -3315,12 +3452,6 @@ msgstr "获取索引状态失败"
 
 msgid "Failed to get persistence stats"
 msgstr "获取持久化统计信息失败"
-
-msgid "Log file is not a regular file"
-msgstr "日志文件不是常规文件"
-
-msgid "Invalid websocket message type"
-msgstr "无效的 WebSocket 消息类型"
 
 msgid "Modern searcher service not available"
 msgstr "现代搜索服务不可用"
@@ -3492,16 +3623,16 @@ msgid ""
 msgstr "服务令牌不能批准插件权限，需由管理员批准"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "此插件不支持测试设置"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "{1} 已更改，请重新输入 {0}"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "此插件的设置测试仍在进行"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "设置内容过大，无法测试"
 
 msgid "Storage backend {0} is not available"
 msgstr "存储后端 {0} 不可用"
@@ -3560,7 +3691,7 @@ msgid "Deploy target field {0} is required"
 msgstr "部署目标字段 {0} 为必填项"
 
 msgid "Plugin http redirect leaves its own http route"
-msgstr ""
+msgstr "插件的 HTTP 重定向超出了其自身的 HTTP 路由"
 
 msgid "Plugin marketplace is disabled"
 msgstr "插件市场已禁用"
@@ -3605,7 +3736,7 @@ msgid "The marketplace has no more trusted package of this plugin"
 msgstr "市场中已没有此插件的其他可信安装包"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "请求中缺少市场源列表"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
 msgstr "插件市场请求需要等待管理员允许"
@@ -3721,19 +3852,19 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "有可信发布者的格式不正确或重复添加。"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"{0} 的值无法保存到 app.ini。请删除其中末尾的反斜杠、紧挨换行的三引号或 %"
-"(name)s 引用"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr "只有管理员可以更改此节点信任哪些插件以及从何处安装插件"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "HTTP 验证端口必须是 1 到 65535 之间的数字"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"{0} 的值无法保存到 app.ini。请删除其中末尾的反斜杠、紧挨换行的三引号或 %"
+"(name)s 引用"
 
 msgid "Site not found"
 msgstr "网站未找到"
@@ -3754,6 +3885,15 @@ msgid ""
 "Site is managed by ingress {0}; change the ingress instead or force the "
 "change"
 msgstr "网站由 Ingress {0} 管理；请修改该 Ingress，或强制执行此更改"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "无效的监控 URL：{0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "监控名称必须为单行，且不超过 100 个字符"
+
+msgid "Monitor not found"
+msgstr "未找到监控"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -3904,6 +4044,20 @@ msgstr "名为 {0} 的 upstream 组已存在；请在转换之前重命名此 up
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} 在 {1} 中被多次定义"
 
+msgid "Invalid probe kind: {0}"
+msgstr "无效的探测类型：{0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "检查间隔必须在 {0} 到 {1} 秒之间"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "检查超时时间必须在 {0} 到 {1} 秒之间"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr "检查设置中包含脱敏占位符；请提交所有值，或不提交设置"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4053,6 +4207,12 @@ msgstr "需要完成 MFA 验证"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "无法删除最后一个必需的 MFA 认证方式"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "此账户只能通过单点登录来登录"
+
+msgid "At least one enabled administrator must remain"
+msgstr "必须至少保留一个已启用的管理员"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "失败次数过多，请稍后再试"
@@ -5250,6 +5410,9 @@ msgstr "网页与 API"
 msgid "unknown"
 msgstr "未知"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr "您的账户为只读。如需更改，请联系管理员。"
+
 msgid "Logout successful"
 msgstr "登出成功"
 
@@ -5293,6 +5456,9 @@ msgstr ""
 "实时连接授权失败。在授权成功之前，实时更新、终端和日志流均不可用。切换到下一"
 "个页面或重新连接时会自动重试；如需立即重试，请刷新页面。"
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind}（不可用）"
+
 msgid "Home"
 msgstr "首页"
 
@@ -5313,6 +5479,9 @@ msgstr "备份"
 
 msgid "Auto Backup"
 msgstr "自动备份"
+
+msgid "Password Files"
+msgstr "密码文件"
 
 msgid "ACME User"
 msgstr "ACME 用户"
@@ -5440,6 +5609,9 @@ msgstr "Upstream 分组"
 msgid "Upstream Sockets"
 msgstr "上游套接字"
 
+msgid "Upstream Traffic"
+msgstr "上游流量"
+
 msgid "Manage Users"
 msgstr "用户管理"
 
@@ -5463,6 +5635,16 @@ msgstr "操作"
 
 msgid "List %{name}"
 msgstr "列表 %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr "规则已保存并通过测试。Nginx 将在 %{time} 重载后使用它们。"
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr "规则已保存并通过测试。Nginx 将在下次重载后使用它们。"
+
+msgid "The last reload failed: %{error}"
+msgstr "上次重载失败：%{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "访问列表 %{name} 仍在使用中"
@@ -5492,6 +5674,9 @@ msgid ""
 msgstr ""
 "访问列表将 IP 地址集中管理。可在站点编辑器中为服务器或位置选择访问列表；在此"
 "处修改列表会同步更新所有使用该列表的站点。"
+
+msgid "Reload pending"
+msgstr "等待重载"
 
 msgid "Deny"
 msgstr "拒绝"
@@ -5842,6 +6027,107 @@ msgid ""
 "This token will only be shown once and cannot be retrieved later. Please "
 "make sure to save it in a secure location."
 msgstr "此 Token 只显示一次，以后无法找回。请确保将其保存在安全位置。"
+
+msgid "Users"
+msgstr "用户"
+
+msgid "Password file %{name} is still in use"
+msgstr "密码文件 %{name} 仍在使用中"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr "正被 %{sites} 使用。请先在那里关闭密码保护或选择其他文件。"
+
+msgid "Delete password file %{name}?"
+msgstr "删除密码文件 %{name}？"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} 及其中的用户将被删除。"
+
+msgid "Password file %{name} deleted"
+msgstr "密码文件 %{name} 已删除"
+
+msgid "Create Password File"
+msgstr "创建密码文件"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"密码文件保存可以通过基本认证登录站点的用户。可在站点编辑器中为服务器或位置选"
+"择密码文件。您自己创建的密码文件不会列在这里，也不会被更改。"
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"该文件缺失，因此 Nginx 会拒绝使用它的站点的所有访客。添加用户会重新创建该文"
+"件。"
+
+msgid "Missing"
+msgstr "缺失"
+
+msgid "No users, nobody can sign in"
+msgstr "没有用户，任何人都无法登录"
+
+msgid "Password file created. Add its users now."
+msgstr "密码文件已创建。现在请添加用户。"
+
+msgid "Password of %{name} changed"
+msgstr "%{name} 的密码已更改"
+
+msgid "User %{name} added"
+msgstr "用户 %{name} 已添加"
+
+msgid "User %{name} deleted"
+msgstr "用户 %{name} 已删除"
+
+msgid "Edit Password File %{name}"
+msgstr "编辑密码文件 %{name}"
+
+msgid "Staff"
+msgstr "员工"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr "创建后不可更改，这样重命名文件后站点仍能正常工作。"
+
+msgid "Password Hash"
+msgstr "密码哈希"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"“自动”会选用此系统的 Nginx 能够校验的最强格式。如果站点还会部署到 Windows、"
+"macOS 或 OpenWrt 节点，请选择 Apache MD5。现有密码在更改之前保持原有格式。"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "更改立即生效，无需重载 Nginx。"
+
+msgid "Change Password"
+msgstr "更改密码"
+
+msgid "Delete user %{name}?"
+msgstr "删除用户 %{name}？"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "New Password"
+msgstr "新密码"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Add User"
+msgstr "添加用户"
 
 msgid "Register successfully"
 msgstr "注册成功"
@@ -7297,14 +7583,14 @@ msgstr "无效的健康检查请求"
 msgid "%{days}d"
 msgstr "%{days}天"
 
+msgid "Monitor"
+msgstr "监控"
+
 msgid "Paused"
 msgstr "已暂停"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "内置 HTTP / gRPC 检查"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind}（不可用）"
 
 msgid "Informational Responses (1xx)"
 msgstr "信息响应 (1xx)"
@@ -7322,22 +7608,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "服务器错误响应 (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "加载通知渠道失败"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "所有站点的失败通知"
 
 msgid "Health Check Configuration"
 msgstr "健康检查配置"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "无法更新以下站点的通知"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "已保存到本地，但部分节点同步失败"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "失败通知设置已应用到所有站点"
 
 msgid "Failed to save health check configuration"
 msgstr "保存健康检查配置失败"
@@ -7347,6 +7633,9 @@ msgstr "健康检查配置保存成功"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "已保存到本地，但有 %{count} 个节点同步失败"
+
+msgid "Monitor deleted"
+msgstr "监控已删除"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "测试成功！响应时间：%{response_time}毫秒"
@@ -7359,13 +7648,15 @@ msgstr "测试失败：无法执行健康检查"
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
+msgstr[0] "一次性应用到仪表盘中的 %{count} 个站点"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"启用会替换每个站点的告警规则和渠道；禁用会保留每个站点的规则和渠道。健康检查"
+"和以后新增的站点不受影响。"
 
 msgid "Server Name"
 msgstr "服务器名称"
@@ -7535,8 +7826,37 @@ msgstr "通知渠道"
 msgid "Select notification channels"
 msgstr "选择通知渠道"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "删除此监控及其告警设置？"
+
 msgid "Test"
 msgstr "测试"
+
+msgid "Monitor Name"
+msgstr "监控名称"
+
+msgid "Defaults to the host of the URL"
+msgstr "默认为 URL 中的主机名"
+
+msgid "Monitor URL"
+msgstr "监控 URL"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr "完整的 http、https、grpc 或 grpcs URL，不含用户信息和片段。"
+
+msgid "Monitor added"
+msgstr "监控已添加"
+
+msgid "Add Monitor"
+msgstr "添加监控"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"监控一个不由此 Nginx UI 提供服务的 URL。告警和检查设置可在其卡片上更改。"
 
 msgid "Disconnected"
 msgstr "已断开连接"
@@ -7605,6 +7925,21 @@ msgstr "写"
 msgid "Reads"
 msgstr "读"
 
+msgid "Live"
+msgstr "实时"
+
+msgid "1 hour"
+msgstr "1 小时"
+
+msgid "12 hours"
+msgstr "12 小时"
+
+msgid "1 day"
+msgstr "1 天"
+
+msgid "7 days"
+msgstr "7 天"
+
 msgid "Server Info"
 msgstr "服务器信息"
 
@@ -7647,6 +7982,9 @@ msgstr "总接收"
 msgid "Total Send"
 msgstr "总发送"
 
+msgid "Time range of the charts"
+msgstr "图表的时间范围"
+
 msgid "CPU Status"
 msgstr "CPU 状态"
 
@@ -7674,6 +8012,9 @@ msgid ""
 msgstr ""
 "配置带有有效 server_name 指令（不包括 localhost）的 nginx 服务器块后，站点将"
 "显示在此处。"
+
+msgid "You can also add a monitor for any other URL."
+msgstr "您也可以为任何其他 URL 添加监控。"
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8069,9 +8410,6 @@ msgstr "华为云不支持修改现有记录的解析线路"
 
 msgid "Record already matches"
 msgstr "记录已匹配"
-
-msgid "Create"
-msgstr "创建"
 
 msgid "Update"
 msgstr "更新"
@@ -8607,20 +8945,24 @@ msgid "Password (*)"
 msgstr "密码 (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "对所有用户强制启用 MFA（推荐）"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "此项由环境变量 NGINX_UI_AUTH_MFA_REQUIRED 设置。"
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"安装完成后，每个账户首次登录时都需要绑定认证器应用，并获得恢复代码。您可以稍"
+"后在偏好设置中更改。"
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"没有第二重验证的账户只需密码即可登录，执行敏感操作时也不会再次确认。您可以稍"
+"后在偏好设置中开启。"
 
 msgid "System restored successfully."
 msgstr "系统恢复成功。"
@@ -9113,6 +9455,9 @@ msgstr "过滤"
 msgid "Filter log content"
 msgstr "过滤日志内容"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr "只读账户只能看到此页面打开期间写入的日志行。"
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -9574,12 +9919,6 @@ msgstr "登录成功"
 msgid "Authenticating..."
 msgstr "正在验证..."
 
-msgid "Username"
-msgstr "用户名"
-
-msgid "Password"
-msgstr "密码"
-
 msgid "SSO Login"
 msgstr "SSO 登录"
 
@@ -9836,20 +10175,24 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "用于读取 Nginx 连接统计的本地端口。"
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "监听 IPv4 地址"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"新生成的服务器的 listen 指令所绑定的 IPv4 地址。留空则监听所有接口。现有站点"
+"不会更改。"
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "监听 IPv6 地址"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"新生成的服务器的 listen 指令所绑定的 IPv6 地址。留空则监听所有接口。现有站点"
+"不会更改。"
 
 msgid "Maintenance host"
 msgstr "维护主机"
@@ -11659,7 +12002,7 @@ msgid "The url is invalid"
 msgstr "URL 无效"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "请输入 1 到 65535 之间的端口号"
 
 msgid "Renewal"
 msgstr "续期"
@@ -11724,23 +12067,24 @@ msgid "Listen Address"
 msgstr "监听地址"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "请输入有效的 IPv4 地址"
 
 msgid "All interfaces"
 msgstr "所有网络接口"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "请输入有效的 IPv6 地址"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
-msgstr ""
+msgstr "Nginx 运行在另一台机器上，无法在此检测其地址，请手动输入。"
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"Nginx UI 运行在容器中。只有容器使用 host 网络时，建议的地址才属于该服务器。"
 
 msgid "Maintenance Page"
 msgstr "维护页面"
@@ -11748,7 +12092,7 @@ msgstr "维护页面"
 msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
-msgstr ""
+msgstr "请输入 HTTP 或 HTTPS 源，由主机名或 IP 地址和可选端口组成"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -13986,9 +14330,6 @@ msgstr "插件可以为 Nginx UI 扩展额外功能，请仅安装您信任的�
 msgid "Starting"
 msgstr "启动中"
 
-msgid "Missing"
-msgstr "缺失"
-
 msgid "Incompatible"
 msgstr "不兼容"
 
@@ -14023,7 +14364,7 @@ msgid_plural "%{count} unsaved"
 msgstr[0] "%{count} 项未保存"
 
 msgid "Enter this secret again to use it with the changed %{field}"
-msgstr ""
+msgstr "%{field} 已更改，请重新输入此密钥"
 
 msgid "Failed to load the plugin settings"
 msgstr "加载插件设置失败"
@@ -14035,16 +14376,16 @@ msgid "Failed to save the plugin settings"
 msgstr "保存插件设置失败"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "测试插件设置失败"
 
 msgid "This plugin has no settings."
 msgstr "该插件没有可配置的设置。"
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "设置测试通过"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "设置测试未通过"
 
 msgid "Sync %{name} to nodes"
 msgstr "将 %{name} 同步到节点"
@@ -14148,6 +14489,20 @@ msgid ""
 "localhost domain. This may expose sensitive information."
 msgstr ""
 "您正在通过非本地主机域上的不安全 HTTP 连接访问此终端。这可能会暴露敏感信息。"
+
+msgid "Built-in TCP / TLS connect"
+msgstr "内置 TCP / TLS 连接"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr "此检查仅报告状态。Nginx 会继续向该服务器发送流量，其配置不会更改。"
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"提供此检查的插件未启用。在重新启用插件或选择其他检查方式之前，检查都会失败。"
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -14264,6 +14619,19 @@ msgid ""
 "One directive per line, for example keepalive_timeout or keepalive_requests."
 msgstr "每行一条指令，例如 keepalive_timeout 或 keepalive_requests。"
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"以后对此组的更改（包括停用某个服务器）都会同步到这些节点。在此移除节点不会删"
+"除该节点上的文件。"
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "如果节点上已存在该文件，则覆盖"
+
+msgid "Inherited from a directory deploy:"
+msgstr "继承自目录部署："
+
 msgid "Referenced By"
 msgstr "被引用"
 
@@ -14287,6 +14655,10 @@ msgstr "创建带有负载均衡的共享 Upstream 组，并在多个站点间�
 msgid "Monitor the health of every proxy target and toggle its health check."
 msgstr "监控每个代理目标的健康状态，并切换其健康检查。"
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr "对比各上游服务器的请求数、错误数、流量和响应时间。"
+
 msgid "Socket"
 msgstr "套接字"
 
@@ -14298,6 +14670,9 @@ msgstr "健康状态"
 
 msgid "Last Check"
 msgstr "最后检查"
+
+msgid "Check failed"
+msgstr "检查失败"
 
 msgid "Upstream health checks are globally paused"
 msgstr "上游健康检查已全局暂停"
@@ -14390,8 +14765,93 @@ msgstr ""
 "这些 upstream 块位于站点或其他配置文件内。请在各自的文件中编辑其设置；服务器"
 "可以在此处启停。站点内的块可以转换为共享组，供其他站点使用。"
 
+msgid "30 days"
+msgstr "30 天"
+
+msgid "All access logs"
+msgstr "所有访问日志"
+
+msgid "Requests"
+msgstr "请求数"
+
+msgid "5xx Errors"
+msgstr "5xx 错误"
+
+msgid "4xx Errors"
+msgstr "4xx 错误"
+
+msgid "Average Response Time"
+msgstr "平均响应时间"
+
+msgid "Longest Response Time"
+msgstr "最长响应时间"
+
+msgid "Log indexing is turned off"
+msgstr "日志索引已关闭"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr "这些数据来自已索引的访问日志。请先在日志列表中启用高级索引。"
+
+msgid "Open log list"
+msgstr "打开日志列表"
+
+msgid "Access log"
+msgstr "访问日志"
+
+msgid "Time range"
+msgstr "时间范围"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "未记录上游服务器的日志：%{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"默认日志格式不会记录由哪个服务器响应请求。请将以下格式添加到 nginx.conf 的 "
+"http 块中："
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "然后在站点的 access_log 指令中引用它，例如："
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"包含 $upstream_addr 的自定义格式同样可以识别。仅统计更改之后记录的请求。"
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"如果 nginx 将请求转交给了另一台服务器，则尝试过的每台服务器都会计入。无法连接"
+"的服务器计为 502，未及时响应的计为 504。"
+
+msgid "Administrator"
+msgstr "管理员"
+
+msgid "Read-only"
+msgstr "只读"
+
 msgid "MFA Settings"
 msgstr "MFA 设置"
+
+msgid "Role"
+msgstr "角色"
+
+msgid "Set by the groups at the identity provider"
+msgstr "由身份提供方的用户组决定"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"只读用户可以查看配置（不含已保存的密钥），并且只能更改自己的账户。如果用户由"
+"单点登录创建且配置了管理员组，下次登录时会重新设置角色。"
 
 msgid "Require MFA for this user"
 msgstr "对此用户强制启用 MFA"
@@ -14462,12 +14922,6 @@ msgstr "此账号被要求启用 MFA，不能移除最后一个可用认证方�
 
 msgid "Security Settings"
 msgstr "安全设置"
-
-msgid "Change Password"
-msgstr "更改密码"
-
-msgid "New Password"
-msgstr "新密码"
 
 msgid "Confirm New Password"
 msgstr "确认新密码"

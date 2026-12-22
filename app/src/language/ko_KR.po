@@ -344,6 +344,45 @@ msgstr "자격 증명 선택"
 msgid "Manage"
 msgstr "관리"
 
+msgid "No password"
+msgstr "비밀번호 없음"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"이 서버에는 Nginx UI에서 작성하지 않은 auth_basic 지시문이 있습니다. 여기에"
+"서 비밀번호 파일을 선택하려면 해당 지시문을 제거하세요."
+
+msgid "Visitors are not asked for a password."
+msgstr "방문자에게 비밀번호를 요구하지 않습니다."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"방문자는 %{name}의 사용자로 로그인해야 합니다. 위치는 이를 상속하거나, 개방하"
+"거나, 다른 파일을 사용할 수 있습니다."
+
+msgid "Password Protection"
+msgstr "비밀번호 보호"
+
+msgid "Manage password files"
+msgstr "비밀번호 파일 관리"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr "이 위치에는 Nginx UI에서 작성하지 않은 auth_basic 지시문이 있습니다."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr "인증서 갱신이 ACME 챌린지에 도달할 수 있도록 개방된 상태로 유지됩니다."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "방문자는 %{name}의 사용자로 로그인해야 합니다."
+
+msgid "Same as the server."
+msgstr "서버와 동일합니다."
+
 msgid "Local"
 msgstr "로컬"
 
@@ -757,25 +796,25 @@ msgid "Delete"
 msgstr "삭제"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "플러그인 마켓플레이스 요청"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "플러그인 마켓플레이스 요청을 허용하시겠습니까?"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "마켓플레이스 요청이 허용되었습니다"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "마켓플레이스 요청이 꺼져 있습니다"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "선택 사항을 저장하지 못했습니다"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "안내를 닫지 못했습니다"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "Nginx UI가 플러그인 마켓플레이스에 접속합니다"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -785,27 +824,32 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"이 설치 환경은 하루에 한 번, 그리고 플러그인 페이지를 열 때 "
+"plugins.nginxui.com의 플러그인 마켓플레이스에 접속하며, 인증서에 필요한 "
+"DNS-01 플러그인이 없으면 다운로드합니다. 이 안내가 추가되기 전부터 있던 설치 "
+"환경은 끄지 않는 한 계속 이렇게 동작합니다. 요청에는 인스턴스 ID나 계정이 포"
+"함되지 않지만, 서버는 공인 IP 주소를 볼 수 있습니다."
 
 msgid "Got it"
-msgstr ""
+msgstr "확인"
 
 msgid "Details"
 msgstr "세부 정보"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "플러그인 설정"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "이 선택은 노드 %{name}에 적용됩니다."
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "선택하기 전까지는 마켓플레이스로 아무것도 전송되지 않습니다."
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "마켓플레이스 요청 끄기"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "허용 안 함"
 
 msgid "Allow"
 msgstr "허용"
@@ -814,14 +858,18 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"플러그인 마켓플레이스는 온라인 카탈로그입니다. 이를 사용하면 Nginx UI가 백그"
+"라운드에서도 인터넷으로 요청을 보냅니다. 요청 내용은 다음과 같습니다."
 
 msgid "What is contacted"
-msgstr ""
+msgstr "접속 대상"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"플러그인 카탈로그: %{hosts}. 공식 카탈로그는 파트너 서명 키 목록도 제공합니"
+"다."
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -829,6 +877,10 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"카탈로그에 등록된 플러그인 설명 및 패키지의 주소. 공식 카탈로그의 경우 GitHub"
+"에 있습니다. Nginx UI는 환경설정에 지정된 GitHub 프록시(변경하지 않았다면 "
+"cloud.nginxui.com)를 통해 GitHub 파일을 가져오며, 프록시가 거부하면 GitHub에"
+"서 직접 가져옵니다."
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -838,15 +890,22 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"마켓플레이스가 열려 있는 동안 브라우저는 카탈로그 호스트, plugin-"
+"media.nginxui.com, 플러그인 패키지 호스트 및 GitHub에서 플러그인 아이콘과 스"
+"크린샷을 직접 불러옵니다. 플러그인의 설명과 릴리스 노트에는 작성자가 선택한 "
+"임의의 호스트에 있는 이미지도 표시될 수 있습니다. 이러한 요청은 브라우저에서 "
+"보내므로 브라우저의 IP 주소와 리퍼러로 이 Nginx UI의 주소가 노출됩니다."
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "요청이 전송되는 시점"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"Nginx UI 시작 약 5분 후 및 이후 하루에 한 번: 카탈로그를 새로 고치고, 설치된 "
+"플러그인의 업데이트를 확인하며, 자동 업데이트가 켜져 있으면 설치합니다."
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -854,41 +913,54 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"Nginx UI 시작 시 및 하루에 한 번: 파트너 키 목록을 새로 고치고, 인증서가 "
+"DNS-01을 사용하는데 플러그인이 없으면 DNS-01 플러그인을 설치하며, Nginx UI 업"
+"그레이드 후 작동을 멈춘 공식 플러그인을 업데이트합니다."
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"플러그인 페이지나 마켓플레이스를 열거나, 플러그인을 조회·설치·업데이트하거"
+"나, 카탈로그 주소를 테스트하거나, 플러그인을 클러스터 노드에 동기화할 때."
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"플러그인의 자동 클러스터 동기화가 켜져 있는 경우: 노드의 버전이 뒤처져 있을 "
+"때마다(10분마다 확인)."
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "요청에 포함되는 정보"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"HTTPS를 통한 단순한 파일 다운로드(GET 요청)입니다. 일반 HTTP는 http://로 설정"
+"한 카탈로그나 프록시 주소, 또는 안전하지 않은 다운로드 주소를 허용한 이후의 "
+"다운로드에만 사용됩니다."
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"Nginx UI는 인스턴스 ID, 계정, 설치된 플러그인 목록을 추가하지 않습니다."
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"다른 모든 요청과 마찬가지로 서버에 공인 IP 주소가 노출되며, 다운로드 시에는 "
+"요청한 플러그인과 버전이 드러납니다."
 
 msgid "Your choice"
-msgstr ""
+msgstr "선택"
 
 msgid "If you allow them, the marketplace works as described above."
-msgstr ""
+msgstr "허용하면 마켓플레이스가 위에 설명한 대로 작동합니다."
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -896,26 +968,37 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"허용하지 않으면 Nginx UI는 이러한 요청을 전혀 보내지 않습니다. 이 경우에도 업"
+"로드한 파일과 오프라인 패키지 디렉터리에서 플러그인을 설치할 수 있습니다. "
+"DNS-01을 사용하는 인증서에는 DNS-01 플러그인이 필요합니다. 공식 Docker 이미지"
+"에는 포함되어 있지만, 다른 설치 환경에서는 파일로 설치해야 합니다."
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
 msgstr ""
+"환경설정 > 플러그인 > 마켓플레이스 요청에서 언제든지 변경할 수 있습니다."
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "문서에서 자세히 알아보기"
 
 msgid "Your account has no second factor"
-msgstr ""
+msgstr "계정에 2단계 인증이 설정되어 있지 않습니다"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
+msgstr "로그인을 보호하려면 인증 앱 또는 패스키를 설정하세요."
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"민감한 작업에 대한 추가 인증은 인증 앱 또는 패스키가 있는 계정에만 적용됩니"
+"다. 먼저 하나를 설정한 다음, 모든 계정이 등록하도록 '모든 사용자에게 MFA 필"
+"수 적용'을 켜는 것을 고려하세요."
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "2FA 설정하기"
 
 msgid "Require MFA for all users"
 msgstr "모든 사용자에게 MFA 필수 적용"
@@ -1326,6 +1409,16 @@ msgstr "원격 Nginx 재시작 성공"
 msgid "Restart Nginx on %{node} successfully"
 msgstr "%{node}에서 Nginx 재시작 성공"
 
+msgid "Access List Reload Failed"
+msgstr "접근 목록 다시 로드 실패"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"접근 목록 %{lists}이(가) 저장되었지만 Nginx를 다시 로드하지 못해 적용되지 않"
+"았습니다: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "자동 백업 구성 오류"
 
@@ -1437,51 +1530,60 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "인증서 %{cert_name}을(를) %{node_name}에 성공적으로 동기화했습니다"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "인증서를 갱신할 수 없음"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"인증서 %{name}이(가) OCSP Must-Staple을 요청하지만, Let's Encrypt는 더 이상 "
+"이를 발급하지 않습니다"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "인증 기관 서비스 종료"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
 msgstr ""
+"인증서 %{name}은(는) 더 이상 인증서를 발급하지 않는 Buypass를 사용합니다"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "인증서 자동 갱신 비활성화됨"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "인증서 %{name}의 자동 갱신이 꺼져 있습니다"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "클라이언트 인증서 용도 제거됨"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"인증서 %{name}은(는) 업스트림 클라이언트 인증서이지만, 해당 CA는 더 이상 클라"
+"이언트 인증 용도를 발급하지 않습니다"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "인증서 검증을 사용할 수 없음"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
 msgstr ""
+"인증서 %{name}의 DNS 공급자 %{provider}을(를) 제공하는 활성화된 플러그인이 없"
+"습니다"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "인증서 %{name}의 DNS 자격 증명이 없습니다"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "인증서 갱신 간격이 너무 긺"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"갱신 간격 %{days}일은 Let's Encrypt가 %{date}부터 발급하는 %{validity}일 인증"
+"서에 비해 너무 깁니다"
 
 msgid "Sync Config Error"
 msgstr "구성 동기화 오류"
@@ -1666,6 +1768,19 @@ msgstr "%{name} 사이트를 %{node}에 저장하지 못했습니다"
 msgid "Save Remote Site Success"
 msgstr "원격 사이트 저장 성공"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "사이트 %{name}이(가) %{node}에 저장되고 적용되었습니다"
+
+msgid "Remote Site Reload Pending"
+msgstr "원격 사이트 다시 로드 대기 중"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"사이트 %{name}이(가) %{node}에 저장되었지만 아직 반영되지 않았습니다. 적용하"
+"려면 해당 노드에서 Nginx를 다시 로드하세요"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "사이트 %{name}을(를) %{node}에 성공적으로 저장했습니다"
 
@@ -1743,6 +1858,19 @@ msgstr "스트림 %{name}을(를) %{node}에 저장하지 못했습니다"
 
 msgid "Save Remote Stream Success"
 msgstr "원격 스트림 저장 성공"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "스트림 %{name}이(가) %{node}에 저장되고 적용되었습니다"
+
+msgid "Remote Stream Reload Pending"
+msgstr "원격 스트림 다시 로드 대기 중"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"스트림 %{name}이(가) %{node}에 저장되었지만 아직 반영되지 않았습니다. 적용하"
+"려면 해당 노드에서 Nginx를 다시 로드하세요"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "스트림 %{name}을(를) %{node}에 성공적으로 저장했습니다"
@@ -1895,7 +2023,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "WebSocket 프로토콜을 통해 백엔드와의 통신을 지원합니다."
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "복사되지 않음: 표시되기 전에 값이 변경되었습니다"
 
 msgid "Copied"
 msgstr "복사됨"
@@ -2231,6 +2359,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"Let's Encrypt는 %{date}부터 OCSP Must Staple을 요청하는 인증서 요청을 거부하"
+"므로 이 옵션은 꺼져 있습니다."
 
 msgid "Failed to get performance data"
 msgstr "성능 데이터를 가져오지 못했습니다"
@@ -2405,6 +2535,9 @@ msgstr "접근 목록 파일 쓰기에 실패했습니다: {0}"
 
 msgid "Node analytics failed: {0}"
 msgstr "노드 분석 실패: {0}"
+
+msgid "Unknown time range"
+msgstr "알 수 없는 시간 범위입니다"
 
 msgid "Failed to create temporary directory"
 msgstr "임시 디렉토리 생성 실패"
@@ -2657,20 +2790,76 @@ msgstr "저장 디렉터리 생성 실패 {0}: {1}"
 msgid "Cannot access storage path {0}: {1}"
 msgstr "저장 경로 {0}에 접근할 수 없습니다: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "비밀번호 파일 이름은 필수이며 한 줄이어야 합니다"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "식별자 {0}은(는) 이미 다른 비밀번호 파일에서 사용 중입니다"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
 msgstr ""
+"{0}은(는) 이미 존재하며 Nginx UI에서 생성한 것이 아닙니다. 다른 식별자를 선택"
+"하세요"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "이 해시 형식은 이 시스템의 Nginx에서 지원되지 않습니다"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"사용자 이름은 영문자, 숫자 및 . _ @ + - 만 사용할 수 있고, 영문자 또는 숫자"
+"로 시작해야 하며, 최대 64자입니다"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr "비밀번호는 1~{0}바이트여야 하며 제어 문자를 포함할 수 없습니다"
+
+msgid "User {0} already exists in this password file"
+msgstr "사용자 {0}은(는) 이 비밀번호 파일에 이미 존재합니다"
+
+msgid "Password file is still used by {0}"
+msgstr "비밀번호 파일이 아직 {0}에서 사용 중입니다"
+
+msgid "Password file {0} does not exist"
+msgstr "비밀번호 파일 {0}이(가) 존재하지 않습니다"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0}에 Nginx UI에서 작성하지 않은 auth_basic 지시문이 있습니다. 먼저 제거하세"
+"요"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "알 수 없는 기본 인증 모드 {0}"
+
+msgid "Password file not found"
+msgstr "비밀번호 파일을 찾을 수 없습니다"
+
+msgid "User {0} does not exist in this password file"
+msgstr "사용자 {0}이(가) 이 비밀번호 파일에 존재하지 않습니다"
+
+msgid "Failed to read password file: {0}"
+msgstr "비밀번호 파일 읽기에 실패했습니다: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "비밀번호 파일 쓰기에 실패했습니다: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "알 수 없는 인증서 권고: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "모든 권고를 무시하려면 인증서를 지정해야 합니다"
 
 msgid "{0} applies to the node, ignore it without a certificate"
-msgstr ""
+msgstr "{0}은(는) 노드에 적용되므로 인증서를 지정하지 않고 무시하세요"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "{0}에는 자동 수정 기능이 없습니다"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "이 인증서에는 {0} 권고가 없습니다"
 
 msgid "Database is not initialized"
 msgstr "데이터베이스가 초기화되지 않았습니다"
@@ -2915,6 +3104,24 @@ msgid ""
 msgstr ""
 "제한된 nginx 지시어를 저장하려면 계정에 2단계 인증이 필요합니다: {1}의 {0}"
 
+msgid "Destination file: {0} already exists"
+msgstr "대상 파일: {0}이(가) 이미 존재합니다"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Nginx 재로드 실패: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "보호된 경로는 삭제할 수 없습니다"
+
+msgid "File or directory not found: {0}"
+msgstr "파일 또는 디렉토리를 찾을 수 없습니다: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "nginx 설정 경로 외부의 파일은 삭제할 수 없습니다"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "nginx 설정 디렉터리를 삭제할 수 없습니다"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "경로가 nginx 모듈 디렉터리 안에 있습니다: {0}"
 
@@ -2937,24 +3144,6 @@ msgid ""
 "Nginx directive {0} writes outside the nginx log and temp directories: {1}"
 msgstr ""
 "nginx 지시어 {0}이(가) nginx 로그 및 임시 디렉터리 밖에 기록합니다: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "대상 파일: {0}이(가) 이미 존재합니다"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Nginx 재로드 실패: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "보호된 경로는 삭제할 수 없습니다"
-
-msgid "File or directory not found: {0}"
-msgstr "파일 또는 디렉토리를 찾을 수 없습니다: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "nginx 설정 경로 외부의 파일은 삭제할 수 없습니다"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "nginx 설정 디렉터리를 삭제할 수 없습니다"
 
 msgid "Plain text is empty"
 msgstr "평문이 비어 있습니다"
@@ -3041,25 +3230,25 @@ msgid "Decompression succeeded but failed to delete compressed file: {0}"
 msgstr "압축 해제는 성공했지만 압축 파일을 삭제하지 못했습니다: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "외부 컨테이너 모드에는 컨테이너 이름이 필요합니다"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "컨테이너 이름에 잘못된 문자가 포함되어 있습니다"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "SSH 모드에는 호스트 주소와 사용자가 필요합니다"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "SSH 모드에는 유효한 개인 키 소스가 필요합니다"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "SSH 모드에는 개인 키와 known hosts 경로가 필요합니다"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "SSH 모드에는 지원되는 서비스 관리자가 필요합니다"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "잘못된 Nginx 제어 모드입니다"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3292,6 +3481,9 @@ msgid ""
 "disabled"
 msgstr "노드가 비활성화되어 있어 이 요청을 원격 노드로 전달할 수 없습니다"
 
+msgid "Your account is read-only"
+msgstr "계정이 읽기 전용입니다"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3348,17 +3540,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath 가 비어 있습니다. 자세한 내용은 "
 "https://nginxui.com/guide/config-nginx.html 을 참조하세요"
 
-msgid "Log indexer not available"
-msgstr "로그 인덱서를 사용할 수 없습니다"
-
-msgid "Analytics service not available"
-msgstr "분석 서비스를 사용할 수 없습니다"
-
 msgid "Log file does not exist"
 msgstr "로그 파일이 존재하지 않습니다"
 
 msgid "Log path is not under whitelist"
 msgstr "로그 경로가 화이트리스트에 없습니다"
+
+msgid "Log file is not a regular file"
+msgstr "로그 파일이 일반 파일이 아닙니다"
+
+msgid "Invalid websocket message type"
+msgstr "잘못된 WebSocket 메시지 유형"
+
+msgid "Log indexer not available"
+msgstr "로그 인덱서를 사용할 수 없습니다"
+
+msgid "Analytics service not available"
+msgstr "분석 서비스를 사용할 수 없습니다"
 
 msgid "Cannot access log file"
 msgstr "로그 파일에 접근할 수 없습니다"
@@ -3386,12 +3584,6 @@ msgstr "인덱스 상태 가져오기 실패"
 
 msgid "Failed to get persistence stats"
 msgstr "지속성 통계 가져오기 실패"
-
-msgid "Log file is not a regular file"
-msgstr "로그 파일이 일반 파일이 아닙니다"
-
-msgid "Invalid websocket message type"
-msgstr "잘못된 WebSocket 메시지 유형"
 
 msgid "Modern searcher service not available"
 msgstr "Modern searcher 서비스가 이용할 수 없습니다"
@@ -3572,16 +3764,16 @@ msgstr ""
 "서비스 토큰은 플러그인 권한을 승인할 수 없습니다. 관리자가 승인해야 합니다"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "이 플러그인은 설정을 테스트할 수 없습니다"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "변경된 {1}에 사용하려면 {0}을(를) 다시 입력하세요"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "이 플러그인의 설정 테스트가 아직 실행 중입니다"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "설정이 너무 커서 테스트할 수 없습니다"
 
 msgid "Storage backend {0} is not available"
 msgstr "스토리지 백엔드 {0}을(를) 사용할 수 없습니다"
@@ -3642,7 +3834,7 @@ msgid "Deploy target field {0} is required"
 msgstr "배포 대상 필드 {0}은(는) 필수입니다"
 
 msgid "Plugin http redirect leaves its own http route"
-msgstr ""
+msgstr "플러그인의 HTTP 리다이렉트가 자체 HTTP 경로를 벗어납니다"
 
 msgid "Plugin marketplace is disabled"
 msgstr "플러그인 마켓플레이스가 비활성화되어 있습니다"
@@ -3687,13 +3879,13 @@ msgid "The marketplace has no more trusted package of this plugin"
 msgstr "마켓플레이스에 이 플러그인의 신뢰할 수 있는 패키지가 더 이상 없습니다"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "요청에 마켓플레이스 소스 목록이 없습니다"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
-msgstr ""
+msgstr "플러그인 마켓플레이스 요청이 관리자의 허용을 기다리고 있습니다"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "마켓플레이스 동의 선택이 잘못되었습니다"
 
 msgid "Task not found"
 msgstr "작업을 찾을 수 없습니다"
@@ -3806,13 +3998,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "신뢰할 수 있는 게시자가 예상 형식이 아니거나 중복되어 있습니다"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"{0}의 값을 app.ini에 저장할 수 없습니다. 끝의 백슬래시, 줄바꿈 옆의 삼중 따옴"
-"표 또는 %(name)s 참조를 제거하세요"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3820,7 +4005,14 @@ msgstr ""
 "니다"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "HTTP 챌린지 포트는 1에서 65535 사이의 숫자여야 합니다"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"{0}의 값을 app.ini에 저장할 수 없습니다. 끝의 백슬래시, 줄바꿈 옆의 삼중 따옴"
+"표 또는 %(name)s 참조를 제거하세요"
 
 msgid "Site not found"
 msgstr "사이트를 찾을 수 없습니다"
@@ -3843,6 +4035,15 @@ msgid ""
 msgstr ""
 "사이트는 ingress {0}에 의해 관리됩니다. ingress를 변경하거나 변경을 강제하세"
 "요"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "잘못된 모니터 URL: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "모니터 이름은 최대 100자의 한 줄이어야 합니다"
+
+msgid "Monitor not found"
+msgstr "모니터를 찾을 수 없습니다"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4002,6 +4203,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "업스트림 {0}이(가) {1}에 두 번 이상 정의되었습니다"
 
+msgid "Invalid probe kind: {0}"
+msgstr "잘못된 확인 종류: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "확인 간격은 {0}초에서 {1}초 사이여야 합니다"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "확인 시간 제한은 {0}초에서 {1}초 사이여야 합니다"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"확인 설정에 마스킹 플레이스홀더가 포함되어 있습니다. 모든 값을 보내거나 설정"
+"을 생략하세요"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4159,6 +4376,12 @@ msgstr "MFA 인증이 필요합니다"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "마지막 필수 MFA 방법을 제거할 수 없습니다"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "이 계정은 싱글 사인온으로만 로그인할 수 있습니다"
+
+msgid "At least one enabled administrator must remain"
+msgstr "활성화된 관리자가 최소 한 명은 남아 있어야 합니다"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "실패한 시도가 너무 많습니다. 나중에 다시 시도하세요"
@@ -5402,6 +5625,9 @@ msgstr "웹 페이지 및 API"
 msgid "unknown"
 msgstr "알 수 없음"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr "계정이 읽기 전용입니다. 변경하려면 관리자에게 요청하세요."
+
 msgid "Logout successful"
 msgstr "로그아웃되었습니다"
 
@@ -5446,6 +5672,9 @@ msgstr ""
 "그 스트리밍을 사용할 수 없습니다. 다음 페이지로 이동하거나 다시 연결할 때 재"
 "시도됩니다. 지금 재시도하려면 페이지를 새로 고치세요."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (사용 불가)"
+
 msgid "Home"
 msgstr "홈"
 
@@ -5466,6 +5695,9 @@ msgstr "백업"
 
 msgid "Auto Backup"
 msgstr "자동 백업"
+
+msgid "Password Files"
+msgstr "비밀번호 파일"
 
 msgid "ACME User"
 msgstr "ACME 사용자"
@@ -5593,6 +5825,9 @@ msgstr "업스트림 그룹"
 msgid "Upstream Sockets"
 msgstr "업스트림 소켓"
 
+msgid "Upstream Traffic"
+msgstr "업스트림 트래픽"
+
 msgid "Manage Users"
 msgstr "사용자 관리"
 
@@ -5616,6 +5851,20 @@ msgstr "액션"
 
 msgid "List %{name}"
 msgstr "%{name} 목록"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"규칙이 저장되고 테스트되었습니다. Nginx는 %{time}의 다시 로드부터 이 규칙을 "
+"사용합니다."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"규칙이 저장되고 테스트되었습니다. Nginx는 다음 다시 로드부터 이 규칙을 사용합"
+"니다."
+
+msgid "The last reload failed: %{error}"
+msgstr "마지막 다시 로드에 실패했습니다: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "%{name} 접근 목록은 아직 사용 중입니다"
@@ -5647,6 +5896,9 @@ msgstr ""
 "액세스 목록은 IP 주소를 한 곳에 모아 관리합니다. 사이트 편집기에서 서버 또는 "
 "위치에 대해 선택하면 됩니다. 여기에서 목록을 변경하면 해당 목록을 사용하는 모"
 "든 사이트에 반영됩니다."
+
+msgid "Reload pending"
+msgstr "다시 로드 대기 중"
 
 msgid "Deny"
 msgstr "거부"
@@ -6011,6 +6263,112 @@ msgstr ""
 "이 토큰은 한 번만 표시되며 이후에는 다시 조회할 수 없습니다. 안전한 곳에 저장"
 "해 주세요."
 
+msgid "Users"
+msgstr "사용자"
+
+msgid "Password file %{name} is still in use"
+msgstr "비밀번호 파일 %{name}은(는) 아직 사용 중입니다"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"%{sites}에서 사용 중입니다. 먼저 해당 위치에서 비밀번호 보호를 끄거나 다른 파"
+"일을 선택하세요."
+
+msgid "Delete password file %{name}?"
+msgstr "비밀번호 파일 %{name}을(를) 삭제하시겠습니까?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} 및 해당 사용자가 제거됩니다."
+
+msgid "Password file %{name} deleted"
+msgstr "비밀번호 파일 %{name}이(가) 삭제되었습니다"
+
+msgid "Create Password File"
+msgstr "비밀번호 파일 생성"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"비밀번호 파일에는 기본 인증으로 사이트에 로그인할 수 있는 사용자가 저장됩니"
+"다. 사이트 편집기에서 서버 또는 위치에 대해 선택하세요. 직접 만든 비밀번호 파"
+"일은 목록에 표시되지 않으며 변경되지도 않습니다."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"파일이 없으므로 Nginx가 이 파일을 사용하는 사이트의 모든 방문자를 거부합니"
+"다. 사용자를 추가하면 파일이 다시 생성됩니다."
+
+msgid "Missing"
+msgstr "누락됨"
+
+msgid "No users, nobody can sign in"
+msgstr "사용자가 없어 아무도 로그인할 수 없습니다"
+
+msgid "Password file created. Add its users now."
+msgstr "비밀번호 파일이 생성되었습니다. 이제 사용자를 추가하세요."
+
+msgid "Password of %{name} changed"
+msgstr "%{name}의 비밀번호가 변경되었습니다"
+
+msgid "User %{name} added"
+msgstr "사용자 %{name}이(가) 추가되었습니다"
+
+msgid "User %{name} deleted"
+msgstr "사용자 %{name}이(가) 삭제되었습니다"
+
+msgid "Edit Password File %{name}"
+msgstr "비밀번호 파일 %{name} 편집"
+
+msgid "Staff"
+msgstr "직원"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"생성 후에는 변경할 수 없으므로 파일 이름을 바꿔도 사이트가 계속 작동합니다."
+
+msgid "Password Hash"
+msgstr "비밀번호 해시"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"자동은 이 시스템의 Nginx가 확인할 수 있는 가장 강력한 형식을 선택합니다. 사이"
+"트를 Windows, macOS 또는 OpenWrt 노드에도 배포하는 경우 Apache MD5를 선택하세"
+"요. 기존 비밀번호는 변경할 때까지 형식이 유지됩니다."
+
+msgid "Create"
+msgstr "생성"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "변경 사항은 Nginx를 다시 로드하지 않아도 즉시 적용됩니다."
+
+msgid "Change Password"
+msgstr "비밀번호 변경"
+
+msgid "Delete user %{name}?"
+msgstr "사용자 %{name}을(를) 삭제하시겠습니까?"
+
+msgid "Username"
+msgstr "사용자 이름"
+
+msgid "New Password"
+msgstr "새 비밀번호"
+
+msgid "Password"
+msgstr "비밀번호"
+
+msgid "Add User"
+msgstr "사용자 추가"
+
 msgid "Register successfully"
 msgstr "성공적으로 등록되었습니다."
 
@@ -6087,141 +6445,165 @@ msgid ""
 msgstr "활성화 시, Nginx UI 가 시작 시 자동으로 사용자를 다시 등록합니다. "
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "기타 인증 기관"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "OCSP Must Staple은 더 이상 발급되지 않습니다"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "Buypass는 더 이상 인증서를 발급하지 않습니다"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "자동 갱신이 꺼져 있습니다"
 
 msgid "Client authentication usage is no longer issued"
-msgstr ""
+msgstr "클라이언트 인증 용도는 더 이상 발급되지 않습니다"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "DNS-01 검증을 사용할 수 없습니다"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "갱신 임계값이 단축된 유효 기간에 비해 너무 깁니다"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt는 %{date}부터 OCSP Must Staple을 요청하는 인증서 요청을 거부하"
+"므로 이러한 인증서의 갱신은 실패합니다."
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt는 OCSP Must Staple을 요청하는 인증서 요청을 거부하므로 이러한 "
+"인증서의 갱신은 실패합니다."
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"Buypass가 %{date}에 인증서 발급을 중단했으므로 Buypass를 통한 인증서 갱신은 "
+"실패합니다."
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
 msgstr ""
+"Buypass가 인증서 발급을 중단했으므로 Buypass를 통한 인증서 갱신은 실패합니다."
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"Nginx UI가 이 인증서를 갱신하지 않으므로 다른 방법으로 갱신하지 않으면 만료됩"
+"니다."
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"공인 인증 기관은 발급하는 인증서에 더 이상 TLS 클라이언트 인증을 포함하지 않"
+"게 됩니다. 이를 확인하는 업스트림 서버는 다음 갱신 이후 인증서를 거부할 수 있"
+"습니다."
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"이 인증서는 DNS를 통해 검증되지만, DNS 자격 증명이 없거나 해당 DNS 공급자를 "
+"제공하는 활성화된 플러그인이 없어 다음 갱신이 실패합니다."
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"%{date}부터 발급되는 Let's Encrypt 인증서의 유효 기간은 %{days}일입니다. 갱"
+"신 임계값이 그 절반을 넘으면 필요 이상으로 훨씬 일찍 갱신됩니다."
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"Let's Encrypt가 인증서 유효 기간을 단축하고 있습니다. 갱신 임계값이 유효 기간"
+"의 절반을 넘으면 인증서가 필요 이상으로 훨씬 일찍 갱신됩니다."
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
-msgstr ""
+msgstr "OCSP Must Staple을 끄고 인증서를 다시 발급하세요."
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
-msgstr ""
+msgstr "인증서에 다른 인증 기관의 ACME 사용자를 선택한 다음 다시 발급하세요."
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"자동 갱신을 다시 켜거나, 인증서를 다른 곳에서 갱신하는 경우 이 권고를 무시하"
+"세요."
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"업스트림 서버가 클라이언트 인증이 없는 인증서를 허용하도록 하거나, 이러한 구"
+"성에서 사설 CA의 클라이언트 인증서를 사용하세요."
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"DNS 자격 증명을 다시 추가하고 인증서에서 선택하거나, DNS 공급자를 제공하는 플"
+"러그인을 활성화하세요."
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
-msgstr ""
+msgstr "환경설정에서 인증서 갱신 임계값을 %{days}일 이하로 설정하세요."
 
 msgid "Lower the certificate renewal threshold in Preferences."
-msgstr ""
+msgstr "환경설정에서 인증서 갱신 임계값을 낮추세요."
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "%{date}부터 적용"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "적용 예정"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "%{date}부터 적용 중"
 
 msgid "Active"
 msgstr "활성"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "끄고 다시 발급"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "자동 갱신 켜기"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "ACME 사용자 변경"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "플러그인 열기"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "DNS 자격 증명 열기"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "인증서 설정 열기"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "이 인증서의 이 권고"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "이 인증서의 모든 권고"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "모든 인증서의 이 권고"
 
 msgid "Advanced options"
 msgstr "고급 옵션"
@@ -6324,7 +6706,7 @@ msgid "Renewal failed"
 msgstr "갱신 실패"
 
 msgid "Needs action"
-msgstr ""
+msgstr "조치 필요"
 
 msgid "Failed to scan certificates"
 msgstr "인증서 스캔에 실패했습니다"
@@ -6351,7 +6733,7 @@ msgid "Search by name or domain"
 msgstr "이름 또는 도메인으로 검색"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "마이그레이션 가이드"
 
 msgid "Discover Certificates"
 msgstr "인증서 탐색"
@@ -6457,20 +6839,20 @@ msgid "Certificate issued successfully"
 msgstr "인증서가 성공적으로 발급되었습니다"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "OCSP Must Staple을 껐으며 인증서를 다시 발급하는 중입니다"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "권고 사항이 해결되었습니다"
 
 msgid "Ignore"
-msgstr ""
+msgstr "무시"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "인증서 다시 발급"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
+msgstr[0] "%{count}개의 구성에서 클라이언트 인증서로 사용 중"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6479,85 +6861,93 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"갱신 임계값은 %{threshold}일입니다. %{count}개의 Let's Encrypt 인증서에 적용"
+"됩니다."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"현재 인증서에는 아직 클라이언트 인증이 포함되어 있지만, 갱신된 인증서에는 포"
+"함되지 않습니다."
 
 msgid "The current certificate already has no client authentication."
-msgstr ""
+msgstr "현재 인증서에는 이미 클라이언트 인증이 없습니다."
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "DNS 공급자 %{provider}을(를) 제공하는 활성화된 플러그인이 없습니다."
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "이 인증서의 DNS 자격 증명이 더 이상 존재하지 않습니다."
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "권고를 무시했습니다"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "권고 무시"
 
 msgid "Scope"
-msgstr ""
+msgstr "범위"
 
 msgid "Reason"
-msgstr ""
+msgstr "사유"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"무시된 권고는 더 이상 조치가 필요한 항목으로 집계되지 않으며 알림도 보내지 않"
+"습니다. 마이그레이션 가이드에서 복원할 수 있습니다."
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "선택 사항, 예: Nginx UI 외부에서 갱신"
 
 msgid "What to do:"
-msgstr ""
+msgstr "조치 방법:"
 
 msgid "Learn more"
 msgstr "자세히 알아보기"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "권고가 복원되었습니다"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "인증서 마이그레이션 가이드"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"인증 기관은 수시로 규칙을 변경합니다. 아래 인증서가 영향을 받으므로, 계속 갱"
+"신되도록 안내된 단계를 따르세요."
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "%{name}의 권고를 표시하는 중"
 
 msgid "Show all"
-msgstr ""
+msgstr "모두 표시"
 
 msgid "This node"
-msgstr ""
+msgstr "이 노드"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "이 인증서는 조치가 필요하지 않습니다"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "조치가 필요한 인증서가 없습니다"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "무시됨(%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "모든 권고"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "%{date}에 무시됨"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
+msgstr[0] "권고 %{count}건 숨김"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "이 Auto Cert 항목은 유효하지 않습니다. 제거해 주세요."
@@ -7472,14 +7862,14 @@ msgstr "잘못된 상태 확인 요청입니다"
 msgid "%{days}d"
 msgstr "%{days}일"
 
+msgid "Monitor"
+msgstr "모니터"
+
 msgid "Paused"
 msgstr "일시 중지됨"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "내장 HTTP / gRPC 확인"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (사용 불가)"
 
 msgid "Informational Responses (1xx)"
 msgstr "정보 응답 (1xx)"
@@ -7497,22 +7887,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "서버 오류 응답 (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "알림 채널을 불러오지 못했습니다"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "모든 사이트의 장애 알림"
 
 msgid "Health Check Configuration"
 msgstr "상태 확인 구성"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "다음 사이트의 알림을 업데이트하지 못했습니다"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "로컬에 저장되었지만 일부 노드를 동기화하지 못했습니다"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "장애 알림 설정이 모든 사이트에 적용되었습니다"
 
 msgid "Failed to save health check configuration"
 msgstr "상태 확인 구성을 저장하지 못했습니다"
@@ -7522,6 +7912,9 @@ msgstr "상태 확인 구성이 저장되었습니다"
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "로컬에는 저장되었지만 %{count}개 노드를 동기화하지 못했습니다"
+
+msgid "Monitor deleted"
+msgstr "모니터가 삭제되었습니다"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "테스트 성공! 응답 시간: %{response_time}ms"
@@ -7534,13 +7927,16 @@ msgstr "테스트 실패: 상태 확인을 수행할 수 없습니다"
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
+msgstr[0] "대시보드 사이트 %{count}개에 한 번 적용"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"활성화하면 각 사이트의 경고 규칙과 채널이 대체됩니다. 비활성화하면 각 사이트"
+"의 규칙과 채널이 유지됩니다. 상태 확인과 이후 추가되는 사이트에는 영향을 주"
+"지 않습니다."
 
 msgid "Server Name"
 msgstr "서버 이름"
@@ -7713,8 +8109,39 @@ msgstr "알림 채널"
 msgid "Select notification channels"
 msgstr "알림 채널 선택"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "이 모니터와 경고 설정을 삭제하시겠습니까?"
+
 msgid "Test"
 msgstr "테스트"
+
+msgid "Monitor Name"
+msgstr "모니터 이름"
+
+msgid "Defaults to the host of the URL"
+msgstr "기본값은 URL의 호스트입니다"
+
+msgid "Monitor URL"
+msgstr "모니터 URL"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"사용자 정보나 프래그먼트가 없는 http, https, grpc 또는 grpcs 절대 URL입니다."
+
+msgid "Monitor added"
+msgstr "모니터가 추가되었습니다"
+
+msgid "Add Monitor"
+msgstr "모니터 추가"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"이 Nginx UI가 제공하지 않는 URL을 감시합니다. 경고 및 확인 설정은 해당 카드에"
+"서 변경할 수 있습니다."
 
 msgid "Disconnected"
 msgstr "연결 끊김"
@@ -7785,6 +8212,21 @@ msgstr "쓰기"
 msgid "Reads"
 msgstr "읽기"
 
+msgid "Live"
+msgstr "실시간"
+
+msgid "1 hour"
+msgstr "1시간"
+
+msgid "12 hours"
+msgstr "12시간"
+
+msgid "1 day"
+msgstr "1일"
+
+msgid "7 days"
+msgstr "7일"
+
 msgid "Server Info"
 msgstr "서버 정보"
 
@@ -7827,6 +8269,9 @@ msgstr "총 수신량"
 msgid "Total Send"
 msgstr "총 송신량"
 
+msgid "Time range of the charts"
+msgstr "차트의 시간 범위"
+
 msgid "CPU Status"
 msgstr "CPU 상태"
 
@@ -7854,6 +8299,9 @@ msgid ""
 msgstr ""
 "유효한 server_name(localhost 제외) 지시문이 있는 nginx 서버 블록을 구성하면 "
 "사이트가 여기에 표시됩니다."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "다른 URL에 대한 모니터를 추가할 수도 있습니다."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8264,9 +8712,6 @@ msgstr "Huawei Cloud는 기존 레코드의 확인 라인 변경을 지원하지
 
 msgid "Record already matches"
 msgstr "레코드가 이미 일치합니다"
-
-msgid "Create"
-msgstr "생성"
 
 msgid "Update"
 msgstr "업데이트"
@@ -8810,20 +9255,24 @@ msgid "Password (*)"
 msgstr "비밀번호 (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "모든 사용자에게 MFA 필수 적용(권장)"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "이 항목은 NGINX_UI_AUTH_MFA_REQUIRED 환경 변수로 설정됩니다."
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"설치 후 모든 계정은 첫 로그인 시 인증 앱을 설정하고 복구 코드를 받습니다. 나"
+"중에 환경설정에서 변경할 수 있습니다."
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"2단계 인증이 없는 계정은 비밀번호만으로 로그인하며, 민감한 작업에 대한 확인"
+"도 이루어지지 않습니다. 나중에 환경설정에서 켤 수 있습니다."
 
 msgid "System restored successfully."
 msgstr "시스템이 성공적으로 복원되었습니다."
@@ -9323,6 +9772,9 @@ msgstr "필터"
 msgid "Filter log content"
 msgstr "로그 내용 필터링"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr "읽기 전용 계정에는 이 페이지가 열려 있는 동안 기록된 줄만 표시됩니다."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -9811,12 +10263,6 @@ msgstr "로그인에 성공했습니다"
 msgid "Authenticating..."
 msgstr "인증하는 중..."
 
-msgid "Username"
-msgstr "사용자 이름"
-
-msgid "Password"
-msgstr "비밀번호"
-
 msgid "SSO Login"
 msgstr "SSO 로그인"
 
@@ -10003,12 +10449,14 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"마켓플레이스는 백그라운드에서도 인터넷으로 요청을 보냅니다. 끄면 즉시 중단됩"
+"니다. 켜려면 아래 요청을 검토하고 허용하세요."
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "마켓플레이스 요청"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "마켓플레이스가 인터넷으로 보내는 내용과 시점입니다."
 
 msgid "Sources"
 msgstr "소스"
@@ -10086,20 +10534,24 @@ msgid "Local port used to read Nginx connection statistics."
 msgstr "Nginx 연결 통계를 읽는 데 사용하는 로컬 포트입니다."
 
 msgid "Listen IPv4 address"
-msgstr ""
+msgstr "수신 대기 IPv4 주소"
 
 msgid ""
 "IPv4 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"새로 생성되는 서버의 listen 지시문이 바인딩할 IPv4 주소입니다. 비워 두면 모"
+"든 인터페이스에서 수신 대기합니다. 기존 사이트는 변경되지 않습니다."
 
 msgid "Listen IPv6 address"
-msgstr ""
+msgstr "수신 대기 IPv6 주소"
 
 msgid ""
 "IPv6 address that the listen directives of newly generated servers bind to. "
 "Leave empty to listen on all interfaces. Existing sites are not changed."
 msgstr ""
+"새로 생성되는 서버의 listen 지시문이 바인딩할 IPv6 주소입니다. 비워 두면 모"
+"든 인터페이스에서 수신 대기합니다. 기존 사이트는 변경되지 않습니다."
 
 msgid "Maintenance host"
 msgstr "점검 호스트"
@@ -11983,7 +12435,7 @@ msgid "The url is invalid"
 msgstr "URL이 올바르지 않습니다"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "1에서 65535 사이의 포트 번호를 입력하세요"
 
 msgid "Renewal"
 msgstr "갱신"
@@ -12050,23 +12502,27 @@ msgid "Listen Address"
 msgstr "수신 주소"
 
 msgid "Enter a valid IPv4 address"
-msgstr ""
+msgstr "유효한 IPv4 주소를 입력하세요"
 
 msgid "All interfaces"
 msgstr "모든 인터페이스"
 
 msgid "Enter a valid IPv6 address"
-msgstr ""
+msgstr "유효한 IPv6 주소를 입력하세요"
 
 msgid ""
 "Nginx runs on another machine, so its addresses cannot be detected here. "
 "Enter them manually."
 msgstr ""
+"Nginx가 다른 머신에서 실행 중이므로 여기에서 주소를 감지할 수 없습니다. 직접 "
+"입력하세요."
 
 msgid ""
 "Nginx UI runs in a container. The suggested addresses belong to the server "
 "only when the container uses host networking."
 msgstr ""
+"Nginx UI가 컨테이너에서 실행 중입니다. 컨테이너가 호스트 네트워크를 사용하는 "
+"경우에만 제안된 주소가 서버의 주소입니다."
 
 msgid "Maintenance Page"
 msgstr "점검 페이지"
@@ -12075,6 +12531,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"호스트 이름 또는 IP 주소와 선택적 포트로 구성된 HTTP 또는 HTTPS 오리진을 입력"
+"하세요"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12270,27 +12728,31 @@ msgid "Advanced"
 msgstr "고급"
 
 msgid "Allowed"
-msgstr ""
+msgstr "허용됨"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "응답 대기 중"
 
 msgid "The requests the marketplace sends to the internet are allowed."
-msgstr ""
+msgstr "마켓플레이스가 인터넷으로 보내는 요청이 허용되었습니다."
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
 msgstr ""
+"Nginx UI가 허용 여부를 묻기 전부터 있던 설치 환경이므로 허용되었습니다."
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
 msgstr ""
+"관리자가 요청을 검토하고 허용하기 전까지는 마켓플레이스로 아무것도 전송되지 "
+"않습니다."
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
 msgstr ""
+"마켓플레이스로 아무것도 전송되지 않습니다. 켜려면 요청을 검토하고 허용하세요."
 
 msgid "Marketplace"
 msgstr "마켓플레이스"
@@ -12299,12 +12761,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"마켓플레이스는 백그라운드에서도 인터넷으로 요청을 보냅니다. 켜면 요청이 허용"
+"되고, 끄면 모두 중단됩니다."
 
 msgid "Review"
-msgstr ""
+msgstr "검토"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "검토 후 결정"
 
 msgid "Official catalog"
 msgstr "공식 카탈로그"
@@ -13964,20 +14428,24 @@ msgid "All sources"
 msgstr "모든 소스"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "마켓플레이스가 허용을 기다리고 있습니다"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"카탈로그를 불러오면 인터넷으로 요청이 전송됩니다. 관리자가 요청 내용을 읽고 "
+"허용하기 전까지는 아무것도 전송되지 않습니다."
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "마켓플레이스가 꺼져 있습니다"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"플러그인 카탈로그로 요청을 보내지 않습니다. 플러그인은 업로드한 파일과 오프라"
+"인 패키지 디렉터리에서 설치할 수 있습니다."
 
 msgid "The marketplace is unavailable"
 msgstr "마켓플레이스를 사용할 수 없습니다"
@@ -14404,9 +14872,6 @@ msgstr ""
 msgid "Starting"
 msgstr "시작 중"
 
-msgid "Missing"
-msgstr "누락됨"
-
 msgid "Incompatible"
 msgstr "호환되지 않음"
 
@@ -14443,7 +14908,7 @@ msgid_plural "%{count} unsaved"
 msgstr[0] "저장되지 않은 항목 %{count}개"
 
 msgid "Enter this secret again to use it with the changed %{field}"
-msgstr ""
+msgstr "변경된 %{field}에 사용하려면 이 시크릿을 다시 입력하세요"
 
 msgid "Failed to load the plugin settings"
 msgstr "플러그인 설정을 불러오지 못했습니다"
@@ -14455,16 +14920,16 @@ msgid "Failed to save the plugin settings"
 msgstr "플러그인 설정을 저장하지 못했습니다"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "플러그인 설정을 테스트하지 못했습니다"
 
 msgid "This plugin has no settings."
 msgstr "이 플러그인에는 설정이 없습니다."
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "설정 테스트 통과"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "설정 테스트 실패"
 
 msgid "Sync %{name} to nodes"
 msgstr "%{name}을(를) 노드로 동기화"
@@ -14572,6 +15037,23 @@ msgid ""
 msgstr ""
 "localhost가 아닌 도메인에서 안전하지 않은 HTTP 연결로 이 터미널에 접속하고 있"
 "습니다. 민감한 정보가 노출될 수 있습니다."
+
+msgid "Built-in TCP / TLS connect"
+msgstr "내장 TCP / TLS 연결"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"이 확인은 상태만 보고합니다. Nginx는 서버로 트래픽을 계속 보내며 구성도 변경"
+"되지 않습니다."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"이 확인을 제공하는 플러그인이 활성화되어 있지 않습니다. 다시 활성화하거나 다"
+"른 확인 방법을 선택할 때까지 확인이 실패합니다."
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -14692,6 +15174,19 @@ msgid ""
 "One directive per line, for example keepalive_timeout or keepalive_requests."
 msgstr "한 줄에 지시문 하나, 예: keepalive_timeout 또는 keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"서버를 끄는 것을 포함하여 이 그룹의 이후 변경 사항은 이 노드들에도 반영됩니"
+"다. 여기에서 노드를 제거해도 해당 노드의 파일은 남아 있습니다."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "노드에 파일이 이미 있으면 덮어쓰기"
+
+msgid "Inherited from a directory deploy:"
+msgstr "디렉터리 배포에서 상속됨:"
+
 msgid "Referenced By"
 msgstr "참조하는 항목"
 
@@ -14716,6 +15211,10 @@ msgstr ""
 msgid "Monitor the health of every proxy target and toggle its health check."
 msgstr "모든 프록시 대상의 상태를 모니터링하고 상태 확인을 켜거나 끕니다."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr "업스트림 서버의 요청, 오류, 트래픽 및 응답 시간을 비교합니다."
+
 msgid "Socket"
 msgstr "소켓"
 
@@ -14727,6 +15226,9 @@ msgstr "상태"
 
 msgid "Last Check"
 msgstr "마지막 확인"
+
+msgid "Check failed"
+msgstr "확인 실패"
 
 msgid "Upstream health checks are globally paused"
 msgstr "업스트림 상태 확인이 전역으로 일시 중지되었습니다"
@@ -14823,8 +15325,97 @@ msgstr ""
 "에서 편집하세요. 서버는 여기서 켜고 끌 수 있습니다. 사이트 안의 블록은 다른 "
 "사이트도 사용할 수 있는 공유 그룹으로 변환할 수 있습니다."
 
+msgid "30 days"
+msgstr "30일"
+
+msgid "All access logs"
+msgstr "모든 액세스 로그"
+
+msgid "Requests"
+msgstr "요청 수"
+
+msgid "5xx Errors"
+msgstr "5xx 오류"
+
+msgid "4xx Errors"
+msgstr "4xx 오류"
+
+msgid "Average Response Time"
+msgstr "평균 응답 시간"
+
+msgid "Longest Response Time"
+msgstr "최장 응답 시간"
+
+msgid "Log indexing is turned off"
+msgstr "로그 인덱싱이 꺼져 있습니다"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"수치는 인덱싱된 액세스 로그에서 가져옵니다. 먼저 로그 목록에서 고급 인덱싱을 "
+"활성화하세요."
+
+msgid "Open log list"
+msgstr "로그 목록 열기"
+
+msgid "Access log"
+msgstr "액세스 로그"
+
+msgid "Time range"
+msgstr "시간 범위"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "업스트림 서버를 기록하지 않는 로그: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"기본 로그 형식에는 어느 서버가 요청에 응답했는지 표시되지 않습니다. "
+"nginx.conf의 http 블록에 다음 형식을 추가하세요:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "그런 다음 사이트의 access_log 지시문에 형식 이름을 지정하세요. 예:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"$upstream_addr이 포함된 사용자 정의 형식도 인식됩니다. 변경 이후에 기록된 요"
+"청만 집계됩니다."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"nginx가 다른 서버로 넘긴 요청은 시도한 모든 서버에 각각 집계됩니다. 연결할 "
+"수 없었던 서버는 502로, 제시간에 응답하지 않은 서버는 504로 집계됩니다."
+
+msgid "Administrator"
+msgstr "관리자"
+
+msgid "Read-only"
+msgstr "읽기 전용"
+
 msgid "MFA Settings"
 msgstr "MFA 설정"
+
+msgid "Role"
+msgstr "역할"
+
+msgid "Set by the groups at the identity provider"
+msgstr "ID 공급자의 그룹에 의해 설정됨"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"읽기 전용 사용자는 저장된 비밀 정보를 제외한 구성을 볼 수 있으며 자신의 계정"
+"만 변경할 수 있습니다. 관리자 그룹이 있는 싱글 사인온으로 생성된 사용자의 경"
+"우 다음 로그인 시 역할이 다시 설정됩니다."
 
 msgid "Require MFA for this user"
 msgstr "이 사용자에게 MFA 요구"
@@ -14899,12 +15490,6 @@ msgstr "계정에 MFA 가 필요합니다. 마지막 MFA 방법은 제거할 수
 
 msgid "Security Settings"
 msgstr "보안 설정"
-
-msgid "Change Password"
-msgstr "비밀번호 변경"
-
-msgid "New Password"
-msgstr "새 비밀번호"
 
 msgid "Confirm New Password"
 msgstr "새 비밀번호 확인"

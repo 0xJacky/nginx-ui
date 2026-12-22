@@ -368,6 +368,47 @@ msgstr "Выберите учётные данные"
 msgid "Manage"
 msgstr "Управление"
 
+msgid "No password"
+msgstr "Без пароля"
+
+msgid ""
+"This server has auth_basic directives that were not written by Nginx UI. "
+"Remove them to choose a password file here."
+msgstr ""
+"На этом сервере есть директивы auth_basic, созданные не в Nginx UI. Удалите "
+"их, чтобы выбрать здесь файл паролей."
+
+msgid "Visitors are not asked for a password."
+msgstr "Пароль у посетителей не запрашивается."
+
+msgid ""
+"Visitors have to sign in as a user of %{name}. Locations can inherit it, "
+"open up or use another file."
+msgstr ""
+"Посетители должны войти как пользователь из %{name}. Локации могут "
+"наследовать это правило, открыть доступ или использовать другой файл."
+
+msgid "Password Protection"
+msgstr "Защита паролем"
+
+msgid "Manage password files"
+msgstr "Управление файлами паролей"
+
+msgid ""
+"This location has auth_basic directives that were not written by Nginx UI."
+msgstr "В этой локации есть директивы auth_basic, созданные не в Nginx UI."
+
+msgid "Kept open so certificate renewals can reach the ACME challenge."
+msgstr ""
+"Оставлено открытым, чтобы при обновлении сертификатов можно было пройти "
+"проверку ACME."
+
+msgid "Visitors have to sign in as a user of %{name}."
+msgstr "Посетители должны войти как пользователь из %{name}."
+
+msgid "Same as the server."
+msgstr "Как на сервере."
+
 msgid "Local"
 msgstr "Локальный"
 
@@ -791,25 +832,25 @@ msgid "Delete"
 msgstr "Удалить"
 
 msgid "Plugin marketplace requests"
-msgstr ""
+msgstr "Запросы маркетплейса плагинов"
 
 msgid "Allow plugin marketplace requests?"
-msgstr ""
+msgstr "Разрешить запросы маркетплейса плагинов?"
 
 msgid "Marketplace requests are allowed"
-msgstr ""
+msgstr "Запросы маркетплейса разрешены"
 
 msgid "Marketplace requests are turned off"
-msgstr ""
+msgstr "Запросы маркетплейса отключены"
 
 msgid "Failed to save your choice"
-msgstr ""
+msgstr "Не удалось сохранить ваш выбор"
 
 msgid "Failed to dismiss the notice"
-msgstr ""
+msgstr "Не удалось закрыть уведомление"
 
 msgid "Nginx UI contacts the plugin marketplace"
-msgstr ""
+msgstr "Nginx UI обращается к маркетплейсу плагинов"
 
 msgid ""
 "This installation contacts the plugin marketplace at plugins.nginxui.com "
@@ -819,27 +860,33 @@ msgid ""
 "The requests carry no instance ID or account, but the servers see your "
 "public IP address."
 msgstr ""
+"Эта установка обращается к маркетплейсу плагинов на plugins.nginxui.com раз "
+"в день и при открытии страницы «Плагины», а также загружает плагин DNS-01, "
+"если он нужен сертификату, но не установлен. Установки, существовавшие до "
+"появления этого уведомления, продолжают это делать, пока вы не отключите "
+"запросы. Запросы не содержат ни идентификатора экземпляра, ни данных учётной "
+"записи, но серверы видят ваш публичный IP-адрес."
 
 msgid "Got it"
-msgstr ""
+msgstr "Понятно"
 
 msgid "Details"
 msgstr "Детали"
 
 msgid "Plugin settings"
-msgstr ""
+msgstr "Настройки плагинов"
 
 msgid "This choice is for the node %{name}."
-msgstr ""
+msgstr "Этот выбор относится к узлу %{name}."
 
 msgid "Nothing is sent to the marketplace until you choose."
-msgstr ""
+msgstr "Пока вы не сделаете выбор, в маркетплейс ничего не отправляется."
 
 msgid "Turn off marketplace requests"
-msgstr ""
+msgstr "Отключить запросы маркетплейса"
 
 msgid "Don't allow"
-msgstr ""
+msgstr "Не разрешать"
 
 msgid "Allow"
 msgstr "Разрешить"
@@ -848,14 +895,19 @@ msgid ""
 "The plugin marketplace is an online catalog. Using it means Nginx UI sends "
 "requests to the internet, also in the background. This is what they are."
 msgstr ""
+"Маркетплейс плагинов — это онлайн-каталог. При его использовании Nginx UI "
+"отправляет запросы в интернет, в том числе в фоновом режиме. Ниже описано, "
+"какие именно."
 
 msgid "What is contacted"
-msgstr ""
+msgstr "Куда отправляются запросы"
 
 msgid ""
 "The plugin catalogs: %{hosts}. The official catalog also serves the list of "
 "partner signing keys."
 msgstr ""
+"Каталоги плагинов: %{hosts}. Официальный каталог также предоставляет список "
+"ключей подписи партнёров."
 
 msgid ""
 "The addresses a catalog lists for plugin descriptions and packages. For the "
@@ -863,6 +915,10 @@ msgid ""
 "the GitHub proxy set in Preferences, which is cloud.nginxui.com unless you "
 "changed it, and directly from GitHub when the proxy refuses."
 msgstr ""
+"Адреса описаний и пакетов плагинов, указанные в каталоге. У официального "
+"каталога они находятся на GitHub. Nginx UI загружает файлы с GitHub через "
+"прокси GitHub, заданный в настройках (cloud.nginxui.com, если вы его не "
+"меняли), а если прокси отказывает — напрямую с GitHub."
 
 msgid ""
 "While the marketplace is open, your browser loads plugin icons and "
@@ -872,15 +928,24 @@ msgid ""
 "loads come from your browser, so they show its IP address and, as the "
 "referrer, the address of this Nginx UI."
 msgstr ""
+"Пока маркетплейс открыт, ваш браузер загружает значки и снимки экрана "
+"плагинов напрямую с хостов каталогов, plugin-media.nginxui.com, хостов "
+"пакетов плагинов и GitHub. В описании и примечаниях к выпуску плагина также "
+"могут быть изображения с любого хоста, выбранного автором. Эти загрузки "
+"выполняет ваш браузер, поэтому они раскрывают его IP-адрес и, в качестве "
+"источника перехода, адрес этого Nginx UI."
 
 msgid "When requests are sent"
-msgstr ""
+msgstr "Когда отправляются запросы"
 
 msgid ""
 "About 5 minutes after Nginx UI starts and then once a day: to refresh the "
 "catalog, check the installed plugins for updates and, if automatic updates "
 "are on, install them."
 msgstr ""
+"Примерно через 5 минут после запуска Nginx UI, а затем раз в день: чтобы "
+"обновить каталог, проверить обновления установленных плагинов и, если "
+"включено автообновление, установить их."
 
 msgid ""
 "When Nginx UI starts and once a day: to refresh the partner key list, to "
@@ -888,41 +953,58 @@ msgid ""
 "missing, and to update an official plugin that stopped working after an "
 "Nginx UI upgrade."
 msgstr ""
+"При запуске Nginx UI и раз в день: чтобы обновить список ключей партнёров, "
+"установить плагин DNS-01, если сертификат использует DNS-01, а плагина нет, "
+"и обновить официальный плагин, переставший работать после обновления Nginx "
+"UI."
 
 msgid ""
 "When you open the Plugins page or the marketplace, view a plugin, install or "
 "update one, test a catalog address, or sync plugins to cluster nodes."
 msgstr ""
+"Когда вы открываете страницу «Плагины» или маркетплейс, просматриваете, "
+"устанавливаете или обновляете плагин, проверяете адрес каталога либо "
+"синхронизируете плагины с узлами кластера."
 
 msgid ""
 "With automatic cluster sync on for a plugin: whenever a node is behind, "
 "which is checked every 10 minutes."
 msgstr ""
+"Если для плагина включена автоматическая синхронизация с кластером: каждый "
+"раз, когда узел отстаёт; проверка выполняется каждые 10 минут."
 
 msgid "What the requests carry"
-msgstr ""
+msgstr "Что содержат запросы"
 
 msgid ""
 "They are plain downloads of files (GET requests) over HTTPS. Plain HTTP is "
 "only used for a catalog or proxy address you set with http://, or for "
 "downloads after you allowed insecure download addresses."
 msgstr ""
+"Это обычная загрузка файлов (GET-запросы) по HTTPS. Обычный HTTP "
+"используется только для адреса каталога или прокси, который вы указали с "
+"http://, либо для загрузок после того, как вы разрешили небезопасные адреса "
+"загрузки."
 
 msgid ""
 "Nginx UI adds no instance ID, no account and no list of your installed "
 "plugins."
 msgstr ""
+"Nginx UI не добавляет ни идентификатор экземпляра, ни учётную запись, ни "
+"список установленных плагинов."
 
 msgid ""
 "Like any request, they show the server your public IP address, and a "
 "download shows which plugin and version was requested."
 msgstr ""
+"Как и любые запросы, они раскрывают серверу ваш публичный IP-адрес, а "
+"загрузка показывает, какой плагин и какая версия были запрошены."
 
 msgid "Your choice"
-msgstr ""
+msgstr "Ваш выбор"
 
 msgid "If you allow them, the marketplace works as described above."
-msgstr ""
+msgstr "Если вы их разрешите, маркетплейс будет работать, как описано выше."
 
 msgid ""
 "If you do not, Nginx UI sends none of these requests. Plugins still install "
@@ -930,26 +1012,41 @@ msgid ""
 "that use DNS-01 need the DNS-01 plugin, which the official Docker image "
 "includes and other installations then have to install from a file."
 msgstr ""
+"Если нет, Nginx UI не отправляет ни одного из этих запросов. Плагины по-"
+"прежнему можно устанавливать из загруженных файлов и из каталога офлайн-"
+"пакетов. Сертификатам с проверкой DNS-01 нужен плагин DNS-01: он входит в "
+"официальный образ Docker, а в других установках его придётся установить из "
+"файла."
 
 msgid ""
 "You can change this at any time in Preferences > Plugins > Marketplace "
 "Requests."
 msgstr ""
+"Это можно изменить в любое время в разделе «Настройки > Плагины > Запросы "
+"маркетплейса»."
 
 msgid "Read more in the documentation"
-msgstr ""
+msgstr "Подробнее в документации"
 
 msgid "Your account has no second factor"
+msgstr "У вашей учётной записи нет второго фактора"
+
+msgid "Set up an authenticator app or a passkey to protect your sign-in."
 msgstr ""
+"Настройте приложение-аутентификатор или ключ доступа, чтобы защитить вход."
 
 msgid ""
 "Sensitive actions are only confirmed with step-up verification for accounts "
 "that have an authenticator app or a passkey. Set one up, then consider "
 "turning on 'Require MFA for all users' so every account must enroll."
 msgstr ""
+"Важные действия требуют дополнительного подтверждения только у учётных "
+"записей с приложением-аутентификатором или ключом доступа. Настройте один из "
+"этих способов, а затем подумайте о включении параметра «Требовать MFA для "
+"всех пользователей», чтобы его настроили все."
 
 msgid "Set up 2FA"
-msgstr ""
+msgstr "Настроить 2FA"
 
 msgid "Require MFA for all users"
 msgstr "Требовать MFA для всех пользователей"
@@ -1368,6 +1465,16 @@ msgstr "Удалённая перезагрузка Nginx успешно вып�
 msgid "Restart Nginx on %{node} successfully"
 msgstr "Nginx на %{node} успешно перезапущен"
 
+msgid "Access List Reload Failed"
+msgstr "Не удалось перезагрузить списки доступа"
+
+msgid ""
+"Access lists %{lists} are stored but not applied, because Nginx could not be "
+"reloaded: %{error}"
+msgstr ""
+"Списки доступа %{lists} сохранены, но не применены, так как не удалось "
+"перезагрузить Nginx: %{error}"
+
 msgid "Auto Backup Configuration Error"
 msgstr "Ошибка конфигурации автоматического резервного копирования"
 
@@ -1486,51 +1593,61 @@ msgid "Sync Certificate %{cert_name} to %{node_name} successfully"
 msgstr "Сертификат %{cert_name} успешно синхронизирован с %{node_name}"
 
 msgid "Certificate Cannot Renew"
-msgstr ""
+msgstr "Сертификат невозможно обновить"
 
 msgid ""
 "Certificate %{name} requests OCSP Must-Staple, which Let's Encrypt no longer "
 "issues"
 msgstr ""
+"Сертификат %{name} запрашивает OCSP Must-Staple, который Let's Encrypt "
+"больше не выпускает"
 
 msgid "Certificate Authority Discontinued"
-msgstr ""
+msgstr "Центр сертификации прекратил работу"
 
 msgid "Certificate %{name} uses Buypass, which no longer issues certificates"
 msgstr ""
+"Сертификат %{name} использует Buypass, который больше не выпускает "
+"сертификаты"
 
 msgid "Certificate Auto Renewal Disabled"
-msgstr ""
+msgstr "Автоматическое обновление сертификата отключено"
 
 msgid "Automatic renewal of certificate %{name} is turned off"
-msgstr ""
+msgstr "Автоматическое обновление сертификата %{name} отключено"
 
 msgid "Client Certificate Usage Removed"
-msgstr ""
+msgstr "Клиентская аутентификация удалена из сертификатов"
 
 msgid ""
 "Certificate %{name} is an upstream client certificate, but its CA no longer "
 "issues client authentication"
 msgstr ""
+"Сертификат %{name} используется как клиентский для upstream, но его центр "
+"сертификации больше не выпускает сертификаты для аутентификации клиента"
 
 msgid "Certificate Validation Unavailable"
-msgstr ""
+msgstr "Проверка сертификата недоступна"
 
 msgid ""
 "No enabled plugin provides the DNS provider %{provider} of certificate %"
 "{name}"
 msgstr ""
+"Ни один включённый плагин не предоставляет DNS-провайдера %{provider} для "
+"сертификата %{name}"
 
 msgid "The DNS credential of certificate %{name} is missing"
-msgstr ""
+msgstr "Учётные данные DNS сертификата %{name} отсутствуют"
 
 msgid "Certificate Renewal Interval Too Long"
-msgstr ""
+msgstr "Слишком большой интервал обновления сертификатов"
 
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
 msgstr ""
+"Интервал обновления %{days} дн. слишком велик для сертификатов со сроком "
+"действия %{validity} дн., которые Let's Encrypt выпускает с %{date}"
 
 msgid "Sync Config Error"
 msgstr "Ошибка синхронизации конфигурации"
@@ -1715,6 +1832,19 @@ msgstr "Не удалось сохранить сайт %{name} на %{node}"
 msgid "Save Remote Site Success"
 msgstr "Удалённый сайт успешно сохранён"
 
+msgid "Site %{name} is saved to %{node} and applied"
+msgstr "Сайт %{name} сохранён на %{node} и применён"
+
+msgid "Remote Site Reload Pending"
+msgstr "Удалённый сайт ожидает перезагрузки"
+
+msgid ""
+"Site %{name} is saved to %{node} but not live yet, reload Nginx on the node "
+"to apply it"
+msgstr ""
+"Сайт %{name} сохранён на %{node}, но ещё не действует. Перезагрузите Nginx "
+"на узле, чтобы применить его"
+
 msgid "Save site %{name} to %{node} successfully"
 msgstr "Сайт %{name} успешно сохранён на %{node}"
 
@@ -1790,6 +1920,19 @@ msgstr "Не удалось сохранить поток %{name} на %{node}"
 
 msgid "Save Remote Stream Success"
 msgstr "Удаленный поток успешно сохранен"
+
+msgid "Stream %{name} is saved to %{node} and applied"
+msgstr "Поток %{name} сохранён на %{node} и применён"
+
+msgid "Remote Stream Reload Pending"
+msgstr "Удалённый поток ожидает перезагрузки"
+
+msgid ""
+"Stream %{name} is saved to %{node} but not live yet, reload Nginx on the "
+"node to apply it"
+msgstr ""
+"Поток %{name} сохранён на %{node}, но ещё не действует. Перезагрузите Nginx "
+"на узле, чтобы применить его"
 
 msgid "Save stream %{name} to %{node} successfully"
 msgstr "Поток %{name} успешно сохранён на %{node}"
@@ -1944,7 +2087,7 @@ msgid "Support communication with the backend through the WebSocket protocol. "
 msgstr "Поддержка связи с серверной частью через протокол WebSocket."
 
 msgid "Not copied: the value changed before it was revealed"
-msgstr ""
+msgstr "Не скопировано: значение изменилось до того, как было показано"
 
 msgid "Copied"
 msgstr "Скопировано"
@@ -2296,6 +2439,8 @@ msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so the option is off."
 msgstr ""
+"С %{date} Let's Encrypt отклоняет запросы сертификатов с OCSP Must Staple, "
+"поэтому параметр отключён."
 
 msgid "Failed to get performance data"
 msgstr "Не удалось получить данные о производительности"
@@ -2473,6 +2618,9 @@ msgstr "Не удалось записать файл списка доступ�
 
 msgid "Node analytics failed: {0}"
 msgstr "Анализ узла не удался: {0}"
+
+msgid "Unknown time range"
+msgstr "Неизвестный временной диапазон"
 
 msgid "Failed to create temporary directory"
 msgstr "Не удалось создать временную директорию"
@@ -2730,20 +2878,77 @@ msgstr "Не удалось создать каталог хранилища {0}
 msgid "Cannot access storage path {0}: {1}"
 msgstr "Невозможно получить доступ к пути хранения {0}: {1}"
 
-msgid "Unknown certificate advisory: {0}"
+msgid "Password file name is required and must be a single line"
+msgstr "Имя файла паролей обязательно и должно быть одной строкой"
+
+msgid "Identifier {0} is already used by another password file"
+msgstr "Идентификатор {0} уже используется другим файлом паролей"
+
+msgid ""
+"{0} already exists and was not created by Nginx UI; choose another identifier"
 msgstr ""
+"{0} уже существует и создан не в Nginx UI; выберите другой идентификатор"
+
+msgid "This hash format is not supported by the Nginx on this system"
+msgstr "Nginx в этой системе не поддерживает этот формат хеша"
+
+msgid ""
+"Username must use letters, digits and . _ @ + -, start with a letter or "
+"digit, and have at most 64 characters"
+msgstr ""
+"Имя пользователя может содержать буквы, цифры и символы . _ @ + -, должно "
+"начинаться с буквы или цифры и быть не длиннее 64 символов"
+
+msgid "Password must have 1 to {0} bytes and no control characters"
+msgstr ""
+"Пароль должен иметь длину от 1 до {0} байт и не содержать управляющих "
+"символов"
+
+msgid "User {0} already exists in this password file"
+msgstr "Пользователь {0} уже есть в этом файле паролей"
+
+msgid "Password file is still used by {0}"
+msgstr "Файл паролей всё ещё используется: {0}"
+
+msgid "Password file {0} does not exist"
+msgstr "Файл паролей {0} не существует"
+
+msgid ""
+"{0} contains auth_basic directives that were not written by Nginx UI; remove "
+"them first"
+msgstr ""
+"{0} содержит директивы auth_basic, созданные не в Nginx UI; сначала удалите "
+"их"
+
+msgid "Unknown basic auth mode {0}"
+msgstr "Неизвестный режим базовой аутентификации {0}"
+
+msgid "Password file not found"
+msgstr "Файл паролей не найден"
+
+msgid "User {0} does not exist in this password file"
+msgstr "Пользователя {0} нет в этом файле паролей"
+
+msgid "Failed to read password file: {0}"
+msgstr "Не удалось прочитать файл паролей: {0}"
+
+msgid "Failed to write password file: {0}"
+msgstr "Не удалось записать файл паролей: {0}"
+
+msgid "Unknown certificate advisory: {0}"
+msgstr "Неизвестное предупреждение о сертификате: {0}"
 
 msgid "Ignoring every advisory needs a certificate"
-msgstr ""
+msgstr "Чтобы игнорировать все предупреждения, нужно указать сертификат"
 
 msgid "{0} applies to the node, ignore it without a certificate"
-msgstr ""
+msgstr "{0} относится к узлу, игнорируйте его без указания сертификата"
 
 msgid "{0} has no automatic fix"
-msgstr ""
+msgstr "Для {0} нет автоматического исправления"
 
 msgid "The certificate has no {0} advisory"
-msgstr ""
+msgstr "У сертификата нет предупреждения {0}"
 
 msgid "Database is not initialized"
 msgstr "База данных не инициализирована"
@@ -2992,6 +3197,24 @@ msgstr ""
 "Сохранение ограниченных директив nginx требует двухфакторной аутентификации "
 "в вашей учётной записи: {0} в {1}"
 
+msgid "Destination file: {0} already exists"
+msgstr "Файл назначения: {0} уже существует"
+
+msgid "Nginx reload failed: {0}"
+msgstr "Перезагрузка Nginx не удалась: {0}"
+
+msgid "Cannot delete protected path"
+msgstr "Нельзя удалить защищенный путь"
+
+msgid "File or directory not found: {0}"
+msgstr "Файл или каталог не найден: {0}"
+
+msgid "You are not allowed to delete a file outside of the nginx config path"
+msgstr "Вам не разрешено удалять файл за пределами пути конфигурации nginx"
+
+msgid "Cannot delete the nginx config directory"
+msgstr "Невозможно удалить каталог конфигурации nginx"
+
 msgid "Path is inside the nginx modules directory: {0}"
 msgstr "Путь находится внутри каталога модулей nginx: {0}"
 
@@ -3015,24 +3238,6 @@ msgid ""
 msgstr ""
 "Директива nginx {0} пишет за пределами каталогов журналов и временных файлов "
 "nginx: {1}"
-
-msgid "Destination file: {0} already exists"
-msgstr "Файл назначения: {0} уже существует"
-
-msgid "Nginx reload failed: {0}"
-msgstr "Перезагрузка Nginx не удалась: {0}"
-
-msgid "Cannot delete protected path"
-msgstr "Нельзя удалить защищенный путь"
-
-msgid "File or directory not found: {0}"
-msgstr "Файл или каталог не найден: {0}"
-
-msgid "You are not allowed to delete a file outside of the nginx config path"
-msgstr "Вам не разрешено удалять файл за пределами пути конфигурации nginx"
-
-msgid "Cannot delete the nginx config directory"
-msgstr "Невозможно удалить каталог конфигурации nginx"
 
 msgid "Plain text is empty"
 msgstr "Открытый текст пуст"
@@ -3120,25 +3325,25 @@ msgstr ""
 "Разархивирование успешно завершено, но не удалось удалить сжатый файл: {0}"
 
 msgid "Container name is required for external container mode"
-msgstr ""
+msgstr "Для режима внешнего контейнера требуется имя контейнера"
 
 msgid "Container name contains invalid characters"
-msgstr ""
+msgstr "Имя контейнера содержит недопустимые символы"
 
 msgid "Host address and user are required for SSH mode"
-msgstr ""
+msgstr "Для режима SSH требуются адрес хоста и пользователь"
 
 msgid "SSH mode requires a valid private key source"
-msgstr ""
+msgstr "Для режима SSH требуется действительный источник закрытого ключа"
 
 msgid "Private key and known hosts paths are required for SSH mode"
-msgstr ""
+msgstr "Для режима SSH требуются пути к закрытому ключу и known hosts"
 
 msgid "SSH mode requires a supported service manager"
-msgstr ""
+msgstr "Для режима SSH требуется поддерживаемый менеджер служб"
 
 msgid "Invalid nginx control mode"
-msgstr ""
+msgstr "Недопустимый режим управления nginx"
 
 msgid ""
 "{0} contains characters that are unsafe to paste into the generated host "
@@ -3373,6 +3578,9 @@ msgid ""
 "disabled"
 msgstr "Этот запрос нельзя переслать на удалённый узел, так как узел отключён"
 
+msgid "Your account is read-only"
+msgstr "Ваша учётная запись доступна только для чтения"
+
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
@@ -3429,17 +3637,23 @@ msgstr ""
 "Settings.NginxLogSettings.AccessLogPath пуст, дополнительную информацию см. "
 "на https://nginxui.com/guide/config-nginx.html"
 
-msgid "Log indexer not available"
-msgstr "Индексатор логов недоступен"
-
-msgid "Analytics service not available"
-msgstr "Сервис аналитики недоступен"
-
 msgid "Log file does not exist"
 msgstr "Файл журнала не существует"
 
 msgid "Log path is not under whitelist"
 msgstr "Путь к журналу не находится в белом списке"
+
+msgid "Log file is not a regular file"
+msgstr "Файл журнала не является обычным файлом"
+
+msgid "Invalid websocket message type"
+msgstr "Неверный тип сообщения WebSocket"
+
+msgid "Log indexer not available"
+msgstr "Индексатор логов недоступен"
+
+msgid "Analytics service not available"
+msgstr "Сервис аналитики недоступен"
 
 msgid "Cannot access log file"
 msgstr "Невозможно получить доступ к файлу журнала"
@@ -3467,12 +3681,6 @@ msgstr "Не удалось получить статус индекса"
 
 msgid "Failed to get persistence stats"
 msgstr "Не удалось получить статистику устойчивости"
-
-msgid "Log file is not a regular file"
-msgstr "Файл журнала не является обычным файлом"
-
-msgid "Invalid websocket message type"
-msgstr "Неверный тип сообщения WebSocket"
 
 msgid "Modern searcher service not available"
 msgstr "Современный поисковый сервис недоступен"
@@ -3653,16 +3861,16 @@ msgstr ""
 "администратор"
 
 msgid "This plugin cannot test its settings"
-msgstr ""
+msgstr "Этот плагин не может проверить свои настройки"
 
 msgid "Enter {0} again to use it with a changed {1}"
-msgstr ""
+msgstr "Введите {0} ещё раз, чтобы использовать его с изменённым значением {1}"
 
 msgid "A settings test of this plugin is still running"
-msgstr ""
+msgstr "Проверка настроек этого плагина ещё выполняется"
 
 msgid "The settings are too large to test"
-msgstr ""
+msgstr "Настройки слишком велики для проверки"
 
 msgid "Storage backend {0} is not available"
 msgstr "Бэкенд хранилища {0} недоступен"
@@ -3727,6 +3935,8 @@ msgstr "Поле {0} цели развёртывания обязательно"
 
 msgid "Plugin http redirect leaves its own http route"
 msgstr ""
+"HTTP-перенаправление плагина выходит за пределы его собственного HTTP-"
+"маршрута"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Маркетплейс плагинов отключён"
@@ -3771,13 +3981,13 @@ msgid "The marketplace has no more trusted package of this plugin"
 msgstr "В маркетплейсе больше нет доверенного пакета этого плагина"
 
 msgid "The marketplace source list is missing from the request"
-msgstr ""
+msgstr "В запросе отсутствует список источников маркетплейса"
 
 msgid "Plugin marketplace requests wait for an administrator to allow them"
-msgstr ""
+msgstr "Запросы маркетплейса плагинов ожидают разрешения администратора"
 
 msgid "The marketplace consent decision is invalid"
-msgstr ""
+msgstr "Недопустимое решение о разрешении запросов маркетплейса"
 
 msgid "Task not found"
 msgstr "Задача не найдена"
@@ -3892,13 +4102,6 @@ msgid "A trusted publisher is not in the expected format or is listed twice"
 msgstr "Доверенный издатель имеет неверный формат или указан дважды"
 
 msgid ""
-"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
-"triple quotes next to a line break, or a %(name)s reference from it"
-msgstr ""
-"Значение {0} нельзя сохранить в app.ini. Удалите из него обратную косую "
-"черту в конце, тройные кавычки рядом с переводом строки или ссылку %(name)s"
-
-msgid ""
 "Only an administrator can change which plugins this node trusts or where it "
 "installs them from"
 msgstr ""
@@ -3906,7 +4109,14 @@ msgstr ""
 "откуда он их устанавливает"
 
 msgid "The HTTP challenge port must be a number between 1 and 65535"
+msgstr "Порт HTTP-челленджа должен быть числом от 1 до 65535"
+
+msgid ""
+"The value of {0} cannot be stored in app.ini. Remove a trailing backslash, "
+"triple quotes next to a line break, or a %(name)s reference from it"
 msgstr ""
+"Значение {0} нельзя сохранить в app.ini. Удалите из него обратную косую "
+"черту в конце, тройные кавычки рядом с переводом строки или ссылку %(name)s"
 
 msgid "Site not found"
 msgstr "Сайт не найден"
@@ -3929,6 +4139,15 @@ msgid ""
 msgstr ""
 "Сайт управляется через ingress {0}; измените ingress или принудительно "
 "примените изменения"
+
+msgid "Invalid monitor URL: {0}"
+msgstr "Недопустимый URL монитора: {0}"
+
+msgid "The monitor name must be a single line of at most 100 characters"
+msgstr "Имя монитора должно быть одной строкой длиной не более 100 символов"
+
+msgid "Monitor not found"
+msgstr "Монитор не найден"
 
 msgid ""
 "The file name must end in .conf and use only letters, digits, dots, dashes "
@@ -4089,6 +4308,22 @@ msgstr ""
 msgid "Upstream {0} is defined more than once in {1}"
 msgstr "Upstream {0} определён более одного раза в {1}"
 
+msgid "Invalid probe kind: {0}"
+msgstr "Недопустимый тип проверки: {0}"
+
+msgid "The check interval must be between {0} and {1} seconds"
+msgstr "Интервал проверки должен быть от {0} до {1} секунд"
+
+msgid "The check timeout must be between {0} and {1} seconds"
+msgstr "Тайм-аут проверки должен быть от {0} до {1} секунд"
+
+msgid ""
+"The check settings contain the redaction placeholder; send every value or "
+"leave the settings out"
+msgstr ""
+"Настройки проверки содержат заполнитель для скрытых значений; отправьте все "
+"значения или не передавайте настройки"
+
 msgid ""
 "Invalid upstream name: use letters, digits, underscores and hyphens, "
 "starting with a letter or underscore (max 64 characters)"
@@ -4246,6 +4481,12 @@ msgstr "Требуется проверка MFA"
 
 msgid "Cannot remove the last required MFA method"
 msgstr "Не удается удалить последний обязательный метод MFA"
+
+msgid "This account can only sign in through single sign-on"
+msgstr "В эту учётную запись можно войти только через единый вход"
+
+msgid "At least one enabled administrator must remain"
+msgstr "Должен остаться хотя бы один включённый администратор"
 
 msgid "Too many failed attempts, please try again later"
 msgstr "Слишком много неудачных попыток, повторите позже"
@@ -5519,6 +5760,11 @@ msgstr "Веб-страницы и API"
 msgid "unknown"
 msgstr "неизвестно"
 
+msgid "Your account is read-only. Ask an administrator to make changes."
+msgstr ""
+"Ваша учётная запись доступна только для чтения. Попросите администратора "
+"внести изменения."
+
 msgid "Logout successful"
 msgstr "Выход выполнен успешно"
 
@@ -5568,6 +5814,9 @@ msgstr ""
 "удастся. Попытка повторяется при переходе на следующую страницу или при "
 "переподключении; перезагрузите страницу, чтобы повторить сейчас."
 
+msgid "%{kind} (unavailable)"
+msgstr "%{kind} (недоступно)"
+
 msgid "Home"
 msgstr "Главная"
 
@@ -5588,6 +5837,9 @@ msgstr "Резервная копия"
 
 msgid "Auto Backup"
 msgstr "Автоматическое резервное копирование"
+
+msgid "Password Files"
+msgstr "Файлы паролей"
 
 msgid "ACME User"
 msgstr "Пользователь ACME"
@@ -5715,6 +5967,9 @@ msgstr "Группы Upstream"
 msgid "Upstream Sockets"
 msgstr "Сокеты Upstream"
 
+msgid "Upstream Traffic"
+msgstr "Трафик upstream"
+
 msgid "Manage Users"
 msgstr "Пользователи"
 
@@ -5738,6 +5993,20 @@ msgstr "Действия"
 
 msgid "List %{name}"
 msgstr "Список %{name}"
+
+msgid ""
+"The rules are stored and tested. Nginx uses them from the reload at %{time}."
+msgstr ""
+"Правила сохранены и проверены. Nginx начнёт использовать их после "
+"перезагрузки, запланированной на %{time}."
+
+msgid "The rules are stored and tested. Nginx uses them from the next reload."
+msgstr ""
+"Правила сохранены и проверены. Nginx начнёт использовать их после следующей "
+"перезагрузки."
+
+msgid "The last reload failed: %{error}"
+msgstr "Последняя перезагрузка не удалась: %{error}"
 
 msgid "Access list %{name} is still in use"
 msgstr "Список доступа %{name} всё ещё используется"
@@ -5769,6 +6038,9 @@ msgstr ""
 "Список доступа хранит IP-адреса в одном месте. Выберите его для сервера или "
 "расположения в редакторе сайта; изменение списка здесь обновляет каждый "
 "использующий его сайт."
+
+msgid "Reload pending"
+msgstr "Ожидает перезагрузки"
 
 msgid "Deny"
 msgstr "Запретить"
@@ -6144,6 +6416,115 @@ msgstr ""
 "Этот токен будет показан только один раз и не может быть восстановлен позже. "
 "Пожалуйста, сохраните его в надежном месте."
 
+msgid "Users"
+msgstr "Пользователи"
+
+msgid "Password file %{name} is still in use"
+msgstr "Файл паролей %{name} всё ещё используется"
+
+msgid ""
+"Used by %{sites}. Turn off the password protection there or choose another "
+"file first."
+msgstr ""
+"Используется: %{sites}. Сначала отключите там защиту паролем или выберите "
+"другой файл."
+
+msgid "Delete password file %{name}?"
+msgstr "Удалить файл паролей %{name}?"
+
+msgid "%{path} and its users will be removed."
+msgstr "%{path} и его пользователи будут удалены."
+
+msgid "Password file %{name} deleted"
+msgstr "Файл паролей %{name} удалён"
+
+msgid "Create Password File"
+msgstr "Создать файл паролей"
+
+msgid ""
+"A password file holds the users that may sign in to a site with basic "
+"authentication. Choose it for a server or a location in the site editor. "
+"Password files you created yourself are not listed and never changed."
+msgstr ""
+"Файл паролей содержит пользователей, которые могут входить на сайт с базовой "
+"аутентификацией. Выберите его для сервера или локации в редакторе сайта. "
+"Файлы паролей, созданные вами вручную, не отображаются и никогда не "
+"изменяются."
+
+msgid ""
+"The file is missing, so Nginx denies every visitor of the sites that use it. "
+"Adding a user creates it again."
+msgstr ""
+"Файл отсутствует, поэтому Nginx отказывает всем посетителям сайтов, которые "
+"его используют. При добавлении пользователя файл будет создан снова."
+
+msgid "Missing"
+msgstr "Отсутствует"
+
+msgid "No users, nobody can sign in"
+msgstr "Пользователей нет, никто не может войти"
+
+msgid "Password file created. Add its users now."
+msgstr "Файл паролей создан. Теперь добавьте пользователей."
+
+msgid "Password of %{name} changed"
+msgstr "Пароль пользователя %{name} изменён"
+
+msgid "User %{name} added"
+msgstr "Пользователь %{name} добавлен"
+
+msgid "User %{name} deleted"
+msgstr "Пользователь %{name} удалён"
+
+msgid "Edit Password File %{name}"
+msgstr "Редактирование файла паролей %{name}"
+
+msgid "Staff"
+msgstr "Сотрудники"
+
+msgid "Fixed after creation, so sites keep working when the file is renamed."
+msgstr ""
+"После создания не меняется, поэтому при переименовании файла сайты "
+"продолжают работать."
+
+msgid "Password Hash"
+msgstr "Хеш пароля"
+
+msgid ""
+"Automatic picks the strongest format the Nginx of this system can check. "
+"Choose Apache MD5 when the sites are also deployed to a node on Windows, "
+"macOS or OpenWrt. Existing passwords keep their format until they are "
+"changed."
+msgstr ""
+"При выборе «Автоматически» используется самый надёжный формат, который может "
+"проверить Nginx в этой системе. Выберите Apache MD5, если сайты также "
+"развёртываются на узле с Windows, macOS или OpenWrt. Существующие пароли "
+"сохраняют свой формат, пока их не изменят."
+
+msgid "Create"
+msgstr "Создать"
+
+msgid "Changes apply at once, without a reload of Nginx."
+msgstr "Изменения применяются сразу, без перезагрузки Nginx."
+
+msgid "Change Password"
+msgstr "Изменить пароль"
+
+msgid "Delete user %{name}?"
+msgstr "Удалить пользователя %{name}?"
+
+msgid "Username"
+msgstr "Имя пользователя"
+
+msgid "New Password"
+msgstr "Новый пароль"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Add User"
+msgstr "Добавить пользователя"
+
 msgid "Register successfully"
 msgstr "Зарегистрировано успешно"
 
@@ -6224,141 +6605,173 @@ msgstr ""
 "при запуске."
 
 msgid "Other certificate authority"
-msgstr ""
+msgstr "Другой центр сертификации"
 
 msgid "OCSP Must Staple is no longer issued"
-msgstr ""
+msgstr "OCSP Must Staple больше не выпускается"
 
 msgid "Buypass no longer issues certificates"
-msgstr ""
+msgstr "Buypass больше не выпускает сертификаты"
 
 msgid "Automatic renewal is off"
-msgstr ""
+msgstr "Автоматическое обновление отключено"
 
 msgid "Client authentication usage is no longer issued"
-msgstr ""
+msgstr "Сертификаты для аутентификации клиента больше не выпускаются"
 
 msgid "DNS-01 validation is unavailable"
-msgstr ""
+msgstr "Проверка DNS-01 недоступна"
 
 msgid "Renewal threshold is too long for shorter lifetimes"
-msgstr ""
+msgstr "Порог обновления слишком велик для сокращённых сроков действия"
 
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
 msgstr ""
+"С %{date} Let's Encrypt отклоняет запросы сертификатов с OCSP Must Staple, "
+"поэтому обновить такой сертификат не удастся."
 
 msgid ""
 "Let's Encrypt rejects certificate requests that ask for OCSP Must Staple, so "
 "renewing such a certificate fails."
 msgstr ""
+"Let's Encrypt отклоняет запросы сертификатов с OCSP Must Staple, поэтому "
+"обновить такой сертификат не удастся."
 
 msgid ""
 "Buypass stopped issuing certificates on %{date}, so renewing a certificate "
 "through it fails."
 msgstr ""
+"Buypass прекратил выпуск сертификатов %{date}, поэтому обновить сертификат "
+"через него не удастся."
 
 msgid ""
 "Buypass stopped issuing certificates, so renewing a certificate through it "
 "fails."
 msgstr ""
+"Buypass прекратил выпуск сертификатов, поэтому обновить сертификат через "
+"него не удастся."
 
 msgid ""
 "Nginx UI does not renew the certificate, so it expires unless it is renewed "
 "another way."
 msgstr ""
+"Nginx UI не обновляет этот сертификат, поэтому его срок действия истечёт, "
+"если не обновить его другим способом."
 
 msgid ""
 "Public certificate authorities stop including TLS client authentication in "
 "the certificates they issue. Upstream servers that check it may reject the "
 "certificate after its next renewal."
 msgstr ""
+"Публичные центры сертификации перестают включать аутентификацию клиента TLS "
+"в выпускаемые сертификаты. Серверы upstream, которые её проверяют, могут "
+"отклонить сертификат после следующего обновления."
 
 msgid ""
 "The certificate is validated through DNS, but its DNS credential is missing "
 "or no enabled plugin provides its DNS provider, so the next renewal fails."
 msgstr ""
+"Сертификат проверяется через DNS, но его учётные данные DNS отсутствуют или "
+"ни один включённый плагин не предоставляет его DNS-провайдера, поэтому "
+"следующее обновление завершится ошибкой."
 
 msgid ""
 "Let's Encrypt certificates issued from %{date} are valid for %{days} days. A "
 "renewal threshold above half of that renews them far earlier than needed."
 msgstr ""
+"Сертификаты Let's Encrypt, выпущенные с %{date}, действуют %{days} дн. При "
+"пороге обновления больше половины этого срока они обновляются гораздо "
+"раньше, чем нужно."
 
 msgid ""
 "Let's Encrypt is shortening certificate lifetimes. A renewal threshold above "
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
+"Let's Encrypt сокращает срок действия сертификатов. При пороге обновления "
+"больше половины срока действия сертификаты обновляются гораздо раньше, чем "
+"нужно."
 
 msgid "Turn off OCSP Must Staple and issue the certificate again."
-msgstr ""
+msgstr "Отключите OCSP Must Staple и выпустите сертификат заново."
 
 msgid ""
 "Choose an ACME user of another certificate authority for the certificate, "
 "then issue it again."
 msgstr ""
+"Выберите для сертификата пользователя ACME другого центра сертификации, а "
+"затем выпустите его заново."
 
 msgid ""
 "Turn automatic renewal back on, or ignore this advisory if the certificate "
 "is renewed elsewhere."
 msgstr ""
+"Снова включите автоматическое обновление или игнорируйте это предупреждение, "
+"если сертификат обновляется в другом месте."
 
 msgid ""
 "Make the upstream servers accept a certificate without client "
 "authentication, or use a client certificate from a private CA in these "
 "configurations."
 msgstr ""
+"Настройте серверы upstream на приём сертификата без аутентификации клиента "
+"или используйте в этих конфигурациях клиентский сертификат частного центра "
+"сертификации."
 
 msgid ""
 "Add the DNS credential again and select it in the certificate, or enable the "
 "plugin that provides the DNS provider."
 msgstr ""
+"Добавьте учётные данные DNS заново и выберите их в сертификате либо включите "
+"плагин, предоставляющий DNS-провайдера."
 
 msgid ""
 "Set the certificate renewal threshold in Preferences to %{days} days or less."
 msgstr ""
+"Установите в настройках порог обновления сертификатов не более %{days} дн."
 
 msgid "Lower the certificate renewal threshold in Preferences."
-msgstr ""
+msgstr "Уменьшите порог обновления сертификатов в настройках."
 
 msgid "Takes effect on %{date}"
-msgstr ""
+msgstr "Вступает в силу %{date}"
 
 msgid "Upcoming"
-msgstr ""
+msgstr "Предстоящее"
 
 msgid "Active since %{date}"
-msgstr ""
+msgstr "Действует с %{date}"
 
 msgid "Active"
 msgstr "Активен"
 
 msgid "Turn off and reissue"
-msgstr ""
+msgstr "Отключить и выпустить заново"
 
 msgid "Turn on automatic renewal"
-msgstr ""
+msgstr "Включить автоматическое обновление"
 
 msgid "Change ACME user"
-msgstr ""
+msgstr "Сменить пользователя ACME"
 
 msgid "Open plugins"
-msgstr ""
+msgstr "Открыть плагины"
 
 msgid "Open DNS credentials"
-msgstr ""
+msgstr "Открыть учётные данные DNS"
 
 msgid "Open certificate settings"
-msgstr ""
+msgstr "Открыть настройки сертификатов"
 
 msgid "This advisory for this certificate"
-msgstr ""
+msgstr "Это предупреждение для этого сертификата"
 
 msgid "Every advisory for this certificate"
-msgstr ""
+msgstr "Все предупреждения для этого сертификата"
 
 msgid "This advisory for all certificates"
-msgstr ""
+msgstr "Это предупреждение для всех сертификатов"
 
 msgid "Advanced options"
 msgstr "Дополнительные параметры"
@@ -6461,7 +6874,7 @@ msgid "Renewal failed"
 msgstr "Ошибка обновления"
 
 msgid "Needs action"
-msgstr ""
+msgstr "Требует действий"
 
 msgid "Failed to scan certificates"
 msgstr "Не удалось просканировать сертификаты"
@@ -6488,7 +6901,7 @@ msgid "Search by name or domain"
 msgstr "Поиск по имени или домену"
 
 msgid "Migration guide"
-msgstr ""
+msgstr "Руководство по миграции"
 
 msgid "Discover Certificates"
 msgstr "Обнаружить сертификаты"
@@ -6596,22 +7009,22 @@ msgid "Certificate issued successfully"
 msgstr "Сертификат успешно выпущен"
 
 msgid "OCSP Must Staple turned off, issuing the certificate again"
-msgstr ""
+msgstr "OCSP Must Staple отключён, сертификат выпускается заново"
 
 msgid "Advisory fixed"
-msgstr ""
+msgstr "Проблема устранена"
 
 msgid "Ignore"
-msgstr ""
+msgstr "Игнорировать"
 
 msgid "Issue Certificate Again"
-msgstr ""
+msgstr "Повторный выпуск сертификата"
 
 msgid "Used as a client certificate by %{count} configuration"
 msgid_plural "Used as a client certificate by %{count} configurations"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Используется как клиентский сертификат в %{count} конфигурации"
+msgstr[1] "Используется как клиентский сертификат в %{count} конфигурациях"
+msgstr[2] "Используется как клиентский сертификат в %{count} конфигурациях"
 
 msgid ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
@@ -6620,89 +7033,103 @@ msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
 msgstr[0] ""
+"Порог обновления — %{threshold} дн. Он действует для %{count} сертификата "
+"Let's Encrypt."
 msgstr[1] ""
+"Порог обновления — %{threshold} дн. Он действует для %{count} сертификатов "
+"Let's Encrypt."
 msgstr[2] ""
+"Порог обновления — %{threshold} дн. Он действует для %{count} сертификатов "
+"Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
 "will not."
 msgstr ""
+"Текущий сертификат ещё поддерживает аутентификацию клиента, но обновлённые "
+"уже не будут."
 
 msgid "The current certificate already has no client authentication."
-msgstr ""
+msgstr "Текущий сертификат уже не поддерживает аутентификацию клиента."
 
 msgid "No enabled plugin provides the DNS provider %{provider}."
-msgstr ""
+msgstr "Ни один включённый плагин не предоставляет DNS-провайдера %{provider}."
 
 msgid "The DNS credential of this certificate no longer exists."
-msgstr ""
+msgstr "Учётных данных DNS этого сертификата больше не существует."
 
 msgid "Advisory ignored"
-msgstr ""
+msgstr "Предупреждение игнорируется"
 
 msgid "Ignore advisory"
-msgstr ""
+msgstr "Игнорировать предупреждение"
 
 msgid "Scope"
-msgstr ""
+msgstr "Область действия"
 
 msgid "Reason"
-msgstr ""
+msgstr "Причина"
 
 msgid ""
 "Ignored advisories no longer count as needing action and send no "
 "notifications. They can be restored in the migration guide."
 msgstr ""
+"Игнорируемые предупреждения больше не считаются требующими действий, и "
+"уведомления о них не отправляются. Их можно восстановить в руководстве по "
+"миграции."
 
 msgid "Optional, e.g. renewed outside Nginx UI"
-msgstr ""
+msgstr "Необязательно, например: обновляется вне Nginx UI"
 
 msgid "What to do:"
-msgstr ""
+msgstr "Что делать:"
 
 msgid "Learn more"
 msgstr "Узнать больше"
 
 msgid "Advisory restored"
-msgstr ""
+msgstr "Предупреждение восстановлено"
 
 msgid "Certificate migration guide"
-msgstr ""
+msgstr "Руководство по миграции сертификатов"
 
 msgid ""
 "Certificate authorities change their rules from time to time. The "
 "certificates below are affected; follow the steps so they keep renewing."
 msgstr ""
+"Центры сертификации время от времени меняют свои правила. Изменения "
+"затрагивают приведённые ниже сертификаты; выполните указанные шаги, чтобы "
+"они продолжали обновляться."
 
 msgid "Showing the advisories of %{name}"
-msgstr ""
+msgstr "Показаны предупреждения для %{name}"
 
 msgid "Show all"
-msgstr ""
+msgstr "Показать все"
 
 msgid "This node"
-msgstr ""
+msgstr "Этот узел"
 
 msgid "This certificate needs no action"
-msgstr ""
+msgstr "Этот сертификат не требует действий"
 
 msgid "No certificate needs action"
-msgstr ""
+msgstr "Ни один сертификат не требует действий"
 
 msgid "Ignored (%{count})"
-msgstr ""
+msgstr "Игнорируемые (%{count})"
 
 msgid "Every advisory"
-msgstr ""
+msgstr "Все предупреждения"
 
 msgid "Ignored on %{date}"
-msgstr ""
+msgstr "Игнорируется с %{date}"
 
 msgid "Hides %{count} advisory"
 msgid_plural "Hides %{count} advisories"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Скрывает %{count} предупреждение"
+msgstr[1] "Скрывает %{count} предупреждения"
+msgstr[2] "Скрывает %{count} предупреждений"
 
 msgid "This Auto Cert item is invalid, please remove it."
 msgstr "Этот элемент автосертификата недействителен, удалите его.."
@@ -7638,14 +8065,14 @@ msgstr "Недействительный запрос проверки сост�
 msgid "%{days}d"
 msgstr "%{days}дн"
 
+msgid "Monitor"
+msgstr "Монитор"
+
 msgid "Paused"
 msgstr "Приостановлено"
 
 msgid "Built-in HTTP / gRPC check"
 msgstr "Встроенная проверка HTTP / gRPC"
-
-msgid "%{kind} (unavailable)"
-msgstr "%{kind} (недоступно)"
 
 msgid "Informational Responses (1xx)"
 msgstr "Информационные ответы (1xx)"
@@ -7663,22 +8090,22 @@ msgid "Server Error Responses (5xx)"
 msgstr "Ошибки сервера (5xx)"
 
 msgid "Failed to load notification channels"
-msgstr ""
+msgstr "Не удалось загрузить каналы уведомлений"
 
 msgid "Failure notifications for all sites"
-msgstr ""
+msgstr "Уведомления о сбоях для всех сайтов"
 
 msgid "Health Check Configuration"
 msgstr "Конфигурация проверки работоспособности"
 
 msgid "Could not update notifications for these sites"
-msgstr ""
+msgstr "Не удалось изменить уведомления для этих сайтов"
 
 msgid "Saved locally, but some nodes failed to synchronize"
-msgstr ""
+msgstr "Сохранено локально, но некоторые узлы не удалось синхронизировать"
 
 msgid "Failure notification settings applied to all sites"
-msgstr ""
+msgstr "Настройки уведомлений о сбоях применены ко всем сайтам"
 
 msgid "Failed to save health check configuration"
 msgstr "Не удалось сохранить конфигурацию проверки работоспособности"
@@ -7688,6 +8115,9 @@ msgstr "Конфигурация проверки работоспособнос
 
 msgid "Saved locally, but failed to synchronize %{count} node(s)"
 msgstr "Сохранено локально, но синхронизация не удалась для %{count} узлов"
+
+msgid "Monitor deleted"
+msgstr "Монитор удалён"
 
 msgid "Test successful! Response time: %{response_time}ms"
 msgstr "Тест успешен! Время отклика: %{response_time}мс"
@@ -7700,15 +8130,18 @@ msgstr "Тест не удался: Невозможно выполнить пр
 
 msgid "Apply once to %{count} dashboard site"
 msgid_plural "Apply once to %{count} dashboard sites"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Применить один раз к %{count} сайту на панели"
+msgstr[1] "Применить один раз к %{count} сайтам на панели"
+msgstr[2] "Применить один раз к %{count} сайтам на панели"
 
 msgid ""
 "Enabling replaces the alert rules and channels for each site. Disabling "
 "keeps each site’s rules and channels. Health checks and future sites are "
 "unaffected."
 msgstr ""
+"При включении правила оповещений и каналы каждого сайта заменяются. При "
+"отключении правила и каналы каждого сайта сохраняются. Проверки "
+"работоспособности и будущие сайты не затрагиваются."
 
 msgid "Server Name"
 msgstr "Имя сервера"
@@ -7883,8 +8316,40 @@ msgstr "Каналы уведомлений"
 msgid "Select notification channels"
 msgstr "Выберите каналы уведомлений"
 
+msgid "Delete this monitor and its alert settings?"
+msgstr "Удалить этот монитор и его настройки оповещений?"
+
 msgid "Test"
 msgstr "Тест"
+
+msgid "Monitor Name"
+msgstr "Имя монитора"
+
+msgid "Defaults to the host of the URL"
+msgstr "По умолчанию — хост из URL"
+
+msgid "Monitor URL"
+msgstr "URL монитора"
+
+msgid ""
+"Absolute http, https, grpc or grpcs URL, without user information or a "
+"fragment."
+msgstr ""
+"Абсолютный URL с http, https, grpc или grpcs, без данных пользователя и "
+"фрагмента."
+
+msgid "Monitor added"
+msgstr "Монитор добавлен"
+
+msgid "Add Monitor"
+msgstr "Добавить монитор"
+
+msgid ""
+"Watch a URL that this Nginx UI does not serve. Alerts and check settings can "
+"be changed on its card."
+msgstr ""
+"Отслеживайте URL, который не обслуживает этот Nginx UI. Оповещения и "
+"настройки проверки можно изменить на его карточке."
 
 msgid "Disconnected"
 msgstr "Отключено"
@@ -7962,6 +8427,21 @@ msgstr "Запись"
 msgid "Reads"
 msgstr "Чтение"
 
+msgid "Live"
+msgstr "В реальном времени"
+
+msgid "1 hour"
+msgstr "1 час"
+
+msgid "12 hours"
+msgstr "12 часов"
+
+msgid "1 day"
+msgstr "1 день"
+
+msgid "7 days"
+msgstr "7 дней"
+
 msgid "Server Info"
 msgstr "Информация о сервере"
 
@@ -8004,6 +8484,9 @@ msgstr "Всего получено"
 msgid "Total Send"
 msgstr "Всего отправлено"
 
+msgid "Time range of the charts"
+msgstr "Временной диапазон графиков"
+
 msgid "CPU Status"
 msgstr "Нагрузка CPU"
 
@@ -8031,6 +8514,9 @@ msgid ""
 msgstr ""
 "Сайты будут отображаться здесь после настройки блоков сервера nginx с "
 "действительными директивами server_name (исключая localhost)."
+
+msgid "You can also add a monitor for any other URL."
+msgstr "Также можно добавить монитор для любого другого URL."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8450,9 +8936,6 @@ msgstr ""
 
 msgid "Record already matches"
 msgstr "Запись уже совпадает"
-
-msgid "Create"
-msgstr "Создать"
 
 msgid "Update"
 msgstr "Обновить"
@@ -9028,20 +9511,26 @@ msgid "Password (*)"
 msgstr "Пароль (*)"
 
 msgid "Require MFA for all users (recommended)"
-msgstr ""
+msgstr "Требовать MFA для всех пользователей (рекомендуется)"
 
 msgid "This is set by the NGINX_UI_AUTH_MFA_REQUIRED environment variable."
-msgstr ""
+msgstr "Задано переменной окружения NGINX_UI_AUTH_MFA_REQUIRED."
 
 msgid ""
 "After installation, every account sets up an authenticator app at its first "
 "sign-in and gets recovery codes. You can change this later in Preference."
 msgstr ""
+"После установки для каждой учётной записи при первом входе настраивается "
+"приложение-аутентификатор и выдаются коды восстановления. Позже это можно "
+"изменить в разделе «Настройки»."
 
 msgid ""
 "Accounts without a second factor sign in with a password only, and sensitive "
 "actions are not confirmed for them. You can turn this on later in Preference."
 msgstr ""
+"Учётные записи без второго фактора входят только по паролю, и важные "
+"действия для них не требуют подтверждения. Это можно включить позже в "
+"разделе «Настройки»."
 
 msgid "System restored successfully."
 msgstr "Система успешно восстановлена."
@@ -9556,6 +10045,11 @@ msgstr "Фильтр"
 msgid "Filter log content"
 msgstr "Фильтровать содержимое журнала"
 
+msgid "A read-only account sees the lines written while this page is open."
+msgstr ""
+"Учётная запись только для чтения видит строки, записанные, пока открыта эта "
+"страница."
+
 msgid ""
 "Words match anywhere in the line; all of them must match. Quotes keep a "
 "phrase together, a leading - excludes."
@@ -10052,12 +10546,6 @@ msgstr "Авторизация успешна"
 msgid "Authenticating..."
 msgstr "Аутентификация..."
 
-msgid "Username"
-msgstr "Имя пользователя"
-
-msgid "Password"
-msgstr "Пароль"
-
 msgid "SSO Login"
 msgstr "SSO Вход"
 
@@ -10257,12 +10745,15 @@ msgid ""
 "Turning it off stops them right away. To turn it on, review the requests "
 "below and allow them."
 msgstr ""
+"Маркетплейс отправляет запросы в интернет, в том числе в фоновом режиме. При "
+"отключении они сразу прекращаются. Чтобы включить его, просмотрите запросы "
+"ниже и разрешите их."
 
 msgid "Marketplace Requests"
-msgstr ""
+msgstr "Запросы маркетплейса"
 
 msgid "What the marketplace sends to the internet, and when."
-msgstr ""
+msgstr "Что и когда маркетплейс отправляет в интернет."
 
 msgid "Sources"
 msgstr "Источники"
@@ -12334,7 +12825,7 @@ msgid "The url is invalid"
 msgstr "URL недействителен"
 
 msgid "Enter a port number between 1 and 65535"
-msgstr ""
+msgstr "Введите номер порта от 1 до 65535"
 
 msgid "Renewal"
 msgstr "Продление"
@@ -12433,6 +12924,8 @@ msgid ""
 "Enter an HTTP or HTTPS origin with a host name or IP address and an optional "
 "port"
 msgstr ""
+"Введите источник HTTP или HTTPS с именем хоста или IP-адресом и "
+"необязательным портом"
 
 msgid "http://127.0.0.1:9000"
 msgstr "http://127.0.0.1:9000"
@@ -12634,27 +13127,33 @@ msgid "Advanced"
 msgstr "Расширенный"
 
 msgid "Allowed"
-msgstr ""
+msgstr "Разрешено"
 
 msgid "Waiting for an answer"
-msgstr ""
+msgstr "Ожидает ответа"
 
 msgid "The requests the marketplace sends to the internet are allowed."
-msgstr ""
+msgstr "Запросы, которые маркетплейс отправляет в интернет, разрешены."
 
 msgid ""
 "Allowed because this installation existed before Nginx UI started asking."
 msgstr ""
+"Разрешено, так как эта установка существовала до того, как Nginx UI начал "
+"спрашивать разрешение."
 
 msgid ""
 "Nothing is sent to the marketplace until an administrator has reviewed its "
 "requests and allowed them."
 msgstr ""
+"В маркетплейс ничего не отправляется, пока администратор не просмотрит его "
+"запросы и не разрешит их."
 
 msgid ""
 "Nothing is sent to the marketplace. To turn it on, review the requests and "
 "allow them."
 msgstr ""
+"В маркетплейс ничего не отправляется. Чтобы включить его, просмотрите "
+"запросы и разрешите их."
 
 msgid "Marketplace"
 msgstr "Маркетплейс"
@@ -12663,12 +13162,14 @@ msgid ""
 "The marketplace sends requests to the internet, also in the background. "
 "Turning it on allows them, turning it off stops them all."
 msgstr ""
+"Маркетплейс отправляет запросы в интернет, в том числе в фоновом режиме. "
+"Включение разрешает их, отключение полностью прекращает."
 
 msgid "Review"
-msgstr ""
+msgstr "Просмотреть"
 
 msgid "Review and decide"
-msgstr ""
+msgstr "Просмотреть и решить"
 
 msgid "Official catalog"
 msgstr "Официальный каталог"
@@ -14405,20 +14906,24 @@ msgid "All sources"
 msgstr "Все источники"
 
 msgid "The marketplace waits for your permission"
-msgstr ""
+msgstr "Маркетплейс ожидает вашего разрешения"
 
 msgid ""
 "Loading the catalog sends requests to the internet. Nothing is sent until an "
 "administrator has read what they are and allowed them."
 msgstr ""
+"При загрузке каталога отправляются запросы в интернет. Ничего не "
+"отправляется, пока администратор не ознакомится с ними и не разрешит их."
 
 msgid "The marketplace is turned off"
-msgstr ""
+msgstr "Маркетплейс отключён"
 
 msgid ""
 "No request is sent to the plugin catalogs. Plugins install from uploaded "
 "files and from the offline packages directory."
 msgstr ""
+"Запросы к каталогам плагинов не отправляются. Плагины устанавливаются из "
+"загруженных файлов и из каталога офлайн-пакетов."
 
 msgid "The marketplace is unavailable"
 msgstr "Маркетплейс недоступен"
@@ -14859,9 +15364,6 @@ msgstr ""
 msgid "Starting"
 msgstr "Запускается"
 
-msgid "Missing"
-msgstr "Отсутствует"
-
 msgid "Incompatible"
 msgstr "Несовместим"
 
@@ -14901,6 +15403,8 @@ msgstr[2] "Не сохранено: %{count}"
 
 msgid "Enter this secret again to use it with the changed %{field}"
 msgstr ""
+"Введите этот секрет ещё раз, чтобы использовать его с изменённым полем «%"
+"{field}»"
 
 msgid "Failed to load the plugin settings"
 msgstr "Не удалось загрузить настройки плагина"
@@ -14912,16 +15416,16 @@ msgid "Failed to save the plugin settings"
 msgstr "Не удалось сохранить настройки плагина"
 
 msgid "Failed to test the plugin settings"
-msgstr ""
+msgstr "Не удалось проверить настройки плагина"
 
 msgid "This plugin has no settings."
 msgstr "У этого плагина нет настроек."
 
 msgid "Settings test passed"
-msgstr ""
+msgstr "Проверка настроек пройдена"
 
 msgid "Settings test failed"
-msgstr ""
+msgstr "Проверка настроек не пройдена"
 
 msgid "Sync %{name} to nodes"
 msgstr "Синхронизировать %{name} с узлами"
@@ -15041,6 +15545,23 @@ msgstr ""
 "Вы обращаетесь к этому терминалу через небезопасное HTTP-соединение в "
 "домене, отличном от localhost. Это может раскрыть конфиденциальную "
 "информацию."
+
+msgid "Built-in TCP / TLS connect"
+msgstr "Встроенное подключение TCP / TLS"
+
+msgid ""
+"The check only reports the status. Nginx keeps sending traffic to the "
+"server, and its configuration is not changed."
+msgstr ""
+"Проверка только сообщает о состоянии. Nginx продолжает направлять трафик на "
+"сервер, и его конфигурация не меняется."
+
+msgid ""
+"The plugin that provides this check is not enabled. The check fails until it "
+"is enabled again or another check method is selected."
+msgstr ""
+"Плагин, предоставляющий эту проверку, не включён. Проверка будет завершаться "
+"ошибкой, пока плагин не включат снова или не выберут другой метод проверки."
 
 msgid ""
 "The name nginx knows the upstream by: letters, digits, dots, hyphens and "
@@ -15166,6 +15687,19 @@ msgid ""
 msgstr ""
 "Одна директива на строку, например keepalive_timeout или keepalive_requests."
 
+msgid ""
+"Later changes to this group, including switching a server off, follow to "
+"these nodes. Removing a node here leaves the file on it."
+msgstr ""
+"Последующие изменения этой группы, включая отключение сервера, передаются на "
+"эти узлы. Если убрать узел здесь, файл на нём останется."
+
+msgid "Overwrite the file if it already exists on the node"
+msgstr "Перезаписать файл, если он уже существует на узле"
+
+msgid "Inherited from a directory deploy:"
+msgstr "Унаследовано от развёртывания каталога:"
+
 msgid "Referenced By"
 msgstr "Кем используется"
 
@@ -15193,6 +15727,10 @@ msgstr ""
 "Отслеживайте состояние каждой цели прокси и переключайте проверку его "
 "работоспособности."
 
+msgid ""
+"Compare requests, errors, traffic and response times of the upstream servers."
+msgstr "Сравнивайте запросы, ошибки, трафик и время ответа серверов upstream."
+
 msgid "Socket"
 msgstr "Сокет"
 
@@ -15204,6 +15742,9 @@ msgstr "Состояние здоровья"
 
 msgid "Last Check"
 msgstr "Последняя проверка"
+
+msgid "Check failed"
+msgstr "Проверка не удалась"
 
 msgid "Upstream health checks are globally paused"
 msgstr "Проверки состояния upstream приостановлены глобально"
@@ -15304,8 +15845,99 @@ msgstr ""
 "включать и выключать здесь. Блок внутри сайта можно преобразовать в общую "
 "группу, которую смогут использовать и другие сайты."
 
+msgid "30 days"
+msgstr "30 дней"
+
+msgid "All access logs"
+msgstr "Все журналы доступа"
+
+msgid "Requests"
+msgstr "Запросы"
+
+msgid "5xx Errors"
+msgstr "Ошибки 5xx"
+
+msgid "4xx Errors"
+msgstr "Ошибки 4xx"
+
+msgid "Average Response Time"
+msgstr "Среднее время ответа"
+
+msgid "Longest Response Time"
+msgstr "Максимальное время ответа"
+
+msgid "Log indexing is turned off"
+msgstr "Индексация журналов отключена"
+
+msgid ""
+"The figures come from the indexed access logs. Enable advanced indexing in "
+"the log list first."
+msgstr ""
+"Данные берутся из проиндексированных журналов доступа. Сначала включите "
+"расширенную индексацию в списке журналов."
+
+msgid "Open log list"
+msgstr "Открыть список журналов"
+
+msgid "Access log"
+msgstr "Журнал доступа"
+
+msgid "Time range"
+msgstr "Временной диапазон"
+
+msgid "Logs that do not record upstream servers: %{count}"
+msgstr "Журналы, в которых не записываются серверы upstream: %{count}"
+
+msgid ""
+"The default log format does not say which server answered a request. Add "
+"this format to the http block of nginx.conf:"
+msgstr ""
+"Формат журнала по умолчанию не показывает, какой сервер ответил на запрос. "
+"Добавьте этот формат в блок http файла nginx.conf:"
+
+msgid "Then name it in the access_log directives of the sites, for example:"
+msgstr "Затем укажите его имя в директивах access_log сайтов, например:"
+
+msgid ""
+"Formats of your own that contain $upstream_addr are recognized as well. Only "
+"requests logged after the change are counted."
+msgstr ""
+"Ваши собственные форматы, содержащие $upstream_addr, также распознаются. "
+"Учитываются только запросы, записанные после изменения."
+
+msgid ""
+"A request that nginx passed on to another server counts for every server it "
+"tried. Servers that could not be reached count as 502, and those that did "
+"not answer in time as 504."
+msgstr ""
+"Запрос, который nginx передал другому серверу, учитывается для каждого "
+"сервера, к которому он обращался. Недоступные серверы учитываются как 502, а "
+"не ответившие вовремя — как 504."
+
+msgid "Administrator"
+msgstr "Администратор"
+
+msgid "Read-only"
+msgstr "Только чтение"
+
 msgid "MFA Settings"
 msgstr "Настройки MFA"
+
+msgid "Role"
+msgstr "Роль"
+
+msgid "Set by the groups at the identity provider"
+msgstr "Определяется группами у поставщика удостоверений"
+
+msgid ""
+"A read-only user sees the configuration without stored secrets and changes "
+"only their own account. For a user created by single sign-on with admin "
+"groups, the next login sets the role again."
+msgstr ""
+"Пользователь с доступом только для чтения видит конфигурацию без сохранённых "
+"секретов и может изменять только свою учётную запись. Если пользователь "
+"создан через единый вход с группами администраторов, при следующем входе "
+"роль будет задана заново."
 
 msgid "Require MFA for this user"
 msgstr "Требовать MFA для этого пользователя"
@@ -15384,12 +16016,6 @@ msgstr ""
 
 msgid "Security Settings"
 msgstr "Настройки безопасности"
-
-msgid "Change Password"
-msgstr "Изменить пароль"
-
-msgid "New Password"
-msgstr "Новый пароль"
 
 msgid "Confirm New Password"
 msgstr "Подтвердите новый пароль"
