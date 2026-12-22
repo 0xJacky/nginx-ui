@@ -6,12 +6,15 @@ import namespace from '@/api/namespace'
 import { AccessSummary } from '@/components/AccessControl'
 import NodeSelector from '@/components/NodeSelector'
 import SyncNodesPreview from '@/components/SyncNodesPreview'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { useSettingsStore } from '@/pinia'
 import namespaceColumns from '@/views/namespace/columns'
 import { useStreamEditorStore } from '../../store'
 import ConfigName from '../ConfigName.vue'
 import StreamStatusSelect from '../StreamStatusSelect.vue'
+
+const { isReadOnly } = useReadOnly()
 
 const settings = useSettingsStore()
 const store = useStreamEditorStore()
@@ -46,7 +49,7 @@ const showSync = computed(() => !settings.is_remote)
         selection-type="radio"
       />
     </AFormItem>
-    <AFormItem :label="$gettext('Access Control')">
+    <AFormItem v-if="!isReadOnly" :label="$gettext('Access Control')">
       <AccessSummary />
     </AFormItem>
     <!-- Synchronization Section -->

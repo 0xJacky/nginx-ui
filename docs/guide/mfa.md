@@ -69,7 +69,8 @@ enrollment or verification issues the normal login credentials.
 
 Accounts with management access must verify their own MFA before changing MFA
 policies or resetting another account. Service tokens and node credentials
-cannot perform these operations. This feature does not introduce new roles.
+cannot perform these operations. Neither can [read-only users](./user-roles),
+who manage only their own authenticators.
 
 ## Changing authenticators
 

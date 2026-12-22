@@ -31,5 +31,7 @@ func TestOIDCAutoCreateNeedsAnAllowedGroup(t *testing.T) {
 	assert.False(t, (&OIDC{AutoCreateUser: true}).AutoCreateEnabled())
 	assert.False(t, (&OIDC{AutoCreateUser: true, AllowedGroups: []string{"", " "}}).AutoCreateEnabled())
 	assert.True(t, (&OIDC{AutoCreateUser: true, AllowedGroups: []string{" a "}}).AutoCreateEnabled())
+	assert.True(t, (&OIDC{AutoCreateUser: true, AdminGroups: []string{"a"}}).AutoCreateEnabled())
+	assert.False(t, (&OIDC{AdminGroups: []string{" "}}).ManagesRoles())
 	assert.Equal(t, "groups", (&OIDC{GroupsClaim: " "}).GetGroupsClaim())
 }

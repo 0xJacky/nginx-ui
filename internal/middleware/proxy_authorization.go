@@ -149,6 +149,10 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		c.AbortWithStatusJSON(http.StatusBadRequest, ErrProxyPathNotCanonical)
 		return false
 	}
+	if forwardsOwnRoute(c) {
+		c.AbortWithStatusJSON(http.StatusForbidden, ErrReadOnlyUser)
+		return false
+	}
 	guardPolicy, known := proxyGuardPolicy(c.HandlerNames())
 	if !known {
 		logger.GetLogger().Errorw("Refusing to proxy a route carrying an authorization guard the node proxy does not enforce",

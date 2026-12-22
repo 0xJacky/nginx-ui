@@ -7,6 +7,7 @@ import { message } from 'antdv-next'
 import upstream from '@/api/upstream'
 import CodeEditor from '@/components/CodeEditor'
 import NodeSelector from '@/components/NodeSelector'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
@@ -25,6 +26,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   saved: [name: string]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -210,7 +213,8 @@ watch(open, value => {
 }, { immediate: true })
 
 async function refreshPreview() {
-  if (!open.value || isLoading.value)
+  // The server refuses a read-only user the preview; load() shows the file.
+  if (!open.value || isLoading.value || isReadOnly.value)
     return
   const payload = toPayload()
   // Nothing useful to validate until the new upstream has a name.
@@ -284,7 +288,7 @@ async function save() {
       />
       <AForm
         layout="vertical"
-        :disabled="isManagedLocked"
+        :disabled="isManagedLocked || isReadOnly"
       >
         <AFormItem
           :label="$gettext('Name')"
@@ -380,7 +384,7 @@ async function save() {
               <ATooltip :title="isBackupSupported ? '' : $gettext('Not available with this load balancing method')">
                 <ACheckbox
                   v-model:checked="server.backup"
-                  :disabled="isManagedLocked || !isBackupSupported"
+                  :disabled="isManagedLocked || isReadOnly || !isBackupSupported"
                   :aria-label="$gettext('Backup')"
                 >
                   <span class="md:hidden">{{ $gettext('Backup') }}</span>
@@ -395,7 +399,7 @@ async function save() {
               <AButton
                 type="text"
                 danger
-                :disabled="isManagedLocked || form.servers.length <= 1"
+                :disabled="isManagedLocked || isReadOnly || form.servers.length <= 1"
                 :aria-label="$gettext('Remove')"
                 @click="removeServer(index)"
               >
@@ -560,7 +564,7 @@ async function save() {
         <AButton
           type="primary"
           :loading="isSaving"
-          :disabled="isManagedLocked"
+          :disabled="isManagedLocked || isReadOnly"
           data-testid="upstream-save"
           @click="save"
         >

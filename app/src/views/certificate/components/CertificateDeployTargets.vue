@@ -2,6 +2,7 @@
 import type { CertificateDeployTarget } from '@/api/cert_deploy'
 import { CloudUploadOutlined } from '@antdv-next/icons'
 import { deployCertificate, listCertificateDeployTargets } from '@/api/cert_deploy'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { translatePluginText } from '@/plugin/text'
 import { summarizeResults } from '../deployTargets'
@@ -11,6 +12,8 @@ import { summarizeResults } from '../deployTargets'
 const props = defineProps<{
   certId: number
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const { message } = useGlobalApp()
 
@@ -76,7 +79,7 @@ defineExpose({ reload: load })
           v-if="targets.length"
           type="primary"
           size="small"
-          :disabled="!hasEnabledTarget"
+          :disabled="isReadOnly || !hasEnabledTarget"
           :loading="deploying"
           @click="handleDeploy"
         >

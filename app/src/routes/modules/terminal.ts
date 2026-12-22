@@ -7,6 +7,7 @@ export const terminalRoutes: RouteRecordRaw[] = [
     name: 'Terminal',
     component: () => import('@/views/terminal/Terminal.vue'),
     meta: {
+      adminOnly: true,
       name: () => $gettext('Terminal'),
       icon: CodeOutlined,
     },

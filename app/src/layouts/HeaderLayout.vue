@@ -11,7 +11,7 @@ import { SelfCheckHeaderBanner } from '@/components/SelfCheck'
 import SetLanguage from '@/components/SetLanguage'
 import SwitchAppearance from '@/components/SwitchAppearance'
 import { isWorkspacePane } from '@/lib/workspace/env'
-import { useSettingsStore } from '@/pinia'
+import { useSettingsStore, useUserStore } from '@/pinia'
 
 const props = defineProps<{
   /** The sidebar pill is not showing the node name (collapsed or in the drawer). */
@@ -53,6 +53,7 @@ const recoveryRef = useTemplateRef('recoveryRef')
 // logout and the workspace entry live in the workspace top bar instead.
 const isWorkspace = isWorkspacePane
 
+const userStore = useUserStore()
 const settingsStore = useSettingsStore()
 // The workspace opens (or brings forward) a tab of the node shown here.
 const workspaceLink = computed(() => ({
@@ -156,7 +157,7 @@ const isBreadcrumbClipped = computed(() => breadcrumbWidth.value > breadcrumbSlo
 
         <Notification :header-ref="headerRef" />
 
-        <NginxControl />
+        <NginxControl v-if="!userStore.isReadOnly" />
 
         <template v-if="!isWorkspace">
           <a href="/">

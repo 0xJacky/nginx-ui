@@ -78,7 +78,7 @@ func newRequestSnapshot(c *gin.Context) *requestSnapshot {
 	}
 	if token, ok := c.Get(internalmcp.ServiceTokenPrincipalKey); ok {
 		if principal, valid := token.(*internalmcp.ServiceTokenPrincipal); valid {
-			snapshot.hasServiceToken = true
+			snapshot.hasServiceToken = !principal.UserSession
 			snapshot.userID = principal.CreatorID
 			snapshot.serviceTokenID = principal.PublicID
 			snapshot.serviceTokenName = principal.Name

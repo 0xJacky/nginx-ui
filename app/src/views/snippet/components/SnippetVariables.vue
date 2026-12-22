@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { VariableOption, VariableRow, VariableType } from '../variables'
 import { DeleteOutlined, DownOutlined, PlusOutlined, RightOutlined } from '@antdv-next/icons'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { localize, useSnippetDescription } from '../description'
 import { colorOf, colorSlots, undeclaredColor } from '../template'
 import { keyProblem, newOption, newVariable, optionsProblem } from '../variables'
@@ -10,6 +11,8 @@ const props = defineProps<{
   // Variable keys the content refers to.
   referenced: Set<string>
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const rows = defineModel<VariableRow[]>({ required: true })
 // Key of the open variable, shared with the content editor.
@@ -272,7 +275,7 @@ function colorFor(row: VariableRow) {
             <AButton
               type="text"
               :aria-label="$gettext('Remove option')"
-              :disabled="row.options.length === 1"
+              :disabled="isReadOnly || row.options.length === 1"
               @click="removeOption(row, option)"
             >
               <template #icon>

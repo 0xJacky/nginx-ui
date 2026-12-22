@@ -8,12 +8,15 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import notificationApi from '@/api/notification'
 import { List, ListItem, ListItemMeta } from '@/components/List'
 import { detailRender } from '@/components/Notification/detailRender'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { NotificationTypeT } from '@/constants'
 import { useUserStore, useWebSocketEventBusStore } from '@/pinia'
 
 defineProps<{
   headerRef: HTMLElement
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const { notification } = App.useApp()
 
@@ -113,6 +116,7 @@ function viewAll() {
         <div class="flex justify-between items-center p-2">
           <h3 class="mb-0">{{ $gettext('Notifications') }}</h3>
           <APopconfirm
+            v-if="!isReadOnly"
             :cancel-text="$gettext('No')"
             :ok-text="$gettext('OK')"
             :title="$gettext('Are you sure you want to clear all notifications?')"

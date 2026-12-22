@@ -410,8 +410,8 @@ func rewriteProxyJSONResponse(response *http.Response, route string, redact prox
 
 // refuseProxyResponse replaces a child's answer with the cosy error the local
 // handler returns. A 403 is allowed here although proxy refusals avoid it:
-// this runs only for a service token, never for the web UI's login token, so
-// it cannot sign the web UI out.
+// this runs only for a service token or a read-only user, and the web UI does
+// not sign out on a 403 with the scope of a cosy error.
 func refuseProxyResponse(response *http.Response, route string, refusal error) error {
 	if response.Body != nil {
 		_ = response.Body.Close()

@@ -57,7 +57,7 @@ func setupMFAConnectionTest(t *testing.T, interval time.Duration) (*gorm.DB, *at
 
 	reads := &atomic.Int64{}
 	countRead := func(tx *gorm.DB) {
-		if len(tx.Statement.Selects) == 1 && tx.Statement.Selects[0] == "mfa_version" {
+		if len(tx.Statement.Selects) == 2 && tx.Statement.Selects[0] == "mfa_version" {
 			reads.Add(1)
 		}
 	}
@@ -100,7 +100,7 @@ type trackedTestConn struct {
 func trackTestConn(t *testing.T, id, version uint64) trackedTestConn {
 	t.Helper()
 	server, peer := net.Pipe()
-	conn := TrackMFAConnection(server, id, version)
+	conn := TrackMFAConnection(server, id, version, model.UserRoleAdmin)
 	tc := trackedTestConn{conn: conn, peer: peer, group: conn.(*mfaConnection).group}
 	t.Cleanup(func() {
 		_ = conn.Close()
@@ -331,7 +331,7 @@ func TestConnectionTrackedWithOutdatedVersionIsClosed(t *testing.T) {
 func failMFAVersionReads(t *testing.T, db *gorm.DB) {
 	t.Helper()
 	failRead := func(tx *gorm.DB) {
-		if len(tx.Statement.Selects) == 1 && tx.Statement.Selects[0] == "mfa_version" {
+		if len(tx.Statement.Selects) == 2 && tx.Statement.Selects[0] == "mfa_version" {
 			_ = tx.AddError(errors.New("database unavailable"))
 		}
 	}
@@ -438,7 +438,7 @@ func (w trackingResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return TrackMFAConnection(conn, w.id, w.version), rw, nil
+	return TrackMFAConnection(conn, w.id, w.version, model.UserRoleAdmin), rw, nil
 }
 
 // WebSocket handlers close their connection once the client goes away, which
@@ -500,7 +500,7 @@ func TestConcurrentTrackingAndClosing(t *testing.T) {
 			defer wg.Done()
 			server, peer := net.Pipe()
 			defer peer.Close()
-			conn := TrackMFAConnection(server, u.ID, u.MFAVersion)
+			conn := TrackMFAConnection(server, u.ID, u.MFAVersion, u.Role)
 			groupMu.Lock()
 			groups[conn.(*mfaConnection).group] = struct{}{}
 			groupMu.Unlock()
@@ -526,4 +526,17 @@ func TestConcurrentTrackingAndClosing(t *testing.T) {
 	for _, u := range users {
 		assert.Nil(t, mfaConnections.users[u.ID])
 	}
+}
+
+// A role change that no request of this process made, or that raced with the
+// handshake, closes the connection as well.
+func TestExternalRoleChangeClosesConnections(t *testing.T) {
+	db, _ := setupMFAConnectionTest(t, testMFAPollInterval)
+	u := createMFATestUser(t, db, "demoted", nil)
+	tracked := trackTestConn(t, u.ID, u.MFAVersion)
+	requireOpen(t, tracked.peer, 5*testMFAPollInterval)
+
+	require.NoError(t, db.Model(&model.User{}).Where("id = ?", u.ID).Update("role", model.UserRoleReadOnly).Error)
+
+	requireClosed(t, tracked.peer, 2*time.Second)
 }

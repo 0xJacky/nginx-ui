@@ -10,7 +10,12 @@ export interface User extends ModelBase {
   mfa_pending: boolean
   status: boolean
   language: string
+  role: UserRole
+  /** "oidc" when the groups at the provider set the role at every login. */
+  role_source: 'local' | 'oidc'
 }
+
+export type UserRole = 'admin' | 'read_only'
 
 const user = extendCurdApi(useCurdApi<User>('/users'), {
   resetMFA: (id: number) => http.post(`/users/${id}/mfa/reset`),

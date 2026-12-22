@@ -3,7 +3,12 @@ import type { NginxLogData } from '@/api/nginx_log'
 import { useElementSize } from '@vueuse/core'
 import { debounce } from 'lodash'
 import nginx_log from '@/api/nginx_log'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useWebSocket } from '@/lib/websocket'
+
+const props = defineProps<Props>()
+
+const { isReadOnly } = useReadOnly()
 
 interface Props {
   logPath: string
@@ -11,13 +16,11 @@ interface Props {
   autoRefresh: boolean
 }
 
-const props = defineProps<Props>()
-
 // Template refs
 const logContainer = useTemplateRef('logContainer')
 
 // Reactive data
-let websocket: WebSocket
+let websocket: WebSocket | undefined
 // Line-based storage for virtualization
 const lines = ref<string[]>([])
 const tailFragment = ref('') // carry over partial line when appending
@@ -112,14 +115,16 @@ const bottomPaddingStyle = computed(() => ({ height: `${bottomPaddingPx.value}px
 
 // WebSocket functions
 function openWs() {
+  websocket?.close()
   const { ws } = useWebSocket('/api/nginx_log', false)
-  websocket = ws.value!
+  const socket = ws.value!
+  websocket = socket
 
-  websocket.onopen = () => {
-    websocket.send(JSON.stringify(control.value))
+  socket.onopen = () => {
+    socket.send(JSON.stringify(control.value))
   }
 
-  websocket.onmessage = (m: { data: string }) => {
+  socket.onmessage = (m: { data: string }) => {
     addLog(`${m.data}\n`)
   }
 }
@@ -184,6 +189,14 @@ function clearLog() {
 
 // Initialize log loading
 function init() {
+  // The stored lines are read with a request the server refuses to read-only
+  // users, who follow the new lines instead.
+  if (isReadOnly.value) {
+    if (props.autoRefresh)
+      openWs()
+    return
+  }
+
   nginx_log.page(0, control.value).then(r => {
     page.value = r.page - 1
     addLog(r.content)
@@ -308,6 +321,14 @@ defineExpose({
         />
       </AFormItem>
     </AForm>
+
+    <AAlert
+      v-if="isReadOnly"
+      class="mb-4"
+      type="info"
+      show-icon
+      :title="$gettext('A read-only account sees the lines written while this page is open.')"
+    />
 
     <!-- Raw Log Display (virtualized) -->
     <ACard>

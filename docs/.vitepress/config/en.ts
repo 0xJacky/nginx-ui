@@ -68,6 +68,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           collapsed: false,
           items: [
             { text: 'Command Line Interface', link: '/guide/cli' },
+            { text: 'User Roles', link: '/guide/user-roles' },
             { text: 'MFA Policy and Recovery', link: '/guide/mfa' },
             { text: 'Ingress API', link: '/guide/ingress' },
             { text: 'Access Lists', link: '/guide/access-lists' },

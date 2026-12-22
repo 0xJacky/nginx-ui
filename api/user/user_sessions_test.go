@@ -19,7 +19,7 @@ import (
 func trackUserConnection(t *testing.T, u *model.User) net.Conn {
 	t.Helper()
 	server, peer := net.Pipe()
-	conn := internaluser.TrackMFAConnection(server, u.ID, u.MFAVersion)
+	conn := internaluser.TrackMFAConnection(server, u.ID, u.MFAVersion, u.Role)
 	t.Cleanup(func() {
 		_ = conn.Close()
 		_ = peer.Close()

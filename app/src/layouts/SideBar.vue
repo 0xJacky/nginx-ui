@@ -9,6 +9,7 @@ import Logo from '@/components/Logo'
 import NodeIndicator from '@/components/NodeIndicator'
 import PluginSlot from '@/components/PluginSlot'
 import { useGlobalStore } from '@/pinia/moudule/global'
+import { useUserStore } from '@/pinia/moudule/user'
 import { usePluginStore } from '@/plugin'
 import { routes } from '@/routes'
 
@@ -57,6 +58,7 @@ const globalStore = useGlobalStore()
 const { modules, modulesMap } = storeToRefs(globalStore)
 
 const pluginStore = usePluginStore()
+const userStore = useUserStore()
 
 onMounted(() => {
   ngx.get_modules().then(r => {
@@ -72,6 +74,9 @@ function isHidden(record?: RouteRecordRaw): boolean {
   const meta = record?.meta
   if (!meta)
     return false
+
+  if (meta.adminOnly && userStore.isReadOnly)
+    return true
 
   if (typeof meta.hiddenInSidebar === 'boolean' && meta.hiddenInSidebar)
     return true

@@ -4,6 +4,7 @@ import type { CertDeployTarget } from '@/api/cert_deploy'
 import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import { Tag } from 'antdv-next'
 import certDeployTarget, { deployTarget } from '@/api/cert_deploy'
+import { useReadOnly } from '@/composables/useReadOnly'
 import DeployHistory from './components/DeployHistory.vue'
 import DeployTargetEditor from './components/DeployTargetEditor.vue'
 import {
@@ -13,6 +14,8 @@ import {
   loadDeployKinds,
   summarizeResults,
 } from './deployTargets'
+
+const { isReadOnly, curdProps } = useReadOnly()
 
 const { message } = useGlobalApp()
 const deployingStates = ref<Record<number, boolean>>({})
@@ -142,6 +145,7 @@ const columns: StdTableColumn[] = [
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     :title="$gettext('Deploy Targets')"
     :columns="columns"
     :api="certDeployTarget"
@@ -149,6 +153,7 @@ const columns: StdTableColumn[] = [
   >
     <template #beforeActions="{ record }">
       <AButton
+        v-if="!isReadOnly"
         type="link"
         size="small"
         :loading="deployingStates[record.id] || false"

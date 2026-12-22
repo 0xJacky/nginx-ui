@@ -7,6 +7,7 @@ import { cloneDeep, isEqual } from 'lodash'
 import llm from '@/api/llm'
 import { SensitiveInput } from '@/components/SensitiveString'
 import { SETTING_ROW_CONTEXT, SettingPanel, SettingRow } from '@/components/SettingPanel'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { LLM_PROVIDER_BASE_URLS, LLM_PROVIDERS, suggestThinkingPreset } from '@/constants/llm'
 import { translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
@@ -14,6 +15,8 @@ import LLMChatModelThinking from '../components/LLMChatModelThinking.vue'
 import LLMModelSelect from '../components/LLMModelSelect.vue'
 import { useLLMModelDiscovery } from '../composables/useLLMModelDiscovery'
 import useSystemSettingsStore from '../store'
+
+const { isReadOnly } = useReadOnly()
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data, errors, isLoaded } = storeToRefs(systemSettingsStore)
@@ -29,9 +32,12 @@ function setSavedChatModels(models: LLMChatModel[]) {
   savedChatModels.value = cloneDeep(models)
 }
 
-llm.get_chat_models().then(r => {
-  setSavedChatModels(r.models ?? [])
-})
+// The assistant and its models are refused to read-only users.
+if (!isReadOnly.value) {
+  llm.get_chat_models().then(r => {
+    setSavedChatModels(r.models ?? [])
+  })
+}
 
 const chatModelNames = computed({
   get: () => chatModels.value.map(model => model.name),
@@ -406,7 +412,7 @@ watch(
         <ASelect
           v-model:value="data.openai.model"
           :options="defaultModelOptions"
-          :disabled="!defaultModelOptions.length"
+          :disabled="isReadOnly || !defaultModelOptions.length"
           :placeholder="$gettext('Choose the assistant models first')"
           :status="errors?.openai?.model ? 'error' : undefined"
           class="w-60"

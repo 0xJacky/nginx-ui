@@ -7,10 +7,13 @@ import { message, Tag, Tooltip } from 'antdv-next'
 import { siteNavigationApi } from '@/api/site_navigation'
 import upstream from '@/api/upstream'
 import { useProxyAvailability } from '@/composables/useProxyAvailability'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { probeKindLabel } from '@/plugin/probeKind'
 import SocketProbeModal from './components/SocketProbeModal.vue'
 import UpstreamDiscoveries from './components/UpstreamDiscoveries.vue'
+
+const { isReadOnly } = useReadOnly()
 
 const dataSource = ref<SocketInfo[]>([])
 const loading = ref(false)
@@ -227,7 +230,9 @@ onMounted(() => Promise.all([
             </ATag>
           </template>
           <template v-if="column.key === 'probe_kind'">
-            <span v-if="record.is_consul">{{ $gettext('Built-in') }}</span>
+            <span v-if="record.is_consul || isReadOnly">
+              {{ probeKindLabel(probeKinds, record.is_consul ? '' : record.probe_kind, $gettext('Built-in')) }}
+            </span>
             <AButton
               v-else
               type="link"
@@ -242,6 +247,7 @@ onMounted(() => Promise.all([
           <template v-if="column.key === 'enabled'">
             <ASwitch
               v-model:checked="record.enabled"
+              :disabled="isReadOnly"
               :data-testid="`upstream-health-check-${record.socket}`"
               @change="handleToggleEnabled(record.socket, $event)"
             />

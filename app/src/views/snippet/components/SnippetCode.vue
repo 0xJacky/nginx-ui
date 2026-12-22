@@ -5,6 +5,7 @@ import { DownOutlined } from '@antdv-next/icons'
 import { useDebounceFn } from '@vueuse/core'
 import ace from 'ace-builds'
 import CodeEditor from '@/components/CodeEditor'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { localize, useSnippetDescription } from '../description'
 import { colorClass, colorOf, colorSlots, guessVariable, labelFromKey, replacementOf, scanActions } from '../template'
 import { keyProblem, newVariable } from '../variables'
@@ -23,6 +24,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   addVariable: [row: VariableRow]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const content = defineModel<string>({ required: true })
 // Key of the variable the list has open.
@@ -353,7 +356,7 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
     >
       <slot name="toolbar" />
       <ADropdown
-        :disabled="insertItems.length === 0"
+        :disabled="isReadOnly || insertItems.length === 0"
         :menu="{ items: insertItems.map(i => ({ key: i.key, label: i.label })), onClick: ({ key }: { key: string | number }) => insertVariable(String(key)) }"
         :trigger="['click']"
       >

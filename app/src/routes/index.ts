@@ -141,6 +141,8 @@ router.beforeEach(async to => {
     // so get it before the page renders. A failure is reported by the store
     // and does not block navigation.
     await user.ensureShortToken()
+    if (to.meta.adminOnly && user.isReadOnly)
+      return '/'
     return true
   }
 

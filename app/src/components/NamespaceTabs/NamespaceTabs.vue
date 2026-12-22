@@ -2,11 +2,14 @@
 import type { Namespace } from '@/api/namespace'
 import namespaceApi from '@/api/namespace'
 import nodeApi from '@/api/node'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 
 defineProps<{
   hideNodeInfo?: boolean
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const modelValue = defineModel<string | number>('activeKey')
 const tabsActiveKey = computed({
@@ -138,7 +141,7 @@ async function handleRestartNginx() {
       class="mb-4"
     >
       <template #extra>
-        <ASpace>
+        <ASpace v-if="!isReadOnly">
           <APopconfirm
             :title="$gettext('Are you sure you want to reload Nginx on the following sync nodes?')"
             :ok-text="$gettext('Yes')"

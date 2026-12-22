@@ -4,6 +4,7 @@ import type { PluginUpdateInfo } from '@/api/plugin_marketplace'
 import { ArrowUpOutlined, CloudSyncOutlined, DeleteOutlined, DownOutlined, LinkOutlined, RightOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
 import pluginApi, { localizedPluginDescription } from '@/api/plugin'
+import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import { formatDateTime } from '@/lib/helper'
 import { webLink } from '@/lib/helper/webLink'
@@ -33,6 +34,8 @@ const emit = defineEmits<{
   updateDetails: []
   updated: []
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 /** Addresses shown before the list is expanded. */
 const collapsedHostCount = 3
@@ -465,7 +468,7 @@ function formatCount(value: number) {
           :value="followed"
           :options="channelOptions"
           :loading="savingChannel"
-          :disabled="savingChannel"
+          :disabled="isReadOnly || savingChannel"
           @change="changeChannel"
         />
       </div>

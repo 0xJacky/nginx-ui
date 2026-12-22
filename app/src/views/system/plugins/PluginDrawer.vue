@@ -6,6 +6,7 @@ import { ArrowUpOutlined } from '@antdv-next/icons'
 import { PluginIcon } from '@nginxui/plugin-market-ui'
 import { useWindowSize } from '@vueuse/core'
 import { localizedPluginName } from '@/api/plugin'
+import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import LogsPanel from './LogsPanel.vue'
 import PluginOverview from './PluginOverview.vue'
@@ -28,6 +29,8 @@ const emit = defineEmits<{
   updateDetails: []
   updated: []
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const open = defineModel<boolean>('open', { default: false })
 const tab = defineModel<PluginDrawerTab>('tab', { default: 'overview' })
@@ -108,7 +111,7 @@ const isActive = (key: PluginDrawerTab) => open.value && tab.value === key
         </ATooltip>
         <ASwitch
           :checked="props.plugin.enabled"
-          :disabled="toggleDisabled"
+          :disabled="isReadOnly || toggleDisabled"
           :loading="props.toggling"
           @change="checked => emit('toggle', Boolean(checked))"
         />

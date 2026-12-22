@@ -62,14 +62,49 @@ func ResolveOIDCUser(identity OIDCIdentity) (*model.User, error) {
 	defer loginRecordMutex.Unlock()
 
 	var u *model.User
+	previousRole := ""
 	err := db.Transaction(func(tx *gorm.DB) (err error) {
 		u, err = resolveOIDCUser(tx, identity)
-		return err
+		if err != nil {
+			return err
+		}
+		previousRole = u.Role
+		return updateOIDCRole(tx, u, identity)
 	})
 	if err != nil {
 		return nil, err
 	}
+	if u.Role != previousRole {
+		logger.Info("[OIDC] changed the role of user", u.ID, u.Name, "to", u.Role)
+		InvalidateUserCache(u.ID)
+		// Open WebSockets were authorized with the previous role.
+		CloseMFAConnections(u.ID)
+	}
 	return u, nil
+}
+
+// updateOIDCRole gives a user created by OIDC the role its groups stand for.
+// It does so at every login while AdminGroups is set; without it, and for
+// users an administrator added, the role is managed in Nginx UI.
+func updateOIDCRole(tx *gorm.DB, u *model.User, identity OIDCIdentity) error {
+	if !u.CreatedByOIDC() || !settings.OIDCSettings.ManagesRoles() || !u.Status {
+		return nil
+	}
+	err := tx.Transaction(func(tx *gorm.DB) error {
+		return SetRole(tx, u, oidcRole(identity.Groups))
+	})
+	if errors.Is(err, ErrLastAdmin) {
+		logger.Warn("[OIDC] user", u.ID, u.Name, "left the admin groups but stays an administrator, because no other enabled one exists")
+		return nil
+	}
+	return err
+}
+
+func oidcRole(groups []string) string {
+	if anyGroup(groups, settings.OIDCSettings.GetAdminGroups()) {
+		return model.UserRoleAdmin
+	}
+	return model.UserRoleReadOnly
 }
 
 func resolveOIDCUser(tx *gorm.DB, identity OIDCIdentity) (*model.User, error) {
@@ -142,13 +177,14 @@ func createOIDCUser(tx *gorm.DB, identity OIDCIdentity) (*model.User, error) {
 	created := &model.User{
 		Name:        identity.Username,
 		Status:      true,
+		Role:        oidcRole(identity.Groups),
 		OIDCIssuer:  identity.Issuer,
 		OIDCSubject: identity.Subject,
 	}
 	if err := tx.Create(created).Error; err != nil {
 		return nil, err
 	}
-	logger.Info("[OIDC] created user", created.ID, created.Name)
+	logger.Info("[OIDC] created user", created.ID, created.Name, "with role", created.Role)
 
 	// Read it back for the column defaults and the MFA policy.
 	u := &model.User{}
@@ -175,10 +211,16 @@ func isDeleted(u *model.User) bool {
 	return u.DeletedAt != nil && u.DeletedAt.Valid
 }
 
+// oidcGroupAllowed reports whether the groups give access at all. Being an
+// administrator includes that.
 func oidcGroupAllowed(groups []string) bool {
-	allowed := settings.OIDCSettings.GetAllowedGroups()
+	return anyGroup(groups, settings.OIDCSettings.GetAllowedGroups()) ||
+		anyGroup(groups, settings.OIDCSettings.GetAdminGroups())
+}
+
+func anyGroup(groups, wanted []string) bool {
 	return slices.ContainsFunc(groups, func(group string) bool {
-		return slices.Contains(allowed, group)
+		return slices.Contains(wanted, group)
 	})
 }
 

@@ -160,6 +160,9 @@ func authenticateServiceTokenRequest(c *gin.Context, token, requiredScope string
 	if serviceTokenRequiresInteractiveUser(c) {
 		return true, fmt.Errorf("service tokens cannot access interactive administrator operations")
 	}
+	if principal.ReadOnlyCreator && !readableByReadOnlyUser(c) {
+		return true, fmt.Errorf("the creator of the service token is a read-only user")
+	}
 	c.Set(internalmcp.ServiceTokenPrincipalKey, principal)
 	return true, nil
 }
@@ -302,6 +305,9 @@ func AuthRequired() gin.HandlerFunc {
 		}
 
 		c.Set("user", u)
+		if !authorizeUserRole(c, u) {
+			return
+		}
 		c.Next()
 	}
 }
@@ -366,6 +372,9 @@ func AuthRequiredWS() gin.HandlerFunc {
 		}
 
 		c.Set("user", u)
+		if !authorizeUserRole(c, u) {
+			return
+		}
 		c.Writer = &mfaResponseWriter{ResponseWriter: c.Writer, user: u}
 		c.Next()
 	}

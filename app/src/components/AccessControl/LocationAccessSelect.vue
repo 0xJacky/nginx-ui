@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useReadOnly } from '@/composables/useReadOnly'
 import { InheritValue, listOptions, PublicValue } from './options'
 import { useAccessControlStore } from './store'
 
@@ -6,6 +7,8 @@ const props = defineProps<{
   serverIdx: number
   locationIdx: number
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const store = useAccessControlStore()
 const { lists, isApplying } = storeToRefs(store)
@@ -127,7 +130,7 @@ function unlockACME() {
         :value="isManual ? undefined : value"
         :placeholder="isManual ? $gettext('Custom rules') : undefined"
         :options="options"
-        :disabled="isManual"
+        :disabled="isReadOnly || isManual"
         :loading="isApplying"
         data-testid="location-access-select"
         @change="onChange"

@@ -2,6 +2,7 @@
 import type { NgxTestResult } from '@/api/ngx'
 import type { CosyError } from '@/lib/http/types'
 import ngx from '@/api/ngx'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { logLevel } from '@/constants/config'
 import { translateError } from '@/lib/http/error'
 import { getInspectAlertKind } from './alert'
@@ -10,6 +11,8 @@ const props = defineProps<{
   banner?: boolean
   namespaceId?: number | string
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 interface TestResult extends NgxTestResult {
   code?: CosyError['code']
@@ -81,6 +84,10 @@ watch(() => props.namespaceId, () => {
 }, { immediate: true })
 
 async function test() {
+  // Running the test is a write the server refuses to read-only users.
+  if (isReadOnly.value)
+    return
+
   testLoading.value = true
   translatedError.value = ''
   requestError.value = ''

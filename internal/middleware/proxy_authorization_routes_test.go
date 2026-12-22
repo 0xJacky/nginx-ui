@@ -43,7 +43,7 @@ func TestProxyAuthorizationCoversRegisteredRouteGuards(t *testing.T) {
 			if c.GetHeader("X-Test-Principal") == "service" {
 				c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{model.APITokenScopeWrite}})
 			} else {
-				c.Set("user", &model.User{EnabledTwoFA: true})
+				c.Set("user", &model.User{Role: model.UserRoleAdmin, EnabledTwoFA: true})
 			}
 			c.Next()
 		}

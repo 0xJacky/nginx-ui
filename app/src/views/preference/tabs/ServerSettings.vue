@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { Cert } from '@/api/cert'
 import { SettingPanel, SettingRow } from '@/components/SettingPanel'
+import { useReadOnly } from '@/composables/useReadOnly'
 import ChangeCert from '@/views/site/site_edit/components/Cert/ChangeCert.vue'
 import useSystemSettingsStore from '../store'
+
+const { isReadOnly } = useReadOnly()
 
 const systemSettingsStore = useSystemSettingsStore()
 const { data } = storeToRefs(systemSettingsStore)
@@ -94,7 +97,7 @@ function handleCertChange(certs: Cert[]) {
         >
           <ASwitch
             v-model:checked="data.server.enable_h3"
-            :disabled="isUnixListener"
+            :disabled="isReadOnly || isUnixListener"
           />
         </SettingRow>
         <AAlert

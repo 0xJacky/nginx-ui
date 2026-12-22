@@ -3,6 +3,7 @@ import type { SiteStatus } from '@/api/site'
 import type { CheckedType } from '@/types'
 import { Modal } from 'antdv-next'
 import stream from '@/api/stream'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { ConfigStatus } from '@/constants'
 
 // Define props with TypeScript
@@ -14,6 +15,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   statusChanged: [{ status: SiteStatus }]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 // Use defineModel for v-model binding
 const status = defineModel<SiteStatus>('status')
@@ -84,6 +87,7 @@ function onChangeStatus(checked: CheckedType) {
     <div class="status-display">
       <ASwitch
         :checked="status === ConfigStatus.Enabled"
+        :disabled="isReadOnly"
         @change="onChangeStatus"
       />
     </div>

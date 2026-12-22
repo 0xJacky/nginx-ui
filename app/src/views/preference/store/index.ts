@@ -103,6 +103,7 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       auto_create_user: false,
       groups_claim: '',
       allowed_groups: [],
+      admin_groups: [],
     },
     cert: {
       email: '',

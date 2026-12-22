@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import { PortScannerCompact } from '@/components/PortScanner'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useSiteEditorStore } from '../SiteEditor/store'
 import Basic from './Basic.vue'
 import Chat from './Chat.vue'
 import ConfigTemplate from './ConfigTemplate.vue'
 import DNS from './DNS.vue'
+
+const { isReadOnly } = useReadOnly()
 
 const activeKey = ref('basic')
 
@@ -56,14 +59,18 @@ watch(advanceMode, val => {
               label: $gettext('Config Template'),
             }]
             : []),
-          {
-            key: 'chat',
-            label: $gettext('Chat'),
-          },
-          {
-            key: 'port-scanner',
-            label: $gettext('Port Scanner'),
-          },
+          ...(!isReadOnly
+            ? [{
+              key: 'chat',
+              label: $gettext('Chat'),
+            }]
+            : []),
+          ...(!isReadOnly
+            ? [{
+              key: 'port-scanner',
+              label: $gettext('Port Scanner'),
+            }]
+            : []),
         ]"
         :styles="{
           header: {

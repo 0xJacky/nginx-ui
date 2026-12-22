@@ -5,7 +5,10 @@ import { StdCurd } from '@uozi-admin/curd'
 import { message } from 'antdv-next'
 
 import acme_user from '@/api/acme_user'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { acmeUserColumns } from './acmeUserColumns'
+
+const { curdProps } = useReadOnly()
 
 const columns: ComputedRef<StdTableColumn[]> = computed(() => acmeUserColumns())
 
@@ -21,6 +24,7 @@ function register(id: number, data: AcmeUser) {
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     :title="$gettext('ACME User')"
     :columns="columns"
     disable-export

@@ -49,6 +49,7 @@ export const certificatesRoutes: RouteRecordRaw[] = [
         name: 'Modify Certificate',
         component: () => import('@/views/certificate/CertificateEditor.vue'),
         meta: {
+          disabledForReadOnly: true,
           name: () => $gettext('Modify Certificate'),
           hiddenInSidebar: true,
           lastRouteName: 'Certificates List',
@@ -59,6 +60,7 @@ export const certificatesRoutes: RouteRecordRaw[] = [
         name: 'Import Certificate',
         component: () => import('@/views/certificate/CertificateEditor.vue'),
         meta: {
+          adminOnly: true,
           name: () => $gettext('Import Certificate'),
           hiddenInSidebar: true,
           lastRouteName: 'Certificates List',

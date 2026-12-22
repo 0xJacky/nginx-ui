@@ -6,12 +6,15 @@ import namespace from '@/api/namespace'
 import { AccessSummary } from '@/components/AccessControl'
 import NodeSelector from '@/components/NodeSelector'
 import SyncNodesPreview from '@/components/SyncNodesPreview'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { useSettingsStore } from '@/pinia'
 import namespaceColumns from '@/views/namespace/columns'
 import SiteStatusSelect from '@/views/site/components/SiteStatusSelect.vue'
 import ConfigName from '@/views/site/site_edit/components/ConfigName/ConfigName.vue'
 import { useSiteEditorStore } from '../SiteEditor/store'
+
+const { isReadOnly } = useReadOnly()
 
 const settings = useSettingsStore()
 
@@ -64,7 +67,7 @@ function handleStatusChanged(event: { status: SiteStatus }) {
             selection-type="radio"
           />
         </AFormItem>
-        <AFormItem :label="$gettext('Access Control')">
+        <AFormItem v-if="!isReadOnly" :label="$gettext('Access Control')">
           <AccessSummary />
         </AFormItem>
       </AForm>

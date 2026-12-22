@@ -1,0 +1,45 @@
+# User Roles
+
+Every user has one of two roles:
+
+| Role | What it may do |
+|---|---|
+| Administrator | Everything, including changing the Nginx configuration and opening a terminal on the host |
+| Read-only | Look at the configuration and the status, and manage their own account |
+
+Set the role in **Manage Users**. Users that existed before roles were introduced are administrators, and so is a user created through the API without a role.
+
+## What a read-only user can do
+
+A read-only user sees what an [access token](./cli) with the `api:read` scope sees:
+
+- sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden;
+- the dashboards, new lines of the Nginx logs as they are written, notifications and the list of users;
+- the same on the other nodes of a cluster, within the limits of a read-only token there.
+
+They manage their own password, two-factor methods, passkeys, language and access tokens. They cannot change their username.
+
+They cannot change anything else. This also covers the terminal, the AI assistant, reloading Nginx, backups, updates, revealing stored secrets, and the functions of plugins. Older log lines, the structured log view and its analytics are not available either.
+
+::: warning
+Read-only does not mean harmless. The configuration can show internal addresses, and logs can contain personal data. Give the role only to people who may see both.
+:::
+
+The server checks the role on every request. The web interface only hides what would be refused.
+
+## Access tokens
+
+- A read-only user can create tokens with the `api:read` and `mcp:read` scopes, and sees and manages only their own. A token never reaches more than its creator.
+- When an administrator becomes read-only, their tokens with a write scope are revoked. They stay revoked if the user becomes an administrator again.
+
+## Changing a role
+
+- A change applies at once, also to sessions that are already open. Open terminals and live connections of the user are closed.
+- At least one enabled administrator always remains. Demoting, disabling or deleting the last one is refused.
+- If nobody can sign in as an administrator any more, [`reset-password`](./reset-password) makes the initial user an enabled administrator with a new password.
+- Users created at an OIDC login get their role from their groups, see [AdminGroups](./config-oidc#admingroups).
+
+## Things to know
+
+- **Nodes.** Another node trusts this instance, not the person behind it. The role is checked here, before a request is passed on. Users of the other node are separate accounts with their own roles.
+- **Downgrading.** A version without roles treats every user as an administrator. Disable read-only users before you downgrade.

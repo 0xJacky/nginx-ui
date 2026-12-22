@@ -7,6 +7,7 @@ import { PlusOutlined } from '@antdv-next/icons'
 import { Button, Divider } from 'antdv-next'
 import dns_credential from '@/api/dns_credential'
 import { openDnsCredentialEditor } from '@/components/DnsCredentialEditor/openDnsCredentialEditor'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { translatePluginText } from '@/plugin/text'
 
 // Built-in credential picker, used when no plugin fills the DNS-01 slot of the
@@ -25,6 +26,8 @@ const props = withDefaults(defineProps<{
   readonlyHelp: '',
   mainNode: false,
 })
+
+const { isReadOnly } = useReadOnly()
 
 const compactLabelCol = { flex: '170px' }
 const compactWrapperCol = {
@@ -232,7 +235,7 @@ onMounted(async () => {
           :options="displayOptions"
           :placeholder="$gettext('Select credential')"
           :loading="loading"
-          :disabled="readonly"
+          :disabled="isReadOnly || readonly"
           :popup-render="mainNode ? undefined : renderPopup"
           show-search
           :filter-option="filterOption"

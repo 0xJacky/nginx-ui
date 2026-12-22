@@ -116,3 +116,27 @@ func TestUpdateInitUserPasswordWithoutServiceTokenTable(t *testing.T) {
 	assert.Equal(t, "new-hash", updated.Password)
 	assert.True(t, updated.Status)
 }
+
+// The command recovers an instance whose initial user is read-only.
+func TestUpdateInitUserPasswordRestoresAdministrator(t *testing.T) {
+	database := setupResetPasswordTest(t, true)
+	require.NoError(t, database.Model(&model.User{}).Where("id = ?", 1).Update("role", model.UserRoleReadOnly).Error)
+
+	require.NoError(t, updateInitUserPassword("new-hash", false))
+
+	var updated model.User
+	require.NoError(t, database.First(&updated, 1).Error)
+	assert.True(t, updated.IsAdmin())
+}
+
+// The command may run before the server migrated the database to roles.
+func TestUpdateInitUserPasswordWithoutRoleColumn(t *testing.T) {
+	database := setupResetPasswordTest(t, true)
+	require.NoError(t, database.Migrator().DropColumn(&model.User{}, "role"))
+
+	require.NoError(t, updateInitUserPassword("new-hash", false))
+
+	var password string
+	require.NoError(t, database.Raw("SELECT password FROM users WHERE id = 1").Scan(&password).Error)
+	assert.Equal(t, "new-hash", password)
+}

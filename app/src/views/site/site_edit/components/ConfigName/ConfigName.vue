@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import site from '@/api/site'
+import { useReadOnly } from '@/composables/useReadOnly'
 
 const props = defineProps<{
   name: string
@@ -8,6 +9,8 @@ const props = defineProps<{
   // Sends the rename with the force flag.
   force?: boolean
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const router = useRouter()
 const { message } = useGlobalApp()
@@ -47,7 +50,7 @@ function save() {
       <AButton
         type="link"
         size="small"
-        :disabled
+        :disabled="disabled || isReadOnly"
         @click="clickModify"
       >
         {{ $gettext('Rename') }}

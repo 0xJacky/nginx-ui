@@ -3,10 +3,12 @@ import { useDebounceFn } from '@vueuse/core'
 import basicAuth from '@/api/basic_auth'
 import { useNgxConfigStore } from '@/components/NgxConfigEditor'
 import { patchNgxConfig } from '@/components/NgxConfigEditor/patchConfig'
+import { useReadOnly } from '@/composables/useReadOnly'
 
 // Password protection of the site open in the editor. Like the access lists,
 // the backend detects and rewrites the directives for basic and advanced mode.
 export const useBasicAuthStore = defineStore('basicAuth', () => {
+  const { isReadOnly } = useReadOnly()
   const { ngxConfig, configText } = storeToRefs(useNgxConfigStore())
 
   const active = ref(false)
@@ -26,7 +28,8 @@ export const useBasicAuthStore = defineStore('basicAuth', () => {
   let seq = 0
 
   async function refresh() {
-    if (!active.value)
+    // Parsing the submitted configuration is refused to read-only users.
+    if (!active.value || isReadOnly.value)
       return
     const ticket = ++seq
     let next: BasicAuthServerState[] = []

@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
     </ADrawer>
 
     <FooterToolBar>
-      <AButton @click="router.push('/dns/domains')">
+      <AButton :disabled="false" @click="router.push('/dns/domains')">
         {{ $gettext('Back') }}
       </AButton>
     </FooterToolBar>

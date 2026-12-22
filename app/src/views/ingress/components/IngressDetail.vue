@@ -5,6 +5,7 @@ import { ReloadOutlined } from '@antdv-next/icons'
 import { breakpointsAntDesign, useBreakpoints } from '@vueuse/core'
 import site from '@/api/site'
 import CodeEditor from '@/components/CodeEditor/CodeEditor.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { certExpiry, hostUrl, isGenerationBehind, serverStatus } from '../ingressStatus'
 import IngressCertExpiry from './IngressCertExpiry.vue'
@@ -20,6 +21,8 @@ const emit = defineEmits<{
   reconcile: [ingress: Ingress]
   delete: [ingress: Ingress]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -194,7 +197,7 @@ watch(() => props.ingress?.name, () => {
       </AFlex>
     </template>
     <template #extra>
-      <ASpace v-if="ingress">
+      <ASpace v-if="ingress && !isReadOnly">
         <AButton
           :loading="isReconciling"
           data-testid="ingress-reconcile"

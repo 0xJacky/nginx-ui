@@ -64,17 +64,20 @@ Enable this option only if you are certain the provider does not let users set a
 
 ## Creating users on the first login
 
-By default an administrator adds every user before they can sign in. With the three settings below, Nginx UI creates the user itself when a provider account signs in for the first time.
+By default an administrator adds every user before they can sign in. With the settings below, Nginx UI creates the user itself when a provider account signs in for the first time.
 
 ```ini
 [oidc]
 AutoCreateUser = true
 GroupsClaim    = groups
-AllowedGroups  = nginx-ui-admins
+AllowedGroups  = nginx-ui-users
+AdminGroups    = nginx-ui-admins
 ```
 
+Members of `nginx-ui-admins` become administrators, members of `nginx-ui-users` become [read-only users](./user-roles), and everyone else is refused.
+
 ::: warning
-Every Nginx UI user is a full administrator, who can change the Nginx configuration and open a terminal on the host. List only groups whose members may do that.
+An administrator can change the Nginx configuration and open a terminal on the host. List only groups in `AdminGroups` whose members may do that. Read-only users still see the whole configuration.
 :::
 
 ### AutoCreateUser
@@ -82,7 +85,7 @@ Every Nginx UI user is a full administrator, who can change the Nginx configurat
 - Default: `false`
 
 Create a local user when an allowed account signs in and no user matches it.
-The option has no effect while `AllowedGroups` is empty: otherwise everyone your provider knows would become an administrator.
+The option has no effect while both `AllowedGroups` and `AdminGroups` are empty: otherwise everyone your provider knows would get an account.
 
 ### GroupsClaim
 - Type: `string`
@@ -95,21 +98,31 @@ The ID token claim that lists the groups of the account. It must be a top-level 
 
 ```ini
 [oidc]
-AllowedGroups = nginx-ui-admins, web-team
+AllowedGroups = nginx-ui-users, web-team
 ```
 
 The groups whose members get a user. One matching group is enough. Names are compared exactly, including upper and lower case. Write a comma inside a name as `\,`, for example `cn=nginx\,ou=groups\,dc=example\,dc=com`.
 
+### AdminGroups
+- Type: `string`, comma-separated
+
+The groups whose members are administrators, written like `AllowedGroups`. They do not have to be repeated there.
+
+- With `AdminGroups` set, the groups decide the role of every user that was created this way, at **every login**. A role changed in Manage Users lasts until the next login.
+- A role that changes at a login applies at once to all sessions of the user. Between logins Nginx UI does not ask the provider, so an account that leaves the group stays an administrator until its next login; sessions last up to 24 hours. Change the role or disable the user in Nginx UI to act immediately.
+- Without `AdminGroups`, created users are read-only. An administrator can change the role in Manage Users, and it stays that way.
+- The last enabled administrator keeps the role even after leaving the group, so nobody is locked out. The log says so.
+
 ### How created users behave
 
 - **They belong to one provider account.** Nginx UI stores the issuer and the `sub` claim with the user. Another account cannot sign in to it, even if it gets the same username later. If the username changes at the provider, the account keeps its Nginx UI user and the old name.
-- **The group is checked at every login.** After an account leaves the allowed groups, its next login is refused. This also holds after you turn `AutoCreateUser` off, so keep `AllowedGroups` while such users exist. Sessions that are already open last up to 24 hours and access tokens until they expire; disable the user in Nginx UI to end both at once.
+- **The group is checked at every login.** After an account leaves all of these groups, its next login is refused. This also holds after you turn `AutoCreateUser` off, so keep the group settings while such users exist. Sessions that are already open last up to 24 hours and access tokens until they expire; disable the user in Nginx UI to end both at once.
 - **They have no password.** Password login is refused, and so is signing in with a passkey alone. The user cannot set a password either; an administrator can set one in Manage Users, which allows both. The `reset-password` command only affects the initial user.
 - **MFA** works as for every other OIDC login: when MFA is required and [MFARequiredForSSO](./config-auth#mfarequiredforsso) is on, the first login goes straight to enrolling a second factor. Without it, the provider is responsible for MFA. Enrolling from the profile page asks for the current password, so it needs one set by an administrator.
 
 ### Users that already exist
 
-- Users added by an administrator keep working as before: they are matched by username, and `AllowedGroups` does not apply to them.
+- Users added by an administrator keep working as before: they are matched by username, and the group settings do not apply to them, not even `AdminGroups`.
 - A disabled user stays disabled. The login is refused.
 - A deleted user stays deleted, and no new user is created under its name. Recover it from the trash, or delete it permanently to let the account start over with a new user.
 - No user is created when its name differs from an existing one only in case, when it has leading or trailing spaces or invisible characters, or when it is longer than 255 characters.
@@ -135,4 +148,4 @@ Entra ID does not emit `email_verified`, so `Identifier = email` is refused unle
 Register the redirect URI in the Entra ID app registration (Authentication > Redirect URI, web platform).
 Note that Entra ID authorization codes are long (around 1300 characters); Nginx UI accepts codes of any length, so no truncation or "Missing code or state" errors should occur.
 
-The same options can be set with environment variables: `NGINX_UI_OIDC_ENDPOINT`, `NGINX_UI_OIDC_CLIENT_ID`, `NGINX_UI_OIDC_CLIENT_SECRET`, `NGINX_UI_OIDC_REDIRECT_URI`, `NGINX_UI_OIDC_SCOPES`, `NGINX_UI_OIDC_IDENTIFIER`, `NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL`, `NGINX_UI_OIDC_AUTO_CREATE_USER`, `NGINX_UI_OIDC_GROUPS_CLAIM`, `NGINX_UI_OIDC_ALLOWED_GROUPS`.
+The same options can be set with environment variables: `NGINX_UI_OIDC_ENDPOINT`, `NGINX_UI_OIDC_CLIENT_ID`, `NGINX_UI_OIDC_CLIENT_SECRET`, `NGINX_UI_OIDC_REDIRECT_URI`, `NGINX_UI_OIDC_SCOPES`, `NGINX_UI_OIDC_IDENTIFIER`, `NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL`, `NGINX_UI_OIDC_AUTO_CREATE_USER`, `NGINX_UI_OIDC_GROUPS_CLAIM`, `NGINX_UI_OIDC_ALLOWED_GROUPS`, `NGINX_UI_OIDC_ADMIN_GROUPS`.

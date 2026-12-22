@@ -6,6 +6,7 @@ import { useMediaQuery, watchDebounced } from '@vueuse/core'
 import { message, Tag } from 'antdv-next'
 import cert from '@/api/cert'
 import certAdvisory from '@/api/cert_advisory'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useGlobalStore } from '@/pinia'
 import { worstSeverity } from '../certAdvisory'
 import { isAcmeCert } from '../certState'
@@ -13,6 +14,8 @@ import CertAdvisoryGuide from '../components/advisory/CertAdvisoryGuide.vue'
 import WildcardCertificate from '../components/DNSIssueCertificate.vue'
 import RetryCert from '../components/RetryCert.vue'
 import { certListColumns, certListNarrowColumns } from './listColumns'
+
+const { isReadOnly } = useReadOnly()
 
 const refWildcard = ref()
 const router = useRouter()
@@ -278,15 +281,16 @@ async function importSelectedDiscoveredCerts() {
   <ACard :title="$gettext('Certificates')">
     <template #extra>
       <AFlex wrap>
-        <AButton type="link" size="small" @click="openDiscovery">
+        <AButton v-if="!isReadOnly" type="link" size="small" @click="openDiscovery">
           {{ $gettext('Discover') }}
         </AButton>
 
-        <AButton type="link" size="small" @click="$router.push('/certificates/import')">
+        <AButton v-if="!isReadOnly" type="link" size="small" @click="$router.push('/certificates/import')">
           {{ $gettext('Import') }}
         </AButton>
 
         <AButton
+          v-if="!isReadOnly"
           type="link"
           size="small"
           :disabled="processingStatus.auto_cert_processing"
@@ -355,7 +359,7 @@ async function importSelectedDiscoveredCerts() {
       <template #bodyCell="{ column, record }">
         <AFlex v-if="column.key === 'actions'" justify="flex-end" gap="small">
           <RetryCert
-            v-if="(record as Cert).renewal_failed && isAcmeCert(record as Cert)"
+            v-if="!isReadOnly && (record as Cert).renewal_failed && isAcmeCert(record as Cert)"
             :cert="record as Cert"
             @retried="refresh"
           />

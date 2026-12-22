@@ -51,6 +51,7 @@ func TestSetup(t *testing.T) {
 	_ = os.Setenv("NGINX_UI_OIDC_AUTO_CREATE_USER", "true")
 	_ = os.Setenv("NGINX_UI_OIDC_GROUPS_CLAIM", "roles")
 	_ = os.Setenv("NGINX_UI_OIDC_ALLOWED_GROUPS", "nginx-admins,nginx-users")
+	_ = os.Setenv("NGINX_UI_OIDC_ADMIN_GROUPS", "nginx-admins")
 
 	// Cert
 	_ = os.Setenv("NGINX_UI_CERT_EMAIL", "test")
@@ -151,6 +152,7 @@ func TestSetup(t *testing.T) {
 	assert.True(t, OIDCSettings.AutoCreateEnabled())
 	assert.Equal(t, "roles", OIDCSettings.GetGroupsClaim())
 	assert.Equal(t, []string{"nginx-admins", "nginx-users"}, OIDCSettings.GetAllowedGroups())
+	assert.Equal(t, []string{"nginx-admins"}, OIDCSettings.GetAdminGroups())
 
 	// Cert
 	assert.Equal(t, "test", CertSettings.Email)

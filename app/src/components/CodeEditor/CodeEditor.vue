@@ -3,6 +3,7 @@ import type { Editor } from 'ace-builds'
 import ace from 'ace-builds'
 import extSearchboxUrl from 'ace-builds/src-noconflict/ext-searchbox?url'
 import { VAceEditor } from 'vue3-ace-editor'
+import { useReadOnly } from '@/composables/useReadOnly'
 import useCodeCompletion from './CodeCompletion'
 import 'ace-builds/src-noconflict/mode-nginx'
 import 'ace-builds/src-noconflict/mode-json'
@@ -21,6 +22,8 @@ const emit = defineEmits<{
   init: [editor: Editor]
 }>()
 
+const { isReadOnly } = useReadOnly()
+
 const content = defineModel<string>('content', { default: '' })
 
 onMounted(() => {
@@ -36,7 +39,7 @@ const codeCompletion = useCodeCompletion()
 
 async function init(editor: Editor) {
   emit('init', editor)
-  if (props.readonly || props.disableCodeCompletion) {
+  if (props.readonly || props.disableCodeCompletion || isReadOnly.value) {
     return
   }
   codeCompletion.init(editor)
@@ -58,7 +61,7 @@ onBeforeUnmount(() => {
       minHeight: defaultHeight || '100vh',
       borderRadius: props.noBorderRadius ? '0' : '5px',
     }"
-    :readonly="props.readonly"
+    :readonly="props.readonly || isReadOnly"
     :placeholder="props.placeholder"
     @init="init"
   />

@@ -6,12 +6,15 @@ import FooterToolBar from '@/components/FooterToolbar'
 import InspectConfig from '@/components/InspectConfig'
 import { useBreadcrumbs } from '@/composables/useBreadcrumbs'
 import { useConfigFavorites } from '@/composables/useConfigFavorites'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { isProtectedPath } from '@/views/config/configUtils'
 import Delete from './components/Delete.vue'
 import Deploy from './components/Deploy.vue'
 import Mkdir from './components/Mkdir.vue'
 import Rename from './components/Rename.vue'
 import configColumns from './configColumns'
+
+const { isReadOnly } = useReadOnly()
 
 const table = useTemplateRef('table')
 const route = useRoute()
@@ -137,6 +140,7 @@ function isProtected(name: string) {
         {{ $gettext('Back') }}
       </AButton>
       <AButton
+        v-if="!isReadOnly"
         type="link"
         size="small"
         @click="router.push({
@@ -147,6 +151,7 @@ function isProtected(name: string) {
         {{ $gettext('Create File') }}
       </AButton>
       <AButton
+        v-if="!isReadOnly"
         type="link"
         size="small"
         @click="() => refMkdir?.open(basePath)"
@@ -209,7 +214,7 @@ function isProtected(name: string) {
           {{ $gettext('Modify') }}
         </AButton>
         <AButton
-          v-if="record.is_dir"
+          v-if="!isReadOnly && record.is_dir"
           type="link"
           size="small"
           @click="() => openDeploy(record.name)"
@@ -217,7 +222,7 @@ function isProtected(name: string) {
           {{ $gettext('Deploy') }}
         </AButton>
         <AButton
-          v-if="!isProtected(record.name)"
+          v-if="!isReadOnly && !isProtected(record.name)"
           type="link"
           size="small"
           @click="() => refRename?.open(basePath, record.name, record.is_dir)"
@@ -225,7 +230,7 @@ function isProtected(name: string) {
           {{ $gettext('Rename') }}
         </AButton>
         <AButton
-          v-if="!isProtected(record.name)"
+          v-if="!isReadOnly && !isProtected(record.name)"
           type="link"
           size="small"
           danger

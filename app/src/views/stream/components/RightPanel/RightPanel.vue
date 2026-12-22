@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import { PortScannerCompact } from '@/components/PortScanner'
+import { useReadOnly } from '@/composables/useReadOnly'
 import Basic from './Basic.vue'
 import Chat from './Chat.vue'
+
+const { isReadOnly } = useReadOnly()
 
 const activeKey = ref('basic')
 
@@ -32,14 +35,18 @@ const chatHeight = computed(() => {
             key: 'basic',
             label: $gettext('Basic'),
           },
-          {
-            key: 'chat',
-            label: $gettext('Chat'),
-          },
-          {
-            key: 'port-scanner',
-            label: $gettext('Port Scanner'),
-          },
+          ...(!isReadOnly
+            ? [{
+              key: 'chat',
+              label: $gettext('Chat'),
+            }]
+            : []),
+          ...(!isReadOnly
+            ? [{
+              key: 'port-scanner',
+              label: $gettext('Port Scanner'),
+            }]
+            : []),
         ]"
         :styles="{
           header: {

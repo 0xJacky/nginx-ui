@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Modal } from 'antdv-next'
 import site from '@/api/site'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useGlobalStore } from '@/pinia'
 import { useSiteEditorStore } from '@/views/site/site_edit/components/SiteEditor/store'
 import { isHTTPChallengeLocation } from '../../composables/useHTTPSRedirect'
@@ -10,6 +11,8 @@ import { extractServerDomains, sameStringList } from '../HTTPS/siteHTTPSState'
 const props = defineProps<{
   configName: string
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const { message } = useGlobalApp()
 const editorStore = useSiteEditorStore()
@@ -148,7 +151,7 @@ const { processingStatus } = storeToRefs(globalStore)
         <ASwitch
           :loading="disabling"
           :checked="autoCert"
-          :disabled="noServerName || processingStatus.auto_cert_processing"
+          :disabled="isReadOnly || noServerName || processingStatus.auto_cert_processing"
           @change="onchange"
         />
         <span v-if="processingStatus.auto_cert_processing" class="ml-4">

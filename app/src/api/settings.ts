@@ -218,6 +218,7 @@ export interface OIDCSettings {
   auto_create_user: boolean
   groups_claim: string
   allowed_groups: string[]
+  admin_groups: string[]
 }
 
 export interface PluginSettings {

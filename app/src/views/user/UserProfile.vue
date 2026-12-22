@@ -4,12 +4,13 @@ import { use2FAModal } from '@/components/TwoFA'
 import { summarizeRequestError } from '@/lib/http/error'
 import { useUserStore } from '@/pinia'
 import { Passkey, RecoveryCodes, TOTP } from '@/views/preference/components/AuthSettings'
+import { userRoles } from './role'
 
 const recoveryCodes = ref<RecoveryCode[]>()
 const { message } = useGlobalApp()
 
 const userStore = useUserStore()
-const { info, twoFAStatus } = storeToRefs(userStore)
+const { info, isReadOnly, twoFAStatus } = storeToRefs(userStore)
 
 // Form data
 const userForm = ref({
@@ -125,11 +126,18 @@ onMounted(() => {
               <AInput
                 v-model:value="userForm.name"
                 :placeholder="$gettext('Username')"
+                :disabled="isReadOnly"
                 class="w-full"
               />
             </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">
+                {{ $gettext('Role') }}
+              </label>
+              <ATag>{{ userRoles[isReadOnly ? 'read_only' : 'admin']() }}</ATag>
+            </div>
           </div>
-          <div class="mt-4">
+          <div v-if="!isReadOnly" class="mt-4">
             <AButton
               type="primary"
               :loading="loading"

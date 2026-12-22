@@ -2,12 +2,9 @@
 import type { Ref } from 'vue'
 import { CheckCircleOutlined, DownloadOutlined, InfoCircleOutlined } from '@antdv-next/icons'
 import geolite from '@/api/geolite'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import { useWebSocket } from '@/lib/websocket'
-
-interface Emits {
-  (e: 'downloadComplete'): void
-}
 
 const props = withDefaults(defineProps<{
   hideRedownload?: boolean
@@ -16,6 +13,12 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<Emits>()
+
+const { isReadOnly } = useReadOnly()
+
+interface Emits {
+  (e: 'downloadComplete'): void
+}
 
 // GeoLite database state
 const geoLiteStatus = ref({
@@ -190,7 +193,7 @@ defineExpose({
           v-if="!geoLiteStatus.exists"
           type="primary"
           :loading="geoLiteLoading"
-          :disabled="downloading"
+          :disabled="isReadOnly || downloading"
           @click="downloadGeoLiteDB"
         >
           <DownloadOutlined />
@@ -199,7 +202,7 @@ defineExpose({
         <AButton
           v-else-if="!props.hideRedownload"
           :loading="geoLiteLoading"
-          :disabled="downloading"
+          :disabled="isReadOnly || downloading"
           @click="downloadGeoLiteDB"
         >
           <DownloadOutlined />

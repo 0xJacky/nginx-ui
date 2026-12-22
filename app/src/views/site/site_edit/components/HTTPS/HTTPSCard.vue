@@ -26,6 +26,7 @@ import PluginSlot from '@/components/PluginSlot'
 import { useDns01Plugin } from '@/composables/useDns01Plugin'
 import { useMainNodeDns01 } from '@/composables/useMainNodeDns01'
 import { useMustStapleSupport } from '@/composables/useMustStapleSupport'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { DefaultAutoCertKeyType, PrivateKeyTypeList } from '@/constants'
 import { certificateNamesOf, isIPAddress, splitCertificateIdentifiers } from '@/utils/certificate'
 import ACMEUserSelector from '@/views/certificate/components/ACMEUserSelector.vue'
@@ -76,6 +77,8 @@ const slots = defineSlots<{
   // Extra buttons rendered next to the primary action (e.g. wizard navigation).
   actions?: () => unknown
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 type RowStatus = HTTPSStepStatus | HTTPSCheckStatus | 'pending'
 
@@ -275,7 +278,7 @@ function onMethodChange() {
 }
 
 function canRecommend() {
-  return props.existingCertificate && !recommendationLocked.value && !running.value && phase.value === 'idle'
+  return props.existingCertificate && !isReadOnly.value && !recommendationLocked.value && !running.value && phase.value === 'idle'
 }
 
 async function refreshRecommendation() {
@@ -416,7 +419,7 @@ const keyTypeOptions: SelectProps['options'] = PrivateKeyTypeList.map(t => ({
 
 // ---- Request / actions --------------------------------------------------
 
-const formLocked = computed(() => running.value || phase.value === 'success')
+const formLocked = computed(() => running.value || phase.value === 'success' || isReadOnly.value)
 
 const isExisting = computed(() => method.value === 'existing')
 
@@ -457,7 +460,8 @@ function toggleCollapsed() {
 const canCheck = computed(() => method.value !== 'skip'
   && domainList.value.length > 0
   && (!isExisting.value || !!selectedCertificate.value)
-  && !props.disabled)
+  && !props.disabled
+  && !isReadOnly.value)
 
 const canSubmit = computed(() => canCheck.value
   && !formLocked.value

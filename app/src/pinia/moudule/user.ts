@@ -106,6 +106,9 @@ export const useUserStore = defineStore('user', () => {
 
   const unreadCount = ref(0)
   const isLogin = computed(() => !!token.value)
+  // An unknown role is not read-only here: a profile stored before roles existed
+  // has none until it is fetched again, and the server decides anyway.
+  const isReadOnly = computed(() => !!info.value.role && info.value.role !== 'admin')
   const passkeyLoginAvailable = computed(() => !!passkeyRawId.value)
 
   function passkeyLogin(rawId: string, tokenValue: string) {
@@ -289,6 +292,7 @@ export const useUserStore = defineStore('user', () => {
     info,
     twoFAStatus,
     isLogin,
+    isReadOnly,
     passkeyLoginAvailable,
     passkeyLogin,
     login,

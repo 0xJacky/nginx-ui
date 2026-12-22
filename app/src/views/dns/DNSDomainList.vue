@@ -11,9 +11,12 @@ import { useRouter } from 'vue-router'
 import auto_cert from '@/api/auto_cert'
 import { dnsApi } from '@/api/dns'
 import dns_credential from '@/api/dns_credential'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { filterAllowedDnsProviders } from '@/constants/dns_providers'
 import { translatePluginText } from '@/plugin/text'
 import { isIdnDomain, toUnicodeDomain } from '@/utils/idnDomain'
+
+const { curdProps } = useReadOnly()
 
 const router = useRouter()
 
@@ -288,6 +291,7 @@ function goToRecords(record: DNSDomain) {
 
 <template>
   <StdCurd
+    v-bind="curdProps"
     :title="$gettext('DNS Domains')"
     :api="dnsApi"
     :columns
