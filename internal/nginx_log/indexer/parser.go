@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"context"
 	"io"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/cgroup"
 	"github.com/0xJacky/Nginx-UI/internal/geolite"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log/logformat"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/parser"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -176,11 +178,14 @@ func ParseLogStreamBatches(ctx context.Context, reader io.Reader, filePath strin
 
 	// The main log path is constant for the whole file; compute it once
 	mainLogPath := getMainLogPathFromFile(filePath)
+	upstreamExtractors := logformat.ForLog(mainLogPath)
 
 	parseResult, err := activeParser.StreamParseBatches(ctx, actualReader, func(entries []*parser.AccessLogEntry) error {
 		docs := make([]*LogDocument, 0, len(entries))
 		for _, entry := range entries {
-			docs = append(docs, convertToLogDocument(entry, filePath, mainLogPath))
+			doc := convertToLogDocument(entry, filePath, mainLogPath)
+			addUpstream(doc, upstreamExtractors)
+			docs = append(docs, doc)
 		}
 		return fn(docs)
 	})
@@ -253,6 +258,28 @@ func convertToLogDocument(entry *parser.AccessLogEntry, filePath, mainLogPath st
 	}
 
 	return logDoc
+}
+
+// addUpstream fills in what the line says about the upstream servers.
+func addUpstream(doc *LogDocument, extractors []*logformat.Extractor) {
+	up, ok := logformat.Extract(extractors, doc.Raw)
+	if !ok {
+		return
+	}
+	doc.UpstreamAddr, doc.UpstreamStatus = up.Addr, up.Status
+	doc.UpstreamTimes, doc.UpstreamBytes = up.ResponseTime, up.Bytes
+	if doc.UpstreamTime != nil {
+		return
+	}
+	total, known := 0.0, false
+	for _, value := range logformat.Split(up.ResponseTime) {
+		if seconds, err := strconv.ParseFloat(value, 64); err == nil {
+			total, known = total+seconds, true
+		}
+	}
+	if known {
+		doc.UpstreamTime = &total
+	}
 }
 
 // createReaderForFile creates appropriate reader for the file, with gzip detection

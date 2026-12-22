@@ -5,6 +5,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log/logformat"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/sink"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
 )
@@ -47,6 +48,9 @@ func scanForLogDirectives(configPath string, content []byte) error {
 
 	// Remove existing log paths that originated from this config file
 	RemoveLogPathsFromConfig(configPath)
+
+	// Remember which logs record the upstream servers
+	logformat.ScanConfig(prefix, configPath, content)
 
 	// Extract, validate and register log directives from the config content
 	for _, directive := range utils.ScanLogDirectives(prefix, content) {

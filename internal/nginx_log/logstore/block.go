@@ -108,7 +108,9 @@ type blockBuilder struct {
 func newBlockBuilder() *blockBuilder {
 	b := &blockBuilder{}
 	for c := ColIP; c < numColumns; c++ {
-		b.dicts[c] = &dictBuilder{ids: make(map[string]uint32)}
+		if !c.isOptional() {
+			b.dicts[c] = &dictBuilder{ids: make(map[string]uint32)}
+		}
 	}
 	return b
 }
@@ -136,7 +138,19 @@ func (b *blockBuilder) add(r *Row, sourceEnd int64) {
 	b.raw = append(b.raw, '\n')
 
 	for c := ColIP; c < numColumns; c++ {
-		b.dicts[c].add(dictValue(r, c))
+		v := dictValue(r, c)
+		if b.dicts[c] == nil {
+			if v == "" {
+				continue
+			}
+			// The rows so far have no value: they all point at the empty one.
+			b.dicts[c] = &dictBuilder{
+				ids:    map[string]uint32{"": 0},
+				values: []string{""},
+				rowIDs: make([]uint32, b.rows-1),
+			}
+		}
+		b.dicts[c].add(v)
 	}
 }
 
@@ -194,6 +208,9 @@ func (b *blockBuilder) encode(enc *zstd.Encoder) []byte {
 
 	for c := ColIP; c < numColumns; c++ {
 		d := b.dicts[c]
+		if d == nil {
+			continue
+		}
 		scratch = binary.AppendUvarint(scratch[:0], uint64(len(d.values)))
 		for _, v := range d.values {
 			scratch = binary.AppendUvarint(scratch, uint64(len(v)))

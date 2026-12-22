@@ -29,6 +29,12 @@ type Row struct {
 	DeviceType     string
 	RequestTime    float64
 	UpstreamTime   *float64
+	// Upstream servers and their answers, one value per server that was tried,
+	// as nginx wrote them. Empty when the log format does not record them.
+	UpstreamAddr   string
+	UpstreamStatus string
+	UpstreamTimes  string
+	UpstreamBytes  string
 	Raw            string
 	// Level is the severity of an error log entry, empty for access logs.
 	Level string
@@ -64,6 +70,10 @@ const (
 	ColOSVersion
 	ColDeviceType
 	ColLevel
+	ColUpstreamAddr
+	ColUpstreamStatus
+	ColUpstreamTimes
+	ColUpstreamBytes
 
 	numColumns
 )
@@ -96,6 +106,10 @@ var columnNames = [numColumns]string{
 	ColOSVersion:      "os_version",
 	ColDeviceType:     "device_type",
 	ColLevel:          "level",
+	ColUpstreamAddr:   "upstream_addr",
+	ColUpstreamStatus: "upstream_status",
+	ColUpstreamTimes:  "upstream_times",
+	ColUpstreamBytes:  "upstream_bytes",
 }
 
 func (c Column) String() string {
@@ -107,6 +121,11 @@ func (c Column) String() string {
 
 // isDict reports whether the column is dictionary encoded.
 func (c Column) isDict() bool { return c >= ColIP && c < numColumns }
+
+// isOptional reports whether most logs have no values for the column. A block
+// without any leaves it out, so it costs neither memory nor disk space, and
+// reads like a block written before the column existed.
+func (c Column) isOptional() bool { return c >= ColUpstreamAddr && c < numColumns }
 
 // countable reports whether facets and distinct counts support the column.
 func (c Column) countable() bool { return c.isDict() || c == ColStatus }
@@ -166,6 +185,14 @@ func dictValue(r *Row, c Column) string {
 		return r.DeviceType
 	case ColLevel:
 		return r.Level
+	case ColUpstreamAddr:
+		return r.UpstreamAddr
+	case ColUpstreamStatus:
+		return r.UpstreamStatus
+	case ColUpstreamTimes:
+		return r.UpstreamTimes
+	case ColUpstreamBytes:
+		return r.UpstreamBytes
 	}
 	return ""
 }
@@ -210,6 +237,14 @@ func setDictValue(r *Row, c Column, v string) {
 		r.DeviceType = v
 	case ColLevel:
 		r.Level = v
+	case ColUpstreamAddr:
+		r.UpstreamAddr = v
+	case ColUpstreamStatus:
+		r.UpstreamStatus = v
+	case ColUpstreamTimes:
+		r.UpstreamTimes = v
+	case ColUpstreamBytes:
+		r.UpstreamBytes = v
 	}
 }
 

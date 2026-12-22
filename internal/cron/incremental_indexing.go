@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/indexer"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -51,6 +52,10 @@ func performIncrementalIndexing() {
 		logger.Debug("Advanced log indexing is disabled; skipping incremental log indexing scan")
 		return
 	}
+
+	// The first run starts with the process. The configuration says which log
+	// format a log uses, so read it before the lines.
+	cache.WaitForInitialScanComplete()
 
 	logger.Debug("Starting incremental log indexing scan")
 
