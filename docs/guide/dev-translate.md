@@ -40,4 +40,6 @@ cd app
 bun run gettext:extract
 ```
 
+After changing backend errors, always commit the regenerated files in `app/src/constants/errors`, because CI fails when they are out of date. `go generate ./cmd/errdef` in the project root updates only these files.
+
 This process ensures all new translatable content is properly added to the translation system.
