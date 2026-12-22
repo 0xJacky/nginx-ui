@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
@@ -36,6 +37,7 @@ func InitRouter(r *gin.RouterGroup) {
 	c.AllowTrash().AllowPermanentDelete()
 	c.GetListHook(func(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
 		ctx.SetFussy("upstream_name", "service").SetEqual("kind", "enabled")
+		api.SortableColumns(ctx, "upstream_name", "enabled", "created_at", "updated_at")
 		setView(ctx)
 	})
 	c.GetHook(setView)

@@ -3,6 +3,7 @@ package user
 import (
 	"net/http"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/user"
@@ -95,6 +96,9 @@ func revokeCreatedServiceTokens(ctx *cosy.Ctx[model.User]) {
 func InitManageUserRouter(g *gin.RouterGroup) {
 	c := cosy.Api[model.User]("users")
 	c.AllowTrash().AllowPermanentDelete()
+	c.GetListHook(func(ctx *cosy.Ctx[model.User]) {
+		api.SortableColumns(ctx, "name", "created_at", "updated_at")
+	})
 
 	c.CreateHook(func(c *cosy.Ctx[model.User]) {
 		c.BeforeDecodeHook(checkUserMFAPolicy)

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/cert/dns"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -68,7 +69,7 @@ func GetDnsCredentialList(c *gin.Context) {
 	if internalmcp.IsServiceTokenRequest(c) {
 		core.SetTransformer(redactDnsCredential)
 	}
-	core.PagingList()
+	api.SortableColumns(core, "name", "provider_code", "created_at", "updated_at").PagingList()
 }
 
 type DnsCredentialManageJson struct {

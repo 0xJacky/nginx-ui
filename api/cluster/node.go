@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/api/audit"
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
 	"github.com/0xJacky/Nginx-UI/internal/cache"
@@ -137,7 +138,7 @@ func GetNodeList(c *gin.Context) {
 	core.SetTransformer(func(node *model.Node) any {
 		return newNodeResponse(node)
 	})
-	core.List()
+	api.SortableColumns(core, "name", "url", "enabled", "created_at", "updated_at").List()
 }
 
 func AddNode(c *gin.Context) {

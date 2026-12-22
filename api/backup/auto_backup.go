@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/backup"
 	"github.com/0xJacky/Nginx-UI/internal/cron"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
@@ -71,7 +72,8 @@ func GetAutoBackupList(c *gin.Context) {
 	if internalmcp.IsServiceTokenRequest(c) {
 		core.SetTransformer(redactAutoBackup)
 	}
-	core.PagingList()
+	api.SortableColumns(core, "name", "backup_type", "storage_type", "cron_expression", "enabled",
+		"last_backup_time", "last_backup_status", "created_at", "updated_at").PagingList()
 }
 
 // CreateAutoBackup creates a new auto backup configuration with comprehensive validation.
