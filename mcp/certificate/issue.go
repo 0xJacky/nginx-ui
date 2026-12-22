@@ -90,10 +90,14 @@ func handleCertificateIssue(ctx context.Context, request mcpgo.CallToolRequest) 
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		defer issuing.Unlock()
-		// A client that gives up does not cancel an order the CA already
-		// counted.
-		record, err := issueCertificate(context.WithoutCancel(ctx), name, payload, nil)
+		record, err := func() (*model.Cert, error) {
+			// Released before the outcome is sent, so that a client can act on
+			// it at once.
+			defer issuing.Unlock()
+			// A client that gives up does not cancel an order the CA already
+			// counted.
+			return issueCertificate(context.WithoutCancel(ctx), name, payload, nil)
+		}()
 		if err != nil {
 			logger.Errorf("Issuing the certificate of %s over MCP failed: %v", name, err)
 		}
