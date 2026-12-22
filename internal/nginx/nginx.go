@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"math"
@@ -26,6 +27,7 @@ var (
 	lastStdOut           string
 	lastStdErr           error
 	lastControlOperation *ControlOperation
+	lastConfigLoad       atomic.Int64
 )
 
 type ControlOperationState string
@@ -87,7 +89,11 @@ func reload() (stdOut string, stdErr error) {
 func reloadContext(ctx context.Context) (stdOut string, stdErr error) {
 	// TryTestAndReload calls this directly, so the event fires here rather
 	// than in the Reload wrapper above, covering both entry points.
-	defer func() { publishReloadResult(stdOut, stdErr) }()
+	startedAt := time.Now()
+	defer func() {
+		recordConfigLoad(startedAt, stdOut, stdErr)
+		publishReloadResult(stdOut, stdErr)
+	}()
 
 	// Clear the modules cache when reloading Nginx
 	clearModulesCache()
@@ -116,6 +122,27 @@ func reloadContext(ctx context.Context) (stdOut string, stdErr error) {
 		return execCommandContext(ctx, "nginx", "-s", "reload")
 	}
 	return execCommandContext(ctx, sbin, "-s", "reload")
+}
+
+// recordConfigLoad remembers when Nginx last started to load its configuration
+// successfully.
+func recordConfigLoad(startedAt time.Time, stdOut string, stdErr error) {
+	if (&ControlResult{stdOut: stdOut, stdErr: stdErr}).IsError() {
+		return
+	}
+	lastConfigLoad.Store(startedAt.UnixNano())
+}
+
+// LastConfigLoad returns when the last successful reload or restart started, or
+// the zero time when this process has not performed one. A file written before
+// that moment is part of the running configuration. Reloads made outside
+// Nginx UI are not seen.
+func LastConfigLoad() time.Time {
+	nanos := lastConfigLoad.Load()
+	if nanos == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, nanos)
 }
 
 // publishReloadResult reports one reload (or the restart it fell back to) so
@@ -244,8 +271,11 @@ func startRestart(operationID string, executor ControlFunc) (*ControlOperation, 
 }
 
 func executeRestart() (stdOut string, stdErr error) {
+	startedAt := time.Now()
 	clearModulesCache()
-	return restart()
+	stdOut, stdErr = restart()
+	recordConfigLoad(startedAt, stdOut, stdErr)
+	return stdOut, stdErr
 }
 
 func finishRestart(operationID string, executor ControlFunc) {

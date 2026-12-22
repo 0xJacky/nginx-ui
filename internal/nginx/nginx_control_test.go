@@ -5,6 +5,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestStartRestartPublishesRunningStateBeforeExecutionCompletes(t *testing.T) {
@@ -156,4 +158,19 @@ func waitForControlOperationState(t *testing.T, operationID string, state Contro
 	}
 	t.Fatalf("operation %q did not reach state %q", operationID, state)
 	return nil
+}
+
+func TestLastConfigLoadIgnoresFailedReloads(t *testing.T) {
+	previous := lastConfigLoad.Load()
+	t.Cleanup(func() { lastConfigLoad.Store(previous) })
+	lastConfigLoad.Store(0)
+	assert.True(t, LastConfigLoad().IsZero())
+
+	loadedAt := time.Now().Add(-time.Second)
+	recordConfigLoad(loadedAt, "", nil)
+	assert.True(t, LastConfigLoad().Equal(loadedAt))
+
+	recordConfigLoad(time.Now(), "nginx: [emerg] boom", nil)
+	recordConfigLoad(time.Now(), "", errors.New("exit status 1"))
+	assert.True(t, LastConfigLoad().Equal(loadedAt))
 }
