@@ -23,11 +23,23 @@ var configFileRoutes = map[string]struct{}{
 	"POST /mcp_message":           {},
 }
 
+// availableFileRoutes read or save one file of a directory under the
+// configuration root. The route names the file by its :name parameter.
+var availableFileRoutes = map[string]string{
+	"GET /api/sites/:name":    "sites-available",
+	"POST /api/sites/:name":   "sites-available",
+	"GET /api/streams/:name":  "streams-available",
+	"POST /api/streams/:name": "streams-available",
+}
+
 // ConfigFileRoutes lists the "METHOD /route/template" keys whose bodies are
 // redacted from audit logs when they carry a secret file.
 func ConfigFileRoutes() []string {
-	routes := make([]string, 0, len(configFileRoutes))
+	routes := make([]string, 0, len(configFileRoutes)+len(availableFileRoutes))
 	for route := range configFileRoutes {
+		routes = append(routes, route)
+	}
+	for route := range availableFileRoutes {
 		routes = append(routes, route)
 	}
 	sort.Strings(routes)
@@ -58,7 +70,11 @@ var (
 // runs. Directive references are only known for local files; a proxied request
 // relies on the file extension and on content inspection instead.
 func targetsSecretConfigFile(snapshot *requestSnapshot, reqBody, respBody string) bool {
-	if _, ok := configFileRoutes[snapshot.method+" "+snapshot.fullPath]; !ok {
+	route := snapshot.method + " " + snapshot.fullPath
+	if dir, ok := availableFileRoutes[route]; ok {
+		return isSecretAvailableFile(snapshot, dir)
+	}
+	if _, ok := configFileRoutes[route]; !ok {
 		return false
 	}
 	// Other MCP tools cannot return a configuration file's content, and their
@@ -114,6 +130,24 @@ func targetsSecretConfigFile(snapshot *requestSnapshot, reqBody, respBody string
 		}
 	}
 	return false
+}
+
+// isSecretAvailableFile reports whether the file a site or stream route names
+// is a secret file. A local name is resolved the way the handlers do, and one
+// that does not resolve counts as a secret: the remote target that holds the
+// file may be unreachable, and the request may already carry its content. The
+// node that answers a proxied request ignores surrounding spaces and trailing
+// slashes in the name, so they are removed before its extension is checked.
+func isSecretAvailableFile(snapshot *requestSnapshot, dir string) bool {
+	name := helper.UnescapeURL(snapshot.nameParam)
+	if snapshot.proxied {
+		return config.IsSecretFileContent(filepath.Clean(strings.TrimSpace(name)), nil)
+	}
+	path, err := config.ResolveConfPathInDir(dir, name)
+	if err != nil {
+		return true
+	}
+	return config.IsSecretFile(path, nil, config.SecretFileReferences())
 }
 
 // containsPrivateKey reports whether a body carries PEM private key material,

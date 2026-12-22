@@ -49,6 +49,7 @@ func MarkSensitiveResponse(c *gin.Context) {
 type requestSnapshot struct {
 	method            string
 	fullPath          string
+	nameParam         string
 	url               url.URL
 	requestHeader     http.Header
 	responseHeader    http.Header
@@ -65,6 +66,7 @@ func newRequestSnapshot(c *gin.Context) *requestSnapshot {
 	snapshot := &requestSnapshot{
 		method:            c.Request.Method,
 		fullPath:          c.FullPath(),
+		nameParam:         c.Param("name"),
 		url:               *c.Request.URL,
 		requestHeader:     c.Request.Header.Clone(),
 		responseHeader:    c.Writer.Header().Clone(),

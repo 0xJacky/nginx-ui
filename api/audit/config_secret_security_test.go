@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -29,9 +31,14 @@ func useTempNginxConf(t *testing.T) {
 	settings.NginxSettings.ConfigDir = root
 	t.Cleanup(func() { settings.NginxSettings.ConfigDir = original })
 	for name, content := range map[string]string{
-		"ssl/site.der":       "\x30\x82binary",
-		"conf.d/site.conf":   "server {\n    ssl_certificate_key ssl/site.der;\n}\n",
-		"conf.d/public.conf": "server { listen 80; }\n",
+		"ssl/site.der":                 "\x30\x82binary",
+		"conf.d/site.conf":             "server {\n    ssl_certificate_key ssl/site.der;\n}\n",
+		"conf.d/auth.conf":             "auth_basic_user_file sites-available/shop.users;\nssl_password_file streams-available/relay.pass;\n",
+		"sites-available/shop.users":   "admin:hash\n",
+		"sites-available/shop.conf":    "server { listen 80; }\n",
+		"streams-available/relay.pass": "passphrase\n",
+		"streams-available/relay.conf": "server { listen 9000; }\n",
+		"conf.d/public.conf":           "server { listen 80; }\n",
 	} {
 		path := filepath.Join(root, name)
 		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
@@ -117,6 +124,55 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 			respBody: `{"message":"ok"}`, redacted: true,
 		},
 		{
+			name: "read site password file", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/shop.htpasswd",
+			respBody: `{"name":"shop.htpasswd","config":"admin:` + syntheticFileSecret + `"}`, redacted: true,
+		},
+		{
+			name: "read site file named with escapes", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/shop%252Eusers",
+			respBody: `{"config":"admin:` + syntheticFileSecret + `"}`, redacted: true,
+		},
+		{
+			// The body is cut before the filepath member.
+			name: "read long site file referenced by a directive", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/shop.users",
+			respBody: `{"name":"shop.users","config":"admin:` + syntheticFileSecret + strings.Repeat("x", 70<<10) + `","filepath":"shop.users"}`, redacted: true,
+		},
+		{
+			name: "proxied read of a site key file", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/remote.key",
+			respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
+			name: "proxied read of a name with a trailing space", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/remote.htpasswd%20",
+			respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
+			name: "proxied read of a name with a trailing slash", method: http.MethodGet, route: "/api/streams/:name", target: "/api/streams/remote.key%252F",
+			respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
+			name: "proxied read of a name with a trailing slash and space", method: http.MethodGet, route: "/api/streams/:name", target: "/api/streams/remote.key%252F%20",
+			respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
+			name: "proxied read of a name with a trailing dot segment", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/remote.key%252F.",
+			respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
+			name: "save site file referenced by a directive", method: http.MethodPost, route: "/api/sites/:name", target: "/api/sites/shop.users",
+			reqBody: `{"content":"admin:` + syntheticFileSecret + `"}`, respBody: `{"config":"admin:` + syntheticFileSecret + `"}`, redacted: true,
+		},
+		{
+			name: "read stream file referenced by a directive", method: http.MethodGet, route: "/api/streams/:name", target: "/api/streams/relay.pass",
+			respBody: `{"name":"relay.pass","config":"` + syntheticFileSecret + `"}`, redacted: true,
+		},
+		{
+			name: "save stream key file", method: http.MethodPost, route: "/api/streams/:name", target: "/api/streams/relay.key",
+			reqBody: `{"content":"` + syntheticFileSecret + `"}`, respBody: `{"config":"` + syntheticFileSecret + `"}`, redacted: true,
+		},
+		{
+			name: "proxied save of a stream key file", method: http.MethodPost, route: "/api/streams/:name", target: "/api/streams/remote.key",
+			reqBody: `{"content":"` + syntheticFileSecret + `"}`, respBody: `{"config":"` + syntheticFileSecret + `"}`, proxied: true, redacted: true,
+		},
+		{
 			name: "private key in any body", method: http.MethodPost, route: "/api/unlisted", target: "/api/unlisted",
 			reqBody: `{"note":"` + syntheticPEMKey + syntheticFileSecret + `"}`, respBody: `{"echo":"` + syntheticPEMKey + syntheticFileSecret + `"}`, redacted: true,
 		},
@@ -132,6 +188,28 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 			name: "cluster sync of ordinary configuration", method: http.MethodPost, route: "/api/config_sync_batch", target: "/api/config_sync_batch",
 			reqBody:  `{"files":[{"base_dir":"conf.d","name":"public.conf","content":"server { listen 80; } ` + syntheticFileSecret + `"}]}`,
 			respBody: `{"message":"ok"}`,
+		},
+		{
+			// The names in the body belong to other objects.
+			name: "read ordinary site", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/shop.conf",
+			respBody: `{"namespace":{"name":"team.key"},"name":"shop.conf","config":"server { listen 80; } ` + syntheticFileSecret + `"}`,
+		},
+		{
+			name: "save ordinary site", method: http.MethodPost, route: "/api/sites/:name", target: "/api/sites/shop.conf",
+			reqBody: `{"content":"server { listen 80; } ` + syntheticFileSecret + `"}`, respBody: `{"config":"server { listen 80; }"}`,
+		},
+		{
+			// Local directives say nothing about a file on another node.
+			name: "proxied read of a name referenced here", method: http.MethodGet, route: "/api/sites/:name", target: "/api/sites/shop.users",
+			respBody: `{"name":"shop.users","config":"` + syntheticFileSecret + `"}`, proxied: true,
+		},
+		{
+			name: "read ordinary stream", method: http.MethodGet, route: "/api/streams/:name", target: "/api/streams/relay.conf",
+			respBody: `{"name":"relay.conf","config":"server { listen 9000; } ` + syntheticFileSecret + `"}`,
+		},
+		{
+			name: "save ordinary stream", method: http.MethodPost, route: "/api/streams/:name", target: "/api/streams/relay.conf",
+			reqBody: `{"content":"server { listen 9000; } ` + syntheticFileSecret + `"}`, respBody: `{"config":"server { listen 9000; }"}`,
 		},
 		{
 			name: "other MCP tool", method: http.MethodPost, route: "/mcp", target: "/mcp",
@@ -157,6 +235,36 @@ func TestAuditLogRedactsSecretConfigurationFiles(t *testing.T) {
 			if tc.reqBody != "" {
 				assert.Equal(t, tc.reqBody, entry["req_body"])
 			}
+		})
+	}
+}
+
+// While a remote target is unreachable a site or stream name does not resolve,
+// and the save fails with the content already in the request.
+func TestAuditLogRedactsSiteAndStreamSavesDuringTargetOutage(t *testing.T) {
+	original := *settings.NginxSettings
+	t.Cleanup(func() { *settings.NginxSettings = original })
+	t.Cleanup(nginx.UseRootedTargetFilesystemForTesting(t.TempDir()))
+	const root = "/nginx-ui-audit-remote/nginx"
+	settings.NginxSettings.ConfigDir = root
+	settings.NginxSettings.ConfigPath = root + "/nginx.conf"
+	for _, dir := range []string{"sites-available", "streams-available"} {
+		require.NoError(t, nginx.MkdirAll(root+"/"+dir, 0o755))
+	}
+	require.NoError(t, nginx.WriteFile(root+"/nginx.conf", []byte("events {}\n"), 0o600))
+	t.Cleanup(nginx.FailTargetFilesystemForTesting(func(string, string) error {
+		return errors.New("connection lost")
+	}))
+
+	for _, kind := range []string{"sites", "streams"} {
+		t.Run(kind, func(t *testing.T) {
+			server := newAuditedServer(t, func(engine *gin.Engine) {
+				engine.POST("/api/"+kind+"/:name", respondWith(`{"message":"failed"}`, false))
+			})
+			server.send(t, http.MethodPost, "/api/"+kind+"/shop.pass", `{"content":"`+syntheticFileSecret+`"}`)
+			entry := server.waitForLogs(t, 1)[0]
+			assert.Equal(t, redactedRequestBody, entry["req_body"])
+			assert.Equal(t, redactedSessionLogs, entry["session_logs"])
 		})
 	}
 }
