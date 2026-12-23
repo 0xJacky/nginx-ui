@@ -2976,6 +2976,23 @@ msgstr "憑證已簽發，但傳送到節點 {0} 失敗：{1}"
 msgid "Node {0} cannot be reached: {1}"
 msgstr "無法連線節點 {0}：{1}"
 
+msgid ""
+"The challenge options contain masked values, reload the certificate and try "
+"again"
+msgstr "驗證選項中包含已隱藏的值，請重新載入憑證後再試一次"
+
+msgid ""
+"The issuance stopped because of an internal error, see the log of Nginx UI; "
+"check the certificate before trying again, the CA may have counted the order"
+msgstr ""
+"簽發因內部錯誤而中斷，請查看 Nginx UI 的日誌；重試前請先檢查憑證，CA 可能已將"
+"本次訂單計入限額"
+
+msgid ""
+"The certificate was issued and saved, but an internal error stopped the "
+"steps after that, see the log of Nginx UI"
+msgstr "憑證已簽發並儲存，但內部錯誤中斷了後續步驟，請查看 Nginx UI 的日誌"
+
 msgid "Path is not under the nginx conf dir"
 msgstr "路徑不在 Nginx 設定目錄下"
 

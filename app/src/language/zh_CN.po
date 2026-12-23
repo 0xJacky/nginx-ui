@@ -2971,6 +2971,23 @@ msgstr "证书已签发，但发送到节点 {0} 失败：{1}"
 msgid "Node {0} cannot be reached: {1}"
 msgstr "无法连接节点 {0}：{1}"
 
+msgid ""
+"The challenge options contain masked values, reload the certificate and try "
+"again"
+msgstr "验证选项中包含已隐藏的值，请重新加载证书后重试"
+
+msgid ""
+"The issuance stopped because of an internal error, see the log of Nginx UI; "
+"check the certificate before trying again, the CA may have counted the order"
+msgstr ""
+"签发因内部错误而中断，请查看 Nginx UI 的日志；重试前请先检查证书，CA 可能已将"
+"本次订单计入限额"
+
+msgid ""
+"The certificate was issued and saved, but an internal error stopped the "
+"steps after that, see the log of Nginx UI"
+msgstr "证书已签发并保存，但内部错误中断了后续步骤，请查看 Nginx UI 的日志"
+
 msgid "Path is not under the nginx conf dir"
 msgstr "路径不在 Nginx 配置目录下"
 
