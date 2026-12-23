@@ -129,9 +129,9 @@ func TestDeleteRefusesAFileInUse(t *testing.T) {
 	site := filepath.Join(sites, "app")
 	require.NoError(t, os.WriteFile(site, []byte("server { location /a { location /a/b { auth_basic x; auth_basic_user_file "+FilePath("staff")+"; } } }"), 0o644))
 
-	refs := ScanReferences()
+	refs := ScanUsage().References
 	require.Len(t, refs, 1)
-	assert.Equal(t, Reference{Site: "app", Location: "/a/b", Slug: "staff"}, refs[0])
+	assert.Equal(t, Reference{File: "sites-available/app", Site: "app", Location: "/a/b", Slug: "staff"}, refs[0])
 	assertErrCode(t, Delete(file.ID), ErrFileInUse)
 	assert.FileExists(t, FilePath("staff"))
 

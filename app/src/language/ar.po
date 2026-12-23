@@ -1396,6 +1396,16 @@ msgstr "هل أنت متأكد أنك تريد مسح كافة التنبيها�
 msgid "View all notifications"
 msgstr "عرض جميع التنبيهات"
 
+msgid "Password File Usage Unknown"
+msgstr "استخدام ملف كلمات المرور غير معروف"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"تعذّرت قراءة بعض ملفات التكوين، لذا قد لا تكون العقد التي تستخدم ملف كلمات "
+"المرور %{file} قد تلقت آخر تغيير فيه: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "خطأ في إعادة تحميل Nginx البعيد"
 
@@ -1591,6 +1601,23 @@ msgid ""
 msgstr ""
 "فترة التجديد البالغة %{days} يومًا طويلة جدًا بالنسبة إلى الشهادات الصالحة "
 "لمدة %{validity} يومًا التي يصدرها Let's Encrypt ابتداءً من %{date}"
+
+msgid "Sync Password File Success"
+msgstr "تمت مزامنة ملف كلمات المرور بنجاح"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "أصبح ملف كلمات المرور %{file} محدّثًا على %{node} من جديد"
+
+msgid "Sync Password File Error"
+msgstr "خطأ في مزامنة ملف كلمات المرور"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"تعذّر تحديث ملف كلمات المرور %{file} على %{node}. قد يظل بإمكان المستخدمين "
+"المحذوفين وكلمات المرور القديمة الدخول هناك إلى أن تنجح إعادة المحاولة: %"
+"{error}"
 
 msgid "Sync Config Error"
 msgstr "خطأ في تزامن التكوين"
@@ -2840,6 +2867,9 @@ msgstr "فشلت قراءة ملف كلمات المرور: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "فشلت كتابة ملف كلمات المرور: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "تعذّر التحقق من مواضع استخدام ملف كلمات المرور: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "تنبيه شهادة غير معروف: {0}"
@@ -6299,6 +6329,12 @@ msgstr "إنشاء"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "تُطبَّق التغييرات فورًا دون إعادة تحميل Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"تُحدَّث عقد المواقع التي تستخدم هذا الملف في الخلفية. ستتلقى إشعارًا إذا فشل ذلك."
 
 msgid "Change Password"
 msgstr "تغيير كلمة المرور"

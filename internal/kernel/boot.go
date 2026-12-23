@@ -18,6 +18,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	certdeploy "github.com/0xJacky/Nginx-UI/internal/cert/deploy"
 	"github.com/0xJacky/Nginx-UI/internal/cluster"
+	"github.com/0xJacky/Nginx-UI/internal/clustersync"
 	"github.com/0xJacky/Nginx-UI/internal/cron"
 	"github.com/0xJacky/Nginx-UI/internal/demo"
 	"github.com/0xJacky/Nginx-UI/internal/docker"
@@ -132,6 +133,7 @@ func InitAfterDatabase(ctx context.Context) {
 		user.InitTokenCache,
 		ingress.Start,
 		replicate.Init,
+		clustersync.InitPasswordFileRetry,
 	}
 
 	for _, v := range asyncs {

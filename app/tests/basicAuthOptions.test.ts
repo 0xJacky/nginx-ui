@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { fileOptions, InheritValue, OffValue, selectValue, toChange } from '@/components/BasicAuth/options'
+import { fileOptions, InheritValue, OffValue, selectValue, toChange, usersOf } from '@/components/BasicAuth/options'
 
 Object.assign(globalThis, {
   $gettext: (text: string, params: Record<string, string> = {}) =>
@@ -34,5 +34,16 @@ describe('basic auth options', () => {
     ])
     expect(fileOptions(files, 'gone')[1]).toEqual({ label: 'gone (missing)', value: 'gone' })
     expect(InheritValue).not.toBe(OffValue)
+  })
+
+  test('tells sites from other configuration files', () => {
+    expect(usersOf([
+      { site: 'app', file: 'sites-available/app' },
+      { site: 'app', file: 'sites-available/app' },
+      { site: '', file: 'conf.d/legacy.conf' },
+    ])).toEqual({
+      sites: ['app'],
+      files: ['conf.d/legacy.conf'],
+    })
   })
 })

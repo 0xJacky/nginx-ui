@@ -25,6 +25,15 @@ nobody in.
 A username has up to 64 letters, digits and the characters `. _ @ + -`, and
 starts with a letter or digit. A password has up to 128 bytes.
 
+## Delete a Password File
+
+A password file can only be deleted when nothing uses it, because Nginx denies
+every visitor when the file is missing. Nginx UI looks for uses in the sites,
+disabled ones included, in `conf.d`, `snippets` and `nginx.conf`, and in every
+file these include. A file that cannot be parsed counts as a use when it contains
+the path of the password file. When a file cannot be read at all, Nginx UI refuses
+to delete the password file. The **Used By** column lists the sites and files.
+
 ## Protect a Site
 
 Open the site in the editor and choose the file under **Password Protection**,
@@ -59,7 +68,9 @@ renewed.
 
 ## Existing Password Files
 
-Nginx UI never changes a password file it did not create. A server or location
+Nginx UI never changes a password file it did not create. Only files in
+`nginx-ui/auth` below the configuration directory of Nginx are managed; a file
+with the same name in another directory is not. A server or location
 that already uses one is shown as **Custom rules**. To switch to a managed file,
 remove the `auth_basic` and `auth_basic_user_file` directives first.
 
@@ -80,7 +91,9 @@ Which formats Nginx can check depends on the system it runs on:
 | Apache MD5 (`$apr1$`) | Yes | Yes | Yes | Yes |
 
 **Automatic** uses SHA-512 on Linux and Apache MD5 on other systems and on
-OpenWrt. Apache MD5 is much weaker against an attacker who obtained the file, so
+OpenWrt. What counts is the system Nginx runs on, also when Nginx UI runs in a
+container and controls Nginx in another container or over SSH. Existing hashes
+keep their format until the password is changed. Apache MD5 is much weaker against an attacker who obtained the file, so
 use long random passwords with it.
 
 ::: danger Nodes with another system
@@ -97,8 +110,25 @@ other requests.
 ## Cluster
 
 When a site is synchronized to other nodes, the managed password files it uses
-are copied along. Later changes to the users are sent to the same nodes. Nodes
-reload Nginx once after they receive a file.
+are copied along, also those that only a file included by the site names. Later
+changes to the users are sent to the same nodes. Nodes reload Nginx once after
+they receive a file.
+
+Nodes are updated in the background, so a change you see on the page may not have
+reached every node yet. When a node cannot be updated, you get a notification
+that names the node and the file. Until the node is updated, **removed users and
+old passwords may still work there**. Nginx UI tries again after 30 seconds and
+then at growing intervals for about 80 minutes, and starts over when the node
+comes back online. A disabled node is updated after it is enabled again, without
+a notification before that. Another notification tells you when the node is up to date.
+
+The retries end when Nginx UI is restarted. Synchronize the site to the node, or
+change a user of the file, to send it again.
+
+Changes are sent to the nodes of the **sites** that use the file. Nodes that only
+use it in a file you deployed yourself, such as one in `conf.d`, do not receive
+them. Deleting a password file does not delete the copies on the nodes, except on
+a node that has missed an earlier change of the file.
 
 ## API
 

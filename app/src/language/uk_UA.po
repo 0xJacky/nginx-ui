@@ -1440,6 +1440,17 @@ msgstr "Ви впевнені, що бажаєте очистити всі сп�
 msgid "View all notifications"
 msgstr "Переглянути всі сповіщення"
 
+msgid "Password File Usage Unknown"
+msgstr "Використання файлу паролів невідоме"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Не вдалося прочитати деякі файли конфігурації, тому вузли, які "
+"використовують файл паролів %{file}, могли не отримати його останню зміну: %"
+"{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Помилка перезавантаження віддаленого Nginx"
 
@@ -1646,6 +1657,23 @@ msgid ""
 msgstr ""
 "Інтервал оновлення %{days} дн. завеликий для сертифікатів із терміном дії %"
 "{validity} дн., які Let's Encrypt видає з %{date}"
+
+msgid "Sync Password File Success"
+msgstr "Файл паролів синхронізовано"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "Файл паролів %{file} на %{node} знову актуальний"
+
+msgid "Sync Password File Error"
+msgstr "Помилка синхронізації файлу паролів"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Не вдалося оновити файл паролів %{file} на %{node}. Видалені користувачі та "
+"старі паролі можуть працювати там, доки повторна спроба не буде успішною: %"
+"{error}"
 
 msgid "Sync Config Error"
 msgstr "Помилка синхронізації конфігурації"
@@ -2926,6 +2954,9 @@ msgstr "Не вдалося прочитати файл паролів: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Не вдалося записати файл паролів: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "Не вдалося перевірити, де використовується файл паролів: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Невідоме попередження про сертифікат: {0}"
@@ -6486,6 +6517,13 @@ msgstr "Створити"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Зміни застосовуються одразу, без перезавантаження Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Вузли сайтів, що використовують цей файл, оновлюються у фоновому режимі. У "
+"разі помилки ви отримаєте сповіщення."
 
 msgid "Change Password"
 msgstr "Змінити пароль"

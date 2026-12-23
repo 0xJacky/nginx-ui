@@ -1,6 +1,7 @@
 package basic_auth
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -217,7 +218,7 @@ func write(slug, content string) (*config.FileTransaction, error) {
 	return tx, nil
 }
 
-// Delete removes a password file that no site uses.
+// Delete removes a password file that no configuration file uses.
 func Delete(id uint64) error {
 	release := config.LockApply()
 	defer release()
@@ -226,8 +227,13 @@ func Delete(id uint64) error {
 	if err != nil {
 		return err
 	}
-	if refs := FilterReferences(ScanReferences(), file.Slug); len(refs) > 0 {
+	usage := ScanUsage()
+	if refs := FilterReferences(usage.References, file.Slug); len(refs) > 0 {
 		return cosy.WrapErrorWithParams(ErrFileInUse, describeReferences(refs))
+	}
+	// A file that cannot be read may use the password file.
+	if err = usage.Err(); err != nil {
+		return cosy.WrapErrorWithParams(ErrScanUsage, err.Error())
 	}
 
 	path := FilePath(file.Slug)
@@ -261,18 +267,45 @@ func SlugsExist(slugs []string) error {
 
 // ReadFiles returns the content of the given password files, keyed by their
 // path relative to the Nginx configuration directory. It is meant for the
-// synchronization to other nodes only. Missing files are skipped.
-func ReadFiles(slugs []string) map[string]string {
+// synchronization to other nodes only. Missing files are left out. A file that
+// cannot be read is left out too and reported in the error.
+//
+// It must not be called while the apply lock is held. It takes the lock so that
+// it never sees a file that is half written.
+func ReadFiles(slugs []string) (map[string]string, error) {
+	release := config.LockApply()
+	defer release()
+
 	files := make(map[string]string, len(slugs))
+	var failures []error
 	for _, slug := range slugs {
 		if !ValidSlug(slug) {
 			continue
 		}
 		content, err := nginx.ReadFile(FilePath(slug))
+		if os.IsNotExist(err) {
+			continue
+		}
 		if err != nil {
+			failures = append(failures, cosy.WrapErrorWithParams(ErrReadFile, err.Error()))
 			continue
 		}
 		files[DirectivePath(slug)] = string(content)
 	}
-	return files
+	return files, errors.Join(failures...)
+}
+
+// IsDeleted reports whether a password file was deleted, as opposed to one that
+// is only missing from the disk.
+func IsDeleted(slug string) (bool, error) {
+	release := config.LockApply()
+	defer release()
+
+	exists, err := nginx.EntryExists(FilePath(slug))
+	if err != nil || exists {
+		return false, err
+	}
+	f := query.BasicAuthFile
+	count, err := f.Where(f.Slug.Eq(slug)).Count()
+	return err == nil && count == 0, err
 }

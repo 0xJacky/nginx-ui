@@ -1410,6 +1410,16 @@ msgstr "Bạn có chắc chắn muốn xóa tất cả thông báo không?"
 msgid "View all notifications"
 msgstr "Xem tất cả thông báo"
 
+msgid "Password File Usage Unknown"
+msgstr "Không rõ nơi sử dụng tệp mật khẩu"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Không thể đọc một số tệp cấu hình, nên các nút sử dụng tệp mật khẩu %{file} "
+"có thể chưa nhận được thay đổi mới nhất: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Lỗi tải lại Nginx từ xa"
 
@@ -1611,6 +1621,23 @@ msgid ""
 msgstr ""
 "Khoảng thời gian gia hạn %{days} ngày là quá dài đối với các chứng chỉ có "
 "hiệu lực %{validity} ngày mà Let's Encrypt cấp từ %{date}"
+
+msgid "Sync Password File Success"
+msgstr "Đồng bộ tệp mật khẩu thành công"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "Tệp mật khẩu %{file} trên %{node} đã được cập nhật trở lại"
+
+msgid "Sync Password File Error"
+msgstr "Lỗi đồng bộ tệp mật khẩu"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Không thể cập nhật tệp mật khẩu %{file} trên %{node}. Người dùng đã xóa và "
+"mật khẩu cũ có thể vẫn dùng được ở đó cho đến khi thử lại thành công: %"
+"{error}"
 
 msgid "Sync Config Error"
 msgstr "Lỗi đồng bộ cấu hình"
@@ -2880,6 +2907,9 @@ msgstr "Không thể đọc tệp mật khẩu: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Không thể ghi tệp mật khẩu: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "Không thể kiểm tra nơi sử dụng tệp mật khẩu: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Khuyến cáo chứng chỉ không xác định: {0}"
@@ -6416,6 +6446,13 @@ msgstr "Tạo"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Thay đổi được áp dụng ngay mà không cần tải lại Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Các nút của những trang web dùng tệp này được cập nhật trong nền. Bạn sẽ "
+"nhận được thông báo nếu việc này thất bại."
 
 msgid "Change Password"
 msgstr "Đổi mật khẩu"

@@ -23,4 +23,5 @@ var (
 	ErrUserNotFound          = e.New(40402, "user {0} does not exist in this password file")
 	ErrReadFile              = e.New(50001, "failed to read password file: {0}")
 	ErrWriteFile             = e.New(50002, "failed to write password file: {0}")
+	ErrScanUsage             = e.New(50003, "could not check where the password file is used: {0}")
 )

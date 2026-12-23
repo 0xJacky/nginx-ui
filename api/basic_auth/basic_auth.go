@@ -6,11 +6,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	internalauth "github.com/0xJacky/Nginx-UI/internal/basic_auth"
 	"github.com/0xJacky/Nginx-UI/internal/clustersync"
+	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
@@ -50,28 +53,47 @@ func parseID(c *gin.Context) (uint64, bool) {
 	return id, true
 }
 
+// pendingSyncs tracks the background pushes, so that tests can wait for them
+// before they restore global settings.
+var pendingSyncs sync.WaitGroup
+
 // respond answers with the view of a file. A changed file is also sent to the
-// nodes of the sites that use it.
+// nodes of the sites that use it, in the background.
 func respond(c *gin.Context, file *model.BasicAuthFile, err error, changed bool) {
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	view, err := newFileView(file, internalauth.ScanReferences())
+	usage := internalauth.ScanUsage()
+	if changed {
+		sites := usage.SitesUsing(file.Slug)
+		if len(sites) > 0 || usage.Err() != nil {
+			pendingSyncs.Go(func() { syncFile(file.Slug, sites, usage.Err()) })
+		}
+	}
+	view, err := newFileView(file, usage.References)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	if changed {
-		go syncFile(file.Slug, view.References)
-	}
 	c.JSON(http.StatusOK, view)
 }
 
-func syncFile(slug string, refs []internalauth.Reference) {
+// syncFile sends a changed file to the nodes of the given sites. scanErr tells
+// that more sites may use it.
+func syncFile(slug string, sites []string, scanErr error) {
+	if scanErr != nil {
+		n := query.Node
+		if count, err := n.Where(n.Enabled.Is(true)).Count(); err != nil || count > 0 {
+			notification.Error("Password File Usage Unknown", "Some configuration files could not be read, so nodes that use password file %{file} may not have received its latest change: %{error}", map[string]any{
+				"file":  internalauth.DirectivePath(slug),
+				"error": scanErr.Error(),
+			})
+		}
+	}
 	var nodeIDs []uint64
-	for _, ref := range refs {
-		for _, node := range site.GetSyncNodes(ref.Site) {
+	for _, name := range sites {
+		for _, node := range site.GetSyncNodes(name) {
 			if !slices.Contains(nodeIDs, node.ID) {
 				nodeIDs = append(nodeIDs, node.ID)
 			}
@@ -90,7 +112,7 @@ func GetFiles(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	refs := internalauth.ScanReferences()
+	refs := internalauth.ScanUsage().References
 	views := make([]*fileView, 0, len(files))
 	for _, file := range files {
 		view, err := newFileView(file, refs)
@@ -153,7 +175,7 @@ func ModifyFile(c *gin.Context) {
 	respond(c, file, err, false)
 }
 
-// DeleteFile removes a password file no site uses.
+// DeleteFile removes a password file no configuration file uses.
 func DeleteFile(c *gin.Context) {
 	id, ok := parseID(c)
 	if !ok {

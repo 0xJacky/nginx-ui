@@ -4,7 +4,6 @@ import (
 	"crypto/md5"
 	"crypto/rand"
 	"crypto/sha512"
-	"runtime"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -45,18 +44,24 @@ const cryptAlphabet = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrs
 const openWrtRelease = "/etc/openwrt_release"
 
 // defaultHashFormat returns the strongest format the Nginx managed here can
-// verify. Tests replace the platform.
+// verify. A system that cannot be asked gets the format that works everywhere.
 func defaultHashFormat() string {
 	if platform() != "linux" {
 		return model.BasicAuthHashAPR1
 	}
-	if exists, err := nginx.Exists(openWrtRelease); err != nil || exists {
+	// Every Linux has /etc, so its absence means that the system did not answer.
+	if !statOnTarget("/etc") || statOnTarget(openWrtRelease) {
 		return model.BasicAuthHashAPR1
 	}
 	return model.BasicAuthHashSHA512
 }
 
-var platform = func() string { return runtime.GOOS }
+// The system Nginx runs on, which is not the one Nginx UI runs on when Nginx is
+// controlled over SSH or in another container. Tests replace them.
+var (
+	platform     = nginx.TargetGOOS
+	statOnTarget = nginx.StatOnTarget
+)
 
 // resolveHashFormat turns the stored setting into a concrete format.
 func resolveHashFormat(format string) (string, error) {

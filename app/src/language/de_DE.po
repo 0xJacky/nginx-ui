@@ -1464,6 +1464,17 @@ msgstr "Möchten Sie wirklich alle Benachrichtigungen löschen?"
 msgid "View all notifications"
 msgstr "Alle Benachrichtigungen anzeigen"
 
+msgid "Password File Usage Unknown"
+msgstr "Verwendung der Passwortdatei unbekannt"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Einige Konfigurationsdateien konnten nicht gelesen werden. Knoten, die die "
+"Passwortdatei %{file} verwenden, haben die letzte Änderung daher "
+"möglicherweise nicht erhalten: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Fehler beim Neuladen von Remote-Nginx"
 
@@ -1673,6 +1684,23 @@ msgid ""
 msgstr ""
 "Das Erneuerungsintervall von %{days} Tagen ist zu lang für die %{validity} "
 "Tage gültigen Zertifikate, die Let's Encrypt ab %{date} ausstellt"
+
+msgid "Sync Password File Success"
+msgstr "Passwortdatei erfolgreich synchronisiert"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "Die Passwortdatei %{file} ist auf %{node} wieder aktuell"
+
+msgid "Sync Password File Error"
+msgstr "Fehler beim Synchronisieren der Passwortdatei"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Die Passwortdatei %{file} konnte auf %{node} nicht aktualisiert werden. "
+"Entfernte Benutzer und alte Passwörter können dort weiter funktionieren, bis "
+"ein erneuter Versuch gelingt: %{error}"
 
 msgid "Sync Config Error"
 msgstr "Fehler beim Synchronisieren der Konfiguration"
@@ -2984,6 +3012,10 @@ msgstr "Fehler beim Lesen der Passwortdatei: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Fehler beim Schreiben der Passwortdatei: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr ""
+"Es konnte nicht geprüft werden, wo die Passwortdatei verwendet wird: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Unbekannter Zertifikatshinweis: {0}"
@@ -6649,6 +6681,13 @@ msgstr "Erstellen"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Änderungen gelten sofort, ohne dass Nginx neu geladen wird."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Die Knoten der Websites, die diese Datei verwenden, werden im Hintergrund "
+"aktualisiert. Wenn das fehlschlägt, erhalten Sie eine Benachrichtigung."
 
 msgid "Change Password"
 msgstr "Passwort ändern"

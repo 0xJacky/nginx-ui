@@ -60,24 +60,31 @@ func newConfigBatchItem(name string, files []ConfigFile, overwrite, blocking boo
 		name:     name,
 		blocking: blocking,
 		pushOutcome: func(ctx context.Context, node nodeRef) (outcome, error) {
-			payload := configBatchPayload{Async: true, Files: files, Overwrite: overwrite}
-			body, status, err := node.postForBody(ctx, "/api/config_sync_batch", payload)
-			if status == http.StatusNotFound {
-				// The node predates the batch receiver, fall back to file by file.
-				return outcome{}, pushConfigFilesIndividually(ctx, node, files, overwrite)
+			if slugs := passwordFileSlugs(files); len(slugs) > 0 {
+				return pushBatchWithPasswordFiles(ctx, node, files, slugs, overwrite)
 			}
-			if err != nil {
-				return outcome{}, err
-			}
-			if status == http.StatusAccepted {
-				body, err = waitForBatch(ctx, node, body)
-				if err != nil {
-					return outcome{}, err
-				}
-			}
-			return batchOutcome(body), batchFailure(body)
+			return pushConfigBatch(ctx, node, files, overwrite)
 		},
 	}
+}
+
+func pushConfigBatch(ctx context.Context, node nodeRef, files []ConfigFile, overwrite bool) (outcome, error) {
+	payload := configBatchPayload{Async: true, Files: files, Overwrite: overwrite}
+	body, status, err := node.postForBody(ctx, "/api/config_sync_batch", payload)
+	if status == http.StatusNotFound {
+		// The node predates the batch receiver, fall back to file by file.
+		return outcome{}, pushConfigFilesIndividually(ctx, node, files, overwrite)
+	}
+	if err != nil {
+		return outcome{}, err
+	}
+	if status == http.StatusAccepted {
+		body, err = waitForBatch(ctx, node, body)
+		if err != nil {
+			return outcome{}, err
+		}
+	}
+	return batchOutcome(body), batchFailure(body)
 }
 
 // waitForBatch polls only the accepted write. Reposting it after a proxy

@@ -5,6 +5,10 @@
 const notifications: Record<string, { title: () => string, content: (args: any) => string }> = {
 
   // general module notifications
+  'Password File Usage Unknown': {
+    title: () => $gettext('Password File Usage Unknown'),
+    content: (args: any) => $gettext('Some configuration files could not be read, so nodes that use password file %{file} may not have received its latest change: %{error}', args),
+  },
   'Reload Remote Nginx Error': {
     title: () => $gettext('Reload Remote Nginx Error'),
     content: (args: any) => $gettext('Reload Nginx on %{node} failed, response: %{resp}', args),
@@ -124,6 +128,14 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
   'Certificate Renewal Interval Too Long': {
     title: () => $gettext('Certificate Renewal Interval Too Long'),
     content: (args: any) => $gettext('The renewal interval of %{days} days is too long for the %{validity} day certificates Let\'s Encrypt issues from %{date}', args),
+  },
+  'Sync Password File Success': {
+    title: () => $gettext('Sync Password File Success'),
+    content: (args: any) => $gettext('Password file %{file} is up to date on %{node} again', args),
+  },
+  'Sync Password File Error': {
+    title: () => $gettext('Sync Password File Error'),
+    content: (args: any) => $gettext('Password file %{file} could not be updated on %{node}. Removed users and old passwords may still work there until a retry succeeds: %{error}', args),
   },
   'Sync Config Error': {
     title: () => $gettext('Sync Config Error'),

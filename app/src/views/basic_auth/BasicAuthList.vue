@@ -4,6 +4,7 @@ import type { BasicAuthFile } from '@/api/basic_auth'
 import { PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
 import { message } from 'antdv-next'
 import basicAuth from '@/api/basic_auth'
+import { usersOf } from '@/components/BasicAuth/options'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
 import BasicAuthEditor from './components/BasicAuthEditor.vue'
@@ -65,20 +66,18 @@ function openEditor(file?: BasicAuthFile) {
   isEditorOpen.value = true
 }
 
-function sitesOf(file: BasicAuthFile) {
-  return [
-    ...new Set(file.references.map(ref => ref.site)),
-  ]
-}
-
 function confirmDelete(file: BasicAuthFile) {
   // Nginx answers 403 to every visitor when the file is missing, so a file in
   // use is never deleted; the backend refuses it too.
   if (file.references.length > 0) {
+    const { sites, files: configFiles } = usersOf(file.references)
     modal.warning({
       title: $gettext('Password file %{name} is still in use', { name: file.name }),
       content: $gettext('Used by %{sites}. Turn off the password protection there or choose another file first.', {
-        sites: sitesOf(file).join(', '),
+        sites: [
+          ...sites,
+          ...configFiles,
+        ].join(', '),
       }),
       okText: $gettext('OK'),
     })
@@ -179,12 +178,19 @@ function confirmDelete(file: BasicAuthFile) {
         <template v-else-if="column.key === 'used_by'">
           <div v-if="record.references.length" class="flex flex-wrap gap-x-2">
             <RouterLink
-              v-for="site in sitesOf(record)"
+              v-for="site in usersOf(record.references).sites"
               :key="site"
               :to="`/sites/${encodeURIComponent(site)}`"
             >
               {{ site }}
             </RouterLink>
+            <span
+              v-for="file in usersOf(record.references).files"
+              :key="file"
+              class="font-mono break-all"
+            >
+              {{ file }}
+            </span>
           </div>
           <span v-else class="text-gray-500 dark:text-gray-400">{{ $gettext('Not used') }}</span>
         </template>

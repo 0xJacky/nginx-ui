@@ -205,6 +205,7 @@ function deleteUser(username: string) {
       <h3>{{ $gettext('Users') }}</h3>
       <p class="mt-0 text-gray-500 dark:text-gray-400">
         {{ $gettext('Changes apply at once, without a reload of Nginx.') }}
+        {{ $gettext('The nodes of the sites that use this file are updated in the background. You get a notification when that fails.') }}
       </p>
 
       <div

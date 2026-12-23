@@ -18,4 +18,5 @@ export default {
   40402: () => $gettext('User {0} does not exist in this password file'),
   50001: () => $gettext('Failed to read password file: {0}'),
   50002: () => $gettext('Failed to write password file: {0}'),
+  50003: () => $gettext('Could not check where the password file is used: {0}'),
 }

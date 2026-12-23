@@ -347,6 +347,9 @@ type IncludeWalk struct {
 	// Follow, when set, is asked about the block of every include, as
 	// Visit receives it, and only the includes it accepts are followed.
 	Follow func(block string) bool
+	// Failed, when set, receives the argument of every include that could not
+	// be resolved, which the walk skips.
+	Failed func(pattern string, err error)
 }
 
 // Run walks content, the configuration at path, as
@@ -411,6 +414,9 @@ func (walker *includeWalker) include(pattern string, depth int) {
 	}
 	matches, err := resolveIncludePatternWithin(includeFullPath(walker.base, pattern), walker.opts.AllowDir)
 	if err != nil {
+		if walker.opts.Failed != nil {
+			walker.opts.Failed(pattern, err)
+		}
 		return
 	}
 	for _, match := range matches {
