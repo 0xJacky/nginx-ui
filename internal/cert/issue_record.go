@@ -2,6 +2,7 @@ package cert
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -167,6 +168,34 @@ func MarkCertSuccess(id uint64, sslCertificatePath, sslCertificateKeyPath string
 	}
 }
 
+// markCertInterruptedAfterWrite records a failure whose new files are already
+// in place. The record is failed like any other, but it keeps what was issued,
+// and the failure also counts as one of the automatic renewal: that waits for
+// its cooldown and then finishes the issuance, see finishInterruptedIssue.
+func markCertInterruptedAfterWrite(id uint64, payload *ConfigPayload, cause error) {
+	db := model.UseDB()
+	if db == nil {
+		return
+	}
+	now := time.Now()
+	updates := &model.Cert{
+		SSLCertificatePath:    payload.GetCertificatePath(),
+		SSLCertificateKeyPath: payload.GetCertificateKeyPath(),
+		Resource:              payload.Resource,
+		Profile:               payload.Profile,
+		Status:                model.CertStatusFailure,
+		LastError:             cause.Error(),
+		LastAutoRenewAt:       &now,
+		LastAutoRenewError:    cause.Error(),
+	}
+	if err := db.Model(&model.Cert{}).Where("id = ?", id).
+		Select("ssl_certificate_path", "ssl_certificate_key_path", "resource", "profile",
+			"status", "last_error", "last_auto_renew_at", "last_auto_renew_error").
+		Updates(updates).Error; err != nil {
+		logger.Errorf("markCertInterruptedAfterWrite: %v", err)
+	}
+}
+
 // FailPendingCert marks the record as failed when it is still pending, so an
 // issuance that returned early (panic or unexpected path) is not orphaned.
 func FailPendingCert(id uint64, lastError string) {
@@ -232,6 +261,11 @@ func IssueWithRecord(name string, payload *ConfigPayload, log *Logger) (*model.C
 
 	if err := IssueCert(payload, log); err != nil {
 		log.Error(err)
+		if errors.Is(err, ErrIssueInterruptedAfterWrite) {
+			markCertInterruptedAfterWrite(certModel.ID, payload, err)
+			notifyCertificateRelocated(getAutoRenewTargetName(certModel), certModel.SSLCertificatePath, payload.GetCertificatePath())
+			return certModel, err
+		}
 		MarkCertFailure(certModel.ID, ShortError(err))
 		return certModel, err
 	}

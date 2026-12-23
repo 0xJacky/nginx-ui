@@ -63,4 +63,6 @@ export default {
   50072: () => $gettext('The certificate was issued, but sending it to node {0} failed: {1}'),
   50073: () => $gettext('Node {0} cannot be reached: {1}'),
   50074: () => $gettext('The challenge options contain masked values, reload the certificate and try again'),
+  50075: () => $gettext('The issuance stopped because of an internal error, see the log of Nginx UI; check the certificate before trying again, the CA may have counted the order'),
+  50076: () => $gettext('The certificate was issued and saved, but an internal error stopped the steps after that, see the log of Nginx UI'),
 }
