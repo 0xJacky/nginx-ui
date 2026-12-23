@@ -127,9 +127,12 @@ func TestActiveBlocksAndFetch(t *testing.T) {
 func TestResultTTLHasAFloor(t *testing.T) {
 	now := time.Now()
 	soon := now.Add(time.Second)
-	result := resultOf([]*model.InspectBlock{{CIDR: "198.51.100.2", ExpiresAt: &soon}}, now)
+	result, err := resultOf([]*model.InspectBlock{{CIDR: "198.51.100.2", ExpiresAt: &soon}}, nil, now)
+	require.NoError(t, err)
 	assert.Equal(t, minBlockTTL, result.TTLSeconds)
-	assert.Zero(t, resultOf([]*model.InspectBlock{{CIDR: "198.51.100.2"}}, now).TTLSeconds)
+	result, err = resultOf([]*model.InspectBlock{{CIDR: "198.51.100.2"}}, nil, now)
+	require.NoError(t, err)
+	assert.Zero(t, result.TTLSeconds)
 }
 
 func TestBlockKindIsRegistered(t *testing.T) {

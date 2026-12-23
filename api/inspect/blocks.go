@@ -19,6 +19,8 @@ var (
 	ErrBadNetwork     = e.New(40003, "not an address or network that can be blocked")
 	ErrBlocksSelf     = e.New(40004, "the network contains your own address")
 	ErrBlocksLoopback = e.New(40005, "the network contains the loopback address")
+	ErrBadCountry     = e.New(40006, "not a two-letter country code")
+	ErrNoCountryDB    = e.New(40007, "country blocks need the GeoLite database, download it first")
 )
 
 // maxBlockMinutes bounds a timed block to a year; longer ones are permanent.
@@ -30,6 +32,8 @@ const maxBlockMinutes = 525600
 type blockList struct {
 	Blocks  []*model.InspectBlock `json:"blocks"`
 	Sources []uint64              `json:"sources"`
+	// CountryDB reports whether countries can be blocked.
+	CountryDB bool `json:"country_db"`
 }
 
 // ListBlocks returns the active blocks and the sources that serve them.
@@ -51,12 +55,15 @@ func ListBlocks(c *gin.Context) {
 	if sources == nil {
 		sources = []uint64{}
 	}
-	c.JSON(http.StatusOK, blockList{Blocks: blocks, Sources: sources})
+	c.JSON(http.StatusOK, blockList{Blocks: blocks, Sources: sources, CountryDB: inspect.CountryDBAvailable()})
 }
 
 type addBlockRequest struct {
-	CIDR   string `json:"cidr" binding:"required"`
-	Reason string `json:"reason" binding:"max=255"`
+	// CIDR is an address or network, or empty with Country.
+	CIDR string `json:"cidr" binding:"required_without=Country"`
+	// Country is a two-letter country code whose networks are blocked.
+	Country string `json:"country" binding:"required_without=CIDR"`
+	Reason  string `json:"reason" binding:"max=255"`
 	// Minutes ends the block after this long; 0 keeps it until removed.
 	Minutes int `json:"minutes" binding:"min=0"`
 }
@@ -73,6 +80,7 @@ func AddBlock(c *gin.Context) {
 	}
 	block, err := inspect.AddBlock(c, inspect.BlockRequest{
 		CIDR:      req.CIDR,
+		Country:   req.Country,
 		Reason:    req.Reason,
 		Origin:    model.InspectBlockManual,
 		By:        by,
@@ -113,6 +121,10 @@ func blockError(err error) error {
 		return ErrBlocksSelf
 	case errors.Is(err, inspect.ErrBlocksLoopback):
 		return ErrBlocksLoopback
+	case errors.Is(err, inspect.ErrBadCountry):
+		return ErrBadCountry
+	case errors.Is(err, inspect.ErrNoCountryDB):
+		return ErrNoCountryDB
 	}
 	return err
 }
