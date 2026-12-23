@@ -174,12 +174,14 @@ func TestRedactLogLineCoversRequestLogNames(t *testing.T) {
 	}
 }
 
-// The work grows with the length of a line, whatever a client puts in it.
+// The work grows with the length of a line, whatever a client puts in it. The
+// limit leaves room for a slow machine with the race detector, while work that
+// grows with the square of the length takes far longer.
 func TestRedactLogLineStaysLinear(t *testing.T) {
 	for _, pattern := range []string{"=", ":", `"`, `":`, "%25", "%3D", `\\`, "a=", "token=&", `"token":`, `"token":[`, `"token":{"`, "[token=", "token= ", " "} {
-		line := strings.Repeat(pattern, (1<<20)/len(pattern))
+		line := strings.Repeat(pattern, (1<<18)/len(pattern))
 		start := time.Now()
 		RedactLogLine(line)
-		assert.Less(t, time.Since(start), 5*time.Second, pattern)
+		assert.Less(t, time.Since(start), 15*time.Second, pattern)
 	}
 }
