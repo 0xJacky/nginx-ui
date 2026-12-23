@@ -4533,6 +4533,53 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "Les noms en amont commençant par {0} sont réservés aux ingresses"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr ""
+"La persistance de session et le mode de drainage nécessitent nginx {0} ou "
+"une version ultérieure"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"Nom du cookie de session invalide : {0} ; utilisez des lettres, des "
+"chiffres, des points, des tirets bas et des traits d'union"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"Durée de vie du cookie de session invalide : {0} ; utilisez une durée nginx "
+"telle que 1h, ou max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "Domaine du cookie de session invalide : {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr ""
+"Chemin du cookie de session invalide : {0} ; il commence par une barre "
+"oblique"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "Valeur SameSite du cookie de session invalide : {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr ""
+"Les navigateurs n'acceptent un cookie SameSite=None que s'il est Secure"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"La persistance de session se règle avec son interrupteur ; retirez la "
+"directive sticky des directives supplémentaires"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"Tous les serveurs sont en drainage ou désactivés, les nouveaux clients "
+"recevraient une erreur ; gardez un serveur activé"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream introuvable : {0}"
 
@@ -15944,6 +15991,12 @@ msgstr "Hash (hash)"
 msgid "Random (random)"
 msgstr "Aléatoire (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "Nécessite nginx 1.29.6 ou une version ultérieure"
+
+msgid "Drain"
+msgstr "Drainage"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} enregistré et Nginx rechargé"
 
@@ -15959,8 +16012,65 @@ msgstr "Clé de hachage"
 msgid "Consistent Hashing"
 msgstr "Hachage cohérent"
 
+msgid "State"
+msgstr "État"
+
 msgid "Not available with this load balancing method"
 msgstr "Non disponible avec cette méthode de répartition de charge"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"Le drainage conserve les clients déjà liés au serveur et ne lui en envoie "
+"pas de nouveaux. Désactivé déplace aussitôt tout le monde vers un autre "
+"serveur."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"La persistance de session est désactivée : un serveur en drainage ne reçoit "
+"aucune requête, comme avec Désactivé."
+
+msgid "Session Persistence"
+msgstr "Persistance de session"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"Garde un client sur le même serveur grâce à un cookie. À n'activer que pour "
+"les applications qui stockent les sessions sur le serveur lui-même, car la "
+"charge devient moins équilibrée."
+
+msgid "Cookie Name"
+msgstr "Nom du cookie"
+
+msgid "Groups used by the same site need different names."
+msgstr "Les groupes utilisés par un même site ont besoin de noms différents."
+
+msgid "Cookie Lifetime"
+msgstr "Durée de vie du cookie"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "Par exemple 1h ; vide, il dure jusqu'à la fermeture du navigateur."
+
+msgid "Cookie Path"
+msgstr "Chemin du cookie"
+
+msgid "Cookie Domain"
+msgstr "Domaine du cookie"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "Vide, le cookie est limité à l'hôte de la requête."
+
+msgid "Cookie Attributes"
+msgstr "Attributs du cookie"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "Uniquement si tous les sites utilisant ce groupe sont servis en HTTPS"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -16012,6 +16122,9 @@ msgstr "Activer le serveur %{address}"
 
 msgid "Disable server %{address}"
 msgstr "Désactiver le serveur %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "N'accepte que les clients qui lui sont déjà liés"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

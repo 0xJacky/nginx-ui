@@ -4330,6 +4330,48 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "{0} 로 시작하는 upstream 이름은 ingress 에 예약되어 있습니다"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "세션 유지와 드레인 모드에는 nginx {0} 이상이 필요합니다"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"세션 쿠키 이름이 잘못되었습니다: {0}. 문자, 숫자, 점, 밑줄, 하이픈을 사용하세"
+"요"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"세션 쿠키 수명이 잘못되었습니다: {0}. 1h 같은 nginx 시간 또는 max를 사용하세"
+"요"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "세션 쿠키 도메인이 잘못되었습니다: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "세션 쿠키 경로가 잘못되었습니다: {0}. 슬래시로 시작해야 합니다"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "세션 쿠키의 SameSite 값이 잘못되었습니다: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr "브라우저는 Secure인 경우에만 SameSite=None 쿠키를 허용합니다"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"세션 유지는 해당 스위치로 설정합니다. 추가 지시문에서 sticky 지시문을 제거하"
+"세요"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"모든 서버가 드레인 중이거나 비활성화되어 새 클라이언트에 오류가 발생합니다. "
+"서버 하나는 켜 두세요"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream을 찾을 수 없습니다: {0}"
 
@@ -15194,6 +15236,12 @@ msgstr "해시 (hash)"
 msgid "Random (random)"
 msgstr "랜덤 (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "nginx 1.29.6 이상이 필요합니다"
+
+msgid "Drain"
+msgstr "드레인"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "업스트림 %{name}을(를) 저장하고 Nginx를 다시 로드했습니다"
 
@@ -15209,8 +15257,62 @@ msgstr "해시 키"
 msgid "Consistent Hashing"
 msgstr "일관된 해싱"
 
+msgid "State"
+msgstr "상태"
+
 msgid "Not available with this load balancing method"
 msgstr "이 로드 밸런싱 방식에서는 사용할 수 없습니다"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"드레인은 이미 해당 서버에 연결된 클라이언트를 유지하고 새 클라이언트는 보내"
+"지 않습니다. 끄면 모든 클라이언트가 즉시 다른 서버로 이동합니다."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"세션 유지가 꺼져 있어 드레인 중인 서버는 요청을 받지 않으며, 끄기와 같습니다."
+
+msgid "Session Persistence"
+msgstr "세션 유지"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"쿠키로 클라이언트를 같은 서버에 유지합니다. 부하가 덜 고르게 분산되므로 서버 "
+"자체에 세션을 저장하는 애플리케이션에만 켜세요."
+
+msgid "Cookie Name"
+msgstr "쿠키 이름"
+
+msgid "Groups used by the same site need different names."
+msgstr "같은 사이트에서 사용하는 그룹은 서로 다른 이름이 필요합니다."
+
+msgid "Cookie Lifetime"
+msgstr "쿠키 수명"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "예: 1h. 비워 두면 브라우저를 닫을 때까지 유지됩니다."
+
+msgid "Cookie Path"
+msgstr "쿠키 경로"
+
+msgid "Cookie Domain"
+msgstr "쿠키 도메인"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "비워 두면 쿠키가 요청한 호스트로 제한됩니다."
+
+msgid "Cookie Attributes"
+msgstr "쿠키 속성"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "이 그룹을 사용하는 모든 사이트가 HTTPS로 제공될 때만 사용하세요"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15259,6 +15361,9 @@ msgstr "서버 %{address} 활성화"
 
 msgid "Disable server %{address}"
 msgstr "서버 %{address} 비활성화"
+
+msgid "Takes only the clients already bound to it"
+msgstr "이미 연결된 클라이언트만 받습니다"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

@@ -4160,6 +4160,41 @@ msgstr "共享内存区域由 zone 开关设置；请从附加指令中移除 zo
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "以 {0} 开头的 upstream 名称保留给 Ingress 使用"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "会话保持和排空模式需要 nginx {0} 或更高版本"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr "会话 Cookie 名称无效：{0}；请使用字母、数字、点、下划线和连字符"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr "会话 Cookie 有效期无效：{0}；请使用 1h 这样的 nginx 时间，或 max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "会话 Cookie 域名无效：{0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "会话 Cookie 路径无效：{0}；必须以斜杠开头"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "会话 Cookie 的 SameSite 值无效：{0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr "只有同时设为 Secure，浏览器才接受 SameSite=None 的 Cookie"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr "会话保持由其开关设置，请从附加指令中移除 sticky 指令"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"所有服务器都在排空或已关闭，新客户端会收到错误；请至少保留一台开启的服务器"
+
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
 
@@ -14632,6 +14667,12 @@ msgstr "哈希 (hash)"
 msgid "Random (random)"
 msgstr "随机（random）"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "需要 nginx 1.29.6 或更高版本"
+
+msgid "Drain"
+msgstr "排空"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "上游 %{name} 已保存，Nginx 已重新加载"
 
@@ -14647,8 +14688,61 @@ msgstr "哈希键"
 msgid "Consistent Hashing"
 msgstr "一致性哈希"
 
+msgid "State"
+msgstr "状态"
+
 msgid "Not available with this load balancing method"
 msgstr "此负载均衡方式不支持该功能"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"排空会保留已绑定到该服务器的客户端，但不再分配新客户端。关闭会立即把所有客户"
+"端换到其他服务器。"
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr "会话保持未开启，因此排空的服务器收不到任何请求，与关闭相同。"
+
+msgid "Session Persistence"
+msgstr "会话保持"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"通过 Cookie 让客户端始终访问同一台服务器。仅在应用把会话保存在服务器本机时开"
+"启，因为它会让负载不够均匀。"
+
+msgid "Cookie Name"
+msgstr "Cookie 名称"
+
+msgid "Groups used by the same site need different names."
+msgstr "同一站点使用的多个组需要不同的名称。"
+
+msgid "Cookie Lifetime"
+msgstr "Cookie 有效期"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "例如 1h；留空则在浏览器关闭时失效。"
+
+msgid "Cookie Path"
+msgstr "Cookie 路径"
+
+msgid "Cookie Domain"
+msgstr "Cookie 域名"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "留空则 Cookie 只用于当前请求的主机。"
+
+msgid "Cookie Attributes"
+msgstr "Cookie 属性"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "仅当使用该组的所有站点都通过 HTTPS 提供服务时开启"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -14697,6 +14791,9 @@ msgstr "启用服务器 %{address}"
 
 msgid "Disable server %{address}"
 msgstr "禁用服务器 %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "只接收已绑定到它的客户端"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

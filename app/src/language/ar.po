@@ -4299,6 +4299,47 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "الأسماء الأعلى في التدفق التي تبدأ بـ {0} محجوزة للingresses"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "يتطلب ثبات الجلسة ووضع التفريغ nginx {0} أو أحدث"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"اسم ملف تعريف ارتباط الجلسة غير صالح: {0}؛ استخدم الأحرف والأرقام والنقاط "
+"والشرطات السفلية والواصلات"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"مدة ملف تعريف ارتباط الجلسة غير صالحة: {0}؛ استخدم مدة بصيغة nginx مثل 1h، "
+"أو max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "نطاق ملف تعريف ارتباط الجلسة غير صالح: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "مسار ملف تعريف ارتباط الجلسة غير صالح: {0}؛ يجب أن يبدأ بشرطة مائلة"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "قيمة SameSite لملف تعريف ارتباط الجلسة غير صالحة: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr "لا تقبل المتصفحات ملف تعريف ارتباط SameSite=None إلا إذا كان Secure"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"يُضبط ثبات الجلسة من مفتاحه الخاص؛ أزل التوجيه sticky من التوجيهات الإضافية"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"جميع الخوادم قيد التفريغ أو معطلة، لذا سيتلقى العملاء الجدد خطأً؛ أبقِ خادمًا "
+"واحدًا قيد التشغيل"
+
 msgid "Upstream not found: {0}"
 msgstr "لم يتم العثور على upstream: {0}"
 
@@ -15234,6 +15275,12 @@ msgstr "هاش (hash)"
 msgid "Random (random)"
 msgstr "عشوائي (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "يتطلب nginx 1.29.6 أو أحدث"
+
+msgid "Drain"
+msgstr "تفريغ"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "تم حفظ Upstream %{name} وإعادة تحميل Nginx"
 
@@ -15249,8 +15296,62 @@ msgstr "مفتاح Hash"
 msgid "Consistent Hashing"
 msgstr "التشفير المتسق"
 
+msgid "State"
+msgstr "الحالة"
+
 msgid "Not available with this load balancing method"
 msgstr "غير متاح مع أسلوب توازن الحمل هذا"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"يُبقي التفريغ العملاء المرتبطين بالخادم ولا يرسل إليه عملاء جددًا. أما الإيقاف "
+"فينقل الجميع إلى خادم آخر فورًا."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"ثبات الجلسة متوقف، لذا لا يتلقى الخادم قيد التفريغ أي طلبات، كما في الإيقاف."
+
+msgid "Session Persistence"
+msgstr "ثبات الجلسة"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"يُبقي العميل على الخادم نفسه باستخدام ملف تعريف ارتباط. فعّله فقط للتطبيقات "
+"التي تخزن الجلسات على الخادم ذاته، لأنه يجعل الحمل أقل توازنًا."
+
+msgid "Cookie Name"
+msgstr "اسم ملف تعريف الارتباط"
+
+msgid "Groups used by the same site need different names."
+msgstr "تحتاج المجموعات التي يستخدمها الموقع نفسه إلى أسماء مختلفة."
+
+msgid "Cookie Lifetime"
+msgstr "مدة ملف تعريف الارتباط"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "مثلًا 1h؛ إذا تُرك فارغًا يستمر حتى إغلاق المتصفح."
+
+msgid "Cookie Path"
+msgstr "مسار ملف تعريف الارتباط"
+
+msgid "Cookie Domain"
+msgstr "نطاق ملف تعريف الارتباط"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "إذا تُرك فارغًا يقتصر ملف تعريف الارتباط على مضيف الطلب."
+
+msgid "Cookie Attributes"
+msgstr "سمات ملف تعريف الارتباط"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "فقط عندما تُقدَّم جميع المواقع التي تستخدم هذه المجموعة عبر HTTPS"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15300,6 +15401,9 @@ msgstr "تفعيل الخادم %{address}"
 
 msgid "Disable server %{address}"
 msgstr "تعطيل الخادم %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "يقبل فقط العملاء المرتبطين به بالفعل"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

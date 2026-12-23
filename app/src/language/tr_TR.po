@@ -4430,6 +4430,49 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "{0} ile başlayan upstream adları ingresses için ayrılmıştır"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "Oturum kalıcılığı ve boşaltma modu için nginx {0} veya üstü gerekir"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"Geçersiz oturum çerezi adı: {0}; harf, rakam, nokta, alt çizgi ve kısa çizgi "
+"kullanın"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"Geçersiz oturum çerezi süresi: {0}; 1h gibi bir nginx süresi veya max "
+"kullanın"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "Geçersiz oturum çerezi alan adı: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "Geçersiz oturum çerezi yolu: {0}; eğik çizgiyle başlamalıdır"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "Oturum çerezinin SameSite değeri geçersiz: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr ""
+"Tarayıcılar SameSite=None çerezini yalnızca Secure olduğunda kabul eder"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"Oturum kalıcılığı kendi anahtarıyla ayarlanır; sticky yönergesini ek "
+"yönergelerden kaldırın"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"Tüm sunucular boşaltılıyor veya devre dışı, bu nedenle yeni istemciler hata "
+"alır; bir sunucuyu açık bırakın"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream bulunamadı: {0}"
 
@@ -15627,6 +15670,12 @@ msgstr "Hash (hash)"
 msgid "Random (random)"
 msgstr "Rastgele (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "nginx 1.29.6 veya üstü gerekir"
+
+msgid "Drain"
+msgstr "Boşalt"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} kaydedildi ve Nginx yeniden yüklendi"
 
@@ -15642,8 +15691,63 @@ msgstr "Hash Anahtarı"
 msgid "Consistent Hashing"
 msgstr "Tutarlı Hashing"
 
+msgid "State"
+msgstr "Durum"
+
 msgid "Not available with this load balancing method"
 msgstr "Bu yük dengeleme yöntemiyle kullanılamaz"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"Boşalt, sunucuya zaten bağlı istemcileri tutar ve yenilerini göndermez. "
+"Kapalı, herkesi hemen başka bir sunucuya taşır."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"Oturum kalıcılığı kapalı, bu nedenle boşaltılan sunucu hiç istek almaz; "
+"Kapalı ile aynıdır."
+
+msgid "Session Persistence"
+msgstr "Oturum Kalıcılığı"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"İstemciyi bir çerezle aynı sunucuda tutar. Yükü daha az dengeli yaptığından "
+"yalnızca oturumları sunucunun kendisinde saklayan uygulamalar için açın."
+
+msgid "Cookie Name"
+msgstr "Çerez Adı"
+
+msgid "Groups used by the same site need different names."
+msgstr "Aynı sitenin kullandığı gruplar farklı adlara ihtiyaç duyar."
+
+msgid "Cookie Lifetime"
+msgstr "Çerez Süresi"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "Örneğin 1h; boş bırakılırsa tarayıcı kapanana kadar geçerlidir."
+
+msgid "Cookie Path"
+msgstr "Çerez Yolu"
+
+msgid "Cookie Domain"
+msgstr "Çerez Alan Adı"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "Boş bırakılırsa çerez isteğin yapıldığı ana bilgisayarla sınırlanır."
+
+msgid "Cookie Attributes"
+msgstr "Çerez Öznitelikleri"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "Yalnızca bu grubu kullanan her site HTTPS üzerinden sunuluyorsa"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15695,6 +15799,9 @@ msgstr "%{address} sunucusunu etkinleştir"
 
 msgid "Disable server %{address}"
 msgstr "%{address} sunucusunu devre dışı bırak"
+
+msgid "Takes only the clients already bound to it"
+msgstr "Yalnızca kendisine zaten bağlı istemcileri kabul eder"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "
