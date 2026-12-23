@@ -69,6 +69,34 @@ Within the second server block, the location `/` section contains proxy settings
 as `Host`,
 `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `Upgrade`, and `Connection`.
 
+## Restrict access to Nginx UI
+
+To keep strangers away from the sign in page, use one of these instead of a
+secret path. A path ends up in browser histories, logs and bookmarks, and
+Nginx UI has no setting for one.
+
+- **Allow only your networks.** List addresses or CIDR networks in
+  [`IPWhiteList`](./config-auth.md#ipwhitelist), or apply an
+  [access list](./access-lists.md) to the site of Nginx UI, which refuses other
+  clients in Nginx already.
+- **Reach it through a VPN** and do not publish the site at all.
+- **Ask for a client certificate**, for people without a fixed address. Browsers
+  without a certificate of your CA get an error page from Nginx:
+
+```nginx
+server {
+    # ...
+    ssl_client_certificate /etc/nginx/ssl/admin-ca.crt;
+    ssl_verify_client      on;
+}
+```
+
+::: warning
+Do not put HTTP Basic authentication in front of Nginx UI. Both use the
+`Authorization` header: Nginx UI sends its session in it, Nginx reads that as a
+wrong Basic password and answers `401`.
+:::
+
 ## Access log
 
 A browser cannot set headers on a WebSocket connection, so some requests to

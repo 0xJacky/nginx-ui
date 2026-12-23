@@ -53,6 +53,29 @@ SSL 證書和金鑰的路徑替換為 `/path/to/ssl_cert` 和 `/path/to/ssl_cert
 。代理設定還包括一些用於正確處理轉發請求的信頭，如 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`Upgrade`
 和 `Connection`。
 
+## 限制對 Nginx UI 的存取
+
+如果不想讓陌生人看到登入頁，請使用下面的方法，而不是設定一個隱藏路徑。路徑會留在瀏覽器歷史、日誌和書籤裡，
+Nginx UI 也沒有提供這樣的設定。
+
+- **只允許自己的網路存取。** 在 [`IPWhiteList`](./config-auth.md#ipwhitelist) 中填寫 IP 位址或 CIDR 網段，
+  或者為 Nginx UI 所在的網站套用存取控制清單，由 Nginx 直接拒絕其他用戶端。
+- **透過 VPN 存取**，不對外發布這個網站。
+- **要求用戶端憑證**，適合沒有固定位址的使用者。沒有您的 CA 所簽憑證的瀏覽器只會看到 Nginx 的錯誤頁：
+
+```nginx
+server {
+    # ...
+    ssl_client_certificate /etc/nginx/ssl/admin-ca.crt;
+    ssl_verify_client      on;
+}
+```
+
+::: warning 注意
+不要在 Nginx UI 前面加 HTTP Basic 驗證。兩者都使用 `Authorization` 請求標頭：Nginx UI 用它傳送工作階段，
+Nginx 會把它當成錯誤的 Basic 密碼並回傳 `401`。
+:::
+
 ## 存取日誌
 
 瀏覽器無法為 WebSocket 連線設定請求標頭，因此部分發往 `/api/` 的請求會在查詢字串中攜帶憑證。預設的 `combined` 格式會把查詢字串寫入存取日誌。建議為 Nginx UI 站點使用不含查詢字串的日誌格式：
