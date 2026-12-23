@@ -174,14 +174,28 @@ func TestRedactLogLineCoversRequestLogNames(t *testing.T) {
 	}
 }
 
-// The work grows with the length of a line, whatever a client puts in it. The
-// limit leaves room for a slow machine with the race detector, while work that
-// grows with the square of the length takes far longer.
+// The work grows with the length of a line, whatever a client puts in it, and
+// not with its square: a line eight times as long takes about eight times as
+// long, not 64 times. Other work of the machine can spoil a measurement, so one
+// good one is enough. It cannot hide the square five times.
 func TestRedactLogLineStaysLinear(t *testing.T) {
-	for _, pattern := range []string{"=", ":", `"`, `":`, "%25", "%3D", `\\`, "a=", "token=&", `"token":`, `"token":[`, `"token":{"`, "[token=", "token= ", " "} {
-		line := strings.Repeat(pattern, (1<<18)/len(pattern))
+	const length, factor, limit, attempts = 4 << 10, 8, 32, 5
+	measure := func(line string) time.Duration {
 		start := time.Now()
 		RedactLogLine(line)
-		assert.Less(t, time.Since(start), 15*time.Second, pattern)
+		return time.Since(start)
+	}
+	for _, pattern := range []string{"=", ":", `"`, `":`, "%25", "%3D", `\\`, "a=", "token=&", `"token":`, `"token":[`, `"token":{"`, "[token=", "token= ", " "} {
+		short := strings.Repeat(pattern, length/len(pattern))
+		long := strings.Repeat(short, factor)
+		var growth []float64
+		for range attempts {
+			ratio := float64(measure(long)) / float64(max(measure(short), 1))
+			growth = append(growth, ratio)
+			if ratio < limit {
+				break
+			}
+		}
+		assert.Less(t, growth[len(growth)-1], float64(limit), "%q: %v", pattern, growth)
 	}
 }

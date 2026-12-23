@@ -1074,37 +1074,52 @@ func TestRemoteLogRedactsCredentials(t *testing.T) {
 	require.Equal(t, []string{redactedEntry}, frames)
 }
 
-// Both feeds notice a log that was replaced and has grown past its old size,
-// also when nothing was read before.
+// Both feeds notice a log that got other content before anything was read of
+// it. When it is past its old size again at the next look, the feed goes on
+// inside a line, whose rest it leaves out. When the feed sees the log empty in
+// between, it sends the new content from its first line on. A plain write
+// empties the log first, and whether the feed looks in that moment is chance.
 func TestLogFeedsNoticeReplacedLog(t *testing.T) {
 	const old = "0123456789012345678901234567\n"
-	replaced := strings.Repeat("x", len(old)-len("?token=sh")) + "?token=sh0rt 200\nnext\n"
-	replace := func(path string) func() {
-		return func() {
-			if err := os.WriteFile(path, []byte(replaced), 0o600); err != nil {
-				t.Error(err)
-			}
+	begin := strings.Repeat("x", len(old)-len("?token=sh"))
+	replaced := begin + "?token=sh0rt 200\nnext\n"
+
+	for name, prepare := range map[string]func(t *testing.T) (logPath, localLog string){
+		"local": func(t *testing.T) (string, string) {
+			files := setupSecretLogDir(t)
+			return files.accessLog, files.accessLog
+		},
+		"remote": func(t *testing.T) (string, string) {
+			localBase := setupRemoteLogDir(t)
+			setupRemoteConfig(t)
+			require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+			remoteLog := filepath.Join(remoteFollowTargetBase, "log", "replaced.log")
+			require.NoError(t, nginx.WriteFile(remoteLog, nil, 0o600))
+			return remoteLog, filepath.Join(localBase, "log", "replaced.log")
+		},
+	} {
+		for _, truncate := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, emptied first: %v", name, truncate), func(t *testing.T) {
+				logPath, localLog := prepare(t)
+				overwriteInPlace(t, localLog, old, true)
+				url, header, exited := startScopedLogServer(t, model.APITokenScopeRead)
+				requireIdleFeeds(t, 0)
+				ws, frames := dialLogSession(t, url, header)
+				t.Cleanup(func() {
+					_ = ws.Close()
+					requireHandlerExit(t, exited)
+				})
+				selectLogFile(t, ws, logPath)
+				requireIdleFeeds(t, 1)
+				overwriteInPlace(t, localLog, replaced, truncate)
+
+				frame := waitForFrame(t, frames)
+				if truncate && frame != "next" {
+					require.Equal(t, begin+"?token=[REDACTED] 200", frame)
+					frame = waitForFrame(t, frames)
+				}
+				require.Equal(t, "next", frame)
+			})
 		}
 	}
-
-	t.Run("local", func(t *testing.T) {
-		files := setupSecretLogDir(t)
-		require.NoError(t, os.WriteFile(files.accessLog, []byte(old), 0o600))
-		url, header := startTokenLogServer(t, model.APITokenScopeRead)
-		frames := followLog(t, url, header, files.accessLog, 1, replace(files.accessLog))
-		require.Equal(t, "next", frames[len(frames)-1])
-		require.NotContains(t, strings.Join(frames, "\n"), "0rt")
-	})
-
-	t.Run("remote", func(t *testing.T) {
-		localBase := setupRemoteLogDir(t)
-		setupRemoteConfig(t)
-		require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
-		remoteLog := filepath.Join(remoteFollowTargetBase, "log", "replaced.log")
-		require.NoError(t, nginx.WriteFile(remoteLog, []byte(old), 0o600))
-		url, header := startTokenLogServer(t, model.APITokenScopeRead)
-		frames := followLog(t, url, header, remoteLog, 1, replace(filepath.Join(localBase, "log", "replaced.log")))
-		require.Equal(t, "next", frames[len(frames)-1])
-		require.NotContains(t, strings.Join(frames, "\n"), "0rt")
-	})
 }
