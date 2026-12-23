@@ -87,3 +87,65 @@ func TestGetLogListSortDirection(t *testing.T) {
 		assert.Equal(t, want, got, "query %q", query)
 	}
 }
+
+// TestGetLogListIndexStatusFilter covers the parameter of the list page and the
+// older one that API clients may send. Without the indexing services every log
+// is not indexed.
+func TestGetLogListIndexStatusFilter(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	const configFile = "/etc/nginx/api-status.conf"
+	nginx_log.AddLogPath("/var/log/nginx/api-status.log", "access", "api-status.log", configFile)
+	t.Cleanup(func() { nginx_log.RemoveLogPathsFromConfig(configFile) })
+
+	router := gin.New()
+	router.GET("/nginx_logs", GetLogList)
+
+	for query, want := range map[string]int{
+		"":                          1,
+		"&index_status=":            1,
+		"&index_status=not_indexed": 1,
+		"&index_status=queued":      0,
+		"&index_status=indexing":    0,
+		"&index_status=indexed":     0,
+		"&index_status=error":       0,
+		"&indexed=false":            1,
+		"&indexed=true":             0,
+		"&indexed=indexing":         0,
+		"&indexed=false&index_status=not_indexed": 1,
+		"&indexed=true&index_status=not_indexed":  0,
+	} {
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/nginx_logs?name=api-status"+query, nil))
+		require.Equal(t, http.StatusOK, recorder.Code)
+
+		var body LogListResponse
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+		assert.Len(t, body.Data, want, "query %q", query)
+		assert.Equal(t, want, body.Summary.TotalFiles, "query %q", query)
+	}
+}
+
+// TestGetLogListSortByPath uses names whose order is the reverse of the paths.
+func TestGetLogListSortByPath(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	const configFile = "/etc/nginx/api-path.conf"
+	nginx_log.AddLogPath("/var/log/nginx/a/api-path-2.log", "access", "api-path-2.log", configFile)
+	nginx_log.AddLogPath("/var/log/nginx/b/api-path-1.log", "access", "api-path-1.log", configFile)
+	t.Cleanup(func() { nginx_log.RemoveLogPathsFromConfig(configFile) })
+
+	router := gin.New()
+	router.GET("/nginx_logs", GetLogList)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/nginx_logs?name=api-path&sort_by=path&order=asc", nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+
+	var body struct {
+		Data []nginx_log.NginxLogWithIndex `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+	require.Len(t, body.Data, 2)
+	assert.Equal(t, "/var/log/nginx/a/api-path-2.log", body.Data[0].Path)
+	assert.Equal(t, "/var/log/nginx/b/api-path-1.log", body.Data[1].Path)
+}

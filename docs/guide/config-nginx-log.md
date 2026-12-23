@@ -87,6 +87,8 @@ How the figures are counted:
 
 Enables log indexing and the analytics features above. When it is off, the log list shows the detected log files with basic information, and the log page shows the raw log only. Following a log live works either way.
 
+The log list can be filtered by index status. A log and its rotated files are one row with one status, and the filter matches that status. Sorted by index status in ascending order, the rows are listed as error, not indexed, queued, indexing, indexed.
+
 ## IndexPath
 
 - Type: `string`
