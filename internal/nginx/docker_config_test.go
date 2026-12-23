@@ -34,6 +34,16 @@ func TestOfficialDockerConfig_PreservesForwardedHost(t *testing.T) {
 			name: "forwarded host header",
 			want: "proxy_set_header X-Forwarded-Host $forwarded_host;",
 		},
+		{
+			name: "log format without the query string",
+			want: "log_format nginx_ui_docker '$remote_addr - $remote_user [$time_local] ' " +
+				"'\"$request_method $uri $server_protocol\" ' '$status $body_bytes_sent \"-\" ' " +
+				"'\"$http_user_agent\" \"$http_x_forwarded_for\"';",
+		},
+		{
+			name: "access log",
+			want: "access_log /var/log/nginx/access.log nginx_ui_docker;",
+		},
 	}
 
 	for _, tt := range tests {

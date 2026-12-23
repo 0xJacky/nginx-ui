@@ -94,6 +94,44 @@ Treat existing access logs that contain query strings as confidential, also wher
 they are backed up or shipped to another system. The error log can still show the
 full request line when a request fails.
 
+### Official Docker image
+
+Since v3.3.1, `conf.d/nginx-ui.conf` in the official Docker image keeps query
+strings out of the access log in the same way. It still writes to
+`/var/log/nginx/access.log`.
+
+If you mounted `/etc/nginx` with an earlier version, the file in your directory
+decides:
+
+- If it is the unchanged `conf.d/nginx-ui.conf` of v2.3.8 or later, it is replaced
+  when the container starts with the new image. The old file is kept next to it
+  with the extension `.bak.<time>`. This does not happen when
+  `NGINX_UI_PRESERVE_BUNDLED_CONF=true` is set.
+- If you changed the file, or it comes from a version before v2.3.8, it stays as
+  it is. It keeps logging query strings unless you already set the access log of
+  this site yourself.
+
+To check, look for `nginx_ui_docker` in `conf.d/nginx-ui.conf`. If it is missing
+and the server block has no `access_log` of its own, add the format yourself, then
+test and reload Nginx:
+
+```nginx
+# Above the server block
+log_format nginx_ui_docker '$remote_addr - $remote_user [$time_local] '
+                           '"$request_method $uri $server_protocol" '
+                           '$status $body_bytes_sent "-" '
+                           '"$http_user_agent" "$http_x_forwarded_for"';
+
+# In the server block
+access_log /var/log/nginx/access.log nginx_ui_docker;
+```
+
+The new file sets the log for this site itself. If your `nginx.conf` turns the
+access log off, sends it elsewhere or uses another format, set that in the server
+block, with a format that leaves out the query string. The file then counts as
+changed and is no longer replaced. If you copy the file for another site, rename
+the format in the copy, because Nginx refuses two formats with the same name.
+
 ## Paired nodes behind a path prefix
 
 If a node is published under `/nui/`, configure its URL on the controller as

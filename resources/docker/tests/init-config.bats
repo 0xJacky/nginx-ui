@@ -62,6 +62,17 @@ teardown() { rm -rf "$TMP"; }
     diff -q "$bak" "$BATS_TEST_DIRNAME/fixtures/unfixed-default.conf"
 }
 
+@test "previous official default is upgraded to the shipped template" {
+    cp "$BATS_TEST_DIRNAME/../nginx-ui.conf" "$TEMPLATE_DIR/conf.d/nginx-ui.conf"
+    HASH_FILE="$BATS_TEST_DIRNAME/../nginx-ui.conf.known-hashes"
+    cp "$BATS_TEST_DIRNAME/fixtures/fixed-default.conf" \
+       "$ETC_NGINX/conf.d/nginx-ui.conf"
+    run init_config_main
+    [ "$status" -eq 0 ]
+    diff -q "$ETC_NGINX/conf.d/nginx-ui.conf" "$BATS_TEST_DIRNAME/../nginx-ui.conf"
+    diff -q "$ETC_NGINX/conf.d/"nginx-ui.conf.bak.* "$BATS_TEST_DIRNAME/fixtures/fixed-default.conf"
+}
+
 @test "unknown hash (customized) skips file and logs a message" {
     printf '# user-customized stub\n' > "$ETC_NGINX/conf.d/nginx-ui.conf"
     before=$(cat "$ETC_NGINX/conf.d/nginx-ui.conf")

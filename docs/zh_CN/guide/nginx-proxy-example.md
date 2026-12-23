@@ -70,3 +70,27 @@ access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
 `$uri` 是不含查询字符串的路径。Referer 也可能包含查询字符串，因此不记录。如果不需要 Nginx UI 的访问日志，可以改用 `access_log off;`。
 
 已有的访问日志如果包含查询字符串，请按机密数据处理，包括其备份以及发送到其他系统的副本。请求失败时，错误日志仍可能记录完整的请求行。
+
+### 官方 Docker 镜像
+
+从 v3.3.1 起，官方 Docker 镜像中的 `conf.d/nginx-ui.conf` 以同样的方式不再把查询字符串写入访问日志。日志仍写入 `/var/log/nginx/access.log`。
+
+如果您在更早的版本中挂载了 `/etc/nginx`，则以您目录中的文件为准：
+
+- 如果它是 v2.3.8 或更高版本自带且未修改过的 `conf.d/nginx-ui.conf`，使用新镜像启动容器时会替换该文件，旧文件以 `.bak.<时间>` 为扩展名保留在同一目录。设置了 `NGINX_UI_PRESERVE_BUNDLED_CONF=true` 时不会替换。
+- 如果修改过该文件，或者它来自 v2.3.8 之前的版本，它会保持不变。除非您已自行设置该站点的访问日志，否则它会继续记录查询字符串。
+
+要确认是否已更新，请在 `conf.d/nginx-ui.conf` 中查找 `nginx_ui_docker`。如果没有，且 server 块中没有自己的 `access_log`，请自行添加日志格式，然后测试并重载 Nginx：
+
+```nginx
+# 在 server 块上方
+log_format nginx_ui_docker '$remote_addr - $remote_user [$time_local] '
+                           '"$request_method $uri $server_protocol" '
+                           '$status $body_bytes_sent "-" '
+                           '"$http_user_agent" "$http_x_forwarded_for"';
+
+# 在 server 块中
+access_log /var/log/nginx/access.log nginx_ui_docker;
+```
+
+新文件会为该站点单独设置日志。如果您的 `nginx.conf` 关闭了访问日志、将其写入其他位置或使用了其他格式，请在 server 块中设置，并使用不含查询字符串的格式。此后该文件视为已修改，不会再被替换。如果复制该文件用于其他站点，请在副本中重命名日志格式，因为 Nginx 不允许两个同名的格式。
