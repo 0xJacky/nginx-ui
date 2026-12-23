@@ -45,6 +45,21 @@ func TestParser_ParseLine(t *testing.T) {
 			},
 		},
 		{
+			// Written by the site of Nginx UI in the Docker image.
+			name: "path only with forwarded for",
+			line: `172.17.0.1 - - [25/Dec/2023:10:00:00 +0000] "GET /api/events HTTP/1.1" 101 42 "-" "curl/8.7.1" "203.0.113.7"`,
+			validate: func(entry *AccessLogEntry) bool {
+				return entry.IP == "172.17.0.1" &&
+					entry.Method == "GET" &&
+					entry.Path == "/api/events" &&
+					entry.Protocol == "HTTP/1.1" &&
+					entry.Status == 101 &&
+					entry.BytesSent == 42 &&
+					entry.Referer == "-" &&
+					entry.UserAgent == "curl/8.7.1"
+			},
+		},
+		{
 			name: "with request and upstream time",
 			line: `192.168.1.1 - - [25/Dec/2023:10:00:00 +0000] "POST /api/data HTTP/1.1" 201 567 "-" "curl/7.68.0" 0.123 0.045`,
 			validate: func(entry *AccessLogEntry) bool {

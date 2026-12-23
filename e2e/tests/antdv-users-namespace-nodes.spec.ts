@@ -194,11 +194,12 @@ test('users and namespaces keep table renderers, overlays, and form controls pop
   const usersTable = page.locator('.ant-table').last()
   const userRows = await expectTableRows(usersTable, 1)
   const userRow = userRows.first()
-  // MFA Policy and MFA Enrollment each render one labelled tag.
+  // Role, MFA Policy and MFA Enrollment each render one labelled tag.
   const userTags = userRow.locator('.ant-tag')
-  await expect(userTags).toHaveCount(2)
-  await expect(userTags.nth(0)).toHaveText(/^(?:Optional|User enforcement|Global enforcement)$/)
-  await expect(userTags.nth(1)).toHaveText(/^(?:Enrolled|Not enrolled|Pending enrollment)$/)
+  await expect(userTags).toHaveCount(3)
+  await expect(userTags.nth(0)).toHaveText(/^(?:Administrator|Read-only)$/)
+  await expect(userTags.nth(1)).toHaveText(/^(?:Optional|User enforcement|Global enforcement)$/)
+  await expect(userTags.nth(2)).toHaveText(/^(?:Enrolled|Not enrolled|Pending enrollment)$/)
   expect(await userRow.innerText()).not.toMatch(/\b(?:true|false)\b/)
   await expectVisibleSelectsHaveOptions(page)
 
