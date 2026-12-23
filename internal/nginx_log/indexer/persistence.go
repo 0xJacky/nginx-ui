@@ -100,11 +100,6 @@ func (pm *PersistenceManager) SaveLogIndex(logIndex *model.NginxLogIndex) error 
 	// Update last indexed time
 	logIndex.LastIndexed = time.Now()
 
-	// If we are saving metadata, it implies the task is complete.
-	if logIndex.IndexDuration != nil && *logIndex.IndexDuration > 0 {
-		logIndex.IndexStatus = string(IndexStatusIndexed)
-	}
-
 	q := query.NginxLogIndex
 	savedRecord, err := q.Where(q.Path.Eq(logIndex.Path)).
 		Assign(field.Attrs(logIndex)).
@@ -461,18 +456,24 @@ func (pm *PersistenceManager) GetQueuedTasks() ([]*model.NginxLogIndex, error) {
 	return indexes, nil
 }
 
-// ResetIndexingTasks resets all indexing and queued tasks to not_indexed state
-// This is useful during startup to clear stale states
-func (pm *PersistenceManager) ResetIndexingTasks() error {
+// ResetIndexingTasks resets the indexing and queued tasks to not_indexed state,
+// except those of the given paths. Startup uses it to clear the state an
+// earlier process left on records that nothing picks up again.
+func (pm *PersistenceManager) ResetIndexingTasks(keepPaths ...string) error {
 	db, err := persistenceDB()
 	if err != nil {
 		return err
 	}
 
-	err = db.Model(&model.NginxLogIndex{}).Where("index_status IN ?", []string{
+	tx := db.Model(&model.NginxLogIndex{}).Where("index_status IN ?", []string{
 		string(IndexStatusIndexing),
 		string(IndexStatusQueued),
-	}).Updates(map[string]interface{}{
+	})
+	if len(keepPaths) > 0 {
+		tx = tx.Where("path NOT IN ?", keepPaths)
+	}
+
+	err = tx.Updates(map[string]interface{}{
 		"index_status":     string(IndexStatusNotIndexed),
 		"queue_position":   0,
 		"error_message":    "",
@@ -487,7 +488,7 @@ func (pm *PersistenceManager) ResetIndexingTasks() error {
 	// Clear cache
 	pm.resetEnabledPaths(make(map[string]bool))
 
-	logger.Info("Reset all incomplete indexing tasks")
+	logger.Debug("Reset incomplete indexing tasks")
 	return nil
 }
 

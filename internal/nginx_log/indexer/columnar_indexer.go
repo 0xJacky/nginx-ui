@@ -187,6 +187,10 @@ func (ci *ColumnarIndexer) IndexLogGroupWithProgress(basePath string, progressCo
 		return nil, nil, nil, fmt.Errorf("indexer not healthy")
 	}
 	counts, minTime, maxTime, err := indexLogGroupFiles(basePath, progressConfig, ci.fileConcurrency(), ci.syncFile)
+	if err == nil && !ci.IsHealthy() {
+		// Files that were still being read when the indexer stopped are missing.
+		return nil, nil, nil, fmt.Errorf("indexer stopped while indexing %s", basePath)
+	}
 	// Only a sync of a whole group knows which of its contents are gone.
 	if err == nil && getMainLogPathFromFile(basePath) == basePath {
 		if files, listErr := groupFiles(basePath); listErr == nil && len(files) > 0 {

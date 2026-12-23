@@ -3,10 +3,12 @@ package indexer
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/logstore"
 	"github.com/stretchr/testify/assert"
@@ -294,4 +296,57 @@ func TestColumnarIndexerIndexesErrorLogs(t *testing.T) {
 	require.EqualValues(t, 1, res.Total)
 	assert.Equal(t, "POST", res.Hits[0].Row.Method)
 	assert.Equal(t, "/api/upload", res.Hits[0].Row.Path)
+}
+
+// TestIndexLogGroupReportsFailure covers the runs that must not be recorded as
+// indexed: the main log or every file failed, or the indexer stopped.
+func TestIndexLogGroupReportsFailure(t *testing.T) {
+	t.Run("main log fails", func(t *testing.T) {
+		logDir := t.TempDir()
+		allowLogDir(t, logDir)
+		base := filepath.Join(logDir, "access.log")
+		for _, path := range []string{base, base + ".1"} {
+			require.NoError(t, os.WriteFile(path, []byte(accessLogLines(0, 1)), 0o600))
+		}
+		failing := func(bad string) fileIndexFunc {
+			return func(path string, _ *ProgressTracker) (uint64, *time.Time, *time.Time, error) {
+				if path == bad {
+					return 0, nil, nil, errors.New("read failed")
+				}
+				return 1, nil, nil, nil
+			}
+		}
+
+		_, _, _, err := indexLogGroupFiles(base, nil, 1, failing(base))
+		require.ErrorContains(t, err, "read failed")
+
+		counts, _, _, err := indexLogGroupFiles(base, nil, 1, failing(base+".1"))
+		require.NoError(t, err, "a bad rotated file does not fail the group")
+		require.Equal(t, map[string]uint64{base: 1}, counts)
+	})
+
+	t.Run("every file fails", func(t *testing.T) {
+		ci, logDir := newTestColumnarIndexer(t)
+		base := filepath.Join(logDir, "access.log")
+		require.NoError(t, os.WriteFile(base+".1.gz", []byte("\x1f\x8bbroken"), 0o600))
+		_, _, _, err := ci.IndexLogGroupWithProgress(base, nil)
+		require.Error(t, err)
+	})
+
+	t.Run("indexer stops during the run", func(t *testing.T) {
+		ci, logDir := newTestColumnarIndexer(t)
+		base := filepath.Join(logDir, "access.log")
+		// The main log has no complete line yet, so it succeeds without being
+		// parsed, and only the rotated file is cut off by the stop.
+		require.NoError(t, os.WriteFile(base, []byte("unfinished"), 0o600))
+		require.NoError(t, os.WriteFile(base+".1", []byte(accessLogLines(0, 3)), 0o600))
+		// The resolver is asked once the file is open and before it is parsed.
+		ci.SetErrorLogResolver(func(string) bool {
+			_ = ci.Stop()
+			return false
+		})
+		_, _, _, err := ci.IndexLogGroupWithProgress(base, nil)
+		require.Error(t, err)
+		require.False(t, ci.IsHealthy())
+	})
 }

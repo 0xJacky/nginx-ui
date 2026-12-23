@@ -2,6 +2,7 @@ package indexer
 
 import (
 	"fmt"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -288,4 +289,76 @@ func BenchmarkPersistenceManager_CacheAccess(b *testing.B) {
 		path := fmt.Sprintf("/path/file%d.log", i%1000)
 		_ = pm.enabledPaths[path]
 	}
+}
+
+// TestIndexStatusOfAnIndexedLog covers a log that was indexed before: every
+// later status must be stored and listed, and only a finished run turns it back
+// into indexed.
+func TestIndexStatusOfAnIndexedLog(t *testing.T) {
+	_, lfm, logDir := newReadPositionTestServices(t, "status-of-indexed-log")
+	persistence := lfm.GetPersistence()
+	logPath := filepath.Join(logDir, "access.log")
+	rotated := logPath + ".1"
+	lfm.AddLogPath(logPath, "access", "access.log", "/etc/nginx/nginx.conf")
+
+	// A run can take less than a millisecond, which is a duration of 0.
+	finish := func(path string, duration time.Duration) {
+		t.Helper()
+		require.NoError(t, lfm.SaveIndexMetadata(path, 1, time.Now(), duration, nil, nil))
+	}
+	requireStatus := func(want IndexStatus) {
+		t.Helper()
+		stored, err := persistence.GetLogIndex(logPath)
+		require.NoError(t, err)
+		require.Equal(t, string(want), stored.IndexStatus)
+		listed, err := lfm.GetLogByPath(logPath)
+		require.NoError(t, err)
+		require.Equal(t, string(want), listed.IndexStatus)
+	}
+
+	finish(logPath, time.Second)
+	finish(rotated, time.Second)
+	requireStatus(IndexStatusIndexed)
+
+	for _, duration := range []time.Duration{time.Second, 0} {
+		for _, status := range []IndexStatus{IndexStatusQueued, IndexStatusIndexing, IndexStatusError} {
+			require.NoError(t, persistence.SetIndexStatus(logPath, string(status), 1, "failed"))
+			requireStatus(status)
+		}
+		finish(logPath, duration)
+		requireStatus(IndexStatusIndexed)
+	}
+}
+
+func TestResetIndexingTasksKeepsGivenPaths(t *testing.T) {
+	_, lfm, _ := newReadPositionTestServices(t, "reset-indexing-tasks")
+	persistence := lfm.GetPersistence()
+
+	statuses := map[string]IndexStatus{
+		"/var/log/nginx/queued.log":   IndexStatusQueued,
+		"/var/log/nginx/indexing.log": IndexStatusIndexing,
+		"/var/log/nginx/indexed.log":  IndexStatusIndexed,
+		"/var/log/nginx/error.log":    IndexStatusError,
+		"/var/log/nginx/kept.log":     IndexStatusIndexing,
+	}
+	for path, status := range statuses {
+		require.NoError(t, persistence.SetIndexStatus(path, string(status), 1, ""))
+	}
+	requireStatuses := func() {
+		t.Helper()
+		for path, want := range statuses {
+			stored, err := persistence.GetLogIndex(path)
+			require.NoError(t, err)
+			require.Equal(t, string(want), stored.IndexStatus, path)
+		}
+	}
+
+	require.NoError(t, persistence.ResetIndexingTasks("/var/log/nginx/kept.log"))
+	statuses["/var/log/nginx/queued.log"] = IndexStatusNotIndexed
+	statuses["/var/log/nginx/indexing.log"] = IndexStatusNotIndexed
+	requireStatuses()
+
+	require.NoError(t, persistence.ResetIndexingTasks())
+	statuses["/var/log/nginx/kept.log"] = IndexStatusNotIndexed
+	requireStatuses()
 }

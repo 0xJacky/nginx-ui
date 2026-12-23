@@ -89,6 +89,8 @@ Enables log indexing and the analytics features above. When it is off, the log l
 
 The log list can be filtered by index status. A log and its rotated files are one row with one status, and the filter matches that status. Sorted by index status in ascending order, the rows are listed as error, not indexed, queued, indexing, indexed.
 
+The status is that of the latest indexing run. A log that was indexed before shows as queued or indexing while it is indexed again, and as error when that run fails. The entries indexed earlier stay searchable, unless the index was rebuilt. After a restart, Nginx UI queues interrupted runs again.
+
 ## IndexPath
 
 - Type: `string`

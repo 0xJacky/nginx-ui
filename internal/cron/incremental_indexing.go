@@ -145,7 +145,7 @@ func indexLogFileIncrementally(logPath string, modernIndexer indexer.LogIndexer,
 
 	if err := performSingleFileIncrementalIndexing(logPath, modernIndexer, logFileManager); err != nil {
 		logger.Errorf("Failed incremental indexing for %s: %v", logPath, err)
-		if statusErr := setFileIndexStatus(logPath, string(indexer.IndexStatusError), logFileManager); statusErr != nil {
+		if statusErr := logFileManager.GetPersistence().SetIndexStatus(logPath, string(indexer.IndexStatusError), 0, err.Error()); statusErr != nil {
 			logger.Errorf("Failed to set error status for %s: %v", logPath, statusErr)
 		}
 		return false

@@ -41,7 +41,8 @@ func groupFiles(basePath string) ([]string, error) {
 }
 
 // indexLogGroupFiles indexes every file of a log group with bounded
-// concurrency. A file that fails is logged and skipped.
+// concurrency. A rotated file that fails is logged and skipped; the group fails
+// when its main log or every file does.
 func indexLogGroupFiles(basePath string, progressConfig *ProgressConfig, concurrency int, indexFile fileIndexFunc) (map[string]uint64, *time.Time, *time.Time, error) {
 	var progressTracker *ProgressTracker
 	if progressConfig != nil {
@@ -78,6 +79,7 @@ func indexLogGroupFiles(basePath string, progressConfig *ProgressConfig, concurr
 		mu                             sync.Mutex
 		docsCountMap                   = make(map[string]uint64)
 		overallMinTime, overallMaxTime *time.Time
+		mainFileErr, lastErr           error
 		wg                             sync.WaitGroup
 	)
 	concurrency = max(concurrency, 1)
@@ -101,6 +103,12 @@ func indexLogGroupFiles(basePath string, progressConfig *ProgressConfig, concurr
 				if progressTracker != nil {
 					progressTracker.FailFile(fp, err.Error())
 				}
+				mu.Lock()
+				defer mu.Unlock()
+				lastErr = err
+				if fp == basePath {
+					mainFileErr = err
+				}
 				return
 			}
 			if progressTracker != nil {
@@ -119,6 +127,15 @@ func indexLogGroupFiles(basePath string, progressConfig *ProgressConfig, concurr
 		}(filePath)
 	}
 	wg.Wait()
+
+	// A rotated file that cannot be read does not fail the group, but the group
+	// is not indexed without its main log or without any file at all.
+	if mainFileErr != nil {
+		return nil, nil, nil, fmt.Errorf("failed to index %s: %w", basePath, mainFileErr)
+	}
+	if len(docsCountMap) == 0 {
+		return nil, nil, nil, fmt.Errorf("failed to index every file of %s: %w", basePath, lastErr)
+	}
 
 	return docsCountMap, overallMinTime, overallMaxTime, nil
 }

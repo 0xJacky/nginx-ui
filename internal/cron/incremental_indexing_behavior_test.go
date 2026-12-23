@@ -460,3 +460,53 @@ func TestPerformIncrementalIndexingSkipsWithoutPrerequisites(t *testing.T) {
 	require.NoError(t, db.Model(&model.NginxLogIndex{}).Count(&count).Error)
 	assert.Zero(t, count)
 }
+
+// statusProbeIndexer records the stored status of a file while it is read.
+type statusProbeIndexer struct {
+	indexer.LogIndexer
+	probe func(path string)
+	err   error
+}
+
+func (p *statusProbeIndexer) IndexSingleFileWithProgress(path string, tracker *indexer.ProgressTracker) (uint64, *time.Time, *time.Time, error) {
+	p.probe(path)
+	if p.err != nil {
+		return 0, nil, nil, p.err
+	}
+	return p.LogIndexer.IndexSingleFileWithProgress(path, tracker)
+}
+
+// TestIndexLogFileIncrementallyStatusOfAnIndexedLog appends to an indexed log
+// and lets one run fail and the next one succeed.
+func TestIndexLogFileIncrementallyStatusOfAnIndexedLog(t *testing.T) {
+	pi, manager, db, logDir := newIndexingEnv(t)
+	logPath := filepath.Join(logDir, "access.log")
+	writeLog(t, logPath, logContent(testAccessLogLines[:3]...))
+	require.True(t, indexLogFileIncrementally(logPath, pi, manager))
+	require.NoError(t, db.Model(&model.NginxLogIndex{}).Where("path = ?", logPath).Update("index_duration", 1000).Error)
+	appendLog(t, logPath, logContent(testAccessLogLines[3:]...))
+
+	var during string
+	probe := &statusProbeIndexer{
+		LogIndexer: pi,
+		probe:      func(path string) { during = storedLogIndex(t, db, path).IndexStatus },
+		err:        errors.New("disk full"),
+	}
+	require.False(t, indexLogFileIncrementally(logPath, probe, manager))
+	assert.Equal(t, string(indexer.IndexStatusIndexing), during)
+	stored := storedLogIndex(t, db, logPath)
+	assert.Equal(t, string(indexer.IndexStatusError), stored.IndexStatus)
+	assert.Contains(t, stored.ErrorMessage, "disk full")
+
+	// The failed log is picked up again and recovers.
+	require.NoError(t, os.Chtimes(logPath, time.Now(), stored.LastModified.Add(time.Second)))
+	manager.AddLogPath(logPath, "access", "access.log", "/etc/nginx/nginx.conf")
+	listed, err := manager.GetLogByPath(logPath)
+	require.NoError(t, err)
+	require.True(t, needsIncrementalIndexing(listed, manager.GetPersistence()))
+	probe.err = nil
+	require.True(t, indexLogFileIncrementally(logPath, probe, manager))
+	stored = storedLogIndex(t, db, logPath)
+	assert.Equal(t, string(indexer.IndexStatusIndexed), stored.IndexStatus)
+	assert.EqualValues(t, 5, stored.DocumentCount)
+}
