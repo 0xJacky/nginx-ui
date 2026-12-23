@@ -283,8 +283,9 @@ Condition reasons:
 for a spec it does not fully cover yet: a host was added or `tls.key_type`
 changed. It is also true with `IssueFailed` when an internal error stopped an
 issuance after the certificate was saved: the certificate is served, and
-automatic renewal finishes the issuance. `CertNotFound` for an ACME ingress means no issuance has run since
-Nginx UI started; the next apply or reconcile pass starts one.
+automatic renewal finishes the issuance. `CertNotFound` for an ACME ingress
+means no issuance has run since Nginx UI started; the next apply or reconcile
+pass starts one.
 
 ### Certificates
 
