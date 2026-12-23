@@ -49,6 +49,7 @@ var envPrefixMap = map[string]interface{}{
 	"SITE_CHECK":     SiteCheckSettings,
 	"UPSTREAM_CHECK": UpstreamCheckSettings,
 	"INGRESS":        IngressSettings,
+	"INSPECT":        InspectSettings,
 	"TERMINAL":       TerminalSettings,
 	"WEBAUTHN":       WebAuthnSettings,
 	"BACKUP":         BackupSettings,
@@ -79,6 +80,7 @@ func init() {
 	sections.Set("site_check", SiteCheckSettings)
 	sections.Set("upstream_check", UpstreamCheckSettings)
 	sections.Set("ingress", IngressSettings)
+	sections.Set("inspect", InspectSettings)
 	sections.Set("terminal", TerminalSettings)
 	sections.Set("webauthn", WebAuthnSettings)
 	sections.Set("plugin", PluginSettings)
