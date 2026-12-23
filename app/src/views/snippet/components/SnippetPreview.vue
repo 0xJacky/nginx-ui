@@ -58,13 +58,20 @@ const result = ref<{ content: string, error?: string }>()
 const defaultLines = ref(new Set<string>())
 const isLoading = ref(false)
 
+const hasChangedValues = computed(() => Object.keys(values.value).length > 0)
+
 async function render() {
   isLoading.value = true
   try {
-    const [filled, defaults] = await Promise.all([
-      snippet.preview(props.content, withValues(true), props.fromPlugin),
-      snippet.preview(props.content, withValues(false), props.fromPlugin),
-    ])
+    const preview = (filled: boolean) => snippet.preview(props.content, withValues(filled), props.fromPlugin)
+    // UNIQUEID differs in every rendering, so with the default values there is
+    // nothing to compare.
+    const [filled, defaults] = hasChangedValues.value
+      ? await Promise.all([
+          preview(true),
+          preview(false),
+        ])
+      : await preview(false).then(r => [r, r])
     result.value = filled
     defaultLines.value = new Set(defaults.content.split('\n'))
   }
@@ -98,8 +105,6 @@ const undeclared = computed(() => {
     ...referencedKeys(props.content),
   ].filter(key => !keys.has(key)).map(key => `.${key}`)
 })
-
-const hasChangedValues = computed(() => Object.keys(values.value).length > 0)
 
 function optionsOf(row: VariableRow) {
   return row.options.map(o => ({ label: localize(o.labels, language.value) || o.value, value: o.value }))

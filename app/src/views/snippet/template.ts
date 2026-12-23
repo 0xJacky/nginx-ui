@@ -17,6 +17,8 @@ const providedKeys = new Set([
   'UNIXSOCKET',
   'NGINXUIUPSTREAM',
   'HTTP01PORT',
+  'ACCESSLOG',
+  'UNIQUEID',
 ])
 
 const fieldPattern = /(?:^|[\s(|,=])\.([A-Z_]\w*)/gi

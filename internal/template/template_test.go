@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/settings"
 	templ "github.com/0xJacky/Nginx-UI/template"
 	"github.com/stretchr/testify/assert"
@@ -322,5 +323,88 @@ func TestLetsEncryptTemplateWritesChallengePortAsTCPPort(t *testing.T) {
 		require.Contains(t, location.Content, "proxy_pass http://127.0.0.1:"+want+";")
 		require.NotContains(t, location.Content, "access_log")
 		require.NotContains(t, location.Content, "8081")
+	}
+}
+
+// A site made from the template keeps query strings out of its access log. The
+// format has another name in every rendering, since nginx refuses two formats
+// with the same one.
+func TestNginxUITemplateLogsWithoutQuery(t *testing.T) {
+	previous := settings.NginxSettings.AccessLogPath
+	t.Cleanup(func() { settings.NginxSettings.AccessLogPath = previous })
+	settings.NginxSettings.AccessLogPath = "/var/log/nginx/access.log"
+
+	names := map[string]bool{}
+	for range 2 {
+		detail, err := ParseTemplate(KindBlock, "nginx-ui.conf", nil)
+		require.NoError(t, err)
+		require.Len(t, detail.Locations, 1)
+		require.Len(t, detail.Directives, 1)
+		require.Equal(t, "access_log", detail.Directives[0].Directive)
+
+		path, name, _ := strings.Cut(detail.Directives[0].Params, " ")
+		require.Equal(t, "/var/log/nginx/access.log", path)
+		require.Regexp(t, `^nginx_ui_[0-9a-f]{8}$`, name)
+		names[name] = true
+
+		_, format, found := strings.Cut(detail.Custom, "log_format "+name+" ")
+		require.True(t, found, detail.Custom)
+		for _, variable := range []string{"$request ", `$request"`, "$request_uri", "$args", "$query_string", "$http_referer"} {
+			require.NotContains(t, format, variable)
+		}
+		require.Contains(t, format, `"$request_method $uri $server_protocol"`)
+
+		// The site editor writes the site and reads it back.
+		detail.NgxServer.Directives = append(detail.NgxServer.Directives, &nginx.NgxDirective{Directive: "listen", Params: "80"})
+		site := nginx.NgxConfig{Custom: detail.Custom, Servers: []*nginx.NgxServer{&detail.NgxServer}}
+		content, err := site.BuildConfig()
+		require.NoError(t, err)
+		saved, err := nginx.ParseNgxConfigByContent(content)
+		require.NoError(t, err)
+		require.Contains(t, saved.Custom, "log_format "+name+" ")
+		require.Len(t, saved.Servers, 1)
+		require.Contains(t, content, "access_log /var/log/nginx/access.log "+name+";")
+	}
+	require.Len(t, names, 2)
+}
+
+// fakeNginx makes nginx -V report the configure arguments, and nginx -T a
+// configuration in which only another site has an access log.
+func fakeNginx(t *testing.T, arguments string) {
+	t.Helper()
+	dir := t.TempDir()
+	siteLog := filepath.Join(dir, "shop.log")
+	require.NoError(t, os.WriteFile(siteLog, nil, 0o644))
+	script := "#!/bin/sh\ncase \"$1\" in\n-V) echo 'configure arguments: " + arguments + "' ;;\n" +
+		"-T) echo 'http {\naccess_log off;\nserver {\naccess_log " + siteLog + ";\n}\n}' ;;\nesac\n"
+	sbin := filepath.Join(dir, "nginx")
+	require.NoError(t, os.WriteFile(sbin, []byte(script), 0o755))
+
+	previous := *settings.NginxSettings
+	t.Cleanup(func() {
+		*settings.NginxSettings = previous
+		nginx.ResetHostNginxState()
+	})
+	settings.NginxSettings.SbinPath = sbin
+	nginx.ResetHostNginxState()
+}
+
+func TestTemplateAccessLog(t *testing.T) {
+	for _, tt := range []struct{ name, arguments, stored, want string }{
+		{"configured", "--http-log-path=/built/access.log", "/var/log/nginx/access.log", "/var/log/nginx/access.log"},
+		{"with a space", "", "/var/my logs/access.log", `"/var/my logs/access.log"`},
+		{"built in", "--prefix=/opt/nginx --http-log-path=/built/access.log", "", "/built/access.log"},
+		{"not the log of another site", "--prefix=/opt/nginx", "", "logs/access.log"},
+		{"ends the directive", "", "/a.log;\nreturn 200", "logs/access.log"},
+		{"ends the quote", "", `/a.log" combined`, "logs/access.log"},
+		{"holds a variable", "--http-log-path=/built/access.log", "/var/log/$host.log", "/built/access.log"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			fakeNginx(t, tt.arguments)
+			settings.NginxSettings.AccessLogPath = tt.stored
+			rendered, err := RenderText("t", "access_log {{.ACCESSLOG}};\n", nil)
+			require.NoError(t, err)
+			require.Equal(t, "access_log "+tt.want+";\n", rendered)
+		})
 	}
 }

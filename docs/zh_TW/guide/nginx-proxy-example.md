@@ -69,6 +69,8 @@ access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
 
 `$uri` 是不含查詢字串的路徑。Referer 也可能包含查詢字串，因此不記錄。如果不需要 Nginx UI 的存取日誌，可以改用 `access_log off;`。
 
+站點編輯器中內建的「Nginx UI」範本會自動加入這樣的日誌格式，使用唯一的名稱，並寫入 Nginx 的預設存取日誌。如果複製該站點，請在副本中重新命名日誌格式。
+
 既有的存取日誌如果包含查詢字串，請視為機密資料處理，包括其備份以及傳送到其他系統的副本。請求失敗時，錯誤日誌仍可能記錄完整的請求行。
 
 ### 官方 Docker 映像
@@ -77,8 +79,8 @@ access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
 
 如果您在更早的版本中掛載了 `/etc/nginx`，則以您目錄中的檔案為準：
 
-- 如果它是 v2.3.8 或更高版本自帶且未修改過的 `conf.d/nginx-ui.conf`，使用新映像啟動容器時會取代該檔案，舊檔案以 `.bak.<時間>` 為副檔名保留在同一目錄。設定了 `NGINX_UI_PRESERVE_BUNDLED_CONF=true` 時不會取代。
-- 如果修改過該檔案，或者它來自 v2.3.8 之前的版本，它會保持不變。除非您已自行設定該站點的存取日誌，否則它會繼續記錄查詢字串。
+- 如果它是 v1.4.2 或更高版本自帶且未修改過的 `conf.d/nginx-ui.conf`，使用新映像啟動容器時會取代該檔案，舊檔案以 `.bak.<時間>` 為副檔名保留在同一目錄。設定了 `NGINX_UI_PRESERVE_BUNDLED_CONF=true` 時不會取代。
+- 如果修改過該檔案，它會保持不變。除非您已自行設定該站點的存取日誌，否則它會繼續記錄查詢字串。
 
 要確認是否已更新，請在 `conf.d/nginx-ui.conf` 中尋找 `nginx_ui_docker`。如果沒有，且 server 區塊中沒有自己的 `access_log`，請自行加入日誌格式，然後測試並重新載入 Nginx：
 

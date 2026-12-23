@@ -73,6 +73,27 @@ teardown() { rm -rf "$TMP"; }
     diff -q "$ETC_NGINX/conf.d/"nginx-ui.conf.bak.* "$BATS_TEST_DIRNAME/fixtures/fixed-default.conf"
 }
 
+# Also proves that the shipped list knows the default of v1.4.2 to v2.3.7.
+@test "oldest official default is upgraded, an edited one is kept" {
+    old="$BATS_TEST_DIRNAME/fixtures/v1.4.2-default.conf"
+    target="$ETC_NGINX/conf.d/nginx-ui.conf"
+    cp "$BATS_TEST_DIRNAME/../nginx-ui.conf" "$TEMPLATE_DIR/conf.d/nginx-ui.conf"
+    HASH_FILE="$BATS_TEST_DIRNAME/../nginx-ui.conf.known-hashes"
+
+    sed 's/128M/256M/' "$old" > "$target"
+    cp "$target" "$TMP/edited.conf"
+    run init_config_main
+    [ "$status" -eq 0 ]
+    cmp "$target" "$TMP/edited.conf"
+    [ -z "$(ls "$ETC_NGINX/conf.d/" | grep -F .bak.)" ]
+
+    cp "$old" "$target"
+    run init_config_main
+    [ "$status" -eq 0 ]
+    cmp "$target" "$BATS_TEST_DIRNAME/../nginx-ui.conf"
+    cmp "$ETC_NGINX/conf.d/"nginx-ui.conf.bak.* "$old"
+}
+
 @test "unknown hash (customized) skips file and logs a message" {
     printf '# user-customized stub\n' > "$ETC_NGINX/conf.d/nginx-ui.conf"
     before=$(cat "$ETC_NGINX/conf.d/nginx-ui.conf")

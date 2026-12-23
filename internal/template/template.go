@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math/rand/v2"
 	dirPath "path"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"text/template"
@@ -216,6 +218,38 @@ func RenderBlock(name string, content []byte, bindData map[string]Variable) (Con
 	return parseContent(name, bytes.NewReader(content), bindData, false)
 }
 
+// defaultAccessLog prints the default access log of nginx as a directive
+// parameter: the configured one, or the one nginx was built with. The access
+// logs named in the nginx configuration do not count, they may belong to
+// another site. Finding it may run nginx, so that is left until a template
+// prints it.
+type defaultAccessLog struct{}
+
+func (defaultAccessLog) String() string {
+	path := accessLogParameter(settings.NginxSettings.AccessLogPath)
+	if path == "" {
+		path = accessLogParameter(nginx.GetConfigureArg("--http-log-path"))
+	}
+	if path == "" {
+		// What nginx is built with unless told otherwise, below its prefix.
+		path = "logs/access.log"
+	}
+	return path
+}
+
+// accessLogParameter writes a path as one directive parameter. It returns ""
+// for a value that is not a plain path.
+func accessLogParameter(path string) string {
+	path = filepath.ToSlash(path)
+	if !IsSafeNginxValue(path) || strings.ContainsAny(path, "\"'\\$") {
+		return ""
+	}
+	if strings.ContainsAny(path, " \t") {
+		return `"` + path + `"`
+	}
+	return path
+}
+
 // templateData is what a template is rendered with: the values every
 // template gets and the variables.
 func templateData(bindData map[string]Variable) gin.H {
@@ -224,6 +258,8 @@ func templateData(bindData map[string]Variable) gin.H {
 		"UNIXSOCKET":      settings.ListenerSettings.UnixSocket,
 		"NGINXUIUPSTREAM": settings.ListenerSettings.LocalUpstream(*cSettings.ServerSettings),
 		"HTTP01PORT":      settings.CertSettings.GetHTTPChallengePort(),
+		"ACCESSLOG":       defaultAccessLog{},
+		"UNIQUEID":        fmt.Sprintf("%08x", rand.Uint32()),
 	}
 	for k, v := range bindData {
 		data[k] = v.Value

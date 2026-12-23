@@ -90,6 +90,10 @@ access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
 hold a query as well. If you do not need an access log for Nginx UI, use
 `access_log off;` instead.
 
+The built-in "Nginx UI" template of the site editor adds such a format under a
+unique name and writes to the default access log of Nginx. If you copy that site,
+rename the format in the copy.
+
 Treat existing access logs that contain query strings as confidential, also where
 they are backed up or shipped to another system. The error log can still show the
 full request line when a request fails.
@@ -103,13 +107,12 @@ strings out of the access log in the same way. It still writes to
 If you mounted `/etc/nginx` with an earlier version, the file in your directory
 decides:
 
-- If it is the unchanged `conf.d/nginx-ui.conf` of v2.3.8 or later, it is replaced
+- If it is the unchanged `conf.d/nginx-ui.conf` of v1.4.2 or later, it is replaced
   when the container starts with the new image. The old file is kept next to it
   with the extension `.bak.<time>`. This does not happen when
   `NGINX_UI_PRESERVE_BUNDLED_CONF=true` is set.
-- If you changed the file, or it comes from a version before v2.3.8, it stays as
-  it is. It keeps logging query strings unless you already set the access log of
-  this site yourself.
+- If you changed the file, it stays as it is. It keeps logging query strings
+  unless you already set the access log of this site yourself.
 
 To check, look for `nginx_ui_docker` in `conf.d/nginx-ui.conf`. If it is missing
 and the server block has no `access_log` of its own, add the format yourself, then

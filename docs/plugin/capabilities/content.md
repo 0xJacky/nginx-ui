@@ -88,7 +88,8 @@ location ~* \.(?:css|js|png|jpe?g|gif|svg|webp)$ {
   `# Nginx UI Custom Start` and `# Nginx UI Custom End` is rendered the same
   way and added to the server's custom directives.
 - The template data is every variable under its key, plus `HTTPPORT` and
-  `HTTP01PORT`, the ports Nginx UI listens on.
+  `HTTP01PORT`, the ports Nginx UI listens on, `ACCESSLOG`, the default access
+  log of Nginx, and `UNIQUEID`, which differs each time the template is rendered.
 
 ::: v-pre
 Templates may use `{{.name}}`, `if`, `else` and `with`, and the functions

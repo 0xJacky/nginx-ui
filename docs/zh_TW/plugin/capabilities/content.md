@@ -69,7 +69,7 @@ location ~* \.(?:css|js|png|jpe?g|gif|svg|webp)$ {
 - `# Nginx UI Template Start` 與 `# Nginx UI Template End` 之間的標頭是 TOML，包含 `name`、`author`、`description`（各語言的文字）和 `variables`。請為每個範本設定 `name`，沒有時會顯示檔名。
 - 每個變數有 `type`（`string`、`boolean` 或 `select`）、各語言的 `name`、預設值 `value`，`select` 型別還有把每個選項對應到其標籤的 `mask`。
 - 結束行之後的所有內容是範本主體：一個 Go [text/template](https://pkg.go.dev/text/template)，輸出在 `server` 區塊中有效的 nginx 指令。`# Nginx UI Custom Start` 與 `# Nginx UI Custom End` 之間的選用部分會以同樣方式渲染，並加入 server 的自訂指令。
-- 範本資料是以鍵區分的每個變數，以及 `HTTPPORT` 和 `HTTP01PORT`，即 Nginx UI 監聽的連接埠。
+- 範本資料是以鍵區分的每個變數，以及 `HTTPPORT` 和 `HTTP01PORT`，即 Nginx UI 監聽的連接埠；還有 `ACCESSLOG`，即 Nginx 的預設存取日誌，以及每次渲染時都不同的 `UNIQUEID`。
 
 ::: v-pre
 範本可以使用 `{{.name}}`、`if`、`else` 和 `with`，以及函式 `and`、`or`、`not`、`eq`、`ne`、`lt`、`le`、`gt`、`ge`、`len`、`index`、`print`、`println`、`html`、`js` 和 `urlquery`。其他任何寫法（`range`、`define`、`template`、`block`、`printf`、`call`）都會被拒絕，因為迴圈和格式寬度可能讓渲染失去邊界。範本檔案最大 256 KiB，渲染後的每部分最大 1 MiB。
