@@ -113,7 +113,7 @@ The groups whose members are administrators, written like `AllowedGroups`. They 
 - With `AdminGroups` set, the groups decide the role of every user that was created this way, at **every login**. A role changed in Manage Users lasts until the next login.
 - A role that changes at a login applies at once to all sessions of the user. Between logins Nginx UI does not ask the provider, so an account that leaves the group stays an administrator until its next login; sessions last up to 24 hours. Change the role or disable the user in Nginx UI to act immediately.
 - Without `AdminGroups`, created users are read-only. An administrator can change the role in Manage Users, and it stays that way.
-- The last enabled administrator keeps the role even after leaving the group, so nobody is locked out. The log says so.
+- The last enabled administrator keeps the role even after leaving the group, and the log says so. That does not guarantee access: if this user was created by OIDC and leaves **all** groups, or the provider stops sending the groups, its next OIDC login is refused. Unless an administrator set a password for it, nobody may be able to sign in as an administrator. The [`reset-password`](./reset-password) command recovers the instance. To avoid this, keep an administrator who signs in with a password.
 
 ### How created users behave
 

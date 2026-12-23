@@ -35,7 +35,7 @@ The server checks the role on every request. The web interface only hides what w
 ## Changing a role
 
 - A change applies at once, also to sessions that are already open. Open terminals and live connections of the user are closed.
-- At least one enabled administrator always remains. Demoting, disabling or deleting the last one is refused.
+- At least one enabled administrator always remains. Demoting, disabling or deleting the last one is refused. This check does not look at whether that administrator can sign in: one created by OIDC is refused at the next OIDC login after leaving all of its groups, and has no password unless an administrator set one, see [AdminGroups](./config-oidc#admingroups).
 - If nobody can sign in as an administrator any more, [`reset-password`](./reset-password) makes the initial user an enabled administrator with a new password.
 - Users created at an OIDC login get their role from their groups, see [AdminGroups](./config-oidc#admingroups).
 

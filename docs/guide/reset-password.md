@@ -1,6 +1,6 @@
 # Reset Initial User Password
 
-The `reset-password` command allows you to reset the initial administrator account's password to a randomly generated 12-character password that includes uppercase letters, lowercase letters, numbers, and special symbols. It also re-enables the account and makes it an administrator again, so it can recover from a disabled or read-only state.
+The `reset-password` command allows you to reset the initial administrator account's password to a randomly generated 12-character password that includes uppercase letters, lowercase letters, numbers, and special symbols. It also re-enables the account and makes it an administrator again, so it can recover from a disabled or read-only state. It also helps when no administrator can sign in any more, for example because the only one was [created by OIDC](./config-oidc#creating-users-on-the-first-login) and has left all of its groups.
 
 This feature was introduced in `v2.0.0-rc.4`.
 
