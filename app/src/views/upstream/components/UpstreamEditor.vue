@@ -509,7 +509,6 @@ async function save() {
 
         <AFormItem
           :label="$gettext('Session Persistence')"
-          :extra="$gettext('Keeps a client on the same server with a cookie. Turn it on only for applications that store sessions on the server itself: it makes the load less even.')"
         >
           <ATooltip :title="isStickyLocked ? stickyRequirement : ''">
             <ASwitch
@@ -519,6 +518,9 @@ async function save() {
               data-testid="upstream-sticky-enabled"
             />
           </ATooltip>
+          <div class="mt-2 text-gray-500 dark:text-gray-400">
+            {{ $gettext('Keeps a client on the same server with a cookie. Turn it on only for applications that store sessions on the server itself: it makes the load less even.') }}
+          </div>
           <div
             v-if="form.isSticky"
             class="mt-3 grid grid-cols-1 gap-x-4 md:grid-cols-2"
