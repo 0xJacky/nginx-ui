@@ -209,7 +209,8 @@ func (p *wsProxy) Proxy(writer http.ResponseWriter, request *http.Request) {
 
 // handshake sends the handshake request and reads the backend's final answer:
 // a regular response or a switch to the WebSocket protocol, anything else is
-// an error. The returned reader holds what the backend already sent after the
+// an error. The cookies of the backend are removed from the answer, see
+// FilterCookieHeaders. The returned reader holds what the backend already sent after the
 // answer. The body of a regular response has to arrive before the deadline too;
 // a stream may stay idle for as long as both sides want.
 func (p *wsProxy) handshake(remoteConn net.Conn, req *http.Request) (*http.Response, *bufio.Reader, error) {
@@ -235,6 +236,7 @@ func (p *wsProxy) handshake(remoteConn net.Conn, req *http.Request) (*http.Respo
 			// The error quotes the backend, so keep it short for the log.
 			return nil, nil, fmt.Errorf("read websocket handshake answer: %s", boundedLogValue(err.Error()))
 		}
+		FilterCookieHeaders(response.Header, NoCookieAllowed)
 		switch code := response.StatusCode; {
 		case code == http.StatusSwitchingProtocols:
 			if !upgradesToWebSocket(response.Header) {

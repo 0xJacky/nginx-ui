@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
@@ -898,4 +899,77 @@ func TestNewHTTPHandlerRPCStripsHandshakeCredentials(t *testing.T) {
 			assert.Equal(t, tc.want, params.Query)
 		})
 	}
+}
+
+// pluginSetCookies are cookies a plugin tries to set. Only the first may reach
+// the browser, the others would replace a cookie of Nginx UI.
+var pluginSetCookies = []string{
+	"theme=dark; Path=/",
+	middleware.SecureSessionCookieName + "=plugin; Path=/",
+	middleware.SecureSessionCookieName + "_http=plugin; Path=/",
+	"=" + middleware.SecureSessionCookieName + "_http=plugin",
+	"secure_session_id=plugin; Path=/",
+}
+
+func TestNewHTTPHandlerUnixProxyKeepsHostCookies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix sockets are not reliable in this test environment")
+	}
+	dir := socketTempDir(t)
+	startUnixHTTPServer(t, dir, func(w http.ResponseWriter, r *http.Request) {
+		w.Header()["Set-Cookie"] = pluginSetCookies
+		w.Header().Set("Clear-Site-Data", `"cookies"`)
+		if middleware.IsWebSocketUpgrade(r) {
+			upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+			conn, err := upgrader.Upgrade(w, r, w.Header())
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_ = conn.WriteMessage(websocket.TextMessage, []byte("hello"))
+			return
+		}
+		_, _ = w.Write([]byte("body"))
+	})
+	host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("unix"), dataDir: dir}
+	server := newUnixProxyServer(t, host)
+
+	resp, err := http.Get(server.URL + "/plugins/official.http/http/echo")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, pluginSetCookies[:1], resp.Header.Values("Set-Cookie"))
+	assert.Empty(t, resp.Header.Values("Clear-Site-Data"))
+
+	conn, resp, err := websocket.DefaultDialer.Dial(
+		"ws"+strings.TrimPrefix(server.URL, "http")+"/plugins/official.http/http/events", nil)
+	require.NoError(t, err)
+	defer conn.Close()
+	assert.Equal(t, pluginSetCookies[:1], resp.Header.Values("Set-Cookie"))
+	assert.Empty(t, resp.Header.Values("Clear-Site-Data"))
+	_, message, err := conn.ReadMessage()
+	require.NoError(t, err)
+	assert.Equal(t, "hello", string(message))
+}
+
+func TestNewHTTPHandlerRPCKeepsHostCookies(t *testing.T) {
+	caller := newFakeCaller()
+	caller.results[protocol.MethodHTTPHandle] = protocol.HTTPHandleResult{
+		Headers: map[string][]string{
+			"Set-Cookie":      pluginSetCookies,
+			"set-cookie":      pluginSetCookies[1:],
+			"clear-site-data": {`"cookies"`},
+			"X-Reply":         {"brewed"},
+		},
+	}
+	host := &fakeHTTPHost{info: enabledInfo(), manifest: httpManifest("rpc"), caller: caller}
+	c, recorder := newHTTPTestContext(http.MethodGet, "/api/plugins/official.http/http/echo",
+		nil, "official.http", "/echo")
+
+	NewHTTPHandler(host)(c)
+
+	assert.Equal(t, http.StatusOK, recorder.Code)
+	assert.Equal(t, pluginSetCookies[:1], recorder.Header().Values("Set-Cookie"))
+	assert.Empty(t, recorder.Header().Values("Clear-Site-Data"))
+	assert.Equal(t, "brewed", recorder.Header().Get("X-Reply"))
 }

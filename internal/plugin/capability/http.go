@@ -190,7 +190,9 @@ func serveHTTPUnix(c *gin.Context, h HTTPHost, id, subPath string) {
 	requestPath := c.Request.URL.Path
 	prefix := pluginHTTPPrefix(requestPath, subPath)
 	proxy := &httputil.ReverseProxy{
-		Transport:     &http.Transport{DialContext: dial},
+		// A plugin must not replace or clear the cookies of Nginx UI.
+		Transport: middleware.NewCookieFilterTransport(
+			&http.Transport{DialContext: dial}, middleware.PluginCookieAllowed),
 		FlushInterval: -1, // stream every write immediately.
 		// Rewrite, not Director: the proxy drops the headers a client names
 		// in Connection before Rewrite runs and after Director returns, so a
@@ -470,6 +472,7 @@ func serveHTTPRPC(c *gin.Context, h HTTPHost, id, subPath string) {
 	// without changing the browser URL, so it would bypass the Location check
 	// below. X-Accel-Buffering stays, it only tunes streaming.
 	removeHeader(headers, headerAccelRedirect)
+	middleware.FilterCookieHeaders(headers, middleware.PluginCookieAllowed)
 	// Check the Location before any header or body is written: an rpc plugin
 	// must not redirect out of its own route, as the unix proxy does not.
 	if !redirectLocationsAllowed(status, headers, requestPath, pluginHTTPPrefix(requestPath, subPath)) {

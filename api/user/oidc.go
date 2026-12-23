@@ -85,7 +85,7 @@ func OIDCCallback(c *gin.Context) {
 		return
 	}
 
-	state, err := c.Cookie("oidc_state")
+	state, err := c.Cookie(middleware.OIDCStateCookieName)
 	if err != nil {
 		respondOIDCError(c, redirectUri, http.StatusBadRequest, "State cookie not found", nil)
 		return
@@ -96,7 +96,7 @@ func OIDCCallback(c *gin.Context) {
 		return
 	}
 
-	c.SetCookie("oidc_state", "", -1, "/", "", cSettings.ServerSettings.EnableHTTPS, true)
+	c.SetCookie(middleware.OIDCStateCookieName, "", -1, "/", "", cSettings.ServerSettings.EnableHTTPS, true)
 
 	endpoint := settings.OIDCSettings.Endpoint
 	clientId := settings.OIDCSettings.ClientId
@@ -378,7 +378,7 @@ func GetOIDCUri(c *gin.Context) {
 
 	state := "nginx-ui-oidc_" + hex.EncodeToString(b)
 
-	c.SetCookie("oidc_state", state, 300, "/", "", cSettings.ServerSettings.EnableHTTPS, true)
+	c.SetCookie(middleware.OIDCStateCookieName, state, 300, "/", "", cSettings.ServerSettings.EnableHTTPS, true)
 
 	c.JSON(http.StatusOK, gin.H{
 		"uri": oauth2Config.AuthCodeURL(state),

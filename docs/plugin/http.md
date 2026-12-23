@@ -31,6 +31,15 @@ transports, whatever its casing, while keeping `X-Accel-Buffering`: nginx
 would follow an internal redirect past these checks without changing the
 browser URL, and buffering only tunes streaming.
 
+A plugin may set cookies of its own, but not those of Nginx UI. The bridge
+removes a `Set-Cookie` value that has no valid name or one of these names:
+`_nginx_ui_secure_session`, `_nginx_ui_secure_session_http`, `oidc_state`,
+`casdoor_state` and `secure_session_id`. It also removes `Clear-Site-Data`,
+which would delete the cookies and storage of Nginx UI. Requests reach the
+plugin without cookies, see [Who Is Calling](#who-is-calling), and when the
+plugin runs on another node of the cluster, none of its cookies reach the
+browser. Keep state on the plugin's side or in the browser bundle instead.
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }

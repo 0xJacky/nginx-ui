@@ -10,6 +10,8 @@ outline: [2, 3]
 
 橋接也會在兩種傳輸方式下從外掛回應中移除任意大小寫的 `X-Accel-Redirect`，同時保留 `X-Accel-Buffering`：nginx 會在不改變瀏覽器網址的情況下跟隨內部重新導向，繞過上述檢查；緩衝只影響串流。
 
+外掛可以設定自己的 Cookie，但不能設定 Nginx UI 的 Cookie。沒有有效名稱的 `Set-Cookie`，以及名稱為 `_nginx_ui_secure_session`、`_nginx_ui_secure_session_http`、`oidc_state`、`casdoor_state` 或 `secure_session_id` 的 `Set-Cookie` 會被刪除。`Clear-Site-Data` 也會被刪除，因為它會清除 Nginx UI 的 Cookie 和儲存空間。轉送給外掛的請求不帶 Cookie；外掛執行在叢集的其他節點上時，它設定的 Cookie 都不會到達瀏覽器。請把狀態儲存在外掛一側或瀏覽器套件中。
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }

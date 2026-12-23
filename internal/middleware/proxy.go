@@ -126,7 +126,7 @@ func Proxy() gin.HandlerFunc {
 			return
 		}
 
-		proxy.Transport = nodeauth.NewTransport(node, customTransport)
+		proxy.Transport = NewCookieFilterTransport(nodeauth.NewTransport(node, customTransport), NoCookieAllowed)
 
 		route := c.FullPath()
 		isServiceToken := internalmcp.IsServiceTokenRequest(c)

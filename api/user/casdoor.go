@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	casdoorStateCookie = "casdoor_state"
+	casdoorStateCookie = middleware.CasdoorStateCookieName
 	casdoorStateMaxAge = 300
 )
 

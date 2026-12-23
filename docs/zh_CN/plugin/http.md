@@ -10,6 +10,8 @@ outline: [2, 3]
 
 桥接还会在两种传输方式下从插件响应中移除任意大小写的 `X-Accel-Redirect`，同时保留 `X-Accel-Buffering`：nginx 会在不改变浏览器地址的情况下跟随内部重定向，绕过上述检查；缓冲只影响流式传输。
 
+插件可以设置自己的 Cookie，但不能设置 Nginx UI 的 Cookie。没有有效名称的 `Set-Cookie`，以及名称为 `_nginx_ui_secure_session`、`_nginx_ui_secure_session_http`、`oidc_state`、`casdoor_state` 或 `secure_session_id` 的 `Set-Cookie` 会被删除。`Clear-Site-Data` 也会被删除，因为它会清除 Nginx UI 的 Cookie 和存储。转发给插件的请求不带 Cookie；插件运行在集群的其他节点上时，它设置的 Cookie 都不会到达浏览器。请把状态保存在插件一侧或浏览器包中。
+
 ```json [plugin.json]
 "capabilities": ["http"],
 "http": { "listen": "unix" }
