@@ -45,7 +45,8 @@ unknown variable fails the configuration test.
 
 Nginx has no variable that holds all request headers; the configured list is
 how more are added. `$request_body` is only set for bodies nginx reads into
-memory, which also keeps the datagram small.
+memory, which also keeps the datagram small: with `client_body_buffer_size`
+near 64 KiB a line can exceed the UDP limit, and nginx drops it.
 
 ## Credentials
 
@@ -129,3 +130,10 @@ come back when it ends, so it leaves the deny file on time.
   into one refresh of the sources, so one reload of nginx. Loopback, private
   and link-local addresses, the IP whitelist and the trusted proxies are never
   blocked automatically.
+- Country blocks take a two-letter code. At each refresh the source turns
+  every blocked country into its networks from the GeoLite database Nginx UI
+  downloads, merges adjacent networks into as few prefixes as cover them, and
+  keeps the result until the database file changes. Without the database a
+  country block cannot be added, and a refresh fails, so the deny file keeps
+  its last content instead of letting the country in. The country of the
+  person adding the block is refused.

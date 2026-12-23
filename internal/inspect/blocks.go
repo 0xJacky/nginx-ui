@@ -10,7 +10,9 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/security/blocklist"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
+	"github.com/uozi-tech/cosy/geoip"
 	"github.com/uozi-tech/cosy/logger"
+	"gorm.io/gen"
 )
 
 // BlocklistKind is the blocklist source kind that serves the inspection
@@ -47,20 +49,32 @@ func (blockSource) Kinds() []blocklist.Kind {
 	}}
 }
 
-// Fetch implements blocklist.Source: the active network blocks, and the time
-// until the next one expires so that it leaves the file on time.
+// Fetch implements blocklist.Source: the active network blocks, the networks
+// of the blocked countries, and the time until the next block ends so that it
+// leaves the file on time. Without the GeoLite database a country cannot be
+// expanded; the fetch then fails and the file keeps its last content rather
+// than letting a blocked country in.
 func (blockSource) Fetch(ctx context.Context, _ string, _ map[string]string) (blocklist.Result, error) {
-	blocks, err := ActiveBlocks(ctx, time.Now())
+	now := time.Now()
+	blocks, err := ActiveBlocks(ctx, now)
 	if err != nil {
 		return blocklist.Result{}, err
 	}
-	return resultOf(blocks, time.Now()), nil
+	return resultOf(blocks, countries, now)
 }
 
-func resultOf(blocks []*model.InspectBlock, now time.Time) blocklist.Result {
+func resultOf(blocks []*model.InspectBlock, x *countryExpander, now time.Time) (blocklist.Result, error) {
 	var result blocklist.Result
 	var next time.Time
+	var codes []string
+	reasons := map[string]string{}
 	for _, b := range blocks {
+		if b.Country != "" {
+			if _, ok := reasons[b.Country]; !ok {
+				codes = append(codes, b.Country)
+			}
+			reasons[b.Country] = b.Reason
+		}
 		if b.ExpiresAt != nil && (next.IsZero() || b.ExpiresAt.Before(next)) {
 			next = *b.ExpiresAt
 		}
@@ -68,10 +82,25 @@ func resultOf(blocks []*model.InspectBlock, now time.Time) blocklist.Result {
 			result.Entries = append(result.Entries, blocklist.Entry{CIDR: b.CIDR, Reason: b.Reason})
 		}
 	}
+	if len(codes) > 0 {
+		networks, err := x.Networks(codes)
+		if err != nil {
+			return blocklist.Result{}, err
+		}
+		for _, code := range codes {
+			reason := "country " + code
+			if r := reasons[code]; r != "" {
+				reason += ": " + r
+			}
+			for _, prefix := range networks[code] {
+				result.Entries = append(result.Entries, blocklist.Entry{CIDR: blocklist.FormatPrefix(prefix), Reason: reason})
+			}
+		}
+	}
 	if !next.IsZero() {
 		result.TTLSeconds = max(int(next.Sub(now).Seconds())+1, minBlockTTL)
 	}
-	return result
+	return result, nil
 }
 
 // ActiveBlocks returns the blocks that have not expired.
@@ -82,11 +111,14 @@ func ActiveBlocks(ctx context.Context, now time.Time) ([]*model.InspectBlock, er
 
 // BlockRequest describes a block to add.
 type BlockRequest struct {
-	CIDR   string
-	Reason string
-	Rule   string
-	Origin string
-	By     string
+	// CIDR is an address or network to block, or empty with Country.
+	CIDR string
+	// Country is a two-letter country code whose networks are blocked.
+	Country string
+	Reason  string
+	Rule    string
+	Origin  string
+	By      string
 	// Duration ends the block after this long; 0 keeps it.
 	Duration time.Duration
 	// Requester is the address of the person asking, which the block must
@@ -103,20 +135,25 @@ func normalize(cidr string) (string, netip.Prefix, error) {
 	return blocklist.FormatPrefix(prefix), prefix, nil
 }
 
-// AddBlock stores a block. An active block of the same network is updated
-// instead: its reason, and its end when the new one lasts longer.
+// AddBlock stores a block of a network or a country. An active block of the
+// same network or country is updated instead: its reason, and its end when
+// the new one lasts longer.
 func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.InspectBlock, error) {
-	cidr, prefix, err := normalize(req.CIDR)
-	if err != nil {
-		return nil, err
-	}
-	if containsLoopback(prefix) {
-		return nil, ErrBlocksLoopback
-	}
-	if req.Requester != "" {
-		if addr, err := netip.ParseAddr(req.Requester); err == nil && prefix.Contains(addr.Unmap()) {
-			return nil, ErrBlocksSelf
+	q := query.InspectBlock
+	var cidr, country string
+	var same gen.Condition
+	if req.Country != "" {
+		code, err := checkCountry(req)
+		if err != nil {
+			return nil, err
 		}
+		country, same = code, q.Country.Eq(code)
+	} else {
+		normalized, err := checkNetwork(req)
+		if err != nil {
+			return nil, err
+		}
+		cidr, same = normalized, q.CIDR.Eq(normalized)
 	}
 	if req.Origin == "" {
 		req.Origin = model.InspectBlockManual
@@ -127,15 +164,14 @@ func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.Insp
 		expires = &t
 	}
 
-	q := query.InspectBlock
-	found, err := q.WithContext(ctx).Where(q.CIDR.Eq(cidr)).
+	found, err := q.WithContext(ctx).Where(same).
 		Where(q.Where(q.ExpiresAt.IsNull()).Or(q.ExpiresAt.Gt(now))).Limit(1).Find()
 	if err != nil {
 		return nil, err
 	}
 	if len(found) > 0 {
 		existing := found[0]
-		existing.Reason = req.Reason
+		existing.Reason = strings.TrimSpace(req.Reason)
 		if existing.ExpiresAt != nil && (expires == nil || expires.After(*existing.ExpiresAt)) {
 			existing.ExpiresAt = expires
 		}
@@ -148,6 +184,7 @@ func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.Insp
 
 	block := &model.InspectBlock{
 		CIDR:      cidr,
+		Country:   country,
 		Reason:    strings.TrimSpace(req.Reason),
 		Rule:      req.Rule,
 		Origin:    req.Origin,
@@ -155,6 +192,43 @@ func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.Insp
 		ExpiresAt: expires,
 	}
 	return block, q.WithContext(ctx).Create(block)
+}
+
+// checkNetwork normalizes a network and refuses the loopback network and one
+// that contains the requester.
+func checkNetwork(req BlockRequest) (string, error) {
+	cidr, prefix, err := normalize(req.CIDR)
+	if err != nil {
+		return "", err
+	}
+	if containsLoopback(prefix) {
+		return "", ErrBlocksLoopback
+	}
+	if req.Requester != "" {
+		if addr, err := netip.ParseAddr(req.Requester); err == nil && prefix.Contains(addr.Unmap()) {
+			return "", ErrBlocksSelf
+		}
+	}
+	return cidr, nil
+}
+
+// checkCountry normalizes a country code, refuses the country of the
+// requester, and needs the database that turns a country into networks.
+func checkCountry(req BlockRequest) (string, error) {
+	if req.CIDR != "" {
+		return "", ErrBadNetwork
+	}
+	code, err := NormalizeCountry(req.Country)
+	if err != nil {
+		return "", err
+	}
+	if !countries.Available() {
+		return "", ErrNoCountryDB
+	}
+	if req.Requester != "" && strings.EqualFold(geoip.ParseIP(req.Requester), code) {
+		return "", ErrBlocksSelf
+	}
+	return code, nil
 }
 
 // RemoveBlock deletes a block. It stays in the recycle bin of the table.
