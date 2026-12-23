@@ -186,6 +186,10 @@ location / {
 |    變數名     |           描述            |
 |:----------:|:-----------------------:|
 |  HTTPPORT  |     Nginx UI 監聽的連接埠      |
+| UNIXSOCKET | Nginx UI 的 Unix 通訊端路徑，使用 TCP 時為空 |
+| NGINXUIUPSTREAM | 指向本機 Nginx UI 的完整 `proxy_pass` 目標，例如 `http://127.0.0.1:9000` 或 `https://unix:/run/nginx-ui/nginx-ui.sock:` |
 | HTTP01PORT | 用於 HTTP01 Challenge 的連接埠 |
+| ACCESSLOG | Nginx 的預設存取日誌，例如 `/var/log/nginx/access.log` |
+| UNIQUEID | 每次渲染範本時都不同的八位十六進位數，用於必須唯一的名稱，例如 `log_format` |
 
 上述變數可以直接在設定部分使用，無需在頭部定義。

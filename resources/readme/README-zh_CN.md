@@ -382,6 +382,11 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+# Keep query strings out of the access log
+log_format nginx_ui '$remote_addr - $remote_user [$time_local] '
+                    '"$request_method $uri $server_protocol" '
+                    '$status $body_bytes_sent "-" "$http_user_agent"';
+
 server {
     listen  443       ssl;
     listen  [::]:443  ssl;
@@ -391,6 +396,8 @@ server {
 
     ssl_certificate     /path/to/ssl_cert;
     ssl_certificate_key /path/to/ssl_cert_key;
+
+    access_log  /var/log/nginx/nginx-ui.access.log  nginx_ui;
 
     location / {
         proxy_set_header    Host                $host;
