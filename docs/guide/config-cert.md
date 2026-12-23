@@ -41,7 +41,7 @@ the remaining validity is less than or equal to the configured number of days. T
 30 minutes, but a check does not issue a new certificate before the threshold is reached.
 
 A failed renewal is tried again after 12 hours. When an internal error stops an issuance or a renewal after the new files
-were saved, the certificate is shown as failed, and the next try only loads the files into Nginx and sends them to the
+were saved, the certificate is shown as failed. If its automatic renewal is on, the next try only loads the files into Nginx and sends them to the
 nodes, without a new order. An issuance that failed before that is not repeated automatically.
 
 The `RenewalInterval` name is retained for configuration compatibility. Existing configured values are preserved and

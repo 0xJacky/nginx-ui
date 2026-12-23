@@ -281,6 +281,8 @@ func TestAutoCertFinishesARenewalInterruptedAfterWrite(t *testing.T) {
 	require.NoError(t, pt.db.Model(record).Updates(&model.Cert{
 		DelegatedNodeID: node.ID, RemoteSSLCertificatePath: "/etc/nginx/c.cer", RemoteSSLCertificateKeyPath: "/etc/nginx/c.key",
 	}).Error)
+	// A record from before the status was stored.
+	require.NoError(t, pt.db.Exec("UPDATE certs SET status = NULL, last_error = NULL").Error)
 	pt.panicAfterWrite(t)
 
 	AutoCert()
@@ -318,6 +320,64 @@ func TestAutoCertLeavesALaterIssuanceAlone(t *testing.T) {
 			assert.Zero(t, pt.loads)
 		})
 	}
+}
+
+// A try that cannot read the files fails, and the one after it still finishes.
+func TestAutoCertFinishesAfterAFailedTry(t *testing.T) {
+	pt := newPanicTest(t)
+	pt.panicAfterWrite(t)
+	first, err := IssueWithRecord("example.com", issueTestPayload(), nopLogger(t))
+	require.ErrorIs(t, err, ErrIssueInterruptedAfterWrite)
+	pt.passCooldown(t, first.ID)
+	path := pt.record(t, first.ID).SSLCertificatePath
+	require.NoError(t, os.Rename(path, path+".away"))
+	AutoCert()
+	got := pt.record(t, first.ID)
+	assert.Contains(t, got.LastAutoRenewError, "get certificate info error")
+	assert.Zero(t, pt.loads)
+
+	require.NoError(t, os.Rename(path+".away", path))
+	pt.passCooldown(t, first.ID)
+	AutoCert()
+	assert.Equal(t, StateValid, pt.state(pt.record(t, first.ID)))
+	assert.Equal(t, 1, pt.loads)
+	assert.Equal(t, 1, pt.orders)
+}
+
+// The pass works on the records it loaded at its start. The user may issue the
+// certificate again before it gets to this one.
+func TestAutoCertDoesNotOverwriteANewerIssuance(t *testing.T) {
+	for _, status := range []string{model.CertStatusPending, model.CertStatusFailure} {
+		t.Run(status, func(t *testing.T) {
+			pt := newPanicTest(t)
+			pt.panicAfterWrite(t)
+			record, err := IssueWithRecord("example.com", issueTestPayload(), nopLogger(t))
+			require.ErrorIs(t, err, ErrIssueInterruptedAfterWrite)
+			pt.passCooldown(t, record.ID)
+			loaded := pt.record(t, record.ID)
+			stale := *loaded
+			lastError := map[bool]string{true: "unauthorized"}[status == model.CertStatusFailure]
+			require.NoError(t, pt.db.Model(&model.Cert{}).Where("id = ?", record.ID).
+				Updates(map[string]any{"status": status, "last_error": lastError, "last_attempt_at": time.Now()}).Error)
+
+			autoCert(loaded)
+			got := pt.record(t, record.ID)
+			assert.Equal(t, status, got.Status)
+			assert.Equal(t, lastError, got.LastError)
+			assert.Empty(t, pt.eventTypes())
+			assert.Zero(t, pt.notifications(t, "Renew Certificate Success"))
+
+			// The same for a record that is due and was ordered again.
+			clearCertFailure(&stale)
+			assert.Equal(t, status, pt.record(t, record.ID).Status)
+		})
+	}
+}
+
+func nopLogger(t *testing.T) *Logger {
+	log := NewLogger()
+	t.Cleanup(log.Close)
+	return log
 }
 
 func TestIssueForNodeReportsAPanic(t *testing.T) {

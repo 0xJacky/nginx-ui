@@ -93,7 +93,12 @@ func autoCert(certModel *model.Cert) {
 
 	certificate, err := getCertificate(certModel.SSLCertificatePath)
 	if err != nil {
-		handleAutoRenewFailure(certModel, log, targetName, fmt.Errorf("get certificate info error: %w", err))
+		err = fmt.Errorf("get certificate info error: %w", err)
+		if wasInterruptedAfterWrite(certModel) {
+			// Keep the reason in front, so the next try still finishes the issuance.
+			err = fmt.Errorf("%w (%w)", ErrIssueInterruptedAfterWrite, err)
+		}
+		handleAutoRenewFailure(certModel, log, targetName, err)
 		return
 	}
 	certInfo := certificateInfo(certificate)
@@ -106,11 +111,14 @@ func autoCert(certModel *model.Cert) {
 	}
 	if !due {
 		if wasInterruptedAfterWrite(certModel) {
-			if err = finishInterruptedIssue(certModel); err != nil {
+			finished, err := finishInterruptedIssue(certModel, log)
+			if err != nil {
 				handleAutoRenewFailure(certModel, log, targetName, err)
 				return
 			}
-			completeAutoRenew(certModel, targetName, now)
+			if finished {
+				completeAutoRenew(certModel, targetName, now)
+			}
 		}
 		return
 	}
@@ -178,38 +186,57 @@ func completeAutoRenew(certModel *model.Cert, targetName string, at time.Time) {
 // stopped with ErrIssueInterruptedAfterWrite.
 func wasInterruptedAfterWrite(certModel *model.Cert) bool {
 	_, lastError, failed := lastRenewal(certModel)
-	return failed && lastError == ErrIssueInterruptedAfterWrite.Error()
+	return failed && strings.HasPrefix(lastError, ErrIssueInterruptedAfterWrite.Error())
 }
 
 // finishInterruptedIssue loads the files of an issuance that was interrupted
 // after they were written. The certificate is not due for renewal, so another
-// order would only count against the rate limits of the CA.
-func finishInterruptedIssue(certModel *model.Cert) (err error) {
+// order would only count against the rate limits of the CA. It reports false
+// when the record changed since it was loaded, because the user issues the
+// certificate again: that issuance decides about the record.
+func finishInterruptedIssue(certModel *model.Cert, log *Logger) (finished bool, err error) {
 	lock()
 	defer unlock()
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Finishing the issuance of certificate %d panicked: %v\n%s", certModel.ID, r, debug.Stack())
-			err = ErrIssueInterruptedAfterWrite
+			finished, err = false, ErrIssueInterruptedAfterWrite
 		}
 	}()
+	log.Info(translation.C("[Nginx UI] Reloading nginx"))
 	loadFiles(certModel.SSLCertificatePath, certModel.SSLCertificateKeyPath)
-	return nil
+
+	// Records from before these columns existed hold NULL in them.
+	result := model.UseDB().Model(&model.Cert{}).
+		Where("id = ? AND COALESCE(status, '') = ? AND COALESCE(last_error, '') = ? AND last_auto_renew_error = ?",
+			certModel.ID, certModel.Status, certModel.LastError, certModel.LastAutoRenewError).
+		Updates(map[string]any{
+			"status":                model.CertStatusSuccess,
+			"last_error":            "",
+			"last_auto_renew_error": "",
+		})
+	if result.Error != nil {
+		return false, fmt.Errorf("%w (%w)", ErrIssueInterruptedAfterWrite, result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return false, nil
+	}
+	log.Info(translation.C("[Nginx UI] Finished"))
+	return true, nil
 }
 
 // loadFiles is a seam for tests.
 var loadFiles = loadIssuedFiles
 
-// clearCertFailure turns a failed record into an issued one.
+// clearCertFailure turns the failed record of an interrupted issuance into an
+// issued one, unless the user has issued the certificate again meanwhile.
 func clearCertFailure(certModel *model.Cert) {
-	certModel.Status = model.CertStatusSuccess
-	certModel.LastError = ""
-
 	db := model.UseDB()
 	if db == nil || certModel.ID == 0 {
 		return
 	}
-	if err := db.Model(&model.Cert{}).Where("id = ?", certModel.ID).Updates(map[string]any{
+	if err := db.Model(&model.Cert{}).Where("id = ? AND status = ? AND last_error = ?",
+		certModel.ID, model.CertStatusFailure, certModel.LastError).Updates(map[string]any{
 		"status":     model.CertStatusSuccess,
 		"last_error": "",
 	}).Error; err != nil {
