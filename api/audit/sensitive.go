@@ -71,7 +71,9 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"POST /api/llm/models":                 redactRequest,
 	"POST /api/host/setup/keypair":         redactResponse,
 
-	// Certificates: key material is accepted on write and returned on read.
+	// Certificates: key material is accepted on write and returned on read. The
+	// list and the detail also hold challenge options, whose names a plugin picks.
+	"GET /api/certs":                 redactResponse,
 	"GET /api/certs/:id":             redactResponse,
 	"POST /api/certs":                redactBoth,
 	"POST /api/certs/:id":            redactBoth,

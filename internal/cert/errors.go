@@ -67,6 +67,7 @@ var (
 	ErrCertificateStillLoaded            = e.New(50071, "the Nginx configuration still loads the certificate: {0}")
 	ErrPushCertificateToNode             = e.New(50072, "the certificate was issued, but sending it to node {0} failed: {1}")
 	ErrNodeUnreachable                   = e.New(50073, "node {0} cannot be reached: {1}")
+	ErrChallengeConfigMasked             = e.New(50074, "the challenge options contain masked values, reload the certificate and try again")
 )
 
 func NewInvalidKeyTypeError(keyType string) error {

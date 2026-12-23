@@ -48,6 +48,10 @@ func AddDomainToAutoCert(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
+	if err := cert.ValidateChallengeConfig(json.ChallengeConfig); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
 	json.Domains = payload.ServerName
 	json.ChallengeMethod = payload.ChallengeMethod
 

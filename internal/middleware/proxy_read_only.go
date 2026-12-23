@@ -29,6 +29,7 @@ var errProxyRedactionShape = errors.New("response shape is invalid")
 // handler applies, keeping the response shape and replacing values with the
 // shared placeholder.
 var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
+	"/api/certs":                            redactJSONListItems(redactJSONChallengeConfig),
 	"/api/certs/:id":                        redactJSONCertificate,
 	"/api/config":                           refuseJSONPrivateKeyFile,
 	"/api/config_histories":                 redactJSONListItems(redactJSONPrivateKeyBackup),
@@ -267,10 +268,10 @@ func redactJSONValues(path ...string) proxyJSONRedactor {
 }
 
 // redactJSONCertificate leaves a relayed certificate as the local handler
-// answers it: the certificates of the certificate file and a placeholder for
-// the private key. The controller judges the content itself, so this works
-// with every version of the child. No other field should hold a private key;
-// an answer that shows a PEM private key in one is refused.
+// answers it: the certificates of the certificate file, a placeholder for the
+// private key and masked challenge options. The controller judges the content
+// itself, so this works with every version of the child. No other field should
+// hold a private key; an answer that shows a PEM private key in one is refused.
 func redactJSONCertificate(payload map[string]any) error {
 	if value := payload["ssl_certificate"]; value != nil {
 		content, ok := value.(string)
@@ -282,7 +283,19 @@ func redactJSONCertificate(payload map[string]any) error {
 	if value := payload["ssl_certificate_key"]; value != nil && value != "" {
 		payload["ssl_certificate_key"] = settings.RedactedSensitiveValue
 	}
+	if err := redactJSONChallengeConfig(payload); err != nil {
+		return err
+	}
 	return refuseJSONPrivateKey(payload)
+}
+
+func redactJSONChallengeConfig(payload map[string]any) error {
+	options, err := jsonObjectAt(payload, "challenge_config")
+	if err != nil || options == nil {
+		return err
+	}
+	payload["challenge_config"] = cert.MaskChallengeConfig(options)
+	return nil
 }
 
 func redactJSONDomainCredential(payload map[string]any) error {

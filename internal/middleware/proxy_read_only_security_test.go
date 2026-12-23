@@ -58,6 +58,20 @@ var readOnlyProxyRedactionCases = []struct {
 		keep:    []string{`"bot_token"`},
 	},
 	{
+		name:    "certificate list",
+		route:   "/api/certs",
+		body:    `{"data":[{"id":1,"challenge_config":{"credential_id":"7","disable_cname":true,"pin":"option-secret","list":[{"x":"option-secret"}]}},{"id":2,"challenge_config":null}]}`,
+		secrets: []string{"option-secret"},
+		keep:    []string{`"credential_id":"7"`, `"disable_cname":true`, `"pin"`, `"challenge_config":null`},
+	},
+	{
+		name:    "certificate detail",
+		route:   "/api/certs/:id",
+		body:    `{"id":1,"challenge_config":{"credential_id":"7","disable_cname":true,"key":"` + proxyTestPrivateKey + `"}}`,
+		secrets: []string{"PRIVATE KEY"},
+		keep:    []string{`"credential_id":"7"`, `"disable_cname":true`, `"key"`},
+	},
+	{
 		name:    "site navigation",
 		route:   "/api/site_navigation",
 		body:    `{"data":[{"id":1,"name":"example.com","health_check_config":{"path":"/health","headers":{"Authorization":"Bearer probe-secret"}}}]}`,

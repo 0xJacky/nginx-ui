@@ -62,4 +62,5 @@ export default {
   50071: () => $gettext('The Nginx configuration still loads the certificate: {0}'),
   50072: () => $gettext('The certificate was issued, but sending it to node {0} failed: {1}'),
   50073: () => $gettext('Node {0} cannot be reached: {1}'),
+  50074: () => $gettext('The challenge options contain masked values, reload the certificate and try again'),
 }

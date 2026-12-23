@@ -108,6 +108,7 @@ func TestSanitizeAuditLogRedactsCredentialBearingResponses(t *testing.T) {
 	cases := []auditCase{
 		{method: http.MethodPost, route: "/api/token/short", target: "/api/token/short", respBody: `{"st":"` + syntheticSecret + `"}`},
 		{method: http.MethodGet, route: "/api/settings/protected", target: "/api/settings/protected?path=oidc.client_secret", respBody: `{"value":"` + syntheticSecret + `"}`},
+		{method: http.MethodGet, route: "/api/certs", target: "/api/certs", respBody: `{"data":[{"challenge_config":{"pin":"` + syntheticSecret + `"}}]}`},
 		{method: http.MethodGet, route: "/api/certs/:id", target: "/api/certs/1", respBody: `{"pem":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/self_signed_cert", target: "/api/self_signed_cert", respBody: `{"pem":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/certs/:id/download", target: "/api/certs/1/download", respBody: syntheticSecret},

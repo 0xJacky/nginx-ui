@@ -61,7 +61,9 @@ carries the plugin id as a prefix, see [Naming](./naming.md#settings-keys-and-sl
 of the certificate being issued. A component reads and writes
 `options.challenge_config`, an object that belongs to the plugin: Nginx UI
 stores it with the certificate and hands it unchanged to the plugin in every
-DNS-01 call as `options`. See [DNS-01](./capabilities/dns01.md#certificate-options).
+DNS-01 call as `options`. The object is stored in plain text and visible to
+users who can edit certificates, so it must not hold secrets, only a reference
+to them. See [DNS-01](./capabilities/dns01.md#certificate-options).
 
 ## Log Page Slots
 

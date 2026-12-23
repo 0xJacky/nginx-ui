@@ -51,7 +51,7 @@ defineProps<{ context: { options: CertificateOptions } }>()
 
 ### 憑證驗證表單 {#certificate-challenge-form}
 
-`certificate.challenge.form:{method}` 收到 `options`，即正在簽發的憑證的響應式選項。元件讀寫 `options.challenge_config`，這個物件屬於外掛：Nginx UI 會把它和憑證一起儲存，並在每次 DNS-01 呼叫中原樣作為 `options` 交給外掛。參見 [DNS-01](./capabilities/dns01.md#certificate-options)。
+`certificate.challenge.form:{method}` 收到 `options`，即正在簽發的憑證的響應式選項。元件讀寫 `options.challenge_config`，這個物件屬於外掛：Nginx UI 會把它和憑證一起儲存，並在每次 DNS-01 呼叫中原樣作為 `options` 交給外掛。這個物件以明文儲存，能夠編輯憑證的使用者都可以看到，因此不要在其中儲存機密，只儲存對機密的參照。參見 [DNS-01](./capabilities/dns01.md#certificate-options)。
 
 ## 日誌頁面插槽 {#log-page-slots}
 

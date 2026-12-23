@@ -146,6 +146,10 @@ outline: [2, 3]
 | `disable_authoritative_ns_propagation` | 略過對權威名稱伺服器的檢查。 |
 | `disable_recursive_ns_propagation` | 略過對遞迴名稱伺服器的檢查。 |
 
+::: warning 不要在這裡儲存機密
+`challenge_config` 以明文儲存，能夠編輯憑證的使用者都可以看到。密碼、權杖與金鑰請存放在 DNS 認證（參見[認證表單](#credential-form)）或[類型為 `secret` 的設定項](../manifest.md#settings)中，這裡只儲存參照，例如 `credential_id`。唯讀使用者與 `api:read` 權杖只能看到 `credential_id` 與布林值，其他值都會被遮蔽。
+:::
+
 `options` 可能為空，例如外掛還沒有表單時簽發的憑證。此時請使用合理的預設值，而不是直接失敗。
 
 ## 認證表單 {#credential-form}

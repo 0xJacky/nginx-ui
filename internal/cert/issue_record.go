@@ -23,6 +23,9 @@ const issueInterruptedMessage = "Issuance interrupted before completion."
 // An issuance turns automatic renewal on, unless payload.KeepRenewalState is
 // set and the renewal of the existing record is off or paused.
 func PersistCertDraft(name string, payload *ConfigPayload) (*model.Cert, error) {
+	if err := ValidateChallengeConfig(payload.ChallengeConfig); err != nil {
+		return nil, err
+	}
 	db := model.UseDB()
 	if db == nil {
 		return nil, ErrDatabaseNotInitialized

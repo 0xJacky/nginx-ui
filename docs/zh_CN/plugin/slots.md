@@ -51,7 +51,7 @@ defineProps<{ context: { options: CertificateOptions } }>()
 
 ### 证书验证表单 {#certificate-challenge-form}
 
-`certificate.challenge.form:{method}` 收到 `options`，即正在签发的证书的响应式选项。组件读写 `options.challenge_config`，这个对象属于插件：Nginx UI 会把它和证书一起保存，并在每次 DNS-01 调用中原样作为 `options` 交给插件。参见 [DNS-01](./capabilities/dns01.md#certificate-options)。
+`certificate.challenge.form:{method}` 收到 `options`，即正在签发的证书的响应式选项。组件读写 `options.challenge_config`，这个对象属于插件：Nginx UI 会把它和证书一起保存，并在每次 DNS-01 调用中原样作为 `options` 交给插件。这个对象以明文保存，能够编辑证书的用户都可以看到，因此不要在其中保存机密，只保存对机密的引用。参见 [DNS-01](./capabilities/dns01.md#certificate-options)。
 
 ## 日志页面插槽 {#log-page-slots}
 

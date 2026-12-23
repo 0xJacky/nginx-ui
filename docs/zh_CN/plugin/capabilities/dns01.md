@@ -146,6 +146,10 @@ outline: [2, 3]
 | `disable_authoritative_ns_propagation` | 跳过对权威域名服务器的检查。 |
 | `disable_recursive_ns_propagation` | 跳过对递归域名服务器的检查。 |
 
+::: warning 不要在这里保存机密
+`challenge_config` 以明文保存，能够编辑证书的用户都可以看到。密码、令牌和密钥请保存在 DNS 凭据（参见[凭据表单](#credential-form)）或[类型为 `secret` 的设置项](../manifest.md#settings)中，这里只保存引用，例如 `credential_id`。只读用户和 `api:read` 令牌只能看到 `credential_id` 和布尔值，其他值都会被遮盖。
+:::
+
 `options` 可能为空，例如插件还没有表单时签发的证书。此时请使用合理的默认值，而不是直接失败。
 
 ## 凭据表单 {#credential-form}

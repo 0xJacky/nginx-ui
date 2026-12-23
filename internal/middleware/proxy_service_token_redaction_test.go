@@ -192,6 +192,7 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"backup.GetAutoBackupList":                      {routes: []string{"GET /api/auto_backup"}},
 	"blocklist.setView":                             {routes: []string{"GET /api/blocklist_sources", "GET /api/blocklist_sources/:id"}},
 	"cert_deploy.setTargetView":                     {routes: []string{"GET /api/cert_deploy_targets", "GET /api/cert_deploy_targets/:id"}},
+	"certificate.GetCertList":                       {routes: []string{"GET /api/certs"}},
 	"certificate.GetCert":                           {routes: []string{"GET /api/certs/:id"}},
 	"certificate.GetDnsCredential":                  {routes: []string{"GET /api/dns_credentials/:id"}},
 	"certificate.GetDnsCredentialList":              {routes: []string{"GET /api/dns_credentials"}},

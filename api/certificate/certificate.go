@@ -141,6 +141,7 @@ func GetCertList(c *gin.Context) {
 				advisories = evaluateAdvisories(models, usageIndex)
 			}
 
+			readOnly := internalmcp.IsReadOnlyServiceTokenRequest(c)
 			rows := make([]any, 0, len(models))
 			for _, m := range models {
 				var info *cert.Info
@@ -148,6 +149,9 @@ func GetCertList(c *gin.Context) {
 					info = summary.infos[m.ID]
 				} else {
 					info, _ = cert.GetCertInfo(m.SSLCertificatePath)
+				}
+				if readOnly {
+					m.ChallengeConfig = cert.MaskChallengeConfig(m.ChallengeConfig)
 				}
 				rows = append(rows, APICertificate{
 					Cert:              m,
@@ -203,8 +207,10 @@ func GetCert(c *gin.Context) {
 	// The private key is a stored secret. Read-only service tokens keep the
 	// certificate, its metadata and the key path, while api:write tokens keep
 	// the key for export and administrators keep it for the editor. The
-	// certificate file can hold more than certificates, such as the key.
+	// certificate file can hold more than certificates, such as the key. The
+	// challenge options belong to a plugin and are masked.
 	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		certificate.ChallengeConfig = cert.MaskChallengeConfig(certificate.ChallengeConfig)
 		certificate.SSLCertificate = cert.CertificatesOnly(certificate.SSLCertificate)
 		if certificate.SSLCertificateKey != "" {
 			certificate.SSLCertificateKey = settings.RedactedSensitiveValue

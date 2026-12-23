@@ -1,9 +1,15 @@
 package sites
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gin-gonic/gin"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -124,5 +130,38 @@ func TestPersistAutoCertOptionsWritesChallengeConfig(t *testing.T) {
 	}
 	if got.ChallengeConfig["disable_authoritative_ns_propagation"] != true {
 		t.Fatalf("ChallengeConfig = %#v, want the dns01 option persisted", got.ChallengeConfig)
+	}
+}
+
+func TestAddDomainToAutoCertRefusesMaskedChallengeConfig(t *testing.T) {
+	db := setupAutoCertTestDB(t)
+	if err := db.AutoMigrate(&model.Site{}, &model.Namespace{}); err != nil {
+		t.Fatal(err)
+	}
+	query.Use(db)
+	query.SetDefault(db)
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.POST("/auto_cert/:name", AddDomainToAutoCert)
+
+	post := func(pin string) int {
+		body := `{"domains":["example.com"],"challenge_method":"dns01","key_type":"P256",` +
+			`"challenge_config":{"credential_id":"10","nested":[{"pin":"` + pin + `"}]}}`
+		request := httptest.NewRequest(http.MethodPost, "/auto_cert/example.com", strings.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, request)
+		return recorder.Code
+	}
+
+	if code := post(settings.RedactedSensitiveValue); code == http.StatusOK {
+		t.Fatal("masked challenge options were accepted")
+	}
+	var count int64
+	if err := db.Model(&model.Cert{}).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("records = %d, err = %v, want none", count, err)
+	}
+	if code := post("1234"); code != http.StatusOK {
+		t.Fatalf("status = %d, want the unmasked options accepted", code)
 	}
 }

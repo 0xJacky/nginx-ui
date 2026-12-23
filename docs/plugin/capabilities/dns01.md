@@ -168,6 +168,15 @@ uses:
 | `disable_authoritative_ns_propagation` | Skip the check against the authoritative name servers. |
 | `disable_recursive_ns_propagation` | Skip the check against recursive name servers. |
 
+::: warning Do not store secrets here
+`challenge_config` is stored in plain text and visible to users who can edit
+certificates. Keep passwords, tokens and keys in a DNS credential (see
+[Credential Form](#credential-form)) or in a
+[setting of type `secret`](../manifest.md#settings), and store only a
+reference such as `credential_id` here. Read-only users and `api:read` tokens
+see `credential_id` and boolean values; every other value is masked for them.
+:::
+
 `options` may be empty, for example for a certificate issued before a plugin
 had a form. Use sensible defaults then rather than failing.
 
