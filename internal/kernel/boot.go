@@ -25,6 +25,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
+	"github.com/0xJacky/Nginx-UI/internal/inspect"
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -135,6 +136,7 @@ func InitAfterDatabase(ctx context.Context) {
 		nginx_log.InitializeServices,
 		user.InitTokenCache,
 		ingress.Start,
+		inspect.Start,
 		replicate.Init,
 		clustersync.InitPasswordFileRetry,
 	}
