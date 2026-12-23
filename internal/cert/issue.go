@@ -336,11 +336,11 @@ func renewKeepsIdentifiers(payload *ConfigPayload) bool {
 	if err != nil {
 		return false
 	}
-	return sameIdentifiers(issued.Values, wanted.Values)
+	return SameIdentifiers(issued.Values, wanted.Values)
 }
 
-// sameIdentifiers compares two identifier lists as case-insensitive sets.
-func sameIdentifiers(a, b []string) bool {
+// SameIdentifiers compares two identifier lists as case-insensitive sets.
+func SameIdentifiers(a, b []string) bool {
 	set := make(map[string]bool, len(a))
 	for _, value := range a {
 		set[strings.ToLower(value)] = false
