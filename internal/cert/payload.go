@@ -60,6 +60,10 @@ type ConfigPayload struct {
 	// It is set by the reissue that follows an advisory fix, where the user
 	// asked for a new certificate and not for a change of the renewal.
 	KeepRenewalState bool `json:"keep_renewal_state"`
+	// Interrupted is set by IssueCert when it recovered from a panic. It
+	// returns no error then, so a caller that must not take this for an issued
+	// certificate checks the field.
+	Interrupted bool `json:"-"`
 }
 
 func (c *ConfigPayload) GetACMEUser() (user *model.AcmeUser, err error) {

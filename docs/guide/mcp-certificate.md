@@ -60,8 +60,8 @@ automatic renewal.
 | `challenge_method` | `http01` (default) or `dns01`. Wildcard domains need `dns01`. |
 | `dns_credential_id` | The DNS credential for `dns01`. Without a valid one, the error lists the stored credentials by id and name. |
 | `key_type` | `EC256`, `EC384` (default), `RSA2048`, `RSA3072` or `RSA4096`. |
-| `acme_user_id` | The ACME account to use instead of the default one. |
-| `replace_existing` | Issue again although a usable certificate with this name and key type exists. |
+| `acme_user_id` | The ACME account to use instead of the default one. An id that does not exist is refused, and the error lists the stored accounts by id and name. |
+| `replace_existing` | Issue again although a usable certificate with this name and key type exists, or although a certificate with another name covers the same domains with this key type or uses the same files. |
 
 ```json
 {
@@ -81,10 +81,19 @@ returned `id` to read the outcome: `last_error` says why a `failed` issuance did
 }
 ```
 
+To issue a certificate again, pass the `name` it was issued with. When another name is given for the same domains, in any
+order or case, the call is refused and the error names the existing certificate. With `replace_existing` it is issued as
+a second certificate, which can write to the same files as the first one.
+
+If an internal error interrupts the issuance, the call reports an error and a certificate that was not
+finished becomes `failed`. Check it with `certificate_list` before trying again, because the CA may have counted the
+order.
+
 A new certificate is stored but not used by any site. Reference its paths in the site configuration with
 `nginx_config_modify`.
 
 ::: warning Rate limits
 Every issuance places an order with the CA, and failed ones count too. To protect the rate limits, only one issuance
-started through MCP runs at a time, and a certificate that is still usable is kept unless `replace_existing` is set.
+started through MCP runs at a time. A certificate that is still usable, or that covers the same domains under another
+name, is kept unless `replace_existing` is set.
 :::

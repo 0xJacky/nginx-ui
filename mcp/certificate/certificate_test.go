@@ -2,8 +2,14 @@ package certificate
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
+	"math/big"
 	"os"
 	"path/filepath"
 	"testing"
@@ -268,4 +274,224 @@ func TestCertificateIssueUsesTheSharedIssuingCode(t *testing.T) {
 	_, toolErr := call(t, handleCertificateIssue, map[string]any{"domains": []any{"_"}})
 	require.Error(t, toolErr)
 	assert.Equal(t, err.Error(), toolErr.Error())
+}
+
+func TestCertificateIssueKeepsCertificateOfAnotherName(t *testing.T) {
+	confDir := setupCertificates(t)
+	record := storeCertificate(t, confDir, "first", 365)
+	require.NoError(t, model.UseDB().Model(record).Select("domains").
+		Updates(&model.Cert{Domains: []string{"Example.com", "www.example.com"}}).Error)
+	calls := fakeIssue(t, func() error { return nil })
+
+	args := map[string]any{"domains": []any{"WWW.example.com", "example.com"}, "name": "second"}
+	_, err := call(t, handleCertificateIssue, args)
+	require.ErrorContains(t, err, "replace_existing")
+	assert.ErrorContains(t, err, `certificate 1 with the name "first"`)
+	assert.Zero(t, *calls)
+
+	// Other domains or another key type are another certificate.
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}, "name": "subset"})
+	require.NoError(t, err)
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": args["domains"], "name": "rsa", "key_type": "RSA2048"})
+	require.NoError(t, err)
+	assert.Equal(t, 2, *calls)
+
+	args["replace_existing"] = true
+	_, err = call(t, handleCertificateIssue, args)
+	require.NoError(t, err)
+	assert.Equal(t, 3, *calls)
+}
+
+func TestCertificateIssueComparesDomainsOfTheFile(t *testing.T) {
+	confDir := setupCertificates(t)
+	record := storeCertificate(t, confDir, "example.com", 365)
+	// The record of an imported certificate names only one of its domains.
+	certPEM, _, err := cert.GenerateSelfSigned(cert.SelfSignedOptions{
+		DNSNames: []string{"example.com", "www.example.com"}, KeyType: certcrypto.EC384, ValidityDays: 365,
+	})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(record.SSLCertificatePath, certPEM, 0o644))
+	calls := fakeIssue(t, func() error { return nil })
+
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"www.example.com", "example.com"}, "name": "second"})
+	require.ErrorContains(t, err, "certificate 1")
+	assert.Zero(t, *calls)
+}
+
+func TestCertificateIssueKeepsFilesOfAnotherName(t *testing.T) {
+	for name, stored := range map[string]func(dir string) *model.Cert{
+		"issued": func(dir string) *model.Cert {
+			return &model.Cert{
+				Name: "first", Filename: "first", Domains: []string{"old.example.com"}, KeyType: certcrypto.EC384,
+				SSLCertificatePath:    filepath.Join(dir, "fullchain.cer"),
+				SSLCertificateKeyPath: filepath.Join(dir, "private.key"),
+			}
+		},
+		// Both lists derive the same directory name.
+		"not issued yet": func(string) *model.Cert {
+			return &model.Cert{Name: "first", Filename: "first", Domains: []string{"a.example_b.example"}, KeyType: certcrypto.EC384}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			confDir := setupCertificates(t)
+			require.NoError(t, model.UseDB().Create(stored(filepath.Join(confDir, "ssl", "a.example_b.example_EC384"))).Error)
+			calls := fakeIssue(t, func() error { return nil })
+
+			args := map[string]any{"domains": []any{"a.example", "b.example"}, "name": "second"}
+			_, err := call(t, handleCertificateIssue, args)
+			require.ErrorContains(t, err, "replace_existing")
+			assert.ErrorContains(t, err, `certificate 1 with the name "first"`)
+			assert.Zero(t, *calls)
+
+			args["replace_existing"] = true
+			_, err = call(t, handleCertificateIssue, args)
+			require.NoError(t, err)
+			assert.Equal(t, 1, *calls)
+		})
+	}
+}
+
+func TestCertificateIssueWaitsForCertificateOfAnotherName(t *testing.T) {
+	setupCertificates(t)
+	require.NoError(t, model.UseDB().Create(&model.Cert{
+		Name: "first", Filename: "first", Domains: []string{"example.com"}, KeyType: certcrypto.EC384, Status: model.CertStatusPending,
+	}).Error)
+	calls := fakeIssue(t, func() error { return nil })
+
+	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}, "name": "second", "replace_existing": true})
+	assert.ErrorIs(t, err, errIssueRunning)
+	assert.ErrorContains(t, err, `certificate 1 with the name "first"`)
+	assert.Zero(t, *calls)
+}
+
+func TestCertificateIssueIgnoresUnreadableKeyOfAnotherCertificate(t *testing.T) {
+	confDir := setupCertificates(t)
+	record := storeCertificate(t, confDir, "other.example.com", 365)
+	require.NoError(t, model.UseDB().Exec("UPDATE certs SET resource = ? WHERE id = ?", "not decryptable", record.ID).Error)
+	_, err := query.Cert.Find()
+	require.Error(t, err)
+	calls := fakeIssue(t, func() error { return nil })
+
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.NoError(t, err)
+	assert.Equal(t, 1, *calls)
+}
+
+func TestCertificateIssueRenewsExpiringCertificate(t *testing.T) {
+	confDir := setupCertificates(t)
+	record := storeCertificate(t, confDir, "example.com", 90)
+	key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	require.NoError(t, err)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1), DNSNames: []string{"example.com"},
+		NotBefore: time.Now().AddDate(0, 0, -85), NotAfter: time.Now().AddDate(0, 0, 5),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, key.Public(), key)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(record.SSLCertificatePath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644))
+	storeCertificate(t, confDir, "other.example.com", 365)
+	calls := fakeIssue(t, func() error { return nil })
+
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"EXAMPLE.com"}, "name": "example.com"})
+	require.NoError(t, err)
+	assert.Equal(t, 1, *calls)
+}
+
+func TestCertificateIssueChecksTheACMEAccount(t *testing.T) {
+	setupCertificates(t)
+	calls := fakeIssue(t, func() error { return nil })
+	args := map[string]any{"domains": []any{"example.com"}, "acme_user_id": float64(9999)}
+
+	_, err := call(t, handleCertificateIssue, args)
+	require.ErrorContains(t, err, "ACME account 9999 does not exist, and none is stored")
+
+	user := &model.AcmeUser{Name: "staging", Email: "admin@example.com"}
+	require.NoError(t, model.UseDB().Create(user).Error)
+	deleted := &model.AcmeUser{Name: "deleted"}
+	require.NoError(t, model.UseDB().Create(deleted).Error)
+	require.NoError(t, model.UseDB().Delete(deleted).Error)
+
+	for _, id := range []any{float64(9999), float64(deleted.ID)} {
+		args["acme_user_id"] = id
+		_, err = call(t, handleCertificateIssue, args)
+		require.ErrorContains(t, err, "one of: 1 (staging)")
+		assert.NotContains(t, err.Error(), user.Email)
+	}
+	for _, id := range []any{float64(-1), 1.5, 1e30, "staging"} {
+		args["acme_user_id"] = id
+		_, err = call(t, handleCertificateIssue, args)
+		require.ErrorContains(t, err, "must be the id of an ACME account", "%v", id)
+	}
+	assert.Zero(t, *calls)
+
+	// The default account needs no id, and 0 stands for it.
+	for i, id := range []any{float64(user.ID), nil, float64(0)} {
+		args["acme_user_id"] = id
+		args["replace_existing"] = true
+		_, err = call(t, handleCertificateIssue, args)
+		require.NoError(t, err)
+		assert.Equal(t, i+1, *calls)
+		var record model.Cert
+		require.NoError(t, model.UseDB().First(&record).Error)
+		assert.EqualValues(t, map[bool]uint64{true: user.ID, false: 0}[i == 0], record.ACMEUserID)
+	}
+}
+
+func TestCertificateIssueSurvivesPanic(t *testing.T) {
+	setupCertificates(t)
+	fakeIssue(t, func() error { panic("internal detail") })
+
+	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.ErrorIs(t, err, errIssueInterrupted)
+	assert.NotContains(t, err.Error(), "internal detail")
+	content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
+	require.NoError(t, err)
+	view := decodeView(t, content)
+	assert.Equal(t, cert.StateFailed, view.State)
+	assert.Equal(t, errIssueInterrupted.Error(), view.LastError)
+
+	// The next issuance is not locked out.
+	calls := fakeIssue(t, func() error { return nil })
+	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.NoError(t, err)
+	assert.Equal(t, 1, *calls)
+}
+
+// IssueCert recovers from its own panics and returns no error.
+func TestCertificateIssueReportsPanicOfTheOrder(t *testing.T) {
+	setupCertificates(t)
+	issueCertificate = func(_ context.Context, name string, payload *cert.ConfigPayload, _ *cert.Logger) (*model.Cert, error) {
+		record, err := cert.PersistCertDraft(name, payload)
+		require.NoError(t, err)
+		// The missing logger makes it panic before it contacts the CA.
+		require.NoError(t, cert.IssueCert(payload, nil))
+		cert.MarkCertSuccess(record.ID, payload.GetCertificatePath(), payload.GetCertificateKeyPath(), nil, "")
+		return record, nil
+	}
+
+	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.ErrorIs(t, err, errIssueInterrupted)
+	content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
+	require.NoError(t, err)
+	view := decodeView(t, content)
+	assert.Equal(t, cert.StateFailed, view.State)
+	assert.Equal(t, errIssueInterrupted.Error(), view.LastError)
+}
+
+func TestCertificateIssueSurvivesPanicInTheBackground(t *testing.T) {
+	setupCertificates(t)
+	issueWait = 50 * time.Millisecond
+	finish := make(chan struct{})
+	fakeIssue(t, func() error { <-finish; panic("internal detail") })
+
+	content, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.NoError(t, err)
+	view := decodeView(t, content)
+	assert.Equal(t, cert.StateIssuing, view.State)
+
+	close(finish)
+	require.Eventually(t, func() bool {
+		content, err = call(t, handleCertificateGet, map[string]any{"id": float64(view.ID)})
+		return err == nil && decodeView(t, content).State == cert.StateFailed
+	}, 5*time.Second, 10*time.Millisecond)
 }
