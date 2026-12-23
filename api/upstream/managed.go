@@ -93,6 +93,8 @@ func ListManagedUpstreams(c *gin.Context) {
 		"data":     items,
 		"external": external,
 		"dir":      managed.Dir(),
+		// Whether the target nginx has session persistence and drain mode.
+		"sticky_supported": managed.SupportsSticky(),
 		// The nodes a new group reaches without choosing any.
 		"inherited_sync_node_ids": managed.InheritedSyncNodeIDs(),
 	})
@@ -146,6 +148,10 @@ func CreateManagedUpstream(c *gin.Context) {
 		return
 	}
 	req.Upstream.Zone = req.Zone == nil || *req.Zone
+	if err := req.CheckSubmitted(); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
 
 	detail, err := managed.SaveWithTargets(&req.Upstream, true, api.ActorName(c), req.targets())
 	if err != nil {
@@ -167,6 +173,10 @@ func UpdateManagedUpstream(c *gin.Context) {
 	if rejectIngressUpstream(c, req.Name) {
 		return
 	}
+	if err := req.CheckSubmitted(); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
 
 	detail, err := managed.SaveWithTargets(&req.Upstream, false, api.ActorName(c), req.targets())
 	if err != nil {
@@ -186,6 +196,9 @@ func PreviewManagedUpstream(c *gin.Context) {
 	}
 
 	content, err := managed.Prepare(&req)
+	if err == nil {
+		err = req.CheckSubmitted()
+	}
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

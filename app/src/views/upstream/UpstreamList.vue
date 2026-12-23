@@ -34,6 +34,7 @@ const upstreams = ref<ManagedUpstreamDetail[]>([])
 const externalUpstreams = ref<ExternalUpstream[]>([])
 const managedDir = ref('')
 const inheritedSyncNodeIds = ref<number[]>([])
+const isStickySupported = ref(false)
 const isLoading = ref(false)
 
 const isEditorOpen = ref(false)
@@ -154,6 +155,7 @@ async function loadData() {
     externalUpstreams.value = res.external ?? []
     managedDir.value = res.dir
     inheritedSyncNodeIds.value = res.inherited_sync_node_ids ?? []
+    isStickySupported.value = res.sticky_supported ?? false
   }
   finally {
     isLoading.value = false
@@ -295,8 +297,10 @@ function applyState(target: ServerTarget, state: UpstreamGroupState) {
   if (managedGroup) {
     for (const server of managedGroup.servers) {
       const updated = state.servers.find(item => item.address === server.address)
-      if (updated)
+      if (updated) {
         server.down = updated.down
+        server.drain = updated.drain
+      }
     }
     return
   }
@@ -402,6 +406,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           :key="server.address"
           :address="server.address"
           :is-down="server.down"
+          :is-draining="server.drain"
           :is-backup="server.backup"
           :weight="server.weight"
           :status="serverStatus(server.down, server.socket)"
@@ -470,6 +475,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
           :key="server.address"
           :address="server.address"
           :is-down="server.down"
+          :is-draining="server.drain"
           :is-backup="server.backup"
           :weight="server.weight"
           :status="serverStatus(server.down, server.socket)"
@@ -699,6 +705,7 @@ function confirmDelete(record: ManagedUpstreamDetail) {
       v-model:open="isEditorOpen"
       :name="editingName"
       :inherited-sync-node-ids="inheritedSyncNodeIds"
+      :is-sticky-supported="isStickySupported"
       @saved="loadData"
     />
 

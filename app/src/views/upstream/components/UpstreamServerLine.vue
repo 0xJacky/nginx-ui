@@ -4,6 +4,7 @@ type ServerStatus = 'success' | 'error' | 'default' | 'warning'
 const props = defineProps<{
   address: string
   isDown: boolean
+  isDraining?: boolean
   isBackup?: boolean
   weight?: number | null
   status: ServerStatus
@@ -67,6 +68,14 @@ const switchLabel = computed(() => props.isDown
       class="me-0"
     >
       backup
+    </ATag>
+    <ATag
+      v-if="isDraining"
+      color="gold"
+      class="me-0"
+      :title="$gettext('Takes only the clients already bound to it')"
+    >
+      drain
     </ATag>
     <ATag
       v-if="isDown"

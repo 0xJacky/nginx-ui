@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SelectProps } from 'antdv-next'
-import type { ManagedUpstream, ManagedUpstreamServer, UpstreamMethod, UpstreamReference } from '@/api/upstream'
+import type { ServerState } from '../sticky'
+import type { ManagedUpstream, ManagedUpstreamServer, UpstreamMethod, UpstreamReference, UpstreamSticky } from '@/api/upstream'
 import { DeleteOutlined, PlusOutlined } from '@antdv-next/icons'
 import { watchDebounced } from '@vueuse/core'
 import { message } from 'antdv-next'
@@ -13,6 +14,7 @@ import { normalizeHttpError } from '@/lib/http/normalizeError'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 import ManagedSiteAlert from '@/views/site/components/ManagedSiteAlert.vue'
 import { refusingIngress } from '../ingressOwner'
+import { defaultSticky, serverState, setServerState, stickyCookieName, withSameSite } from '../sticky'
 import { initialSyncTargets, syncTargetsPayload } from '../syncTargets'
 import { DEFAULT_ZONE_SIZE_KB, kbToZoneSize, MIN_ZONE_SIZE_KB, zoneSizeToKb } from '../zoneSize'
 
@@ -21,6 +23,8 @@ const props = defineProps<{
   name?: string
   // Nodes a new group reaches through a directory deploy.
   inheritedSyncNodeIds?: number[]
+  // Whether nginx has session persistence and drain mode.
+  isStickySupported?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -34,8 +38,11 @@ const open = defineModel<boolean>('open', { default: false })
 // The select needs a non-empty value for the default method.
 type FormMethod = Exclude<UpstreamMethod, ''> | 'round_robin'
 
-interface FormState extends Omit<ManagedUpstream, 'method' | 'zone_size'> {
+interface FormState extends Omit<ManagedUpstream, 'method' | 'zone_size' | 'sticky'> {
   method: FormMethod
+  isSticky: boolean
+  // Kept while the switch is off, so turning it back on restores the values.
+  sticky: UpstreamSticky
   zoneSizeKb: number | null
 }
 
@@ -47,6 +54,7 @@ function createServer(): ManagedUpstreamServer {
     fail_timeout: '',
     backup: false,
     down: false,
+    drain: false,
   }
 }
 
@@ -60,6 +68,8 @@ function createForm(): FormState {
     // New groups share their balancing state across worker processes.
     zone: true,
     zoneSizeKb: DEFAULT_ZONE_SIZE_KB,
+    isSticky: false,
+    sticky: defaultSticky(),
     servers: [
       createServer(),
     ],
@@ -131,11 +141,62 @@ const methodOptions = computed<SelectProps['options']>(() => [
   },
 ])
 
+const cookiePlaceholder = computed(() => stickyCookieName(props.name || form.name))
+
+const stickyRequirement = computed(() => $gettext('Needs nginx 1.29.6 or later'))
+
+// What a group already uses stays editable, so it can be turned off again.
+const isStickyLocked = computed(() => !props.isStickySupported && !form.isSticky)
+const isDrainOffered = computed(() => props.isStickySupported || form.servers.some(server => server.drain))
+
+const serverStateOptions = computed<SelectProps['options']>(() => [
+  {
+    label: $gettext('On'),
+    value: 'on',
+  },
+  {
+    label: $gettext('Drain'),
+    value: 'drain',
+    disabled: !isDrainOffered.value,
+    title: isDrainOffered.value
+      ? undefined
+      : stickyRequirement.value,
+  },
+  {
+    label: $gettext('Off'),
+    value: 'down',
+  },
+])
+
+// Without session persistence no client is bound to a server, so a draining
+// server gets no requests at all.
+const isDrainPointless = computed(() => form.servers.some(server => server.drain)
+  && !form.isSticky && !/^\s*sticky\s/m.test(form.extra_directives ?? ''))
+
+const sameSiteOptions: SelectProps['options'] = [
+  {
+    label: 'Lax',
+    value: 'lax',
+  },
+  {
+    label: 'Strict',
+    value: 'strict',
+  },
+  {
+    label: 'None',
+    value: 'none',
+  },
+  {
+    label: '-',
+    value: '',
+  },
+]
+
 // nginx rejects `backup` together with these methods.
 const isBackupSupported = computed(() => !['hash', 'ip_hash', 'random'].includes(form.method))
 
 function toPayload(): ManagedUpstream {
-  const { zoneSizeKb, ...rest } = form
+  const { zoneSizeKb, isSticky, sticky, ...rest } = form
   return {
     ...rest,
     name: props.name || form.name.trim(),
@@ -144,6 +205,12 @@ function toPayload(): ManagedUpstream {
       : form.method,
     zone_size: form.zone
       ? kbToZoneSize(zoneSizeKb)
+      : undefined,
+    sticky: isSticky
+      ? {
+          ...sticky,
+          cookie: sticky.cookie.trim() || cookiePlaceholder.value,
+        }
       : undefined,
     servers: form.servers.map(server => ({
       ...server,
@@ -181,6 +248,17 @@ async function load() {
       // Groups saved without a zone keep it off until the operator opts in.
       zone: detail.zone,
       zoneSizeKb: zoneSizeToKb(detail.zone_size) ?? DEFAULT_ZONE_SIZE_KB,
+      isSticky: !!detail.sticky,
+      sticky: detail.sticky
+        ? {
+            // Attributes the cookie does not set stay unset.
+            expires: '',
+            domain: '',
+            path: '',
+            samesite: '',
+            ...detail.sticky,
+          }
+        : defaultSticky(),
       servers: detail.servers.length > 0
         ? detail.servers.map(server => ({
             ...createServer(),
@@ -345,7 +423,7 @@ async function save() {
               <span>{{ $gettext('Max Fails') }}</span>
               <span>{{ $gettext('Fail Timeout') }}</span>
               <span>{{ $gettext('Backup') }}</span>
-              <span>{{ $gettext('Enabled') }}</span>
+              <span>{{ $gettext('State') }}</span>
               <span />
             </div>
             <div
@@ -390,11 +468,13 @@ async function save() {
                   <span class="md:hidden">{{ $gettext('Backup') }}</span>
                 </ACheckbox>
               </ATooltip>
-              <ASwitch
-                :checked="!server.down"
-                :aria-label="$gettext('Enabled')"
-                data-testid="upstream-server-enabled"
-                @change="checked => server.down = !checked"
+              <ASelect
+                class="w-full"
+                :value="serverState(server)"
+                :options="serverStateOptions"
+                :aria-label="$gettext('State')"
+                data-testid="upstream-server-state"
+                @change="value => setServerState(server, value as ServerState)"
               />
               <AButton
                 type="text"
@@ -419,6 +499,98 @@ async function save() {
               </template>
               {{ $gettext('Add Server') }}
             </AButton>
+            <span class="text-xs text-gray-500 dark:text-gray-400">
+              {{ $gettext('Drain keeps the clients already bound to the server and sends it no new ones. Off moves everyone to another server at once.') }}
+            </span>
+            <AAlert
+              v-if="isDrainPointless"
+              type="info"
+              show-icon
+              :title="$gettext('Session persistence is off, so a draining server gets no requests, the same as Off.')"
+              data-testid="upstream-drain-hint"
+            />
+          </div>
+        </AFormItem>
+
+        <AFormItem
+          :label="$gettext('Session Persistence')"
+        >
+          <ATooltip :title="isStickyLocked ? stickyRequirement : ''">
+            <ASwitch
+              v-model:checked="form.isSticky"
+              :disabled="isManagedLocked || isReadOnly || isStickyLocked"
+              :aria-label="$gettext('Session Persistence')"
+              data-testid="upstream-sticky-enabled"
+            />
+          </ATooltip>
+          <div class="mt-2 text-gray-500 dark:text-gray-400">
+            {{ $gettext('Keeps a client on the same server with a cookie. Turn it on only for applications that store sessions on the server itself: it makes the load less even.') }}
+          </div>
+          <div
+            v-if="form.isSticky"
+            class="mt-3 grid grid-cols-1 gap-x-4 md:grid-cols-2"
+          >
+            <AFormItem
+              :label="$gettext('Cookie Name')"
+              :extra="$gettext('Groups used by the same site need different names.')"
+            >
+              <AInput
+                v-model:value="form.sticky.cookie"
+                :placeholder="cookiePlaceholder"
+                data-testid="upstream-sticky-cookie"
+              />
+            </AFormItem>
+            <AFormItem
+              :label="$gettext('Cookie Lifetime')"
+              :extra="$gettext('For example 1h; empty lasts until the browser is closed.')"
+            >
+              <AInput
+                v-model:value="form.sticky.expires"
+                placeholder="1h"
+              />
+            </AFormItem>
+            <AFormItem :label="$gettext('Cookie Path')">
+              <AInput
+                v-model:value="form.sticky.path"
+                placeholder="/"
+              />
+            </AFormItem>
+            <AFormItem
+              :label="$gettext('Cookie Domain')"
+              :extra="$gettext('Empty limits the cookie to the host of the request.')"
+            >
+              <AInput
+                v-model:value="form.sticky.domain"
+                placeholder=".example.com"
+              />
+            </AFormItem>
+            <AFormItem label="SameSite">
+              <ASelect
+                :value="form.sticky.samesite"
+                :options="sameSiteOptions"
+                aria-label="SameSite"
+                data-testid="upstream-sticky-samesite"
+                @change="value => form.sticky = withSameSite(form.sticky, value as UpstreamSticky['samesite'])"
+              />
+            </AFormItem>
+            <AFormItem :label="$gettext('Cookie Attributes')">
+              <AFlex
+                gap="middle"
+                wrap
+              >
+                <ACheckbox v-model:checked="form.sticky.httponly">
+                  HttpOnly
+                </ACheckbox>
+                <ATooltip :title="$gettext('Only when every site using this group is served over HTTPS')">
+                  <ACheckbox
+                    v-model:checked="form.sticky.secure"
+                    :disabled="isManagedLocked || isReadOnly || (form.sticky.samesite === 'none' && form.sticky.secure)"
+                  >
+                    Secure
+                  </ACheckbox>
+                </ATooltip>
+              </AFlex>
+            </AFormItem>
           </div>
         </AFormItem>
 
@@ -582,7 +754,7 @@ async function save() {
 
 @media (min-width: 768px) {
   .server-grid {
-    grid-template-columns: minmax(0, 1fr) 76px 76px 76px 64px 56px 32px;
+    grid-template-columns: minmax(0, 1fr) 70px 70px 70px 56px 92px 32px;
   }
 }
 </style>

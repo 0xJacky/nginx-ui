@@ -81,6 +81,15 @@ describe('last primary server guard', () => {
     expect(disablesLastPrimary(servers, 'a:80')).toBe(false)
   })
 
+  test('a draining server takes no new clients', () => {
+    const servers = [
+      { address: 'a:80' },
+      { address: 'b:80', drain: true },
+    ]
+    expect(disablesLastPrimary(servers, 'a:80')).toBe(true)
+    expect(disablesLastPrimary(servers, 'b:80')).toBe(false)
+  })
+
   test('never flags backup, already disabled or unknown servers', () => {
     const servers = [
       { address: 'a:80', down: true },
