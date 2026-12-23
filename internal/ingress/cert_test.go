@@ -327,9 +327,11 @@ type certHarness struct {
 	timers   []*fakeTimer
 	probeErr error
 	issueErr error
-	probes   int
-	issues   []*cert.ConfigPayload
-	enqueued []string
+	// interrupted makes issue fail after it wrote the files. Set it before Ensure.
+	interrupted bool
+	probes      int
+	issues      []*cert.ConfigPayload
+	enqueued    []string
 	// issueGate, when set, blocks every issuance until it is closed.
 	issueGate chan struct{}
 	running   int
@@ -430,6 +432,14 @@ func (h *certHarness) issue(_ context.Context, siteName string, payload *cert.Co
 	payload.UseExistingCertificatePaths(row.SSLCertificatePath, row.SSLCertificateKeyPath)
 	writeTestCert(h.t, payload.GetCertificatePath(), payload.GetCertificateKeyPath(), payload.ServerName,
 		time.Now().Add(-time.Hour), time.Now().Add(90*24*time.Hour))
+	if h.interrupted {
+		if err := db.Model(&row).Updates(map[string]any{
+			"status": model.CertStatusFailure, "last_error": cert.ErrIssueInterruptedAfterWrite.Error(),
+		}).Error; err != nil {
+			return nil, err
+		}
+		return &row, cert.ErrIssueInterruptedAfterWrite
+	}
 	if err := db.Model(&row).Update("status", model.CertStatusSuccess).Error; err != nil {
 		return nil, err
 	}
@@ -930,6 +940,44 @@ func TestEnsureNewKeyTypeSupersedesTheOldCertificate(t *testing.T) {
 	assert.Equal(t, model.AutoCertDisabled, oldRow.AutoCert)
 	require.NoError(t, model.UseDB().Where("id = ?", state.CertID).First(&newRow).Error)
 	assert.Equal(t, model.AutoCertEnabled, newRow.AutoCert)
+}
+
+// The certificate can be served, but the ingress reports the failure and does
+// not order another one.
+func TestEnsureReportsAnIssuanceInterruptedAfterWrite(t *testing.T) {
+	h := newCertHarness(t)
+	h.interrupted = true
+	old := addTestCert(t, h.confDir, SiteName("rekey"), certcrypto.RSA2048, "rekey.example.com")
+	ing := certIngress("rekey", model.IngressTLSModeACME, "rekey.example.com")
+	ing.Spec.TLS.KeyType = "P256"
+	h.addIngress(ing)
+
+	h.m.Ensure(context.Background(), ing)
+	h.waitEnqueued("rekey")
+	h.waitIdle("rekey")
+
+	var stored model.Ingress
+	require.NoError(t, model.UseDB().Where("name = ?", "rekey").First(&stored).Error)
+	condition, ok := FindCondition(&stored.Status, model.IngressConditionCertReady)
+	require.True(t, ok)
+	assert.True(t, condition.Status)
+	assert.Equal(t, CertReasonIssueFailed, condition.Reason)
+	assert.Contains(t, condition.Message, cert.ErrIssueInterruptedAfterWrite.Error())
+
+	var oldRow model.Cert
+	require.NoError(t, model.UseDB().First(&oldRow, old.ID).Error)
+	assert.Equal(t, model.AutoCertDisabled, oldRow.AutoCert)
+
+	h.fireTimer(h.lastTimer())
+	h.waitIdle("rekey")
+	_, issues, _ := h.counts()
+	assert.Equal(t, 1, issues)
+
+	// Automatic renewal has finished the issuance.
+	state := resolve(t, h.m, ing)
+	require.NoError(t, model.UseDB().Model(&model.Cert{}).Where("id = ?", state.CertID).
+		Updates(map[string]any{"status": model.CertStatusSuccess, "last_error": ""}).Error)
+	assert.Equal(t, CertReasonIssued, resolve(t, h.m, ing).Reason)
 }
 
 // An issuance that completes after the ingress was deleted leaves the record

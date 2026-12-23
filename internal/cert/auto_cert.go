@@ -324,8 +324,15 @@ func shouldSkipAutoCertByStatus(certModel *model.Cert) bool {
 		return false
 	}
 	return certModel.Status == model.CertStatusPending ||
-		certModel.Status == model.CertStatusFailure &&
-			certModel.LastError != ErrIssueInterruptedAfterWrite.Error()
+		certModel.Status == model.CertStatusFailure && !IsRecordInterruptedAfterWrite(certModel)
+}
+
+// IsRecordInterruptedAfterWrite reports whether the last issuance of certModel
+// failed with ErrIssueInterruptedAfterWrite and is not finished yet. Its files
+// can be used.
+func IsRecordInterruptedAfterWrite(certModel *model.Cert) bool {
+	return certModel.Status == model.CertStatusFailure &&
+		certModel.LastError == ErrIssueInterruptedAfterWrite.Error()
 }
 
 func handleAutoRenewFailure(certModel *model.Cert, log *Logger, name string, err error) {

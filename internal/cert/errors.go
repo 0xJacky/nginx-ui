@@ -69,7 +69,9 @@ var (
 	ErrNodeUnreachable                   = e.New(50073, "node {0} cannot be reached: {1}")
 	ErrChallengeConfigMasked             = e.New(50074, "the challenge options contain masked values, reload the certificate and try again")
 	ErrIssueInterrupted                  = e.New(50075, "the issuance stopped because of an internal error, see the log of Nginx UI; check the certificate before trying again, the CA may have counted the order")
-	ErrIssueInterruptedAfterWrite        = e.New(50076, "the certificate was issued and saved, but an internal error stopped the steps after that, see the log of Nginx UI")
+	// The text marks records that automatic renewal has to finish, see
+	// IsRecordInterruptedAfterWrite. Do not change it.
+	ErrIssueInterruptedAfterWrite = e.New(50076, "the certificate was issued and saved, but an internal error stopped the steps after that, see the log of Nginx UI")
 )
 
 func NewInvalidKeyTypeError(keyType string) error {
