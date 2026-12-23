@@ -32,7 +32,8 @@ func GetLogList(c *gin.Context) {
 		})
 	}
 
-	// Add filter for indexed status if requested
+	// Older parameter for the index status, kept for existing API clients. The
+	// log list page sends index_status, see below.
 	if indexed := c.Query("indexed"); indexed != "" {
 		filters = append(filters, func(entry *nginx_log.NginxLogWithIndex) bool {
 			switch indexed {
@@ -48,7 +49,7 @@ func GetLogList(c *gin.Context) {
 		})
 	}
 
-	data := nginx_log.GetAllLogsWithIndexGrouped(filters...)
+	data := nginx_log.GetLogGroupsByIndexStatus(c.Query("index_status"), filters...)
 
 	orderBy := c.DefaultQuery("sort_by", "name")
 	sort := c.DefaultQuery("order", "asc")
