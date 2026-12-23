@@ -41,11 +41,17 @@ var (
 const stickySince = "1.29.6"
 
 // supportsSticky reports whether the target nginx has session persistence and
-// drain mode. An unknown version counts as supported: `nginx -t` decides then.
-// It is a variable so tests do not depend on the installed nginx.
+// drain mode. NGINX Plus has them with any core version, and an unknown version
+// counts as supported: `nginx -t` decides then. It is a variable so tests do
+// not depend on the installed nginx.
 var supportsSticky = func() bool {
-	atLeast, ok := nginx.CoreVersionAtLeast(1, 29, 6)
-	return !ok || atLeast
+	supported := func() bool {
+		atLeast, ok := nginx.CoreVersionAtLeast(1, 29, 6)
+		return !ok || atLeast || nginx.IsPlus()
+	}
+	// The version is remembered, so look again before refusing: nginx may have
+	// been upgraded since.
+	return supported() || nginx.RefreshVersion() && supported()
 }
 
 // SupportsSticky reports whether the target nginx has session persistence and
@@ -64,7 +70,8 @@ func (s *Sticky) validate() error {
 	if !reCookieName.MatchString(s.Cookie) {
 		return cosy.WrapErrorWithParams(ErrInvalidStickyCookie, s.Cookie)
 	}
-	if s.Expires != "" && !reStickyExpires.MatchString(s.Expires) {
+	// A lifetime of zero expires the cookie at once.
+	if s.Expires != "" && (!reStickyExpires.MatchString(s.Expires) || strings.Trim(s.Expires, "0smhdwMy") == "") {
 		return cosy.WrapErrorWithParams(ErrInvalidStickyExpires, s.Expires)
 	}
 	if s.Domain != "" && !isSafeToken(s.Domain) {
@@ -145,27 +152,11 @@ func parseSticky(params string) (s *Sticky, ok bool) {
 			return nil, false
 		}
 	}
-	// SameSite=None without Secure is a mistake the form explains on save.
-	if err := s.validate(); err != nil && err != ErrStickySameSiteNone {
-		return nil, false
-	}
-	return s, true
+	return s, s.validate() == nil
 }
 
-// validateSessions checks session persistence and drain mode: the version of
-// nginx, the cookie, and that a new client still has a server to go to.
+// validateSessions checks the session cookie.
 func (u *Upstream) validateSessions() error {
-	var draining, open bool
-	for _, s := range u.Servers {
-		draining = draining || s.Drain
-		open = open || !s.Drain && !s.Down
-	}
-	if (u.Sticky != nil || draining) && !supportsSticky() {
-		return cosy.WrapErrorWithParams(ErrStickyUnsupported, stickySince)
-	}
-	if draining && !open {
-		return ErrAllServersDraining
-	}
 	if u.Sticky == nil {
 		return nil
 	}
@@ -174,4 +165,23 @@ func (u *Upstream) validateSessions() error {
 		return ErrStickyInExtraDirectives
 	}
 	return u.Sticky.validate()
+}
+
+// CheckSubmitted checks what only a person editing the group can answer for:
+// that nginx has session persistence and drain mode, and that a new client
+// still has a server to go to. Switching one server off or converting a block
+// does not run it, so a group that works is never locked by it.
+func (u *Upstream) CheckSubmitted() error {
+	var draining, open bool
+	for _, s := range u.Servers {
+		draining = draining || s.Drain && !s.Down
+		open = open || !s.Drain && !s.Down
+	}
+	if (u.Sticky != nil || draining) && !supportsSticky() {
+		return cosy.WrapErrorWithParams(ErrStickyUnsupported, stickySince)
+	}
+	if draining && !open {
+		return ErrAllServersDraining
+	}
+	return nil
 }

@@ -3,6 +3,7 @@ package nginx
 import (
 	"os/exec"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -125,6 +126,20 @@ func getNginxV() string {
 		}
 		return out
 	})
+}
+
+var nginxVRefreshedAt atomic.Int64
+
+// RefreshVersion forgets the remembered `nginx -V` output, so a version read
+// next is the one of the nginx installed now. It does so at most once per
+// nginxVRetryAfter, and reports whether it did.
+func RefreshVersion() bool {
+	now, last := time.Now().UnixNano(), nginxVRefreshedAt.Load()
+	if last != 0 && now-last < int64(nginxVRetryAfter) || !nginxVRefreshedAt.CompareAndSwap(last, now) {
+		return false
+	}
+	nginxVOutputCache.set("")
+	return true
 }
 
 // nginxTRetryAfter is how long a failed `nginx -T` is remembered before it

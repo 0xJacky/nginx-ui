@@ -14,7 +14,7 @@ Cookie，讓用戶端始終回到第一次請求所到的伺服器。
 
 | 設定 | 含義 |
 | --- | --- |
-| Cookie 名稱 | Nginx 設定的 Cookie 的名稱，預設 `srv_id`。不要與應用程式自己的 Cookie 重名。 |
+| Cookie 名稱 | Nginx 設定的 Cookie 的名稱，預設 `srv_<群組名>`。不要與應用程式自己的 Cookie 重名。同一網站使用的多個群組必須用不同的名稱，否則會互相覆蓋。 |
 | Cookie 有效期 | Nginx 時間，如 `1h`，或 `max`。留空則在瀏覽器關閉時失效。 |
 | Cookie 路徑、Cookie 網域 | 瀏覽器在什麼範圍內傳送該 Cookie。網域留空則只用於目前請求的主機。 |
 | SameSite、HttpOnly | 預設開啟（`Lax`），指令碼和其他網站都用不到這個 Cookie。 |

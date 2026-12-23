@@ -2,10 +2,18 @@ import type { ManagedUpstreamServer, UpstreamSticky } from '@/api/upstream'
 
 export type ServerState = 'on' | 'drain' | 'down'
 
+/**
+ * The cookie of a group without a name of its own. It holds the group name,
+ * because two groups of one site that share a cookie overwrite each other's.
+ */
+export function stickyCookieName(group: string) {
+  return `srv_${group.trim() || 'id'}`.slice(0, 64)
+}
+
 /** What a new session cookie starts with. */
 export function defaultSticky(): UpstreamSticky {
   return {
-    cookie: 'srv_id',
+    cookie: '',
     expires: '',
     domain: '',
     path: '/',

@@ -35,7 +35,8 @@ type Server struct {
 	Backup      bool   `json:"backup"`
 	Down        bool   `json:"down"`
 	// Drain sends the server only the clients session persistence already
-	// bound to it. Down wins when both are set.
+	// bound to it. Down wins when both are set, and switching the server on
+	// again brings the drain back.
 	Drain bool `json:"drain"`
 	// Params keeps server parameters this form does not model (max_conns,
 	// slow_start, resolve, ...) so a round trip does not drop them.
@@ -146,7 +147,6 @@ func (u *Upstream) Normalize() {
 		s := &u.Servers[i]
 		s.Address = strings.TrimSpace(s.Address)
 		s.FailTimeout = strings.TrimSpace(s.FailTimeout)
-		s.Drain = s.Drain && !s.Down
 		s.Params = strings.Join(strings.Fields(s.Params), " ")
 		// Derived on output only; a value echoed back by a client means nothing.
 		s.Socket = ""
@@ -299,6 +299,7 @@ func renderServer(s Server) string {
 	if s.Backup {
 		parts = append(parts, "backup")
 	}
+	// nginx applies the last of the two, so down has to follow drain.
 	if s.Drain {
 		parts = append(parts, "drain")
 	}

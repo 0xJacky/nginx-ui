@@ -14,7 +14,7 @@
 
 | 设置 | 含义 |
 | --- | --- |
-| Cookie 名称 | Nginx 设置的 Cookie 的名称，默认 `srv_id`。不要与应用自己的 Cookie 重名。 |
+| Cookie 名称 | Nginx 设置的 Cookie 的名称，默认 `srv_<组名>`。不要与应用自己的 Cookie 重名。同一站点使用的多个组必须用不同的名称，否则会互相覆盖。 |
 | Cookie 有效期 | Nginx 时间，如 `1h`，或 `max`。留空则在浏览器关闭时失效。 |
 | Cookie 路径、Cookie 域名 | 浏览器在什么范围内发送该 Cookie。域名留空则只用于当前请求的主机。 |
 | SameSite、HttpOnly | 默认开启（`Lax`），脚本和其他网站都用不到这个 Cookie。 |

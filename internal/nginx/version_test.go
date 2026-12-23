@@ -21,3 +21,39 @@ func TestParseCoreVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestRefreshVersionLooksAgainOncePerInterval(t *testing.T) {
+	original := nginxVOutputCache.value
+	t.Cleanup(func() {
+		nginxVOutputCache.set(original)
+		nginxVRefreshedAt.Store(0)
+	})
+	nginxVRefreshedAt.Store(0)
+
+	nginxVOutputCache.set("nginx version: nginx/1.28.0")
+	if !RefreshVersion() || nginxVOutputCache.value != "" {
+		t.Fatal("the first call must forget the output")
+	}
+	nginxVOutputCache.set("nginx version: nginx/1.28.0")
+	if RefreshVersion() || nginxVOutputCache.value == "" {
+		t.Fatal("a second call right after must keep the output")
+	}
+	nginxVRefreshedAt.Add(-int64(nginxVRetryAfter))
+	if !RefreshVersion() {
+		t.Fatal("a call after the interval must forget the output")
+	}
+}
+
+func TestIsPlus(t *testing.T) {
+	original := nginxVOutputCache.value
+	t.Cleanup(func() { nginxVOutputCache.set(original) })
+
+	nginxVOutputCache.set("nginx version: nginx/1.25.5 (nginx-plus-r32)")
+	if !IsPlus() {
+		t.Error("NGINX Plus not recognized")
+	}
+	nginxVOutputCache.set("nginx version: nginx/1.28.0")
+	if IsPlus() {
+		t.Error("open source nginx taken for NGINX Plus")
+	}
+}

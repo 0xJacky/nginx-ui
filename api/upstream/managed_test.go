@@ -116,6 +116,26 @@ func TestPreviewManagedUpstream(t *testing.T) {
 	requireCosyError(t, resp, 40001)
 }
 
+// The editor may not drain the last server that takes new clients. Whether
+// nginx itself is recent enough depends on the machine, which only changes the
+// reason.
+func TestDrainingEveryServerIsRefusedOverHTTP(t *testing.T) {
+	router, confDir := managedAPI(t)
+	body := `{"name":"pool","servers":[{"address":"127.0.0.1:8081","drain":true}]}`
+
+	for _, target := range []string{"/upstream/preview", "/upstreams"} {
+		status, resp := doJSON(t, router, http.MethodPost, target, body)
+		assert.Equal(t, http.StatusInternalServerError, status, target)
+		assert.Contains(t, []any{float64(40040), float64(40048)}, resp["code"], target)
+	}
+	assert.NoFileExists(t, filepath.Join(confDir, "conf.d", "upstream-pool.conf"))
+
+	status, resp := doJSON(t, router, http.MethodPost, "/upstreams", `{"name":"pool","servers":[{"address":"127.0.0.1:8081"}]}`)
+	require.Equal(t, http.StatusOK, status, resp)
+	status, _ = doJSON(t, router, http.MethodPost, "/upstreams/pool", body)
+	assert.Equal(t, http.StatusInternalServerError, status)
+}
+
 func TestManagedUpstreamLifecycleOverHTTP(t *testing.T) {
 	router, confDir := managedAPI(t)
 

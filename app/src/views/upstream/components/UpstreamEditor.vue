@@ -14,7 +14,7 @@ import { normalizeHttpError } from '@/lib/http/normalizeError'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 import ManagedSiteAlert from '@/views/site/components/ManagedSiteAlert.vue'
 import { refusingIngress } from '../ingressOwner'
-import { defaultSticky, serverState, setServerState, withSameSite } from '../sticky'
+import { defaultSticky, serverState, setServerState, stickyCookieName, withSameSite } from '../sticky'
 import { initialSyncTargets, syncTargetsPayload } from '../syncTargets'
 import { DEFAULT_ZONE_SIZE_KB, kbToZoneSize, MIN_ZONE_SIZE_KB, zoneSizeToKb } from '../zoneSize'
 
@@ -141,6 +141,8 @@ const methodOptions = computed<SelectProps['options']>(() => [
   },
 ])
 
+const cookiePlaceholder = computed(() => stickyCookieName(props.name || form.name))
+
 const stickyRequirement = computed(() => $gettext('Needs nginx 1.29.6 or later'))
 
 // What a group already uses stays editable, so it can be turned off again.
@@ -205,7 +207,10 @@ function toPayload(): ManagedUpstream {
       ? kbToZoneSize(zoneSizeKb)
       : undefined,
     sticky: isSticky
-      ? { ...sticky }
+      ? {
+          ...sticky,
+          cookie: sticky.cookie.trim() || cookiePlaceholder.value,
+        }
       : undefined,
     servers: form.servers.map(server => ({
       ...server,
@@ -527,11 +532,11 @@ async function save() {
           >
             <AFormItem
               :label="$gettext('Cookie Name')"
-              required
+              :extra="$gettext('Groups used by the same site need different names.')"
             >
               <AInput
                 v-model:value="form.sticky.cookie"
-                placeholder="srv_id"
+                :placeholder="cookiePlaceholder"
                 data-testid="upstream-sticky-cookie"
               />
             </AFormItem>
@@ -579,7 +584,7 @@ async function save() {
                 <ATooltip :title="$gettext('Only when every site using this group is served over HTTPS')">
                   <ACheckbox
                     v-model:checked="form.sticky.secure"
-                    :disabled="isManagedLocked || isReadOnly || form.sticky.samesite === 'none'"
+                    :disabled="isManagedLocked || isReadOnly || (form.sticky.samesite === 'none' && form.sticky.secure)"
                   >
                     Secure
                   </ACheckbox>

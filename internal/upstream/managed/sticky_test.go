@@ -78,6 +78,8 @@ func TestStickyFormsWithoutFieldsAreKeptVerbatim(t *testing.T) {
 		"sticky cookie srv samesite=$samesite;",
 		"sticky cookie srv expires=;",
 		"sticky cookie srv future_flag;",
+		// Browsers refuse it, but it must not lock a group that has it.
+		"sticky cookie srv samesite=none;",
 	} {
 		content := "upstream app {\n    server 10.0.0.1:80;\n    " + directive + "\n}\n"
 		u, err := Parse("app", content)
@@ -113,6 +115,8 @@ func TestStickyValidation(t *testing.T) {
 		{"cookie name with a semicolon", func(u *Upstream) { u.Sticky.Cookie = "a;b" }, ErrInvalidStickyCookie},
 		{"cookie name as a variable", func(u *Upstream) { u.Sticky.Cookie = "$a" }, ErrInvalidStickyCookie},
 		{"lifetime", func(u *Upstream) { u.Sticky.Expires = "soon" }, ErrInvalidStickyExpires},
+		{"lifetime of zero", func(u *Upstream) { u.Sticky.Expires = "0" }, ErrInvalidStickyExpires},
+		{"lifetime of zero seconds", func(u *Upstream) { u.Sticky.Expires = "0s" }, ErrInvalidStickyExpires},
 		{"domain", func(u *Upstream) { u.Sticky.Domain = "a b" }, ErrInvalidStickyDomain},
 		{"relative path", func(u *Upstream) { u.Sticky.Path = "app" }, ErrInvalidStickyPath},
 		{"path breaking out", func(u *Upstream) { u.Sticky.Path = "/;}" }, ErrInvalidStickyPath},
@@ -135,47 +139,50 @@ func TestDrainKeepsAServerForNewClients(t *testing.T) {
 
 	u := stickyGroup()
 	u.Servers[0].Drain = true
+	require.NoError(t, u.CheckSubmitted())
 	u.Servers[1].Down = true
-	_, err := Prepare(u)
-	assertCosyError(t, err, ErrAllServersDraining)
+	assertCosyError(t, u.CheckSubmitted(), ErrAllServersDraining)
 
 	// A backup server takes new clients.
 	u.Servers = append(u.Servers, Server{Address: "10.0.0.3:80", Backup: true})
-	_, err = Prepare(u)
-	require.NoError(t, err)
+	require.NoError(t, u.CheckSubmitted())
 
 	// Switching every server off stays possible, as before.
 	u = stickyGroup()
 	u.Servers[0].Down, u.Servers[1].Down = true, true
-	_, err = Prepare(u)
-	require.NoError(t, err)
+	require.NoError(t, u.CheckSubmitted())
 }
 
-func TestDownWinsOverDrain(t *testing.T) {
-	setStickySupport(t, true)
-
+func TestDrainSurvivesSwitchingTheServerOff(t *testing.T) {
 	u := stickyGroup()
-	u.Servers[0].Down, u.Servers[0].Drain = true, true
+	u.Servers[0].Drain, u.Servers[0].Down = true, true
 	content, err := Prepare(u)
 	require.NoError(t, err)
-	assert.Contains(t, content, "    server 10.0.0.1:80 down;\n")
-	assert.False(t, u.Servers[0].Drain)
+	// nginx applies the last of the two parameters.
+	assert.Contains(t, content, "    server 10.0.0.1:80 drain down;\n")
+
+	parsed, err := Parse("app", content)
+	require.NoError(t, err)
+	parsed.Servers[0].Down = false
+	content, err = Prepare(parsed)
+	require.NoError(t, err)
+	assert.Contains(t, content, "    server 10.0.0.1:80 drain;\n")
 }
 
-func TestStickyAndDrainNeedARecentNginx(t *testing.T) {
+func TestAnOldNginxRefusesEditsButNotSwitchingAServer(t *testing.T) {
 	setStickySupport(t, false)
 
-	_, err := Prepare(stickyGroup())
-	assertCosyError(t, err, ErrStickyUnsupported)
-
 	u := stickyGroup()
+	assertCosyError(t, u.CheckSubmitted(), ErrStickyUnsupported)
+	// Saving on behalf of the switch in the list skips CheckSubmitted.
+	_, err := Prepare(u)
+	require.NoError(t, err)
+
 	u.Sticky = nil
 	u.Servers[0].Drain = true
-	_, err = Prepare(u)
-	assertCosyError(t, err, ErrStickyUnsupported)
+	assertCosyError(t, u.CheckSubmitted(), ErrStickyUnsupported)
 
 	// A group using neither is not affected.
 	u.Servers[0].Drain = false
-	_, err = Prepare(u)
-	require.NoError(t, err)
+	require.NoError(t, u.CheckSubmitted())
 }

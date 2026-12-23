@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { defaultSticky, serverState, setServerState, withSameSite } from '@/views/upstream/sticky'
+import { defaultSticky, serverState, setServerState, stickyCookieName, withSameSite } from '@/views/upstream/sticky'
 
 describe('server state', () => {
   test('down wins over drain', () => {
@@ -28,6 +28,12 @@ describe('session cookie', () => {
       path: '/',
       expires: '',
     })
+  })
+
+  test('is named after the group', () => {
+    expect(stickyCookieName('api')).toBe('srv_api')
+    expect(stickyCookieName(' ')).toBe('srv_id')
+    expect(stickyCookieName('a'.repeat(64))).toHaveLength(64)
   })
 
   test('SameSite=None turns Secure on, other values leave it', () => {

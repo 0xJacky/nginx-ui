@@ -3,6 +3,7 @@ export interface FilterableServer {
   // host:port key of the availability results, when the backend knows it
   socket?: string
   down?: boolean
+  drain?: boolean
   backup?: boolean
 }
 
@@ -46,12 +47,12 @@ export function filterUpstreams<T extends FilterableUpstream>(groups: T[], keywo
 
 /**
  * Reports whether turning off the server at address leaves the group without
- * any enabled primary server, so every request would fail with a 502 unless a
- * backup server takes over.
+ * any primary server that takes new clients, so their requests would fail with
+ * a 502 unless a backup server takes over.
  */
 export function disablesLastPrimary(servers: FilterableServer[], address: string) {
   const target = servers.find(server => server.address === address)
-  if (!target || target.down || target.backup)
+  if (!target || target.down || target.drain || target.backup)
     return false
-  return !servers.some(server => server.address !== address && !server.down && !server.backup)
+  return !servers.some(server => server.address !== address && !server.down && !server.drain && !server.backup)
 }

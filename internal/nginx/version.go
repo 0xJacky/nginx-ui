@@ -3,6 +3,7 @@ package nginx
 import (
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // reCoreVersion finds the nginx core version in `nginx -V` output. Builds
@@ -38,3 +39,7 @@ func CoreVersionAtLeast(major, minor, patch int) (atLeast, ok bool) {
 	}
 	return gotPatch >= patch, true
 }
+
+// IsPlus reports whether the target nginx is NGINX Plus, which has features
+// years before the open source build of the same core version.
+func IsPlus() bool { return strings.Contains(getNginxV(), "nginx-plus") }

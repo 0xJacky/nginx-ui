@@ -17,7 +17,7 @@ fails lose their session anyway.
 
 | Setting | Meaning |
 | --- | --- |
-| Cookie Name | The name of the cookie Nginx sets, `srv_id` by default. Pick one your application does not use. |
+| Cookie Name | The name of the cookie Nginx sets, `srv_<group>` by default. Pick one your application does not use. Groups used by the same site need different names, or they overwrite each other's cookie. |
 | Cookie Lifetime | An Nginx time such as `1h`, or `max`. Empty ends the cookie with the browser session. |
 | Cookie Path, Cookie Domain | Where the browser sends the cookie. An empty domain limits it to the host of the request. |
 | SameSite, HttpOnly | On by default (`Lax`), since scripts and other sites have no use for the cookie. |
