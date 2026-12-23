@@ -91,6 +91,16 @@ func (sc *SiteConfig) GetURL() string {
 	return sc.Scheme + "://" + sc.Host
 }
 
+// CheckedURLs returns the stored URLs a check of this site may request. The
+// texts a check produces can quote them.
+func (sc *SiteConfig) CheckedURLs() []string {
+	urls := []string{sc.DisplayURL}
+	if sc.HealthCheckConfig != nil {
+		urls = append(urls, sc.HealthCheckConfig.TargetURL)
+	}
+	return urls
+}
+
 // SetFromURL parses a URL and sets the Host, Port, and Scheme fields
 func (sc *SiteConfig) SetFromURL(value string) error {
 	rawURL := strings.TrimSpace(value)

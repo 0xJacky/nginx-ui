@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/sitecheck"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
@@ -106,4 +107,43 @@ func TestMonitorURLCredentialsAreHiddenFromReadOnlyTokens(t *testing.T) {
 	hideHealthCheckSecrets.redact(&config)
 	assert.NotContains(t, config.DisplayURL, "abc123")
 	assert.Contains(t, config.DisplayURL, "status.example.com")
+}
+
+func TestURLSecretsInCheckResultsAreHiddenFromReadOnlyTokens(t *testing.T) {
+	const monitorURL = "https://status.example.com/up?token=abc123"
+	const targetURL = "https://probe.example.com/?key=def456"
+	sites := []*sitecheck.SiteInfo{
+		{
+			SiteConfig: model.SiteConfig{External: true, DisplayURL: monitorURL},
+			Title:      monitorURL,
+			FaviconURL: "https://status.example.com/favicon.ico?token=abc123",
+			Error:      fmt.Sprintf("Get %q: connection refused", monitorURL),
+		},
+		{
+			SiteConfig: model.SiteConfig{
+				DisplayURL:        "https://example.com",
+				HealthCheckConfig: &model.HealthCheckConfig{TargetURL: targetURL, Path: "/health?sig=ghi789"},
+			},
+			Title: "Search /?q=example",
+			Error: fmt.Sprintf("Get %q: EOF", targetURL),
+		},
+	}
+
+	raw, err := json.Marshal(redactSiteInfos(sites, hideHealthCheckSecrets))
+	require.NoError(t, err)
+	for _, secret := range []string{"abc123", "def456", "ghi789"} {
+		assert.NotContains(t, string(raw), secret)
+	}
+	for _, kept := range []string{"status.example.com/up?token=", "connection refused", ": EOF", "/health?sig=", "Search /?q=example"} {
+		assert.Contains(t, string(raw), kept)
+	}
+
+	// The checker keeps the originals, and other callers still see them.
+	assert.Equal(t, monitorURL, sites[0].Title)
+	assert.Equal(t, targetURL, sites[1].HealthCheckConfig.TargetURL)
+	for _, view := range []healthCheckSecretView{showHealthCheckSecrets, hideProbeConfigValues} {
+		shown := redactSiteInfos(sites, view)
+		assert.Equal(t, sites[0].Title, shown[0].Title)
+		assert.Equal(t, sites[1].Error, shown[1].Error)
+	}
 }

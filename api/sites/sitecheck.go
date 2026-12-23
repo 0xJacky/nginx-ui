@@ -156,8 +156,9 @@ func (view healthCheckSecretView) redact(siteConfig *model.SiteConfig) {
 	if healthCheckConfig.Body != "" {
 		healthCheckConfig.Body = settings.RedactedSensitiveValue
 	}
-	healthCheckConfig.TargetURL = internalmcp.RedactURLCredentials(healthCheckConfig.TargetURL)
-	healthCheckConfig.ClickURL = internalmcp.RedactURLCredentials(healthCheckConfig.ClickURL)
+	healthCheckConfig.TargetURL = internalmcp.RedactURLCredentials(strings.TrimSpace(healthCheckConfig.TargetURL))
+	healthCheckConfig.ClickURL = internalmcp.RedactURLCredentials(strings.TrimSpace(healthCheckConfig.ClickURL))
+	healthCheckConfig.Path = internalmcp.RedactRequestPath(healthCheckConfig.Path)
 	siteConfig.HealthCheckConfig = &healthCheckConfig
 }
 
@@ -175,6 +176,15 @@ func redactSiteInfos(sites []*sitecheck.SiteInfo, view healthCheckSecretView) []
 			continue
 		}
 		clone := *site
+		if view == hideHealthCheckSecrets {
+			// A failed request names its URL, and a monitor whose check is
+			// turned off has its URL as the title.
+			clone.Error = internalmcp.RedactURLsInText(site.Error, site.CheckedURLs()...)
+			clone.FaviconURL = internalmcp.RedactURLCredentials(site.FaviconURL)
+			if site.External {
+				clone.Title = internalmcp.RedactURLsInText(site.Title, site.CheckedURLs()...)
+			}
+		}
 		view.redact(&clone.SiteConfig)
 		redacted = append(redacted, &clone)
 	}

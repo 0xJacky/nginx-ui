@@ -203,6 +203,8 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"dns.ListDomains":                               {routes: []string{"GET /api/dns/domains"}},
 	"external_notify.redactConfigForReadOnlyTokens": {routes: []string{"GET /api/external_notifies", "GET /api/external_notifies/:id"}},
 	"nginx_log.Log":                                 {routes: []string{"GET /api/nginx_log"}},
+	"notification.Get":                              {routes: []string{"GET /api/notifications/:id"}},
+	"notification.GetList":                          {routes: []string{"GET /api/notifications"}},
 	"sites.respondSite":                             {routes: []string{"GET /api/sites/:name"}},
 	"sites.GetSiteList":                             {routes: []string{"GET /api/sites"}},
 	"sites.healthCheckSecretViewFor": {routes: []string{

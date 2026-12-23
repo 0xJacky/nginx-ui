@@ -93,6 +93,38 @@ var readOnlyProxyRedactionCases = []struct {
 		keep:    []string{`"POST"`, "example.com/health", "example.com/status", `token=`, `key=`},
 	},
 	{
+		name:  "monitor URL in the list",
+		route: "/api/site_navigation",
+		body: `{"data":[{"id":1,"external":true,"display_url":"https://status.example.com/up?token=url-secret","title":"https://status.example.com/up?token=url-secret","favicon_url":"https://status.example.com/icon?t=url-secret",` +
+			`"error":"Get \"https://status.example.com/up?token=url-secret\": connection refused"},` +
+			`{"id":2,"display_url":"https://example.com","title":"Example? = yes","error":"Get \"https://probe.example.com/?key=target-secret\": EOF",` +
+			`"health_check_config":{"path":"/health?sig=path-secret","target_url":"https://probe.example.com/?key=target-secret"}}]}`,
+		secrets: []string{"url-secret", "target-secret", "path-secret"},
+		keep:    []string{"status.example.com/up?token=", "connection refused", `"https://example.com"`, `"Example? = yes"`, ": EOF", "/health?sig="},
+	},
+	{
+		name:    "monitor URL",
+		route:   "/api/site_navigation/health_check/:id",
+		body:    `{"id":1,"external":true,"display_url":"https://status.example.com/up?token=url-secret","health_check_config":null}`,
+		secrets: []string{"url-secret"},
+		keep:    []string{"status.example.com/up?token="},
+	},
+	{
+		name:  "notification list",
+		route: "/api/notifications",
+		body: `{"data":[{"id":1,"title":"Site Health Check Failed","details":{"site":"Status","target":"https://status.example.com/up?token=url-secret",` +
+			`"error":"Get \"https://status.example.com/up?token=url-secret\": EOF"}},{"id":2,"title":"Other","details":null},{"id":3,"title":"Text","details":"plain"}]}`,
+		secrets: []string{"url-secret"},
+		keep:    []string{"status.example.com/up?token=", ": EOF", `"Status"`, `"plain"`},
+	},
+	{
+		name:    "notification",
+		route:   "/api/notifications/:id",
+		body:    `{"id":1,"title":"Site Health Check Recovered","details":{"target":"https://status.example.com/up?token=url-secret","error":""}}`,
+		secrets: []string{"url-secret"},
+		keep:    []string{"status.example.com/up?token="},
+	},
+	{
 		name:    "config history password file",
 		route:   "/api/config_histories",
 		body:    `{"data":[{"id":1,"name":".htpasswd","filepath":"/etc/nginx/auth/.htpasswd","content":"admin:htpasswd-secret"},{"id":2,"name":"signing.asc","filepath":"/etc/nginx/signing.asc","content":"-----BEGIN PGP PRIVATE KEY BLOCK-----\\npgp-secret"},{"id":3,"name":"nginx.conf","filepath":"/etc/nginx/nginx.conf","content":"events {}"}]}`,

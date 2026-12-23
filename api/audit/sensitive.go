@@ -164,13 +164,14 @@ var sensitiveRoutes = map[string]routeRedaction{
 	// request headers (often Authorization), the probe request body and URLs
 	// that may embed credentials. The web UI reads them back in full to edit
 	// them, and the site list returns all but the plugin form values; node to
-	// node sync sends the same payload to every node.
+	// node sync sends the same payload to every node. The answer to a test names
+	// the URL that failed.
 	"GET /api/site_navigation":                        redactResponse,
 	"GET /api/site_navigation/health_check/:id":       redactResponse,
 	"POST /api/site_navigation/health_check/:id":      redactRequest,
 	"PUT /api/site_navigation/health_check/sync":      redactRequest,
 	"POST /api/site_navigation/monitors":              redactBoth,
-	"POST /api/site_navigation/test_health_check/:id": redactRequest,
+	"POST /api/site_navigation/test_health_check/:id": redactBoth,
 
 	// The same form values, for the check of an upstream server.
 	"GET /api/upstream/socket/:socket": redactResponse,

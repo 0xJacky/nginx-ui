@@ -37,6 +37,8 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/dns/domains/:id":                  redactJSONDomainCredential,
 	"/api/external_notifies":                redactJSONListItems(redactJSONValues("config")),
 	"/api/external_notifies/:id":            redactJSONValues("config"),
+	"/api/notifications":                    redactJSONListItems(redactJSONNotification),
+	"/api/notifications/:id":                redactJSONNotification,
 	"/api/site_navigation":                  redactJSONListItems(redactJSONHealthCheck),
 	"/api/site_navigation/health_check/:id": redactJSONHealthCheck,
 	"/api/sites/:name":                      refuseJSONSecretConfig,
@@ -308,25 +310,58 @@ func redactJSONDomainCredential(payload map[string]any) error {
 	return nil
 }
 
+// redactJSONNotification mirrors the local notification redaction. Details that
+// are no object hold no URL of a site alert.
+func redactJSONNotification(payload map[string]any) error {
+	if details, ok := payload["details"].(map[string]any); ok {
+		internalmcp.RedactNotificationDetails(details)
+	}
+	return nil
+}
+
 // redactJSONHealthCheck mirrors the local health check redaction for
-// read-only tokens: header values, the request body and credentials embedded
-// in the probe and click URLs. The form values of a plugin probe kind are
-// hidden from every service token by serviceTokenProxyRedactions.
+// read-only tokens: header values, the request body, and credentials embedded
+// in the URL of a monitor, in the probe, click and favicon URLs, in the request
+// path, and in the title and the error that quote one of them. The form values
+// of a plugin probe kind are hidden from every service token by
+// serviceTokenProxyRedactions.
 func redactJSONHealthCheck(payload map[string]any) error {
 	if err := redactJSONValues("health_check_config", "headers")(payload); err != nil {
 		return err
 	}
 	healthCheck, err := jsonObjectAt(payload, "health_check_config")
-	if err != nil || healthCheck == nil {
+	if err != nil {
 		return err
+	}
+	displayURL, _ := payload["display_url"].(string)
+	targetURL, _ := healthCheck["target_url"].(string)
+	if text, ok := payload["error"].(string); ok {
+		payload["error"] = internalmcp.RedactURLsInText(text, displayURL, targetURL)
+	}
+	if favicon, ok := payload["favicon_url"].(string); ok {
+		payload["favicon_url"] = internalmcp.RedactURLCredentials(favicon)
+	}
+	if external, _ := payload["external"].(bool); external {
+		if title, ok := payload["title"].(string); ok {
+			payload["title"] = internalmcp.RedactURLsInText(title, displayURL, targetURL)
+		}
+		if displayURL != "" {
+			payload["display_url"] = internalmcp.RedactURLCredentials(displayURL)
+		}
+	}
+	if healthCheck == nil {
+		return nil
 	}
 	if body, ok := healthCheck["body"].(string); ok && body != "" {
 		healthCheck["body"] = settings.RedactedSensitiveValue
 	}
 	for _, field := range []string{"target_url", "click_url"} {
 		if rawURL, ok := healthCheck[field].(string); ok {
-			healthCheck[field] = internalmcp.RedactURLCredentials(rawURL)
+			healthCheck[field] = internalmcp.RedactURLCredentials(strings.TrimSpace(rawURL))
 		}
+	}
+	if path, ok := healthCheck["path"].(string); ok {
+		healthCheck["path"] = internalmcp.RedactRequestPath(path)
 	}
 	return nil
 }

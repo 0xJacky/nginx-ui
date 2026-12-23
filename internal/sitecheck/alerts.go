@@ -2,9 +2,11 @@ package sitecheck
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -35,6 +37,10 @@ func isAlertFailure(policy *model.SiteHealthAlertConfig, info *SiteInfo) bool {
 			(info.Error != "" && info.ErrorType != ErrorTypeDegraded))
 }
 
+// alertDetails describes an alert. The details are stored, shown to every user
+// and sent to the notifiers, which are often chat services outside the
+// operator's control. The host, path and query keys are enough to recognize the
+// target, so the query values and user information of URLs are left out.
 func alertDetails(config *model.SiteConfig, info *SiteInfo, failureCount int) map[string]any {
 	targetURL := config.GetURL()
 	if config.HealthCheckConfig != nil && config.HealthCheckConfig.TargetURL != "" {
@@ -43,9 +49,9 @@ func alertDetails(config *model.SiteConfig, info *SiteInfo, failureCount int) ma
 	return map[string]any{
 		"node":          settings.NodeSettings.Name,
 		"site":          config.SiteName,
-		"target":        targetURL,
+		"target":        internalmcp.RedactURLCredentials(strings.TrimSpace(targetURL)),
 		"status_code":   info.StatusCode,
-		"error":         info.Error,
+		"error":         internalmcp.RedactURLsInText(info.Error, config.CheckedURLs()...),
 		"failure_count": failureCount,
 	}
 }

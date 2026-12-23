@@ -1,6 +1,7 @@
 package sitecheck
 
 import (
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -163,5 +164,42 @@ func assertNotificationCount(t *testing.T, db *gorm.DB, want int64) {
 	}
 	if count != want {
 		t.Fatalf("expected %d notifications, got %d", want, count)
+	}
+}
+
+func TestSiteHealthAlertLeavesURLSecretsOut(t *testing.T) {
+	db, cleanup := setupSiteHealthAlertTest(t)
+	defer cleanup()
+
+	const monitorURL = "https://status.example.com/up?token=abc123"
+	for name, config := range map[string]*model.SiteConfig{
+		"monitor": {SiteKey: "monitor", DisplayURL: monitorURL},
+		"target":  {SiteKey: "target", DisplayURL: "https://example.com", HealthCheckConfig: &model.HealthCheckConfig{TargetURL: " " + monitorURL}},
+	} {
+		config.HealthCheckAlert = &model.SiteHealthAlertConfig{Enabled: true, NetworkErrors: true, FailureThreshold: 1, RecoveryEnabled: true}
+		evaluateSiteHealthAlert(config, &SiteInfo{
+			Status:                      StatusError,
+			Error:                       `Get "` + monitorURL + `": connection refused`,
+			EffectiveHealthCheckEnabled: true,
+		})
+		evaluateSiteHealthAlert(config, &SiteInfo{Status: StatusOnline, StatusCode: 200, EffectiveHealthCheckEnabled: true})
+
+		var alerts []model.Notification
+		if err := db.Order("id desc").Limit(2).Find(&alerts).Error; err != nil || len(alerts) != 2 {
+			t.Fatalf("%s: expected two alerts, got %d (%v)", name, len(alerts), err)
+		}
+		for _, alert := range alerts {
+			details := alert.Details.(map[string]any)
+			target, alertError := details["target"].(string), details["error"].(string)
+			if strings.Contains(target+alertError, "abc123") {
+				t.Fatalf("%s: alert contains the query value: %v", name, details)
+			}
+			if !strings.HasPrefix(target, "https://status.example.com/up?token=") {
+				t.Fatalf("%s: alert does not name the target: %q", name, target)
+			}
+		}
+		if failed := alerts[1].Details.(map[string]any)["error"].(string); !strings.HasSuffix(failed, ": connection refused") {
+			t.Fatalf("%s: alert does not name the failure: %q", name, failed)
+		}
 	}
 }

@@ -21,8 +21,9 @@ The API scopes are:
 `api:read` is a read-only role and never receives stored secrets. Responses
 keep their shape and every non-secret field, but secret values are replaced by
 `__NGINX_UI_REDACTED__`. This covers notifier configuration values, site health
-check header values, request bodies and the passwords and query values of
-their probe and click URLs, DNS provider credentials attached to DNS domains, and
+check header values, request bodies, the user information and query values of
+monitor, probe and click URLs and of the request path, also where a check error,
+a title or a notification quotes such a URL, DNS provider credentials attached to DNS domains, and
 the private key in certificate details. The certificate in those details holds
 only the certificates of its file, without a private key or other content kept
 in the same file. Of the challenge options of a certificate

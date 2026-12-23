@@ -3,6 +3,10 @@ package mcp
 import (
 	"context"
 	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -70,8 +74,9 @@ func RedactValues(values map[string]string) map[string]string {
 	return redacted
 }
 
-// RedactURLCredentials hides the secrets a URL can carry: the userinfo password
-// and every query value. The scheme, host, path and query keys stay readable.
+// RedactURLCredentials hides the secrets a URL can carry: the userinfo password,
+// every query value and the fragment. The scheme, host, path and query keys stay
+// readable.
 // A value that does not parse as a URL but looks like it carries credentials is
 // replaced entirely.
 func RedactURLCredentials(rawURL string) string {
@@ -92,18 +97,112 @@ func RedactURLCredentials(rawURL string) string {
 		changed = true
 	}
 	if parsed.RawQuery != "" {
-		query := parsed.Query()
-		for key, values := range query {
-			for i := range values {
-				values[i] = settings.RedactedSensitiveValue
-			}
-			query[key] = values
-		}
-		parsed.RawQuery = query.Encode()
+		parsed.RawQuery = redactQuery(parsed.RawQuery)
+		changed = true
+	}
+	if parsed.Fragment != "" {
+		parsed.Fragment, parsed.RawFragment = settings.RedactedSensitiveValue, ""
 		changed = true
 	}
 	if !changed {
 		return rawURL
 	}
 	return parsed.String()
+}
+
+// redactQuery hides every value of a query. A part without a key is a value.
+func redactQuery(rawQuery string) string {
+	var parts []string
+	for part := range strings.SplitSeq(rawQuery, "&") {
+		if part == "" {
+			continue
+		}
+		// Trailing equal signs can be the padding of an encoded value.
+		rawKey, value, _ := strings.Cut(part, "=")
+		key, err := url.QueryUnescape(rawKey)
+		if strings.Trim(value, "=") == "" || err != nil || strings.Contains(key, ";") {
+			parts = append(parts, settings.RedactedSensitiveValue)
+			continue
+		}
+		parts = append(parts, url.QueryEscape(key)+"="+settings.RedactedSensitiveValue)
+	}
+	slices.Sort(parts)
+	return strings.Join(parts, "&")
+}
+
+var (
+	goQuotedText = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
+	absoluteURL  = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s"]+`)
+	queryWord    = regexp.MustCompile(`[^\s"]*\?[^\s"]*=[^\s"]*`)
+	// quotedURL matches quoted text that is a URL as a whole: one with a host,
+	// or a path with a query or a fragment.
+	quotedURL = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*:)?//|^[^\s?]*\?.*=|^[^\s?#]*/[^\s?#]*[?#]\S`)
+)
+
+// RedactURLsInText applies RedactURLCredentials to the URLs a message quotes,
+// such as the error of a failed request, and leaves the rest readable. The
+// URLs the message is about can be passed as known, so that they are found
+// whatever characters they contain.
+func RedactURLsInText(text string, known ...string) string {
+	if text == "" {
+		return text
+	}
+	known = slices.Clone(known)
+	// One URL can be the start of another, so the longest goes first.
+	slices.SortFunc(known, func(a, b string) int { return len(b) - len(a) })
+	for _, rawURL := range known {
+		if rawURL = strings.TrimSpace(rawURL); rawURL != "" {
+			text = strings.ReplaceAll(text, rawURL, RedactURLCredentials(rawURL))
+		}
+	}
+	// net/http and net/url quote URLs like %q does. The quotes delimit a URL
+	// that contains spaces.
+	text = goQuotedText.ReplaceAllStringFunc(text, func(quoted string) string {
+		content, err := strconv.Unquote(quoted)
+		if err != nil || !quotedURL.MatchString(content) {
+			return quoted
+		}
+		redacted := RedactURLCredentials(content)
+		if redacted == content {
+			return quoted
+		}
+		return strconv.Quote(redacted)
+	})
+	text = absoluteURL.ReplaceAllStringFunc(text, func(match string) string {
+		rawURL := strings.TrimRight(match, ".,:;)]}'")
+		return RedactURLCredentials(rawURL) + match[len(rawURL):]
+	})
+	// What is left are URLs without a host, such as a redirect location.
+	return queryWord.ReplaceAllStringFunc(text, func(word string) string {
+		if path, _, _ := strings.Cut(word, "?"); strings.Contains(path, "://") {
+			return word
+		}
+		return RedactURLCredentials(word)
+	})
+}
+
+// RedactRequestPath hides the query values of a request path. The path is
+// appended to a URL that can have a query already, so it can also continue one.
+func RedactRequestPath(path string) string {
+	i := strings.IndexAny(path, "?#")
+	if before, _, _ := strings.Cut(path, "="); len(before) < len(path) {
+		if j := strings.Index(before, "&"); j >= 0 && (i < 0 || j < i) {
+			i = j
+		}
+	}
+	if i < 0 {
+		return path
+	}
+	return path[:i+1] + redactQuery(path[i+1:])
+}
+
+// RedactNotificationDetails hides the secrets of the URLs in the target and the
+// error of a notification.
+func RedactNotificationDetails(details map[string]any) {
+	target, _ := details["target"].(string)
+	for _, field := range []string{"target", "error"} {
+		if text, ok := details[field].(string); ok {
+			details[field] = RedactURLsInText(text, target)
+		}
+	}
 }

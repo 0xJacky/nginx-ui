@@ -28,6 +28,10 @@ page and the settings of its card.
 - The checks run from the Nginx UI host, so a URL can point into its private
   network. Adding, changing and deleting monitors needs the same rights as
   changing a site.
+- User information and query values of the URLs are hidden from read-only users
+  and tokens. Site alerts leave them out for everyone, in the notification list
+  as well as in the messages sent to external notifiers. Update every node of a
+  cluster, so that this also holds for the live notifications of all of them.
 - Nothing is checked while `Enabled` below is `false`.
 
 The API is `POST /api/site_navigation/monitors` with `name` and `url`, and

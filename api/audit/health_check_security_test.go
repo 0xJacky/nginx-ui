@@ -75,10 +75,15 @@ func TestSanitizeAuditLogRedactsHealthCheckRequests(t *testing.T) {
 			assertNoHealthCheckSecret(t, logMap["req_body"])
 			assertNoHealthCheckSecret(t, logMap["session_logs"])
 
-			// The entry still says which site was changed, how, and answered what.
+			// The entry still says which site was changed, how, and answered
+			// what, unless the answer can quote a URL of the request.
 			assert.Contains(t, logMap["req_url"], tc.target)
 			assert.Contains(t, logMap["req_header"], "kept-header-value")
-			assert.Equal(t, `{"message":"ok"}`, logMap["resp_body"])
+			if tc.route == "/api/site_navigation/test_health_check/:id" {
+				assert.Equal(t, redactedResponseBody, logMap["resp_body"])
+			} else {
+				assert.Equal(t, `{"message":"ok"}`, logMap["resp_body"])
+			}
 		})
 	}
 }
@@ -98,6 +103,12 @@ func TestSanitizeAuditLogRedactsHealthCheckResponses(t *testing.T) {
 			route:    "/api/site_navigation",
 			target:   "/api/site_navigation",
 			respBody: `{"data":[{"id":7,"name":"example.com","health_check_config":` + healthCheckConfigJSON + `}]}`,
+		},
+		{
+			method:   http.MethodPost,
+			route:    "/api/site_navigation/test_health_check/:id",
+			target:   "/api/site_navigation/test_health_check/7",
+			respBody: `{"success":false,"error":"Get \"https://example.com/health?sig=` + healthCheckURLSecret + `\": EOF"}`,
 		},
 	}
 	for _, tc := range cases {
