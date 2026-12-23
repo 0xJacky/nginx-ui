@@ -43,6 +43,15 @@ func InitRouter(r *gin.RouterGroup) {
 	g.GET("events/:id", GetEvent)
 	g.POST("maintenance", middleware.RequireSecureSession(), RunMaintenance)
 	g.DELETE("data", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo(), PurgeData)
+
+	// Whether each site and stream is inspected, and turning it on and off.
+	// Turning it on edits the files and nginx.conf, so it needs what the
+	// blocklist needs to apply to sites.
+	g.GET("sites", listStates("sites-available"))
+	g.GET("streams", listStates("streams-available"))
+	apply := g.Group("", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo())
+	apply.POST("sites", applyFiles(inspect.ApplySite))
+	apply.POST("streams", applyFiles(inspect.ApplyStream))
 }
 
 // service returns the running service or answers that there is none.

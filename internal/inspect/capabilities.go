@@ -35,18 +35,17 @@ type Snippets struct {
 // current settings.
 func CurrentSnippets(caps Capabilities) Snippets {
 	cfg := settings.InspectSettings
-	address := cfg.GetListenAddress()
 	s := Snippets{
 		Capabilities: caps,
 		HTTPFormat: HTTPFormat(caps, FormatOptions{
 			Headers:     cfg.CaptureHeaders,
 			RequestBody: cfg.CaptureRequestBody,
 		}),
-		HTTPAccessLog: AccessLogDirective(address, HTTPFormatName),
+		HTTPAccessLog: AccessLogDirective(SendAddress(), HTTPFormatName),
 		StreamFormat:  StreamFormat(caps),
 	}
 	if s.StreamFormat != "" {
-		s.StreamAccessLog = AccessLogDirective(address, StreamFormatName)
+		s.StreamAccessLog = AccessLogDirective(SendAddress(), StreamFormatName)
 	}
 	return s
 }
