@@ -360,6 +360,7 @@ func TestCertificateIssueWaitsForCertificateOfAnotherName(t *testing.T) {
 
 	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}, "name": "second", "replace_existing": true})
 	assert.ErrorIs(t, err, errIssueRunning)
+	assert.ErrorContains(t, err, `certificate 1 with the name "first"`)
 	assert.Zero(t, *calls)
 }
 
@@ -454,6 +455,27 @@ func TestCertificateIssueSurvivesPanic(t *testing.T) {
 	_, err = call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
 	require.NoError(t, err)
 	assert.Equal(t, 1, *calls)
+}
+
+// IssueCert recovers from its own panics and returns no error.
+func TestCertificateIssueReportsPanicOfTheOrder(t *testing.T) {
+	setupCertificates(t)
+	issueCertificate = func(_ context.Context, name string, payload *cert.ConfigPayload, _ *cert.Logger) (*model.Cert, error) {
+		record, err := cert.PersistCertDraft(name, payload)
+		require.NoError(t, err)
+		// The missing logger makes it panic before it contacts the CA.
+		require.NoError(t, cert.IssueCert(payload, nil))
+		cert.MarkCertSuccess(record.ID, payload.GetCertificatePath(), payload.GetCertificateKeyPath(), nil, "")
+		return record, nil
+	}
+
+	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+	require.ErrorIs(t, err, errIssueInterrupted)
+	content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
+	require.NoError(t, err)
+	view := decodeView(t, content)
+	assert.Equal(t, cert.StateFailed, view.State)
+	assert.Equal(t, errIssueInterrupted.Error(), view.LastError)
 }
 
 func TestCertificateIssueSurvivesPanicInTheBackground(t *testing.T) {

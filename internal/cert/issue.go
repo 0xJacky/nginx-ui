@@ -75,6 +75,9 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) error {
 			buf := make([]byte, 1024)
 			runtime.Stack(buf, false)
 			logger.Errorf("%s\n%s", err, buf)
+			if payload != nil {
+				payload.Interrupted = true
+			}
 		}
 	}()
 	payload.KeyType = payload.GetKeyType()

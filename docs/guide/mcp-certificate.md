@@ -81,12 +81,13 @@ returned `id` to read the outcome: `last_error` says why a `failed` issuance did
 }
 ```
 
-To issue a certificate again, pass its own `name`. When another name is given for the same domains, in any order or case,
-the call is refused and the error names the existing certificate. With `replace_existing` it is issued as a second
-certificate, which can write to the same files as the first one.
+To issue a certificate again, pass the `name` it was issued with. When another name is given for the same domains, in any
+order or case, the call is refused and the error names the existing certificate. With `replace_existing` it is issued as
+a second certificate, which can write to the same files as the first one.
 
-If an internal error interrupts the issuance, the call reports an error and a certificate that is still `issuing` becomes
-`failed`. Check it with `certificate_list` before trying again, because the CA may have counted the order.
+If an internal error interrupts the issuance, the call reports an error and a certificate that was not
+finished becomes `failed`. Check it with `certificate_list` before trying again, because the CA may have counted the
+order.
 
 A new certificate is stored but not used by any site. Reference its paths in the site configuration with
 `nginx_config_modify`.

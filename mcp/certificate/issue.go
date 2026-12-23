@@ -60,7 +60,7 @@ var certificateIssueTool = mcpgo.NewTool(
 	mcpgo.WithNumber("dns_credential_id", mcpgo.Description("The id of a DNS credential stored in Nginx UI, for dns01")),
 	mcpgo.WithString("key_type", mcpgo.Enum("EC256", "EC384", "RSA2048", "RSA3072", "RSA4096"), mcpgo.Description("Defaults to EC384")),
 	mcpgo.WithNumber("acme_user_id", mcpgo.Description("The id of an ACME account stored in Nginx UI, instead of the default one")),
-	mcpgo.WithBoolean("replace_existing", mcpgo.Description("Issue again although a usable certificate with this name and key type exists, or a certificate with another name covers the same domains with this key type or uses the same files. The files are replaced in place, so sites that use them serve the new certificate, with the new domains. To issue a certificate again, pass its own name")),
+	mcpgo.WithBoolean("replace_existing", mcpgo.Description("Issue again although a usable certificate with this name and key type exists, or a certificate with another name covers the same domains with this key type or uses the same files. The files are replaced in place, so sites that use them serve the new certificate, with the new domains. To issue a certificate again, pass the name it was issued with")),
 )
 
 func handleCertificateIssue(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
@@ -140,21 +140,27 @@ func handleCertificateIssue(ctx context.Context, request mcpgo.CallToolRequest) 
 
 // issueRecovered issues the certificate and turns a panic into an error. It
 // runs in a goroutine of its own, where a panic would stop the whole process.
+// The issuing code recovers from a panic during the order itself and records
+// the certificate as issued, which is corrected here.
 func issueRecovered(ctx context.Context, name string, payload *cert.ConfigPayload) (record *model.Cert, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Issuing the certificate of %s over MCP panicked: %v\n%s", name, r, debug.Stack())
 			record, err = nil, errIssueInterrupted
-			failInterrupted(name, payload.KeyType)
+			failInterrupted(name, payload.KeyType, cert.FailPendingCert)
 		}
 	}()
-	return issueCertificate(ctx, name, payload, nil)
+	record, err = issueCertificate(ctx, name, payload, nil)
+	if err == nil && payload.Interrupted {
+		failInterrupted(name, payload.KeyType, cert.MarkCertFailure)
+		return nil, errIssueInterrupted
+	}
+	return record, err
 }
 
-// failInterrupted marks the record of an interrupted issuance as failed when it
-// is still pending. The cause of the interruption may hit it too, so it
-// recovers on its own.
-func failInterrupted(name string, keyType certcrypto.KeyType) {
+// failInterrupted marks the record of an interrupted issuance as failed with
+// mark. The cause of the interruption may hit it too, so it recovers on its own.
+func failInterrupted(name string, keyType certcrypto.KeyType, mark func(id uint64, lastError string)) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Marking the certificate of %s as failed panicked: %v\n%s", name, r, debug.Stack())
@@ -166,7 +172,7 @@ func failInterrupted(name string, keyType certcrypto.KeyType) {
 		return
 	}
 	if record != nil {
-		cert.FailPendingCert(record.ID, cert.ShortError(errIssueInterrupted))
+		mark(record.ID, cert.ShortError(errIssueInterrupted))
 	}
 }
 
@@ -342,14 +348,14 @@ func checkOtherCertificates(existing *model.Cert, payload *cert.ConfigPayload, r
 		}
 		view := newCertificateView(record)
 		if view.State == cert.StateIssuing {
-			return errIssueRunning
+			return fmt.Errorf("certificate %d with the name %q: %w", record.ID, view.Name, errIssueRunning)
 		}
 		if replace {
 			continue
 		}
 		if covered {
-			return fmt.Errorf("certificate %d with the name %q already covers %s with the key type %s; use that certificate, or set replace_existing to issue another one for the name %q",
-				record.ID, view.Name, strings.Join(payload.ServerName, ", "), payload.KeyType, payload.ConfigName)
+			return fmt.Errorf("certificate %d with the name %q already covers %s with the key type %s; use that certificate, or set replace_existing to issue another one",
+				record.ID, view.Name, strings.Join(payload.ServerName, ", "), payload.KeyType)
 		}
 		return fmt.Errorf("certificate %d with the name %q uses the files this issuance would write, in %s; set replace_existing to write over them",
 			record.ID, view.Name, filepath.Dir(target.GetCertificatePath()))
