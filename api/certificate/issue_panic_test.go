@@ -21,14 +21,19 @@ func TestIssueCertReportsAPanicOfTheOrder(t *testing.T) {
 		ServerName: []string{"example.com"}, ChallengeMethod: cert.DNS01, ACMEUserID: 1,
 	}, issueCertificate)
 
-	last := resp[len(resp)-1]
-	assert.Equal(t, Error, last.Status)
-	assert.Equal(t, cert.ErrIssueInterrupted.Error(), last.Message)
-	require.NotNil(t, last.Error)
-	assert.EqualValues(t, 50075, last.Error.Code)
+	// The log lines are sent by another goroutine, so the outcome is not
+	// necessarily the last message.
+	var outcomes []IssueCertResponse
 	for _, message := range resp {
-		assert.NotEqual(t, Success, message.Status)
+		if message.Status != "" {
+			outcomes = append(outcomes, message)
+		}
 	}
+	require.Len(t, outcomes, 1)
+	assert.Equal(t, Error, outcomes[0].Status)
+	assert.Equal(t, cert.ErrIssueInterrupted.Error(), outcomes[0].Message)
+	require.NotNil(t, outcomes[0].Error)
+	assert.EqualValues(t, 50075, outcomes[0].Error.Code)
 	var record model.Cert
 	require.NoError(t, db.First(&record).Error)
 	assert.Equal(t, model.CertStatusFailure, record.Status)
