@@ -83,6 +83,15 @@ var sensitiveRoutes = map[string]routeRedaction{
 	"PUT /api/cert_sync":             redactBoth,
 	"POST /api/self_signed_cert":     redactResponse,
 	"POST /api/self_signed_cert/:id": redactResponse,
+	// These accept or answer the certificate record with the same options.
+	"POST /api/auto_cert/:name":        redactBoth,
+	"POST /api/certs/:id/auto_renewal": redactResponse,
+	"POST /api/cert_recommendation":    redactResponse,
+
+	// Site alerts stored by an earlier version can hold the full URL of a
+	// monitor, including its query and user information.
+	"GET /api/notifications":     redactResponse,
+	"GET /api/notifications/:id": redactResponse,
 
 	// DNS provider credentials.
 	"GET /api/dns_credentials":      redactResponse,

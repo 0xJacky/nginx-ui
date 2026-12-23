@@ -83,6 +83,7 @@ func TestSanitizeAuditLogRedactsCredentialBearingRequests(t *testing.T) {
 		{method: http.MethodPost, route: "/api/acme_users/:id", target: "/api/acme_users/1", reqBody: `{"eab":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/certs", target: "/api/certs", reqBody: `{"pem":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/certs/:id", target: "/api/certs/1", reqBody: `{"pem":"` + syntheticSecret + `"}`},
+		{method: http.MethodPost, route: "/api/auto_cert/:name", target: "/api/auto_cert/example.com", reqBody: `{"challenge_config":{"pin":"` + syntheticSecret + `"}}`},
 		{method: http.MethodPut, route: "/api/cert_sync", target: "/api/cert_sync", reqBody: `{"pem":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/certs/:id/download", target: "/api/certs/1/download", reqBody: `{"pfx":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/external_notifies", target: "/api/external_notifies", reqBody: `{"config":{"x":"` + syntheticSecret + `"}}`},
@@ -110,6 +111,11 @@ func TestSanitizeAuditLogRedactsCredentialBearingResponses(t *testing.T) {
 		{method: http.MethodGet, route: "/api/settings/protected", target: "/api/settings/protected?path=oidc.client_secret", respBody: `{"value":"` + syntheticSecret + `"}`},
 		{method: http.MethodGet, route: "/api/certs", target: "/api/certs", respBody: `{"data":[{"challenge_config":{"pin":"` + syntheticSecret + `"}}]}`},
 		{method: http.MethodGet, route: "/api/certs/:id", target: "/api/certs/1", respBody: `{"pem":"` + syntheticSecret + `"}`},
+		{method: http.MethodPost, route: "/api/auto_cert/:name", target: "/api/auto_cert/example.com", respBody: `{"challenge_config":{"pin":"` + syntheticSecret + `"}}`},
+		{method: http.MethodPost, route: "/api/certs/:id/auto_renewal", target: "/api/certs/1/auto_renewal", reqBody: `{"enabled":true}`, respBody: `{"challenge_config":{"pin":"` + syntheticSecret + `"}}`},
+		{method: http.MethodPost, route: "/api/cert_recommendation", target: "/api/cert_recommendation", reqBody: `{"domains":["example.com"]}`, respBody: `{"certificate":{"challenge_config":{"pin":"` + syntheticSecret + `"}}}`},
+		{method: http.MethodGet, route: "/api/notifications", target: "/api/notifications?page=1", respBody: `{"data":[{"details":{"target":"https://example.com/up?sig=` + syntheticSecret + `"}}]}`},
+		{method: http.MethodGet, route: "/api/notifications/:id", target: "/api/notifications/1", respBody: `{"details":{"target":"https://example.com/up?sig=` + syntheticSecret + `"}}`},
 		{method: http.MethodPost, route: "/api/self_signed_cert", target: "/api/self_signed_cert", respBody: `{"pem":"` + syntheticSecret + `"}`},
 		{method: http.MethodPost, route: "/api/certs/:id/download", target: "/api/certs/1/download", respBody: syntheticSecret},
 		{method: http.MethodGet, route: "/api/dns_credentials/:id", target: "/api/dns_credentials/1", respBody: `{"configuration":{"credentials":{"X":"` + syntheticSecret + `"}}}`},
@@ -128,6 +134,10 @@ func TestSanitizeAuditLogRedactsCredentialBearingResponses(t *testing.T) {
 			logMap := runAudit(t, tc)
 			assert.Equal(t, "[sensitive response redacted]", logMap["resp_body"])
 			assert.Equal(t, "[sensitive session logs redacted]", logMap["session_logs"])
+			// A request without a credential is still recorded.
+			if tc.reqBody != "" {
+				assert.Equal(t, tc.reqBody, logMap["req_body"])
+			}
 		})
 	}
 }
