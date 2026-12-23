@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -407,4 +408,40 @@ func TestTemplateAccessLog(t *testing.T) {
 			require.Equal(t, "access_log "+tt.want+";\n", rendered)
 		})
 	}
+}
+
+func TestRateLimitTemplate(t *testing.T) {
+	render := func(values map[string]string) (custom, directives string) {
+		t.Helper()
+		info := GetTemplateInfo("block", "rate-limit.conf")
+		require.Len(t, info.Variables, 3)
+		for name, value := range values {
+			v := info.Variables[name]
+			v.Value = value
+			info.Variables[name] = v
+		}
+		detail, err := ParseTemplate("block", "rate-limit.conf", info.Variables)
+		require.NoError(t, err)
+		var lines []string
+		for _, d := range detail.Directives {
+			lines = append(lines, d.Directive+" "+d.Params)
+		}
+		return detail.Custom, strings.Join(lines, "\n")
+	}
+
+	custom, directives := render(nil)
+	id := regexp.MustCompile(`zone=req_([0-9a-f]{8}):`).FindStringSubmatch(custom)
+	require.Len(t, id, 2, custom)
+	assert.Equal(t, "limit_req_zone $binary_remote_addr zone=req_"+id[1]+":10m rate=10r/s;\n"+
+		"limit_conn_zone $binary_remote_addr zone=conn_"+id[1]+":10m;", custom)
+	assert.Equal(t, "limit_req zone=req_"+id[1]+" burst=40 nodelay\nlimit_req_status 429\n"+
+		"limit_conn conn_"+id[1]+" 50\nlimit_conn_status 429", directives)
+
+	// Two sites using the template do not share a zone name.
+	other, _ := render(nil)
+	assert.NotEqual(t, custom, other)
+
+	custom, directives = render(map[string]string{"burst": "", "connections": ""})
+	assert.NotContains(t, custom+directives, "limit_conn")
+	assert.Regexp(t, `^limit_req zone=req_[0-9a-f]{8}\nlimit_req_status 429$`, directives)
 }

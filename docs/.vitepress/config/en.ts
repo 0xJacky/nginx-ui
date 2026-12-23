@@ -73,6 +73,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'LDAP and Active Directory', link: '/guide/ldap-through-oidc' },
             { text: 'MFA Policy and Recovery', link: '/guide/mfa' },
             { text: 'Ingress API', link: '/guide/ingress' },
+            { text: 'Protect Sites', link: '/guide/protect-sites' },
             { text: 'Access Lists', link: '/guide/access-lists' },
           ]
         },

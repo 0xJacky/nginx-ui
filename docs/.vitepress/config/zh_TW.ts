@@ -68,6 +68,7 @@ export const zhTWConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           collapsed: false,
           items: [
             { text: 'Ingress API', link: '/zh_TW/guide/ingress' },
+            { text: '保護網站', link: '/zh_TW/guide/protect-sites' },
           ]
         },
         {
