@@ -1,0 +1,582 @@
+package inspect
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+)
+
+// Filter narrows every query the same way, so that a value picked in one view
+// (a host, a client, a rule, a status) narrows all the others: that is how
+// the dashboards drill down. Empty fields do not filter.
+type Filter struct {
+	From time.Time `json:"from" form:"from" time_format:"unix"`
+	To   time.Time `json:"to" form:"to" time_format:"unix"`
+
+	Kind     string `json:"kind,omitempty" form:"kind"`
+	Host     string `json:"host,omitempty" form:"host"`
+	Client   string `json:"client,omitempty" form:"client"`
+	Method   string `json:"method,omitempty" form:"method"`
+	Path     string `json:"path,omitempty" form:"path"`
+	PathLike string `json:"path_like,omitempty" form:"path_like"`
+	// Status is an exact status, or a class such as "5xx".
+	Status      string `json:"status,omitempty" form:"status"`
+	Upstream    string `json:"upstream,omitempty" form:"upstream"`
+	SNI         string `json:"sni,omitempty" form:"sni"`
+	TLSProtocol string `json:"tls_protocol,omitempty" form:"tls_protocol"`
+	UserAgent   string `json:"user_agent,omitempty" form:"user_agent"`
+	ServerPort  int    `json:"server_port,omitempty" form:"server_port"`
+	Rule        string `json:"rule,omitempty" form:"rule"`
+	Category    string `json:"category,omitempty" form:"category"`
+	// MinSeverity keeps events and findings at least this severe.
+	MinSeverity Severity `json:"min_severity,omitempty" form:"min_severity"`
+	// Flagged keeps events with at least one finding.
+	Flagged bool `json:"flagged,omitempty" form:"flagged"`
+	// MinDurationMs keeps slower events.
+	MinDurationMs int64 `json:"min_duration_ms,omitempty" form:"min_duration_ms"`
+}
+
+// ErrBadFilter is returned for a filter value that cannot be used.
+var ErrBadFilter = errors.New("inspect: invalid filter")
+
+// window returns the time range, the last hour when unset.
+func (f Filter) window(now time.Time) (time.Time, time.Time) {
+	to := f.To
+	if to.IsZero() || to.After(now) {
+		to = now
+	}
+	from := f.From
+	if from.IsZero() || !from.Before(to) {
+		from = to.Add(-time.Hour)
+	}
+	return from, to
+}
+
+// statusRange reads "404" or "4xx".
+func statusRange(s string) (int, int, error) {
+	s = strings.ToLower(strings.TrimSpace(s))
+	if len(s) == 3 && strings.HasSuffix(s, "xx") && s[0] >= '1' && s[0] <= '5' {
+		lo := int(s[0]-'0') * 100
+		return lo, lo + 99, nil
+	}
+	var n int
+	if _, err := fmt.Sscanf(s, "%d", &n); err != nil || n < 100 || n > 599 {
+		return 0, 0, ErrBadFilter
+	}
+	return n, n, nil
+}
+
+// likeEscape escapes the wildcards of a LIKE pattern.
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// events applies the filter to the events table.
+func (f Filter) events(db *gorm.DB, now time.Time) (*gorm.DB, error) {
+	from, to := f.window(now)
+	q := db.Model(&EventRow{}).Where("ts >= ? AND ts < ?", from.UnixMilli(), to.UnixMilli())
+	if f.Kind != "" {
+		q = q.Where("kind = ?", f.Kind)
+	}
+	if f.Host != "" {
+		q = q.Where("host = ?", strings.ToLower(f.Host))
+	}
+	if f.Client != "" {
+		q = q.Where("client = ?", f.Client)
+	}
+	if f.Method != "" {
+		q = q.Where("method = ?", strings.ToUpper(f.Method))
+	}
+	if f.Path != "" {
+		q = q.Where("path = ?", f.Path)
+	}
+	if f.PathLike != "" {
+		q = q.Where(`path LIKE ? ESCAPE '\'`, "%"+likeEscape(f.PathLike)+"%")
+	}
+	if f.Status != "" {
+		lo, hi, err := statusRange(f.Status)
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where("status BETWEEN ? AND ?", lo, hi)
+	}
+	if f.Upstream != "" {
+		q = q.Where("upstream = ?", f.Upstream)
+	}
+	if f.SNI != "" {
+		q = q.Where("sni = ?", f.SNI)
+	}
+	if f.TLSProtocol != "" {
+		q = q.Where("tls_protocol = ?", f.TLSProtocol)
+	}
+	if f.UserAgent != "" {
+		q = q.Where("user_agent = ?", f.UserAgent)
+	}
+	if f.ServerPort != 0 {
+		q = q.Where("server_port = ?", f.ServerPort)
+	}
+	if f.Rule != "" {
+		// Rules is a comma separated list of rule ids.
+		q = q.Where("(',' || rules || ',') LIKE ?", "%,"+likeEscape(f.Rule)+",%")
+	}
+	if f.Category != "" {
+		q = q.Where("id IN (SELECT event_id FROM findings WHERE category = ? AND ts >= ? AND ts < ?)", f.Category, from.UnixMilli(), to.UnixMilli())
+	}
+	if rank := severityRank(f.MinSeverity); rank > 0 {
+		q = q.Where("severity >= ?", rank)
+	} else if f.Flagged {
+		q = q.Where("severity > 0")
+	}
+	if f.MinDurationMs > 0 {
+		q = q.Where("duration_ms >= ?", f.MinDurationMs)
+	}
+	return q, nil
+}
+
+// findings applies the filter to the findings table. Filters on columns
+// findings do not have are applied through the event they belong to.
+func (f Filter) findings(db *gorm.DB, now time.Time) (*gorm.DB, error) {
+	from, to := f.window(now)
+	q := db.Model(&FindingRow{}).Where("ts >= ? AND ts < ?", from.UnixMilli(), to.UnixMilli())
+	if f.Kind != "" {
+		q = q.Where("kind = ?", f.Kind)
+	}
+	if f.Host != "" {
+		q = q.Where("host = ?", strings.ToLower(f.Host))
+	}
+	if f.Client != "" {
+		q = q.Where("client = ?", f.Client)
+	}
+	if f.Path != "" {
+		q = q.Where("path = ?", f.Path)
+	}
+	if f.PathLike != "" {
+		q = q.Where(`path LIKE ? ESCAPE '\'`, "%"+likeEscape(f.PathLike)+"%")
+	}
+	if f.Rule != "" {
+		q = q.Where("rule = ?", f.Rule)
+	}
+	if f.Category != "" {
+		q = q.Where("category = ?", f.Category)
+	}
+	if rank := severityRank(f.MinSeverity); rank > 0 {
+		q = q.Where("severity >= ?", rank)
+	}
+	if f.Method != "" || f.Status != "" || f.Upstream != "" || f.SNI != "" || f.TLSProtocol != "" || f.UserAgent != "" || f.ServerPort != 0 || f.MinDurationMs > 0 {
+		sub := f
+		sub.Rule, sub.Category, sub.MinSeverity, sub.Flagged = "", "", "", false
+		events, err := sub.events(db.Session(&gorm.Session{NewDB: true}), now)
+		if err != nil {
+			return nil, err
+		}
+		q = q.Where("event_id IN (?)", events.Select("id"))
+	}
+	return q, nil
+}
+
+// rollupOnly reports whether the filter can be answered from the rollups,
+// which only know the time, kind and host.
+func (f Filter) rollupOnly() bool {
+	g := f
+	g.From, g.To, g.Kind, g.Host = time.Time{}, time.Time{}, "", ""
+	return g == Filter{}
+}
+
+// Page is a page of events, newest first.
+type Page struct {
+	Events []EventRow `json:"events"`
+	// Next is the cursor of the next page, 0 at the end.
+	Next uint64 `json:"next"`
+}
+
+// Events lists events, newest first. before is the cursor of a previous page.
+func (s *Store) Events(ctx context.Context, f Filter, before uint64, limit int, now time.Time) (*Page, error) {
+	limit = min(max(limit, 1), 500)
+	q, err := f.events(s.db.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	if before > 0 {
+		q = q.Where("id < ?", before)
+	}
+	page := &Page{Events: []EventRow{}}
+	if err := q.Omit("detail").Order("id DESC").Limit(limit + 1).Find(&page.Events).Error; err != nil {
+		return nil, err
+	}
+	if len(page.Events) > limit {
+		page.Events = page.Events[:limit]
+		page.Next = page.Events[limit-1].ID
+	}
+	return page, nil
+}
+
+// FindingPage is a page of findings, newest first.
+type FindingPage struct {
+	Findings []FindingRow `json:"findings"`
+	Next     uint64       `json:"next"`
+}
+
+// Findings lists findings, newest first.
+func (s *Store) Findings(ctx context.Context, f Filter, before uint64, limit int, now time.Time) (*FindingPage, error) {
+	limit = min(max(limit, 1), 500)
+	q, err := f.findings(s.db.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	if before > 0 {
+		q = q.Where("id < ?", before)
+	}
+	page := &FindingPage{Findings: []FindingRow{}}
+	if err := q.Order("id DESC").Limit(limit + 1).Find(&page.Findings).Error; err != nil {
+		return nil, err
+	}
+	if len(page.Findings) > limit {
+		page.Findings = page.Findings[:limit]
+		page.Next = page.Findings[limit-1].ID
+	}
+	return page, nil
+}
+
+// Overview sums up the traffic a filter selects.
+type Overview struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+	// Source is "rollups" when every request counted, "events" when only
+	// the stored ones did: then Sampled says the numbers are a sample.
+	Source        string  `json:"source"`
+	Sampled       bool    `json:"sampled"`
+	Requests      int64   `json:"requests"`
+	Stored        int64   `json:"stored"`
+	Status2xx     int64   `json:"status_2xx"`
+	Status3xx     int64   `json:"status_3xx"`
+	Status4xx     int64   `json:"status_4xx"`
+	Status5xx     int64   `json:"status_5xx"`
+	ErrorRate     float64 `json:"error_rate"`
+	BytesSent     int64   `json:"bytes_sent"`
+	BytesReceived int64   `json:"bytes_received"`
+	AvgMs         float64 `json:"avg_ms"`
+	P50Ms         float64 `json:"p50_ms"`
+	P95Ms         float64 `json:"p95_ms"`
+	P99Ms         float64 `json:"p99_ms"`
+	MaxMs         int64   `json:"max_ms"`
+	Clients       int64   `json:"clients"`
+	Findings      int64   `json:"findings"`
+	// FindingsBySeverity counts findings by severity name.
+	FindingsBySeverity map[Severity]int64 `json:"findings_by_severity"`
+}
+
+// rollupTotals sums the rollups of a filter.
+func (s *Store) rollupTotals(ctx context.Context, f Filter, from, to time.Time) (RollupRow, error) {
+	var r RollupRow
+	q := s.db.WithContext(ctx).Model(&RollupRow{}).
+		Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
+	if f.Kind != "" {
+		q = q.Where("kind = ?", f.Kind)
+	}
+	if f.Host != "" {
+		q = q.Where("host = ?", strings.ToLower(f.Host))
+	}
+	err := q.Select(`COALESCE(SUM(requests),0) requests, COALESCE(SUM(stored),0) stored,
+		COALESCE(SUM(status_1xx),0) status_1xx, COALESCE(SUM(status_2xx),0) status_2xx,
+		COALESCE(SUM(status_3xx),0) status_3xx, COALESCE(SUM(status_4xx),0) status_4xx,
+		COALESCE(SUM(status_5xx),0) status_5xx, COALESCE(SUM(bytes_sent),0) bytes_sent,
+		COALESCE(SUM(bytes_received),0) bytes_received, COALESCE(SUM(duration_sum_ms),0) duration_sum_ms,
+		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings,
+		COALESCE(SUM(lat0),0) lat0, COALESCE(SUM(lat1),0) lat1, COALESCE(SUM(lat2),0) lat2,
+		COALESCE(SUM(lat3),0) lat3, COALESCE(SUM(lat4),0) lat4, COALESCE(SUM(lat5),0) lat5,
+		COALESCE(SUM(lat6),0) lat6, COALESCE(SUM(lat7),0) lat7, COALESCE(SUM(lat8),0) lat8,
+		COALESCE(SUM(lat9),0) lat9`).Scan(&r).Error
+	return r, err
+}
+
+// percentile estimates a percentile from a latency histogram by linear
+// interpolation inside its bucket.
+func percentile(r *RollupRow, p float64) float64 {
+	counts := r.latency()
+	var total int64
+	for _, c := range counts {
+		total += *c
+	}
+	if total == 0 {
+		return 0
+	}
+	rank := p * float64(total)
+	var seen int64
+	for i, c := range counts {
+		if float64(seen+*c) >= rank && *c > 0 {
+			lo := int64(0)
+			if i > 0 {
+				lo = LatencyBuckets[i-1]
+			}
+			hi := r.DurationMaxMs
+			if i < len(LatencyBuckets) {
+				hi = min(LatencyBuckets[i], max(r.DurationMaxMs, lo))
+			}
+			frac := (rank - float64(seen)) / float64(*c)
+			return float64(lo) + frac*float64(hi-lo)
+		}
+		seen += *c
+	}
+	return float64(r.DurationMaxMs)
+}
+
+// Overview sums up the traffic f selects. A filter on time, kind and host
+// reads the rollups and counts every request; any other filter reads the
+// stored events, which are a sample when traffic exceeded the storage rate.
+func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overview, error) {
+	from, to := f.window(now)
+	o := &Overview{From: from, To: to, FindingsBySeverity: map[Severity]int64{}}
+	var r RollupRow
+	if f.rollupOnly() {
+		var err error
+		if r, err = s.rollupTotals(ctx, f, from, to); err != nil {
+			return nil, err
+		}
+		o.Source = "rollups"
+		o.Sampled = r.Stored < r.Requests
+	} else {
+		q, err := f.events(s.db.WithContext(ctx), now)
+		if err != nil {
+			return nil, err
+		}
+		var rows []struct {
+			Status     int
+			DurationMs int64
+			BytesSent  int64
+			BytesRecv  int64
+		}
+		// The histogram is built in Go so that percentiles come out the
+		// same way for both sources.
+		if err := q.Select("status, duration_ms, bytes_sent, bytes_received AS bytes_recv").Limit(200_000).Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			r.add(&Event{Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent, RequestLength: row.BytesRecv, Kind: KindHTTP}, true, 0)
+		}
+		o.Source = "events"
+		rt, err := s.rollupTotals(ctx, Filter{Kind: f.Kind, Host: f.Host}, from, to)
+		if err == nil {
+			o.Sampled = rt.Stored < rt.Requests
+		}
+	}
+	o.Requests, o.Stored = r.Requests, r.Stored
+	o.Status2xx, o.Status3xx, o.Status4xx, o.Status5xx = r.Status2xx, r.Status3xx, r.Status4xx, r.Status5xx
+	o.BytesSent, o.BytesReceived, o.MaxMs = r.BytesSent, r.BytesReceived, r.DurationMaxMs
+	if r.Requests > 0 {
+		o.ErrorRate = float64(r.Status5xx) / float64(r.Requests)
+		o.AvgMs = float64(r.DurationSumMs) / float64(r.Requests)
+	}
+	o.P50Ms, o.P95Ms, o.P99Ms = percentile(&r, 0.5), percentile(&r, 0.95), percentile(&r, 0.99)
+
+	if q, err := f.events(s.db.WithContext(ctx), now); err == nil {
+		q.Distinct("client").Count(&o.Clients)
+	}
+	fq, err := f.findings(s.db.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	var bySeverity []struct {
+		Severity int
+		N        int64
+	}
+	if err := fq.Select("severity, COUNT(*) n").Group("severity").Scan(&bySeverity).Error; err != nil {
+		return nil, err
+	}
+	for _, b := range bySeverity {
+		o.FindingsBySeverity[SeverityOfRank(b.Severity)] = b.N
+		o.Findings += b.N
+	}
+	return o, nil
+}
+
+// Point is one bucket of a time series.
+type Point struct {
+	Time      int64   `json:"time"` // Unix seconds, start of the bucket
+	Requests  int64   `json:"requests"`
+	Status2xx int64   `json:"status_2xx"`
+	Status3xx int64   `json:"status_3xx"`
+	Status4xx int64   `json:"status_4xx"`
+	Status5xx int64   `json:"status_5xx"`
+	BytesSent int64   `json:"bytes_sent"`
+	AvgMs     float64 `json:"avg_ms"`
+	P95Ms     float64 `json:"p95_ms"`
+	Findings  int64   `json:"findings"`
+}
+
+// bucketFor picks a bucket size giving at most about 240 points.
+func bucketFor(d time.Duration) int64 {
+	for _, b := range []int64{60, 300, 900, 1800, 3600, 3 * 3600, 6 * 3600, 86400} {
+		if d/time.Duration(b*int64(time.Second)) <= 240 {
+			return b
+		}
+	}
+	return 86400
+}
+
+// Timeseries returns the traffic f selects in time buckets. bucket is in
+// seconds; 0 picks one for the range.
+func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time.Time) ([]Point, int64, error) {
+	from, to := f.window(now)
+	if bucket < 60 {
+		bucket = bucketFor(to.Sub(from))
+	}
+	bucket = bucket / 60 * 60
+	byTime := map[int64]*RollupRow{}
+	get := func(t int64) *RollupRow {
+		t = t / bucket * bucket
+		r := byTime[t]
+		if r == nil {
+			r = &RollupRow{Minute: t}
+			byTime[t] = r
+		}
+		return r
+	}
+
+	if f.rollupOnly() {
+		var rows []RollupRow
+		q := s.db.WithContext(ctx).Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
+		if f.Kind != "" {
+			q = q.Where("kind = ?", f.Kind)
+		}
+		if f.Host != "" {
+			q = q.Where("host = ?", strings.ToLower(f.Host))
+		}
+		if err := q.Find(&rows).Error; err != nil {
+			return nil, bucket, err
+		}
+		for i := range rows {
+			src, dst := &rows[i], get(rows[i].Minute)
+			dst.Requests += src.Requests
+			dst.Status2xx += src.Status2xx
+			dst.Status3xx += src.Status3xx
+			dst.Status4xx += src.Status4xx
+			dst.Status5xx += src.Status5xx
+			dst.BytesSent += src.BytesSent
+			dst.DurationSumMs += src.DurationSumMs
+			dst.DurationMaxMs = max(dst.DurationMaxMs, src.DurationMaxMs)
+			dst.Findings += src.Findings
+			for j, c := range src.latency() {
+				*dst.latency()[j] += *c
+			}
+		}
+	} else {
+		q, err := f.events(s.db.WithContext(ctx), now)
+		if err != nil {
+			return nil, bucket, err
+		}
+		var rows []struct {
+			Ts         int64
+			Status     int
+			DurationMs int64
+			BytesSent  int64
+			Severity   int
+		}
+		if err := q.Select("ts, status, duration_ms, bytes_sent, severity").Limit(200_000).Scan(&rows).Error; err != nil {
+			return nil, bucket, err
+		}
+		for _, row := range rows {
+			findings := 0
+			if row.Severity > 0 {
+				findings = 1
+			}
+			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent}, true, findings)
+		}
+	}
+
+	points := make([]Point, 0, len(byTime))
+	for t := from.Unix() / bucket * bucket; t < to.Unix(); t += bucket {
+		p := Point{Time: t}
+		if r := byTime[t]; r != nil {
+			p.Requests, p.Findings, p.BytesSent = r.Requests, r.Findings, r.BytesSent
+			p.Status2xx, p.Status3xx, p.Status4xx, p.Status5xx = r.Status2xx, r.Status3xx, r.Status4xx, r.Status5xx
+			if r.Requests > 0 {
+				p.AvgMs = float64(r.DurationSumMs) / float64(r.Requests)
+			}
+			p.P95Ms = percentile(r, 0.95)
+		}
+		points = append(points, p)
+	}
+	return points, bucket, nil
+}
+
+// Dimensions a Top query can group by. Each one is also a Filter field, so a
+// row of the result drills down by setting that field to its value.
+var dimensions = map[string]struct {
+	column   string
+	findOnly bool
+}{
+	"host":         {column: "host"},
+	"client":       {column: "client"},
+	"path":         {column: "path"},
+	"method":       {column: "method"},
+	"status":       {column: "status"},
+	"upstream":     {column: "upstream"},
+	"sni":          {column: "sni"},
+	"tls_protocol": {column: "tls_protocol"},
+	"user_agent":   {column: "user_agent"},
+	"server_port":  {column: "server_port"},
+	"rule":         {column: "rule", findOnly: true},
+	"category":     {column: "category", findOnly: true},
+}
+
+// Dimensions lists what Top can group by.
+func Dimensions() []string {
+	out := make([]string, 0, len(dimensions))
+	for d := range dimensions {
+		out = append(out, d)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// TopRow is one value of a dimension and its traffic.
+type TopRow struct {
+	Value    string  `json:"value"`
+	Requests int64   `json:"requests"`
+	Errors   int64   `json:"errors"`  // 5xx
+	Denied   int64   `json:"denied"`  // 4xx
+	Flagged  int64   `json:"flagged"` // events with a finding
+	Bytes    int64   `json:"bytes"`   // sent
+	AvgMs    float64 `json:"avg_ms"`  // mean duration
+	Clients  int64   `json:"clients"` // distinct clients
+	MaxScore float64 `json:"max_score"`
+	LastSeen int64   `json:"last_seen"` // Unix milliseconds
+}
+
+// Top groups the stored events, or for rule and category the findings, by a
+// dimension and returns the values with the most requests.
+func (s *Store) Top(ctx context.Context, f Filter, dimension string, limit int, now time.Time) ([]TopRow, error) {
+	d, ok := dimensions[dimension]
+	if !ok {
+		return nil, ErrBadFilter
+	}
+	limit = min(max(limit, 1), 100)
+	rows := []TopRow{}
+	if d.findOnly {
+		q, err := f.findings(s.db.WithContext(ctx), now)
+		if err != nil {
+			return nil, err
+		}
+		err = q.Select(d.column + ` AS value, COUNT(*) requests, COUNT(DISTINCT event_id) flagged,
+			COUNT(DISTINCT client) clients, MAX(ts) last_seen`).
+			Group(d.column).Order("requests DESC").Limit(limit).Scan(&rows).Error
+		return rows, err
+	}
+	q, err := f.events(s.db.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	err = q.Select(`CAST(` + d.column + ` AS TEXT) AS value, COUNT(*) requests,
+		SUM(CASE WHEN status >= 500 THEN 1 ELSE 0 END) errors,
+		SUM(CASE WHEN status BETWEEN 400 AND 499 THEN 1 ELSE 0 END) denied,
+		SUM(CASE WHEN severity > 0 THEN 1 ELSE 0 END) flagged,
+		COALESCE(SUM(bytes_sent),0) bytes, AVG(duration_ms) avg_ms,
+		COUNT(DISTINCT client) clients, MAX(score) max_score, MAX(ts) last_seen`).
+		Group(d.column).Order("requests DESC").Limit(limit).Scan(&rows).Error
+	return rows, err
+}
