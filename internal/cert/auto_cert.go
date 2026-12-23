@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -92,18 +93,33 @@ func autoCert(certModel *model.Cert) {
 
 	certificate, err := getCertificate(certModel.SSLCertificatePath)
 	if err != nil {
-		handleAutoRenewFailure(certModel, log, targetName, fmt.Errorf("get certificate info error: %w", err))
+		err = fmt.Errorf("get certificate info error: %w", err)
+		if wasInterruptedAfterWrite(certModel) {
+			// Keep the reason in front, so the next try still finishes the issuance.
+			err = fmt.Errorf("%w (%w)", ErrIssueInterruptedAfterWrite, err)
+		}
+		handleAutoRenewFailure(certModel, log, targetName, err)
 		return
 	}
 	certInfo := certificateInfo(certificate)
 
 	renewalThresholdDays := settings.CertSettings.GetCertRenewalInterval()
 	scheduleDecision := getRenewalScheduleDecision(certModel, certificate, now)
-	if scheduleDecision.UsesARI {
-		if !scheduleDecision.Due {
-			return
+	due := scheduleDecision.Due
+	if !scheduleDecision.UsesARI {
+		due = shouldRenewACMECertificate(certInfo, now, renewalThresholdDays)
+	}
+	if !due {
+		if wasInterruptedAfterWrite(certModel) {
+			finished, err := finishInterruptedIssue(certModel, log)
+			if err != nil {
+				handleAutoRenewFailure(certModel, log, targetName, err)
+				return
+			}
+			if finished {
+				completeAutoRenew(certModel, targetName, now)
+			}
 		}
-	} else if !shouldRenewACMECertificate(certInfo, now, renewalThresholdDays) {
 		return
 	}
 
@@ -128,28 +144,103 @@ func autoCert(certModel *model.Cert) {
 	}
 
 	err = IssueCert(payload, log)
+	if err == nil || errors.Is(err, ErrIssueInterruptedAfterWrite) {
+		notifyCertificateRelocated(targetName, certModel.SSLCertificatePath, payload.GetCertificatePath())
+	}
 	if err != nil {
 		if waitForDNS01Plugin(certModel, targetName, err) {
 			return
 		}
-		if isHTTP01ChallengeMethod(payload.ChallengeMethod) {
+		// The challenge route does not explain an internal error.
+		if isHTTP01ChallengeMethod(payload.ChallengeMethod) && !isIssueInterrupted(err) {
 			err = appendHTTP01ProbeSummary(err, certModel.Domains, certModel.Filename, log)
 		}
 		handleAutoRenewFailure(certModel, log, targetName, err)
 		return
 	}
 
-	updateAutoRenewStatus(certModel, now, "")
-	notifyCertificateRelocated(targetName, certModel.SSLCertificatePath, payload.GetCertificatePath())
+	completeAutoRenew(certModel, targetName, now)
+}
+
+// completeAutoRenew records and announces a renewal and sends the certificate
+// to the nodes that serve it.
+func completeAutoRenew(certModel *model.Cert, targetName string, at time.Time) {
+	// Only an issuance that was interrupted after its files were written gets
+	// here with a failed record.
+	firstSuccess := certModel.Status == model.CertStatusFailure
+	updateAutoRenewStatus(certModel, at, "")
+	if firstSuccess {
+		clearCertFailure(certModel)
+	}
 	notification.Success("Renew Certificate Success", "Certificate %{name} renewed successfully", map[string]any{
 		"name": targetName,
 	})
-	event.PublishCertIssued(certModel.ID, targetName, certModel.Domains, true)
+	event.PublishCertIssued(certModel.ID, targetName, certModel.Domains, !firstSuccess)
 
-	err = SyncToRemoteServer(certModel)
-	if err != nil {
+	if err := SyncToRemoteServer(certModel); err != nil {
 		notification.Error("Sync Certificate Error", err.Error(), nil)
+	}
+}
+
+// wasInterruptedAfterWrite reports whether the latest attempt of certModel
+// stopped with ErrIssueInterruptedAfterWrite.
+func wasInterruptedAfterWrite(certModel *model.Cert) bool {
+	_, lastError, failed := lastRenewal(certModel)
+	return failed && strings.HasPrefix(lastError, ErrIssueInterruptedAfterWrite.Error())
+}
+
+// finishInterruptedIssue loads the files of an issuance that was interrupted
+// after they were written. The certificate is not due for renewal, so another
+// order would only count against the rate limits of the CA. It reports false
+// when the record changed since it was loaded, because the user issues the
+// certificate again: that issuance decides about the record.
+func finishInterruptedIssue(certModel *model.Cert, log *Logger) (finished bool, err error) {
+	lock()
+	defer unlock()
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("Finishing the issuance of certificate %d panicked: %v\n%s", certModel.ID, r, debug.Stack())
+			finished, err = false, ErrIssueInterruptedAfterWrite
+		}
+	}()
+	log.Info(translation.C("[Nginx UI] Reloading nginx"))
+	loadFiles(certModel.SSLCertificatePath, certModel.SSLCertificateKeyPath)
+
+	// Records from before these columns existed hold NULL in them.
+	result := model.UseDB().Model(&model.Cert{}).
+		Where("id = ? AND COALESCE(status, '') = ? AND COALESCE(last_error, '') = ? AND last_auto_renew_error = ?",
+			certModel.ID, certModel.Status, certModel.LastError, certModel.LastAutoRenewError).
+		Updates(map[string]any{
+			"status":                model.CertStatusSuccess,
+			"last_error":            "",
+			"last_auto_renew_error": "",
+		})
+	if result.Error != nil {
+		return false, fmt.Errorf("%w (%w)", ErrIssueInterruptedAfterWrite, result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return false, nil
+	}
+	log.Info(translation.C("[Nginx UI] Finished"))
+	return true, nil
+}
+
+// loadFiles is a seam for tests.
+var loadFiles = loadIssuedFiles
+
+// clearCertFailure turns the failed record of an interrupted issuance into an
+// issued one, unless the user has issued the certificate again meanwhile.
+func clearCertFailure(certModel *model.Cert) {
+	db := model.UseDB()
+	if db == nil || certModel.ID == 0 {
 		return
+	}
+	if err := db.Model(&model.Cert{}).Where("id = ? AND status = ? AND last_error = ?",
+		certModel.ID, model.CertStatusFailure, certModel.LastError).Updates(map[string]any{
+		"status":     model.CertStatusSuccess,
+		"last_error": "",
+	}).Error; err != nil {
+		logger.Error(err)
 	}
 }
 
@@ -225,13 +316,23 @@ func shouldSkipAutoRenew(certModel *model.Cert, now time.Time) bool {
 
 // shouldSkipAutoCertByStatus returns true when the cert's most recent
 // issuance attempt has not succeeded. Pending and failed certs must
-// be retried by the user explicitly; auto-renew should not touch them.
+// be retried by the user explicitly; auto-renew should not touch them. An
+// issuance interrupted after its files were written is the exception: the
+// record matches the files, so auto-renew finishes it.
 func shouldSkipAutoCertByStatus(certModel *model.Cert) bool {
 	if certModel == nil {
 		return false
 	}
 	return certModel.Status == model.CertStatusPending ||
-		certModel.Status == model.CertStatusFailure
+		certModel.Status == model.CertStatusFailure && !IsRecordInterruptedAfterWrite(certModel)
+}
+
+// IsRecordInterruptedAfterWrite reports whether the last issuance of certModel
+// failed with ErrIssueInterruptedAfterWrite and is not finished yet. Its files
+// can be used.
+func IsRecordInterruptedAfterWrite(certModel *model.Cert) bool {
+	return certModel.Status == model.CertStatusFailure &&
+		certModel.LastError == ErrIssueInterruptedAfterWrite.Error()
 }
 
 func handleAutoRenewFailure(certModel *model.Cert, log *Logger, name string, err error) {

@@ -232,7 +232,7 @@ Condition 的 reason：
 | `CertReady` | `Issued`、`Existing`、`NotRequired`、`Issuing`、`DNSNotReady`、`IssueFailed`、`CertNotFound`、`Expired` |
 | `BackendsHealthy` | `AllHealthy`、`PartiallyHealthy`、`NoHealthyServer`、`Unknown` |
 
-当之前的证书仍为尚未被完全覆盖的 spec（新增了主机或修改了 `tls.key_type`）维持 HTTPS 监听时，`CertReady` 为 true，reason 为 `Issuing`、`DNSNotReady`、`IssueFailed` 或 `CertNotFound`。
+当之前的证书仍为尚未被完全覆盖的 spec（新增了主机或修改了 `tls.key_type`）维持 HTTPS 监听时，`CertReady` 为 true，reason 为 `Issuing`、`DNSNotReady`、`IssueFailed` 或 `CertNotFound`。如果签发在证书保存之后因内部错误中断，`CertReady` 同样为 true，reason 为 `IssueFailed`：证书会正常使用，自动续期会完成剩余步骤。
 对 ACME Ingress 而言，`CertNotFound` 表示自 Nginx UI 启动以来尚未进行签发；下一次应用或调和会开始签发。
 
 ### 证书

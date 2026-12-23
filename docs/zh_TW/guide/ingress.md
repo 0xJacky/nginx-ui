@@ -223,7 +223,7 @@ Condition 的 reason：
 | `CertReady` | `Issued`、`Existing`、`NotRequired`、`Issuing`、`DNSNotReady`、`IssueFailed`、`CertNotFound`、`Expired` |
 | `BackendsHealthy` | `AllHealthy`、`PartiallyHealthy`、`NoHealthyServer`、`Unknown` |
 
-當先前的憑證仍為尚未被完整涵蓋的 spec（新增了主機或變更了 `tls.key_type`）維持 HTTPS 監聽時，`CertReady` 為 true，reason 為 `Issuing`、`DNSNotReady`、`IssueFailed` 或 `CertNotFound`。對 ACME Ingress 而言，`CertNotFound` 表示自 Nginx UI 啟動以來尚未進行簽發；下一次套用或調和會開始簽發。
+當先前的憑證仍為尚未被完整涵蓋的 spec（新增了主機或變更了 `tls.key_type`）維持 HTTPS 監聽時，`CertReady` 為 true，reason 為 `Issuing`、`DNSNotReady`、`IssueFailed` 或 `CertNotFound`。如果簽發在憑證儲存之後因內部錯誤中斷，`CertReady` 同樣為 true，reason 為 `IssueFailed`：憑證會正常使用，自動續期會完成剩餘步驟。對 ACME Ingress 而言，`CertNotFound` 表示自 Nginx UI 啟動以來尚未進行簽發；下一次套用或調和會開始簽發。
 
 ### 憑證
 

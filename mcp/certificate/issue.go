@@ -38,7 +38,6 @@ var (
 	errInvalidName        = errors.New("argument 'name' must be the name of a configuration, not a path")
 	errDomainsRequired    = errors.New("argument 'domains' is required")
 	errWildcardNeedsDNS01 = errors.New("wildcard domains require challenge_method dns01")
-	errIssueInterrupted   = errors.New("the issuance stopped because of an internal error, see the log of Nginx UI; check the certificate with certificate_list before trying again, the CA may have counted the order")
 )
 
 // Seams for tests. Production code must treat them as read-only.
@@ -140,27 +139,28 @@ func handleCertificateIssue(ctx context.Context, request mcpgo.CallToolRequest) 
 
 // issueRecovered issues the certificate and turns a panic into an error. It
 // runs in a goroutine of its own, where a panic would stop the whole process.
-// The issuing code recovers from a panic during the order itself and records
-// the certificate as issued, which is corrected here.
+// A panic during the order itself is already recorded and returned as an error
+// by the issuing code.
 func issueRecovered(ctx context.Context, name string, payload *cert.ConfigPayload) (record *model.Cert, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Issuing the certificate of %s over MCP panicked: %v\n%s", name, r, debug.Stack())
-			record, err = nil, errIssueInterrupted
-			failInterrupted(name, payload.KeyType, cert.FailPendingCert)
+			record, err = nil, cert.ErrIssueInterrupted
+			failInterrupted(name, payload.KeyType)
 		}
 	}()
 	record, err = issueCertificate(ctx, name, payload, nil)
-	if err == nil && payload.Interrupted {
-		failInterrupted(name, payload.KeyType, cert.MarkCertFailure)
-		return nil, errIssueInterrupted
+	if errors.Is(err, cert.ErrIssueInterrupted) || errors.Is(err, cert.ErrIssueInterruptedAfterWrite) {
+		// Reported as an error of the call and not as a refusal of the CA.
+		return nil, err
 	}
 	return record, err
 }
 
-// failInterrupted marks the record of an interrupted issuance as failed with
-// mark. The cause of the interruption may hit it too, so it recovers on its own.
-func failInterrupted(name string, keyType certcrypto.KeyType, mark func(id uint64, lastError string)) {
+// failInterrupted marks the record of an interrupted issuance as failed if it
+// is still pending. The cause of the interruption may hit it too, so it recovers
+// on its own.
+func failInterrupted(name string, keyType certcrypto.KeyType) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Marking the certificate of %s as failed panicked: %v\n%s", name, r, debug.Stack())
@@ -172,7 +172,7 @@ func failInterrupted(name string, keyType certcrypto.KeyType, mark func(id uint6
 		return
 	}
 	if record != nil {
-		mark(record.ID, cert.ShortError(errIssueInterrupted))
+		cert.FailPendingCert(record.ID, cert.ShortError(cert.ErrIssueInterrupted))
 	}
 }
 

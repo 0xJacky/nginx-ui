@@ -20,9 +20,17 @@ import (
 )
 
 // issueOverWebSocket runs the IssueCert handler with issueCertificate
-// replaced by issue, sends payload and returns the terminal response.
+// replaced by issue, sends payload and returns the first message.
 func issueOverWebSocket(t *testing.T, payload cert.ConfigPayload,
 	issue func(ctx context.Context, name string, payload *cert.ConfigPayload, log *cert.Logger) (*model.Cert, error)) IssueCertResponse {
+	t.Helper()
+	return issueOverWebSocketMessages(t, payload, issue)[0]
+}
+
+// issueOverWebSocketMessages is issueOverWebSocket for all messages until the
+// handler closes the connection.
+func issueOverWebSocketMessages(t *testing.T, payload cert.ConfigPayload,
+	issue func(ctx context.Context, name string, payload *cert.ConfigPayload, log *cert.Logger) (*model.Cert, error)) []IssueCertResponse {
 	t.Helper()
 
 	originalConfigDir := settings.NginxSettings.ConfigDir
@@ -47,9 +55,16 @@ func issueOverWebSocket(t *testing.T, payload cert.ConfigPayload,
 	t.Cleanup(func() { _ = ws.Close() })
 
 	require.NoError(t, ws.WriteJSON(payload))
-	var resp IssueCertResponse
-	require.NoError(t, ws.ReadJSON(&resp))
-	return resp
+	var messages []IssueCertResponse
+	for {
+		var resp IssueCertResponse
+		if err := ws.ReadJSON(&resp); err != nil {
+			break
+		}
+		messages = append(messages, resp)
+	}
+	require.NotEmpty(t, messages)
+	return messages
 }
 
 func TestIssueCertUsesSharedIssuanceEntryPoint(t *testing.T) {

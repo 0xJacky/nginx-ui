@@ -442,13 +442,13 @@ func TestCertificateIssueSurvivesPanic(t *testing.T) {
 	fakeIssue(t, func() error { panic("internal detail") })
 
 	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
-	require.ErrorIs(t, err, errIssueInterrupted)
+	require.ErrorIs(t, err, cert.ErrIssueInterrupted)
 	assert.NotContains(t, err.Error(), "internal detail")
 	content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
 	require.NoError(t, err)
 	view := decodeView(t, content)
 	assert.Equal(t, cert.StateFailed, view.State)
-	assert.Equal(t, errIssueInterrupted.Error(), view.LastError)
+	assert.Equal(t, cert.ErrIssueInterrupted.Error(), view.LastError)
 
 	// The next issuance is not locked out.
 	calls := fakeIssue(t, func() error { return nil })
@@ -457,25 +457,38 @@ func TestCertificateIssueSurvivesPanic(t *testing.T) {
 	assert.Equal(t, 1, *calls)
 }
 
-// IssueCert recovers from its own panics and returns no error.
+// The issuing code returns a panic of the order as an error and has recorded it.
 func TestCertificateIssueReportsPanicOfTheOrder(t *testing.T) {
-	setupCertificates(t)
-	issueCertificate = func(_ context.Context, name string, payload *cert.ConfigPayload, _ *cert.Logger) (*model.Cert, error) {
-		record, err := cert.PersistCertDraft(name, payload)
+	for _, interrupted := range []error{cert.ErrIssueInterrupted, cert.ErrIssueInterruptedAfterWrite} {
+		setupCertificates(t)
+		fakeIssue(t, func() error { return interrupted })
+
+		_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
+		require.ErrorIs(t, err, interrupted)
+		content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
 		require.NoError(t, err)
-		// The missing logger makes it panic before it contacts the CA.
-		require.NoError(t, cert.IssueCert(payload, nil))
-		cert.MarkCertSuccess(record.ID, payload.GetCertificatePath(), payload.GetCertificateKeyPath(), nil, "")
-		return record, nil
+		view := decodeView(t, content)
+		assert.Equal(t, cert.StateFailed, view.State)
+		assert.Equal(t, interrupted.Error(), view.LastError)
+	}
+}
+
+// The real order panics before it contacts the CA.
+func TestCertificateIssueRecordsPanicOfTheOrder(t *testing.T) {
+	setupCertificates(t)
+	users := query.AcmeUser
+	query.AcmeUser = nil
+	t.Cleanup(func() { query.AcmeUser = users })
+	issueCertificate = func(ctx context.Context, _ string, payload *cert.ConfigPayload, log *cert.Logger) (*model.Cert, error) {
+		payload.ConfigName, payload.ACMEUserID = "", 1
+		return site.IssueCertificate(ctx, "example.com", payload, log)
 	}
 
 	_, err := call(t, handleCertificateIssue, map[string]any{"domains": []any{"example.com"}})
-	require.ErrorIs(t, err, errIssueInterrupted)
+	require.ErrorIs(t, err, cert.ErrIssueInterrupted)
 	content, err := call(t, handleCertificateGet, map[string]any{"id": float64(1)})
 	require.NoError(t, err)
-	view := decodeView(t, content)
-	assert.Equal(t, cert.StateFailed, view.State)
-	assert.Equal(t, errIssueInterrupted.Error(), view.LastError)
+	assert.Equal(t, cert.StateFailed, decodeView(t, content).State)
 }
 
 func TestCertificateIssueSurvivesPanicInTheBackground(t *testing.T) {

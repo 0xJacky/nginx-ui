@@ -286,6 +286,9 @@ func (m *acmeCertManager) resolveACME(req certRequest) (CertState, error) {
 			state := check.state()
 			state.Ready = true
 			state.Reason = CertReasonIssued
+			if cert.IsRecordInterruptedAfterWrite(row) {
+				state.Reason, state.Message = CertReasonIssueFailed, row.LastError
+			}
 			return state, nil
 		}
 	}
@@ -567,7 +570,9 @@ func (m *acmeCertManager) run(ctx context.Context, token uint64, req certRequest
 
 	payload := req.payload()
 	certModel, err := m.issue(ctx, req.SiteName(), payload)
-	if err != nil {
+	// The certificate can be used then, so the steps below still apply.
+	interrupted := errors.Is(err, cert.ErrIssueInterruptedAfterWrite)
+	if err != nil && !interrupted {
 		message := cert.ShortError(err)
 		if hint := acmehint.Classify(err, evidence); hint != nil && hint.Code != acmehint.CodeUnknown {
 			message = joinMessages(message, hint.Message)
@@ -614,6 +619,11 @@ func (m *acmeCertManager) run(ctx context.Context, token uint64, req certRequest
 		req.SiteName(), row.ID, helper.GetKeyTypeAliasStrings(req.KeyType()))
 	if err := setCertRenewal(superseded, model.AutoCertDisabled); err != nil {
 		logger.Error("ingress: disable auto renewal of superseded certificates of", req.SiteName(), err)
+	}
+	if interrupted {
+		m.finish(token, req.Name, CertReasonIssueFailed, cert.ErrIssueInterruptedAfterWrite.Error())
+		m.enqueue(req.Name)
+		return
 	}
 	m.finish(token, req.Name, "", "")
 }
