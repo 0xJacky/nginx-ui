@@ -64,6 +64,9 @@ unless that is a credential.
 - **Behaviour** (`detect.go`), per client and minute: request and connection
   floods, 404 path scanning, repeated 401/403, many hosts from one client,
   stream sessions without data. Each fires once a minute.
+- **Country**: with `country_lookup` on (the default), every event gets the
+  ISO code of its client from the country database Nginx UI embeds, behind a
+  bounded cache. It is a filter and a breakdown like any other field.
 - **Server insights**: bursts of 5xx per host and slow requests. They do not
   count against the client.
 

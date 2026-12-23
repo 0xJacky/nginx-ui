@@ -92,7 +92,9 @@ type Status struct {
 // batched writer, plus the periodic maintenance of the database.
 type Service struct {
 	Detector *Detector
-	Store    *Store
+	// countries looks up the country of clients, nil when that is off.
+	countries *countryCache
+	Store     *Store
 
 	receiver *Receiver
 	address  string
@@ -149,13 +151,17 @@ func newService(cfg *settings.Inspect) (*Service, error) {
 		_ = store.Close()
 		return nil, err
 	}
-	return &Service{
+	svc := &Service{
 		Detector: NewDetector(0),
 		Store:    store,
 		receiver: receiver,
 		address:  receiver.Addr().String(),
 		subs:     map[chan Live]struct{}{},
-	}, nil
+	}
+	if cfg.CountryLookup {
+		svc.countries = newCountryCache(nil)
+	}
+	return svc, nil
 }
 
 // PolicyFromSettings returns the retention and size budget of the settings.
@@ -254,6 +260,9 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 		case ev, ok := <-in:
 			if !ok {
 				return
+			}
+			if s.countries != nil {
+				ev.Country = s.countries.Country(ev.RemoteAddr)
 			}
 			res := s.Detector.Inspect(ev)
 			Redact(ev)

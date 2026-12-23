@@ -37,6 +37,7 @@ type EventRow struct {
 	Ts             int64   `gorm:"not null;index:idx_events_ts;index:idx_events_client,priority:2;index:idx_events_host,priority:2;index:idx_events_flagged,where:severity > 0" json:"ts"`
 	Kind           string  `gorm:"size:8;not null" json:"kind"`
 	Client         string  `gorm:"size:64;index:idx_events_client,priority:1" json:"client"`
+	Country        string  `gorm:"size:8" json:"country"`
 	Host           string  `gorm:"size:255;index:idx_events_host,priority:1" json:"host"`
 	ServerPort     int     `json:"server_port"`
 	Method         string  `gorm:"size:16" json:"method"`
@@ -70,6 +71,7 @@ type FindingRow struct {
 	EventID  uint64 `gorm:"index" json:"event_id"`
 	Kind     string `gorm:"size:8" json:"kind"`
 	Client   string `gorm:"size:64;index" json:"client"`
+	Country  string `gorm:"size:8" json:"country"`
 	Host     string `gorm:"size:255" json:"host"`
 	Path     string `gorm:"size:2048" json:"path"`
 	Rule     string `gorm:"size:64;index" json:"rule"`
@@ -330,6 +332,7 @@ func (s *Store) row(r Record) (*EventRow, error) {
 		Ts:             ts,
 		Kind:           string(ev.Kind),
 		Client:         ev.RemoteAddr,
+		Country:        ev.Country,
 		Host:           hostOf(ev),
 		ServerPort:     ev.ServerPort,
 		Method:         ev.Method,
@@ -386,6 +389,7 @@ func (s *Store) Write(ctx context.Context, b *Batch) error {
 					EventID:  eventID,
 					Kind:     string(r.Event.Kind),
 					Client:   r.Event.RemoteAddr,
+					Country:  r.Event.Country,
 					Host:     hostOf(r.Event),
 					Path:     truncateUTF8(r.Event.URI, 2048),
 					Rule:     f.Rule,

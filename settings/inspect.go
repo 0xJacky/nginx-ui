@@ -44,6 +44,9 @@ type Inspect struct {
 	CaptureRequestBody bool `json:"capture_request_body"`
 	// MaxBodyBytes bounds the part of a request body that is stored.
 	MaxBodyBytes int `json:"max_body_bytes" binding:"omitempty,min=0"`
+	// CountryLookup adds the country of the client to every event, from the
+	// country database Nginx UI embeds.
+	CountryLookup bool `json:"country_lookup"`
 }
 
 // Inspect defaults.
@@ -63,6 +66,7 @@ var InspectSettings = &Inspect{
 	MaxDatabaseMB:        DefaultInspectMaxDatabaseMB,
 	MaxEventsPerSecond:   DefaultInspectMaxEventsPerSecond,
 	MaxBodyBytes:         DefaultInspectMaxBodyBytes,
+	CountryLookup:        true,
 }
 
 // GetListenAddress returns the receiver address, the default when unset.

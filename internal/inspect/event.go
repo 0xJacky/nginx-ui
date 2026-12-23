@@ -28,11 +28,14 @@ type Event struct {
 	Connection   uint64 `json:"connection"`
 	ConnRequests int    `json:"connection_requests,omitempty"`
 	RemoteAddr   string `json:"remote_addr"`
-	RemotePort   int    `json:"remote_port"`
-	RemoteUser   string `json:"remote_user,omitempty"`
-	ServerAddr   string `json:"server_addr"`
-	ServerPort   int    `json:"server_port"`
-	ServerName   string `json:"server_name,omitempty"`
+	// Country is the ISO code of the country of RemoteAddr, when the
+	// lookup is on and the address is in the database.
+	Country    string `json:"country,omitempty"`
+	RemotePort int    `json:"remote_port"`
+	RemoteUser string `json:"remote_user,omitempty"`
+	ServerAddr string `json:"server_addr"`
+	ServerPort int    `json:"server_port"`
+	ServerName string `json:"server_name,omitempty"`
 
 	// Request.
 	Host          string `json:"host,omitempty"`
