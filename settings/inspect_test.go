@@ -26,6 +26,15 @@ func TestInspectGettersFallBackToDefaults(t *testing.T) {
 	if got := s.GetMaxBodyBytes(); got != 0 {
 		t.Fatalf("a negative body limit must store no body, got %d", got)
 	}
+	if s.IsEnforcing() {
+		t.Fatal("an empty mode must only observe")
+	}
+	if got := s.GetAutoBlockScore(); got != DefaultInspectAutoBlockScore {
+		t.Fatalf("auto block score = %v", got)
+	}
+	if got := s.GetAutoBlockDuration(); got != DefaultInspectAutoBlockMinutes*time.Minute {
+		t.Fatalf("auto block duration = %v", got)
+	}
 }
 
 func TestInspectGettersKeepConfiguredValues(t *testing.T) {
@@ -37,6 +46,9 @@ func TestInspectGettersKeepConfiguredValues(t *testing.T) {
 		MaxDatabaseMB:        64,
 		MaxEventsPerSecond:   10,
 		MaxBodyBytes:         100,
+		Mode:                 " Enforce ",
+		AutoBlockScore:       30,
+		AutoBlockMinutes:     5,
 	}
 
 	if got := s.GetListenAddress(); got != "127.0.0.1:6000" {
@@ -59,6 +71,15 @@ func TestInspectGettersKeepConfiguredValues(t *testing.T) {
 	}
 	if got := s.GetMaxBodyBytes(); got != 100 {
 		t.Fatalf("max body bytes = %d", got)
+	}
+	if !s.IsEnforcing() {
+		t.Fatal("mode enforce must enforce")
+	}
+	if got := s.GetAutoBlockScore(); got != 30 {
+		t.Fatalf("auto block score = %v", got)
+	}
+	if got := s.GetAutoBlockDuration(); got != 5*time.Minute {
+		t.Fatalf("auto block duration = %v", got)
 	}
 }
 

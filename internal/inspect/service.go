@@ -86,6 +86,10 @@ type Status struct {
 	LastWrite     time.Time         `json:"last_write"`
 	Database      string            `json:"database"`
 	Maintenance   MaintenanceReport `json:"maintenance"`
+	// Mode is observe or enforce, AutoBlocked the clients blocked since
+	// the start.
+	Mode        string `json:"mode"`
+	AutoBlocked uint64 `json:"auto_blocked"`
 }
 
 // Service runs the pipeline: receiver, detector, redaction, sampling and the
@@ -95,6 +99,8 @@ type Service struct {
 	// countries looks up the country of clients, nil when that is off.
 	countries *countryCache
 	Store     *Store
+	// blocker blocks clients in the enforce mode.
+	blocker *autoBlocker
 
 	receiver *Receiver
 	address  string
@@ -157,6 +163,7 @@ func newService(cfg *settings.Inspect) (*Service, error) {
 		receiver: receiver,
 		address:  receiver.Addr().String(),
 		subs:     map[chan Live]struct{}{},
+		blocker:  newAutoBlocker(),
 	}
 	if cfg.CountryLookup {
 		svc.countries = newCountryCache(nil)
@@ -215,6 +222,9 @@ func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
 			}
 		}
 	})
+	if s.blocker != nil {
+		wg.Go(func() { s.blocker.run(ctx) })
+	}
 	defer wg.Wait()
 
 	s.consume(ctx, s.receiver.Events(), cfg.GetMaxEventsPerSecond)
@@ -265,6 +275,7 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 				ev.Country = s.countries.Country(ev.RemoteAddr)
 			}
 			res := s.Detector.Inspect(ev)
+			s.blocker.consider(settings.InspectSettings, ev.RemoteAddr, res, time.Now())
 			Redact(ev)
 			store, why := storePolicy(ev, res, &sampled, perSecond())
 			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why})
@@ -316,6 +327,7 @@ func (s *Service) Status() Status {
 		ListenAddress: s.address,
 		Stored:        s.stored.Load(),
 		WriteErrors:   s.failed.Load(),
+		Mode:          settings.InspectModeObserve,
 	}
 	if msg := s.lastErr.Load(); msg != nil {
 		st.Error = *msg
@@ -325,6 +337,12 @@ func (s *Service) Status() Status {
 	}
 	if s.receiver != nil {
 		st.Receiver = s.receiver.Stats()
+	}
+	if settings.InspectSettings.IsEnforcing() {
+		st.Mode = settings.InspectModeEnforce
+	}
+	if s.blocker != nil {
+		st.AutoBlocked = s.blocker.blocked.Load()
 	}
 	if s.Store != nil {
 		st.Database = s.Store.Path()

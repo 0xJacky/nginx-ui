@@ -111,3 +111,21 @@ port, rule, category, severity, flagged, minimum duration. `Top` groups by a
 dimension, and every dimension is also a filter field, so a row of any
 breakdown narrows every other view. Overview and time series read the rollups
 when the filter is only time, kind and host, and the stored events otherwise.
+
+## Blocking
+
+Inspection observes by default. Blocks are rows of `inspect_blocks` in the
+main database, served to nginx as a blocklist source of the kind `inspect`:
+nothing is denied until a person creates a source of that kind and applies it
+to sites, the same way as any other blocklist. A timed block makes the source
+come back when it ends, so it leaves the deny file on time.
+
+- Manual blocks (`POST /api/inspect/blocks`) take an address or a network and
+  an optional duration. A network that contains the loopback address or the
+  address of the person adding it is refused.
+- In the `enforce` mode a client whose risk score reaches `AutoBlockScore` is
+  blocked for `AutoBlockMinutes`. The pipeline only offers the client to a
+  worker of its own, which writes the block and gathers the blocks of a burst
+  into one refresh of the sources, so one reload of nginx. Loopback, private
+  and link-local addresses, the IP whitelist and the trusted proxies are never
+  blocked automatically.
