@@ -47,6 +47,16 @@ type Inspect struct {
 	// CountryLookup adds the country of the client to every event, from the
 	// country database Nginx UI embeds.
 	CountryLookup bool `json:"country_lookup"`
+	// Mode is "observe", the default, which only records and scores, or
+	// "enforce", which also blocks a client whose risk score reaches
+	// AutoBlockScore. Blocks reach nginx through a blocklist source of the
+	// inspection kind applied to sites.
+	Mode string `json:"mode" binding:"omitempty,oneof=observe enforce"`
+	// AutoBlockScore is the risk score at which a client is blocked in the
+	// enforce mode. A critical finding adds 20, a high one 10.
+	AutoBlockScore int `json:"auto_block_score" binding:"omitempty,min=1"`
+	// AutoBlockMinutes is how long an automatic block lasts.
+	AutoBlockMinutes int `json:"auto_block_minutes" binding:"omitempty,min=1"`
 }
 
 // Inspect defaults.
@@ -57,6 +67,11 @@ const (
 	DefaultInspectMaxDatabaseMB        = 512
 	DefaultInspectMaxEventsPerSecond   = 50
 	DefaultInspectMaxBodyBytes         = 4096
+	DefaultInspectAutoBlockScore       = 60
+	DefaultInspectAutoBlockMinutes     = 60
+
+	InspectModeObserve = "observe"
+	InspectModeEnforce = "enforce"
 )
 
 var InspectSettings = &Inspect{
@@ -66,6 +81,9 @@ var InspectSettings = &Inspect{
 	MaxDatabaseMB:        DefaultInspectMaxDatabaseMB,
 	MaxEventsPerSecond:   DefaultInspectMaxEventsPerSecond,
 	MaxBodyBytes:         DefaultInspectMaxBodyBytes,
+	Mode:                 InspectModeObserve,
+	AutoBlockScore:       DefaultInspectAutoBlockScore,
+	AutoBlockMinutes:     DefaultInspectAutoBlockMinutes,
 	CountryLookup:        true,
 }
 
@@ -129,4 +147,25 @@ func (s *Inspect) GetMaxBodyBytes() int {
 		return DefaultInspectMaxBodyBytes
 	}
 	return s.MaxBodyBytes
+}
+
+// IsEnforcing reports whether clients are blocked automatically.
+func (s *Inspect) IsEnforcing() bool {
+	return strings.EqualFold(strings.TrimSpace(s.Mode), InspectModeEnforce)
+}
+
+// GetAutoBlockScore returns the risk score at which a client is blocked.
+func (s *Inspect) GetAutoBlockScore() float64 {
+	if s.AutoBlockScore < 1 {
+		return DefaultInspectAutoBlockScore
+	}
+	return float64(s.AutoBlockScore)
+}
+
+// GetAutoBlockDuration returns how long an automatic block lasts.
+func (s *Inspect) GetAutoBlockDuration() time.Duration {
+	if s.AutoBlockMinutes < 1 {
+		return DefaultInspectAutoBlockMinutes * time.Minute
+	}
+	return time.Duration(s.AutoBlockMinutes) * time.Minute
 }
