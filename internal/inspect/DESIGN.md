@@ -1,0 +1,110 @@
+# inspect: traffic inspection without log indexing
+
+## Why
+
+Log analytics reads the access log files. That needs advanced indexing, and
+indexing every site costs memory and disk in proportion to the traffic and the
+history. The combined format also records little about a request: no query
+string apart from the path, no headers, no TLS, no upstream timing.
+
+Inspection takes the other way round. For the sites and streams a person
+chooses, nginx sends one JSON object per request or session over syslog to
+Nginx UI when the request completes. Nginx UI checks it, keeps what is worth
+keeping in a database of its own, and sums up the rest.
+
+## Data flow
+
+```
+nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ UDP
+  receiver ── bounded queue (drops and counts when full) ──▶
+  detector (signatures on raw values, per-client and per-host windows) ──▶
+  redaction ──▶ storage policy ──▶ batched writer (1 s / 500 rows) ──▶ inspect.db
+                                └──▶ live subscribers (bounded, lossy)
+```
+
+- **No disk on the nginx side.** The formats only ever go to syslog.
+- **Nginx is never slowed down.** UDP sends do not wait for the receiver.
+  When Nginx UI falls behind, the queue drops events and counts them.
+- **Bounded memory.** The queue holds 8192 events, the detector a fixed
+  number of client profiles (least recently seen out first), every live
+  subscriber 256 events.
+
+## What is captured
+
+`format.go` builds both formats from the modules nginx has, since naming an
+unknown variable fails the configuration test.
+
+- HTTP: connection and client, host, method, path and query apart, status,
+  sizes, timing, every upstream server tried with its status and timings, the
+  TLS nginx terminated (protocol, cipher, SNI, ALPN, session reuse, client
+  certificate), a set of request headers plus configured ones, a few response
+  headers and optionally the request body.
+- Stream: transport, bytes both ways, duration, upstream with timings, TLS
+  when terminated, and with `ssl_preread on` the SNI and ALPN of TLS that is
+  passed through.
+
+Nginx has no variable that holds all request headers; the configured list is
+how more are added. `$request_body` is only set for bodies nginx reads into
+memory, which also keeps the datagram small.
+
+## Credentials
+
+Detection reads the values as nginx sent them, so a payload in a `password`
+parameter is still found. Before anything is stored or shown, `Redact`
+replaces the values of credential parameters (query, form and JSON bodies),
+credential headers and cookie values (names and lengths stay), and keeps only
+the scheme of `Authorization`. A finding keeps an excerpt of where it matched
+unless that is a credential.
+
+## Detection
+
+- **Signatures** (`rules.go`): SQL, command and JNDI injection, XSS, path
+  traversal, request forgery, sensitive file and admin probes, known
+  scanners, unusual methods. Values are URL decoded twice.
+- **Behaviour** (`detect.go`), per client and minute: request and connection
+  floods, 404 path scanning, repeated 401/403, many hosts from one client,
+  stream sessions without data. Each fires once a minute.
+- **Server insights**: bursts of 5xx per host and slow requests. They do not
+  count against the client.
+
+A client's risk score is the sum of its finding weights, halved every hour.
+Detection only reports. Acting on a finding, such as adding the client to a
+deny list, is a separate, explicit step.
+
+## Storage
+
+`inspect.db` is a SQLite file of its own, next to `app.ini` by default. It
+holds no configuration, so it can be deleted at any time, it is left out of
+backups, and its maintenance never touches the main database.
+
+| Table | Row | Lifetime |
+|---|---|---|
+| events | one stored request or session; filter and group columns plus the whole event as zstd JSON | `retention_hours` (72) and the size budget |
+| findings | one finding, with the event id while that exists | `finding_retention_days` (30) |
+| rollups | one minute × kind × host: counts by status class, bytes, duration sum and max, a 10-bucket latency histogram | `finding_retention_days` |
+
+The **storage policy** stores ordinary events up to `max_events_per_second`
+(50) a second, and events with a finding above info or a 5xx before them, up
+to ten times that rate. Only stored events keep their findings. Every event
+counts in the rollups, so totals and percentiles over any range are exact
+while the stored events are a sample; overview responses say which they are.
+
+**No unbounded growth.** The write rate is bounded by the two limits above
+whatever nginx sends, and the size is checked every minute (two pragmas);
+when the data exceeds the budget, maintenance runs at once instead of
+waiting for its next turn.
+
+**Maintenance** runs at start and every 10 minutes: expire by age in chunks
+of 5000 rows, evict the oldest events down to 80% of `max_database_mb` when
+the data exceeds it, `PRAGMA incremental_vacuum` (the file is created with
+`auto_vacuum=INCREMENTAL`, so no full VACUUM copy is needed),
+`wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`.
+
+## Queries and drill-down
+
+Every query takes the same `Filter`: time range, kind, host, client, method,
+path, status or status class, upstream, SNI, TLS protocol, user agent, server
+port, rule, category, severity, flagged, minimum duration. `Top` groups by a
+dimension, and every dimension is also a filter field, so a row of any
+breakdown narrows every other view. Overview and time series read the rollups
+when the filter is only time, kind and host, and the stored events otherwise.
