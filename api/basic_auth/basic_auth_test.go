@@ -13,7 +13,6 @@ import (
 	"time"
 
 	internalauth "github.com/0xJacky/Nginx-UI/internal/basic_auth"
-	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -30,8 +29,13 @@ func newRouter(t *testing.T) *gin.Engine {
 	previous := settings.NginxSettings.ConfigDir
 	settings.NginxSettings.ConfigDir = t.TempDir()
 
-	db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
+	// The background pushes write while a test reads, so the database is a file
+	// like in production: see testdb.DSN.
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "basic-auth.db")), &gorm.Config{})
 	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	require.NoError(t, db.AutoMigrate(&model.BasicAuthFile{}, &model.Site{}, &model.Namespace{}, &model.Node{}, &model.Notification{}, &model.ExternalNotify{}))
 	model.Use(db)
 	query.SetDefault(db)

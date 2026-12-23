@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -15,7 +16,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/basic_auth"
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
-	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -116,8 +116,13 @@ func (s *passwordNodeServer) batchCount() int {
 func usePasswordNode(t *testing.T) (*passwordNodeServer, *model.Node, *model.BasicAuthFile) {
 	t.Helper()
 	withConfDir(t, map[string]string{"nginx.conf": "events {}\n"})
-	db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
+	// Pushes and retries use the database while a test changes it, so it is a
+	// file like in production: see testdb.DSN.
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "password-queue.db")), &gorm.Config{})
 	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	require.NoError(t, db.AutoMigrate(&model.Node{}, &model.Notification{}, &model.BasicAuthFile{}, &model.ExternalNotify{}))
 	originalQueryDB, originalModelDB := query.Q.UnderlyingDB(), model.UseDB()
 	model.Use(db)
@@ -139,6 +144,10 @@ func usePasswordNode(t *testing.T) (*passwordNodeServer, *model.Node, *model.Bas
 	require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", credential).Error)
 	t.Cleanup(func() {
 		passwordPushes.reset()
+		// A retry that already runs still uses the settings and the database.
+		release, err := passwordPushes.lock(context.Background(), node.ID)
+		assert.NoError(t, err)
+		release()
 		listener.Close()
 		settings.CryptoSettings.Secret, settings.NodeSettings.InstanceID = previousSecret, previousInstance
 		passwordPushes, passwordRetryDelays = previousQueue, previousDelays
@@ -257,6 +266,8 @@ func TestPushesToOneNodeAreSerializedAndTheNewestContentWins(t *testing.T) {
 	server.onBatch = func() { time.Sleep(5 * time.Millisecond) }
 
 	var wg sync.WaitGroup
+	// The pushes must not outlive a test that stops early.
+	defer wg.Wait()
 	for i := range 8 {
 		_, err := basic_auth.AddUser(file.ID, fmt.Sprintf("user%d", i), "x")
 		require.NoError(t, err)
@@ -278,6 +289,7 @@ func TestPushesToOneNodeAreSerializedAndTheNewestContentWins(t *testing.T) {
 func TestAChangeDuringAPushIsNotLost(t *testing.T) {
 	server, node, file := usePasswordNode(t)
 	var second sync.WaitGroup
+	defer second.Wait()
 	var once sync.Once
 	server.onBatch = func() {
 		once.Do(func() {

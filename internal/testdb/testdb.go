@@ -17,6 +17,12 @@ var opened atomic.Int64
 // rows of the earlier run. Every call returns a new database; open the
 // returned name more than once to share one database within a test. suffix
 // tells apart several databases of one test in error messages.
+//
+// Connections that share a cache lock whole tables against each other, and only
+// one of them can write at a time. SQLite then fails with "database table is
+// locked" at once: the busy timeout does not apply. A test that uses the
+// database from several goroutines needs a file in t.TempDir() instead, where a
+// connection waits for the lock up to the busy timeout like in production.
 func DSN(t testing.TB, suffix ...string) string {
 	t.Helper()
 	name := t.Name()
