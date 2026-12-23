@@ -3,19 +3,23 @@ From v2.0.0-beta.26, you can authorization settings in the `auth` section of the
 
 ## IPWhiteList
 - Type: `string`
-- Example: `10.0.0.1`
+- Example: `10.0.0.1` or `192.168.1.0/24`
 
 ```ini
 [auth]
 IPWhiteList = 10.0.0.1
-IPWhiteList = 10.0.0.2
-IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
+IPWhiteList = 192.168.1.0/24
+IPWhiteList = 2001:db8:1234::/48
 ```
 
 By default, if you do not set the `IPWhiteList`, all IP addresses are allowed to access the Nginx UI.
 
 Once you set the `IPWhiteList`, only the users from IP addresses in the list and `127.0.0.1` can access the Nginx UI,
 others will receive a `403 Forbidden` error.
+
+Each entry is an IPv4 or IPv6 address or a CIDR network. To limit who can reach
+the sign in page at all, see
+[Restrict access to Nginx UI](./nginx-proxy-example.md#restrict-access-to-nginx-ui).
 
 ## TrustedProxies
 - Type: `string`

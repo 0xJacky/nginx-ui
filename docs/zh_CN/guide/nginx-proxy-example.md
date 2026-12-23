@@ -53,6 +53,29 @@ SSL 证书和密钥的路径替换为 `/path/to/ssl_cert` 和 `/path/to/ssl_cert
 。代理设置还包括一些用于正确处理转发请求的标头，如 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`Upgrade`
 和 `Connection`。
 
+## 限制对 Nginx UI 的访问
+
+如果不想让陌生人看到登录页，请使用下面的方法，而不是设置一个隐藏路径。路径会留在浏览器历史、日志和书签里，
+Nginx UI 也没有提供这样的设置。
+
+- **只允许自己的网络访问。** 在 [`IPWhiteList`](./config-auth.md#ipwhitelist) 中填写 IP 地址或 CIDR 网段，
+  或者给 Nginx UI 所在的站点应用访问控制列表，由 Nginx 直接拒绝其他客户端。
+- **通过 VPN 访问**，不对外发布这个站点。
+- **要求客户端证书**，适合没有固定地址的用户。没有您的 CA 所签证书的浏览器只会看到 Nginx 的错误页：
+
+```nginx
+server {
+    # ...
+    ssl_client_certificate /etc/nginx/ssl/admin-ca.crt;
+    ssl_verify_client      on;
+}
+```
+
+::: warning 注意
+不要在 Nginx UI 前面加 HTTP Basic 认证。两者都使用 `Authorization` 请求头：Nginx UI 用它发送会话，
+Nginx 会把它当成错误的 Basic 密码并返回 `401`。
+:::
+
 ## 访问日志
 
 浏览器无法为 WebSocket 连接设置请求头，因此部分发往 `/api/` 的请求会在查询字符串中携带凭据。默认的 `combined` 格式会把查询字符串写入访问日志。建议为 Nginx UI 站点使用不含查询字符串的日志格式：

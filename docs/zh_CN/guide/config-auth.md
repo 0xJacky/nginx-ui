@@ -3,19 +3,22 @@
 
 ## IPWhiteList
 - 类型：`string`
-- 示例：`10.0.0.1`
+- 示例：`10.0.0.1` 或 `192.168.1.0/24`
 
 ```ini
 [auth]
 IPWhiteList = 10.0.0.1
-IPWhiteList = 10.0.0.2
-IPWhiteList = 2001:0000:130F:0000:0000:09C0:876A:130B
+IPWhiteList = 192.168.1.0/24
+IPWhiteList = 2001:db8:1234::/48
 ```
 
 默认情况下，如果您没有设置 `IPWhiteList`，所有 IP 地址都允许访问 Nginx UI。
 
 一旦您设置了 `IPWhiteList`，只有列表中和 `127.0.0.1` 的 IP 地址的用户可以访问 Nginx UI，
 其他人将收到 `403 Forbidden` 错误。
+
+每一项可以是 IPv4 或 IPv6 地址，也可以是 CIDR 网段。如果想限制谁能打开登录页，请参阅
+[限制对 Nginx UI 的访问](./nginx-proxy-example.md#限制对-nginx-ui-的访问)。
 
 ## BanThresholdMinutes
 - Type: `int`
