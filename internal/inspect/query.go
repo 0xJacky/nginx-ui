@@ -21,6 +21,7 @@ type Filter struct {
 	Kind     string `json:"kind,omitempty" form:"kind"`
 	Host     string `json:"host,omitempty" form:"host"`
 	Client   string `json:"client,omitempty" form:"client"`
+	Country  string `json:"country,omitempty" form:"country"`
 	Method   string `json:"method,omitempty" form:"method"`
 	Path     string `json:"path,omitempty" form:"path"`
 	PathLike string `json:"path_like,omitempty" form:"path_like"`
@@ -89,6 +90,9 @@ func (f Filter) events(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	if f.Client != "" {
 		q = q.Where("client = ?", f.Client)
 	}
+	if f.Country != "" {
+		q = q.Where("country = ?", strings.ToUpper(f.Country))
+	}
 	if f.Method != "" {
 		q = q.Where("method = ?", strings.ToUpper(f.Method))
 	}
@@ -151,6 +155,9 @@ func (f Filter) findings(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	}
 	if f.Client != "" {
 		q = q.Where("client = ?", f.Client)
+	}
+	if f.Country != "" {
+		q = q.Where("country = ?", strings.ToUpper(f.Country))
 	}
 	if f.Path != "" {
 		q = q.Where("path = ?", f.Path)
@@ -512,6 +519,7 @@ var dimensions = map[string]struct {
 }{
 	"host":         {column: "host"},
 	"client":       {column: "client"},
+	"country":      {column: "country"},
 	"path":         {column: "path"},
 	"method":       {column: "method"},
 	"status":       {column: "status"},
