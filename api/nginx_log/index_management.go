@@ -2,6 +2,7 @@ package nginx_log
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -277,6 +278,7 @@ func rebuildSingleFile(modernIndexer interface{}, path string, logFileManager in
 		}()
 	}
 	var minTime, maxTime *time.Time
+	rebuildErr := errors.New("the index rebuild did not finish")
 
 	logger.Infof("Starting modern index rebuild for file: %s", path)
 
@@ -284,14 +286,42 @@ func rebuildSingleFile(modernIndexer interface{}, path string, logFileManager in
 	// This allows incremental indexing to work properly with rotated logs
 	// The IndexLogGroupWithProgress method will handle updating existing records
 
+	// Show the rebuild in the log list. The deferred update also runs after a
+	// panic, so the log does not stay in the indexing status. A path that is not a
+	// known log gets no record.
+	if lfm, ok := logFileManager.(*indexer.LogFileManager); ok && lfm != nil {
+		if _, err := lfm.GetLogByPath(path); err == nil {
+			setStatus := func(status indexer.IndexStatus, message string) {
+				if err := lfm.GetPersistence().SetIndexStatus(path, string(status), 0, message); err != nil {
+					logger.Errorf("Failed to set %s status for %s: %v", status, path, err)
+				}
+			}
+			setStatus(indexer.IndexStatusIndexing, "")
+			defer func() {
+				if rebuildErr != nil && !modernIndexer.(indexer.LogIndexer).IsHealthy() {
+					// The indexer stopped underneath the rebuild. The log stays
+					// indexing, which the next start recovers.
+					return
+				}
+				if rebuildErr != nil {
+					setStatus(indexer.IndexStatusError, rebuildErr.Error())
+				} else {
+					setStatus(indexer.IndexStatusIndexed, "")
+				}
+			}()
+		}
+	}
+
 	startTime := time.Now()
 
 	docsCountMap, docMinTime, docMaxTime, err := modernIndexer.(indexer.LogIndexer).IndexLogGroupWithProgress(path, progressConfig)
 
 	if err != nil {
 		logger.Errorf("Failed to index modern index for file group %s: %v", path, err)
+		rebuildErr = err
 		return nil, nil
 	}
+	rebuildErr = nil
 
 	minTime, maxTime = docMinTime, docMaxTime
 

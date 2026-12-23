@@ -2,6 +2,7 @@ package nginx_log
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -203,4 +204,125 @@ func TestTaskScheduler_RecoverUnfinishedTasks_InitialIndexing(t *testing.T) {
 	result, err := searchService.Search(context.Background(), &searcher.SearchRequest{Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, record.DocumentCount, result.TotalHits)
+}
+
+// fakeGroupIndexer runs a function in place of indexing a log group.
+type fakeGroupIndexer struct {
+	indexer.LogIndexer
+	index func(path string) error
+}
+
+func (f *fakeGroupIndexer) IndexLogGroupWithProgress(path string, _ *indexer.ProgressConfig) (map[string]uint64, *time.Time, *time.Time, error) {
+	return map[string]uint64{path: 1}, nil, nil, f.index(path)
+}
+
+// newStatusTestScheduler returns a scheduler that calls index for each log
+// group, and a function that reads the stored status of a log.
+func newStatusTestScheduler(t *testing.T, ctx context.Context, index func(path string) error) (*TaskScheduler, *indexer.LogFileManager, func(path string) *model.NginxLogIndex) {
+	t.Helper()
+	previousDB, previousQueryDB := model.UseDB(), query.Q.UnderlyingDB()
+	setupTaskSchedulerTestDB(t)
+
+	manager := indexer.NewLogFileManager()
+	servicesMutex.Lock()
+	previousManager, previousInitialized := globalLogFileManager, servicesInitialized
+	globalLogFileManager, servicesInitialized = manager, true
+	servicesMutex.Unlock()
+	t.Cleanup(func() {
+		servicesMutex.Lock()
+		globalLogFileManager, servicesInitialized = previousManager, previousInitialized
+		servicesMutex.Unlock()
+		if previousDB != nil {
+			model.Use(previousDB)
+		}
+		if previousQueryDB != nil {
+			query.SetDefault(previousQueryDB)
+		}
+	})
+
+	ts := NewTaskScheduler(ctx)
+	ts.logFileManager = manager
+	ts.modernIndexer = &fakeGroupIndexer{index: index}
+	return ts, manager, func(path string) *model.NginxLogIndex {
+		t.Helper()
+		record, err := manager.GetPersistence().GetLogIndex(path)
+		require.NoError(t, err)
+		return record
+	}
+}
+
+// TestTaskSchedulerStatusOfAnIndexedLog re-indexes a log that was indexed
+// before and checks its status during the run and after each way it can end.
+func TestTaskSchedulerStatusOfAnIndexedLog(t *testing.T) {
+	const logPath = "/var/log/nginx/status.log"
+
+	for name, tt := range map[string]struct {
+		end         func(cancel context.CancelFunc) error
+		wantStatus  indexer.IndexStatus
+		wantMessage string
+	}{
+		"success": {func(context.CancelFunc) error { return nil }, indexer.IndexStatusIndexed, ""},
+		"failure": {func(context.CancelFunc) error { return errors.New("disk full") }, indexer.IndexStatusError, "disk full"},
+		"panic":   {func(context.CancelFunc) error { panic("boom") }, indexer.IndexStatusError, "panic during indexing: boom"},
+		"stopped": {func(cancel context.CancelFunc) error {
+			cancel()
+			return errors.New("indexer not healthy")
+		}, indexer.IndexStatusIndexing, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			var during string
+			var stored func(string) *model.NginxLogIndex
+			ts, manager, stored := newStatusTestScheduler(t, ctx, func(path string) error {
+				during = stored(path).IndexStatus
+				return tt.end(cancel)
+			})
+			require.NoError(t, manager.SaveIndexMetadata(logPath, 1, time.Now(), time.Second, nil, nil))
+
+			require.NoError(t, ts.ScheduleIndexTask(ctx, logPath, nil))
+			ts.wg.Wait()
+
+			assert.Equal(t, string(indexer.IndexStatusIndexing), during)
+			record := stored(logPath)
+			assert.Equal(t, string(tt.wantStatus), record.IndexStatus)
+			assert.Equal(t, tt.wantMessage, record.ErrorMessage)
+		})
+	}
+}
+
+// TestRecoverUnfinishedTasksAfterACrash starts with the records a crashed
+// process leaves behind: none of them may stay queued or indexing.
+func TestRecoverUnfinishedTasksAfterACrash(t *testing.T) {
+	const interrupted = "/var/log/nginx/interrupted.log"
+	const rotated = interrupted + ".1"
+	const gone = "/var/log/nginx-ui-test-missing/gone.log"
+
+	var indexed []string
+	ts, manager, stored := newStatusTestScheduler(t, context.Background(), func(path string) error {
+		indexed = append(indexed, path)
+		return nil
+	})
+	manager.AddLogPath(interrupted, "access", "interrupted.log", "/etc/nginx/nginx.conf")
+	for path, status := range map[string]indexer.IndexStatus{
+		interrupted: indexer.IndexStatusIndexing,
+		rotated:     indexer.IndexStatusIndexing,
+		gone:        indexer.IndexStatusQueued,
+	} {
+		require.NoError(t, manager.SaveIndexMetadata(path, 1, time.Now(), time.Second, nil, nil))
+		require.NoError(t, manager.GetPersistence().SetIndexStatus(path, string(status), 1, ""))
+	}
+
+	require.NoError(t, ts.RecoverUnfinishedTasks(context.Background()))
+	ts.wg.Wait()
+
+	assert.Equal(t, []string{interrupted}, indexed)
+	assert.Equal(t, string(indexer.IndexStatusIndexed), stored(interrupted).IndexStatus)
+	assert.Equal(t, string(indexer.IndexStatusNotIndexed), stored(rotated).IndexStatus)
+	assert.Equal(t, string(indexer.IndexStatusNotIndexed), stored(gone).IndexStatus)
+
+	group, err := manager.GetLogByPath(interrupted)
+	require.NoError(t, err)
+	assert.Equal(t, string(indexer.IndexStatusIndexed), group.IndexStatus)
 }

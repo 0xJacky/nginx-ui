@@ -428,7 +428,7 @@ func (lm *LogFileManager) GetAllLogsWithIndexGrouped(filters ...func(*NginxLogWi
 }
 
 // SaveIndexMetadata saves the metadata for a log group after an indexing operation.
-// It creates a new record for the base log path.
+// It creates a new record for the base log path and marks it as indexed.
 func (lm *LogFileManager) SaveIndexMetadata(basePath string, documentCount uint64, startTime time.Time, duration time.Duration, minTime *time.Time, maxTime *time.Time) error {
 	// We want to save the metadata against the base path (the "log group").
 	// We get or create a record for this specific path.
@@ -488,6 +488,7 @@ func (lm *LogFileManager) SaveIndexMetadata(basePath string, documentCount uint6
 	logIndex.IndexStartTime = &startTime
 	durationMs := duration.Milliseconds()
 	logIndex.IndexDuration = &durationMs
+	logIndex.SetCompletedStatus()
 
 	// Merge time ranges: preserve existing historical range and expand if necessary
 	// This prevents incremental indexing from losing historical time range data

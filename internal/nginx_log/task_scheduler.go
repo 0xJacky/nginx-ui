@@ -348,6 +348,7 @@ func (ts *TaskScheduler) executeIndexTask(ctx context.Context, logPath string, p
 		}
 		if r := recover(); r != nil {
 			logger.Errorf("Panic during task execution: %v", r)
+			ts.setTaskError(logPath, fmt.Sprintf("panic during indexing: %v", r))
 		}
 	}()
 
@@ -363,10 +364,12 @@ func (ts *TaskScheduler) executeIndexTask(ctx context.Context, logPath string, p
 
 	if err != nil {
 		logger.Errorf("Failed to execute indexing task %s: %v", logPath, err)
-		// Set error status
-		if statusErr := ts.setTaskStatus(logPath, string(indexer.IndexStatusError), 0); statusErr != nil {
-			logger.Errorf("Failed to set error status for %s: %v", logPath, statusErr)
+		if ctx.Err() != nil || ts.ctx.Err() != nil {
+			// The services stopped underneath the task, so the log did not
+			// fail. It stays indexing, which the next start recovers.
+			return
 		}
+		ts.setTaskError(logPath, err.Error())
 		return
 	}
 
@@ -406,6 +409,16 @@ func (ts *TaskScheduler) RecoverUnfinishedTasks(ctx context.Context) error {
 	allLogs := GetAllLogsWithIndexGrouped(func(log *NginxLogWithIndex) bool {
 		return log.Type == "access" || log.Type == "error"
 	})
+
+	// An earlier process can leave other records as indexing or queued, such as
+	// a log that is no longer listed. Nothing would ever finish those.
+	paths := make([]string, 0, len(allLogs))
+	for _, log := range allLogs {
+		paths = append(paths, log.Path)
+	}
+	if err := ts.logFileManager.GetPersistence().ResetIndexingTasks(paths...); err != nil {
+		logger.Errorf("Failed to reset stale indexing tasks: %v", err)
+	}
 
 	var incompleteTasksCount int
 	var queuePosition int = 1
@@ -578,6 +591,14 @@ func (ts *TaskScheduler) setTaskStatus(logPath, status string, queuePosition int
 
 	// Use enhanced SetIndexStatus method
 	return persistence.SetIndexStatus(logPath, status, queuePosition, "")
+}
+
+// setTaskError records a failed task with the reason the log list shows
+func (ts *TaskScheduler) setTaskError(logPath, message string) {
+	err := ts.logFileManager.GetPersistence().SetIndexStatus(logPath, string(indexer.IndexStatusError), 0, message)
+	if err != nil {
+		logger.Errorf("Failed to set error status for %s: %v", logPath, err)
+	}
 }
 
 // Shutdown gracefully stops all tasks
