@@ -104,6 +104,18 @@ func CasdoorCallback(c *gin.Context) {
 		return
 	}
 
+	// Such a user belongs to one OIDC account, whose groups are checked at every
+	// login. A Casdoor account with the same name is not that account.
+	if u.CreatedByOIDC() {
+		c.JSON(http.StatusForbidden, gin.H{
+			"message":           user.ErrOIDCNotCasdoor.Error(),
+			"organization":      claims.Owner,
+			"resolved_by":       resolvedBy,
+			"resolved_username": username,
+		})
+		return
+	}
+
 	if beginRequiredMFA(c, u, user.LoginProofExternal) {
 		return
 	}

@@ -65,6 +65,8 @@ Nginx UI 使用者名稱必須與 Casdoor 使用者名稱（使用者的 `Name`�
 
 不包含 `owner` 宣告的權杖會被拒絕，因為無法驗證其所屬組織。
 
+由 OIDC 建立的使用者只屬於其 OIDC 帳戶，使用相同使用者名稱的 Casdoor 登入會被拒絕。
+
 當登入被拒絕或找不到對應使用者時，錯誤回應中會包含 `organization`、`resolved_by` 和 `resolved_username`，方便排查對應問題。
 
 ::: warning

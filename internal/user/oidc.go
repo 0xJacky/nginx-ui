@@ -38,6 +38,7 @@ const (
 	ErrOIDCGroupNotAllowed  OIDCLoginRefused = "Your account is not in a group that may use Nginx UI"
 	ErrOIDCUserDeleted      OIDCLoginRefused = "This Nginx UI user was deleted"
 	ErrOIDCAccountMismatch  OIDCLoginRefused = "This Nginx UI user belongs to a different provider account"
+	ErrOIDCNotCasdoor       OIDCLoginRefused = "This Nginx UI user was created by OIDC and cannot sign in through Casdoor"
 	ErrOIDCUsernameConflict OIDCLoginRefused = "An Nginx UI user with a similar name already exists"
 	ErrOIDCUsernameInvalid  OIDCLoginRefused = "The provider sent a username that cannot be used in Nginx UI"
 	ErrOIDCEmailUnverified  OIDCLoginRefused = "No Nginx UI user can be created from an unverified email address"

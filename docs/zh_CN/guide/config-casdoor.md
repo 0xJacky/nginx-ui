@@ -65,6 +65,8 @@ Nginx UI 用户名必须与 Casdoor 用户名（用户的 `Name`，而不是显�
 
 不包含 `owner` 声明的令牌会被拒绝，因为无法校验其所属组织。
 
+由 OIDC 创建的用户只属于其 OIDC 账户，使用相同用户名的 Casdoor 登录会被拒绝。
+
 当登录被拒绝或找不到对应用户时，错误响应中会包含 `organization`、`resolved_by` 和 `resolved_username`，便于排查映射问题。
 
 ::: warning

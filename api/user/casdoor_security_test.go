@@ -19,6 +19,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
+	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -434,6 +435,28 @@ func TestCasdoorCallbackRejectsUnknownUser(t *testing.T) {
 
 	body := requireOIDCRejected(t, issueCasdoorCallback(t))
 	assert.Equal(t, "User not exist", body["message"])
+}
+
+// A user that OIDC created belongs to one OIDC account, also after an
+// administrator set a password for it.
+func TestCasdoorCallbackRejectsUserCreatedByOIDC(t *testing.T) {
+	for name, password := range map[string]string{"no password": "", "password set": "hashed"} {
+		t.Run(name, func(t *testing.T) {
+			setupCasdoorSecurityTest(t,
+				casdoorJWTClaims(casdoorOrgUser("alice", "Alice"), casdoorTestClientID, "access-token"),
+				&model.User{Name: "alice", Status: true, Password: password, OIDCIssuer: "https://idp.example.com", OIDCSubject: "sub-1",
+					OTPSecret: []byte("otp-enabled")})
+			settings.AuthSettings.MFARequiredForSSO = true
+
+			body := requireOIDCRejected(t, issueCasdoorCallback(t))
+			assert.Equal(t, internaluser.ErrOIDCNotCasdoor.Error(), body["message"])
+			assert.Equal(t, "alice", body["resolved_username"])
+
+			var tokens int64
+			require.NoError(t, model.UseDB().Model(&model.AuthToken{}).Count(&tokens).Error)
+			assert.Zero(t, tokens)
+		})
+	}
 }
 
 func TestCasdoorCallbackStillRequiresMFAForEnrolledUser(t *testing.T) {

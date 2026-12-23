@@ -72,6 +72,8 @@ The Nginx UI username must equal the Casdoor username (the user's `Name`, not th
 
 Tokens without an `owner` claim are refused, because the organization cannot be verified.
 
+Users that [OIDC created](./config-oidc#creating-users-on-the-first-login) belong to their OIDC account. A Casdoor login with the same username is refused.
+
 When a login is refused or no matching user exists, the error response includes `organization`, `resolved_by` and `resolved_username` to help you check the mapping.
 
 ::: warning
