@@ -5,6 +5,9 @@ import { extendCurdApi, http, useCurdApi } from '@uozi-admin/request'
 export type BasicAuthHashFormat = 'auto' | 'sha512' | 'apr1'
 
 export interface BasicAuthReference {
+  // Configuration file relative to the Nginx configuration directory.
+  file: string
+  // Name of the site, empty for any other configuration file.
   site: string
   server: number
   server_name: string

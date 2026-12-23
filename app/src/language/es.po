@@ -1459,6 +1459,17 @@ msgstr "¿Está seguro de que desea borrar todas las notificaciones?"
 msgid "View all notifications"
 msgstr "Ver todas las notificaciones"
 
+msgid "Password File Usage Unknown"
+msgstr "Uso del archivo de contraseñas desconocido"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"No se pudieron leer algunos archivos de configuración, por lo que los nodos "
+"que usan el archivo de contraseñas %{file} pueden no haber recibido su "
+"último cambio: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Error al recargar Nginx remoto"
 
@@ -1664,6 +1675,24 @@ msgid ""
 msgstr ""
 "El intervalo de renovación de %{days} días es demasiado largo para los "
 "certificados de %{validity} días que Let's Encrypt emite desde el %{date}"
+
+msgid "Sync Password File Success"
+msgstr "Archivo de contraseñas sincronizado"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr ""
+"El archivo de contraseñas %{file} vuelve a estar actualizado en %{node}"
+
+msgid "Sync Password File Error"
+msgstr "Error al sincronizar el archivo de contraseñas"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"No se pudo actualizar el archivo de contraseñas %{file} en %{node}. Los "
+"usuarios eliminados y las contraseñas antiguas pueden seguir funcionando "
+"allí hasta que un reintento tenga éxito: %{error}"
 
 msgid "Sync Config Error"
 msgstr "Error de Configuración de Sincronización"
@@ -2970,6 +2999,9 @@ msgstr "Error al leer el archivo de contraseñas: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Error al escribir el archivo de contraseñas: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "No se pudo comprobar dónde se usa el archivo de contraseñas: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Aviso de certificado desconocido: {0}"
@@ -6615,6 +6647,13 @@ msgstr "Crear"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Los cambios se aplican de inmediato, sin recargar Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Los nodos de los sitios que usan este archivo se actualizan en segundo "
+"plano. Recibirá una notificación si falla."
 
 msgid "Change Password"
 msgstr "Cambiar contraseña"

@@ -1462,6 +1462,17 @@ msgstr "Êtes-vous sûr de vouloir effacer toutes les notifications ?"
 msgid "View all notifications"
 msgstr "Voir toutes les notifications"
 
+msgid "Password File Usage Unknown"
+msgstr "Utilisation du fichier de mots de passe inconnue"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Certains fichiers de configuration n'ont pas pu être lus. Les nœuds qui "
+"utilisent le fichier de mots de passe %{file} n'ont donc peut-être pas reçu "
+"sa dernière modification : %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Erreur de rechargement de Nginx distant"
 
@@ -1668,6 +1679,23 @@ msgid ""
 msgstr ""
 "L'intervalle de renouvellement de %{days} jours est trop long pour les "
 "certificats de %{validity} jours que Let's Encrypt émet à partir du %{date}"
+
+msgid "Sync Password File Success"
+msgstr "Fichier de mots de passe synchronisé"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "Le fichier de mots de passe %{file} est de nouveau à jour sur %{node}"
+
+msgid "Sync Password File Error"
+msgstr "Erreur de synchronisation du fichier de mots de passe"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Le fichier de mots de passe %{file} n'a pas pu être mis à jour sur %{node}. "
+"Les utilisateurs supprimés et les anciens mots de passe peuvent encore y "
+"fonctionner jusqu'à ce qu'une nouvelle tentative réussisse : %{error}"
 
 msgid "Sync Config Error"
 msgstr "Erreur de synchronisation de la configuration"
@@ -2975,6 +3003,10 @@ msgstr "Échec de la lecture du fichier de mots de passe : {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Échec de l'écriture du fichier de mots de passe : {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr ""
+"Impossible de vérifier où le fichier de mots de passe est utilisé : {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Avis de certificat inconnu : {0}"
@@ -6638,6 +6670,13 @@ msgstr "Créer"
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr ""
 "Les modifications s'appliquent immédiatement, sans rechargement de Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Les nœuds des sites qui utilisent ce fichier sont mis à jour en arrière-"
+"plan. Vous recevez une notification en cas d'échec."
 
 msgid "Change Password"
 msgstr "Changer le mot de passe"

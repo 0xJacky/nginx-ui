@@ -1427,6 +1427,16 @@ msgstr "すべての通知をクリアしてもよろしいですか？"
 msgid "View all notifications"
 msgstr "すべての通知を表示します"
 
+msgid "Password File Usage Unknown"
+msgstr "パスワードファイルの使用箇所が不明です"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"一部の設定ファイルを読み取れなかったため、パスワードファイル %{file} を使用す"
+"るノードに最新の変更が届いていない可能性があります: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "リモートNginxの再読み込みエラー"
 
@@ -1633,6 +1643,23 @@ msgid ""
 msgstr ""
 "更新間隔の %{days} 日は、Let's Encrypt が %{date} から発行する有効期間 %"
 "{validity} 日の証明書には長すぎます"
+
+msgid "Sync Password File Success"
+msgstr "パスワードファイルの同期に成功しました"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "パスワードファイル %{file} は %{node} で再び最新の状態になりました"
+
+msgid "Sync Password File Error"
+msgstr "パスワードファイルの同期エラー"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"パスワードファイル %{file} を %{node} で更新できませんでした。再試行が成功す"
+"るまで、削除したユーザーや古いパスワードがそこで引き続き使える可能性がありま"
+"す: %{error}"
 
 msgid "Sync Config Error"
 msgstr "設定同期エラー"
@@ -2907,6 +2934,9 @@ msgstr "パスワードファイルの読み取りに失敗しました: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "パスワードファイルの書き込みに失敗しました: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "パスワードファイルの使用箇所を確認できませんでした: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "不明な証明書アドバイザリ: {0}"
@@ -6469,6 +6499,13 @@ msgstr "作成"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "変更は Nginx を再読み込みしなくてもすぐに適用されます。"
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"このファイルを使用するサイトのノードはバックグラウンドで更新されます。失敗し"
+"た場合は通知が届きます。"
 
 msgid "Change Password"
 msgstr "パスワードを変更する"

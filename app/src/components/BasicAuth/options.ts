@@ -1,4 +1,4 @@
-import type { BasicAuthChange, BasicAuthFile, BasicAuthMode } from '@/api/basic_auth'
+import type { BasicAuthChange, BasicAuthFile, BasicAuthMode, BasicAuthReference } from '@/api/basic_auth'
 
 // Values of the choices that are not a file. They never collide with one,
 // because the identifier of a file cannot contain a colon.
@@ -47,4 +47,16 @@ export function fileOptions(files: Pick<BasicAuthFile, 'name' | 'slug'>[], curre
     })
   }
   return options
+}
+
+/** Sites and other configuration files that use a password file, each once. */
+export function usersOf(references: Pick<BasicAuthReference, 'site' | 'file'>[]) {
+  return {
+    sites: [
+      ...new Set(references.filter(ref => ref.site).map(ref => ref.site)),
+    ],
+    files: [
+      ...new Set(references.filter(ref => !ref.site).map(ref => ref.file)),
+    ],
+  }
 }

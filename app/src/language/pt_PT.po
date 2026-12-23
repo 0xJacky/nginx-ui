@@ -1448,6 +1448,17 @@ msgstr "Tem certeza que pretende limpar todas notificações?"
 msgid "View all notifications"
 msgstr "Ver todas notificações"
 
+msgid "Password File Usage Unknown"
+msgstr "Utilização do ficheiro de palavras-passe desconhecida"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Não foi possível ler alguns ficheiros de configuração, pelo que os nós que "
+"usam o ficheiro de palavras-passe %{file} podem não ter recebido a última "
+"alteração: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Erro ao Recarregar Nginx Remoto"
 
@@ -1650,6 +1661,24 @@ msgstr ""
 "O intervalo de renovação de %{days} dias é demasiado longo para os "
 "certificados de %{validity} dias que o Let's Encrypt emite a partir de %"
 "{date}"
+
+msgid "Sync Password File Success"
+msgstr "Ficheiro de palavras-passe sincronizado"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr ""
+"O ficheiro de palavras-passe %{file} está novamente atualizado em %{node}"
+
+msgid "Sync Password File Error"
+msgstr "Erro ao sincronizar o ficheiro de palavras-passe"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Não foi possível atualizar o ficheiro de palavras-passe %{file} em %{node}. "
+"Os utilizadores removidos e as palavras-passe antigas podem continuar a "
+"funcionar aí até que uma nova tentativa tenha êxito: %{error}"
 
 msgid "Sync Config Error"
 msgstr "Erro de Configuração de Sincronização"
@@ -2946,6 +2975,10 @@ msgstr "Falha ao ler o ficheiro de palavras-passe: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Falha ao gravar o ficheiro de palavras-passe: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr ""
+"Não foi possível verificar onde o ficheiro de palavras-passe é usado: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Aviso de certificado desconhecido: {0}"
@@ -6563,6 +6596,13 @@ msgstr "Criar"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "As alterações aplicam-se de imediato, sem recarregar o Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Os nós dos sites que usam este ficheiro são atualizados em segundo plano. "
+"Recebe uma notificação se isso falhar."
 
 msgid "Change Password"
 msgstr "Alterar senha"

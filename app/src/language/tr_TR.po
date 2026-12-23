@@ -1438,6 +1438,16 @@ msgstr "Tüm bildirimleri temizlemek istediğinizden emin misiniz?"
 msgid "View all notifications"
 msgstr "Tüm bildirimleri görüntüle"
 
+msgid "Password File Usage Unknown"
+msgstr "Şifre Dosyasının Kullanımı Bilinmiyor"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Bazı yapılandırma dosyaları okunamadı, bu nedenle %{file} şifre dosyasını "
+"kullanan düğümler son değişikliği almamış olabilir: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Uzak Nginx Yeniden Yükleme Hatası"
 
@@ -1639,6 +1649,23 @@ msgid ""
 msgstr ""
 "%{days} günlük yenileme aralığı, Let's Encrypt'in %{date} tarihinden "
 "itibaren verdiği %{validity} günlük sertifikalar için çok uzun"
+
+msgid "Sync Password File Success"
+msgstr "Şifre Dosyası Senkronize Edildi"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "%{file} şifre dosyası %{node} üzerinde yeniden güncel"
+
+msgid "Sync Password File Error"
+msgstr "Şifre Dosyası Senkronizasyon Hatası"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"%{file} şifre dosyası %{node} üzerinde güncellenemedi. Yeni bir deneme "
+"başarılı olana kadar kaldırılan kullanıcılar ve eski şifreler orada "
+"çalışmaya devam edebilir: %{error}"
 
 msgid "Sync Config Error"
 msgstr "Yapılandırma Senkronizasyon Hatası"
@@ -2933,6 +2960,9 @@ msgstr "Şifre dosyası okunamadı: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Şifre dosyası yazılamadı: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "Şifre dosyasının nerede kullanıldığı denetlenemedi: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Bilinmeyen sertifika uyarısı: {0}"
@@ -6507,6 +6537,13 @@ msgstr "Oluştur"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Değişiklikler, Nginx yeniden yüklenmeden hemen uygulanır."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Bu dosyayı kullanan sitelerin düğümleri arka planda güncellenir. Başarısız "
+"olursa bir bildirim alırsınız."
 
 msgid "Change Password"
 msgstr "Şifreyi Değiştir"

@@ -1423,6 +1423,16 @@ msgstr "Vill du rensa alla aviseringar?"
 msgid "View all notifications"
 msgstr "Visa alla aviseringar"
 
+msgid "Password File Usage Unknown"
+msgstr "Okänd användning av lösenordsfilen"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"Vissa konfigurationsfiler kunde inte läsas, så noder som använder "
+"lösenordsfilen %{file} kanske inte har fått den senaste ändringen: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "Fel vid omladdning av Nginx på fjärrnod"
 
@@ -1630,6 +1640,23 @@ msgstr ""
 "Förnyelseintervallet på %{days} dagar är för långt för certifikaten med %"
 "{validity} dagars giltighetstid som Let's Encrypt utfärdar från och med %"
 "{date}"
+
+msgid "Sync Password File Success"
+msgstr "Lösenordsfilen synkroniserades"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "Lösenordsfilen %{file} är åter uppdaterad på %{node}"
+
+msgid "Sync Password File Error"
+msgstr "Fel vid synkronisering av lösenordsfilen"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"Lösenordsfilen %{file} kunde inte uppdateras på %{node}. Borttagna användare "
+"och gamla lösenord kan fortfarande fungera där tills ett nytt försök lyckas: "
+"%{error}"
 
 msgid "Sync Config Error"
 msgstr "Fel vid synkronisering av konfiguration"
@@ -2921,6 +2948,9 @@ msgstr "Det gick inte att läsa lösenordsfilen: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "Det gick inte att skriva lösenordsfilen: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "Det gick inte att kontrollera var lösenordsfilen används: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "Okänd certifikatvarning: {0}"
@@ -6496,6 +6526,13 @@ msgstr "Skapa"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "Ändringar gäller direkt, utan omladdning av Nginx."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"Noderna för de webbplatser som använder filen uppdateras i bakgrunden. Du "
+"får en avisering om det misslyckas."
 
 msgid "Change Password"
 msgstr "Byt lösenord"

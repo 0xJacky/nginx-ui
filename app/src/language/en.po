@@ -1264,6 +1264,14 @@ msgstr ""
 msgid "View all notifications"
 msgstr ""
 
+msgid "Password File Usage Unknown"
+msgstr ""
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+
 msgid "Reload Remote Nginx Error"
 msgstr ""
 
@@ -1441,6 +1449,20 @@ msgstr ""
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
+msgstr ""
+
+msgid "Sync Password File Success"
+msgstr ""
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr ""
+
+msgid "Sync Password File Error"
+msgstr ""
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
 msgstr ""
 
 msgid "Sync Config Error"
@@ -2637,6 +2659,9 @@ msgid "Failed to read password file: {0}"
 msgstr ""
 
 msgid "Failed to write password file: {0}"
+msgstr ""
+
+msgid "Could not check where the password file is used: {0}"
 msgstr ""
 
 msgid "Unknown certificate advisory: {0}"
@@ -5927,6 +5952,11 @@ msgid "Create"
 msgstr ""
 
 msgid "Changes apply at once, without a reload of Nginx."
+msgstr ""
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
 msgstr ""
 
 msgid "Change Password"

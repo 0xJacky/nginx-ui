@@ -71,7 +71,8 @@ func TestApplyLocation(t *testing.T) {
 }
 
 func TestApplyKeepsTheRealm(t *testing.T) {
-	content := "server {\n    auth_basic 'Staff \"only\"; $host';\n    auth_basic_user_file /etc/nginx/nginx-ui/auth/old.htpasswd;\n}\n"
+	useConfDir(t)
+	content := "server {\n    auth_basic 'Staff \"only\"; $host';\n    auth_basic_user_file " + FilePath("old") + ";\n}\n"
 	out, err := Apply(content, []Change{{Mode: ModeFile, Slug: "new"}})
 	require.NoError(t, err)
 	assert.Contains(t, out, "auth_basic 'Staff \"only\"; $host';\n")
@@ -80,12 +81,14 @@ func TestApplyKeepsTheRealm(t *testing.T) {
 }
 
 func TestForeignPasswordFilesStayUntouched(t *testing.T) {
+	useConfDir(t)
 	for name, directives := range map[string]string{
 		"own file":       "auth_basic \"x\"; auth_basic_user_file /etc/nginx/.htpasswd;",
 		"file only":      "auth_basic_user_file nginx-ui/auth/staff.htpasswd;",
 		"realm only":     "auth_basic \"x\";",
 		"variable":       "auth_basic \"x\"; auth_basic_user_file nginx-ui/auth/$host.htpasswd;",
 		"off with file":  "auth_basic off; auth_basic_user_file nginx-ui/auth/staff.htpasswd;",
+		"other dir":      "auth_basic \"x\"; auth_basic_user_file /srv/other/nginx-ui/auth/staff.htpasswd;",
 		"nested in path": "auth_basic \"x\"; auth_basic_user_file nginx-ui/auth/staff.htpasswd.bak;",
 	} {
 		content := "server { listen 80; " + directives + " }\n"

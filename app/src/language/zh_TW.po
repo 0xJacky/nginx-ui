@@ -1341,6 +1341,16 @@ msgstr "您確定要清除所有通知嗎？"
 msgid "View all notifications"
 msgstr "檢視所有通知"
 
+msgid "Password File Usage Unknown"
+msgstr "密碼檔案使用情況未知"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"部分設定檔無法讀取，使用密碼檔案 %{file} 的節點可能沒有收到最新的變更：%"
+"{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "重新載入遠端 Nginx 錯誤"
 
@@ -1524,6 +1534,22 @@ msgid ""
 msgstr ""
 "自 %{date} 起 Let's Encrypt 簽發的憑證有效期為 %{validity} 天，%{days} 天的續"
 "簽門檻過長"
+
+msgid "Sync Password File Success"
+msgstr "同步密碼檔案成功"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "密碼檔案 %{file} 在 %{node} 上已恢復為最新"
+
+msgid "Sync Password File Error"
+msgstr "同步密碼檔案錯誤"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"無法在 %{node} 上更新密碼檔案 %{file}。在重試成功之前，已刪除的使用者和舊密碼"
+"可能仍可在該節點登入：%{error}"
 
 msgid "Sync Config Error"
 msgstr "同步設定錯誤"
@@ -2740,6 +2766,9 @@ msgstr "讀取密碼檔案失敗：{0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "寫入密碼檔案失敗：{0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "無法檢查密碼檔案的使用位置：{0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "未知的憑證提示：{0}"
@@ -6117,6 +6146,11 @@ msgstr "建立"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "變更立即生效，無需重新載入 Nginx。"
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr "使用此檔案的網站所在節點會在背景更新，更新失敗時會通知你。"
 
 msgid "Change Password"
 msgstr "更改密碼"

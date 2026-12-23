@@ -1385,6 +1385,16 @@ msgstr "모든 알림을 지우시겠습니까?"
 msgid "View all notifications"
 msgstr "모든 알림 보기"
 
+msgid "Password File Usage Unknown"
+msgstr "비밀번호 파일의 사용처를 알 수 없음"
+
+msgid ""
+"Some configuration files could not be read, so nodes that use password file %"
+"{file} may not have received its latest change: %{error}"
+msgstr ""
+"일부 구성 파일을 읽을 수 없어 비밀번호 파일 %{file}을(를) 사용하는 노드가 최"
+"신 변경 사항을 받지 못했을 수 있습니다: %{error}"
+
 msgid "Reload Remote Nginx Error"
 msgstr "원격 Nginx 다시 로드 오류"
 
@@ -1584,6 +1594,23 @@ msgid ""
 msgstr ""
 "갱신 간격 %{days}일은 Let's Encrypt가 %{date}부터 발급하는 %{validity}일 인증"
 "서에 비해 너무 깁니다"
+
+msgid "Sync Password File Success"
+msgstr "비밀번호 파일 동기화 성공"
+
+msgid "Password file %{file} is up to date on %{node} again"
+msgstr "비밀번호 파일 %{file}이(가) %{node}에서 다시 최신 상태가 되었습니다"
+
+msgid "Sync Password File Error"
+msgstr "비밀번호 파일 동기화 오류"
+
+msgid ""
+"Password file %{file} could not be updated on %{node}. Removed users and old "
+"passwords may still work there until a retry succeeds: %{error}"
+msgstr ""
+"%{node}에서 비밀번호 파일 %{file}을(를) 업데이트하지 못했습니다. 재시도가 성"
+"공할 때까지 삭제된 사용자와 이전 비밀번호가 그곳에서 계속 작동할 수 있습니"
+"다: %{error}"
 
 msgid "Sync Config Error"
 msgstr "구성 동기화 오류"
@@ -2845,6 +2872,9 @@ msgstr "비밀번호 파일 읽기에 실패했습니다: {0}"
 
 msgid "Failed to write password file: {0}"
 msgstr "비밀번호 파일 쓰기에 실패했습니다: {0}"
+
+msgid "Could not check where the password file is used: {0}"
+msgstr "비밀번호 파일이 사용되는 위치를 확인할 수 없습니다: {0}"
 
 msgid "Unknown certificate advisory: {0}"
 msgstr "알 수 없는 인증서 권고: {0}"
@@ -6350,6 +6380,13 @@ msgstr "생성"
 
 msgid "Changes apply at once, without a reload of Nginx."
 msgstr "변경 사항은 Nginx를 다시 로드하지 않아도 즉시 적용됩니다."
+
+msgid ""
+"The nodes of the sites that use this file are updated in the background. You "
+"get a notification when that fails."
+msgstr ""
+"이 파일을 사용하는 사이트의 노드는 백그라운드에서 업데이트됩니다. 실패하면 알"
+"림을 받습니다."
 
 msgid "Change Password"
 msgstr "비밀번호 변경"
