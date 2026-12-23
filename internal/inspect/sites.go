@@ -1,0 +1,233 @@
+package inspect
+
+import (
+	"context"
+	"errors"
+	"net"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/site"
+	"github.com/0xJacky/Nginx-UI/internal/stream"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"gorm.io/gorm"
+)
+
+// Apply errors.
+var (
+	ErrNoStreamModule = errors.New("inspect: nginx has no stream module")
+	// ErrSynced refuses files that are pushed to other nodes: their nginx
+	// would need the log formats and a receiver of its own.
+	ErrSynced = errors.New("inspect: files synced to other nodes or deployed remotely cannot be inspected from here")
+)
+
+// SendAddress is where nginx sends to: the listen address, with a loopback
+// host when the receiver listens on every address.
+func SendAddress() string {
+	address := settings.InspectSettings.GetListenAddress()
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return address
+	}
+	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
+		return net.JoinHostPort("127.0.0.1", port)
+	}
+	return address
+}
+
+// formatFile returns the format file of a block and its content for the
+// running nginx and the current settings.
+func formatFile(block string) (string, string, error) {
+	caps := DetectCapabilities()
+	cfg := settings.InspectSettings
+	switch block {
+	case "stream":
+		if !caps.Stream {
+			return "", "", ErrNoStreamModule
+		}
+		return StreamFile, StreamFormat(caps), nil
+	default:
+		return HTTPFormatFile, HTTPFormat(caps, FormatOptions{Headers: cfg.CaptureHeaders, RequestBody: cfg.CaptureRequestBody}), nil
+	}
+}
+
+// EnsureInstalled writes the log format of a block, http or stream, and
+// includes it in nginx.conf. Each step is tested and put back when nginx
+// rejects it.
+func EnsureInstalled(block string) error {
+	file, format, err := formatFile(block)
+	if err != nil {
+		return err
+	}
+	var w config.GeneratedWriter
+	content := config.GeneratedHeader + "\n# Traffic inspection, see the inspect section of the settings.\n" + format + "\n"
+	if _, err := w.Apply(filepath.Join(nginx.GetConfPath(), file), []byte(content)); err != nil {
+		return err
+	}
+	entry := nginx.GetConfEntryPath()
+	raw, err := nginx.ReadFile(entry)
+	if err != nil {
+		return err
+	}
+	updated, changed, err := InstallIncludes(string(raw), block, file)
+	if err != nil || !changed {
+		return err
+	}
+	if err := config.CheckAndCreateHistory(entry, updated); err != nil {
+		return err
+	}
+	_, err = w.Apply(entry, []byte(updated))
+	return err
+}
+
+// inheritedLogs reads what servers of a block inherit from nginx.conf.
+func inheritedLogs(block string) ([]string, error) {
+	raw, err := nginx.ReadFile(nginx.GetConfEntryPath())
+	if err != nil {
+		return nil, err
+	}
+	confDir := nginx.GetConfPath()
+	read := func(pattern string) []string {
+		if !filepath.IsAbs(pattern) {
+			pattern = filepath.Join(confDir, pattern)
+		}
+		matches, _ := filepath.Glob(pattern)
+		var contents []string
+		for _, m := range matches {
+			if b, err := nginx.ReadFile(m); err == nil {
+				contents = append(contents, string(b))
+			}
+		}
+		return contents
+	}
+	return Inherited(string(raw), block, read, nginx.GetAccessLogPath())
+}
+
+// transform reads a file and returns it with inspection turned on or off.
+func transform(path, block, format string, enable bool) (string, bool, error) {
+	raw, err := nginx.ReadFile(path)
+	if err != nil {
+		return "", false, err
+	}
+	var inherited []string
+	if enable {
+		if inherited, err = inheritedLogs(block); err != nil {
+			return "", false, err
+		}
+	}
+	return ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited, enable)
+}
+
+// ApplySite turns inspection on or off for every server of a site. The site
+// is saved like the editor saves it: tested, put back on failure, reloaded.
+func ApplySite(ctx context.Context, name string, enable bool) error {
+	path, err := site.ResolveAvailablePath(name)
+	if err != nil {
+		return err
+	}
+	if err := site.CheckManaged(name); err != nil {
+		return err
+	}
+	var record model.Site
+	if db := model.UseDB(); db != nil {
+		err := db.Preload("Namespace").Where("path = ?", path).First(&record).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if enable && (record.Namespace.IsRemoteDeploy() || len(record.SyncNodeIDs) > 0 ||
+			record.Namespace != nil && len(record.Namespace.SyncNodeIds) > 0) {
+			return ErrSynced
+		}
+	}
+	if enable {
+		if err := EnsureInstalled("http"); err != nil {
+			return err
+		}
+	}
+
+	// The editor saves under the same lock: holding it from the read to the
+	// write keeps a concurrent save from being overwritten.
+	release := config.LockApply()
+	defer release()
+	updated, changed, err := transform(path, "http", HTTPFormatName, enable)
+	if err != nil || !changed {
+		return err
+	}
+	return site.SaveLocked(ctx, name, updated, true, record.NamespaceID, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
+}
+
+// ApplyStream turns inspection on or off for every server of a stream.
+// stream.Save takes the apply lock itself, so a save from the editor between
+// the read and the write here would be overwritten; both are quick.
+func ApplyStream(ctx context.Context, name string, enable bool) error {
+	path, err := stream.ResolveAvailablePath(name)
+	if err != nil {
+		return err
+	}
+	var record model.Stream
+	if db := model.UseDB(); db != nil {
+		err := db.Where("path = ?", path).First(&record).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if enable && len(record.SyncNodeIDs) > 0 {
+			return ErrSynced
+		}
+	}
+	if enable {
+		if err := EnsureInstalled("stream"); err != nil {
+			return err
+		}
+	}
+	updated, changed, err := transform(path, "stream", StreamFormatName, enable)
+	if err != nil || !changed {
+		return err
+	}
+	return stream.Save(ctx, name, updated, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
+}
+
+// FileState is whether the servers of a site or stream are inspected.
+type FileState struct {
+	Name string `json:"name"`
+	// Inspected is "all", "some" or "none" of its server blocks.
+	Inspected string `json:"inspected"`
+	Error     string `json:"error,omitempty"`
+}
+
+// States lists the files of sites-available or streams-available.
+func States(dir string) ([]FileState, error) {
+	base := nginx.GetConfPath(dir)
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		return nil, err
+	}
+	states := []FileState{}
+	for _, entry := range entries {
+		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		state := FileState{Name: entry.Name(), Inspected: "none"}
+		raw, err := nginx.ReadFile(filepath.Join(base, entry.Name()))
+		if err == nil {
+			var all, any bool
+			all, any, err = Inspected(string(raw))
+			switch {
+			case all:
+				state.Inspected = "all"
+			case any:
+				state.Inspected = "some"
+			}
+		}
+		if err != nil {
+			state.Error = err.Error()
+		}
+		states = append(states, state)
+	}
+	sort.Slice(states, func(i, j int) bool { return states[i].Name < states[j].Name })
+	return states, nil
+}
