@@ -1,0 +1,271 @@
+// Package inspect serves traffic inspection: the status of the pipeline, the
+// directives nginx needs, and the drill-down queries over the inspection
+// database. Every query takes the same filter parameters, see inspect.Filter.
+package inspect
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/0xJacky/Nginx-UI/internal/inspect"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/cast"
+	"github.com/uozi-tech/cosy"
+)
+
+var (
+	e                = cosy.NewErrorScope("inspect")
+	ErrNotRunning    = e.New(40401, "traffic inspection is not running, enable it in the inspect section of the settings")
+	ErrEventNotFound = e.New(40402, "the event is not, or no longer, stored")
+	ErrBadFilter     = e.New(40001, "invalid filter")
+	ErrBadDimension  = e.New(40002, "unknown dimension")
+)
+
+// InitRouter registers the inspection routes.
+func InitRouter(r *gin.RouterGroup) {
+	g := r.Group("inspect")
+	g.GET("status", GetStatus)
+	g.GET("snippets", GetSnippets)
+	g.GET("dimensions", GetDimensions)
+	g.GET("overview", GetOverview)
+	g.GET("timeseries", GetTimeseries)
+	g.GET("top", GetTop)
+	g.GET("events", GetEvents)
+	g.GET("findings", GetFindings)
+	g.GET("clients", GetClients)
+	g.GET("clients/:addr", GetClient)
+	// A single event holds the request as it came in, headers and body,
+	// like older log lines do.
+	g.GET("events/:id", GetEvent)
+	g.POST("maintenance", middleware.RequireSecureSession(), RunMaintenance)
+	g.DELETE("data", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo(), PurgeData)
+}
+
+// service returns the running service or answers that there is none.
+func service(c *gin.Context) *inspect.Service {
+	svc := inspect.Current()
+	if svc == nil || svc.Store == nil {
+		cosy.ErrHandler(c, ErrNotRunning)
+		return nil
+	}
+	return svc
+}
+
+func bindFilter(c *gin.Context) (inspect.Filter, bool) {
+	var f inspect.Filter
+	if err := c.ShouldBindQuery(&f); err != nil {
+		cosy.ErrHandler(c, cosy.WrapErrorWithParams(ErrBadFilter, err.Error()))
+		return f, false
+	}
+	return f, true
+}
+
+func queryError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, inspect.ErrBadFilter):
+		cosy.ErrHandler(c, ErrBadFilter)
+	case errors.Is(err, inspect.ErrNotFound):
+		cosy.ErrHandler(c, ErrEventNotFound)
+	default:
+		cosy.ErrHandler(c, err)
+	}
+}
+
+// StatusResponse is the state of inspection and of its database.
+type StatusResponse struct {
+	inspect.Status
+	Usage *inspect.Usage `json:"usage,omitempty"`
+}
+
+// GetStatus reports whether inspection runs, what it received and how big
+// its database is.
+func GetStatus(c *gin.Context) {
+	svc := inspect.Current()
+	if svc == nil {
+		c.JSON(http.StatusOK, StatusResponse{Status: inspect.Status{
+			Enabled:       settings.InspectSettings.Enabled,
+			ListenAddress: settings.InspectSettings.GetListenAddress(),
+		}})
+		return
+	}
+	resp := StatusResponse{Status: svc.Status()}
+	if svc.Store != nil {
+		usage := svc.Store.Usage(c.Request.Context())
+		resp.Usage = &usage
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// GetSnippets returns the log formats and access_log directives for the
+// running nginx.
+func GetSnippets(c *gin.Context) {
+	c.JSON(http.StatusOK, inspect.CurrentSnippets(inspect.DetectCapabilities()))
+}
+
+// GetDimensions lists what /inspect/top can group by.
+func GetDimensions(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"dimensions": inspect.Dimensions()})
+}
+
+// GetOverview sums up the traffic a filter selects.
+func GetOverview(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	o, err := svc.Store.Overview(c.Request.Context(), f, time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, o)
+}
+
+// GetTimeseries returns the traffic a filter selects over time; bucket is in
+// seconds and picked for the range when left out.
+func GetTimeseries(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	points, bucket, err := svc.Store.Timeseries(c.Request.Context(), f, cast.ToInt64(c.Query("bucket")), time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"bucket": bucket, "points": points})
+}
+
+// GetTop groups the traffic a filter selects by a dimension. Every row can
+// be drilled into by setting the filter parameter of the same name.
+func GetTop(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	dimension := c.Query("dimension")
+	if !slices.Contains(inspect.Dimensions(), dimension) {
+		cosy.ErrHandler(c, ErrBadDimension)
+		return
+	}
+	rows, err := svc.Store.Top(c.Request.Context(), f, dimension, cast.ToInt(c.DefaultQuery("limit", "10")), time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"dimension": dimension, "rows": rows})
+}
+
+// GetEvents lists stored events, newest first. before is the next cursor of
+// the previous page.
+func GetEvents(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	page, err := svc.Store.Events(c.Request.Context(), f, cast.ToUint64(c.Query("before")), cast.ToInt(c.DefaultQuery("limit", "50")), time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, page)
+}
+
+// GetEvent returns one stored event with everything it carried and its
+// findings.
+func GetEvent(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	detail, err := svc.Store.Event(c.Request.Context(), cast.ToUint64(c.Param("id")))
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, detail)
+}
+
+// GetFindings lists findings, newest first.
+func GetFindings(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	page, err := svc.Store.Findings(c.Request.Context(), f, cast.ToUint64(c.Query("before")), cast.ToInt(c.DefaultQuery("limit", "50")), time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, page)
+}
+
+// GetClients returns the clients with the highest risk score now.
+func GetClients(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"clients": svc.Detector.TopClients(cast.ToInt(c.DefaultQuery("limit", "50")), time.Now())})
+}
+
+// GetClient returns the profile of one client address.
+func GetClient(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	p, ok := svc.Detector.Client(c.Param("addr"), time.Now())
+	if !ok {
+		c.JSON(http.StatusNotFound, gin.H{"message": "client not seen since inspection started"})
+		return
+	}
+	c.JSON(http.StatusOK, p)
+}
+
+// RunMaintenance expires old rows and returns free space now.
+func RunMaintenance(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	r := svc.Store.Maintain(c.Request.Context(), inspect.PolicyFromSettings(), time.Now())
+	c.JSON(http.StatusOK, r)
+}
+
+// PurgeData deletes everything inspection stored.
+func PurgeData(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	if err := svc.Store.Purge(c.Request.Context()); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
