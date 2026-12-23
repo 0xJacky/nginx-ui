@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -230,11 +231,52 @@ func startTokenLogServer(t *testing.T, scopes ...string) (string, http.Header) {
 	return "ws" + strings.TrimPrefix(server.URL, "http") + "/nginx_log", http.Header{"Origin": {server.URL}}
 }
 
+// idleFeeds counts the feeds that have opened their log and wait for something
+// to happen to it.
+func idleFeeds() int {
+	stacks := make([]byte, 1<<20)
+	for {
+		n := runtime.Stack(stacks, true)
+		if n < len(stacks) {
+			stacks = stacks[:n]
+			break
+		}
+		stacks = make([]byte, 2*len(stacks))
+	}
+	count := 0
+	for stack := range strings.SplitSeq(string(stacks), "\n\n") {
+		header, frames, _ := strings.Cut(stack, "\n")
+		innermost, _, _ := strings.Cut(frames, "\n")
+		if strings.Contains(header, "[select") &&
+			(strings.Contains(innermost, ".followLocalLog(") || strings.Contains(innermost, ".tailSFTPNginxLog(")) {
+			count++
+		}
+	}
+	return count
+}
+
+// requireIdleFeeds returns once want feeds wait for something to happen to
+// their log. A feed sends nothing when it has opened a log, and only what is
+// done to the log afterwards is sure to reach the client.
+func requireIdleFeeds(t *testing.T, want int) {
+	t.Helper()
+	deadline := time.After(keepaliveTestTimeout)
+	for idleFeeds() != want {
+		select {
+		case <-time.After(5 * time.Millisecond):
+		case <-deadline:
+			t.Fatalf("%d feeds wait for their log, want %d", idleFeeds(), want)
+		}
+	}
+}
+
 // followLog opens the feed, selects path and returns the text frames that
 // arrive until the feed ends, enough of them arrived or the wait is over.
-// change, when set, runs once the feed had time to open the file.
+// change, when set, runs once the feed has opened the file.
 func followLog(t *testing.T, url string, header http.Header, path string, enough int, change func()) []string {
 	t.Helper()
+	// The feed of an earlier call may still be ending.
+	requireIdleFeeds(t, 0)
 	ws, _, err := websocket.DefaultDialer.Dial(url, header)
 	require.NoError(t, err)
 	defer ws.Close()
@@ -255,7 +297,10 @@ func followLog(t *testing.T, url string, header http.Header, path string, enough
 		}
 	}()
 
-	changed := time.After(time.Second)
+	if change != nil {
+		requireIdleFeeds(t, 1)
+		change()
+	}
 	deadline := time.After(keepaliveTestTimeout)
 	var got []string
 	for len(got) < enough {
@@ -265,10 +310,6 @@ func followLog(t *testing.T, url string, header http.Header, path string, enough
 				return got
 			}
 			got = append(got, frame)
-		case <-changed:
-			if change != nil {
-				change()
-			}
 		case <-deadline:
 			return got
 		}
