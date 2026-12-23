@@ -72,6 +72,7 @@ var readOnlyUserRoutes = routeSet(
 	"GET /api/geolite/status",
 	"GET /api/ingresses",
 	"GET /api/ingresses/:name",
+	"GET /api/inspect/blocks",
 	"GET /api/inspect/clients",
 	"GET /api/inspect/clients/:addr",
 	"GET /api/inspect/dimensions",

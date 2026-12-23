@@ -71,6 +71,7 @@ func GenerateAllModel() []any {
 		CertDeployTarget{},
 		CertDeployment{},
 		BlocklistSource{},
+		InspectBlock{},
 		UpstreamDiscovery{},
 	}
 }

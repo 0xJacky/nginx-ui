@@ -52,6 +52,11 @@ func InitRouter(r *gin.RouterGroup) {
 	apply := g.Group("", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo())
 	apply.POST("sites", applyFiles(inspect.ApplySite))
 	apply.POST("streams", applyFiles(inspect.ApplyStream))
+
+	// Blocks of clients, served to nginx as a blocklist source kind.
+	g.GET("blocks", ListBlocks)
+	apply.POST("blocks", AddBlock)
+	apply.DELETE("blocks/:id", RemoveBlock)
 }
 
 // service returns the running service or answers that there is none.
