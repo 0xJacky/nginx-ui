@@ -2,7 +2,7 @@ import type { TerminalTab } from '@/pinia/moudule/terminal'
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import { throttle } from 'lodash'
-import { useWebSocket } from '@/lib/websocket'
+import { openSecureWebSocket } from '@/lib/websocket'
 
 export interface TerminalSession {
   tab: TerminalTab
@@ -35,6 +35,14 @@ export function useTerminalSession() {
     secureSessionId: string,
     callbacks?: TerminalSessionCallbacks,
   ): Promise<TerminalSession> => {
+    const { ws } = await openSecureWebSocket('/api/pty', secureSessionId)
+    const websocket = ws.value!
+    // The page may have been left while the connection was authorized.
+    if (!document.getElementById(containerId)) {
+      websocket.close()
+      throw new Error(`Terminal container with id "${containerId}" not found`)
+    }
+
     const terminal = new Terminal({
       convertEol: true,
       fontSize: 14,
@@ -47,9 +55,6 @@ export function useTerminalSession() {
 
     const fitAddon = new FitAddon()
     terminal.loadAddon(fitAddon)
-
-    const { ws } = useWebSocket(`/api/pty?X-Secure-Session-ID=${secureSessionId}`, false)
-    const websocket = ws.value!
 
     const fit = throttle(() => {
       fitAddon.fit()

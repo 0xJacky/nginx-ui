@@ -10,11 +10,11 @@ const { buildWebSocketUrl, buildWebSocketUrlWithQuery } = await import('../src/l
 
 describe('buildWebSocketUrlWithQuery', () => {
   test('authenticates with the short token only', () => {
-    const url = new URL(buildWebSocketUrlWithQuery('/api/pty?X-Secure-Session-ID=session', 'abcdefghijklmnop', { x_node_id: '2' }))
+    const url = new URL(buildWebSocketUrlWithQuery('/api/certs/3/revoke?remove_remote=true', 'abcdefghijklmnop', { x_node_id: '2' }))
     expect(url.protocol).toBe('ws:')
-    expect(url.pathname).toBe('/api/pty')
+    expect(url.pathname).toBe('/api/certs/3/revoke')
     expect(url.searchParams.getAll('token')).toEqual(['abcdefghijklmnop'])
-    expect(url.searchParams.get('X-Secure-Session-ID')).toBe('session')
+    expect(url.searchParams.get('remove_remote')).toBe('true')
     expect(url.searchParams.get('x_node_id')).toBe('2')
   })
 

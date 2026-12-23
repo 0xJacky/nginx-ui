@@ -3,9 +3,11 @@ package user
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
@@ -187,7 +189,53 @@ func GetTokenUser(token string) (*model.User, bool) {
 	return getActiveUserByID(authToken.UserID)
 }
 
+// GetHandshakeUser authenticates a WebSocket handshake by its short token and
+// one of the session-binding cookies of the browser. The token travels in the
+// URL, which proxies and access logs record, so it counts only together with
+// the cookie it was issued to. A token without a cookie, as versions before
+// this rule issued them, is refused. secureSessionID is the two-factor session
+// the token stands for, or empty; the caller has to verify it.
+func GetHandshakeUser(shortToken string, browserCookies ...string) (u *model.User, secureSessionID string, ok bool) {
+	authToken, ok := activeShortToken(shortToken)
+	if ok && authToken.BrowserHash == "" && authToken.Token == "" {
+		// The page that holds the token cannot tell why it fails. Deleted, the
+		// token leaves this line in the log once and not on every reconnect.
+		logger.Warn("Refused a WebSocket token issued before an update of Nginx UI, the page that uses it has to be reloaded")
+		DeleteShortToken(shortToken)
+		return nil, "", false
+	}
+	if !ok || !slices.ContainsFunc(browserCookies, func(cookie string) bool {
+		return cookie != "" &&
+			subtle.ConstantTimeCompare([]byte(authToken.BrowserHash), []byte(browserHash(cookie))) == 1
+	}) {
+		return nil, "", false
+	}
+	u, ok = getActiveUserByID(authToken.UserID)
+	if !ok {
+		return nil, "", false
+	}
+	return u, authToken.SecureSessionID, true
+}
+
+// GetTokenUserByShortToken returns the user a short token was issued to while
+// its session lasts. It does not authenticate a request, see GetHandshakeUser.
 func GetTokenUserByShortToken(shortToken string) (*model.User, bool) {
+	authToken, ok := activeShortToken(shortToken)
+	if !ok {
+		return nil, false
+	}
+	return getActiveUserByID(authToken.UserID)
+}
+
+// browserHash hashes the value of the session-binding cookie. The prefix keeps
+// it apart from the hashes of session tokens.
+func browserHash(cookie string) string {
+	return sessionTokenHash("browser:" + cookie)
+}
+
+// activeShortToken returns the record of a short token that has not expired and
+// whose session has not ended.
+func activeShortToken(shortToken string) (*model.AuthToken, bool) {
 	if shortToken == "" {
 		return nil, false
 	}
@@ -221,7 +269,7 @@ func GetTokenUserByShortToken(shortToken string) (*model.User, bool) {
 		return nil, false
 	}
 
-	return getActiveUserByID(authToken.UserID)
+	return &authToken, true
 }
 
 func shortTokenSessionActive(token, sessionHash string) bool {
@@ -393,8 +441,15 @@ func generateJWT(user *model.User, proof LoginProof) (*AccessTokenPayload, error
 	}, nil
 }
 
-// GenerateShortTokenForSession binds a WebSocket token to the issuing JWT.
-func GenerateShortTokenForSession(userID uint64, token string) (string, error) {
+// secureShortTokenLifetime is how long a short token that stands for a
+// two-factor session can open a WebSocket. It is requested right before.
+const secureShortTokenLifetime = time.Minute
+
+// GenerateShortTokenForSession issues a WebSocket token that is bound to the
+// issuing JWT and to the session-binding cookie of the browser. With a
+// secureSessionID, which the caller has verified, the token also stands for
+// that two-factor session and is only valid for a short while.
+func GenerateShortTokenForSession(userID uint64, token, browserCookie, secureSessionID string) (string, error) {
 	claims, err := ValidateJWT(token)
 	if err != nil || claims.UserID != userID {
 		return "", ErrInvalidClaimsType
@@ -424,11 +479,17 @@ func GenerateShortTokenForSession(userID uint64, token string) (string, error) {
 			Update("session_hash", hash).Error; err != nil {
 			return err
 		}
+		expiredAt := parent.ExpiredAt
+		if secureSessionID != "" {
+			expiredAt = min(expiredAt, now+int64(secureShortTokenLifetime.Seconds()))
+		}
 		return tx.Create(&model.AuthToken{
-			UserID:      userID,
-			ShortToken:  shortToken,
-			SessionHash: hash,
-			ExpiredAt:   parent.ExpiredAt,
+			UserID:          userID,
+			ShortToken:      shortToken,
+			SessionHash:     hash,
+			BrowserHash:     browserHash(browserCookie),
+			SecureSessionID: secureSessionID,
+			ExpiredAt:       expiredAt,
 		}).Error
 	})
 	if err != nil {

@@ -32,7 +32,7 @@ func TestWebSocketProxyVerifiesChildCertificate(t *testing.T) {
 		t.Helper()
 		query := url.Values{"token": {f.shortToken}, "x_node_id": {strconv.FormatUint(nodeID, 10)}}
 		endpoint := "ws" + strings.TrimPrefix(f.server.URL, "http") + "/api/analytic?" + query.Encode()
-		conn, res, err := websocket.DefaultDialer.Dial(endpoint, http.Header{"Origin": {f.server.URL}})
+		conn, res, err := websocket.DefaultDialer.Dial(endpoint, http.Header{"Origin": {f.server.URL}, "Cookie": {f.cookie}})
 		if conn != nil {
 			_ = conn.Close()
 		}

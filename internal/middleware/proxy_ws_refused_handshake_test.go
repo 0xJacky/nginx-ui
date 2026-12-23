@@ -32,7 +32,7 @@ func TestWebSocketProxyClosesAfterRefusedHandshake(t *testing.T) {
 		t.Cleanup(func() { _ = conn.Close() })
 		require.NoError(t, conn.SetDeadline(time.Now().Add(10*time.Second)))
 		_, err = io.WriteString(conn, "GET "+path+"?"+query.Encode()+" HTTP/1.1\r\nHost: "+f.server.Listener.Addr().String()+
-			"\r\nOrigin: "+origin+"\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"+
+			"\r\nCookie: "+f.cookie+"\r\nOrigin: "+origin+"\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"+
 			"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n")
 		require.NoError(t, err)
 		reader := bufio.NewReader(conn)

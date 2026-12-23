@@ -29,7 +29,7 @@ func requestMCP(t *testing.T, router *gin.Engine, endpoint, authorization, tool,
 
 func TestMCPHTTPRejectsWebSocketShortTokens(t *testing.T) {
 	router, token, userID := setupMCPSecurityRouter(t)
-	shortToken, err := internaluser.GenerateShortTokenForSession(userID, token)
+	shortToken, err := internaluser.GenerateShortTokenForSession(userID, token, "browser", "")
 	require.NoError(t, err)
 	_, valid := internaluser.GetTokenUserByShortToken(shortToken)
 	require.True(t, valid, "the fixture must be a valid WebSocket session token")

@@ -4,7 +4,7 @@ import { CheckCircleOutlined, DownloadOutlined, InfoCircleOutlined } from '@antd
 import geolite from '@/api/geolite'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
-import { useWebSocket } from '@/lib/websocket'
+import { openSecureWebSocket } from '@/lib/websocket'
 
 const props = withDefaults(defineProps<{
   hideRedownload?: boolean
@@ -58,14 +58,23 @@ async function checkGeoLiteStatus() {
 }
 
 // Download GeoLite database
-function downloadGeoLiteDB() {
+async function downloadGeoLiteDB() {
   downloading.value = true
   downloadStatus.value = 'active'
   downloadProgress.value = 0
   downloadMessage.value = $gettext('Starting download...')
 
-  const { ws } = useWebSocket('/api/geolite/download', false)
-  const socket = ws.value!
+  let socket: WebSocket
+  try {
+    const { ws } = await openSecureWebSocket('/api/geolite/download', '')
+    socket = ws.value!
+  }
+  catch {
+    downloading.value = false
+    downloadStatus.value = 'exception'
+    downloadMessage.value = $gettext('Download failed')
+    return
+  }
 
   let isFailed = false
   let currentPhase = 'download' // 'download' or 'decompress'

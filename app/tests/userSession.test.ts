@@ -139,6 +139,42 @@ describe('user session lifecycle', () => {
     expect(reportedErrors[0]).toContain('Failed to authorize live connections')
   })
 
+  test('a rejected short token is replaced, and kept while there is no other', async () => {
+    const user = useUserStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    const issued = user.ensureShortToken()
+    requests[0]({ short_token: 'rejected' })
+    await issued
+    requests.length = 0
+
+    // A token that is not the current one says nothing about the current one.
+    await user.renewShortToken('older')
+    await user.renewShortToken('')
+    expect(requests).toHaveLength(0)
+
+    const renewed = user.renewShortToken('rejected')
+    // Several sockets fail together, and their reconnects keep failing.
+    void user.renewShortToken('rejected')
+    expect(requests).toHaveLength(1)
+    expect(user.shortToken).toBe('rejected')
+    requests[0]({ short_token: 'renewed' })
+    await renewed
+    expect(user.shortToken).toBe('renewed')
+    expect(reportedErrors).toHaveLength(0)
+  })
+
+  test('only a refusal is reported when a short token is renewed', async () => {
+    const user = useUserStore()
+    user.login(token(Date.now() / 1000 + 3600))
+    const issued = user.ensureShortToken()
+    requests[0]({ short_token: 'rejected' })
+    await issued
+    failShortTokenRequests = true
+    await user.renewShortToken('rejected')
+    expect(user.shortToken).toBe('rejected')
+    expect(reportedErrors).toHaveLength(0)
+  })
+
   test('session restore applies the profile language once in canonical form', () => {
     const user = useUserStore()
     const settings = useSettingsStore()

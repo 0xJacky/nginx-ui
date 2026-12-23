@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"strings"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -31,8 +32,48 @@ func SecureSessionCookieNameForRequest(c *gin.Context) string {
 	return secureSessionCookieName(cSettings.ServerSettings.EnableHTTPS)
 }
 
+// newSessionCookieKey marks a request that came without the session-binding
+// cookie and got a new one.
+const newSessionCookieKey = "NewSessionCookie"
+
+// ShortTokenCookie returns the session-binding cookie a short token is issued
+// to, and sets one when a browser has none. For another client it returns only
+// a cookie the client sent, so that it is told what is missing and not only
+// refused in the handshake.
+//
+// Behind a proxy that serves an HTTPS instance over HTTP the browser does not
+// store the Secure cookie, so it gets the other one there. Browsers send the
+// scheme they use in the Origin.
+func ShortTokenCookie(c *gin.Context) string {
+	origin := strings.ToLower(c.GetHeader("Origin"))
+	https := cSettings.ServerSettings.EnableHTTPS && !strings.HasPrefix(origin, "http://")
+	if origin != "" {
+		ensureSessionCookie(c, https)
+	} else if c.GetBool(newSessionCookieKey) {
+		return ""
+	}
+	value, _ := c.Cookie(secureSessionCookieName(https))
+	return value
+}
+
+// handshakeCookies returns the session-binding cookies of a WebSocket
+// handshake, either of which a short token may have been issued to.
+func handshakeCookies(c *gin.Context) []string {
+	var values []string
+	for _, https := range []bool{true, false} {
+		if value, err := c.Cookie(secureSessionCookieName(https)); err == nil {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
 func ensureSecureSessionCookie(c *gin.Context) {
-	cookieName := SecureSessionCookieNameForRequest(c)
+	ensureSessionCookie(c, cSettings.ServerSettings.EnableHTTPS)
+}
+
+func ensureSessionCookie(c *gin.Context, https bool) {
+	cookieName := secureSessionCookieName(https)
 	if _, err := c.Cookie(cookieName); err != http.ErrNoCookie {
 		return
 	}
@@ -41,6 +82,7 @@ func ensureSecureSessionCookie(c *gin.Context) {
 	if _, err := rand.Read(b); err != nil {
 		return
 	}
+	c.Set(newSessionCookieKey, true)
 
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
@@ -49,7 +91,7 @@ func ensureSecureSessionCookie(c *gin.Context) {
 		0,
 		"/",
 		"",
-		cSettings.ServerSettings.EnableHTTPS,
+		https,
 		true,
 	)
 	c.Request.AddCookie(&http.Cookie{Name: cookieName, Value: hex.EncodeToString(b)})
@@ -70,6 +112,10 @@ func SecureSessionCookie() gin.HandlerFunc {
 }
 
 const SecureSessionVerifiedKey = "SecureSessionVerified"
+
+// handshakeSecureSessionKey holds the two-factor session that the short token
+// of a WebSocket handshake stands for. verifySecureSession still verifies it.
+const handshakeSecureSessionKey = "HandshakeSecureSession"
 
 func RequireSecureSession() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -112,6 +158,10 @@ func verifySecureSession(c *gin.Context) bool {
 	}
 	ssid := c.GetHeader("X-Secure-Session-ID")
 	if ssid == "" {
+		ssid = c.GetString(handshakeSecureSessionKey)
+	}
+	if ssid == "" {
+		// A web UI loaded before an update still sends it this way.
 		ssid = c.Query("X-Secure-Session-ID")
 	}
 	if ssid == "" {

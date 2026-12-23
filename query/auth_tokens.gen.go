@@ -32,6 +32,8 @@ func newAuthToken(db *gorm.DB, opts ...gen.DOOption) authToken {
 	_authToken.Token = field.NewString(tableName, "token")
 	_authToken.ShortToken = field.NewString(tableName, "short_token")
 	_authToken.SessionHash = field.NewString(tableName, "session_hash")
+	_authToken.BrowserHash = field.NewString(tableName, "browser_hash")
+	_authToken.SecureSessionID = field.NewString(tableName, "secure_session_id")
 	_authToken.ExpiredAt = field.NewInt64(tableName, "expired_at")
 
 	_authToken.fillFieldMap()
@@ -42,12 +44,14 @@ func newAuthToken(db *gorm.DB, opts ...gen.DOOption) authToken {
 type authToken struct {
 	authTokenDo
 
-	ALL         field.Asterisk
-	UserID      field.Uint64
-	Token       field.String
-	ShortToken  field.String
-	SessionHash field.String
-	ExpiredAt   field.Int64
+	ALL             field.Asterisk
+	UserID          field.Uint64
+	Token           field.String
+	ShortToken      field.String
+	SessionHash     field.String
+	BrowserHash     field.String
+	SecureSessionID field.String
+	ExpiredAt       field.Int64
 
 	fieldMap map[string]field.Expr
 }
@@ -68,6 +72,8 @@ func (a *authToken) updateTableName(table string) *authToken {
 	a.Token = field.NewString(table, "token")
 	a.ShortToken = field.NewString(table, "short_token")
 	a.SessionHash = field.NewString(table, "session_hash")
+	a.BrowserHash = field.NewString(table, "browser_hash")
+	a.SecureSessionID = field.NewString(table, "secure_session_id")
 	a.ExpiredAt = field.NewInt64(table, "expired_at")
 
 	a.fillFieldMap()
@@ -85,11 +91,13 @@ func (a *authToken) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (a *authToken) fillFieldMap() {
-	a.fieldMap = make(map[string]field.Expr, 5)
+	a.fieldMap = make(map[string]field.Expr, 7)
 	a.fieldMap["user_id"] = a.UserID
 	a.fieldMap["token"] = a.Token
 	a.fieldMap["short_token"] = a.ShortToken
 	a.fieldMap["session_hash"] = a.SessionHash
+	a.fieldMap["browser_hash"] = a.BrowserHash
+	a.fieldMap["secure_session_id"] = a.SecureSessionID
 	a.fieldMap["expired_at"] = a.ExpiredAt
 }
 

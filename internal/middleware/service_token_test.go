@@ -1,16 +1,22 @@
 package middleware
 
 import (
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -176,4 +182,58 @@ func TestAPIReadServiceTokenCannotOpenPluginWebSocket(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, send(http.MethodGet, readToken, false))
 	require.Equal(t, http.StatusForbidden, send(http.MethodPost, readToken, false))
 	require.Equal(t, http.StatusNoContent, send(http.MethodPost, writeToken, false))
+}
+
+// A WebSocket a service token opened ends when the token is revoked or its
+// creator is demoted, as one opened by a session does. The other stays.
+func TestServiceTokenWebSocketEndsWithToken(t *testing.T) {
+	_, first, _ := setupAPIServiceTokenTest(t)
+	record, second, err := internalmcp.CreateServiceToken("second", []string{model.APITokenScopeWrite}, nil, 13)
+	require.NoError(t, err)
+
+	var handlers sync.WaitGroup
+	router := gin.New()
+	router.GET("/ws", AuthRequiredWS(), func(c *gin.Context) {
+		handlers.Add(1)
+		defer handlers.Done()
+		upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+		conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	})
+	server := httptest.NewServer(router)
+	t.Cleanup(func() {
+		server.Close()
+		handlers.Wait()
+	})
+	dial := func(token string) *websocket.Conn {
+		conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/ws",
+			http.Header{"Authorization": {"Bearer " + token}})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = conn.Close() })
+		return conn
+	}
+	endsWithin := func(conn *websocket.Conn, wait time.Duration) bool {
+		require.NoError(t, conn.SetReadDeadline(time.Now().Add(wait)))
+		_, _, err := conn.ReadMessage()
+		var timeout net.Error
+		return !errors.As(err, &timeout) || !timeout.Timeout()
+	}
+
+	firstConn, secondConn, otherConn := dial(first), dial(second), dial(second)
+	require.NoError(t, internalmcp.RevokeServiceToken(record.PublicID))
+	require.True(t, endsWithin(secondConn, 10*time.Second))
+	require.True(t, endsWithin(otherConn, 10*time.Second))
+	require.False(t, endsWithin(firstConn, 1500*time.Millisecond))
+
+	firstConn = dial(first)
+	require.NoError(t, model.UseDB().Model(&model.User{}).Where("id = ?", 12).Update("role", model.UserRoleReadOnly).Error)
+	require.True(t, endsWithin(firstConn, 10*time.Second))
 }

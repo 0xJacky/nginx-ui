@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -18,6 +19,9 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
+
+// testBrowserCookie is the session-binding cookie of the browser under test.
+const testBrowserCookie = "browser"
 
 // setupHTTPRouteAuth serves the plugin http route with a real authentication
 // chain. No plugin is installed, so an authenticated request ends in the
@@ -40,7 +44,7 @@ func setupHTTPRouteAuth(t *testing.T) (router *gin.Engine, jwt, shortToken strin
 	require.NoError(t, db.Create(u).Error)
 	payload, err := internaluser.GenerateJWT(u)
 	require.NoError(t, err)
-	short, err := internaluser.GenerateShortTokenForSession(u.ID, payload.Token)
+	short, err := internaluser.GenerateShortTokenForSession(u.ID, payload.Token, testBrowserCookie, "")
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
@@ -69,6 +73,7 @@ func pluginHTTPRequestFrom(router http.Handler, target, authorization string, up
 		request.Header.Set("Authorization", authorization)
 	}
 	if upgrade {
+		request.AddCookie(&http.Cookie{Name: middleware.SecureSessionCookieName + "_http", Value: testBrowserCookie})
 		request.Header.Set("Connection", "Upgrade")
 		request.Header.Set("Upgrade", "websocket")
 	}

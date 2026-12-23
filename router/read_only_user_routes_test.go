@@ -244,7 +244,7 @@ func TestLogEntriesNeedWriteScope(t *testing.T) {
 // another middleware than the other requests.
 func TestReadOnlyUserWebSockets(t *testing.T) {
 	credentials := readOnlyRouteCredentials(t)
-	shortToken, err := internaluser.GenerateShortTokenForSession(credentials.readerUser.ID, credentials.reader)
+	shortToken, err := internaluser.GenerateShortTokenForSession(credentials.readerUser.ID, credentials.reader, testBrowserCookie, "")
 	require.NoError(t, err)
 
 	for _, target := range []string{

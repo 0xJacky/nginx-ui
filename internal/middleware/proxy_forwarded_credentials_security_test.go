@@ -140,7 +140,7 @@ func setupProxyCredentialFixture(t *testing.T, childHandler func(*recordingChild
 	var admin model.User
 	require.NoError(t, f.db.Where("name = ?", "relationship-mfa-admin").Take(&admin).Error)
 	var err error
-	f.shortToken, err = internaluser.GenerateShortTokenForSession(admin.ID, f.jwt)
+	f.shortToken, err = internaluser.GenerateShortTokenForSession(admin.ID, f.jwt, forwardedBindingValue, "")
 	require.NoError(t, err)
 	f.cookie = "secure_session_id=" + f.secureSession + "; " +
 		forwardedBindingCookie + "=" + forwardedBindingValue + "; theme=dark"

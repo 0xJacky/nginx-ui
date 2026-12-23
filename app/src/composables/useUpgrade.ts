@@ -2,7 +2,7 @@ import type { UpgradeOptions } from '@/lib/upgrade'
 import upgrade from '@/api/upgrade'
 import use2FAModal from '@/components/TwoFA/use2FAModal'
 import { runUpgrade } from '@/lib/upgrade'
-import { useWebSocket } from '@/lib/websocket'
+import { openSecureWebSocket } from '@/lib/websocket'
 import { useSettingsStore } from '@/pinia'
 
 interface PerformUpgradeOptions extends Pick<UpgradeOptions, 'control' | 'target' | 'onLog' | 'onProgress'> {
@@ -24,19 +24,26 @@ export function useUpgrade() {
       signal: controller.signal,
       readVersion: signal => upgrade.current_version(nodeId, signal),
       connect(callbacks) {
-        const connection = useWebSocket('/api/upgrade/perform', false, {
-          immediate: false,
+        let closed = false
+        let close: (() => void) | undefined
+        openSecureWebSocket('/api/upgrade/perform', secureSessionId, {
           autoClose: false,
           onConnected: callbacks.onConnected,
           onMessage: (_socket, event) => callbacks.onMessage(event.data),
           onDisconnected: callbacks.onDisconnected,
           onError: callbacks.onError,
         }, {
-          'x_node_id': String(nodeId),
-          'X-Secure-Session-ID': secureSessionId,
-        })
-        connection.open()
-        return connection.close
+          x_node_id: String(nodeId),
+        }).then(connection => {
+          if (closed)
+            connection.close()
+          else
+            close = connection.close
+        }).catch(callbacks.onError)
+        return () => {
+          closed = true
+          close?.()
+        }
       },
     })
   }

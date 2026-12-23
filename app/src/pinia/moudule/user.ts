@@ -34,6 +34,7 @@ export const useUserStore = defineStore('user', () => {
 
   let shortTokenRequest: Promise<void> | null = null
   const shortTokenFailure = useMessageDedupe(30_000)
+  let shortTokenRenewedAt = 0
 
   watch(token, v => {
     if (v) {
@@ -140,7 +141,8 @@ export const useUserStore = defineStore('user', () => {
     return true
   }
 
-  async function fetchShortToken() {
+  /** With onlyRefusals, a server that cannot be reached is not reported. */
+  async function fetchShortToken(onlyRefusals = false) {
     if (expireSession() || !token.value)
       return
     if (shortTokenRequest)
@@ -156,7 +158,7 @@ export const useUserStore = defineStore('user', () => {
         // Never log the Axios error itself: its config carries the
         // Authorization header. Status, code and message are enough.
         console.error('Failed to fetch short token:', summarizeRequestError(error))
-        if (token.value === requestedToken) {
+        if (token.value === requestedToken && (!onlyRefusals || summarizeRequestError(error).status === 403)) {
           shortTokenFailure.error($gettext('Failed to authorize live connections. Live updates, terminal and log streaming are unavailable until this succeeds. It is retried on the next page or reconnect; reload the page to retry now.'))
         }
       })
@@ -177,6 +179,26 @@ export const useUserStore = defineStore('user', () => {
     if (!shortToken.value)
       await fetchShortToken()
     return shortToken.value
+  }
+
+  /** Resolves with a short token for one WebSocket, see openSecureWebSocket. */
+  async function fetchSecureShortToken(sessionId: string): Promise<string> {
+    return (await userApi.fetchSecureShortToken(sessionId)).short_token
+  }
+
+  /**
+   * Requests another short token after a handshake with `rejected` failed. The
+   * token may no longer be valid, for example after an update or when the
+   * cookies of the browser were cleared, and every reconnect would fail the
+   * same way. The reason is not visible to a WebSocket client, so this also
+   * runs while the server is down, at most twice a minute. The current token
+   * stays until there is another one.
+   */
+  async function renewShortToken(rejected: string) {
+    if (!rejected || shortToken.value !== rejected || Date.now() - shortTokenRenewedAt < 30_000)
+      return
+    shortTokenRenewedAt = Date.now()
+    await fetchShortToken(true)
   }
 
   /**
@@ -302,6 +324,8 @@ export const useUserStore = defineStore('user', () => {
     expireSession,
     fetchShortToken,
     ensureShortToken,
+    renewShortToken,
+    fetchSecureShortToken,
     refreshTwoFAStatus,
     getCurrentUser,
     updateCurrentUser,

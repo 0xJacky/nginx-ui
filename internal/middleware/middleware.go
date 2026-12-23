@@ -351,6 +351,9 @@ func AuthRequiredWS() gin.HandlerFunc {
 				abortWithAuthFailure()
 				return
 			}
+			if principal, ok := c.Value(internalmcp.ServiceTokenPrincipalKey).(*internalmcp.ServiceTokenPrincipal); ok {
+				c.Writer = &serviceTokenResponseWriter{ResponseWriter: c.Writer, principal: principal}
+			}
 			c.Next()
 			return
 		}
@@ -361,10 +364,14 @@ func AuthRequiredWS() gin.HandlerFunc {
 		)
 
 		if len(token) <= 16 {
-			u, ok = user.GetTokenUserByShortToken(token)
+			var secureSessionID string
+			u, secureSessionID, ok = user.GetHandshakeUser(token, handshakeCookies(c)...)
 			if !ok {
 				abortWithAuthFailure()
 				return
+			}
+			if secureSessionID != "" {
+				c.Set(handshakeSecureSessionKey, secureSessionID)
 			}
 		} else {
 			u, ok = user.GetTokenUser(token)

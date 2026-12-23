@@ -38,6 +38,8 @@ type ServiceTokenPrincipal struct {
 	// ReadOnlyCreator marks a token whose creator is a read-only user, so it
 	// reaches no more than that user does.
 	ReadOnlyCreator bool
+	// verifier is the stored verifier the token matched.
+	verifier []byte
 }
 
 // ReadOnlyUserPrincipal is the principal the requests of a read-only user
@@ -309,6 +311,7 @@ func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal,
 		Scopes:          scopes,
 		CreatorID:       record.CreatorID,
 		ReadOnlyCreator: !creator.IsAdmin(),
+		verifier:        record.Verifier,
 	}, nil
 }
 

@@ -36,6 +36,7 @@ Object.assign(globalThis, {
 const useSettingsStore = defineStore('upgrade-settings', () => ({
   node: ref({ id: 99 }),
 }))
+const fetchSecureShortToken = mock(async (_sessionId: string) => 'secure-token-123')
 const useUserStore = defineStore('upgrade-user', () => {
   const shortToken = ref('abcdefghijklmnop')
   return {
@@ -43,6 +44,8 @@ const useUserStore = defineStore('upgrade-user', () => {
     shortToken,
     isLogin: ref(true),
     ensureShortToken: async () => shortToken.value,
+    renewShortToken: async () => {},
+    fetchSecureShortToken,
   }
 })
 mock.module('../src/pinia', () => ({ useSettingsStore, useUserStore }))
@@ -107,10 +110,15 @@ function setup() {
   return { client, options, scope, progress }
 }
 
+/** Lets the version check and the request for the token finish. */
+function flush() {
+  return new Promise(resolve => setTimeout(resolve))
+}
+
 async function start(h: ReturnType<typeof setup>) {
   const result = h.client.perform(h.options)
   void result.catch(() => {})
-  await Promise.resolve()
+  await flush()
   const socket = sockets.at(-1)!
   expect(socket).toBeDefined()
   socket.readyState = Socket.OPEN
@@ -135,14 +143,36 @@ describe('upgrade client integration', () => {
     h.options.secureSessionId = await h.client.authorize()
     const { result, socket, url } = await start(h)
     expect(authorize).toHaveBeenCalledTimes(1)
-    expect(url.searchParams.get('X-Secure-Session-ID')).toBe('secure-session/+?&=')
-    expect(url.searchParams.get('token')).toBe('abcdefghijklmnop')
+    // The session id is sent in a header, for a token that stands for it.
+    expect(fetchSecureShortToken).toHaveBeenLastCalledWith('secure-session/+?&=')
+    expect(url.searchParams.has('X-Secure-Session-ID')).toBe(false)
+    expect(url.searchParams.get('token')).toBe('secure-token-123')
     expect(url.toString()).not.toContain(btoa('browser-token').replace(/=+$/, ''))
     expect(socket.send).toHaveBeenCalledTimes(1)
     expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({ channel: 'stable', dry_run: true })
     finishDryRun(socket)
     await result
     expect(h.progress.at(-1)).toBe(100)
+  })
+
+  test('requests a token for the connection without two-factor authentication', async () => {
+    const h = setup()
+    h.options.secureSessionId = ''
+    const { result, socket, url } = await start(h)
+    expect(fetchSecureShortToken).toHaveBeenLastCalledWith('')
+    expect(url.searchParams.get('token')).toBe('secure-token-123')
+    finishDryRun(socket)
+    await result
+  })
+
+  test('fails when the connection is not authorized', async () => {
+    fetchSecureShortToken.mockImplementationOnce(async () => {
+      throw new Error('refused')
+    })
+    const h = setup()
+    const result = h.client.perform(h.options)
+    await expect(result).rejects.toThrow('The upgrade connection failed')
+    expect(sockets).toHaveLength(0)
   })
 
   test('pins both HTTP version checks and the socket to the requested node', async () => {
@@ -214,13 +244,13 @@ describe('upgrade client integration', () => {
     h.options.secureSessionId = 'replacement-session'
     h.options.control.channel = 'dev'
     release(version())
-    await Promise.resolve()
+    await flush()
     const socket = sockets.at(-1)!
     const url = new URL(socket.url)
     socket.readyState = Socket.OPEN
     socket.onopen?.()
     expect(url.searchParams.get('x_node_id')).toBe('7')
-    expect(url.searchParams.get('X-Secure-Session-ID')).toBe('secure-session/+?&=')
+    expect(fetchSecureShortToken).toHaveBeenLastCalledWith('secure-session/+?&=')
     expect(JSON.parse(socket.send.mock.calls[0][0]).channel).toBe('stable')
     finishDryRun(socket)
     await result
@@ -240,7 +270,7 @@ describe('upgrade client integration', () => {
     const h = setup()
     const result = h.client.perform(h.options)
     void result.catch(() => {})
-    await Promise.resolve()
+    await flush()
     const socket = sockets.at(-1)!
     socket.onerror?.(new Event('error'))
     socket.onclose?.({ code: 1006 })

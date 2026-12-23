@@ -4,7 +4,7 @@ import { message } from 'antdv-next'
 import cert from '@/api/cert'
 import use2FAModal from '@/components/TwoFA/use2FAModal'
 import { AutoCertState } from '@/constants'
-import { useWebSocket } from '@/lib/websocket'
+import { openSecureWebSocket } from '@/lib/websocket'
 
 const props = defineProps<{
   id: number
@@ -62,21 +62,19 @@ async function handleConfirm() {
   confirmLoading.value = true
 
   if (shouldRevoke.value) {
-    let secureSessionId = ''
+    let socket: WebSocket
     try {
-      secureSessionId = await otpModal.open()
+      const secureSessionId = await otpModal.open()
+      const { ws } = await openSecureWebSocket(`/api/certs/${props.id}/revoke`, secureSessionId, undefined, {
+        delete_on_failure: deleteOnRevokeFailure.value ? 'true' : undefined,
+        remove_remote: removeRemote.value ? 'true' : undefined,
+      })
+      socket = ws.value!
     }
     catch {
       confirmLoading.value = false
       return
     }
-
-    const { ws } = useWebSocket(`/api/certs/${props.id}/revoke`, false, undefined, {
-      'X-Secure-Session-ID': secureSessionId,
-      'delete_on_failure': deleteOnRevokeFailure.value ? 'true' : undefined,
-      'remove_remote': removeRemote.value ? 'true' : undefined,
-    })
-    const socket = ws.value!
 
     socket.onmessage = m => {
       const response = JSON.parse(m.data)

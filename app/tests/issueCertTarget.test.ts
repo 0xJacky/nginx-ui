@@ -28,7 +28,7 @@ function issueUrl(configName: string, options: IssueTargetOptions, selectedNodeI
   return new URL(buildWebSocketUrlWithQuery(
     target.endpoint,
     'short-token',
-    { 'X-Secure-Session-ID': 'session' },
+    undefined,
     target.skipNodeProxy
       ? undefined
       : selectedNodeId,
@@ -113,12 +113,14 @@ describe('issue target on this instance', () => {
     }
   })
 
-  test('the request carries the short token and the secure session', () => {
+  test('the request carries the short token only', () => {
     const options = recordIssueOptions(delegated as Cert)
     const url = issueUrl(options.name!, options, LOCAL)
     expect(url.protocol).toBe('wss:')
     expect(url.searchParams.get('token')).toBe('short-token')
-    expect(url.searchParams.get('X-Secure-Session-ID')).toBe('session')
+    expect([
+      ...url.searchParams.keys(),
+    ]).toEqual(['token'])
   })
 })
 

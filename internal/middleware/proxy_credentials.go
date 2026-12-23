@@ -23,7 +23,8 @@ var callerCredentialHeaders = []string{
 }
 
 // secureSessionQueryKey carries the secure session where a header cannot be
-// set. verifySecureSession accepts it from the query on every request.
+// set. verifySecureSession accepts it from the query on every request, for a web
+// UI loaded before an update; the current one never puts it there.
 const secureSessionQueryKey = "X-Secure-Session-ID"
 
 // handshakeTokenQueryKey carries the session token on a WebSocket handshake,

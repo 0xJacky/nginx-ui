@@ -45,6 +45,29 @@ function resolveWebSocketUrl(
 }
 
 /**
+ * Adds to the options of a socket that authenticates with the short token of
+ * the store: when a connection ends without having been open, the server may
+ * have rejected that token, so another one is requested for the next attempt.
+ */
+function withTokenRenewal<T extends Omit<UseWebSocketOptions, 'autoReconnect' | 'autoConnect'>>(options?: T): T {
+  let opened = false
+
+  return {
+    ...options,
+    onConnected: ws => {
+      opened = true
+      options?.onConnected?.(ws)
+    },
+    onDisconnected: (ws, event) => {
+      if (!opened)
+        void useUserStore().renewShortToken(new URL(ws.url).searchParams.get('token') ?? '')
+      opened = false
+      options?.onDisconnected?.(ws, event)
+    },
+  } as T
+}
+
+/**
  * Create a WebSocket connection using VueUse
  * @param url - The WebSocket endpoint URL
  * @param reconnect - Whether to enable auto-reconnect (default: true)
@@ -58,6 +81,8 @@ export function useWebSocket<T = any>(
   extraQuery?: Record<string, string | undefined>,
   /** Connects to this server even while a remote node is selected. */
   skipNodeProxy = false,
+  /** Authenticates with this short token instead of the one of the store. */
+  credential?: string,
 ): UseWebSocketReturn<T> {
   const settings = useSettingsStore()
 
@@ -69,13 +94,49 @@ export function useWebSocket<T = any>(
   // so a 403 from it (stale session-binding cookie) cannot log the user out.
   const nodeId = skipNodeProxy ? undefined : settings.node.id
 
-  return vueUseWebSocket<T>(() => resolveWebSocketUrl(url, extraQuery, nodeId), {
+  const resolveUrl = () => credential
+    ? buildWebSocketUrlWithQuery(url, credential, extraQuery, nodeId)
+    : resolveWebSocketUrl(url, extraQuery, nodeId)
+
+  return vueUseWebSocket<T>(resolveUrl, {
     autoReconnect: resolveAutoReconnect(url, reconnect),
     immediate: true,
     autoClose: true,
-    ...options,
+    ...(credential
+      ? options
+      : withTokenRenewal(options)),
     autoConnect: false,
   })
+}
+
+/**
+ * Opens a WebSocket for one action with a short token of its own, so it does
+ * not depend on the age of the token in the store. The id of a verified
+ * two-factor session is sent in a header to get a token that stands for it, so
+ * it does not show in the URL; it is empty when two-factor authentication is
+ * off. The connection does not reconnect: the token may expire after a minute.
+ * Rejects when the server does not issue the token, which the user is told.
+ */
+// eslint-disable-next-line ts/no-explicit-any
+export async function openSecureWebSocket<T = any>(
+  url: string,
+  secureSessionId: string,
+  options?: Omit<UseWebSocketOptions, 'autoReconnect' | 'autoConnect'>,
+  extraQuery?: Record<string, string | undefined>,
+  skipNodeProxy = false,
+): Promise<UseWebSocketReturn<T>> {
+  // The selected node may change while the token is requested.
+  const nodeId = skipNodeProxy
+    ? undefined
+    : useSettingsStore().node.id
+  const credential = await useUserStore().fetchSecureShortToken(secureSessionId)
+
+  return useWebSocket<T>(url, false, options, {
+    ...extraQuery,
+    x_node_id: extraQuery?.x_node_id ?? (nodeId
+      ? String(nodeId)
+      : undefined),
+  }, true, credential)
 }
 
 /**
@@ -106,7 +167,7 @@ export function useStoreWebSocket<T = any>(
   return vueUseWebSocket<T>(
     () => resolveWebSocketUrl(url, extraQuery, settings.node.id),
     {
-      ...options,
+      ...withTokenRenewal(options),
       autoReconnect: resolveAutoReconnect(url, reconnect),
       autoConnect: false,
       immediate: false,

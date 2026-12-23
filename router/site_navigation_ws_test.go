@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -89,6 +90,9 @@ func queryToken(t *testing.T, currentUser *model.User) string {
 
 // newWebSocketUpgradeRequest builds a handshake identical to what a browser
 // sends: no Authorization header, credentials in the query string.
+// testBrowserCookie is the session-binding cookie of the browser under test.
+const testBrowserCookie = "browser"
+
 func newWebSocketUpgradeRequest(target, origin string) *http.Request {
 	request := httptest.NewRequest(http.MethodGet, target, nil)
 	request.Header.Set("Connection", "Upgrade")
@@ -98,6 +102,7 @@ func newWebSocketUpgradeRequest(target, origin string) *http.Request {
 	if origin != "" {
 		request.Header.Set("Origin", origin)
 	}
+	request.AddCookie(&http.Cookie{Name: middleware.SecureSessionCookieName + "_http", Value: testBrowserCookie})
 	return request
 }
 

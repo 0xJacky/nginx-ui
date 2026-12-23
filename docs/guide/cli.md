@@ -78,6 +78,10 @@ when automation needs to export keys or read the other stored credentials.
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant
 management API access, and granting `api:write` does not grant MCP access.
 
+A WebSocket opened with a service token is closed when the token is revoked,
+rotated or expires, and when its creator is disabled, deleted or gets another
+role.
+
 Service tokens cannot access interactive account security operations, create or
 modify interactive users, reveal protected settings, manage other service
 tokens, or open the web terminal. The `api:read` scope may list and inspect

@@ -180,7 +180,7 @@ func TestLegacyStandaloneShortTokenFailsClosedWithoutDeletingOtherSessions(t *te
 
 func TestSessionShortTokenFailsClosedAfterParentRevocationAndCacheReload(t *testing.T) {
 	db, testUser, parent := setupTokenAuthTest(t)
-	shortToken, err := GenerateShortTokenForSession(testUser.ID, parent.Token)
+	shortToken, err := GenerateShortTokenForSession(testUser.ID, parent.Token, "browser", "")
 	require.NoError(t, err)
 
 	cache.InitInMemoryCache()
@@ -201,7 +201,7 @@ func TestSessionShortTokenFailsClosedAfterParentRevocationAndCacheReload(t *test
 
 func TestSessionLookupErrorDoesNotRevokeValidLogin(t *testing.T) {
 	db, testUser, parent := setupTokenAuthTest(t)
-	shortToken, err := GenerateShortTokenForSession(testUser.ID, parent.Token)
+	shortToken, err := GenerateShortTokenForSession(testUser.ID, parent.Token, "browser", "")
 	require.NoError(t, err)
 
 	callbackName := "test:fail_session_lookup"

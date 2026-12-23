@@ -29,7 +29,7 @@ func TestLicenseInventoryRequiresHTTPAuthentication(t *testing.T) {
 	currentUser := setupRouterTestEnvironment(t)
 	payload, err := internaluser.GenerateJWT(currentUser)
 	require.NoError(t, err)
-	shortToken, err := internaluser.GenerateShortTokenForSession(currentUser.ID, payload.Token)
+	shortToken, err := internaluser.GenerateShortTokenForSession(currentUser.ID, payload.Token, testBrowserCookie, "")
 	require.NoError(t, err)
 	require.NoError(t, model.UseDB().AutoMigrate(&model.MCPServiceToken{}))
 	_, reader, err := internalmcp.CreateServiceToken("license-reader", []string{model.APITokenScopeRead}, nil, currentUser.ID)

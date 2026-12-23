@@ -63,7 +63,13 @@ type AuthToken struct {
 	Token       string `json:"token" gorm:"index:idx_auth_tokens_token,length:191"`
 	ShortToken  string `json:"short_token" gorm:"index:idx_auth_tokens_short_token,length:16"`
 	SessionHash string `json:"-" gorm:"type:varchar(64);index:idx_auth_tokens_session_hash"`
-	ExpiredAt   int64  `json:"expired_at" gorm:"default:0"`
+	// BrowserHash is the hash of the session-binding cookie a short token was
+	// issued to. A WebSocket handshake has to carry that cookie as well.
+	BrowserHash string `json:"-" gorm:"type:varchar(64)"`
+	// SecureSessionID is the two-factor session a short token stands for, so
+	// that a WebSocket URL does not have to carry it.
+	SecureSessionID string `json:"-" gorm:"type:varchar(36)"`
+	ExpiredAt       int64  `json:"expired_at" gorm:"default:0"`
 }
 
 func (u *User) TableName() string {
