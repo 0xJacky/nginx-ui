@@ -291,3 +291,19 @@ func TestMCPConfigToolsOnLocalAndMountedTargets(t *testing.T) {
 		})
 	}
 }
+
+// Read-only MCP tokens are refused a log below the configuration directory,
+// whose lines can hold credentials.
+func TestMCPReadOnlyConfigReadsWithholdLogs(t *testing.T) {
+	setupMCPRemoteTarget(t)
+	mustRemote(t, nginx.WriteFile(filepath.Join(remoteConfDir, "access.log"), []byte("entry"), 0o600))
+	arguments := map[string]any{"relative_path": "access.log"}
+
+	readOnly := mcp.WithReadOnlyServiceToken(context.Background())
+	if _, err := callTool(readOnly, handleNginxConfigGet, arguments); !errors.Is(err, internalconfig.ErrSecretFileHiddenFromReadOnly) {
+		t.Fatalf("read-only get of a log: %v", err)
+	}
+	if got, err := callTool(context.Background(), handleNginxConfigGet, arguments); err != nil || !strings.Contains(got, "entry") {
+		t.Fatalf("full-access get of a log: %q (%v)", got, err)
+	}
+}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/logstore"
 
+	"github.com/0xJacky/Nginx-UI/api/audit"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
@@ -539,7 +540,10 @@ func AdvancedSearchLogs(c *gin.Context) {
 	c.JSON(http.StatusOK, apiResponse)
 }
 
-// GetLogEntries provides simple log entry retrieval
+// GetLogEntries returns the indexed entries of one log, the default access log
+// unless path names another. Values of credential parameters are redacted for
+// every caller: a node that relays the request does not tell whether its own
+// caller may only read.
 func GetLogEntries(c *gin.Context) {
 	var req struct {
 		Path  string `json:"path" form:"path"`
@@ -552,7 +556,18 @@ func GetLogEntries(c *gin.Context) {
 		return
 	}
 
-	req.Path, _ = helper.DecodePathParam(req.Path)
+	logPath, err := decodeAndValidateLogPath(req.Path)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	if logPath == "" {
+		logPath = nginx.GetAccessLogPath()
+	}
+	if logPath == "" {
+		cosy.ErrHandler(c, nginx_log.ErrAccessLogPathIsEmpty)
+		return
+	}
 
 	searcherService := nginx_log.GetSearcher()
 	if searcherService == nil {
@@ -567,7 +582,7 @@ func GetLogEntries(c *gin.Context) {
 	}
 
 	// Validate log path
-	if err := analyticsService.ValidateLogPath(req.Path); err != nil {
+	if err := analyticsService.ValidateLogPath(logPath); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
@@ -579,6 +594,10 @@ func GetLogEntries(c *gin.Context) {
 
 	// Build search request
 	searchReq := &searcher.SearchRequest{
+		LogPaths: []string{logPath},
+		// A log stands for its rotated files too, a rotated file for itself.
+		UseMainLogPath: utils.MainLogPathFromFile(logPath) == logPath,
+
 		Limit:     req.Limit,
 		UseCache:  false, // Don't cache simple entry requests
 		SortBy:    "timestamp",
@@ -605,13 +624,24 @@ func GetLogEntries(c *gin.Context) {
 	// Convert search hits to simple entries format
 	var entries []map[string]interface{}
 	for _, hit := range result.Hits {
-		entries = append(entries, enrichEntryWithIPLocationLabel(hit.Fields, useChineseName))
+		entries = append(entries, redactEntry(enrichEntryWithIPLocationLabel(hit.Fields, useChineseName)))
 	}
 
 	c.JSON(http.StatusOK, AnalyticsResponse{
 		Entries: entries,
 		Count:   len(entries),
 	})
+}
+
+// redactEntry replaces the values of credential parameters in every text field
+// of an entry: the raw line, the path and the Referer hold the same request.
+func redactEntry(entry map[string]interface{}) map[string]interface{} {
+	for field, value := range entry {
+		if text, ok := value.(string); ok {
+			entry[field] = audit.RedactLogLine(text)
+		}
+	}
+	return entry
 }
 
 // DashboardRequest represents the request for dashboard analytics

@@ -90,6 +90,8 @@ var refusedReads = []string{
 	"GET /api/llm_sessions/:session_id",
 	// A shell on the host.
 	"GET /api/pty",
+	// Older log lines.
+	"GET /api/nginx_log/entries",
 	// The host cannot tell what a plugin does on a request.
 	"GET /api/plugins/:id/http/*path",
 }
@@ -219,6 +221,22 @@ func TestReadOnlyUserRoutes(t *testing.T) {
 	}
 	for name := range asSet(publicRoutes, refusedReads) {
 		assert.True(t, registered[name], "%s is not registered", name)
+	}
+}
+
+// Older log lines need the write scope, whoever created the token and whichever
+// node the request selects.
+func TestLogEntriesNeedWriteScope(t *testing.T) {
+	readOnlyRouteCredentials(t)
+	admin := &model.User{Name: "second admin", Status: true, Role: model.UserRoleAdmin}
+	require.NoError(t, model.UseDB().Create(admin).Error)
+	for scope, refused := range map[string]bool{model.APITokenScopeRead: true, model.APITokenScopeWrite: false} {
+		_, token, err := internalmcp.CreateServiceToken(scope, []string{scope}, nil, admin.ID)
+		require.NoError(t, err)
+		for _, node := range []string{"", "7"} {
+			response := serveWithNode(http.MethodGet, "/api/nginx_log/entries", token, node)
+			assert.Equal(t, refused, response.Code == http.StatusForbidden, "%s on node %q: %d", scope, node, response.Code)
+		}
 	}
 }
 

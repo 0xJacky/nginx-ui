@@ -139,14 +139,15 @@ func (references *SecretReferences) NamesOpenFile(path string, info os.FileInfo)
 }
 
 // SecretBackupRedactor returns a transformer for configuration history entries
-// that replaces the content of secret files with the shared redaction
+// that replaces the content of secret files and logs with the shared redaction
 // placeholder. Editing a secret file through the configuration editor records
 // its previous content as history, so history reads must follow the same rule
 // as file reads.
 func SecretBackupRedactor(references *SecretReferences) func(*model.ConfigBackup) model.ConfigBackup {
+	isLog := logFileMatcher()
 	return func(backup *model.ConfigBackup) model.ConfigBackup {
 		redacted := *backup
-		if IsSecretFile(backup.FilePath, []byte(backup.Content), references) {
+		if isLog(backup.FilePath) || IsSecretFile(backup.FilePath, []byte(backup.Content), references) {
 			redacted.Content = settings.RedactedSensitiveValue
 		}
 		return redacted

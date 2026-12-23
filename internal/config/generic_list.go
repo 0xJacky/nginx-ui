@@ -267,6 +267,7 @@ func performFuzzySearch(ctx context.Context, query, availableDir string, listed 
 // for a symlink, its target's.
 func readableListedFiles(dir string, listed []os.DirEntry) map[string]struct{} {
 	references := SecretFileReferences()
+	isLog := logFileMatcher()
 	base := nginx.GetConfPath(dir)
 	root := nginx.GetConfPath()
 	resolvedRoot, rootErr := nginx.EvalSymlinks(root)
@@ -277,7 +278,7 @@ func readableListedFiles(dir string, listed []os.DirEntry) map[string]struct{} {
 			continue
 		}
 		path := filepath.Join(base, entry.Name())
-		if IsSecretFile(path, nil, references) {
+		if isLog(path) || IsSecretFile(path, nil, references) {
 			continue
 		}
 		readable[path] = struct{}{}

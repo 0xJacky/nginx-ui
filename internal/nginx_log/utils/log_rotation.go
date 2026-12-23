@@ -118,3 +118,12 @@ func isFullDatePattern(s string) bool {
 	}
 	return false
 }
+
+// logFileNameRe matches the names of logs and of their rotated parts, such as
+// access.log, access.log.2.gz, access.log-20231201 and access.log.old.
+var logFileNameRe = regexp.MustCompile(`(?i)\.log(?:~|[.\-_](?:\d+(?:T\d+)?|(?:gz|tgz|bz2|xz|zst|lz4|zip|tar|7z|z|old|prev|bak|copy|save|orig|txt)\d*))*$`)
+
+// HasLogFileName reports whether a file is a log judging by its name alone.
+func HasLogFileName(path string) bool {
+	return logFileNameRe.MatchString(filepath.Base(path))
+}

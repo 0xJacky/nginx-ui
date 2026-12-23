@@ -234,3 +234,30 @@ func TestAPIReadServiceTokenCannotReadReferencedSecretFileByRespelledPath(t *tes
 		})
 	}
 }
+
+// A log below the configuration directory can hold credentials in its lines,
+// so only callers that may read those get it through the configuration.
+func TestAPIReadServiceTokenCannotReadLogAsConfiguration(t *testing.T) {
+	state := setupSecretReferenceReadEndpoints(t)
+	const entry = "\"GET /api/pty?token=sh0rt HTTP/1.1\" 101\n"
+	require.NoError(t, os.MkdirAll(filepath.Join(state.confDir, "logs"), 0o700))
+	for _, name := range []string{"access.log", "access.log.1"} {
+		require.NoError(t, os.WriteFile(filepath.Join(state.confDir, "logs", name), []byte(entry), 0o600))
+
+		recorder := storedSecretRequest(state.local, configPath("logs/"+name), state.readToken, 0)
+		require.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
+		require.EqualValues(t, 40019, decodeJSONBody(t, recorder)["code"])
+
+		backup := model.ConfigBackup{Name: name, FilePath: filepath.Join(state.confDir, "logs", name), Content: entry}
+		require.NoError(t, model.UseDB().Create(&backup).Error)
+		recorder = storedSecretRequest(state.local, "/api/config_histories", state.readToken, 0)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		require.NotContains(t, recorder.Body.String(), "sh0rt")
+
+		for _, token := range []string{state.writeToken, state.adminToken} {
+			recorder = storedSecretRequest(state.local, configPath("logs/"+name), token, 0)
+			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+			require.Equal(t, entry, decodeJSONBody(t, recorder)["content"])
+		}
+	}
+}

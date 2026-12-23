@@ -87,7 +87,6 @@ var readOnlyUserRoutes = routeSet(
 	"GET /api/nginx/stub_status",
 	"GET /api/nginx_log",
 	"GET /api/nginx_log/default_log_dir",
-	"GET /api/nginx_log/entries",
 	"GET /api/nginx_log/preflight",
 	"GET /api/nginx_log/settings/advanced_indexing/status",
 	"GET /api/nginx_log/upstreams",

@@ -53,6 +53,9 @@ The configuration is read the way Nginx reads it, following every `include`.
 Revisions of those files in configuration history are redacted, and snippet and
 template lists show such a snippet under its file name, without the details from its
 header.
+A log below the configuration directory is refused in the same way, and a search
+of the configuration list does not match its content unless a remote node runs an
+older version.
 Certificates and other configuration files stay readable. When a remote node
 (`X-Node-ID`) runs a version that does not confirm it applies this rule, reading
 any file, site, stream or snippet of that node, and searching its configuration, site or
@@ -64,7 +67,12 @@ code `40301`, because the controller cannot redact relayed frames. Use
 `GET /api/site_navigation` instead. Reading assistant conversations
 (`GET /api/llm_sessions`, `GET /api/llm_sessions/:session_id` and
 `GET /api/llm_messages`) is refused with `403`, because a conversation is free
-text that may quote configuration and credentials. Use an `api:write` token
+text that may quote configuration and credentials. Older log lines
+(`GET /api/nginx_log/entries`) are refused with `403` as well. The live log feed
+(`GET /api/nginx_log`) replaces the values of credential parameters, such as
+`token` or `X-Secure-Session-ID`, with `[REDACTED]` for every service token, and
+leaves out the rest of a line whose beginning it did not read. An older version on
+a remote node does not replace them for an `api:write` token. Use an `api:write` token
 when automation needs to export keys or read the other stored credentials.
 
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant

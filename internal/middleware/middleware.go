@@ -69,6 +69,9 @@ var serviceTokenWriteGETPaths = map[string]struct{}{
 	"/api/certs/:id/revoke":  {},
 	"/api/domain/:name/cert": {},
 	"/api/geolite/download":  {},
+	// Changes nothing, but returns older log lines. The other routes that do
+	// are POST requests and need the same scope.
+	"/api/nginx_log/entries": {},
 	"/api/system/restart":    {},
 	"/api/upgrade/perform":   {},
 }

@@ -319,6 +319,7 @@ func TestConfigureProxyResponseRefusesPrivateKeyFilesForReadOnlyTokens(t *testin
 		body string
 	}{
 		{"key extension", `{"name":"example.key","filepath":"/etc/nginx/ssl/example.key","content":"not-pem"}`},
+		{"log of a child that predates the rule for logs", `{"name":"access.log","filepath":"/etc/nginx/logs/access.log","content":"not-pem"}`},
 		{"PEM private key content", `{"name":"bundle.pem","filepath":"/etc/nginx/ssl/bundle.pem","content":"` + proxyTestPrivateKey + `"}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

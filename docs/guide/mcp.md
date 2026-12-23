@@ -35,8 +35,8 @@ smallest MCP scope the client needs:
 
 - `mcp:read` permits resources and read-only tools. Stored secrets are hidden:
   `nginx_config_get` refuses private key files (a `.key` file or any file
-  containing a PEM private key block), and `nginx_config_history` replaces the
-  content of private key revisions with `__NGINX_UI_REDACTED__`.
+  containing a PEM private key block) and logs, and `nginx_config_history` replaces the
+  content of private key and log revisions with `__NGINX_UI_REDACTED__`.
 - `mcp:write` permits mutating tools and includes MCP read access, including
   private key files read through `nginx_config_get`.
 

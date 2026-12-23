@@ -95,6 +95,14 @@ func TestNginxLogHTTPHandlersWithRealRouterAndIndex(t *testing.T) {
 	indexed, _, _, err := indexer.IndexSingleFile(logPath)
 	require.NoError(t, err)
 	require.Equal(t, uint64(len(bytesSent)), indexed)
+
+	// A second log, which must not show in the answers about the first one.
+	otherLogPath := filepath.Join(logsDir, "other.log")
+	const otherEntry = `203.0.113.9 - - [16/Jan/2026:08:00:00 +0000] "GET /api/pty?X-Secure-Session-ID=s3ss10n&%74oken=sh0rt&a=1 HTTP/1.1" 101 7 "https://ui.example.com/?token=r3f" "agent"`
+	require.NoError(t, os.WriteFile(otherLogPath, []byte(otherEntry+"\n"), 0o600))
+	indexed, _, _, err = indexer.IndexSingleFile(otherLogPath)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), indexed)
 	require.NoError(t, indexer.FlushAll())
 
 	// The searcher reads the indexer's store, so the rows are searchable
@@ -179,4 +187,42 @@ func TestNginxLogHTTPHandlersWithRealRouterAndIndex(t *testing.T) {
 			assert.Len(t, entriesResponse.Entries, 2)
 		})
 	}
+
+	entriesOf := func(t *testing.T, path string) (int, []map[string]interface{}, string) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet,
+			"/nginx_log/entries?"+url.Values{"path": {path}}.Encode(), nil))
+		var body struct {
+			Entries []map[string]interface{} `json:"entries"`
+		}
+		_ = json.Unmarshal(recorder.Body.Bytes(), &body)
+		return recorder.Code, body.Entries, recorder.Body.String()
+	}
+
+	t.Run("entries of the named log only", func(t *testing.T) {
+		// Without a path the default access log answers.
+		for _, path := range []string{logPath, ""} {
+			code, entries, body := entriesOf(t, path)
+			require.Equal(t, http.StatusOK, code, body)
+			assert.Len(t, entries, len(bytesSent))
+			assert.NotContains(t, body, "203.0.113.9")
+		}
+		code, entries, body := entriesOf(t, filepath.Join(logsDir, "missing.log"))
+		require.Equal(t, http.StatusOK, code, body)
+		assert.Empty(t, entries)
+
+		code, _, body = entriesOf(t, filepath.Join(tempDir, "metadata.db"))
+		assert.NotEqual(t, http.StatusOK, code, body)
+	})
+
+	t.Run("entries without credentials", func(t *testing.T) {
+		code, entries, body := entriesOf(t, otherLogPath)
+		require.Equal(t, http.StatusOK, code, body)
+		require.Len(t, entries, 1)
+		assert.Equal(t, "/api/pty?X-Secure-Session-ID=[REDACTED]&%74oken=[REDACTED]&a=1", entries[0]["path"])
+		for _, secret := range []string{"s3ss10n", "sh0rt", "r3f"} {
+			assert.NotContains(t, body, secret)
+		}
+	})
 }

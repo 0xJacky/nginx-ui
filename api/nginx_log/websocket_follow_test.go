@@ -1059,3 +1059,52 @@ func TestRemoteLogChecksCutAndFlushedLinesForReadOnlyToken(t *testing.T) {
 		})
 	}
 }
+
+// The feed of a log on a remote target redacts like the local one.
+func TestRemoteLogRedactsCredentials(t *testing.T) {
+	localBase := setupRemoteLogDir(t)
+	setupRemoteConfig(t)
+	require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+	remoteLog := filepath.Join(remoteFollowTargetBase, "log", "redact.log")
+	localLog := filepath.Join(localBase, "log", "redact.log")
+	require.NoError(t, nginx.WriteFile(remoteLog, []byte(`"GET /api/pty?token=sh0`), 0o600))
+
+	url, header := startTokenLogServer(t, model.APITokenScopeRead)
+	frames := followLog(t, url, header, remoteLog, 1, appendLine(t, localLog, "rt HTTP/1.1\" 101\n"+credentialEntry))
+	require.Equal(t, []string{redactedEntry}, frames)
+}
+
+// Both feeds notice a log that was replaced and has grown past its old size,
+// also when nothing was read before.
+func TestLogFeedsNoticeReplacedLog(t *testing.T) {
+	const old = "0123456789012345678901234567\n"
+	replaced := strings.Repeat("x", len(old)-len("?token=sh")) + "?token=sh0rt 200\nnext\n"
+	replace := func(path string) func() {
+		return func() {
+			if err := os.WriteFile(path, []byte(replaced), 0o600); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+
+	t.Run("local", func(t *testing.T) {
+		files := setupSecretLogDir(t)
+		require.NoError(t, os.WriteFile(files.accessLog, []byte(old), 0o600))
+		url, header := startTokenLogServer(t, model.APITokenScopeRead)
+		frames := followLog(t, url, header, files.accessLog, 1, replace(files.accessLog))
+		require.Equal(t, "next", frames[len(frames)-1])
+		require.NotContains(t, strings.Join(frames, "\n"), "0rt")
+	})
+
+	t.Run("remote", func(t *testing.T) {
+		localBase := setupRemoteLogDir(t)
+		setupRemoteConfig(t)
+		require.NoError(t, nginx.MkdirAll(filepath.Join(remoteFollowTargetBase, "log"), 0o755))
+		remoteLog := filepath.Join(remoteFollowTargetBase, "log", "replaced.log")
+		require.NoError(t, nginx.WriteFile(remoteLog, []byte(old), 0o600))
+		url, header := startTokenLogServer(t, model.APITokenScopeRead)
+		frames := followLog(t, url, header, remoteLog, 1, replace(filepath.Join(localBase, "log", "replaced.log")))
+		require.Equal(t, "next", frames[len(frames)-1])
+		require.NotContains(t, strings.Join(frames, "\n"), "0rt")
+	})
+}

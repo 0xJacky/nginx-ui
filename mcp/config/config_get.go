@@ -45,9 +45,9 @@ func handleNginxConfigGet(ctx context.Context, request mcpgo.CallToolRequest) (*
 	}
 
 	// mcp:read follows the same rule as api:read: configuration stays
-	// readable, the secret files stored next to it do not.
+	// readable, the secret files and the logs stored next to it do not.
 	if mcp.IsReadOnlyServiceTokenContext(ctx) &&
-		config.IsSecretFile(absPath, content, config.SecretFileReferences()) {
+		config.IsWithheldFile(absPath, content) {
 		return nil, config.ErrSecretFileHiddenFromReadOnly
 	}
 

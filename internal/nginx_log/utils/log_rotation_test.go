@@ -79,3 +79,36 @@ func TestIsDatePattern(t *testing.T) {
 		}
 	}
 }
+
+func TestHasLogFileName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"/etc/nginx/logs/access.log":             true,
+		"/etc/nginx/logs/ACCESS.LOG":             true,
+		"/etc/nginx/logs/access.log.1":           true,
+		"/etc/nginx/logs/access.log.2.gz":        true,
+		"/etc/nginx/logs/access.log-20231201.gz": true,
+		"/etc/nginx/logs/access.1.log":           true,
+		"/etc/nginx/logs/access.log.old":         true,
+		"/etc/nginx/logs/access.log.txt":         true,
+		"/etc/nginx/logs/access.log.prev":        true,
+		"/etc/nginx/logs/access.log.tar.gz":      true,
+		"/etc/nginx/nginx.conf":                  false,
+		"/etc/nginx/logs/access.log.2023.12.01":  true,
+		"/etc/nginx/logs/access.log.old2":        true,
+		"/etc/nginx/logs/access.log.1.copy":      true,
+		"/etc/nginx/logs/access.log.20231201T10": true,
+		"/etc/nginx/conf.d/site.log-2.conf":      false,
+		"/etc/nginx/sites/audit.log.target.com":  false,
+		"/etc/nginx/sites/www.log.7days.com":     false,
+		"/etc/nginx/sites/site.log.oldtown.org":  false,
+		"/etc/nginx/access.log/nginx.conf":       false,
+		"/etc/nginx/conf.d/catalog.conf":         false,
+		"/etc/nginx/conf.d/json.log_format.conf": false,
+		"/etc/nginx/conf.d/site.login.conf":      false,
+		"/etc/nginx/log":                         false,
+	} {
+		if got := HasLogFileName(name); got != want {
+			t.Errorf("HasLogFileName(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

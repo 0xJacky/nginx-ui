@@ -52,3 +52,21 @@ SSL 证书和密钥的路径替换为 `/path/to/ssl_cert` 和 `/path/to/ssl_cert
 在第二个服务器块中，`location /` 部分包含代理设置，将请求转发到本地端口 `9000`
 。代理设置还包括一些用于正确处理转发请求的标头，如 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`Upgrade`
 和 `Connection`。
+
+## 访问日志
+
+浏览器无法为 WebSocket 连接设置请求头，因此部分发往 `/api/` 的请求会在查询字符串中携带凭据。默认的 `combined` 格式会把查询字符串写入访问日志。建议为 Nginx UI 站点使用不含查询字符串的日志格式：
+
+```nginx
+# 与 server 块同级
+log_format nginx_ui '$remote_addr - $remote_user [$time_local] '
+                    '"$request_method $uri $server_protocol" '
+                    '$status $body_bytes_sent "-" "$http_user_agent"';
+
+# 在 Nginx UI 的 server 块中
+access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
+```
+
+`$uri` 是不含查询字符串的路径。Referer 也可能包含查询字符串，因此不记录。如果不需要 Nginx UI 的访问日志，可以改用 `access_log off;`。
+
+已有的访问日志如果包含查询字符串，请按机密数据处理，包括其备份以及发送到其他系统的副本。请求失败时，错误日志仍可能记录完整的请求行。

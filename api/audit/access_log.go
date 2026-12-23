@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -103,18 +104,43 @@ func redactQueryPair(requestPath, pair string) string {
 	return key + "=" + redactedValue
 }
 
+// credentialQueryParams are the query parameters Nginx UI itself reads a
+// credential from. RedactLogLine covers the same ones in the Nginx logs.
+var credentialQueryParams = []string{
+	"X-Secure-Session-ID",
+	"token",
+	"mfa_pre_auth",
+	"node_secret",
+	installSecretQueryKey,
+}
+
+// callbackQueryParams are credentials on a login callback only.
+var callbackQueryParams = []string{"code", "state"}
+
 // isCredentialQueryParam reports whether a query parameter of a request to
 // requestPath carries a credential: a session or WebSocket token, a node or
 // install secret, a two-factor session id, an OAuth callback code, or any
 // name that looks like a credential.
 func isCredentialQueryParam(requestPath, name string) bool {
-	switch name {
-	case "X-Secure-Session-ID", "token", "mfa_pre_auth", "node_secret", installSecretQueryKey:
+	if isCallbackParamName(name) &&
+		(strings.HasSuffix(requestPath, "/oidc_callback") || strings.HasSuffix(requestPath, "/casdoor_callback")) {
 		return true
-	case "code", "state":
-		if strings.HasSuffix(requestPath, "/oidc_callback") || strings.HasSuffix(requestPath, "/casdoor_callback") {
-			return true
-		}
 	}
-	return isCredentialName(name)
+	return isCredentialParamName(name)
+}
+
+// isCallbackParamName reports whether name is a parameter that is a credential
+// on a login callback only.
+func isCallbackParamName(name string) bool {
+	return slices.ContainsFunc(callbackQueryParams, func(param string) bool {
+		return strings.EqualFold(param, name)
+	})
+}
+
+// isCredentialParamName reports whether a parameter carries a credential
+// whatever the request is.
+func isCredentialParamName(name string) bool {
+	return slices.ContainsFunc(credentialQueryParams, func(param string) bool {
+		return strings.EqualFold(param, name)
+	}) || isCredentialName(name)
 }

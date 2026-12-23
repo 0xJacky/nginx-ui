@@ -131,7 +131,7 @@ func TestTailNginxLogStopsWithSession(t *testing.T) {
 	// choosing a log. The tail goroutine must not wait for one forever.
 	go func() {
 		defer close(returned)
-		tailNginxLog(done, nil, make(chan controlStruct), errChan, false)
+		tailNginxLog(done, nil, make(chan controlStruct), errChan, feedPolicy{})
 	}()
 
 	close(done)

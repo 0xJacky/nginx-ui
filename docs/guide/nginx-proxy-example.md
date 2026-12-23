@@ -69,6 +69,31 @@ Within the second server block, the location `/` section contains proxy settings
 as `Host`,
 `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `Upgrade`, and `Connection`.
 
+## Access log
+
+A browser cannot set headers on a WebSocket connection, so some requests to
+`/api/` carry a credential in the query string. The default
+`combined` format writes the query string to the access log. We recommend a
+format without it for the site of Nginx UI:
+
+```nginx
+# Next to the server blocks
+log_format nginx_ui '$remote_addr - $remote_user [$time_local] '
+                    '"$request_method $uri $server_protocol" '
+                    '$status $body_bytes_sent "-" "$http_user_agent"';
+
+# In the server block of Nginx UI
+access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
+```
+
+`$uri` is the path without the query, and the Referer is left out because it can
+hold a query as well. If you do not need an access log for Nginx UI, use
+`access_log off;` instead.
+
+Treat existing access logs that contain query strings as confidential, also where
+they are backed up or shipped to another system. The error log can still show the
+full request line when a request fails.
+
 ## Paired nodes behind a path prefix
 
 If a node is published under `/nui/`, configure its URL on the controller as

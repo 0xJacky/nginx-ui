@@ -15,8 +15,8 @@ func (guard ReadGuard) Check(path string, content []byte) error {
 }
 
 // SecretFileGuard returns the guard of a caller that may not read secret
-// files when withhold is set, and nil otherwise. It refuses the files that
-// IsSecretFile counts as secret with ErrSecretFileHiddenFromReadOnly, the rule
+// files when withhold is set, and nil otherwise. It refuses logs and the files
+// that IsSecretFile counts as secret with ErrSecretFileHiddenFromReadOnly, the rule
 // GET /api/config applies. The references are scanned once, when the guard
 // checks its first file, and the guard belongs to one request.
 func SecretFileGuard(withhold bool) ReadGuard {
@@ -24,11 +24,13 @@ func SecretFileGuard(withhold bool) ReadGuard {
 		return nil
 	}
 	var references *SecretReferences
+	var isLog LogFileMatcher
 	return func(path string, content []byte) error {
 		if references == nil {
 			references = SecretFileReferences()
+			isLog = logFileMatcher()
 		}
-		if IsSecretFile(path, content, references) {
+		if isLog(path) || IsSecretFile(path, content, references) {
 			return ErrSecretFileHiddenFromReadOnly
 		}
 		return nil

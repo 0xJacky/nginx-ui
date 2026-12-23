@@ -11,6 +11,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/template"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -370,10 +371,13 @@ func redactJSONHealthCheck(payload map[string]any) error {
 // references a child's own configuration makes are not visible here, so files
 // that are secret only because a directive names them depend on the child
 // applying the rule itself.
+//
+// A file with the name of a log is withheld too, as the local handlers do. A
+// child that predates that rule confirms only the older one.
 func jsonSecretFile(payload map[string]any) bool {
 	path, _ := payload["filepath"].(string)
 	content, _ := payload["content"].(string)
-	return config.IsSecretFileContent(path, []byte(content))
+	return utils.HasLogFileName(path) || config.IsSecretFileContent(path, []byte(content))
 }
 
 func redactJSONPrivateKeyBackup(payload map[string]any) error {
@@ -396,7 +400,7 @@ func refuseJSONPrivateKeyFile(payload map[string]any) error {
 func refuseJSONSecretConfig(payload map[string]any) error {
 	path, _ := payload["filepath"].(string)
 	content, _ := payload["config"].(string)
-	if config.IsSecretFileContent(path, []byte(content)) {
+	if utils.HasLogFileName(path) || config.IsSecretFileContent(path, []byte(content)) {
 		return config.ErrSecretFileHiddenFromReadOnly
 	}
 	return nil

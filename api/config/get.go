@@ -46,8 +46,11 @@ func GetConfig(c *gin.Context) {
 	// holds when a controller relays the read, since only this node knows what
 	// its directives reference. api:write tokens and administrators keep full
 	// access.
+	//
+	// A log below the configuration directory is refused as well: its lines
+	// can hold credentials, which the log feed redacts and this route does not.
 	if middleware.WithholdSecretFiles(c) &&
-		config.IsSecretFile(absPath, content, config.SecretFileReferences()) {
+		config.IsWithheldFile(absPath, content) {
 		c.AbortWithStatusJSON(http.StatusForbidden, config.ErrSecretFileHiddenFromReadOnly)
 		return
 	}

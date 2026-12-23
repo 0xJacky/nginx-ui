@@ -12,11 +12,14 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/0xJacky/Nginx-UI/api/audit"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/fsnotify/fsnotify"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -99,11 +102,19 @@ func waitForLogControl(done <-chan struct{}, controlChan <-chan controlStruct) (
 	}
 }
 
+// feedPolicy is what a feed keeps from its caller.
+type feedPolicy struct {
+	// withholdSecrets refuses the files a caller that may not read secrets
+	// must not follow, see openLocalLog, checkRemoteLogPath and followedHead.
+	withholdSecrets bool
+	// redactCredentials hides the values of credential parameters, such as
+	// the token of a WebSocket handshake, see audit.RedactLogLine.
+	redactCredentials bool
+}
+
 // tailNginxLog tails the specified log file and sends each line to the websocket
-// until done is closed. withholdSecrets refuses the files a caller that may
-// not read secrets must not follow, see openLocalLog, checkRemoteLogPath and
-// followedHead.
-func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
+// until done is closed, under the policy of the caller.
+func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, policy feedPolicy) {
 	defer func() {
 		if err := recover(); err != nil {
 			buf := make([]byte, 1024)
@@ -119,10 +130,10 @@ func tailNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, cont
 		return
 	}
 	if usesSFTP {
-		tailSFTPNginxLog(done, writer, controlChan, errChan, withholdSecrets)
+		tailSFTPNginxLog(done, writer, controlChan, errChan, policy)
 		return
 	}
-	tailLocalNginxLog(done, writer, controlChan, errChan, withholdSecrets)
+	tailLocalNginxLog(done, writer, controlChan, errChan, policy)
 }
 
 const (
@@ -135,7 +146,7 @@ const (
 // maxLogLineBytes is the longest line a feed sends in one piece, see logLines.
 var maxLogLineBytes = defaultMaxLogLineBytes
 
-func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
+func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, policy feedPolicy) {
 	control, ok := waitForLogControl(done, controlChan)
 	if !ok {
 		return
@@ -148,7 +159,7 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 			return
 		}
 
-		file, openStat, err := openLocalLog(logPath, withholdSecrets)
+		file, openStat, err := openLocalLog(logPath, policy.withholdSecrets)
 		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
@@ -165,7 +176,7 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 			return
 		}
 
-		control, ok = followLocalLog(done, logPath, withholdSecrets, file, openStat, offset, writer, controlChan, errChan)
+		control, ok = followLocalLog(done, logPath, policy, file, openStat, offset, writer, controlChan, errChan)
 		if !ok {
 			return
 		}
@@ -230,6 +241,9 @@ func splitLogLine(line []byte, limit int) int {
 	return limit
 }
 
+// logLineAnchorBytes is how much of what it read last a redacting feed compares.
+const logLineAnchorBytes = 256
+
 // logLines cuts what a feed reads from a log into the lines it sends. A line
 // ends at a '\n' and is sent without it and without a '\r' in front of it. A
 // line longer than limit is sent in pieces of at most limit bytes, cut between
@@ -239,14 +253,65 @@ type logLines struct {
 	limit int
 	// pending is what was read past the last line sent.
 	pending []byte
+	// partial is set while pending continues a line whose beginning is not in it,
+	// because it was sent as a piece or stands in front of where the feed
+	// began to read. See redact.
+	partial bool
+	// last is what stands in front of the next read, see follows.
+	last []byte
 }
 
-func newLogLines() logLines {
+// newLogLines returns the lines of a feed that begins to read file at offset.
+func newLogLines(file io.ReaderAt, offset int64) logLines {
 	limit := maxLogLineBytes
 	if limit <= 0 {
 		limit = defaultMaxLogLineBytes
 	}
-	return logLines{limit: limit}
+	lines := logLines{limit: limit}
+	lines.seek(file, offset)
+	return lines
+}
+
+// seek prepares for data that is read at offset and does not continue what was
+// read before. It lies inside a line unless a '\n' stands in front of it.
+func (lines *logLines) seek(file io.ReaderAt, offset int64) {
+	lines.reset()
+	if offset <= 0 {
+		return
+	}
+	last := make([]byte, min(offset, logLineAnchorBytes))
+	if n, _ := file.ReadAt(last, offset-int64(len(last))); n != len(last) {
+		lines.partial = true
+		return
+	}
+	lines.last = last
+	lines.partial = last[len(last)-1] != '\n'
+}
+
+// follows is called for a feed that redacts with data that was read at offset,
+// before add. When the log was replaced in place and has grown past offset
+// again, its size does not show that, and data does not continue what was read.
+// What waits is dropped then, and data may start inside a line.
+func (lines *logLines) follows(file io.ReaderAt, offset int64, data []byte) {
+	if len(lines.last) > 0 {
+		current := make([]byte, len(lines.last))
+		n, _ := file.ReadAt(current, offset-int64(len(current)))
+		if n != len(current) || !bytes.Equal(current, lines.last) {
+			lines.seek(file, offset)
+		}
+	}
+	lines.last = append(lines.last, data[max(0, len(data)-logLineAnchorBytes):]...)
+	lines.last = bytes.Clone(lines.last[max(0, len(lines.last)-logLineAnchorBytes):])
+}
+
+// redact returns a line that is about to be sent without the credentials in
+// it. It reports false for the rest of a line whose beginning is missing, which
+// is left out: it may start inside a value, with the name out of sight.
+func (lines *logLines) redact(line []byte) ([]byte, bool) {
+	if lines.partial {
+		return nil, false
+	}
+	return []byte(audit.RedactLogLine(string(line))), true
 }
 
 // add takes in data, read right after what was read before, and passes each
@@ -266,6 +331,7 @@ func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool)
 				return false
 			}
 			lines.pending = pending[idx+1:]
+			lines.partial = false
 			continue
 		}
 		if len(pending) <= lines.limit {
@@ -282,6 +348,7 @@ func (lines *logLines) add(data []byte, send func(line []byte, unsent int) bool)
 			return false
 		}
 		lines.pending = pending[splitLen:]
+		lines.partial = true
 	}
 	switch {
 	case len(lines.pending) == 0:
@@ -307,9 +374,11 @@ func (lines *logLines) flush(send func(line []byte, unsent int) bool) bool {
 	return true
 }
 
-// reset forgets what was read, as the log is read from another place on.
+// reset forgets what was read, as the log is read from its first byte again.
 func (lines *logLines) reset() {
 	lines.pending = nil
+	lines.partial = false
+	lines.last = nil
 }
 
 // followLocalLog streams lines appended to logPath until the client selects
@@ -319,7 +388,7 @@ func (lines *logLines) reset() {
 func followLocalLog(
 	done <-chan struct{},
 	logPath string,
-	withholdSecrets bool,
+	policy feedPolicy,
 	file *os.File,
 	openStat os.FileInfo,
 	offset int64,
@@ -352,7 +421,7 @@ func followLocalLog(
 	defer func() { stopWatch() }()
 
 	buf := make([]byte, 32*1024)
-	lines := newLogLines()
+	lines := newLogLines(file, offset)
 	var head followedHead
 
 	// send writes one line. It reports false when the session is over, or when
@@ -371,11 +440,18 @@ func followLocalLog(
 		// A piece of a line longer than the cap is judged as a line; with the
 		// default cap, the size of the head, a piece starts at most a few bytes
 		// before the end of the head, inside a line.
-		if withholdSecrets {
+		if policy.withholdSecrets {
 			if err := head.checkLine(offset-int64(unsent), line); err != nil {
 				reportLogError(errChan, err)
 				return false
 			}
+		}
+		if policy.redactCredentials {
+			redacted, visible := lines.redact(line)
+			if !visible {
+				return true
+			}
+			line = redacted
 		}
 		if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
 			reportLogWriteError(errChan, err, "error tailNginxLog write message")
@@ -391,11 +467,14 @@ func followLocalLog(
 		for {
 			n, readErr := file.Read(buf)
 			if n > 0 {
-				if withholdSecrets {
+				if policy.withholdSecrets {
 					if err := head.checkRead(file, offset, buf[:n]); err != nil {
 						reportLogError(errChan, err)
 						return false
 					}
+				}
+				if policy.redactCredentials {
+					lines.follows(file, offset, buf[:n])
 				}
 				offset += int64(n)
 				if !lines.add(buf[:n], send) {
@@ -416,7 +495,7 @@ func followLocalLog(
 	}
 
 	reopenFile := func() bool {
-		newFile, newStat, err := openLocalLog(logPath, withholdSecrets)
+		newFile, newStat, err := openLocalLog(logPath, policy.withholdSecrets)
 		if errors.Is(err, os.ErrNotExist) {
 			return true
 		}
@@ -500,7 +579,7 @@ func followLocalLog(
 	}
 }
 
-func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, withholdSecrets bool) {
+func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, controlChan <-chan controlStruct, errChan chan<- error, policy feedPolicy) {
 	control, ok := waitForLogControl(done, controlChan)
 	if !ok {
 		return
@@ -515,7 +594,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 
 		// getLogPath may go by a verdict on the allow list that is minutes
 		// old, so the checks of a reopen are made as well.
-		resolved, stat, err := checkRemoteLogPath(logPath, withholdSecrets)
+		resolved, stat, err := checkRemoteLogPath(logPath, policy.withholdSecrets)
 		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
@@ -531,16 +610,23 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 			return
 		}
 		offset := stat.Size()
-		lines := newLogLines()
+		lines := newLogLines(file, offset)
 		var head followedHead
 		// send writes one line, which may be a piece of a long one, see the
 		// send of followLocalLog.
 		send := func(line []byte, unsent int) bool {
-			if withholdSecrets {
+			if policy.withholdSecrets {
 				if err := head.checkLine(offset-int64(unsent), line); err != nil {
 					reportLogError(errChan, err)
 					return false
 				}
+			}
+			if policy.redactCredentials {
+				redacted, visible := lines.redact(line)
+				if !visible {
+					return true
+				}
+				line = redacted
 			}
 			if err := writer.WriteMessage(websocket.TextMessage, line); err != nil {
 				reportLogWriteError(errChan, err, "error tailSFTPNginxLog write message")
@@ -575,7 +661,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 						return
 					}
 					_ = file.Close()
-					resolved, _, checkErr := checkRemoteLogPath(logPath, withholdSecrets)
+					resolved, _, checkErr := checkRemoteLogPath(logPath, policy.withholdSecrets)
 					if checkErr != nil {
 						ticker.Stop()
 						reportLogError(errChan, checkErr)
@@ -601,7 +687,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					return
 				}
 				chunk, readErr := io.ReadAll(io.LimitReader(file, current.Size()-offset))
-				if readErr == nil && withholdSecrets {
+				if readErr == nil && policy.withholdSecrets {
 					readErr = head.checkRead(file, offset, chunk)
 				}
 				if readErr != nil {
@@ -609,6 +695,9 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					_ = file.Close()
 					reportLogError(errChan, readErr)
 					return
+				}
+				if policy.redactCredentials {
+					lines.follows(file, offset, chunk)
 				}
 				offset += int64(len(chunk))
 				if !lines.add(chunk, send) {
@@ -671,7 +760,16 @@ func handleLogControl(done <-chan struct{}, keepalive *helper.WebSocketKeepalive
 // Log handles websocket connection for real-time log viewing
 func Log(c *gin.Context) {
 	// Decided before the upgrade: it reads the caller from the request.
-	withholdSecrets := middleware.WithholdSecretFiles(c)
+	//
+	// Only an administrator signed in to this node sees credentials in the
+	// lines. A request another node relays may come from a read-only caller
+	// there: a controller that predates the refusal in the node proxy does not
+	// tell.
+	_, isNode := c.Get(nodeauth.GinPrincipalKey)
+	policy := feedPolicy{
+		withholdSecrets:   middleware.WithholdSecretFiles(c),
+		redactCredentials: isNode || internalmcp.IsServiceTokenRequest(c),
+	}
 
 	var upGrader = websocket.Upgrader{
 		CheckOrigin: middleware.CheckWebSocketOrigin,
@@ -706,7 +804,7 @@ func Log(c *gin.Context) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		tailNginxLog(done, wsWriter, controlChan, errChan, withholdSecrets)
+		tailNginxLog(done, wsWriter, controlChan, errChan, policy)
 	}()
 	go func() {
 		defer wg.Done()

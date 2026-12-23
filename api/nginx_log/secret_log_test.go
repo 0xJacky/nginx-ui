@@ -13,6 +13,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
@@ -316,4 +317,123 @@ func TestLogWebSocketKeepsLogsForReadOnlyToken(t *testing.T) {
 	url, header := startTokenLogServer(t, model.APITokenScopeRead)
 	frames := followLog(t, url, header, files.accessLog, 1, appendLine(t, files.accessLog, entry))
 	require.Equal(t, []string{entry}, frames)
+}
+
+// credentialEntry is the entry of a WebSocket handshake, as the combined format
+// writes it, and redactedEntry what a caller other than an administrator sees.
+const (
+	credentialEntry = `203.0.113.8 - - "GET /api/pty?X-Secure-Session-ID=s3ss10n&token=sh0rt HTTP/1.1" 101 0 "https://ui/?token=r3f" "agent"`
+	redactedEntry   = `203.0.113.8 - - "GET /api/pty?X-Secure-Session-ID=[REDACTED]&token=[REDACTED] HTTP/1.1" 101 0 "https://ui/?token=[REDACTED]" "agent"`
+)
+
+func TestLogWebSocketRedactsCredentials(t *testing.T) {
+	useShortKeepalive(t)
+	for name, tt := range map[string]struct {
+		set  func(c *gin.Context)
+		want string
+	}{
+		"read token": {func(c *gin.Context) {
+			c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{model.APITokenScopeRead}})
+		}, redactedEntry},
+		"write token": {func(c *gin.Context) {
+			c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{model.APITokenScopeWrite}})
+		}, redactedEntry},
+		"read-only user": {func(c *gin.Context) {
+			c.Set(internalmcp.ServiceTokenPrincipalKey, internalmcp.ReadOnlyUserPrincipal(&model.User{Role: model.UserRoleReadOnly}))
+		}, redactedEntry},
+		"another node":  {func(c *gin.Context) { c.Set(nodeauth.GinPrincipalKey, &nodeauth.Principal{}) }, redactedEntry},
+		"administrator": {func(*gin.Context) {}, credentialEntry},
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := setupSecretLogDir(t)
+			gin.SetMode(gin.TestMode)
+			router := gin.New()
+			router.GET("/nginx_log", func(c *gin.Context) {
+				tt.set(c)
+				Log(c)
+			})
+			server := httptest.NewServer(router)
+			t.Cleanup(server.Close)
+			frames := followLog(t, "ws"+strings.TrimPrefix(server.URL, "http")+"/nginx_log",
+				http.Header{"Origin": {server.URL}}, files.accessLog, 1, appendLine(t, files.accessLog, credentialEntry))
+			require.Equal(t, []string{tt.want}, frames)
+		})
+	}
+}
+
+// The rest of a line whose beginning the feed did not read, or sent as a piece,
+// may start inside a value, so it is left out.
+func TestLogWebSocketLeavesOutPartialLines(t *testing.T) {
+	useShortKeepalive(t)
+
+	t.Run("selected inside a line", func(t *testing.T) {
+		files := setupSecretLogDir(t)
+		appendToLog(t, files.accessLog, `"GET /api/pty?token=sh0`)
+		url, header := startTokenLogServer(t, model.APITokenScopeRead)
+		frames := followLog(t, url, header, files.accessLog, 1,
+			appendLine(t, files.accessLog, "rt HTTP/1.1\" 101\nnext"))
+		require.Equal(t, []string{"next"}, frames)
+	})
+
+	t.Run("longer than a piece", func(t *testing.T) {
+		useMaxLogLineBytes(t, 32)
+		files := setupSecretLogDir(t)
+		url, header := startTokenLogServer(t, model.APITokenScopeRead)
+		frames := followLog(t, url, header, files.accessLog, 2,
+			appendLine(t, files.accessLog, `"GET /api/some/long/path/x?token=sh0rt&token=sh0rt HTTP/1.1" 101`+"\nnext"))
+		require.Equal(t, []string{`"GET /api/some/long/path/x?token`, "next"}, frames)
+	})
+
+	t.Run("written in several parts", func(t *testing.T) {
+		files := setupSecretLogDir(t)
+		url, header := startTokenLogServer(t, model.APITokenScopeRead)
+		frames := followLog(t, url, header, files.accessLog, 1, func() {
+			for _, part := range []string{`"GET /x?tok`, `en=sh`, `0rt&a=1 HTTP/1.1" 200`, "\n"} {
+				appendToLog(t, files.accessLog, part)
+				time.Sleep(2 * unwatchedLogPollInterval)
+			}
+		})
+		require.Equal(t, []string{`"GET /x?token=[REDACTED]&a=1 HTTP/1.1" 200`}, frames)
+	})
+}
+
+// A log that is truncated and has grown past its old size before the feed
+// looks again is read on inside another line.
+func TestLogLinesNoticeReplacedLog(t *testing.T) {
+	const old = "first line\nsecond line\n"
+	var sent []string
+	lines := newLogLines(strings.NewReader(""), 0)
+	send := func(line []byte, _ int) bool {
+		if redacted, visible := lines.redact(line); visible {
+			sent = append(sent, string(redacted))
+		}
+		return true
+	}
+	read := func(content string, offset int) {
+		data := []byte(content[offset:])
+		lines.follows(strings.NewReader(content), int64(offset), data)
+		require.True(t, lines.add(data, send))
+	}
+	read(old, 0)
+	read(old+"third?tok", len(old))
+	read(old+"third?token=sh0rt\n", len(old)+len("third?tok"))
+	require.Equal(t, []string{"first line", "second line", "third?token=[REDACTED]"}, sent)
+
+	sent = nil
+	offset := len(old) + len("third?token=sh0rt\n")
+	inValue := strings.Repeat("x", offset-len("?token=sh")) + "?token=sh0rt 200\nnext\n"
+	read(inValue, offset)
+	require.Equal(t, []string{"next"}, sent)
+
+	// The new content may start a line at the offset as well.
+	sent = nil
+	offset = len(inValue)
+	read(strings.Repeat("y", offset-1)+"\nwhole\n", offset)
+	require.Equal(t, []string{"whole"}, sent)
+
+	// The same before the feed has read anything.
+	sent = nil
+	lines = newLogLines(strings.NewReader(old), int64(len(old)))
+	read(strings.Repeat("x", len(old)-len("?token=sh"))+"?token=sh0rt 200\nnext\n", len(old))
+	require.Equal(t, []string{"next"}, sent)
 }
