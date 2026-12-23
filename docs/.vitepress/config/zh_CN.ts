@@ -67,6 +67,7 @@ export const zhCNConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           text: '自动化',
           collapsed: false,
           items: [
+            { text: '上游组', link: '/zh_CN/guide/upstreams' },
             { text: 'Ingress API', link: '/zh_CN/guide/ingress' },
           ]
         },

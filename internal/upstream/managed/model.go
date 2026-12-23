@@ -34,6 +34,9 @@ type Server struct {
 	FailTimeout string `json:"fail_timeout,omitempty"`
 	Backup      bool   `json:"backup"`
 	Down        bool   `json:"down"`
+	// Drain sends the server only the clients session persistence already
+	// bound to it. Down wins when both are set.
+	Drain bool `json:"drain"`
 	// Params keeps server parameters this form does not model (max_conns,
 	// slow_start, resolve, ...) so a round trip does not drop them.
 	Params string `json:"params,omitempty"`
@@ -57,6 +60,8 @@ type Upstream struct {
 	Zone     bool     `json:"zone"`
 	ZoneSize string   `json:"zone_size,omitempty"`
 	Servers  []Server `json:"servers"`
+	// Sticky turns on session persistence; nil leaves it off.
+	Sticky *Sticky `json:"sticky,omitempty"`
 	// ExtraDirectives holds any other upstream-level directives, one per line,
 	// for example `zone backend 64k;` or `keepalive_timeout 60s;`.
 	ExtraDirectives string `json:"extra_directives,omitempty"`
@@ -134,10 +139,14 @@ func (u *Upstream) Normalize() {
 	if !u.Zone {
 		u.ZoneSize = ""
 	}
+	if u.Sticky != nil {
+		u.Sticky.normalize()
+	}
 	for i := range u.Servers {
 		s := &u.Servers[i]
 		s.Address = strings.TrimSpace(s.Address)
 		s.FailTimeout = strings.TrimSpace(s.FailTimeout)
+		s.Drain = s.Drain && !s.Down
 		s.Params = strings.Join(strings.Fields(s.Params), " ")
 		// Derived on output only; a value echoed back by a client means nothing.
 		s.Socket = ""
@@ -258,7 +267,7 @@ func (u *Upstream) Validate() error {
 		}
 	}
 
-	return nil
+	return u.validateSessions()
 }
 
 // fileHeader marks a file as generated so an operator who opens it in the
@@ -289,6 +298,9 @@ func renderServer(s Server) string {
 	}
 	if s.Backup {
 		parts = append(parts, "backup")
+	}
+	if s.Drain {
+		parts = append(parts, "drain")
 	}
 	if s.Down {
 		parts = append(parts, "down")
@@ -341,6 +353,12 @@ func (u *Upstream) Render() string {
 		fmt.Fprintf(&b, "    %s\n", line)
 	}
 
+	// Last on purpose: a balancing method after sticky, which the additional
+	// directives may hold, replaces it, and nginx only warns about that.
+	if u.Sticky != nil {
+		fmt.Fprintf(&b, "    %s;\n", u.Sticky.render())
+	}
+
 	b.WriteString("}\n")
 	return b.String()
 }
@@ -376,6 +394,9 @@ func parseServer(params string) Server {
 			continue
 		case field == "down":
 			s.Down = true
+			continue
+		case field == "drain":
+			s.Drain = true
 			continue
 		}
 		extra = append(extra, field)
@@ -449,6 +470,11 @@ func FromDirectives(name string, directives []Directive) *Upstream {
 		case "server":
 			u.Servers = append(u.Servers, parseServer(params))
 			continue
+		case "sticky":
+			if s, ok := parseSticky(params); ok && u.Sticky == nil {
+				u.Sticky = s
+				continue
+			}
 		case "zone":
 			// Only a zone named after the group with its own size maps onto
 			// the form; `zone other;` joins a zone declared elsewhere and is

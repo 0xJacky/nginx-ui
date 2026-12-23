@@ -67,6 +67,7 @@ export const zhTWConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
           text: '自動化',
           collapsed: false,
           items: [
+            { text: '上游群組', link: '/zh_TW/guide/upstreams' },
             { text: 'Ingress API', link: '/zh_TW/guide/ingress' },
           ]
         },

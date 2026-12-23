@@ -77,6 +77,8 @@ export interface ManagedUpstreamServer {
   fail_timeout?: string
   backup: boolean
   down: boolean
+  // Takes only the clients session persistence already bound to it.
+  drain: boolean
   // Server parameters the form does not model, kept for round trips.
   params?: string
   // Key of the availability results for this server, resolved by the backend
@@ -84,6 +86,18 @@ export interface ManagedUpstreamServer {
   // `web.internal:80`). Only present on responses; empty when the server is
   // never probed.
   socket?: string
+}
+
+// Session persistence through a cookie nginx sets: `sticky cookie`.
+export interface UpstreamSticky {
+  cookie: string
+  // An nginx time or "max"; empty ends the cookie with the browser session.
+  expires?: string
+  domain?: string
+  path?: string
+  httponly: boolean
+  secure: boolean
+  samesite?: '' | 'strict' | 'lax' | 'none'
 }
 
 export interface ManagedUpstream {
@@ -96,6 +110,8 @@ export interface ManagedUpstream {
   zone: boolean
   zone_size?: string
   servers: ManagedUpstreamServer[]
+  // Absent when session persistence is off.
+  sticky?: UpstreamSticky
   extra_directives?: string
 }
 
@@ -141,6 +157,7 @@ export interface UpstreamServerState {
   // host:port key of the availability results
   socket: string
   down: boolean
+  drain: boolean
   backup: boolean
   weight?: number
   params?: string
@@ -172,6 +189,9 @@ export interface ManagedUpstreamListResponse {
   data: ManagedUpstreamDetail[]
   external: ExternalUpstream[]
   dir: string
+  // False when nginx is too old for session persistence and drain mode.
+  // Absent from a node that runs an older Nginx UI, which has neither.
+  sticky_supported?: boolean
   // Nodes a new group reaches without choosing any.
   inherited_sync_node_ids?: number[]
 }

@@ -32,6 +32,7 @@ type Server struct {
 	// Socket is the host:port key of the availability results.
 	Socket string `json:"socket"`
 	Down   bool   `json:"down"`
+	Drain  bool   `json:"drain"`
 	Backup bool   `json:"backup"`
 	Weight int    `json:"weight,omitempty"`
 	// Params holds the other parameters (max_fails, slow_start, ...).
@@ -112,6 +113,7 @@ func toServer(line ServerLine) Server {
 		// scanner registers it under.
 		Socket: upstream.SocketAddress(strings.Join(append([]string{line.Address}, line.Params...), " ")),
 		Down:   line.Down(),
+		Drain:  line.Drain(),
 		Backup: line.Backup(),
 		Weight: line.Weight(),
 		Params: line.OtherParams(),

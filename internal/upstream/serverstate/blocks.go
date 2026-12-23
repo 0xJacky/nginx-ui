@@ -8,6 +8,7 @@
 package serverstate
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -86,24 +87,13 @@ type ServerLine struct {
 }
 
 // Down reports whether the server carries the `down` parameter.
-func (s ServerLine) Down() bool {
-	for _, param := range s.Params {
-		if param == "down" {
-			return true
-		}
-	}
-	return false
-}
+func (s ServerLine) Down() bool { return slices.Contains(s.Params, "down") }
+
+// Drain reports whether the server carries the `drain` parameter.
+func (s ServerLine) Drain() bool { return slices.Contains(s.Params, "drain") }
 
 // Backup reports whether the server is a backup server.
-func (s ServerLine) Backup() bool {
-	for _, param := range s.Params {
-		if param == "backup" {
-			return true
-		}
-	}
-	return false
-}
+func (s ServerLine) Backup() bool { return slices.Contains(s.Params, "backup") }
 
 // Weight returns the configured weight, or 0 when the default applies.
 func (s ServerLine) Weight() int {
@@ -117,11 +107,11 @@ func (s ServerLine) Weight() int {
 	return 0
 }
 
-// OtherParams returns the parameters besides down, backup and weight.
+// OtherParams returns the parameters besides down, drain, backup and weight.
 func (s ServerLine) OtherParams() string {
 	other := make([]string, 0, len(s.Params))
 	for _, param := range s.Params {
-		if param == "down" || param == "backup" || strings.HasPrefix(param, "weight=") {
+		if param == "down" || param == "drain" || param == "backup" || strings.HasPrefix(param, "weight=") {
 			continue
 		}
 		other = append(other, param)
