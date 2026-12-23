@@ -1,0 +1,98 @@
+package inspect
+
+import (
+	"strings"
+	"testing"
+)
+
+var testDirective = AccessLogDirective("127.0.0.1:51400", HTTPFormatName)
+
+func TestApplyRoundTrips(t *testing.T) {
+	inherited := []string{"access_log /var/log/nginx/access.log main;"}
+	cases := map[string]struct {
+		in   string
+		want []string // lines the enabled file must contain, in this order
+		gone []string // lines the enabled file must not contain
+	}{
+		"own logs": {
+			in:   "server {\n    listen 80;\n    server_name a.example;\n    access_log /var/log/nginx/a.log;\n    location / {\n        root /srv;\n    }\n}\n",
+			want: []string{"access_log /var/log/nginx/a.log;", testDirective},
+			gone: []string{"inherited"},
+		},
+		"inherits": {
+			in:   "server {\n    listen 80;\n    server_name b.example;\n    location / {\n        proxy_pass http://app;\n    }\n}\n",
+			want: []string{"server_name b.example;", markerInherited, inherited[0], testDirective, "location /"},
+		},
+		"off": {
+			in:   "server {\n    listen 80;\n    access_log off;\n    return 204;\n}\n",
+			want: []string{markerOff, testDirective, "return 204;"},
+			gone: []string{"access_log off;"},
+		},
+		"two servers": {
+			in:   "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 443 ssl;\n    server_name c.example;\n}\n",
+			want: []string{markerOff, testDirective, "listen 443 ssl;", markerInherited, testDirective},
+		},
+		"crlf": {
+			in:   "server {\r\n    listen 80;\r\n    server_name d.example;\r\n}\r\n",
+			want: []string{"server_name d.example;", testDirective},
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			enabled, changed, err := ApplyToContent(c.in, testDirective, inherited, true)
+			if err != nil || !changed {
+				t.Fatalf("enable: changed=%v err=%v", changed, err)
+			}
+			pos := 0
+			for _, line := range c.want {
+				i := strings.Index(enabled[pos:], line)
+				if i < 0 {
+					t.Fatalf("missing or out of order %q in\n%s", line, enabled)
+				}
+				pos += i + len(line)
+			}
+			for _, line := range c.gone {
+				if strings.Contains(enabled, line) {
+					t.Fatalf("unexpected %q in\n%s", line, enabled)
+				}
+			}
+			if all, _, _ := Inspected(enabled); !all {
+				t.Fatalf("not every server is inspected:\n%s", enabled)
+			}
+
+			again, changed, err := ApplyToContent(enabled, testDirective, inherited, true)
+			if err != nil || changed || again != enabled {
+				t.Fatalf("enabling twice changed the file: %v\n%s", err, again)
+			}
+
+			disabled, changed, err := ApplyToContent(enabled, testDirective, inherited, false)
+			if err != nil || !changed {
+				t.Fatalf("disable: changed=%v err=%v", changed, err)
+			}
+			if disabled != c.in {
+				t.Fatalf("the file is not restored:\n--- got\n%s\n--- want\n%s", disabled, c.in)
+			}
+			if _, any, _ := Inspected(disabled); any {
+				t.Fatal("still inspected")
+			}
+		})
+	}
+}
+
+func TestApplyKeepsLoggingOffAtTheHTTPLevel(t *testing.T) {
+	// With "access_log off" in the http block nothing is inherited.
+	in := "server {\n    listen 80;\n}\n"
+	out, _, err := ApplyToContent(in, testDirective, nil, true)
+	if err != nil || strings.Contains(out, markerInherited) || !strings.Contains(out, testDirective) {
+		t.Fatalf("err=%v\n%s", err, out)
+	}
+}
+
+func TestApplyNeedsAServer(t *testing.T) {
+	if _, _, err := ApplyToContent("upstream app { server 127.0.0.1:8080; }\n", testDirective, nil, true); err != ErrNoServerBlock {
+		t.Fatalf("err = %v", err)
+	}
+	if _, _, err := ApplyToContent("server {", testDirective, nil, true); err == nil {
+		t.Fatal("a broken file is refused")
+	}
+}
