@@ -45,6 +45,8 @@ export interface InspectFilter {
   min_duration_ms?: number
   /** Keeps larger requests, such as uploads. */
   min_bytes_received?: number
+  /** A condition tree as JSON, see views/inspect/where.ts. */
+  where?: string
 }
 
 /** The columns events can be sorted by. */

@@ -3,7 +3,7 @@ import { SEVERITY_BY_RANK } from '@/api/inspect'
 import gettext from '@/gettext'
 
 /** The fields a person can search, in the order the filter bar offers them. */
-export type FilterField = Exclude<keyof InspectFilter, 'from' | 'to' | 'flagged' | 'min_severity' | 'min_duration_ms' | 'min_bytes_received'>
+export type FilterField = Exclude<keyof InspectFilter, 'from' | 'to' | 'flagged' | 'min_severity' | 'min_duration_ms' | 'min_bytes_received' | 'where'>
 
 // Labels are resolved on every call so a language switch is reflected.
 export function fieldLabel(field: keyof InspectFilter | InspectDimension): string {
@@ -27,6 +27,7 @@ export function fieldLabel(field: keyof InspectFilter | InspectDimension): strin
     flagged: $gettext('With Findings'),
     min_duration_ms: $gettext('Slower Than (ms)'),
     min_bytes_received: $gettext('Larger Than'),
+    where: $gettext('Conditions'),
   }
   return labels[field] ?? field
 }

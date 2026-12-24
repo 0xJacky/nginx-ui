@@ -38,6 +38,7 @@ const FIELD_KEYS: (keyof InspectFilter)[] = [
   'flagged',
   'min_duration_ms',
   'min_bytes_received',
+  'where',
 ]
 
 function first(value: LocationQuery[string]): string | undefined {
