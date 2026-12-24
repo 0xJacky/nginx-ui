@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InspectDimension, InspectFilter, InspectTopRow } from '@/api/inspect'
 import inspect from '@/api/inspect'
-import { categoryLabel, countryLabel, fieldLabel, formatCount, formatMs } from '../labels'
+import { categoryLabel, countryLabel, fieldLabel, formatCount, formatMs, statusLabel } from '../labels'
 
 const props = withDefaults(defineProps<{
   dimension: InspectDimension
@@ -47,6 +47,8 @@ function display(row: InspectTopRow) {
     return $gettext('(none)')
   if (props.dimension === 'country')
     return countryLabel(row.value)
+  if (props.dimension === 'status')
+    return statusLabel(row.value)
   if (props.dimension === 'category')
     return categoryLabel(row.value)
   return row.value
