@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { InspectStatus } from '@/api/inspect'
+
+const props = defineProps<{
+  status: InspectStatus | null
+}>()
+
+/** The one condition worth telling, most blocking first. */
+const notice = computed(() => {
+  const status = props.status
+  if (!status)
+    return null
+  if (!status.enabled) {
+    return {
+      type: 'info' as const,
+      title: $gettext('Traffic inspection is turned off'),
+      description: $gettext('Turn it on in the preferences. Nginx then sends every request of the sites you choose to Nginx UI, without writing log files.'),
+      action: {
+        label: $gettext('Open preferences'),
+        to: {
+          path: '/preference',
+          query: { tab: 'inspect' },
+        },
+      },
+    }
+  }
+  if (status.error) {
+    return {
+      type: 'error' as const,
+      title: $gettext('Traffic inspection is not running'),
+      description: status.error,
+      action: {
+        label: $gettext('Open preferences'),
+        to: {
+          path: '/preference',
+          query: { tab: 'inspect' },
+        },
+      },
+    }
+  }
+  if (status.running && status.receiver.received === 0) {
+    return {
+      type: 'info' as const,
+      title: $gettext('No traffic received yet'),
+      description: $gettext('Choose the sites and streams to inspect. Their requests appear here as soon as nginx serves them.'),
+      action: {
+        label: $gettext('Choose sites'),
+        to: { path: '/intelligence/coverage' },
+      },
+    }
+  }
+  return null
+})
+</script>
+
+<template>
+  <AAlert
+    v-if="notice"
+    class="mb-4"
+    show-icon
+    :type="notice.type"
+    :title="notice.title"
+    :description="notice.description"
+  >
+    <template #action>
+      <RouterLink :to="notice.action.to">
+        <AButton size="small">
+          {{ notice.action.label }}
+        </AButton>
+      </RouterLink>
+    </template>
+  </AAlert>
+</template>

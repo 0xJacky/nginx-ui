@@ -16,6 +16,7 @@ import { dashboardRoutes } from './modules/dashboard'
 import { dnsRoutes } from './modules/dns'
 import { errorRoutes } from './modules/error'
 import { ingressRoutes } from './modules/ingress'
+import { inspectRoutes } from './modules/inspect'
 import { namespacesRoutes } from './modules/namespaces'
 import { nginxLogRoutes } from './modules/nginx_log'
 import { nodesRoutes } from './modules/nodes'
@@ -49,6 +50,7 @@ const mainLayoutChildren: RouteRecordRaw[] = [
   ...accessListsRoutes,
   ...basicAuthRoutes,
   ...securityRoutes,
+  ...inspectRoutes,
   ...configRoutes,
   ...certificatesRoutes,
   ...dnsRoutes,
