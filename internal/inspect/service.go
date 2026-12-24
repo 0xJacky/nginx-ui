@@ -143,6 +143,15 @@ func Start(ctx context.Context) {
 	lifecycle.root = ctx
 	lifecycle.Unlock()
 	Restart()
+	// An upgrade of Nginx UI or of nginx can change the log formats: the
+	// fields of a new version, or variables nginx now offers. Writing them
+	// again on start moves inspected sites over; a format that did not
+	// change is left alone and nginx is not reloaded.
+	if settings.InspectSettings.Enabled {
+		if err := RefreshFormats(); err != nil {
+			logger.Warn("inspect: write log formats:", err)
+		}
+	}
 }
 
 // Restart stops the running service, waits for it to write its last batch
