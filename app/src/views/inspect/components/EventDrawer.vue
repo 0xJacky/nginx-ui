@@ -5,9 +5,10 @@ import { useClipboard, useWindowSize } from '@vueuse/core'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
-import { categoryLabel, countryLabel, formatMs, statusColor } from '../labels'
+import { categoryLabel, formatMs, originLabel } from '../labels'
 import BlockModal from './BlockModal.vue'
 import SeverityTag from './SeverityTag.vue'
+import StatusTag from './StatusTag.vue'
 
 const props = defineProps<{
   /** A stored event to load. */
@@ -149,9 +150,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
 
       <template v-else-if="event">
         <AFlex wrap gap="small" align="center" class="mb-4">
-          <ATag :color="statusColor(event.status)">
-            {{ event.status }}
-          </ATag>
+          <StatusTag :status="event.status" />
           <span>{{ dayjs(event.time).format('YYYY-MM-DD HH:mm:ss.SSS') }}</span>
           <span>{{ formatMs(event.duration * 1000) }}</span>
           <span>{{ bytesToSize(event.bytes_sent) }}</span>
@@ -201,7 +200,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
             {{ event.remote_addr }}:{{ event.remote_port }}
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Country')">
-            {{ countryLabel(event.country) || $gettext('Unknown') }}
+            {{ originLabel(event.country, event.remote_addr) || $gettext('Unknown') }}
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Server')">
             {{ event.server_addr }}:{{ event.server_port }}
