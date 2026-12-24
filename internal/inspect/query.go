@@ -42,6 +42,9 @@ type Filter struct {
 	MinDurationMs int64 `json:"min_duration_ms,omitempty" form:"min_duration_ms"`
 	// MinBytesReceived keeps larger requests, such as uploads.
 	MinBytesReceived int64 `json:"min_bytes_received,omitempty" form:"min_bytes_received"`
+	// Where is a condition tree as JSON, see Where: groups of conditions
+	// joined by and or or, for what the single fields can not say.
+	Where string `json:"where,omitempty" form:"where"`
 }
 
 // ErrBadFilter is returned for a filter value that cannot be used.
@@ -141,6 +144,19 @@ func (f Filter) events(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	if f.MinBytesReceived > 0 {
 		q = q.Where("bytes_received >= ?", f.MinBytesReceived)
 	}
+	if f.Where != "" {
+		w, err := parseWhere(f.Where)
+		if err != nil {
+			return nil, err
+		}
+		clause, args, err := w.sql()
+		if err != nil {
+			return nil, err
+		}
+		if clause != "" {
+			q = q.Where(clause, args...)
+		}
+	}
 	if f.MinDurationMs > 0 {
 		q = q.Where("duration_ms >= ?", f.MinDurationMs)
 	}
@@ -179,7 +195,7 @@ func (f Filter) findings(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	if rank := severityRank(f.MinSeverity); rank > 0 {
 		q = q.Where("severity >= ?", rank)
 	}
-	if f.Method != "" || f.Status != "" || f.Upstream != "" || f.SNI != "" || f.TLSProtocol != "" || f.UserAgent != "" || f.ServerPort != 0 || f.MinDurationMs > 0 || f.MinBytesReceived > 0 {
+	if f.Method != "" || f.Status != "" || f.Upstream != "" || f.SNI != "" || f.TLSProtocol != "" || f.UserAgent != "" || f.ServerPort != 0 || f.MinDurationMs > 0 || f.MinBytesReceived > 0 || f.Where != "" {
 		sub := f
 		sub.Rule, sub.Category, sub.MinSeverity, sub.Flagged = "", "", "", false
 		events, err := sub.events(db.Session(&gorm.Session{NewDB: true}), now)
