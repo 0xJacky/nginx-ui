@@ -66,8 +66,12 @@ type Usage struct {
 }
 
 func (s *Store) pragma(ctx context.Context, name string) int64 {
+	// Row() returns nil when the statement fails, as it does once ctx is
+	// cancelled, so Scan of gorm, which reports the error, is used instead.
 	var v int64
-	s.db.WithContext(ctx).Raw("PRAGMA " + name).Row().Scan(&v)
+	if err := s.db.WithContext(ctx).Raw("PRAGMA " + name).Scan(&v).Error; err != nil {
+		return 0
+	}
 	return v
 }
 
@@ -88,7 +92,7 @@ func (s *Store) Usage(ctx context.Context) Usage {
 	db.Model(&EventRow{}).Count(&u.Events)
 	db.Model(&FindingRow{}).Count(&u.Findings)
 	db.Model(&RollupRow{}).Count(&u.Rollups)
-	db.Model(&EventRow{}).Select("COALESCE(MIN(ts), 0)").Row().Scan(&u.OldestEvent)
+	db.Model(&EventRow{}).Select("COALESCE(MIN(ts), 0)").Scan(&u.OldestEvent)
 	return u
 }
 
@@ -109,7 +113,7 @@ func (s *Store) evict(ctx context.Context, budget int64) (int64, error) {
 		}
 		remove := max(int64(float64(count)*float64(used-target)/float64(used)), deleteChunk/10)
 		var cutoff int64
-		err := s.db.WithContext(ctx).Model(&EventRow{}).Select("ts").Order("ts").Offset(int(min(remove, count-1))).Limit(1).Row().Scan(&cutoff)
+		err := s.db.WithContext(ctx).Model(&EventRow{}).Select("ts").Order("ts").Offset(int(min(remove, count-1))).Limit(1).Scan(&cutoff).Error
 		if err != nil {
 			return total, err
 		}
