@@ -74,6 +74,7 @@ var serviceTokenWriteGETPaths = map[string]struct{}{
 	"/api/inspect/events":     {},
 	"/api/inspect/events/:id": {},
 	"/api/inspect/findings":   {},
+	"/api/inspect/live":       {},
 	// Changes nothing, but returns older log lines. The other routes that do
 	// are POST requests and need the same scope.
 	"/api/nginx_log/entries": {},

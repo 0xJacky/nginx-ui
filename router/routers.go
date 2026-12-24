@@ -216,5 +216,6 @@ var ProxiedWebSocketRouters = []func(*gin.RouterGroup){
 	system.InitWebSocketRouter,
 	nginx.InitWebSocketRouter,
 	cluster.InitWebSocketRouter,
+	inspect.InitWebSocketRouter,
 	func(w *gin.RouterGroup) { w.GET("/geolite/download", geolite.DownloadGeoLiteDB) },
 }

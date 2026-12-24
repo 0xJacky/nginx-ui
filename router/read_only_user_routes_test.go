@@ -98,6 +98,7 @@ var refusedReads = []string{
 	"GET /api/inspect/events",
 	"GET /api/inspect/events/:id",
 	"GET /api/inspect/findings",
+	"GET /api/inspect/live",
 	// The host cannot tell what a plugin does on a request.
 	"GET /api/plugins/:id/http/*path",
 }
