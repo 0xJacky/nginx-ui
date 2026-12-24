@@ -187,7 +187,9 @@ func GetTop(c *gin.Context) {
 }
 
 // GetEvents lists stored events, newest first. before is the next cursor of
-// the previous page.
+// the previous page. With sort (a column) and order ("asc" or "desc") the
+// list is sorted instead and pages by offset, the next_offset of the previous
+// page.
 func GetEvents(c *gin.Context) {
 	svc := service(c)
 	if svc == nil {
@@ -197,7 +199,14 @@ func GetEvents(c *gin.Context) {
 	if !ok {
 		return
 	}
-	page, err := svc.Store.Events(c.Request.Context(), f, cast.ToUint64(c.Query("before")), cast.ToInt(c.DefaultQuery("limit", "50")), time.Now())
+	var page *inspect.Page
+	var err error
+	limit := cast.ToInt(c.DefaultQuery("limit", "50"))
+	if sortBy := c.Query("sort"); sortBy != "" {
+		page, err = svc.Store.SortedEvents(c.Request.Context(), f, sortBy, c.Query("order") != "asc", cast.ToInt(c.Query("offset")), limit, time.Now())
+	} else {
+		page, err = svc.Store.Events(c.Request.Context(), f, cast.ToUint64(c.Query("before")), limit, time.Now())
+	}
 	if err != nil {
 		queryError(c, err)
 		return
