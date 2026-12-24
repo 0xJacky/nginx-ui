@@ -1,17 +1,18 @@
 <script setup lang="ts">
+import type { InspectColumn } from './composables/useInspectTable'
 import type { BlocklistSource } from '@/api/blocklist'
 import type { InspectBlock, InspectStatus } from '@/api/inspect'
 import { PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
 import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import blocklistSource from '@/api/blocklist'
 import inspect, { INSPECT_BLOCKLIST_KIND } from '@/api/inspect'
 import { useReadOnly } from '@/composables/useReadOnly'
 import ApplyBlocklistModal from '@/views/security/components/ApplyBlocklistModal.vue'
 import BlockModal from './components/BlockModal.vue'
-import { countryLabel } from './labels'
-
-dayjs.extend(relativeTime)
+import ColumnSettings from './components/ColumnSettings.vue'
+import { useInspectTable } from './composables/useInspectTable'
+import { useTimeFormat } from './composables/useTimeFormat'
+import { addressScope, addressScopeLabel, countryLabel } from './labels'
 
 const { isReadOnly } = useReadOnly()
 const { message } = useGlobalApp()
@@ -121,38 +122,55 @@ const originOptions = computed(() => [
   },
 ])
 
-const columns = computed(() => [
+const { formatTime, fullTime } = useTimeFormat()
+
+function timeOf(value: string | null | undefined) {
+  return value
+    ? dayjs(value).valueOf()
+    : Number.MAX_SAFE_INTEGER
+}
+
+const columnDefs = computed<InspectColumn<InspectBlock>[]>(() => [
   {
     title: $gettext('Blocked'),
     key: 'target',
-    width: 220,
+    width: 240,
+    compare: (a, b) => (a.country || a.cidr).localeCompare(b.country || b.cidr),
   },
   {
     title: $gettext('Origin'),
     key: 'origin',
-    width: 110,
+    width: 120,
+    compare: (a, b) => a.origin.localeCompare(b.origin),
   },
   {
     title: $gettext('Reason'),
     key: 'reason',
+    width: 320,
     ellipsis: true,
   },
   {
     title: $gettext('Since'),
     key: 'created_at',
-    width: 130,
+    width: 170,
+    compare: (a, b) => timeOf(a.created_at) - timeOf(b.created_at),
   },
   {
     title: $gettext('Ends'),
     key: 'expires_at',
-    width: 130,
+    width: 170,
+    compare: (a, b) => timeOf(a.expires_at) - timeOf(b.expires_at),
   },
   {
     title: $gettext('Actions'),
     key: 'actions',
     width: 110,
+    pin: 'right',
+    fixed: true,
   },
 ])
+
+const table = useInspectTable<InspectBlock>('blocks', columnDefs)
 </script>
 
 <template>
@@ -218,23 +236,36 @@ const columns = computed(() => [
       <AFlex wrap gap="small" align="center" class="mb-4">
         <AInputSearch v-model:value="search" class="w-full md:w-72" allow-clear :placeholder="$gettext('Search address, country or reason')" />
         <ASegmented v-model:value="origin" :options="originOptions" />
+        <div class="flex-1" />
+        <ColumnSettings
+          :choices="table.choices.value"
+          @visible="table.setVisible"
+          @move="table.move"
+          @reset="table.reset"
+        />
       </AFlex>
 
       <ATable
         size="small"
-        :columns="columns"
+        :columns="table.columns.value"
         :data-source="visible"
         :loading="isLoading"
         :pagination="{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }"
-        :scroll="{ x: 800 }"
+        :scroll="{ x: table.scrollX.value }"
         row-key="id"
+        @resize-column="table.onResize"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'target'">
             <template v-if="record.country">
               {{ countryLabel(record.country) }}
             </template>
-            <span v-else class="tabular-nums">{{ record.cidr }}</span>
+            <template v-else>
+              <span class="tabular-nums">{{ record.cidr }}</span>
+              <ATag v-if="addressScope(record.cidr.split('/')[0])" class="ml-2">
+                {{ addressScopeLabel(addressScope(record.cidr.split('/')[0])) }}
+              </ATag>
+            </template>
           </template>
           <template v-else-if="column.key === 'origin'">
             <ATag :color="record.origin === 'auto' ? 'purple' : 'blue'">
@@ -246,13 +277,13 @@ const columns = computed(() => [
             <span v-if="record.created_by" class="text-xs text-gray-500 dark:text-gray-400"> · {{ record.created_by }}</span>
           </template>
           <template v-else-if="column.key === 'created_at'">
-            <ATooltip :title="dayjs(record.created_at).format('YYYY-MM-DD HH:mm:ss')">
-              {{ dayjs(record.created_at).fromNow() }}
+            <ATooltip :title="fullTime(record.created_at)">
+              {{ formatTime(record.created_at) }}
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'expires_at'">
-            <ATooltip v-if="record.expires_at" :title="dayjs(record.expires_at).format('YYYY-MM-DD HH:mm:ss')">
-              {{ dayjs(record.expires_at).fromNow() }}
+            <ATooltip v-if="record.expires_at" :title="fullTime(record.expires_at)">
+              {{ formatTime(record.expires_at) }}
             </ATooltip>
             <span v-else>{{ $gettext('Until removed') }}</span>
           </template>

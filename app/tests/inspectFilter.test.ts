@@ -3,7 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { compactFilter } from '@/api/inspect'
 import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery } from '@/views/inspect/composables/useInspectFilter'
-import { countryFlag, countryLabel, formatMs, formatPercent } from '@/views/inspect/labels'
+import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
+import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusLabel } from '@/views/inspect/labels'
 
 // The option types are unions of every chart and axis, so read them loosely here.
 // eslint-disable-next-line ts/no-explicit-any
@@ -132,5 +133,42 @@ describe('buildTimeOption', () => {
     const findings = buildTimeOption('findings', points, false, labels) as Loose
     expect(findings.series).toHaveLength(1)
     expect(findings.legend).toBeUndefined()
+  })
+})
+
+describe('statusLabel', () => {
+  test('names well-known codes and keeps others bare', () => {
+    expect(statusLabel(404)).toBe('404 Not Found')
+    expect(statusLabel('499')).toBe('499 Client Closed Request (nginx)')
+    expect(statusLabel(299)).toBe('299')
+    expect(statusLabel(0)).toBe('')
+  })
+})
+
+describe('addressScope', () => {
+  test('tells loopback, internal, VPN and link-local addresses apart', () => {
+    expect(addressScope('127.0.0.1')).toBe('loopback')
+    expect(addressScope('::1')).toBe('loopback')
+    expect(addressScope('10.1.2.3')).toBe('internal')
+    expect(addressScope('172.16.0.1')).toBe('internal')
+    expect(addressScope('172.32.0.1')).toBe('')
+    expect(addressScope('192.168.1.10')).toBe('internal')
+    expect(addressScope('fd12:3456::1')).toBe('internal')
+    expect(addressScope('fc::1')).toBe('')
+    expect(addressScope('100.64.0.1')).toBe('vpn')
+    expect(addressScope('100.128.0.1')).toBe('')
+    expect(addressScope('fd7a:115c:a1e0::1')).toBe('vpn')
+    expect(addressScope('169.254.1.1')).toBe('link-local')
+    expect(addressScope('fe80::1%eth0')).toBe('link-local')
+    expect(addressScope('::ffff:192.168.0.1')).toBe('internal')
+    expect(addressScope('8.8.8.8')).toBe('')
+    expect(addressScope('2001:db8::1')).toBe('')
+  })
+})
+
+describe('formatTimeAs', () => {
+  test('formats in UTC and leaves empty values empty', () => {
+    expect(formatTimeAs(Date.UTC(2026, 0, 31, 13, 5, 9), 'utc')).toBe('2026-01-31 13:05:09 UTC')
+    expect(formatTimeAs(0, 'datetime')).toBe('')
   })
 })

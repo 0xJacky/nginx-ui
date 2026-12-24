@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import type { InspectColumn } from './composables/useInspectTable'
 import type { InspectDimension, InspectFindingRow, InspectStatus } from '@/api/inspect'
-import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
+import ColumnSettings from './components/ColumnSettings.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
 import SeverityTag from './components/SeverityTag.vue'
 import TopTable from './components/TopTable.vue'
 import { useInspectFilter } from './composables/useInspectFilter'
-import { categoryLabel, countryLabel } from './labels'
+import { useInspectTable } from './composables/useInspectTable'
+import { useTimeFormat } from './composables/useTimeFormat'
+import { categoryLabel, originLabel } from './labels'
 
 const { filter, fields, range, active, setRange, setField, drill, reset, refresh } = useInspectFilter()
 
@@ -58,45 +61,64 @@ async function load(more = false) {
 
 watch(filter, () => load(), { immediate: true, deep: true })
 
-const columns = computed(() => [
+const { timeFormat, formatTime, fullTime } = useTimeFormat()
+
+function byText<K extends keyof InspectFindingRow>(key: K) {
+  return (a: InspectFindingRow, b: InspectFindingRow) => String(a[key] ?? '').localeCompare(String(b[key] ?? ''))
+}
+
+const columnDefs = computed<InspectColumn<InspectFindingRow>[]>(() => [
   {
     title: $gettext('Time'),
     key: 'ts',
-    width: 110,
+    width: timeFormat.value === 'time' || timeFormat.value === 'relative'
+      ? 120
+      : 200,
+    compare: (a, b) => a.ts - b.ts,
   },
   {
     title: $gettext('Severity'),
     key: 'severity',
     width: 120,
+    compare: (a, b) => a.severity - b.severity,
   },
   {
     title: $gettext('Finding'),
     key: 'title',
+    width: 280,
     ellipsis: true,
+    compare: byText('title'),
   },
   {
     title: $gettext('Evidence'),
     key: 'evidence',
+    width: 260,
     ellipsis: true,
   },
   {
     title: $gettext('Client'),
     key: 'client',
     width: 150,
+    ellipsis: true,
+    compare: byText('client'),
   },
   {
     title: $gettext('Country'),
     key: 'country',
     width: 170,
     ellipsis: true,
+    compare: byText('country'),
   },
   {
     title: $gettext('Host'),
     key: 'host',
-    width: 180,
+    width: 200,
     ellipsis: true,
+    compare: byText('host'),
   },
 ])
+
+const table = useInspectTable<InspectFindingRow>('findings', columnDefs)
 
 function rowClassName(row: InspectFindingRow) {
   return row.event_id
@@ -139,21 +161,30 @@ function rowProps(row: InspectFindingRow) {
     </ARow>
 
     <ACard size="small" :title="$gettext('Findings')">
+      <template #extra>
+        <ColumnSettings
+          :choices="table.choices.value"
+          @visible="table.setVisible"
+          @move="table.move"
+          @reset="table.reset"
+        />
+      </template>
       <ATable
         size="small"
-        :columns="columns"
+        :columns="table.columns.value"
         :data-source="rows"
         :loading="isLoading"
         :pagination="false"
-        :scroll="{ x: 1150 }"
+        :scroll="{ x: table.scrollX.value }"
         :on-row="rowProps"
         :row-class-name="rowClassName"
         row-key="id"
+        @resize-column="table.onResize"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'ts'">
-            <ATooltip :title="dayjs(record.ts).format('YYYY-MM-DD HH:mm:ss.SSS')">
-              {{ dayjs(record.ts).format('MM-DD HH:mm') }}
+            <ATooltip :title="fullTime(record.ts)">
+              <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'severity'">
@@ -175,7 +206,7 @@ function rowProps(row: InspectFindingRow) {
             <span class="tabular-nums">{{ record.client }}</span>
           </template>
           <template v-else-if="column.key === 'country'">
-            {{ countryLabel(record.country) }}
+            {{ originLabel(record.country, record.client) }}
           </template>
           <template v-else-if="column.key === 'host'">
             <div class="truncate">

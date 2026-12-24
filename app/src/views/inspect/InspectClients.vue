@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import type { InspectColumn } from './composables/useInspectTable'
 import type { InspectBlock, InspectClient, InspectStatus } from '@/api/inspect'
 import { ReloadOutlined, StopOutlined, UnorderedListOutlined } from '@antdv-next/icons'
 import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import inspect from '@/api/inspect'
 import BlockModal from './components/BlockModal.vue'
+import ColumnSettings from './components/ColumnSettings.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
-import { formatCount } from './labels'
-
-dayjs.extend(relativeTime)
+import { useInspectTable } from './composables/useInspectTable'
+import { useTimeFormat } from './composables/useTimeFormat'
+import { addressScope, addressScopeLabel, formatCount } from './labels'
 
 const router = useRouter()
 
@@ -54,51 +55,70 @@ const visible = computed(() => {
 
 const maxScore = computed(() => Math.max(1, ...clients.value.map(c => c.score)))
 
-const columns = computed(() => [
+const { formatTime, fullTime } = useTimeFormat()
+
+const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Client'),
     key: 'addr',
-    width: 200,
+    width: 240,
+    compare: (a, b) => a.addr.localeCompare(b.addr),
   },
   {
     title: $gettext('Risk Score'),
     key: 'score',
     width: 200,
+    compare: (a, b) => a.score - b.score,
   },
   {
     title: $gettext('Requests'),
     key: 'requests',
-    width: 100,
-    align: 'right' as const,
+    width: 110,
+    align: 'right',
+    compare: (a, b) => a.requests - b.requests,
   },
   {
     title: $gettext('Errors'),
     key: 'errors',
-    width: 90,
-    align: 'right' as const,
+    width: 100,
+    align: 'right',
+    compare: (a, b) => a.errors - b.errors,
   },
   {
     title: $gettext('Findings'),
     key: 'findings',
-    width: 90,
-    align: 'right' as const,
+    width: 100,
+    align: 'right',
+    compare: (a, b) => a.findings - b.findings,
   },
   {
     title: $gettext('Recent Rules'),
     key: 'last_rules',
+    width: 260,
+  },
+  {
+    title: $gettext('First Seen'),
+    key: 'first_seen',
+    width: 160,
+    hidden: true,
+    compare: (a, b) => dayjs(a.first_seen).valueOf() - dayjs(b.first_seen).valueOf(),
   },
   {
     title: $gettext('Last Seen'),
     key: 'last_seen',
-    width: 130,
+    width: 160,
+    compare: (a, b) => dayjs(a.last_seen).valueOf() - dayjs(b.last_seen).valueOf(),
   },
   {
     title: $gettext('Actions'),
     key: 'actions',
-    width: 200,
-    fixed: 'right' as const,
+    width: 210,
+    pin: 'right',
+    fixed: true,
   },
 ])
+
+const table = useInspectTable<InspectClient>('clients', columnDefs)
 
 function showEvents(client: InspectClient) {
   router.push({
@@ -134,19 +154,30 @@ function openBlock(client: InspectClient) {
         <span class="text-xs text-gray-500 dark:text-gray-400">
           {{ $gettext('Scores decay by half every hour. Clients are tracked since inspection started.') }}
         </span>
+        <div class="flex-1" />
+        <ColumnSettings
+          :choices="table.choices.value"
+          @visible="table.setVisible"
+          @move="table.move"
+          @reset="table.reset"
+        />
       </AFlex>
       <ATable
         size="small"
-        :columns="columns"
+        :columns="table.columns.value"
         :data-source="visible"
         :loading="isLoading"
         :pagination="{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }"
-        :scroll="{ x: 1100 }"
+        :scroll="{ x: table.scrollX.value }"
         row-key="addr"
+        @resize-column="table.onResize"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'addr'">
             <span class="tabular-nums">{{ record.addr }}</span>
+            <ATag v-if="addressScope(record.addr)" class="ml-2">
+              {{ addressScopeLabel(addressScope(record.addr)) }}
+            </ATag>
             <ATag v-if="blocked.has(record.addr)" color="error" class="ml-2">
               <StopOutlined />
               {{ $gettext('Blocked') }}
@@ -172,9 +203,14 @@ function openBlock(client: InspectClient) {
               {{ rule }}
             </ATag>
           </template>
+          <template v-else-if="column.key === 'first_seen'">
+            <ATooltip :title="fullTime(record.first_seen)">
+              {{ formatTime(record.first_seen) }}
+            </ATooltip>
+          </template>
           <template v-else-if="column.key === 'last_seen'">
-            <ATooltip :title="dayjs(record.last_seen).format('YYYY-MM-DD HH:mm:ss')">
-              {{ dayjs(record.last_seen).fromNow() }}
+            <ATooltip :title="fullTime(record.last_seen)">
+              {{ formatTime(record.last_seen) }}
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'actions'">
