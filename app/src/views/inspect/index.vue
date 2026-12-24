@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EntryItem } from '@/components/EntryGrid/types'
-import { DashboardOutlined, DeploymentUnitOutlined, ProfileOutlined, SafetyOutlined, StopOutlined, TeamOutlined } from '@antdv-next/icons'
+import { BarChartOutlined, DashboardOutlined, DeploymentUnitOutlined, ProfileOutlined, SafetyOutlined, StopOutlined, TeamOutlined } from '@antdv-next/icons'
 import EntryGrid from '@/components/EntryGrid/EntryGrid.vue'
 
 const entries = computed<EntryItem[]>(() => [
@@ -9,6 +9,12 @@ const entries = computed<EntryItem[]>(() => [
     description: $gettext('Traffic, errors, latency and findings over time, with the top hosts, paths, clients and countries. Click any value to drill in.'),
     path: '/intelligence/overview',
     icon: DashboardOutlined,
+  },
+  {
+    title: $gettext('Traffic'),
+    description: $gettext('Traffic overall and per site, the busiest sites, clients and routes, and shares by status, method, country and TLS.'),
+    path: '/intelligence/traffic',
+    icon: BarChartOutlined,
   },
   {
     title: $gettext('Events'),

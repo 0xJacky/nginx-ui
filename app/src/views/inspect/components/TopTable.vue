@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import type { InspectDimension, InspectFilter, InspectTopRow } from '@/api/inspect'
+import type { InspectDimension, InspectFilter, InspectTopBy, InspectTopRow } from '@/api/inspect'
 import inspect from '@/api/inspect'
-import { categoryLabel, countryLabel, fieldLabel, formatCount, formatMs, statusLabel } from '../labels'
+import { bytesToSize } from '@/lib/helper'
+import { addressScope, addressScopeLabel, categoryLabel, countryLabel, fieldLabel, formatCount, formatMs, statusLabel } from '../labels'
 
 const props = withDefaults(defineProps<{
   dimension: InspectDimension
   filter: InspectFilter
   limit?: number
+  /** Ranks by requests, or by bytes for the busiest by traffic. */
+  by?: InspectTopBy
+  /** Replaces the title, which is the dimension. */
+  title?: string
   /** Changes on every refresh, so the panel reloads with the others. */
   reloadKey?: number
 }>(), {
   limit: 8,
+  by: 'requests',
+  title: undefined,
   reloadKey: 0,
 })
 
@@ -22,13 +29,33 @@ const rows = ref<InspectTopRow[]>([])
 const isLoading = ref(false)
 const hasError = ref(false)
 
-const maxRequests = computed(() => Math.max(1, ...rows.value.map(r => r.requests)))
+/** The number a row is ranked and drawn by. */
+function measure(row: InspectTopRow) {
+  switch (props.by) {
+    case 'bytes':
+      return row.bytes + (row.bytes_received ?? 0)
+    case 'bytes_sent':
+      return row.bytes
+    case 'bytes_received':
+      return row.bytes_received ?? 0
+    default:
+      return row.requests
+  }
+}
+
+function measureLabel(row: InspectTopRow) {
+  return props.by === 'requests'
+    ? formatCount(row.requests)
+    : bytesToSize(measure(row))
+}
+
+const maxMeasure = computed(() => Math.max(1, ...rows.value.map(measure)))
 
 async function load() {
   isLoading.value = true
   hasError.value = false
   try {
-    const res = await inspect.getTop(props.filter, props.dimension, props.limit)
+    const res = await inspect.getTop(props.filter, props.dimension, props.limit, props.by)
     rows.value = res.rows ?? []
   }
   catch {
@@ -40,7 +67,12 @@ async function load() {
   }
 }
 
-watch(() => [props.filter, props.dimension, props.reloadKey], load, { immediate: true, deep: true })
+watch(() => [
+  props.filter,
+  props.dimension,
+  props.by,
+  props.reloadKey,
+], load, { immediate: true, deep: true })
 
 function display(row: InspectTopRow) {
   if (!row.value)
@@ -54,13 +86,20 @@ function display(row: InspectTopRow) {
   return row.value
 }
 
+/** Internal, VPN or Loopback, for a client address. */
+function scope(row: InspectTopRow) {
+  return props.dimension === 'client'
+    ? addressScope(row.value)
+    : ''
+}
+
 function share(row: InspectTopRow) {
-  return `${Math.max(2, Math.round(row.requests / maxRequests.value * 100))}%`
+  return `${Math.max(2, Math.round(measure(row) / maxMeasure.value * 100))}%`
 }
 </script>
 
 <template>
-  <ACard size="small" :title="fieldLabel(dimension)" :loading="isLoading && !rows.length" class="h-full">
+  <ACard size="small" :title="title ?? fieldLabel(dimension)" :loading="isLoading && !rows.length" class="h-full">
     <AEmpty v-if="!rows.length && !isLoading" :image="undefined" :description="hasError ? $gettext('Could not load') : $gettext('No data')" />
     <ul v-else class="top-list m-0 list-none p-0">
       <li v-for="row in rows" :key="row.value" class="top-row">
@@ -72,9 +111,13 @@ function share(row: InspectTopRow) {
         >
           <span class="top-bar" :style="{ width: share(row) }" />
           <span class="top-label truncate">{{ display(row) }}</span>
-          <span class="top-value">{{ formatCount(row.requests) }}</span>
+          <ATag v-if="scope(row)" class="top-scope" :bordered="false">
+            {{ addressScopeLabel(scope(row)) }}
+          </ATag>
+          <span class="top-value">{{ measureLabel(row) }}</span>
         </button>
         <div class="top-meta">
+          <span v-if="by !== 'requests'">{{ $ngettext('%{n} request', '%{n} requests', row.requests, { n: formatCount(row.requests) }) }}</span>
           <span v-if="row.errors" class="text-pink-600 dark:text-pink-400">{{ $gettext('5xx') }} {{ formatCount(row.errors) }}</span>
           <span v-if="row.denied">{{ $gettext('4xx') }} {{ formatCount(row.denied) }}</span>
           <span v-if="row.flagged" class="text-red-600 dark:text-red-400">{{ $gettext('Flagged') }} {{ formatCount(row.flagged) }}</span>
@@ -128,6 +171,11 @@ function share(row: InspectTopRow) {
   position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.top-scope {
+  position: relative;
+  margin: 0;
 }
 
 .top-value {

@@ -55,6 +55,8 @@ const option = computed(() => buildTimeOption(props.kind, props.points, theme.va
   avg_ms: $gettext('Average'),
   p95_ms: $gettext('95th percentile'),
   findings: $gettext('Findings'),
+  bytes_sent: $gettext('Sent'),
+  bytes_received: $gettext('Received'),
 }))
 </script>
 
