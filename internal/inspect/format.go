@@ -27,16 +27,16 @@ const (
 // configuration test, so only known ones are used.
 type Capabilities struct {
 	// HTTPSSL is ngx_http_ssl_module: $ssl_protocol, $ssl_cipher, ...
-	HTTPSSL bool
+	HTTPSSL bool `json:"http_ssl"`
 	// ALPN is $ssl_alpn_protocol, nginx 1.21.4 and later.
-	ALPN bool
+	ALPN bool `json:"alpn"`
 	// Stream is ngx_stream_module.
-	Stream bool
+	Stream bool `json:"stream"`
 	// StreamSSL is ngx_stream_ssl_module.
-	StreamSSL bool
+	StreamSSL bool `json:"stream_ssl"`
 	// StreamSSLPreread is ngx_stream_ssl_preread_module, which reads the SNI
 	// and ALPN of TLS that is passed through without being terminated.
-	StreamSSLPreread bool
+	StreamSSLPreread bool `json:"stream_ssl_preread"`
 }
 
 // FormatOptions selects what the HTTP format records beyond the fixed fields.
