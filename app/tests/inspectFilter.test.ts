@@ -1,0 +1,136 @@
+import type { InspectPoint } from '@/api/inspect'
+import { describe, expect, test } from 'bun:test'
+import { compactFilter } from '@/api/inspect'
+import { buildTimeOption } from '@/views/inspect/chartOptions'
+import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery } from '@/views/inspect/composables/useInspectFilter'
+import { countryFlag, countryLabel, formatMs, formatPercent } from '@/views/inspect/labels'
+
+// The option types are unions of every chart and axis, so read them loosely here.
+// eslint-disable-next-line ts/no-explicit-any
+type Loose = any
+
+describe('fieldsFromQuery', () => {
+  test('reads the fields a drill-down puts in the query', () => {
+    expect(fieldsFromQuery({
+      host: 'example.com',
+      status: '5xx',
+      server_port: '443',
+      flagged: 'true',
+      kind: 'stream',
+      min_severity: 'high',
+    })).toEqual({
+      host: 'example.com',
+      status: '5xx',
+      server_port: 443,
+      flagged: true,
+      kind: 'stream',
+      min_severity: 'high',
+    })
+  })
+
+  test('drops empty and invalid values and keys it does not know', () => {
+    expect(fieldsFromQuery({
+      host: '',
+      server_port: 'abc',
+      min_duration_ms: '-5',
+      flagged: 'false',
+      kind: 'ftp',
+      range: '24h',
+      unknown: 'x',
+    })).toEqual({})
+  })
+
+  test('takes the first of repeated values', () => {
+    expect(fieldsFromQuery({
+      client: ['203.0.113.1', '203.0.113.2'],
+    })).toEqual({ client: '203.0.113.1' })
+  })
+})
+
+describe('rangeFromQuery', () => {
+  test('accepts the presets only', () => {
+    expect(rangeFromQuery({ range: '24h' })).toBe('24h')
+    expect(rangeFromQuery({ range: '2y' })).toBe(DEFAULT_RANGE)
+    expect(rangeFromQuery({})).toBe(DEFAULT_RANGE)
+  })
+})
+
+describe('compactFilter', () => {
+  test('keeps only the fields that select something', () => {
+    expect(compactFilter({
+      host: 'a',
+      client: '',
+      flagged: false,
+      server_port: 0,
+      from: 10,
+    }))
+      .toEqual({ host: 'a', server_port: 0, from: 10 })
+  })
+})
+
+describe('labels', () => {
+  test('formats durations, ratios and flags', () => {
+    expect(formatMs(12.4)).toBe('12 ms')
+    expect(formatMs(1500)).toBe('1.50 s')
+    expect(formatPercent(0)).toBe('0%')
+    expect(formatPercent(0.0004)).toBe('<0.1%')
+    expect(formatPercent(0.0123)).toBe('1.2%')
+    expect(countryFlag('de')).toBe('🇩🇪')
+    expect(countryFlag('')).toBe('')
+    expect(countryLabel('de', 'en')).toBe('🇩🇪 Germany (DE)')
+    expect(countryLabel('', 'en')).toBe('')
+  })
+})
+
+describe('buildTimeOption', () => {
+  const points: InspectPoint[] = [
+    {
+      time: 60,
+      requests: 10,
+      status_2xx: 6,
+      status_3xx: 1,
+      status_4xx: 2,
+      status_5xx: 1,
+      bytes_sent: 0,
+      avg_ms: 12.6,
+      p95_ms: 40,
+      findings: 3,
+    },
+  ]
+  const labels = {
+    status_2xx: '2xx',
+    status_3xx: '3xx',
+    status_4xx: '4xx',
+    status_5xx: '5xx',
+    avg_ms: 'avg',
+    p95_ms: 'p95',
+    findings: 'f',
+  }
+
+  test('stacks the status classes in order on one axis', () => {
+    const option = buildTimeOption('traffic', points, false, labels) as Loose
+    expect(option.series.map((s: Loose) => s.name)).toEqual(['2xx', '3xx', '4xx', '5xx'])
+    expect(option.series.every((s: Loose) => s.stack === 'status')).toBe(true)
+    expect(option.series[3].data).toEqual([
+      [60000, 1],
+    ])
+    expect(Array.isArray(option.yAxis)).toBe(false)
+  })
+
+  test('uses the dark steps of the palette on the dark theme', () => {
+    const light = buildTimeOption('traffic', points, false, labels) as Loose
+    const dark = buildTimeOption('traffic', points, true, labels) as Loose
+    expect(light.color).not.toEqual(dark.color)
+  })
+
+  test('draws latency as lines and findings as one series without a legend', () => {
+    const latency = buildTimeOption('latency', points, false, labels) as Loose
+    expect(latency.series.map((s: Loose) => s.type)).toEqual(['line', 'line'])
+    expect(latency.series[0].data).toEqual([
+      [60000, 13],
+    ])
+    const findings = buildTimeOption('findings', points, false, labels) as Loose
+    expect(findings.series).toHaveLength(1)
+    expect(findings.legend).toBeUndefined()
+  })
+})
