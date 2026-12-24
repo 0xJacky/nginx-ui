@@ -226,6 +226,52 @@ func TestStoreSortedEvents(t *testing.T) {
 	}
 }
 
+func TestStoreTopByAndSeries(t *testing.T) {
+	s := openTestStore(t)
+	seed(t, s)
+	ctx := context.Background()
+	now := t0.Add(time.Hour)
+
+	if _, err := s.TopBy(ctx, span, "host", "weight", 5, now); err == nil {
+		t.Fatal("an unknown ranking is refused")
+	}
+	byBytes, err := s.TopBy(ctx, span, "path", "bytes_sent", 10, now)
+	if err != nil || len(byBytes) == 0 {
+		t.Fatalf("by bytes = %+v, %v", byBytes, err)
+	}
+	for i := 1; i < len(byBytes); i++ {
+		if byBytes[i].Bytes > byBytes[i-1].Bytes {
+			t.Fatalf("not ranked by bytes: %+v", byBytes)
+		}
+	}
+
+	// Hosts come from the rollups, which count all 13 requests.
+	window := Filter{From: t0, To: t0.Add(10 * time.Minute)}
+	hosts, err := s.SeriesBy(ctx, window, "host", "requests", 5, 0, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hosts.Bucket != 60 || len(hosts.Points) != 10 || len(hosts.Keys) != 2 || hosts.Other {
+		t.Fatalf("hosts = %+v", hosts)
+	}
+	var total int64
+	for _, v := range hosts.Points[0].Values {
+		total += v
+	}
+	if total != 13 {
+		t.Fatalf("first minute counts %d requests, want 13: %+v", total, hosts.Points[0])
+	}
+
+	// One path of its own, the rest summed.
+	paths, err := s.SeriesBy(ctx, window, "path", "requests", 1, 0, now)
+	if err != nil || len(paths.Keys) != 1 || !paths.Other || len(paths.Points[0].Values) != 2 {
+		t.Fatalf("paths = %+v, %v", paths, err)
+	}
+	if _, err := s.SeriesBy(ctx, window, "rule", "requests", 5, 0, now); err == nil {
+		t.Fatal("findings dimensions have no series")
+	}
+}
+
 func TestStoreMaintenance(t *testing.T) {
 	s := openTestStore(t)
 	seed(t, s)
