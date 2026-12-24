@@ -59,10 +59,17 @@ export function useInspectTable<Row>(id: string, defs: MaybeRefOrGetter<InspectC
 
   const ordered = computed(() => {
     const byKey = new Map(all.value.map(c => [c.key, c]))
-    const keys = [
-      ...layout.value.order.filter(k => byKey.has(k)),
-      ...all.value.map(c => c.key).filter(k => !layout.value.order.includes(k)),
-    ]
+    const keys = layout.value.order.filter(k => byKey.has(k))
+    // A column added since the layout was saved goes after the one it
+    // follows in the definition, or first.
+    all.value.forEach((c, i) => {
+      if (keys.includes(c.key))
+        return
+      const after = i > 0
+        ? keys.indexOf(all.value[i - 1].key)
+        : -1
+      keys.splice(after + 1, 0, c.key)
+    })
     return keys.map(k => byKey.get(k)!)
   })
 

@@ -17,7 +17,7 @@ const emit = defineEmits<{
   reset: []
 }>()
 
-const { timeFormat, options } = useTimeFormat()
+const { timeFormat, dateFormat, options, dateOptions } = useTimeFormat()
 </script>
 
 <template>
@@ -29,6 +29,10 @@ const { timeFormat, options } = useTimeFormat()
             {{ $gettext('Time format') }}
           </div>
           <ASelect v-model:value="timeFormat" :options="options" size="small" class="mb-3 w-full" />
+          <div class="mb-1 text-xs text-gray-500 dark:text-gray-400">
+            {{ $gettext('Date format') }}
+          </div>
+          <ASelect v-model:value="dateFormat" :options="dateOptions" size="small" class="mb-3 w-full" />
         </template>
         <div class="mb-1 text-xs text-gray-500 dark:text-gray-400">
           {{ $gettext('Columns') }}

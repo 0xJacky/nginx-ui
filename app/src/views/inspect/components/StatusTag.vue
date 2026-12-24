@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { statusColor, statusText } from '../labels'
+import { statusColor, statusDescription } from '../labels'
 
-defineProps<{
+withDefaults(defineProps<{
   status: number
-}>()
+  /** Shows the code alone, for a table with a description column. */
+  bare?: boolean
+}>(), {
+  bare: false,
+})
 </script>
 
 <template>
@@ -11,6 +15,6 @@ defineProps<{
     <ATag :color="statusColor(status)" class="m-0">
       {{ status }}
     </ATag>
-    <span v-if="statusText(status)" class="truncate text-xs text-gray-500 dark:text-gray-400">{{ statusText(status) }}</span>
+    <span v-if="!bare" class="truncate text-xs text-gray-500 dark:text-gray-400">{{ statusDescription(status) }}</span>
   </span>
 </template>

@@ -247,6 +247,16 @@ export function statusText(status: number | string | undefined): string {
   return STATUS_TEXT[Number(status)] ?? ''
 }
 
+/**
+ * The reason phrase of a status, such as "Not Found", or "Unknown" for a code
+ * that has none; empty when there is no status, as for a stream.
+ */
+export function statusDescription(status: number | string | undefined): string {
+  if (status === undefined || status === '' || Number(status) === 0)
+    return ''
+  return statusText(status) || $gettext('Unknown')
+}
+
 /** A status as "404 Not Found", or the bare code when it is not well known. */
 export function statusLabel(status: number | string | undefined): string {
   if (status === undefined || status === '' || Number(status) === 0)

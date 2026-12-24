@@ -342,37 +342,42 @@ export interface PieSlice {
   color?: string
 }
 
-/** A donut of shares, with a legend; each slice id is its key, to drill in. */
-export function buildPieOption(slices: PieSlice[], isDark: boolean, bytes: boolean): EChartsOption {
+/**
+ * The color of each slice, in order: its fixed color, gray for the rest, or
+ * the next categorical slot. The chart and its legend share them.
+ */
+export function pieColors(slices: PieSlice[], isDark: boolean): string[] {
   const mode = isDark
     ? 'dark'
     : 'light'
+  let slot = 0
+  return slices.map(s => s.color ?? (s.other
+    ? OTHER_COLOR[mode]
+    : CATEGORICAL[mode][slot++ % CATEGORICAL[mode].length]))
+}
+
+/**
+ * A donut of shares; each slice id is its key, to drill in. The legend is
+ * drawn beside it in HTML, so long names never cover the ring.
+ */
+export function buildPieOption(slices: PieSlice[], isDark: boolean, bytes: boolean): EChartsOption {
   const format = bytes
     ? formatBytes
     : formatCount
-  let slot = 0
+  const colors = pieColors(slices, isDark)
   return {
     textStyle: chartTextStyle(isDark),
     tooltip: {
       ...chartTooltipStyle(isDark),
       trigger: 'item',
       valueFormatter: format,
-    },
-    legend: {
-      type: 'scroll',
-      orient: 'horizontal',
-      left: 'center',
-      bottom: 0,
-      icon: 'roundRect',
-      itemWidth: 10,
-      itemHeight: 10,
-      textStyle: chartTextStyle(isDark),
+      confine: true,
     },
     series: [
       {
         type: 'pie',
-        radius: ['40%', '66%'],
-        center: ['50%', '44%'],
+        radius: ['55%', '90%'],
+        center: ['50%', '50%'],
         avoidLabelOverlap: true,
         label: { show: false },
         itemStyle: {
@@ -381,14 +386,12 @@ export function buildPieOption(slices: PieSlice[], isDark: boolean, bytes: boole
             : '#ffffff',
           borderWidth: 2,
         },
-        data: slices.map(s => ({
+        data: slices.map((s, i) => ({
           id: s.key,
           name: s.label,
           value: s.value,
           itemStyle: {
-            color: s.color ?? (s.other
-              ? OTHER_COLOR[mode]
-              : CATEGORICAL[mode][slot++ % CATEGORICAL[mode].length]),
+            color: colors[i],
           },
         })),
       },

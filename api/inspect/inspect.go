@@ -37,6 +37,7 @@ func InitRouter(r *gin.RouterGroup) {
 	g.GET("series", GetSeries)
 	g.GET("events", GetEvents)
 	g.GET("findings", GetFindings)
+	g.GET("export", GetExport)
 	g.GET("clients", GetClients)
 	g.GET("clients/:addr", GetClient)
 	// A single event holds the request as it came in, headers and body,
@@ -185,7 +186,17 @@ func GetTop(c *gin.Context) {
 		queryError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"dimension": dimension, "rows": rows})
+	res := gin.H{"dimension": dimension, "rows": rows}
+	// With total=1, the sums the rows are a share of, for an "Other" slice.
+	if cast.ToBool(c.Query("total")) && !inspect.FindingsDimension(dimension) {
+		total, err := svc.Store.TopTotals(c.Request.Context(), f, time.Now())
+		if err != nil {
+			queryError(c, err)
+			return
+		}
+		res["total"] = total
+	}
+	c.JSON(http.StatusOK, res)
 }
 
 // GetSeries returns the traffic of the top values of a dimension over time:
@@ -240,6 +251,57 @@ func GetEvents(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, page)
+}
+
+// exportTypes are the media types of the export formats.
+var exportTypes = map[string]string{
+	"csv":    "text/csv; charset=utf-8",
+	"tsv":    "text/tab-separated-values; charset=utf-8",
+	"json":   "application/json",
+	"ndjson": "application/x-ndjson",
+}
+
+// GetExport downloads the stored requests, or with kind=findings the
+// findings, a filter matches: format is csv, tsv, json or ndjson, limit caps
+// the rows at inspect.ExportMaxRows, and sort/order sort requests like
+// GetEvents. The X-Export-Limit header names the cap that applied.
+func GetExport(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	format := c.DefaultQuery("format", "csv")
+	kind := c.DefaultQuery("kind", "events")
+	mediaType, ok := exportTypes[format]
+	sortBy := c.Query("sort")
+	if !ok || (kind != "events" && kind != "findings") || (sortBy != "" && !inspect.EventSortable(sortBy)) {
+		queryError(c, inspect.ErrBadFilter)
+		return
+	}
+	limit := cast.ToInt(c.Query("limit"))
+	if limit <= 0 {
+		limit = inspect.ExportDefaultRows
+	}
+	limit = min(limit, inspect.ExportMaxRows)
+	name := "nginx-ui-" + kind + "-" + time.Now().UTC().Format("20060102-150405") + "." + format
+	c.Header("Content-Type", mediaType)
+	c.Header("Content-Disposition", `attachment; filename="`+name+`"`)
+	c.Header("X-Export-Limit", cast.ToString(limit))
+	c.Status(http.StatusOK)
+	var err error
+	if kind == "findings" {
+		_, err = svc.Store.ExportFindings(c.Request.Context(), c.Writer, format, f, limit, time.Now())
+	} else {
+		_, err = svc.Store.ExportEvents(c.Request.Context(), c.Writer, format, f, sortBy, c.Query("order") != "asc", limit, time.Now())
+	}
+	if err != nil {
+		// The headers are out; a cut-short body is all that can tell.
+		_ = c.Error(err)
+	}
 }
 
 // GetEvent returns one stored event with everything it carried and its

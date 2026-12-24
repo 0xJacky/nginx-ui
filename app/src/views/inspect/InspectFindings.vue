@@ -4,6 +4,7 @@ import type { InspectDimension, InspectFindingRow, InspectStatus } from '@/api/i
 import inspect from '@/api/inspect'
 import ColumnSettings from './components/ColumnSettings.vue'
 import EventDrawer from './components/EventDrawer.vue'
+import ExportButton from './components/ExportButton.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
 import SeverityTag from './components/SeverityTag.vue'
@@ -164,6 +165,7 @@ function rowProps(row: InspectFindingRow) {
 
     <ACard size="small" :title="$gettext('Findings')">
       <template #extra>
+        <ExportButton kind="findings" :filter="filter" class="mr-2" />
         <ColumnSettings
           :choices="table.choices.value"
           @visible="table.setVisible"

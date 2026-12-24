@@ -614,6 +614,12 @@ func Dimensions() []string {
 	return out
 }
 
+// FindingsDimension reports whether a dimension ranks findings, such as rule,
+// rather than requests.
+func FindingsDimension(dimension string) bool {
+	return dimensions[dimension].findOnly
+}
+
 // TopRow is one value of a dimension and its traffic.
 type TopRow struct {
 	Value    string `json:"value"`
@@ -682,6 +688,27 @@ func (s *Store) TopBy(ctx context.Context, f Filter, dimension, by string, limit
 		MAX(ts) last_seen`).
 		Group(d.column).Order(order).Limit(limit).Scan(&rows).Error
 	return rows, err
+}
+
+// TopTotal is what the rows of TopBy are a share of: every stored request the
+// filter matches, so a chart can show the rest beyond the top values.
+type TopTotal struct {
+	Requests      int64 `json:"requests"`
+	Bytes         int64 `json:"bytes"`
+	BytesReceived int64 `json:"bytes_received"`
+}
+
+// TopTotals sums the stored requests the filter matches, the same rows TopBy
+// ranks for any dimension but a findings one.
+func (s *Store) TopTotals(ctx context.Context, f Filter, now time.Time) (TopTotal, error) {
+	var total TopTotal
+	q, err := f.events(s.db.WithContext(ctx), now)
+	if err != nil {
+		return total, err
+	}
+	err = q.Select(`COUNT(*) requests, COALESCE(SUM(bytes_sent),0) bytes,
+		COALESCE(SUM(bytes_received),0) bytes_received`).Scan(&total).Error
+	return total, err
 }
 
 // Series is the traffic of the top values of a dimension over time, such as

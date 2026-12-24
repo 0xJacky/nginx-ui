@@ -33,14 +33,14 @@ const emit = defineEmits<{
   'clearWindow': []
 }>()
 
-const { timeFormat } = useTimeFormat()
+const { timeFormat, dateFormat } = useTimeFormat()
 
 /** A window always shows its date, so a relative or time-only format becomes a date and time. */
 function windowTime(seconds: number) {
   const format = timeFormat.value === 'utc' || timeFormat.value === 'datetime12'
     ? timeFormat.value
     : 'datetime'
-  return formatTimeAs(seconds * 1000, format)
+  return formatTimeAs(seconds * 1000, format, dateFormat.value)
 }
 
 const searchField = ref<FilterField>('host')
