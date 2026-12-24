@@ -463,6 +463,7 @@ type Point struct {
 	Status4xx int64   `json:"status_4xx"`
 	Status5xx int64   `json:"status_5xx"`
 	BytesSent int64   `json:"bytes_sent"`
+	BytesRecv int64   `json:"bytes_received"`
 	AvgMs     float64 `json:"avg_ms"`
 	P95Ms     float64 `json:"p95_ms"`
 	Findings  int64   `json:"findings"`
@@ -517,6 +518,7 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			dst.Status4xx += src.Status4xx
 			dst.Status5xx += src.Status5xx
 			dst.BytesSent += src.BytesSent
+			dst.BytesReceived += src.BytesReceived
 			dst.DurationSumMs += src.DurationSumMs
 			dst.DurationMaxMs = max(dst.DurationMaxMs, src.DurationMaxMs)
 			dst.Findings += src.Findings
@@ -534,9 +536,10 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			Status     int
 			DurationMs int64
 			BytesSent  int64
+			BytesRecv  int64
 			Severity   int
 		}
-		if err := q.Select("ts, status, duration_ms, bytes_sent, severity").Limit(200_000).Scan(&rows).Error; err != nil {
+		if err := q.Select("ts, status, duration_ms, bytes_sent, bytes_received AS bytes_recv, severity").Limit(200_000).Scan(&rows).Error; err != nil {
 			return nil, bucket, err
 		}
 		for _, row := range rows {
@@ -544,7 +547,7 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			if row.Severity > 0 {
 				findings = 1
 			}
-			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent}, true, findings)
+			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent, RequestLength: row.BytesRecv}, true, findings)
 		}
 	}
 
@@ -552,7 +555,7 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 	for t := from.Unix() / bucket * bucket; t < to.Unix(); t += bucket {
 		p := Point{Time: t}
 		if r := byTime[t]; r != nil {
-			p.Requests, p.Findings, p.BytesSent = r.Requests, r.Findings, r.BytesSent
+			p.Requests, p.Findings, p.BytesSent, p.BytesRecv = r.Requests, r.Findings, r.BytesSent, r.BytesReceived
 			p.Status2xx, p.Status3xx, p.Status4xx, p.Status5xx = r.Status2xx, r.Status3xx, r.Status4xx, r.Status5xx
 			if r.Requests > 0 {
 				p.AvgMs = float64(r.DurationSumMs) / float64(r.Requests)
@@ -597,22 +600,44 @@ func Dimensions() []string {
 
 // TopRow is one value of a dimension and its traffic.
 type TopRow struct {
-	Value    string  `json:"value"`
-	Requests int64   `json:"requests"`
-	Errors   int64   `json:"errors"`  // 5xx
-	Denied   int64   `json:"denied"`  // 4xx
-	Flagged  int64   `json:"flagged"` // events with a finding
-	Bytes    int64   `json:"bytes"`   // sent
-	AvgMs    float64 `json:"avg_ms"`  // mean duration
-	Clients  int64   `json:"clients"` // distinct clients
-	MaxScore float64 `json:"max_score"`
-	LastSeen int64   `json:"last_seen"` // Unix milliseconds
+	Value    string `json:"value"`
+	Requests int64  `json:"requests"`
+	Errors   int64  `json:"errors"`  // 5xx
+	Denied   int64  `json:"denied"`  // 4xx
+	Flagged  int64  `json:"flagged"` // events with a finding
+	Bytes    int64  `json:"bytes"`   // sent
+	// BytesReceived is the size of the requests, or of what a stream
+	// client sent.
+	BytesReceived int64   `json:"bytes_received"`
+	AvgMs         float64 `json:"avg_ms"`  // mean duration
+	Clients       int64   `json:"clients"` // distinct clients
+	MaxScore      float64 `json:"max_score"`
+	LastSeen      int64   `json:"last_seen"` // Unix milliseconds
 }
 
 // Top groups the stored events, or for rule and category the findings, by a
 // dimension and returns the values with the most requests.
 func (s *Store) Top(ctx context.Context, f Filter, dimension string, limit int, now time.Time) ([]TopRow, error) {
+	return s.TopBy(ctx, f, dimension, "requests", limit, now)
+}
+
+// topOrders are what TopBy can rank by.
+var topOrders = map[string]string{
+	"requests":       "requests DESC",
+	"bytes":          "bytes + bytes_received DESC",
+	"bytes_sent":     "bytes DESC",
+	"bytes_received": "bytes_received DESC",
+}
+
+// TopBy is Top ranked by requests, or for the busiest by traffic, by
+// "bytes" (both ways), "bytes_sent" or "bytes_received". Rule and category
+// only rank by requests.
+func (s *Store) TopBy(ctx context.Context, f Filter, dimension, by string, limit int, now time.Time) ([]TopRow, error) {
 	d, ok := dimensions[dimension]
+	if !ok {
+		return nil, ErrBadFilter
+	}
+	order, ok := topOrders[by]
 	if !ok {
 		return nil, ErrBadFilter
 	}
@@ -636,8 +661,119 @@ func (s *Store) Top(ctx context.Context, f Filter, dimension string, limit int, 
 		SUM(CASE WHEN status >= 500 THEN 1 ELSE 0 END) errors,
 		SUM(CASE WHEN status BETWEEN 400 AND 499 THEN 1 ELSE 0 END) denied,
 		SUM(CASE WHEN severity > 0 THEN 1 ELSE 0 END) flagged,
-		COALESCE(SUM(bytes_sent),0) bytes, AVG(duration_ms) avg_ms,
-		COUNT(DISTINCT client) clients, MAX(score) max_score, MAX(ts) last_seen`).
-		Group(d.column).Order("requests DESC").Limit(limit).Scan(&rows).Error
+		COALESCE(SUM(bytes_sent),0) bytes, COALESCE(SUM(bytes_received),0) bytes_received,
+		AVG(duration_ms) avg_ms, COUNT(DISTINCT client) clients, MAX(score) max_score,
+		MAX(ts) last_seen`).
+		Group(d.column).Order(order).Limit(limit).Scan(&rows).Error
 	return rows, err
+}
+
+// Series is the traffic of the top values of a dimension over time, such as
+// the requests of the busiest sites.
+type Series struct {
+	Bucket int64 `json:"bucket"`
+	// Keys are the values, busiest first. Other, when true, adds one more
+	// column to every point for the rest.
+	Keys   []string      `json:"keys"`
+	Other  bool          `json:"other"`
+	Points []SeriesPoint `json:"points"`
+}
+
+// SeriesPoint holds one value per key, then the rest when Series.Other.
+type SeriesPoint struct {
+	Time   int64   `json:"time"` // Unix seconds, start of the bucket
+	Values []int64 `json:"values"`
+}
+
+// SeriesBy returns the requests, or with metric "bytes" the bytes both ways,
+// of the top values of a dimension over time. Hosts come from the rollups,
+// which count every request, when the filter allows; anything else comes
+// from the stored events.
+func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string, limit int, bucket int64, now time.Time) (*Series, error) {
+	d, ok := dimensions[dimension]
+	if !ok || d.findOnly {
+		return nil, ErrBadFilter
+	}
+	by := "requests"
+	if metric == "bytes" {
+		by = "bytes"
+	} else if metric != "requests" {
+		return nil, ErrBadFilter
+	}
+	from, to := f.window(now)
+	if bucket < 60 {
+		bucket = bucketFor(to.Sub(from))
+	}
+	bucket = bucket / 60 * 60
+	top, err := s.TopBy(ctx, f, dimension, by, min(max(limit, 1), 12), now)
+	if err != nil {
+		return nil, err
+	}
+	out := &Series{Bucket: bucket, Keys: make([]string, 0, len(top)), Points: []SeriesPoint{}}
+	index := map[string]int{}
+	for i, r := range top {
+		out.Keys = append(out.Keys, r.Value)
+		index[r.Value] = i
+	}
+
+	var rows []struct {
+		T int64
+		V string
+		R int64
+		B int64
+	}
+	if dimension == "host" && f.rollupOnly() {
+		q := s.db.WithContext(ctx).Model(&RollupRow{}).Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
+		if f.Kind != "" {
+			q = q.Where("kind = ?", f.Kind)
+		}
+		if f.Host != "" {
+			q = q.Where("host = ?", strings.ToLower(f.Host))
+		}
+		err = q.Select("(minute / ?) * ? AS t, host AS v, SUM(requests) AS r, SUM(bytes_sent + bytes_received) AS b", bucket, bucket).
+			Group("t, v").Scan(&rows).Error
+	} else {
+		q, qErr := f.events(s.db.WithContext(ctx), now)
+		if qErr != nil {
+			return nil, qErr
+		}
+		err = q.Select("(ts / 1000 / ?) * ? AS t, CAST("+d.column+" AS TEXT) AS v, COUNT(*) AS r, COALESCE(SUM(bytes_sent + bytes_received),0) AS b", bucket, bucket).
+			Group("t, v").Limit(500_000).Scan(&rows).Error
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	width := len(out.Keys) + 1
+	byTime := map[int64][]int64{}
+	for _, row := range rows {
+		values := byTime[row.T]
+		if values == nil {
+			values = make([]int64, width)
+			byTime[row.T] = values
+		}
+		n := row.R
+		if metric == "bytes" {
+			n = row.B
+		}
+		i, ok := index[row.V]
+		if !ok {
+			i = len(out.Keys)
+			if n > 0 {
+				out.Other = true
+			}
+		}
+		values[i] += n
+	}
+	for t := from.Unix() / bucket * bucket; t < to.Unix(); t += bucket {
+		values := byTime[t]
+		if values == nil {
+			values = make([]int64, width)
+		}
+		if !out.Other {
+			values = values[:len(out.Keys)]
+		}
+		out.Points = append(out.Points, SeriesPoint{Time: t, Values: values})
+	}
+	return out, nil
 }

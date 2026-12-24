@@ -34,6 +34,7 @@ func InitRouter(r *gin.RouterGroup) {
 	g.GET("overview", GetOverview)
 	g.GET("timeseries", GetTimeseries)
 	g.GET("top", GetTop)
+	g.GET("series", GetSeries)
 	g.GET("events", GetEvents)
 	g.GET("findings", GetFindings)
 	g.GET("clients", GetClients)
@@ -163,7 +164,8 @@ func GetTimeseries(c *gin.Context) {
 }
 
 // GetTop groups the traffic a filter selects by a dimension. Every row can
-// be drilled into by setting the filter parameter of the same name.
+// be drilled into by setting the filter parameter of the same name. by ranks
+// the rows: requests (the default), bytes, bytes_sent or bytes_received.
 func GetTop(c *gin.Context) {
 	svc := service(c)
 	if svc == nil {
@@ -178,12 +180,38 @@ func GetTop(c *gin.Context) {
 		cosy.ErrHandler(c, ErrBadDimension)
 		return
 	}
-	rows, err := svc.Store.Top(c.Request.Context(), f, dimension, cast.ToInt(c.DefaultQuery("limit", "10")), time.Now())
+	rows, err := svc.Store.TopBy(c.Request.Context(), f, dimension, c.DefaultQuery("by", "requests"), cast.ToInt(c.DefaultQuery("limit", "10")), time.Now())
 	if err != nil {
 		queryError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"dimension": dimension, "rows": rows})
+}
+
+// GetSeries returns the traffic of the top values of a dimension over time:
+// metric is "requests" or "bytes", limit how many values get their own
+// series, and the rest is summed.
+func GetSeries(c *gin.Context) {
+	svc := service(c)
+	if svc == nil {
+		return
+	}
+	f, ok := bindFilter(c)
+	if !ok {
+		return
+	}
+	dimension := c.Query("dimension")
+	if !slices.Contains(inspect.Dimensions(), dimension) {
+		cosy.ErrHandler(c, ErrBadDimension)
+		return
+	}
+	series, err := svc.Store.SeriesBy(c.Request.Context(), f, dimension, c.DefaultQuery("metric", "requests"),
+		cast.ToInt(c.DefaultQuery("limit", "6")), cast.ToInt64(c.Query("bucket")), time.Now())
+	if err != nil {
+		queryError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, series)
 }
 
 // GetEvents lists stored events, newest first. before is the next cursor of
