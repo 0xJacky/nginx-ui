@@ -58,7 +58,7 @@ const SORT_COLUMNS: Record<string, InspectEventSortColumn> = {
 
 const route = useRoute()
 const router = useRouter()
-const { filter, fields, range, active, setRange, setField, reset, refresh } = useInspectFilter()
+const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, reset, refresh } = useInspectFilter()
 const { timeFormat, formatTime, fullTime } = useTimeFormat()
 
 const status = ref<InspectStatus | null>(null)
@@ -378,6 +378,7 @@ function rowProps(row: Row) {
     <ACard size="small">
       <InspectFilterBar
         :range="range"
+        :time-window="timeWindow"
         :active="active"
         :fields="fields"
         :loading="isLoading"
@@ -385,6 +386,7 @@ function rowProps(row: Row) {
         @update:range="setRange"
         @set="setField"
         @reset="reset"
+        @clear-window="setWindow(null)"
         @refresh="reload"
       />
       <AFlex align="center" gap="small" class="mb-3">

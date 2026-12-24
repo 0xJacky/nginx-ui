@@ -15,7 +15,26 @@ const props = defineProps<{
   title: string
   points: InspectPoint[]
   loading: boolean
+  /** Shows that a click drills into the bucket under the pointer. */
+  drillable?: boolean
 }>()
+
+const emit = defineEmits<{
+  /** A click in the chart: the time under it, in Unix milliseconds, and the series hit. */
+  select: [time: number, series: string]
+}>()
+
+const chart = useTemplateRef<InstanceType<typeof VChart>>('chart')
+
+function onClick(params: { value?: unknown, seriesId?: string, event?: { offsetX: number } }) {
+  let time = Array.isArray(params.value)
+    ? Number(params.value[0])
+    : Number.NaN
+  if (!Number.isFinite(time) && params.event)
+    time = Number(chart.value?.convertFromPixel({ xAxisIndex: 0 }, params.event.offsetX))
+  if (Number.isFinite(time))
+    emit('select', time, params.seriesId ?? '')
+}
 
 use([
   BarChart,
@@ -42,7 +61,15 @@ const option = computed(() => buildTimeOption(props.kind, props.points, theme.va
 <template>
   <ACard size="small" :title="title" :loading="loading && !points.length">
     <AEmpty v-if="!points.length" :description="$gettext('No data in this range')" />
-    <VChart v-else class="time-chart" :option="option" autoresize />
+    <VChart
+      v-else
+      ref="chart"
+      class="time-chart"
+      :class="{ 'cursor-pointer': drillable }"
+      :option="option"
+      autoresize
+      @click="onClick"
+    />
   </ACard>
 </template>
 

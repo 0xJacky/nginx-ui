@@ -1,23 +1,32 @@
 <script setup lang="ts">
+import type { LocationQueryRaw } from 'vue-router'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus } from '@/api/inspect'
 import { UnorderedListOutlined } from '@antdv-next/icons'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
+import EventDrawer from './components/EventDrawer.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
+import LargestRequests from './components/LargestRequests.vue'
 import SeverityTag from './components/SeverityTag.vue'
 import TimeChart from './components/TimeChart.vue'
 import TopTable from './components/TopTable.vue'
 import { useInspectFilter } from './composables/useInspectFilter'
 import { formatCount, formatMs, formatPercent, SEVERITIES } from './labels'
 
-const { filter, fields, range, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
+const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
+
+const router = useRouter()
 
 const status = ref<InspectStatus | null>(null)
 const overview = ref<InspectOverview | null>(null)
 const points = ref<InspectPoint[]>([])
 const isLoading = ref(false)
 const reloadKey = ref(0)
+/** Seconds per chart bucket, to drill into the one clicked. */
+const bucket = ref(60)
+const selectedId = ref<number | null>(null)
+const isDrawerOpen = ref(false)
 
 const PANELS: InspectDimension[] = [
   'host',
@@ -46,6 +55,7 @@ async function load() {
     ])
     overview.value = o
     points.value = t.points ?? []
+    bucket.value = t.bucket || 60
   }
   catch {
     // The request layer shows the error.
@@ -66,43 +76,146 @@ function onDrill(dimension: InspectDimension, value: string) {
   drill(dimension, value)
 }
 
-const tiles = computed(() => {
+/** What a click on a summary card does: narrow the filter or open a list. */
+type TileAction
+  = | { field: 'status', value: string }
+    | { path: string, query?: LocationQueryRaw }
+
+interface Tile {
+  key: string
+  title: string
+  value: string
+  hint: string
+  action: TileAction
+}
+
+function ratio(part: number, whole: number) {
+  return whole > 0
+    ? part / whole
+    : 0
+}
+
+const tiles = computed<Tile[]>(() => {
   const o = overview.value
   if (!o)
     return []
+  const events = '/intelligence/events'
   return [
     {
       key: 'requests',
       title: $gettext('Requests'),
       value: formatCount(o.requests),
+      hint: $gettext('Show these requests'),
+      action: { path: events },
+    },
+    {
+      key: 'ok',
+      title: $gettext('2xx Rate'),
+      value: formatPercent(ratio(o.status_2xx, o.requests)),
+      hint: $gettext('Filter by 2xx'),
+      action: { field: 'status', value: '2xx' },
+    },
+    {
+      key: 'denied',
+      title: $gettext('4xx Rate'),
+      value: formatPercent(ratio(o.status_4xx, o.requests)),
+      hint: $gettext('Filter by 4xx'),
+      action: { field: 'status', value: '4xx' },
     },
     {
       key: 'errors',
       title: $gettext('5xx Rate'),
       value: formatPercent(o.error_rate),
-    },
-    {
-      key: 'p95',
-      title: $gettext('p95 Latency'),
-      value: formatMs(o.p95_ms),
-    },
-    {
-      key: 'p50',
-      title: $gettext('Median Latency'),
-      value: formatMs(o.p50_ms),
+      hint: $gettext('Filter by 5xx'),
+      action: { field: 'status', value: '5xx' },
     },
     {
       key: 'clients',
       title: $gettext('Clients'),
       value: formatCount(o.clients),
+      hint: $gettext('Show the clients'),
+      action: { path: '/intelligence/clients' },
     },
     {
-      key: 'traffic',
+      key: 'sent',
       title: $gettext('Sent'),
       value: bytesToSize(o.bytes_sent),
+      hint: $gettext('Largest responses first'),
+      action: {
+        path: events,
+        query: { sort: 'bytes', order: 'desc' },
+      },
+    },
+    {
+      key: 'received',
+      title: $gettext('Received'),
+      value: bytesToSize(o.bytes_received),
+      hint: $gettext('Largest requests first, such as uploads'),
+      action: {
+        path: events,
+        query: { sort: 'received', order: 'desc' },
+      },
+    },
+    {
+      key: 'p95',
+      title: $gettext('p95 Latency'),
+      value: formatMs(o.p95_ms),
+      hint: $gettext('Slowest requests first'),
+      action: {
+        path: events,
+        query: { sort: 'durationMs', order: 'desc' },
+      },
     },
   ]
 })
+
+function openTile(tile: Tile) {
+  const action = tile.action
+  if ('field' in action) {
+    setField(action.field, action.value)
+    return
+  }
+  router.push({
+    path: action.path,
+    query: {
+      ...query.value,
+      ...action.query,
+    },
+  })
+}
+
+/**
+ * Opens what a click in a chart points at: the requests of that bucket, of
+ * the clicked status class, slowest first for the latency chart, or the
+ * findings of that bucket.
+ */
+function onChartSelect(kind: 'traffic' | 'latency' | 'findings', time: number, series: string) {
+  const from = Math.floor(time / 1000 / bucket.value) * bucket.value
+  const drilled: LocationQueryRaw = { ...query.value, from, to: from + bucket.value }
+  if (kind === 'findings') {
+    router.push({ path: '/intelligence/findings', query: drilled })
+    return
+  }
+  if (kind === 'latency') {
+    router.push({
+      path: '/intelligence/events',
+      query: { ...drilled, sort: 'durationMs', order: 'desc' },
+    })
+    return
+  }
+  const status = series.startsWith('status_')
+    ? series.slice('status_'.length)
+    : undefined
+  router.push({
+    path: '/intelligence/events',
+    query: { ...drilled, status: status ?? drilled.status },
+  })
+}
+
+function openEvent(id: number) {
+  selectedId.value = id
+  isDrawerOpen.value = true
+}
 
 const severityCounts = computed(() => SEVERITIES
   .slice()
@@ -118,12 +231,14 @@ const severityCounts = computed(() => SEVERITIES
     <ACard size="small" class="mb-4">
       <InspectFilterBar
         :range="range"
+        :time-window="timeWindow"
         :active="active"
         :fields="fields"
         :loading="isLoading"
         @update:range="setRange"
         @set="setField"
         @reset="reset"
+        @clear-window="setWindow(null)"
         @refresh="reload"
       />
       <AFlex wrap gap="small" align="center" class="text-sm">
@@ -148,10 +263,12 @@ const severityCounts = computed(() => SEVERITIES
 
     <template v-if="status?.running">
       <ARow :gutter="[16, 16]" class="mb-4">
-        <ACol v-for="tile in tiles" :key="tile.key" :xs="12" :sm="8" :lg="4">
-          <ACard size="small" class="h-full">
-            <AStatistic :title="tile.title" :value="tile.value" />
-          </ACard>
+        <ACol v-for="tile in tiles" :key="tile.key" :xs="12" :sm="8" :lg="6" :xxl="3">
+          <ATooltip :title="tile.hint">
+            <ACard size="small" hoverable class="h-full cursor-pointer" role="button" tabindex="0" @click="openTile(tile)" @keydown.enter="openTile(tile)">
+              <AStatistic :title="tile.title" :value="tile.value" />
+            </ACard>
+          </ATooltip>
         </ACol>
       </ARow>
 
@@ -177,13 +294,13 @@ const severityCounts = computed(() => SEVERITIES
 
       <ARow :gutter="[16, 16]" class="mb-4">
         <ACol :xs="24" :xl="12">
-          <TimeChart kind="traffic" :title="$gettext('Requests by Status')" :points="points" :loading="isLoading" />
+          <TimeChart kind="traffic" drillable :title="$gettext('Requests by Status')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('traffic', t, s)" />
         </ACol>
         <ACol :xs="24" :xl="12">
-          <TimeChart kind="latency" :title="$gettext('Latency')" :points="points" :loading="isLoading" />
+          <TimeChart kind="latency" drillable :title="$gettext('Latency')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('latency', t, s)" />
         </ACol>
         <ACol :xs="24">
-          <TimeChart kind="findings" :title="$gettext('Findings over Time')" :points="points" :loading="isLoading" />
+          <TimeChart kind="findings" drillable :title="$gettext('Findings over Time')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('findings', t, s)" />
         </ACol>
       </ARow>
 
@@ -191,7 +308,12 @@ const severityCounts = computed(() => SEVERITIES
         <ACol v-for="dimension in PANELS" :key="dimension" :xs="24" :md="12" :xl="8">
           <TopTable :dimension="dimension" :filter="filter" :reload-key="reloadKey" @drill="onDrill" />
         </ACol>
+        <ACol :xs="24" :md="12" :xl="8">
+          <LargestRequests :filter="filter" :query="query" :reload-key="reloadKey" @open="openEvent" />
+        </ACol>
       </ARow>
     </template>
+
+    <EventDrawer v-model:open="isDrawerOpen" :event-id="selectedId" @filter="(key, value) => setField(key, value)" />
   </div>
 </template>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { RangePreset } from '../composables/useInspectFilter'
+import type { RangePreset, TimeWindow } from '../composables/useInspectFilter'
 import type { FilterField } from '../labels'
 import type { InspectFilter, Severity } from '@/api/inspect'
 import { ClearOutlined, ReloadOutlined } from '@antdv-next/icons'
 import { bytesToSize } from '@/lib/helper'
 import { RANGE_PRESETS } from '../composables/useInspectFilter'
+import { formatTimeAs, useTimeFormat } from '../composables/useTimeFormat'
 import { fieldLabel, SEARCH_FIELDS, SEVERITIES, severityLabel } from '../labels'
 
 const props = withDefaults(defineProps<{
@@ -14,9 +15,12 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   /** Hides the range for pages that show the present, such as live events. */
   hideRange?: boolean
+  /** A fixed window that replaces the range, such as a clicked bar. */
+  timeWindow?: TimeWindow | null
 }>(), {
   loading: false,
   hideRange: false,
+  timeWindow: null,
 })
 
 const emit = defineEmits<{
@@ -24,7 +28,18 @@ const emit = defineEmits<{
   'set': [key: keyof InspectFilter, value: string | number | boolean | undefined]
   'reset': []
   'refresh': []
+  'clearWindow': []
 }>()
+
+const { timeFormat } = useTimeFormat()
+
+/** A window always shows its date, so a relative or time-only format becomes a date and time. */
+function windowTime(seconds: number) {
+  const format = timeFormat.value === 'utc' || timeFormat.value === 'datetime12'
+    ? timeFormat.value
+    : 'datetime'
+  return formatTimeAs(seconds * 1000, format)
+}
 
 const searchField = ref<FilterField>('host')
 const searchValue = ref('')
@@ -66,7 +81,7 @@ function chipLabel(key: keyof InspectFilter, value: string) {
     <AFlex wrap gap="small" align="center">
       <ASegmented
         v-if="!hideRange"
-        :value="props.range"
+        :value="props.timeWindow ? undefined : props.range"
         :options="rangeOptions"
         :aria-label="$gettext('Time range')"
         @change="(value: string | number) => emit('update:range', value as RangePreset)"
@@ -114,8 +129,16 @@ function chipLabel(key: keyof InspectFilter, value: string) {
       </AButton>
     </AFlex>
 
-    <AFlex v-if="props.active.length" wrap gap="small" class="mt-3" align="center">
+    <AFlex v-if="props.active.length || props.timeWindow" wrap gap="small" class="mt-3" align="center">
       <span class="text-xs text-gray-500 dark:text-gray-400">{{ $gettext('Filtered by') }}</span>
+      <ATag
+        v-if="props.timeWindow"
+        closable
+        color="purple"
+        @close="emit('clearWindow')"
+      >
+        {{ $gettext('Time') }}: {{ windowTime(props.timeWindow.from) }} – {{ windowTime(props.timeWindow.to) }}
+      </ATag>
       <ATag
         v-for="item in props.active"
         :key="item.key"
