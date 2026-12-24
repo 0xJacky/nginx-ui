@@ -247,6 +247,9 @@ export interface InspectEvent {
   remote_addr: string
   country?: string
   remote_port: number
+  /** The address that connected to nginx, when the PROXY protocol named another client. */
+  peer_addr?: string
+  peer_port?: number
   remote_user?: string
   server_addr: string
   server_port: number

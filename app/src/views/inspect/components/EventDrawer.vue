@@ -198,6 +198,9 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
         <ADescriptions :column="{ xs: 1, md: 2 }" size="small" bordered>
           <ADescriptionsItem :label="$gettext('Client')">
             {{ event.remote_addr }}:{{ event.remote_port }}
+            <div v-if="event.peer_addr" class="text-xs text-gray-500 dark:text-gray-400">
+              {{ $gettext('Via %{peer} (PROXY protocol)', { peer: `${event.peer_addr}:${event.peer_port}` }) }}
+            </div>
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Country')">
             {{ originLabel(event.country, event.remote_addr) || $gettext('Unknown') }}
