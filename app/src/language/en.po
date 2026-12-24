@@ -4044,6 +4044,40 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr ""
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr ""
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+
+msgid "Invalid session cookie domain: {0}"
+msgstr ""
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr ""
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr ""
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr ""
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+
 msgid "Upstream not found: {0}"
 msgstr ""
 
@@ -14244,6 +14278,12 @@ msgstr ""
 msgid "Random (random)"
 msgstr ""
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr ""
+
+msgid "Drain"
+msgstr ""
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr ""
 
@@ -14259,7 +14299,56 @@ msgstr ""
 msgid "Consistent Hashing"
 msgstr ""
 
+msgid "State"
+msgstr ""
+
 msgid "Not available with this load balancing method"
+msgstr ""
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+
+msgid "Session Persistence"
+msgstr ""
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+
+msgid "Cookie Name"
+msgstr ""
+
+msgid "Groups used by the same site need different names."
+msgstr ""
+
+msgid "Cookie Lifetime"
+msgstr ""
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr ""
+
+msgid "Cookie Path"
+msgstr ""
+
+msgid "Cookie Domain"
+msgstr ""
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr ""
+
+msgid "Cookie Attributes"
+msgstr ""
+
+msgid "Only when every site using this group is served over HTTPS"
 msgstr ""
 
 msgid "Keepalive"
@@ -14304,6 +14393,9 @@ msgid "Enable server %{address}"
 msgstr ""
 
 msgid "Disable server %{address}"
+msgstr ""
+
+msgid "Takes only the clients already bound to it"
 msgstr ""
 
 msgid ""

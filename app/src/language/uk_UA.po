@@ -4422,6 +4422,52 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "Назви upstream, що починаються з {0}, зарезервовані для ingresses"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr ""
+"Для закріплення сесій і режиму виведення з роботи потрібен nginx {0} або "
+"новіший"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"Неприпустима назва cookie сесії: {0}; використовуйте літери, цифри, крапки, "
+"підкреслення та дефіси"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"Неприпустимий строк дії cookie сесії: {0}; вкажіть час у форматі nginx, "
+"наприклад 1h, або max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "Неприпустимий домен cookie сесії: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr ""
+"Неприпустимий шлях cookie сесії: {0}; він має починатися зі скісної риски"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "Неприпустиме значення SameSite cookie сесії: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr ""
+"Браузери приймають cookie із SameSite=None, лише якщо він має позначку Secure"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"Закріплення сесій задається перемикачем; видаліть директиву sticky з "
+"додаткових директив"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"Усі сервери виводяться з роботи або вимкнені, нові клієнти отримають "
+"помилку; залиште ввімкненим принаймні один сервер"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream не знайдено: {0}"
 
@@ -15652,6 +15698,12 @@ msgstr "Хеш (hash)"
 msgid "Random (random)"
 msgstr "Випадковий (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "Потрібен nginx 1.29.6 або новіший"
+
+msgid "Drain"
+msgstr "Виведення"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} збережено та Nginx перезавантажено"
 
@@ -15667,8 +15719,64 @@ msgstr "Ключ хеша"
 msgid "Consistent Hashing"
 msgstr "Консистентне хешування"
 
+msgid "State"
+msgstr "Стан"
+
 msgid "Not available with this load balancing method"
 msgstr "Недоступно з цим методом балансування навантаження"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"«Виведення» залишає клієнтів, уже закріплених за сервером, і не надсилає до "
+"нього нових. «Вимкнено» одразу переводить усіх на інший сервер."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"Закріплення сесій вимкнено, тому сервер у режимі виведення не отримує "
+"запитів, як і за «Вимкнено»."
+
+msgid "Session Persistence"
+msgstr "Закріплення сесій"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"Утримує клієнта на тому самому сервері за допомогою cookie. Вмикайте лише "
+"для застосунків, що зберігають сесії на самому сервері: навантаження "
+"розподіляється менш рівномірно."
+
+msgid "Cookie Name"
+msgstr "Назва cookie"
+
+msgid "Groups used by the same site need different names."
+msgstr "Групам, які використовує один сайт, потрібні різні назви."
+
+msgid "Cookie Lifetime"
+msgstr "Строк дії cookie"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "Наприклад, 1h; якщо порожньо, діє до закриття браузера."
+
+msgid "Cookie Path"
+msgstr "Шлях cookie"
+
+msgid "Cookie Domain"
+msgstr "Домен cookie"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "Якщо порожньо, cookie діє лише для хоста запиту."
+
+msgid "Cookie Attributes"
+msgstr "Атрибути cookie"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "Лише якщо всі сайти, що використовують цю групу, працюють через HTTPS"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15719,6 +15827,9 @@ msgstr "Увімкнути сервер %{address}"
 
 msgid "Disable server %{address}"
 msgstr "Вимкнути сервер %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "Приймає лише вже закріплених за ним клієнтів"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

@@ -4415,6 +4415,50 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "{0} で始まる upstream 名前は ingress 用に予約されています"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "セッション維持とドレインモードには nginx {0} 以降が必要です"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"セッション Cookie の名前が無効です: {0}。英数字、ドット、アンダースコア、ハイ"
+"フンを使用してください"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"セッション Cookie の有効期間が無効です: {0}。1h などの nginx の時間表記、また"
+"は max を使用してください"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "セッション Cookie のドメインが無効です: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "セッション Cookie のパスが無効です: {0}。スラッシュで始めてください"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "セッション Cookie の SameSite の値が無効です: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr ""
+"ブラウザーは、Secure が付いている場合にのみ SameSite=None の Cookie を受け入"
+"れます"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"セッション維持は専用のスイッチで設定します。追加のディレクティブから sticky "
+"ディレクティブを削除してください"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"すべてのサーバーがドレイン中または無効のため、新しいクライアントはエラーにな"
+"ります。少なくとも 1 台はオンにしてください"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream が見つかりません: {0}"
 
@@ -15492,6 +15536,12 @@ msgstr "ハッシュ (hash)"
 msgid "Random (random)"
 msgstr "ランダム (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "nginx 1.29.6 以降が必要です"
+
+msgid "Drain"
+msgstr "ドレイン"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} を保存し、Nginx を再読み込みしました"
 
@@ -15507,8 +15557,64 @@ msgstr "ハッシュキー"
 msgid "Consistent Hashing"
 msgstr "一貫性ハッシュ"
 
+msgid "State"
+msgstr "状態"
+
 msgid "Not available with this load balancing method"
 msgstr "この負荷分散方式では利用できません"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"ドレインでは、すでにそのサーバーに割り当てられたクライアントを維持し、新しい"
+"クライアントは送りません。オフにすると、全員がすぐに別のサーバーへ移ります。"
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"セッション維持がオフのため、ドレイン中のサーバーにはリクエストが届きません。"
+"オフと同じです。"
+
+msgid "Session Persistence"
+msgstr "セッション維持"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"Cookie を使ってクライアントを同じサーバーに維持します。負荷が偏りやすくなるた"
+"め、サーバー自身にセッションを保存するアプリケーションでのみオンにしてくださ"
+"い。"
+
+msgid "Cookie Name"
+msgstr "Cookie 名"
+
+msgid "Groups used by the same site need different names."
+msgstr "同じサイトで使うグループには、それぞれ異なる名前が必要です。"
+
+msgid "Cookie Lifetime"
+msgstr "Cookie の有効期間"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "例: 1h。空の場合はブラウザーを閉じるまで有効です。"
+
+msgid "Cookie Path"
+msgstr "Cookie のパス"
+
+msgid "Cookie Domain"
+msgstr "Cookie のドメイン"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "空の場合、Cookie はリクエスト先のホストに限定されます。"
+
+msgid "Cookie Attributes"
+msgstr "Cookie の属性"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "このグループを使うすべてのサイトが HTTPS で提供されている場合のみ"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15559,6 +15665,9 @@ msgstr "サーバー %{address} を有効にする"
 
 msgid "Disable server %{address}"
 msgstr "サーバー %{address} を無効にする"
+
+msgid "Takes only the clients already bound to it"
+msgstr "すでに割り当てられたクライアントのみを受け付けます"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

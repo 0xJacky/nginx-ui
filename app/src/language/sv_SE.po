@@ -4435,6 +4435,48 @@ msgstr ""
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "Upstream-namn som börjar med {0} är reserverade för ingress-resurser"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "Sessionsbindning och dräneringsläge kräver nginx {0} eller senare"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr ""
+"Ogiltigt namn på sessionscookien: {0}; använd bokstäver, siffror, punkter, "
+"understreck och bindestreck"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr ""
+"Ogiltig livslängd för sessionscookien: {0}; använd en nginx-tid som 1h, "
+"eller max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "Ogiltig domän för sessionscookien: {0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "Ogiltig sökväg för sessionscookien: {0}; den börjar med ett snedstreck"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "Ogiltigt SameSite-värde för sessionscookien: {0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr "Webbläsare godtar en cookie med SameSite=None bara när den är Secure"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr ""
+"Sessionsbindning ställs in med sin egen brytare; ta bort direktivet sticky "
+"från de ytterligare direktiven"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"Alla servrar dräneras eller är inaktiverade, så nya klienter skulle få ett "
+"fel; behåll en server på"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream hittades inte: {0}"
 
@@ -15622,6 +15664,12 @@ msgstr "Hash (hash)"
 msgid "Random (random)"
 msgstr "Slumpmässig (random)"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "Kräver nginx 1.29.6 eller senare"
+
+msgid "Drain"
+msgstr "Dränera"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} sparades och Nginx laddades om"
 
@@ -15637,8 +15685,63 @@ msgstr "Hashnyckel"
 msgid "Consistent Hashing"
 msgstr "Konsekvent hashning"
 
+msgid "State"
+msgstr "Tillstånd"
+
 msgid "Not available with this load balancing method"
 msgstr "Inte tillgängligt med den här lastbalanseringsmetoden"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"Dränera behåller klienterna som redan är bundna till servern och skickar "
+"inga nya dit. Av flyttar alla till en annan server direkt."
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr ""
+"Sessionsbindning är av, så en server som dräneras får inga förfrågningar, "
+"samma som Av."
+
+msgid "Session Persistence"
+msgstr "Sessionsbindning"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"Håller en klient på samma server med en cookie. Slå bara på det för program "
+"som lagrar sessioner på själva servern, eftersom lasten blir ojämnare."
+
+msgid "Cookie Name"
+msgstr "Cookienamn"
+
+msgid "Groups used by the same site need different names."
+msgstr "Grupper som används av samma webbplats behöver olika namn."
+
+msgid "Cookie Lifetime"
+msgstr "Cookiens livslängd"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "Till exempel 1h; tomt gäller tills webbläsaren stängs."
+
+msgid "Cookie Path"
+msgstr "Cookiens sökväg"
+
+msgid "Cookie Domain"
+msgstr "Cookiens domän"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "Tomt begränsar cookien till värden i förfrågan."
+
+msgid "Cookie Attributes"
+msgstr "Cookieattribut"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "Bara när alla webbplatser som använder gruppen levereras via HTTPS"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -15690,6 +15793,9 @@ msgstr "Aktivera server %{address}"
 
 msgid "Disable server %{address}"
 msgstr "Inaktivera server %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "Tar bara emot klienter som redan är bundna till den"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "

@@ -4166,6 +4166,41 @@ msgstr "共享記憶體區域由 zone 開關設定；請從附加指令中移除
 msgid "Upstream names starting with {0} are reserved for ingresses"
 msgstr "以 {0} 開頭的 upstream 名稱保留給 Ingress 使用"
 
+msgid "Session persistence and drain mode need nginx {0} or later"
+msgstr "工作階段保持和排空模式需要 nginx {0} 或更新版本"
+
+msgid ""
+"Invalid session cookie name: {0}; use letters, digits, dots, underscores and "
+"hyphens"
+msgstr "工作階段 Cookie 名稱無效：{0}；請使用字母、數字、點、底線和連字號"
+
+msgid ""
+"Invalid session cookie lifetime: {0}; use an nginx time such as 1h, or max"
+msgstr "工作階段 Cookie 有效期無效：{0}；請使用 1h 這樣的 nginx 時間，或 max"
+
+msgid "Invalid session cookie domain: {0}"
+msgstr "工作階段 Cookie 網域無效：{0}"
+
+msgid "Invalid session cookie path: {0}; it starts with a slash"
+msgstr "工作階段 Cookie 路徑無效：{0}；必須以斜線開頭"
+
+msgid "Invalid SameSite value of the session cookie: {0}"
+msgstr "工作階段 Cookie 的 SameSite 值無效：{0}"
+
+msgid "Browsers accept a SameSite=None cookie only when it is Secure"
+msgstr "只有同時設為 Secure，瀏覽器才接受 SameSite=None 的 Cookie"
+
+msgid ""
+"Session persistence is set by its switch; remove the sticky directive from "
+"the additional directives"
+msgstr "工作階段保持由其開關設定，請從附加指令中移除 sticky 指令"
+
+msgid ""
+"Every server is draining or disabled, so new clients would get an error; "
+"keep one server on"
+msgstr ""
+"所有伺服器都在排空或已關閉，新用戶端會收到錯誤；請至少保留一台開啟的伺服器"
+
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
 
@@ -14647,6 +14682,12 @@ msgstr "哈希 (hash)"
 msgid "Random (random)"
 msgstr "隨機（random）"
 
+msgid "Needs nginx 1.29.6 or later"
+msgstr "需要 nginx 1.29.6 或更新版本"
+
+msgid "Drain"
+msgstr "排空"
+
 msgid "Upstream %{name} saved and Nginx reloaded"
 msgstr "Upstream %{name} 已儲存，Nginx 已重新載入"
 
@@ -14662,8 +14703,61 @@ msgstr "雜湊鍵"
 msgid "Consistent Hashing"
 msgstr "一致性雜湊"
 
+msgid "State"
+msgstr "狀態"
+
 msgid "Not available with this load balancing method"
 msgstr "此負載均衡方式不支援該功能"
+
+msgid ""
+"Drain keeps the clients already bound to the server and sends it no new "
+"ones. Off moves everyone to another server at once."
+msgstr ""
+"排空會保留已綁定到該伺服器的用戶端，但不再分配新用戶端。關閉會立即把所有用戶"
+"端換到其他伺服器。"
+
+msgid ""
+"Session persistence is off, so a draining server gets no requests, the same "
+"as Off."
+msgstr "工作階段保持未開啟，因此排空的伺服器收不到任何請求，與關閉相同。"
+
+msgid "Session Persistence"
+msgstr "工作階段保持"
+
+msgid ""
+"Keeps a client on the same server with a cookie. Turn it on only for "
+"applications that store sessions on the server itself: it makes the load "
+"less even."
+msgstr ""
+"透過 Cookie 讓用戶端始終存取同一台伺服器。僅在應用程式把工作階段儲存在伺服器"
+"本機時開啟，因為它會讓負載不夠平均。"
+
+msgid "Cookie Name"
+msgstr "Cookie 名稱"
+
+msgid "Groups used by the same site need different names."
+msgstr "同一網站使用的多個群組需要不同的名稱。"
+
+msgid "Cookie Lifetime"
+msgstr "Cookie 有效期"
+
+msgid "For example 1h; empty lasts until the browser is closed."
+msgstr "例如 1h；留空則在瀏覽器關閉時失效。"
+
+msgid "Cookie Path"
+msgstr "Cookie 路徑"
+
+msgid "Cookie Domain"
+msgstr "Cookie 網域"
+
+msgid "Empty limits the cookie to the host of the request."
+msgstr "留空則 Cookie 只用於目前請求的主機。"
+
+msgid "Cookie Attributes"
+msgstr "Cookie 屬性"
+
+msgid "Only when every site using this group is served over HTTPS"
+msgstr "僅當使用該群組的所有網站都透過 HTTPS 提供服務時開啟"
 
 msgid "Keepalive"
 msgstr "Keepalive"
@@ -14712,6 +14806,9 @@ msgstr "啟用伺服器 %{address}"
 
 msgid "Disable server %{address}"
 msgstr "停用伺服器 %{address}"
+
+msgid "Takes only the clients already bound to it"
+msgstr "只接收已綁定到它的用戶端"
 
 msgid ""
 "Create shared upstream groups with load balancing and reuse them across "
