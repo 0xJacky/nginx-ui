@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import type { InspectEventRow, InspectLive, InspectLiveMessage, InspectStatus, Severity } from '@/api/inspect'
+import type { TableSorterResult } from 'antdv-next'
+import type { InspectColumn, TableSort } from './composables/useInspectTable'
+import type { InspectEventRow, InspectEventSortColumn, InspectLive, InspectLiveMessage, InspectStatus, Severity } from '@/api/inspect'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
 import { useWebSocket } from '@/lib/websocket'
+import ColumnSettings from './components/ColumnSettings.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
 import SeverityTag from './components/SeverityTag.vue'
+import StatusTag from './components/StatusTag.vue'
 import { useInspectFilter } from './composables/useInspectFilter'
-import { countryLabel, formatMs, statusColor } from './labels'
+import { useInspectTable } from './composables/useInspectTable'
+import { useTimeFormat } from './composables/useTimeFormat'
+import { formatMs, originLabel } from './labels'
 
 /** A row of the table, stored or live. */
 interface Row {
@@ -26,6 +32,9 @@ interface Row {
   status: number
   durationMs: number
   bytes: number
+  received: number
+  userAgent: string
+  upstream: string
   severity: number | Severity | ''
   score: number
   rules: string
@@ -33,11 +42,29 @@ interface Row {
 
 const MAX_LIVE_ROWS = 500
 
+/** The server column each sortable table column sorts by. */
+const SORT_COLUMNS: Record<string, InspectEventSortColumn> = {
+  ts: 'ts',
+  client: 'client',
+  country: 'country',
+  host: 'host',
+  path: 'path',
+  status: 'status',
+  durationMs: 'duration_ms',
+  bytes: 'bytes_sent',
+  received: 'bytes_received',
+  severity: 'severity',
+}
+
+const route = useRoute()
+const router = useRouter()
 const { filter, fields, range, active, setRange, setField, reset, refresh } = useInspectFilter()
+const { timeFormat, formatTime, fullTime } = useTimeFormat()
 
 const status = ref<InspectStatus | null>(null)
 const rows = ref<InspectEventRow[]>([])
 const next = ref(0)
+const nextOffset = ref(0)
 const isLoading = ref(false)
 const isLive = ref(false)
 const liveRows = ref<Row[]>([])
@@ -45,6 +72,14 @@ const skipped = ref(0)
 const selectedId = ref<number | null>(null)
 const selectedLive = ref<InspectLive | null>(null)
 const isDrawerOpen = ref(false)
+
+/** The sort of the stored requests, kept in the route query; null is newest first. */
+const sort = computed<TableSort | null>(() => {
+  const key = String(route.query.sort ?? '')
+  if (!(key in SORT_COLUMNS))
+    return null
+  return { key, desc: route.query.order !== 'asc' }
+})
 
 function fromStored(e: InspectEventRow): Row {
   return {
@@ -60,6 +95,9 @@ function fromStored(e: InspectEventRow): Row {
     status: e.status,
     durationMs: e.duration_ms,
     bytes: e.bytes_sent,
+    received: e.bytes_received,
+    userAgent: e.user_agent,
+    upstream: e.upstream,
     severity: e.severity,
     score: e.score,
     rules: e.rules,
@@ -91,6 +129,9 @@ function fromLive(l: InspectLive): Row {
     status: e.status,
     durationMs: Math.round(e.duration * 1000),
     bytes: e.bytes_sent,
+    received: e.request_length ?? e.bytes_received ?? 0,
+    userAgent: e.user_agent ?? '',
+    upstream: e.upstream_addr ?? '',
     severity,
     score: l.score,
     rules: (l.findings ?? []).map(f => f.rule).join(','),
@@ -108,16 +149,24 @@ async function load(more = false) {
       status.value = await inspect.getStatus()
     if (!status.value?.running)
       return
-    const page = await inspect.getEvents(filter.value, more
-      ? next.value
-      : undefined)
+    const s = sort.value
+    const page = s
+      ? await inspect.getSortedEvents(filter.value, { column: SORT_COLUMNS[s.key], desc: s.desc }, more
+          ? nextOffset.value
+          : 0)
+      : await inspect.getEvents(filter.value, more
+          ? next.value
+          : undefined)
     rows.value = more
       ? [
           ...rows.value,
           ...(page.events ?? []),
         ]
       : (page.events ?? [])
-    next.value = page.next
+    next.value = s
+      ? 0
+      : page.next
+    nextOffset.value = page.next_offset ?? 0
   }
   catch {
     // The request layer shows the error.
@@ -127,7 +176,11 @@ async function load(more = false) {
   }
 }
 
-watch(filter, () => {
+const hasMore = computed(() => !isLive.value && (sort.value
+  ? nextOffset.value > 0
+  : next.value > 0))
+
+watch([filter, sort], () => {
   if (!isLive.value)
     load()
 }, { immediate: true, deep: true })
@@ -205,16 +258,19 @@ function reload() {
     refresh()
 }
 
-const columns = computed(() => [
+const columnDefs = computed<InspectColumn<Row>[]>(() => [
   {
     title: $gettext('Time'),
     key: 'ts',
-    width: 110,
+    width: timeFormat.value === 'time' || timeFormat.value === 'relative'
+      ? 120
+      : 200,
   },
   {
     title: $gettext('Client'),
     key: 'client',
     width: 150,
+    ellipsis: true,
   },
   {
     title: $gettext('Country'),
@@ -231,31 +287,80 @@ const columns = computed(() => [
   {
     title: $gettext('Request'),
     key: 'path',
+    width: 320,
     ellipsis: true,
   },
   {
     title: $gettext('Status'),
     key: 'status',
-    width: 80,
+    width: 170,
   },
   {
     title: $gettext('Duration'),
     key: 'durationMs',
-    width: 90,
-    align: 'right' as const,
+    width: 100,
+    align: 'right',
   },
   {
-    title: $gettext('Size'),
+    title: $gettext('Sent'),
     key: 'bytes',
-    width: 90,
-    align: 'right' as const,
+    width: 100,
+    align: 'right',
+  },
+  {
+    title: $gettext('Received'),
+    key: 'received',
+    width: 100,
+    align: 'right',
+  },
+  {
+    title: $gettext('User Agent'),
+    key: 'userAgent',
+    width: 260,
+    ellipsis: true,
+    hidden: true,
+  },
+  {
+    title: $gettext('Upstream'),
+    key: 'upstream',
+    width: 170,
+    ellipsis: true,
+    hidden: true,
   },
   {
     title: $gettext('Finding'),
     key: 'severity',
     width: 130,
   },
-])
+].map(c => ({
+  ...c,
+  align: c.align as InspectColumn['align'],
+  // The stored requests sort on the server; the live ones arrive in order.
+  sortable: !isLive.value && c.key in SORT_COLUMNS,
+})))
+
+const table = useInspectTable<Row>('events', columnDefs, () => isLive.value
+  ? null
+  : sort.value)
+
+function onTableChange(_p: unknown, _f: unknown, sorter: TableSorterResult<Row> | TableSorterResult<Row>[]) {
+  const s = Array.isArray(sorter)
+    ? sorter[0]
+    : sorter
+  const key = String(s?.columnKey ?? '')
+  const query = { ...route.query }
+  if (s?.order && key in SORT_COLUMNS) {
+    query.sort = key
+    query.order = s.order === 'ascend'
+      ? 'asc'
+      : 'desc'
+  }
+  else {
+    delete query.sort
+    delete query.order
+  }
+  router.replace({ query })
+}
 
 function rowProps(row: Row) {
   return {
@@ -291,30 +396,39 @@ function rowProps(row: Row) {
             {{ $gettext('%{n} not shown to keep up.', { n: String(skipped) }) }}
           </template>
         </span>
+        <div class="flex-1" />
+        <ColumnSettings
+          :choices="table.choices.value"
+          @visible="table.setVisible"
+          @move="table.move"
+          @reset="table.reset"
+        />
       </AFlex>
 
       <ATable
         size="small"
-        :columns="columns"
+        :columns="table.columns.value"
         :data-source="tableRows"
         :loading="isLoading && !isLive"
         :pagination="false"
-        :scroll="{ x: 1150 }"
+        :scroll="{ x: table.scrollX.value }"
         :on-row="rowProps"
         row-class-name="cursor-pointer"
         row-key="key"
+        @change="onTableChange"
+        @resize-column="table.onResize"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'ts'">
-            <ATooltip :title="dayjs(record.ts).format('YYYY-MM-DD HH:mm:ss.SSS')">
-              {{ dayjs(record.ts).format('HH:mm:ss') }}
+            <ATooltip :title="fullTime(record.ts)">
+              <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'client'">
             <span class="tabular-nums">{{ record.client }}</span>
           </template>
           <template v-else-if="column.key === 'country'">
-            {{ countryLabel(record.country) }}
+            {{ originLabel(record.country, record.client) }}
           </template>
           <template v-else-if="column.key === 'host'">
             {{ record.host }}
@@ -325,15 +439,22 @@ function rowProps(row: Row) {
             <span v-if="record.hasQuery" class="text-gray-500 dark:text-gray-400">?…</span>
           </template>
           <template v-else-if="column.key === 'status'">
-            <ATag :color="statusColor(record.status)">
-              {{ record.status }}
-            </ATag>
+            <StatusTag :status="record.status" />
           </template>
           <template v-else-if="column.key === 'durationMs'">
             <span class="tabular-nums">{{ formatMs(record.durationMs) }}</span>
           </template>
           <template v-else-if="column.key === 'bytes'">
             <span class="tabular-nums">{{ bytesToSize(record.bytes) }}</span>
+          </template>
+          <template v-else-if="column.key === 'received'">
+            <span class="tabular-nums">{{ bytesToSize(record.received) }}</span>
+          </template>
+          <template v-else-if="column.key === 'userAgent'">
+            {{ record.userAgent }}
+          </template>
+          <template v-else-if="column.key === 'upstream'">
+            {{ record.upstream }}
           </template>
           <template v-else-if="column.key === 'severity'">
             <ATooltip v-if="record.rules" :title="record.rules">
@@ -343,7 +464,7 @@ function rowProps(row: Row) {
         </template>
       </ATable>
 
-      <div v-if="!isLive && next" class="mt-4 text-center">
+      <div v-if="hasMore" class="mt-4 text-center">
         <AButton :loading="isLoading" @click="load(true)">
           {{ $gettext('Load more') }}
         </AButton>

@@ -37,6 +37,7 @@ const FIELD_KEYS: (keyof InspectFilter)[] = [
   'min_severity',
   'flagged',
   'min_duration_ms',
+  'min_bytes_received',
 ]
 
 function first(value: LocationQuery[string]): string | undefined {
@@ -55,7 +56,8 @@ export function fieldsFromQuery(query: LocationQuery): InspectFilter {
       continue
     switch (key) {
       case 'server_port':
-      case 'min_duration_ms': {
+      case 'min_duration_ms':
+      case 'min_bytes_received': {
         const n = Number(raw)
         if (Number.isFinite(n) && n > 0)
           filter[key] = n

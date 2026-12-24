@@ -43,6 +43,24 @@ export interface InspectFilter {
   min_severity?: Severity
   flagged?: boolean
   min_duration_ms?: number
+  /** Keeps larger requests, such as uploads. */
+  min_bytes_received?: number
+}
+
+/** The columns events can be sorted by. */
+export type InspectEventSortColumn = 'ts' | 'client' | 'country' | 'host' | 'method' | 'path' | 'status' | 'duration_ms' | 'bytes_sent' | 'bytes_received' | 'score' | 'severity'
+
+export interface InspectEventSort {
+  column: InspectEventSortColumn
+  desc: boolean
+}
+
+export interface InspectEventPage {
+  events: InspectEventRow[]
+  /** Cursor of the next page of the newest-first list, 0 at the end. */
+  next: number
+  /** Offset of the next page of a sorted list, absent at the end. */
+  next_offset?: number
 }
 
 export type InspectDimension
@@ -393,11 +411,25 @@ const inspect = {
       },
     })
   },
-  getEvents(filter: InspectFilter, before?: number, limit = 50): Promise<{ events: InspectEventRow[], next: number }> {
+  getEvents(filter: InspectFilter, before?: number, limit = 50): Promise<InspectEventPage> {
     return http.get('/inspect/events', {
       params: {
         ...compactFilter(filter),
         before,
+        limit,
+      },
+    })
+  },
+  /** Events sorted by a column, a page at a time from offset. */
+  getSortedEvents(filter: InspectFilter, sort: InspectEventSort, offset = 0, limit = 50): Promise<InspectEventPage> {
+    return http.get('/inspect/events', {
+      params: {
+        ...compactFilter(filter),
+        sort: sort.column,
+        order: sort.desc
+          ? 'desc'
+          : 'asc',
+        offset,
         limit,
       },
     })

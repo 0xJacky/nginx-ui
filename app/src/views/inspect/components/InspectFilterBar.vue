@@ -3,6 +3,7 @@ import type { RangePreset } from '../composables/useInspectFilter'
 import type { FilterField } from '../labels'
 import type { InspectFilter, Severity } from '@/api/inspect'
 import { ClearOutlined, ReloadOutlined } from '@antdv-next/icons'
+import { bytesToSize } from '@/lib/helper'
 import { RANGE_PRESETS } from '../composables/useInspectFilter'
 import { fieldLabel, SEARCH_FIELDS, SEVERITIES, severityLabel } from '../labels'
 
@@ -54,6 +55,8 @@ function chipLabel(key: keyof InspectFilter, value: string) {
     return fieldLabel(key)
   if (key === 'min_severity')
     return `${fieldLabel(key)}: ${severityLabel(value as Severity)}`
+  if (key === 'min_bytes_received')
+    return `${fieldLabel(key)}: ${bytesToSize(Number(value))}`
   return `${fieldLabel(key)}: ${value}`
 }
 </script>
