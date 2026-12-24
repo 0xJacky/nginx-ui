@@ -8,6 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestUpstreamStatusNeedsOnlyTheReadScope(t *testing.T) {
+	scope, err := classifyMCPRequest([]byte(`{"method":"tools/call","params":{"name":"upstream_status"}}`))
+	require.NoError(t, err)
+	assert.Equal(t, model.MCPTokenScopeRead, scope)
+}
+
 func TestCertificateToolScopes(t *testing.T) {
 	for tool, want := range map[string]string{
 		"certificate_list":  model.MCPTokenScopeRead,

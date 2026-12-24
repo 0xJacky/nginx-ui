@@ -38,6 +38,7 @@ var readOnlyMCPTools = map[string]struct{}{
 	"nginx_config_history":   {},
 	"nginx_config_list":      {},
 	"nginx_status":           {},
+	"upstream_status":        {},
 }
 
 var errInvalidMCPRequestBody = errors.New("invalid MCP request body")
