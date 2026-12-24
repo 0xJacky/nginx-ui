@@ -161,9 +161,23 @@ export interface InspectPoint {
   status_4xx: number
   status_5xx: number
   bytes_sent: number
+  bytes_received?: number
   avg_ms: number
   p95_ms: number
   findings: number
+}
+
+/** What /inspect/top ranks by. */
+export type InspectTopBy = 'requests' | 'bytes' | 'bytes_sent' | 'bytes_received'
+
+export interface InspectSeries {
+  /** Seconds per point. */
+  bucket: number
+  /** The values, busiest first. */
+  keys: string[]
+  /** Every point has one more value, the rest summed. */
+  other: boolean
+  points: { time: number, values: number[] }[]
 }
 
 export interface InspectTopRow {
@@ -175,7 +189,9 @@ export interface InspectTopRow {
   denied: number
   /** Events with a finding. */
   flagged: number
+  /** Sent. */
   bytes: number
+  bytes_received?: number
   avg_ms: number
   clients: number
   max_score: number
@@ -405,11 +421,23 @@ const inspect = {
       },
     })
   },
-  getTop(filter: InspectFilter, dimension: InspectDimension, limit = 10): Promise<{ dimension: InspectDimension, rows: InspectTopRow[] }> {
+  getTop(filter: InspectFilter, dimension: InspectDimension, limit = 10, by: InspectTopBy = 'requests'): Promise<{ dimension: InspectDimension, rows: InspectTopRow[] }> {
     return http.get('/inspect/top', {
       params: {
         ...compactFilter(filter),
         dimension,
+        limit,
+        by,
+      },
+    })
+  },
+  /** The requests or bytes of the top values of a dimension over time. */
+  getSeries(filter: InspectFilter, dimension: InspectDimension, metric: 'requests' | 'bytes' = 'requests', limit = 6): Promise<InspectSeries> {
+    return http.get('/inspect/series', {
+      params: {
+        ...compactFilter(filter),
+        dimension,
+        metric,
         limit,
       },
     })

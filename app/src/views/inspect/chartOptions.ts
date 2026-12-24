@@ -1,8 +1,9 @@
 import type { EChartsOption } from 'echarts'
 import type { InspectPoint } from '@/api/inspect'
 import { chartSplitLine, chartTextColor, chartTextStyle, chartTooltipStyle } from '@/components/Chart/options'
+import { bytesToSize } from '@/lib/helper'
 
-export type TimeChartKind = 'traffic' | 'latency' | 'findings'
+export type TimeChartKind = 'traffic' | 'latency' | 'findings' | 'bandwidth'
 
 /**
  * Colors of the status classes, in stack order. The order and both steps are
@@ -184,6 +185,35 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
     }
   }
 
+  if (kind === 'bandwidth') {
+    return {
+      ...base(isDark, true),
+      color: LATENCY_COLORS[mode],
+      tooltip: {
+        ...chartTooltipStyle(isDark),
+        trigger: 'axis',
+        valueFormatter: formatBytes,
+      },
+      yAxis: {
+        ...valueAxis(isDark, formatBytes) as object,
+        minInterval: 0,
+      },
+      series: (['bytes_sent', 'bytes_received'] as const).map(key => ({
+        type: 'line',
+        id: key,
+        name: labels[key],
+        triggerLineEvent: true,
+        showSymbol: points.length === 1,
+        symbolSize: 8,
+        lineStyle: { width: 2 },
+        data: points.map(p => [
+          at(p),
+          p[key] ?? 0,
+        ]),
+      })),
+    }
+  }
+
   return {
     ...base(isDark, false),
     color: [FINDING_COLOR[mode]],
@@ -209,4 +239,166 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
       },
     ],
   }
+}
+
+/**
+ * The categorical slots, in their fixed order. Both steps are checked for
+ * color-vision separation against the light and the dark card. A value
+ * keeps its slot by its rank in the result, and "Other" is neutral.
+ */
+export const CATEGORICAL = {
+  light: [
+    '#257de0',
+    '#f47230',
+    '#00b894',
+    '#f2a600',
+    '#ee7fac',
+    '#008a17',
+    '#6a4ce2',
+    '#ec4647',
+  ],
+  dark: [
+    '#338ced',
+    '#e76624',
+    '#00a888',
+    '#d28e05',
+    '#e24d8b',
+    '#0aac23',
+    '#9887ef',
+    '#eb6263',
+  ],
+}
+const OTHER_COLOR = {
+  light: '#b4b4b4',
+  dark: '#5c5c5c',
+}
+
+export function formatBytes(value: unknown) {
+  return bytesToSize(Number(value))
+}
+
+/** One series of a split chart, such as the requests of one site. */
+export interface SplitSeries {
+  key: string
+  label: string
+  other?: boolean
+}
+
+/**
+ * Stacked bars of the top values of a dimension over time, from
+ * /inspect/series. Each series id is its key, so a click can drill into it.
+ */
+export function buildSeriesOption(series: SplitSeries[], points: { time: number, values: number[] }[], isDark: boolean, bytes: boolean): EChartsOption {
+  const mode = isDark
+    ? 'dark'
+    : 'light'
+  const format = bytes
+    ? formatBytes
+    : formatCount
+  return {
+    ...base(isDark, true),
+    color: series.map((s, i) => s.other
+      ? OTHER_COLOR[mode]
+      : CATEGORICAL[mode][i % CATEGORICAL[mode].length]),
+    tooltip: {
+      ...chartTooltipStyle(isDark),
+      trigger: 'axis',
+      valueFormatter: format,
+    },
+    yAxis: {
+      ...valueAxis(isDark, format) as object,
+      minInterval: bytes
+        ? 0
+        : 1,
+    },
+    series: series.map((s, i) => ({
+      type: 'bar',
+      id: s.key,
+      name: s.label,
+      stack: 'total',
+      barMaxWidth: 18,
+      emphasis: { focus: 'series' },
+      itemStyle: {
+        borderColor: isDark
+          ? '#141414'
+          : '#ffffff',
+        borderWidth: 1,
+      },
+      data: points.map(p => [
+        p.time * 1000,
+        p.values[i] ?? 0,
+      ]),
+    })),
+  }
+}
+
+/** One slice of a pie. */
+export interface PieSlice {
+  key: string
+  label: string
+  value: number
+  other?: boolean
+  /** A fixed color, such as the one of a status class. */
+  color?: string
+}
+
+/** A donut of shares, with a legend; each slice id is its key, to drill in. */
+export function buildPieOption(slices: PieSlice[], isDark: boolean, bytes: boolean): EChartsOption {
+  const mode = isDark
+    ? 'dark'
+    : 'light'
+  const format = bytes
+    ? formatBytes
+    : formatCount
+  let slot = 0
+  return {
+    textStyle: chartTextStyle(isDark),
+    tooltip: {
+      ...chartTooltipStyle(isDark),
+      trigger: 'item',
+      valueFormatter: format,
+    },
+    legend: {
+      type: 'scroll',
+      orient: 'horizontal',
+      left: 'center',
+      bottom: 0,
+      icon: 'roundRect',
+      itemWidth: 10,
+      itemHeight: 10,
+      textStyle: chartTextStyle(isDark),
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['40%', '66%'],
+        center: ['50%', '44%'],
+        avoidLabelOverlap: true,
+        label: { show: false },
+        itemStyle: {
+          borderColor: isDark
+            ? '#141414'
+            : '#ffffff',
+          borderWidth: 2,
+        },
+        data: slices.map(s => ({
+          id: s.key,
+          name: s.label,
+          value: s.value,
+          itemStyle: {
+            color: s.color ?? (s.other
+              ? OTHER_COLOR[mode]
+              : CATEGORICAL[mode][slot++ % CATEGORICAL[mode].length]),
+          },
+        })),
+      },
+    ],
+  }
+}
+
+/** The colors of the status classes 2xx to 5xx, for a pie of them. */
+export function statusClassColors(isDark: boolean): string[] {
+  return STATUS_COLORS[isDark
+    ? 'dark'
+    : 'light']
 }

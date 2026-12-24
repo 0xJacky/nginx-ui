@@ -29,6 +29,14 @@ export const inspectRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'traffic',
+        name: 'Intelligence Traffic',
+        component: () => import('@/views/inspect/InspectTraffic.vue'),
+        meta: {
+          name: () => $gettext('Traffic'),
+        },
+      },
+      {
         path: 'events',
         name: 'Intelligence Events',
         component: () => import('@/views/inspect/InspectEvents.vue'),
