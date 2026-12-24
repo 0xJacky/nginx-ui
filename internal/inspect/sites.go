@@ -56,6 +56,11 @@ func formatFile(block string) (string, string, error) {
 	}
 }
 
+// formatContent is the file that holds a log format.
+func formatContent(format string) []byte {
+	return []byte(config.GeneratedHeader + "\n# Traffic inspection, see the inspect section of the settings.\n" + format + "\n")
+}
+
 // EnsureInstalled writes the log format of a block, http or stream, and
 // includes it in nginx.conf. Each step is tested and put back when nginx
 // rejects it.
@@ -65,8 +70,7 @@ func EnsureInstalled(block string) error {
 		return err
 	}
 	var w config.GeneratedWriter
-	content := config.GeneratedHeader + "\n# Traffic inspection, see the inspect section of the settings.\n" + format + "\n"
-	if _, err := w.Apply(filepath.Join(nginx.GetConfPath(), file), []byte(content)); err != nil {
+	if _, err := w.Apply(filepath.Join(nginx.GetConfPath(), file), formatContent(format)); err != nil {
 		return err
 	}
 	entry := nginx.GetConfEntryPath()
@@ -83,6 +87,28 @@ func EnsureInstalled(block string) error {
 	}
 	_, err = w.Apply(entry, []byte(updated))
 	return err
+}
+
+// RefreshFormats writes the log formats that are installed again, so that a
+// change of the captured headers or body reaches nginx. A block whose format
+// was never installed is left alone.
+func RefreshFormats() error {
+	var errs []error
+	for _, block := range []string{"http", "stream"} {
+		file, format, err := formatFile(block)
+		if err != nil {
+			continue
+		}
+		path := filepath.Join(nginx.GetConfPath(), file)
+		if _, err := nginx.ReadFile(path); err != nil {
+			continue
+		}
+		var w config.GeneratedWriter
+		if _, err := w.Apply(path, formatContent(format)); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // inheritedLogs reads what servers of a block inherit from nginx.conf.

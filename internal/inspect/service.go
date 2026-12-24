@@ -127,10 +127,40 @@ var current atomic.Pointer[Service]
 // Current returns the running service, nil when inspection is off.
 func Current() *Service { return current.Load() }
 
-// Start runs inspection until ctx ends when it is enabled in the settings.
+// lifecycle is the running service and how to stop it, so that a change of
+// the settings takes effect without restarting Nginx UI.
+var lifecycle struct {
+	sync.Mutex
+	root context.Context
+	stop context.CancelFunc
+	done chan struct{}
+}
+
+// Start runs inspection, when it is enabled in the settings, until ctx ends.
+// Restart applies a change of the settings later on.
 func Start(ctx context.Context) {
+	lifecycle.Lock()
+	lifecycle.root = ctx
+	lifecycle.Unlock()
+	Restart()
+}
+
+// Restart stops the running service, waits for it to write its last batch
+// and close the database, and starts it again with the current settings when
+// they enable it. It does nothing before Start.
+func Restart() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	if lifecycle.stop != nil {
+		lifecycle.stop()
+		<-lifecycle.done
+		lifecycle.stop, lifecycle.done = nil, nil
+	}
+	current.Store(nil)
+
+	root := lifecycle.root
 	cfg := settings.InspectSettings
-	if !cfg.Enabled {
+	if root == nil || root.Err() != nil || !cfg.Enabled {
 		return
 	}
 	svc, err := newService(cfg)
@@ -143,8 +173,14 @@ func Start(ctx context.Context) {
 		return
 	}
 	current.Store(svc)
-	defer current.CompareAndSwap(svc, nil)
-	svc.run(ctx, cfg)
+	ctx, cancel := context.WithCancel(root)
+	done := make(chan struct{})
+	lifecycle.stop, lifecycle.done = cancel, done
+	go func() {
+		defer close(done)
+		defer current.CompareAndSwap(svc, nil)
+		svc.run(ctx, cfg)
+	}()
 }
 
 func newService(cfg *settings.Inspect) (*Service, error) {
