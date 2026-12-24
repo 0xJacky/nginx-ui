@@ -7,6 +7,7 @@ import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
 import { categoryLabel, formatMs, originLabel } from '../labels'
 import BlockModal from './BlockModal.vue'
+import LongText from './LongText.vue'
 import SeverityTag from './SeverityTag.vue'
 import StatusTag from './StatusTag.vue'
 
@@ -213,7 +214,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ event.server_name }}
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('URL')" :span="2">
-              <span class="break-all">{{ fullUrl }}</span>
+              <LongText :text="fullUrl" :max="200" />
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('Protocol')">
               {{ event.protocol }}
@@ -222,10 +223,10 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ bytesToSize(event.request_length ?? 0) }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.user_agent" :label="$gettext('User Agent')" :span="2">
-              <span class="break-all">{{ event.user_agent }}</span>
+              <LongText :text="event.user_agent" />
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.referer" :label="$gettext('Referer')" :span="2">
-              <span class="break-all">{{ event.referer }}</span>
+              <LongText :text="event.referer" />
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.remote_user || event.auth_scheme" :label="$gettext('Authentication')">
               {{ [event.auth_scheme, event.remote_user].filter(Boolean).join(' · ') }}
@@ -312,14 +313,22 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
           <ADivider title-placement="start">
             {{ $gettext('Request Headers') }}
           </ADivider>
-          <ATable size="small" :columns="headerColumns" :data-source="requestHeaders" :pagination="false" row-key="name" />
+          <ATable size="small" :columns="headerColumns" :data-source="requestHeaders" :pagination="false" row-key="name">
+            <template #bodyCell="{ column, record }">
+              <LongText v-if="column.dataIndex === 'value'" :text="record.value" />
+            </template>
+          </ATable>
         </template>
 
         <template v-if="responseHeaders.length">
           <ADivider title-placement="start">
             {{ $gettext('Response Headers') }}
           </ADivider>
-          <ATable size="small" :columns="headerColumns" :data-source="responseHeaders" :pagination="false" row-key="name" />
+          <ATable size="small" :columns="headerColumns" :data-source="responseHeaders" :pagination="false" row-key="name">
+            <template #bodyCell="{ column, record }">
+              <LongText v-if="column.dataIndex === 'value'" :text="record.value" />
+            </template>
+          </ATable>
         </template>
 
         <template v-if="event.body">
