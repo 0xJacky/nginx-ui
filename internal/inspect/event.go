@@ -36,12 +36,16 @@ type Event struct {
 	// it differs from the client, such as a stream server on 443 that
 	// passes connections to an http server with the PROXY protocol. The
 	// client is then the address the PROXY protocol header carried.
-	PeerAddr   string `json:"peer_addr,omitempty"`
-	PeerPort   int    `json:"peer_port,omitempty"`
-	RemoteUser string `json:"remote_user,omitempty"`
-	ServerAddr string `json:"server_addr"`
-	ServerPort int    `json:"server_port"`
-	ServerName string `json:"server_name,omitempty"`
+	PeerAddr string `json:"peer_addr,omitempty"`
+	PeerPort int    `json:"peer_port,omitempty"`
+	// ProxyProtocol is true when the request came over a listener with the
+	// PROXY protocol on, whether or not the realip module already took the
+	// client from it.
+	ProxyProtocol bool   `json:"proxy_protocol,omitempty"`
+	RemoteUser    string `json:"remote_user,omitempty"`
+	ServerAddr    string `json:"server_addr"`
+	ServerPort    int    `json:"server_port"`
+	ServerName    string `json:"server_name,omitempty"`
 
 	// Request.
 	Host          string `json:"host,omitempty"`
@@ -212,9 +216,12 @@ func fromFields(raw map[string]string, maxBody int) *Event {
 	// Behind the PROXY protocol, $remote_addr is the proxy unless the realip
 	// module already replaced it; the header holds the client. It is set only
 	// on a listener with the PROXY protocol on, so a request can not forge it.
-	if pa := value(raw, "xa"); pa != "" && pa != ev.RemoteAddr {
-		ev.PeerAddr, ev.PeerPort = ev.RemoteAddr, ev.RemotePort
-		ev.RemoteAddr, ev.RemotePort = pa, smallInt(raw, "xp")
+	if pa := value(raw, "xa"); pa != "" {
+		ev.ProxyProtocol = true
+		if pa != ev.RemoteAddr {
+			ev.PeerAddr, ev.PeerPort = ev.RemoteAddr, ev.RemotePort
+			ev.RemoteAddr, ev.RemotePort = pa, smallInt(raw, "xp")
+		}
 	}
 
 	if ev.Kind == KindStream {

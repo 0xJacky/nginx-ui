@@ -4,7 +4,7 @@ import { compactFilter } from '@/api/inspect'
 import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
-import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusLabel } from '@/views/inspect/labels'
+import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusDescription, statusLabel } from '@/views/inspect/labels'
 import { compactWhere, conditionCount, whereSummary } from '@/views/inspect/where'
 
 Object.assign(globalThis, {
@@ -149,6 +149,12 @@ describe('statusLabel', () => {
     expect(statusLabel(299)).toBe('299')
     expect(statusLabel(0)).toBe('')
   })
+
+  test('describes an unknown code as Unknown, and no status as nothing', () => {
+    expect(statusDescription(404)).toBe('Not Found')
+    expect(statusDescription(299)).toBe('Unknown')
+    expect(statusDescription(0)).toBe('')
+  })
 })
 
 describe('addressScope', () => {
@@ -176,6 +182,13 @@ describe('formatTimeAs', () => {
   test('formats in UTC and leaves empty values empty', () => {
     expect(formatTimeAs(Date.UTC(2026, 0, 31, 13, 5, 9), 'utc')).toBe('2026-01-31 13:05:09 UTC')
     expect(formatTimeAs(0, 'datetime')).toBe('')
+  })
+
+  test('writes the date in the chosen date format', () => {
+    const time = Date.UTC(2026, 0, 31, 13, 5, 9)
+    expect(formatTimeAs(time, 'utc', 'us')).toBe('01/31/2026 13:05:09 UTC')
+    expect(formatTimeAs(time, 'utc', 'eu')).toBe('31/01/2026 13:05:09 UTC')
+    expect(formatTimeAs(time, 'utc', 'us_medium')).toBe('Jan 31, 2026 13:05:09 UTC')
   })
 })
 

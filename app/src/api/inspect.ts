@@ -182,6 +182,33 @@ export interface InspectSeries {
   points: { time: number, values: number[] }[]
 }
 
+/** The formats the server writes an export in. */
+export type InspectExportFormat = 'csv' | 'tsv' | 'json' | 'ndjson'
+
+/** The most rows one export holds, as the server caps it. */
+export const INSPECT_EXPORT_MAX_ROWS = 100000
+
+export interface InspectExportOptions {
+  kind: 'events' | 'findings'
+  format: InspectExportFormat
+  limit: number
+  /** Requests only: the order of the table. */
+  sort?: InspectEventSort | null
+}
+
+/** What the rows of a ranking add up to: every matching stored request. */
+export interface InspectTopTotal {
+  requests: number
+  bytes: number
+  bytes_received: number
+}
+
+export interface InspectTopResult {
+  dimension: InspectDimension
+  rows: InspectTopRow[]
+  total?: InspectTopTotal
+}
+
 export interface InspectTopRow {
   value: string
   requests: number
@@ -268,6 +295,8 @@ export interface InspectEvent {
   /** The address that connected to nginx, when the PROXY protocol named another client. */
   peer_addr?: string
   peer_port?: number
+  /** The request came over a listener with the PROXY protocol on. */
+  proxy_protocol?: boolean
   remote_user?: string
   server_addr: string
   server_port: number
@@ -423,13 +452,17 @@ const inspect = {
       },
     })
   },
-  getTop(filter: InspectFilter, dimension: InspectDimension, limit = 10, by: InspectTopBy = 'requests'): Promise<{ dimension: InspectDimension, rows: InspectTopRow[] }> {
+  /** With total, also the sums the rows are a share of, for an "Other" slice. */
+  getTop(filter: InspectFilter, dimension: InspectDimension, limit = 10, by: InspectTopBy = 'requests', total = false): Promise<InspectTopResult> {
     return http.get('/inspect/top', {
       params: {
         ...compactFilter(filter),
         dimension,
         limit,
         by,
+        total: total
+          ? 1
+          : undefined,
       },
     })
   },
@@ -464,6 +497,27 @@ const inspect = {
           : 'asc',
         offset,
         limit,
+      },
+    })
+  },
+  /**
+   * Downloads the stored requests or findings a filter matches, up to limit
+   * rows (the server caps it at INSPECT_EXPORT_MAX_ROWS).
+   */
+  exportRows(filter: InspectFilter, options: InspectExportOptions): Promise<Blob> {
+    return http.get('/inspect/export', {
+      responseType: 'blob',
+      params: {
+        ...compactFilter(filter),
+        kind: options.kind,
+        format: options.format,
+        limit: options.limit,
+        sort: options.sort?.column,
+        order: options.sort
+          ? (options.sort.desc
+              ? 'desc'
+              : 'asc')
+          : undefined,
       },
     })
   },

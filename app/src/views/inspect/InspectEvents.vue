@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { TableSorterResult } from 'antdv-next'
 import type { InspectColumn, TableSort } from './composables/useInspectTable'
-import type { InspectEventRow, InspectEventSortColumn, InspectLive, InspectLiveMessage, InspectStatus, Severity } from '@/api/inspect'
+import type { InspectEventRow, InspectEventSort, InspectEventSortColumn, InspectLive, InspectLiveMessage, InspectStatus, Severity } from '@/api/inspect'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
 import { useWebSocket } from '@/lib/websocket'
 import ColumnSettings from './components/ColumnSettings.vue'
 import EventDrawer from './components/EventDrawer.vue'
+import ExportButton from './components/ExportButton.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
 import SeverityTag from './components/SeverityTag.vue'
@@ -15,7 +16,7 @@ import StatusTag from './components/StatusTag.vue'
 import { useInspectFilter } from './composables/useInspectFilter'
 import { useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
-import { formatMs, originLabel } from './labels'
+import { formatMs, originLabel, statusDescription, statusLabel } from './labels'
 
 /** A row of the table, stored or live. */
 interface Row {
@@ -50,6 +51,7 @@ const SORT_COLUMNS: Record<string, InspectEventSortColumn> = {
   host: 'host',
   path: 'path',
   status: 'status',
+  statusText: 'status',
   durationMs: 'duration_ms',
   bytes: 'bytes_sent',
   received: 'bytes_received',
@@ -80,6 +82,11 @@ const sort = computed<TableSort | null>(() => {
     return null
   return { key, desc: route.query.order !== 'asc' }
 })
+
+/** The sort as the server names its column, for an export in table order. */
+const exportSort = computed<InspectEventSort | null>(() => sort.value
+  ? { column: SORT_COLUMNS[sort.value.key], desc: sort.value.desc }
+  : null)
 
 function fromStored(e: InspectEventRow): Row {
   return {
@@ -293,7 +300,13 @@ const columnDefs = computed<InspectColumn<Row>[]>(() => [
   {
     title: $gettext('Status'),
     key: 'status',
-    width: 170,
+    width: 90,
+  },
+  {
+    title: $gettext('Description'),
+    key: 'statusText',
+    width: 180,
+    ellipsis: true,
   },
   {
     title: $gettext('Duration'),
@@ -399,6 +412,7 @@ function rowProps(row: Row) {
           </template>
         </span>
         <div class="flex-1" />
+        <ExportButton v-if="!isLive" kind="events" :filter="filter" :sort="exportSort" />
         <ColumnSettings
           :choices="table.choices.value"
           @visible="table.setVisible"
@@ -441,7 +455,26 @@ function rowProps(row: Row) {
             <span v-if="record.hasQuery" class="text-gray-500 dark:text-gray-400">?…</span>
           </template>
           <template v-else-if="column.key === 'status'">
-            <StatusTag :status="record.status" />
+            <button
+              v-if="record.status"
+              type="button"
+              class="cell-drill"
+              :title="$gettext('Filter by %{value}', { value: String(record.status) })"
+              @click="setField('status', String(record.status))"
+            >
+              <StatusTag :status="record.status" bare />
+            </button>
+          </template>
+          <template v-else-if="column.key === 'statusText'">
+            <ATooltip v-if="record.status" :title="statusLabel(record.status)">
+              <button
+                type="button"
+                class="cell-drill truncate"
+                @click="setField('status', String(record.status))"
+              >
+                {{ statusDescription(record.status) }}
+              </button>
+            </ATooltip>
           </template>
           <template v-else-if="column.key === 'durationMs'">
             <span class="tabular-nums">{{ formatMs(record.durationMs) }}</span>
@@ -481,3 +514,24 @@ function rowProps(row: Row) {
     />
   </div>
 </template>
+
+<style scoped>
+/* A cell value that filters by itself, without opening the request. */
+.cell-drill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cell-drill:hover,
+.cell-drill:focus-visible {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+</style>

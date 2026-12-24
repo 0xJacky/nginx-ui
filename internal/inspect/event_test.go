@@ -87,20 +87,20 @@ func TestDecodeTakesTheClientFromTheProxyProtocol(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ev.RemoteAddr != "198.51.100.7" || ev.RemotePort != 55555 || ev.PeerAddr != "127.0.0.1" || ev.PeerPort != 40000 {
+	if ev.RemoteAddr != "198.51.100.7" || ev.RemotePort != 55555 || ev.PeerAddr != "127.0.0.1" || ev.PeerPort != 40000 || !ev.ProxyProtocol {
 		t.Fatalf("client %s:%d peer %s:%d", ev.RemoteAddr, ev.RemotePort, ev.PeerAddr, ev.PeerPort)
 	}
 
 	// With the realip module set to the PROXY protocol, both are the client.
 	line["ra"] = "198.51.100.7"
 	ev, _ = Decode(datagram(t, line), 0)
-	if ev.RemoteAddr != "198.51.100.7" || ev.PeerAddr != "" {
+	if ev.RemoteAddr != "198.51.100.7" || ev.PeerAddr != "" || !ev.ProxyProtocol {
 		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
 	}
 
 	// Without the PROXY protocol the variable is empty.
 	ev, _ = Decode(datagram(t, httpLine()), 0)
-	if ev.RemoteAddr != "203.0.113.9" || ev.PeerAddr != "" {
+	if ev.RemoteAddr != "203.0.113.9" || ev.PeerAddr != "" || ev.ProxyProtocol {
 		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
 	}
 }

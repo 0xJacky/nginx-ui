@@ -57,6 +57,8 @@ Both formats record `$proxy_protocol_addr`; when it is set and differs from
 `$remote_addr`, it becomes the client and the peer is kept as `peer_addr`.
 It is only set on a listener with `proxy_protocol`, so a request cannot
 forge it, unlike `X-Forwarded-For`.
+Every request records `proxy_protocol` when the header carried an address,
+also when the realip module already made it `$remote_addr`.
 
 Blocks are `deny` rules, which nginx matches against `$remote_addr`. For
 them to stop such a client at the http server, that server needs
@@ -126,6 +128,12 @@ port, rule, category, severity, flagged, minimum duration. `Top` groups by a
 dimension, and every dimension is also a filter field, so a row of any
 breakdown narrows every other view. Overview and time series read the rollups
 when the filter is only time, kind and host, and the stored events otherwise.
+
+`/inspect/export` streams the stored requests or findings a filter matches
+as CSV, TSV, JSON or NDJSON, rows straight from the database to the
+response, so memory stays flat. A download holds 10,000 rows unless it asks
+for more, and never more than 100,000, which bounds how long it takes and
+how large the file gets. The frontend builds Excel files from the JSON.
 
 ## Blocking
 

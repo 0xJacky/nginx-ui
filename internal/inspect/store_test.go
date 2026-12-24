@@ -245,6 +245,27 @@ func TestStoreTopByAndSeries(t *testing.T) {
 		}
 	}
 
+	// The totals are what every row of a ranking adds up to.
+	all, err := s.TopBy(ctx, span, "path", "requests", 100, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	totals, err := s.TopTotals(ctx, span, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var requests, sent int64
+	for _, r := range all {
+		requests += r.Requests
+		sent += r.Bytes
+	}
+	if totals.Requests != requests || totals.Bytes != sent || requests == 0 {
+		t.Fatalf("totals = %+v, rows add up to %d requests and %d bytes", totals, requests, sent)
+	}
+	if FindingsDimension("path") || !FindingsDimension("rule") {
+		t.Fatal("rule ranks findings, path ranks requests")
+	}
+
 	// Hosts come from the rollups, which count all 13 requests.
 	window := Filter{From: t0, To: t0.Add(10 * time.Minute)}
 	hosts, err := s.SeriesBy(ctx, window, "host", "requests", 5, 0, now)
