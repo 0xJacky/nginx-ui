@@ -2,11 +2,13 @@
 import type { RangePreset, TimeWindow } from '../composables/useInspectFilter'
 import type { FilterField } from '../labels'
 import type { InspectFilter, Severity } from '@/api/inspect'
-import { ClearOutlined, ReloadOutlined } from '@antdv-next/icons'
+import { ApartmentOutlined, ClearOutlined, ReloadOutlined } from '@antdv-next/icons'
 import { bytesToSize } from '@/lib/helper'
 import { RANGE_PRESETS } from '../composables/useInspectFilter'
 import { formatTimeAs, useTimeFormat } from '../composables/useTimeFormat'
 import { fieldLabel, SEARCH_FIELDS, SEVERITIES, severityLabel } from '../labels'
+import { conditionCount, whereSummary } from '../where'
+import ConditionBuilder from './ConditionBuilder.vue'
 
 const props = withDefaults(defineProps<{
   range: RangePreset
@@ -65,7 +67,11 @@ function applySearch() {
   searchValue.value = ''
 }
 
+const isBuilderOpen = ref(false)
+
 function chipLabel(key: keyof InspectFilter, value: string) {
+  if (key === 'where')
+    return `${fieldLabel(key)}: ${whereSummary(value)}`
   if (key === 'flagged')
     return fieldLabel(key)
   if (key === 'min_severity')
@@ -116,6 +122,14 @@ function chipLabel(key: keyof InspectFilter, value: string) {
         {{ $gettext('With findings only') }}
       </ACheckbox>
       <div class="flex-1" />
+      <ABadge :count="conditionCount(props.fields.where)" size="small">
+        <AButton @click="isBuilderOpen = true">
+          <template #icon>
+            <ApartmentOutlined />
+          </template>
+          {{ $gettext('Conditions') }}
+        </AButton>
+      </ABadge>
       <AButton :disabled="!props.active.length" @click="emit('reset')">
         <template #icon>
           <ClearOutlined />
@@ -145,10 +159,13 @@ function chipLabel(key: keyof InspectFilter, value: string) {
         closable
         color="blue"
         class="max-w-full truncate"
+        :class="{ 'cursor-pointer': item.key === 'where' }"
         @close="emit('set', item.key, undefined)"
+        @click="item.key === 'where' && (isBuilderOpen = true)"
       >
         {{ chipLabel(item.key, item.value) }}
       </ATag>
     </AFlex>
+    <ConditionBuilder v-model:open="isBuilderOpen" :value="props.fields.where" @apply="value => emit('set', 'where', value)" />
   </div>
 </template>

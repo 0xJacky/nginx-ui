@@ -5,6 +5,12 @@ import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusLabel } from '@/views/inspect/labels'
+import { compactWhere, conditionCount, whereSummary } from '@/views/inspect/where'
+
+Object.assign(globalThis, {
+  $gettext: (text: string, params: Record<string, string> = {}) =>
+    text.replace(/%\{(\w+)\}/g, (_: string, key: string) => params[key]),
+})
 
 // The option types are unions of every chart and axis, so read them loosely here.
 // eslint-disable-next-line ts/no-explicit-any
@@ -179,5 +185,47 @@ describe('windowFromQuery', () => {
     expect(windowFromQuery({ from: '160', to: '100' })).toBeNull()
     expect(windowFromQuery({ from: '100' })).toBeNull()
     expect(fieldsFromQuery({ min_bytes_received: '1048576' }).min_bytes_received).toBe(1048576)
+  })
+})
+
+describe('where', () => {
+  test('summarises groups and drops empty conditions', () => {
+    const w = compactWhere({
+      op: 'and',
+      groups: [
+        {
+          op: 'or',
+          conditions: [
+            { field: 'status', operator: 'eq', value: '4xx' },
+            { field: 'path', operator: 'contains', value: 'admin' },
+          ],
+        },
+        {
+          op: 'and',
+          conditions: [
+            { field: 'host', operator: 'eq', value: 'a.example' },
+            { field: 'client', operator: 'eq', value: ' ' },
+          ],
+        },
+        {
+          op: 'and',
+          conditions: [
+            { field: 'host', operator: 'eq', value: '' },
+          ],
+        },
+      ],
+    })
+    expect(w?.groups).toHaveLength(2)
+    const raw = JSON.stringify(w)
+    expect(whereSummary(raw)).toBe('(Status is 4xx or Path contains admin) and Host is a.example')
+    expect(conditionCount(raw)).toBe(3)
+    expect(compactWhere({
+      op: 'and',
+      groups: [
+        { op: 'and', conditions: [] },
+      ],
+    })).toBeNull()
+    expect(whereSummary('{bad')).toBe('')
+    expect(fieldsFromQuery({ where: raw }).where).toBe(raw)
   })
 })
