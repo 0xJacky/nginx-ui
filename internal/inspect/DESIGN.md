@@ -48,6 +48,20 @@ how more are added. `$request_body` is only set for bodies nginx reads into
 memory, which also keeps the datagram small: with `client_body_buffer_size`
 near 64 KiB a line can exceed the UDP limit, and nginx drops it.
 
+## Clients behind the PROXY protocol
+
+A deployment can give 80 and 443 to a stream server, which reads the SNI
+with `ssl_preread` and passes HTTP traffic to an http server with
+`proxy_protocol on`. That http server sees the stream server as its peer.
+Both formats record `$proxy_protocol_addr`; when it is set and differs from
+`$remote_addr`, it becomes the client and the peer is kept as `peer_addr`.
+It is only set on a listener with `proxy_protocol`, so a request cannot
+forge it, unlike `X-Forwarded-For`.
+
+Blocks are `deny` rules, which nginx matches against `$remote_addr`. For
+them to stop such a client at the http server, that server needs
+`set_real_ip_from` for the stream server and `real_ip_header proxy_protocol`.
+
 ## Credentials
 
 Detection reads the values as nginx sent them, so a payload in a `password`

@@ -77,6 +77,34 @@ func TestDecodeTruncatesTheBody(t *testing.T) {
 	}
 }
 
+func TestDecodeTakesTheClientFromTheProxyProtocol(t *testing.T) {
+	// A stream server on 443 passes the connection to an http server with
+	// the PROXY protocol: nginx sees the stream server as the peer.
+	line := httpLine()
+	line["ra"], line["rp"] = "127.0.0.1", "40000"
+	line["xa"], line["xp"] = "198.51.100.7", "55555"
+	ev, err := Decode(datagram(t, line), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.RemoteAddr != "198.51.100.7" || ev.RemotePort != 55555 || ev.PeerAddr != "127.0.0.1" || ev.PeerPort != 40000 {
+		t.Fatalf("client %s:%d peer %s:%d", ev.RemoteAddr, ev.RemotePort, ev.PeerAddr, ev.PeerPort)
+	}
+
+	// With the realip module set to the PROXY protocol, both are the client.
+	line["ra"] = "198.51.100.7"
+	ev, _ = Decode(datagram(t, line), 0)
+	if ev.RemoteAddr != "198.51.100.7" || ev.PeerAddr != "" {
+		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
+	}
+
+	// Without the PROXY protocol the variable is empty.
+	ev, _ = Decode(datagram(t, httpLine()), 0)
+	if ev.RemoteAddr != "203.0.113.9" || ev.PeerAddr != "" {
+		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
+	}
+}
+
 func TestDecodeStreamEvent(t *testing.T) {
 	ev, err := Decode(datagram(t, map[string]string{
 		"v": "1", "k": "stream", "ts": "1766484000.5", "cn": "9", "ra": "198.51.100.2",

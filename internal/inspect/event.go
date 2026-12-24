@@ -32,6 +32,12 @@ type Event struct {
 	// lookup is on and the address is in the database.
 	Country    string `json:"country,omitempty"`
 	RemotePort int    `json:"remote_port"`
+	// PeerAddr and PeerPort are the address that connected to nginx when
+	// it differs from the client, such as a stream server on 443 that
+	// passes connections to an http server with the PROXY protocol. The
+	// client is then the address the PROXY protocol header carried.
+	PeerAddr   string `json:"peer_addr,omitempty"`
+	PeerPort   int    `json:"peer_port,omitempty"`
 	RemoteUser string `json:"remote_user,omitempty"`
 	ServerAddr string `json:"server_addr"`
 	ServerPort int    `json:"server_port"`
@@ -202,6 +208,14 @@ func fromFields(raw map[string]string, maxBody int) *Event {
 	ev.Connection = uint64(intValue(raw, "cn"))
 	ev.RemotePort = smallInt(raw, "rp")
 	ev.ServerPort = smallInt(raw, "sp")
+
+	// Behind the PROXY protocol, $remote_addr is the proxy unless the realip
+	// module already replaced it; the header holds the client. It is set only
+	// on a listener with the PROXY protocol on, so a request can not forge it.
+	if pa := value(raw, "xa"); pa != "" && pa != ev.RemoteAddr {
+		ev.PeerAddr, ev.PeerPort = ev.RemoteAddr, ev.RemotePort
+		ev.RemoteAddr, ev.RemotePort = pa, smallInt(raw, "xp")
+	}
 
 	if ev.Kind == KindStream {
 		ev.Transport = value(raw, "pt")
