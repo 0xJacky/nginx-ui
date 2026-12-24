@@ -40,6 +40,8 @@ type Filter struct {
 	Flagged bool `json:"flagged,omitempty" form:"flagged"`
 	// MinDurationMs keeps slower events.
 	MinDurationMs int64 `json:"min_duration_ms,omitempty" form:"min_duration_ms"`
+	// MinBytesReceived keeps larger requests, such as uploads.
+	MinBytesReceived int64 `json:"min_bytes_received,omitempty" form:"min_bytes_received"`
 }
 
 // ErrBadFilter is returned for a filter value that cannot be used.
@@ -136,6 +138,9 @@ func (f Filter) events(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	} else if f.Flagged {
 		q = q.Where("severity > 0")
 	}
+	if f.MinBytesReceived > 0 {
+		q = q.Where("bytes_received >= ?", f.MinBytesReceived)
+	}
 	if f.MinDurationMs > 0 {
 		q = q.Where("duration_ms >= ?", f.MinDurationMs)
 	}
@@ -174,7 +179,7 @@ func (f Filter) findings(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	if rank := severityRank(f.MinSeverity); rank > 0 {
 		q = q.Where("severity >= ?", rank)
 	}
-	if f.Method != "" || f.Status != "" || f.Upstream != "" || f.SNI != "" || f.TLSProtocol != "" || f.UserAgent != "" || f.ServerPort != 0 || f.MinDurationMs > 0 {
+	if f.Method != "" || f.Status != "" || f.Upstream != "" || f.SNI != "" || f.TLSProtocol != "" || f.UserAgent != "" || f.ServerPort != 0 || f.MinDurationMs > 0 || f.MinBytesReceived > 0 {
 		sub := f
 		sub.Rule, sub.Category, sub.MinSeverity, sub.Flagged = "", "", "", false
 		events, err := sub.events(db.Session(&gorm.Session{NewDB: true}), now)
@@ -199,6 +204,9 @@ type Page struct {
 	Events []EventRow `json:"events"`
 	// Next is the cursor of the next page, 0 at the end.
 	Next uint64 `json:"next"`
+	// NextOffset is the offset of the next page of a sorted list, 0 at the
+	// end.
+	NextOffset int `json:"next_offset,omitempty"`
 }
 
 // Events lists events, newest first. before is the cursor of a previous page.
@@ -218,6 +226,51 @@ func (s *Store) Events(ctx context.Context, f Filter, before uint64, limit int, 
 	if len(page.Events) > limit {
 		page.Events = page.Events[:limit]
 		page.Next = page.Events[limit-1].ID
+	}
+	return page, nil
+}
+
+// eventSorts are the columns events can be sorted by, by their JSON name.
+var eventSorts = map[string]string{
+	"ts":             "ts",
+	"client":         "client",
+	"country":        "country",
+	"host":           "host",
+	"method":         "method",
+	"path":           "path",
+	"status":         "status",
+	"duration_ms":    "duration_ms",
+	"bytes_sent":     "bytes_sent",
+	"bytes_received": "bytes_received",
+	"score":          "score",
+	"severity":       "severity",
+}
+
+// SortedEvents lists events ordered by a column, such as the largest
+// requests first, a page at a time from offset. Ties keep the newest first.
+func (s *Store) SortedEvents(ctx context.Context, f Filter, sortBy string, desc bool, offset, limit int, now time.Time) (*Page, error) {
+	column, ok := eventSorts[sortBy]
+	if !ok {
+		return nil, ErrBadFilter
+	}
+	limit = min(max(limit, 1), 500)
+	offset = max(offset, 0)
+	q, err := f.events(s.db.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	dir := "ASC"
+	if desc {
+		dir = "DESC"
+	}
+	page := &Page{Events: []EventRow{}}
+	if err := q.Omit("detail").Order(column + " " + dir).Order("id DESC").
+		Offset(offset).Limit(limit + 1).Find(&page.Events).Error; err != nil {
+		return nil, err
+	}
+	if len(page.Events) > limit {
+		page.Events = page.Events[:limit]
+		page.NextOffset = offset + limit
 	}
 	return page, nil
 }

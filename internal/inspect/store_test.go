@@ -193,6 +193,39 @@ func TestStorePagesAndSeries(t *testing.T) {
 	}
 }
 
+func TestStoreSortedEvents(t *testing.T) {
+	s := openTestStore(t)
+	seed(t, s)
+	ctx := context.Background()
+	now := t0.Add(time.Hour)
+
+	first, err := s.SortedEvents(ctx, span, "duration_ms", true, 0, 3, now)
+	if err != nil || len(first.Events) != 3 || first.NextOffset != 3 {
+		t.Fatalf("first page = %+v, %v", first, err)
+	}
+	if first.Events[0].DurationMs != 2000 || first.Events[1].DurationMs != 2000 {
+		t.Fatalf("slowest first: %+v", first.Events)
+	}
+	last, err := s.SortedEvents(ctx, span, "duration_ms", true, 6, 3, now)
+	if err != nil || len(last.Events) != 1 || last.NextOffset != 0 {
+		t.Fatalf("last page = %+v, %v", last, err)
+	}
+	asc, err := s.SortedEvents(ctx, span, "duration_ms", false, 0, 1, now)
+	if err != nil || len(asc.Events) != 1 || asc.Events[0].DurationMs != 0 {
+		t.Fatalf("ascending = %+v, %v", asc, err)
+	}
+	if _, err := s.SortedEvents(ctx, span, "detail", true, 0, 3, now); err == nil {
+		t.Fatal("an unknown column is refused")
+	}
+
+	big := span
+	big.MinBytesReceived = 1 << 30
+	page, err := s.Events(ctx, big, 0, 10, now)
+	if err != nil || len(page.Events) != 0 {
+		t.Fatalf("larger than 1 GiB = %+v, %v", page, err)
+	}
+}
+
 func TestStoreMaintenance(t *testing.T) {
 	s := openTestStore(t)
 	seed(t, s)
