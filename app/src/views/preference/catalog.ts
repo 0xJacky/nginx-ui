@@ -492,6 +492,80 @@ export function buildSettingCatalog(): SettingCatalogEntry[] {
       title: $gettext('Terminal Start Command'),
     },
 
+    // Intelligence
+    {
+      path: 'inspect.enabled',
+      section: 'inspect',
+      title: $gettext('Enable Traffic Inspection'),
+      description: $gettext('Starts the receiver. Choose the sites to inspect under Intelligence, Coverage.'),
+    },
+    {
+      path: 'inspect.listen_address',
+      section: 'inspect',
+      title: $gettext('Listen Address'),
+    },
+    {
+      path: 'inspect.database_path',
+      section: 'inspect',
+      title: $gettext('Database'),
+    },
+    {
+      path: 'inspect.country_lookup',
+      section: 'inspect',
+      title: $gettext('Country Lookup'),
+    },
+    {
+      path: 'inspect.capture_headers',
+      section: 'inspect',
+      title: $gettext('Extra Request Headers'),
+    },
+    {
+      path: 'inspect.capture_request_body',
+      section: 'inspect',
+      title: $gettext('Request Body'),
+    },
+    {
+      path: 'inspect.max_body_bytes',
+      section: 'inspect',
+      title: $gettext('Maximum Body Size'),
+    },
+    {
+      path: 'inspect.retention_hours',
+      section: 'inspect',
+      title: $gettext('Keep Requests'),
+    },
+    {
+      path: 'inspect.finding_retention_days',
+      section: 'inspect',
+      title: $gettext('Keep Findings and Summaries'),
+    },
+    {
+      path: 'inspect.max_database_mb',
+      section: 'inspect',
+      title: $gettext('Maximum Database Size'),
+    },
+    {
+      path: 'inspect.max_events_per_second',
+      section: 'inspect',
+      title: $gettext('Stored Requests per Second'),
+    },
+    {
+      path: 'inspect.mode',
+      section: 'inspect',
+      title: $gettext('Mode'),
+      description: $gettext('Observe only records and scores; enforce also blocks risky clients.'),
+    },
+    {
+      path: 'inspect.auto_block_score',
+      section: 'inspect',
+      title: $gettext('Block at Risk Score'),
+    },
+    {
+      path: 'inspect.auto_block_minutes',
+      section: 'inspect',
+      title: $gettext('Block For'),
+    },
+
     // Logrotate
     {
       path: 'logrotate.enabled',
