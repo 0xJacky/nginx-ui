@@ -13,7 +13,7 @@ import { useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
 import { categoryLabel, originLabel } from './labels'
 
-const { filter, fields, range, active, setRange, setField, drill, reset, refresh } = useInspectFilter()
+const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh } = useInspectFilter()
 
 const status = ref<InspectStatus | null>(null)
 const rows = ref<InspectFindingRow[]>([])
@@ -144,12 +144,14 @@ function rowProps(row: InspectFindingRow) {
     <ACard size="small" class="mb-4">
       <InspectFilterBar
         :range="range"
+        :time-window="timeWindow"
         :active="active"
         :fields="fields"
         :loading="isLoading"
         @update:range="setRange"
         @set="setField"
         @reset="reset"
+        @clear-window="setWindow(null)"
         @refresh="refresh"
       />
     </ACard>

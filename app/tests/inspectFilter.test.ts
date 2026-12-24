@@ -2,7 +2,7 @@ import type { InspectPoint } from '@/api/inspect'
 import { describe, expect, test } from 'bun:test'
 import { compactFilter } from '@/api/inspect'
 import { buildTimeOption } from '@/views/inspect/chartOptions'
-import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery } from '@/views/inspect/composables/useInspectFilter'
+import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusLabel } from '@/views/inspect/labels'
 
@@ -170,5 +170,14 @@ describe('formatTimeAs', () => {
   test('formats in UTC and leaves empty values empty', () => {
     expect(formatTimeAs(Date.UTC(2026, 0, 31, 13, 5, 9), 'utc')).toBe('2026-01-31 13:05:09 UTC')
     expect(formatTimeAs(0, 'datetime')).toBe('')
+  })
+})
+
+describe('windowFromQuery', () => {
+  test('reads a fixed window and refuses a reversed or partial one', () => {
+    expect(windowFromQuery({ from: '100', to: '160' })).toEqual({ from: 100, to: 160 })
+    expect(windowFromQuery({ from: '160', to: '100' })).toBeNull()
+    expect(windowFromQuery({ from: '100' })).toBeNull()
+    expect(fieldsFromQuery({ min_bytes_received: '1048576' }).min_bytes_received).toBe(1048576)
   })
 })

@@ -135,6 +135,7 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
       yAxis: valueAxis(isDark, formatCount),
       series: keys.map((key, i) => ({
         type: 'bar',
+        id: key,
         name: labels[key],
         stack: 'status',
         barMaxWidth: 18,
@@ -169,7 +170,9 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
       },
       series: (['avg_ms', 'p95_ms'] as const).map(key => ({
         type: 'line',
+        id: key,
         name: labels[key],
+        triggerLineEvent: true,
         showSymbol: points.length === 1,
         symbolSize: 8,
         lineStyle: { width: 2 },
@@ -193,6 +196,7 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
     series: [
       {
         type: 'bar',
+        id: 'findings',
         name: labels.findings,
         barMaxWidth: 18,
         itemStyle: {

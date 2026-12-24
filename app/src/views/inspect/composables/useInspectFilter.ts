@@ -81,6 +81,21 @@ export function fieldsFromQuery(query: LocationQuery): InspectFilter {
   return filter
 }
 
+/** A fixed time window, in Unix seconds. */
+export interface TimeWindow {
+  from: number
+  to: number
+}
+
+/** Reads the fixed window of a route query, which wins over the range. */
+export function windowFromQuery(query: LocationQuery): TimeWindow | null {
+  const from = Number(first(query.from))
+  const to = Number(first(query.to))
+  return Number.isFinite(from) && Number.isFinite(to) && from > 0 && to > from
+    ? { from, to }
+    : null
+}
+
 export function rangeFromQuery(query: LocationQuery): RangePreset {
   const raw = first(query.range)
   return raw && raw in RANGE_PRESETS
@@ -104,9 +119,16 @@ export function useInspectFilter() {
   const now = ref(Date.now())
 
   const range = computed(() => rangeFromQuery(route.query))
+  const timeWindow = computed(() => windowFromQuery(route.query))
   const fields = computed(() => fieldsFromQuery(route.query))
 
   const filter = computed<InspectFilter>(() => {
+    if (timeWindow.value) {
+      return {
+        ...fields.value,
+        ...timeWindow.value,
+      }
+    }
     const to = Math.floor(now.value / 1000)
     return {
       ...fields.value,
@@ -135,9 +157,20 @@ export function useInspectFilter() {
     now.value = Date.now()
     replaceQuery({
       ...route.query,
+      from: undefined,
+      to: undefined,
       range: value === DEFAULT_RANGE
         ? undefined
         : value,
+    })
+  }
+
+  /** Narrows to a fixed window, such as the bucket of a clicked bar. */
+  function setWindow(value: TimeWindow | null) {
+    pushQuery({
+      ...route.query,
+      from: value?.from,
+      to: value?.to,
     })
   }
 
@@ -172,6 +205,8 @@ export function useInspectFilter() {
     filter,
     fields,
     range,
+    timeWindow,
+    setWindow,
     active,
     setRange,
     setField,
