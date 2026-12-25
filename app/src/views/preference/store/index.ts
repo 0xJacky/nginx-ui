@@ -109,6 +109,7 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       email: '',
       ca_dir: '',
       renewal_interval: 30,
+      renew_after_issuance_days: 0,
       http_challenge_port: '9180',
     },
     http: {

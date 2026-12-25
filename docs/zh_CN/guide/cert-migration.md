@@ -32,6 +32,7 @@ Nginx UI 不负责续期它们。
 | [不再签发客户端认证用途](#client-auth-eku-removed) | 警告 | 手动处理 |
 | [DNS-01 验证不可用](#validation-unavailable) | 警告 | 引导修复 |
 | [续期阈值对更短的有效期来说过长](#renewal-interval-too-long) | 警告 | 引导修复 |
+| [证书签发后过早续期](#renew-after-issuance-too-short) | 警告 | 引导修复 |
 
 ## 不再签发 OCSP Must-Staple {#must-staple-unsupported}
 
@@ -120,6 +121,17 @@ Nginx UI 从引入这些建议的版本开始记录续期是由谁关闭的。�
 
 **如果忽略**：证书续期会比实际需要的更频繁。这条建议只能按“所有证书”的范围忽略，不能按单张证书忽略。
 
+## 证书签发后过早续期 {#renew-after-issuance-too-short}
+
+**影响范围**：这条建议针对节点，而不是某一张证书。当 [`RenewAfterIssuanceDays`](./config-cert.md#renewafterissuancedays) 设置为小于 7 天，且节点上有自动续期的
+Let's Encrypt 证书时，就会报告。使用 `shortlived` 配置文件的证书不受该选项影响，因此不计入。
+
+**原因**：Let's Encrypt [在 7 天内最多为同一组域名签发 5 张证书](https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers)，之后每 34 小时才多允许一张。每天续期会超出这个限制；每隔几天续期，则几乎没有余量留给重试、手动重新签发，以及申请同一张证书的其他节点。
+
+**处理方法**：在**偏好设置 > 证书**中把**签发后续签**（或 `app.ini` 中 `[cert]` 段的 `RenewAfterIssuanceDays`）设置为至少 7 天，或设置为 `0`，只按剩余有效期续期。
+
+**如果忽略**：Let's Encrypt 可能拒绝续期。Nginx UI 会在 12 小时后重试，期间正在使用的证书仍然有效。这条建议只能按“所有证书”的范围忽略，不能按单张证书忽略。
+
 ## 忽略建议
 
 如果某条建议不适用于你，可以忽略它。忽略有三种范围：
@@ -128,7 +140,7 @@ Nginx UI 从引入这些建议的版本开始记录续期是由谁关闭的。�
 | --- | --- |
 | 一张证书的一条建议 | 该证书的这条建议。 |
 | 一张证书的所有建议 | 为该证书报告的所有内容。 |
-| 所有证书的一条建议 | 所有证书（包括以后新增的）的这条建议。节点级建议 `renewal_interval_too_long` 也用这种方式忽略。 |
+| 所有证书的一条建议 | 所有证书（包括以后新增的）的这条建议。节点级建议 `renewal_interval_too_long` 和 `renew_after_issuance_too_short` 也用这种方式忽略。 |
 
 忽略是永久的：它会一直保留到你手动恢复为止，证书续期后也不会失效，只有删除证书时才会随之删除。被忽略的建议不计入**需要处理**，不会触发通知，也不影响
 `audit` 的退出状态。选择显示已忽略的建议时仍会列出它们，修复功能也照常可用。

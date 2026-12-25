@@ -55,12 +55,13 @@ const (
 
 // Rule ids. They are stored in ignores and notices, so they must stay stable.
 const (
-	RuleMustStapleUnsupported  = "must_staple_unsupported"
-	RuleCADiscontinued         = "ca_discontinued"
-	RuleAutoRenewalDisabled    = "auto_renewal_disabled"
-	RuleClientAuthEKURemoved   = "client_auth_eku_removed"
-	RuleValidationUnavailable  = "validation_unavailable"
-	RuleRenewalIntervalTooLong = "renewal_interval_too_long"
+	RuleMustStapleUnsupported      = "must_staple_unsupported"
+	RuleCADiscontinued             = "ca_discontinued"
+	RuleAutoRenewalDisabled        = "auto_renewal_disabled"
+	RuleClientAuthEKURemoved       = "client_auth_eku_removed"
+	RuleValidationUnavailable      = "validation_unavailable"
+	RuleRenewalIntervalTooLong     = "renewal_interval_too_long"
+	RuleRenewAfterIssuanceTooShort = "renew_after_issuance_too_short"
 )
 
 // Stage is one step of a change that takes effect in several steps.
@@ -117,6 +118,13 @@ func datePtr(year int, month time.Month, day int) *time.Time {
 // stageNoticeWindow is how long before a lifetime stage the node level rule
 // starts to report it.
 const stageNoticeWindow = 90 * 24 * time.Hour
+
+// minRenewAfterIssuanceDays is the shortest time between two renewals that
+// raises no advisory. Let's Encrypt issues at most 5 certificates for the same
+// identifiers in 7 days, so with a shorter time several renewals share one
+// window and leave less room for retries, for a manual reissue and for other
+// nodes that request the same certificate.
+const minRenewAfterIssuanceDays = 7
 
 // registry holds every rule in the order findings are reported.
 var registry = []*Rule{
@@ -179,6 +187,14 @@ var registry = []*Rule{
 			{ValidityDays: 45, EffectiveFrom: date(2028, time.February, 16)},
 		},
 		detectNode: detectRenewalInterval,
+	},
+	{
+		// Frequent renewals run into the rate limits of Let's Encrypt.
+		ID:         RuleRenewAfterIssuanceTooShort,
+		Scope:      ScopeNode,
+		Severity:   SeverityWarning,
+		Fix:        FixGuided,
+		detectNode: detectRenewAfterIssuance,
 	},
 }
 

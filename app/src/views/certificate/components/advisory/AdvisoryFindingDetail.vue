@@ -35,6 +35,18 @@ const thresholdNote = computed(() => {
     },
   )
 })
+
+const affectedNote = computed(() => {
+  const count = details.value.cert_ids?.length ?? 0
+  return $ngettext(
+    'It applies to %{count} Let\'s Encrypt certificate.',
+    'It applies to %{count} Let\'s Encrypt certificates.',
+    count,
+    {
+      count: String(count),
+    },
+  )
+})
 </script>
 
 <template>
@@ -62,6 +74,10 @@ const thresholdNote = computed(() => {
 
   <div v-else-if="finding.rule_id === 'renewal_interval_too_long'" class="advisory-detail-note">
     {{ thresholdNote }}
+  </div>
+
+  <div v-else-if="finding.rule_id === 'renew_after_issuance_too_short'" class="advisory-detail-note">
+    {{ affectedNote }}
   </div>
 
   <div v-else-if="details.ca_dir && finding.rule_id === 'ca_discontinued'" class="advisory-detail-note">

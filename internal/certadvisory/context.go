@@ -35,7 +35,10 @@ var (
 type Context struct {
 	Now             time.Time
 	RenewalInterval int
-	DefaultCADir    string
+	// RenewAfterIssuanceDays is 0 when certificates renew by their remaining
+	// validity alone.
+	RenewAfterIssuanceDays int
+	DefaultCADir           string
 
 	// certs are the managed certificates under evaluation.
 	certs     []*model.Cert
@@ -50,13 +53,14 @@ type Context struct {
 
 func newContext(at time.Time, certs []*model.Cert, usage *site.CertificateUsageIndex) (*Context, error) {
 	ctx := &Context{
-		Now:             at,
-		RenewalInterval: settings.CertSettings.GetCertRenewalInterval(),
-		DefaultCADir:    settings.CertSettings.GetCADir(),
-		certs:           certs,
-		acmeUsers:       make(map[uint64]*model.AcmeUser),
-		dnsCredentials:  make(map[uint64]string),
-		usage:           usage,
+		Now:                    at,
+		RenewalInterval:        settings.CertSettings.GetCertRenewalInterval(),
+		RenewAfterIssuanceDays: settings.CertSettings.GetRenewAfterIssuanceDays(),
+		DefaultCADir:           settings.CertSettings.GetCADir(),
+		certs:                  certs,
+		acmeUsers:              make(map[uint64]*model.AcmeUser),
+		dnsCredentials:         make(map[uint64]string),
+		usage:                  usage,
 	}
 
 	var userIDs, credentialIDs []uint64

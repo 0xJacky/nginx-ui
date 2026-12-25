@@ -32,6 +32,7 @@ Nginx UI 不負責續期它們。
 | [不再簽發用戶端驗證用途](#client-auth-eku-removed) | 警告 | 手動處理 |
 | [DNS-01 驗證無法使用](#validation-unavailable) | 警告 | 引導修復 |
 | [續期門檻對較短的有效期而言過長](#renewal-interval-too-long) | 警告 | 引導修復 |
+| [憑證簽發後過早續期](#renew-after-issuance-too-short) | 警告 | 引導修復 |
 
 ## 不再簽發 OCSP Must-Staple {#must-staple-unsupported}
 
@@ -120,6 +121,17 @@ Nginx UI 從引入這些建議的版本開始記錄續期是由誰關閉的。�
 
 **若忽略**：憑證續期會比實際需要更頻繁。這則建議只能以「所有憑證」的範圍忽略，無法針對單張憑證忽略。
 
+## 憑證簽發後過早續期 {#renew-after-issuance-too-short}
+
+**影響範圍**：這則建議針對節點，而非某張憑證。當 [`RenewAfterIssuanceDays`](./config-cert.md#renewafterissuancedays) 設定為小於 7 天，且節點上有自動續期的
+Let's Encrypt 憑證時，就會回報。使用 `shortlived` 設定檔的憑證不受該選項影響，因此不計入。
+
+**原因**：Let's Encrypt [在 7 天內最多為同一組網域簽發 5 張憑證](https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers)，之後每 34 小時才多允許一張。每天續期會超出這個限制；每隔幾天續期，則幾乎沒有餘裕留給重試、手動重新簽發，以及申請同一張憑證的其他節點。
+
+**處理方式**：在**偏好設定 > 證書**中將**簽發後續簽**（或 `app.ini` 中 `[cert]` 區段的 `RenewAfterIssuanceDays`）設定為至少 7 天，或設定為 `0`，只依剩餘有效期續期。
+
+**若忽略**：Let's Encrypt 可能拒絕續期。Nginx UI 會在 12 小時後重試，期間使用中的憑證仍然有效。這則建議只能以「所有憑證」的範圍忽略，無法針對單張憑證忽略。
+
 ## 忽略建議
 
 若某則建議不適用於你，可以將它忽略。忽略有三種範圍：
@@ -128,7 +140,7 @@ Nginx UI 從引入這些建議的版本開始記錄續期是由誰關閉的。�
 | --- | --- |
 | 一張憑證的一則建議 | 該憑證的這則建議。 |
 | 一張憑證的所有建議 | 為該憑證回報的所有內容。 |
-| 所有憑證的一則建議 | 所有憑證（包含日後新增的）的這則建議。節點層級的建議 `renewal_interval_too_long` 也以這種方式忽略。 |
+| 所有憑證的一則建議 | 所有憑證（包含日後新增的）的這則建議。節點層級的建議 `renewal_interval_too_long` 與 `renew_after_issuance_too_short` 也以這種方式忽略。 |
 
 忽略是永久的：它會一直保留到你手動恢復為止，憑證續期後也不會失效，只有刪除憑證時才會一併刪除。被忽略的建議不計入**需要處理**，不會觸發通知，也不影響
 `audit` 的結束狀態。選擇顯示已忽略的建議時仍會列出它們，修復功能也照常可用。

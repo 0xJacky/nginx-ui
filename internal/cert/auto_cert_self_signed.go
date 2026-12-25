@@ -9,7 +9,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -34,15 +33,15 @@ func RenewSelfSignedCerts() {
 	db.Where("auto_cert = ?", model.AutoCertSelfSigned).Find(&certs)
 
 	now := time.Now()
-	renewalThresholdDays := settings.CertSettings.GetCertRenewalInterval()
+	policy := CurrentRenewalPolicy()
 	for _, certModel := range certs {
-		renewSelfSignedCert(certModel, now, renewalThresholdDays)
+		renewSelfSignedCert(certModel, now, policy)
 	}
 	logger.Info("RenewSelfSignedCerts Worker End")
 }
 
 // renewSelfSignedCert renews a single self-signed certificate when it is due.
-func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdDays int) {
+func renewSelfSignedCert(certModel *model.Cert, now time.Time, policy RenewalPolicy) {
 	targetName := getAutoRenewTargetName(certModel)
 
 	if shouldSkipAutoRenew(certModel, now) {
@@ -51,7 +50,7 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdD
 		return
 	}
 
-	due, err := selfSignedRenewalDue(certModel, now, renewalThresholdDays)
+	due, err := selfSignedRenewalDue(certModel, now, policy)
 	if err == nil && !due {
 		return
 	}
@@ -98,7 +97,7 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdD
 
 // selfSignedRenewalDue reports whether a self-signed certificate is due for
 // renewal. It returns an error when the certificate cannot be inspected.
-func selfSignedRenewalDue(certModel *model.Cert, now time.Time, renewalThresholdDays int) (bool, error) {
+func selfSignedRenewalDue(certModel *model.Cert, now time.Time, policy RenewalPolicy) (bool, error) {
 	if certModel.SelfSignedConfig == nil {
 		return false, errors.New("self-signed certificate config is empty")
 	}
@@ -112,12 +111,12 @@ func selfSignedRenewalDue(certModel *model.Cert, now time.Time, renewalThreshold
 		return false, fmt.Errorf("get self-signed certificate info error: %w", err)
 	}
 
-	return shouldRenewSelfSignedCert(info, now, renewalThresholdDays), nil
+	return shouldRenewSelfSignedCert(certModel, info, now, policy), nil
 }
 
 // shouldRenewSelfSignedCert reports whether a self-signed certificate with the
-// given info should be renewed now. It mirrors the renewal-threshold logic of
-// the ACME auto-renewal job.
-func shouldRenewSelfSignedCert(info *Info, now time.Time, renewalThresholdDays int) bool {
-	return shouldRenewCertificate(info, now, renewalThresholdDays)
+// given info should be renewed now. It mirrors the renewal logic of the ACME
+// auto-renewal job.
+func shouldRenewSelfSignedCert(certModel *model.Cert, info *Info, now time.Time, policy RenewalPolicy) bool {
+	return shouldRenewCertificate(certModel, info, now, policy)
 }

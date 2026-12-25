@@ -36,6 +36,7 @@ does not renew them.
 | [Client authentication usage is no longer issued](#client-auth-eku-removed) | Warning | Manual |
 | [DNS-01 validation is unavailable](#validation-unavailable) | Warning | Guided |
 | [Renewal threshold is too long for shorter lifetimes](#renewal-interval-too-long) | Warning | Guided |
+| [Certificates renew too soon after they were issued](#renew-after-issuance-too-short) | Warning | Guided |
 
 ## OCSP Must-Staple is no longer issued {#must-staple-unsupported}
 
@@ -150,6 +151,24 @@ section of `app.ini`) to at most half of the new lifetime: 32 days for 64-day ce
 **If ignored**: certificates renew more often than needed. Ignore this advisory for every certificate; it cannot be
 ignored per certificate.
 
+## Certificates renew too soon after they were issued {#renew-after-issuance-too-short}
+
+**Who is affected**: this advisory is about the node, not one certificate. It is reported when
+[`RenewAfterIssuanceDays`](./config-cert.md#renewafterissuancedays) is set to less than 7 days and the node renews Let's
+Encrypt certificates. Certificates on the `shortlived` profile are not counted, because they do not follow that option.
+
+**Why**: Let's Encrypt issues at most
+[5 certificates for the same set of domains in 7 days](https://letsencrypt.org/docs/rate-limits/#new-certificates-per-exact-set-of-identifiers)
+and allows one more every 34 hours after that. Renewing every day exceeds this limit. Renewing every few days leaves
+little room for retries, for issuing the certificate again by hand, and for other nodes that request the same
+certificate.
+
+**What to do**: set **Renew After Issuance** in **Preference > Cert** (or `RenewAfterIssuanceDays` in the `[cert]`
+section of `app.ini`) to at least 7 days, or to `0` to renew by the remaining validity alone.
+
+**If ignored**: Let's Encrypt can refuse a renewal. Nginx UI tries again after 12 hours, and the certificate in use stays
+valid meanwhile. Ignore this advisory for every certificate; it cannot be ignored per certificate.
+
 ## Ignoring Advisories
 
 When an advisory does not apply to you, ignore it. An ignore has one of three scopes:
@@ -158,7 +177,7 @@ When an advisory does not apply to you, ignore it. An ignore has one of three sc
 | --- | --- |
 | One advisory of one certificate | That advisory of that certificate. |
 | Every advisory of one certificate | Everything reported for that certificate. |
-| One advisory for every certificate | That advisory for all certificates, now and later. The node level advisory `renewal_interval_too_long` is ignored this way. |
+| One advisory for every certificate | That advisory for all certificates, now and later. The node level advisories `renewal_interval_too_long` and `renew_after_issuance_too_short` are ignored this way. |
 
 An ignore is permanent: it stays until you restore it, and it survives renewals. It is removed together with its
 certificate. Ignored advisories are not counted under **Needs action**, never trigger a notification and do not change

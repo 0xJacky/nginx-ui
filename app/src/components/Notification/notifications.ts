@@ -129,6 +129,10 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('Certificate Renewal Interval Too Long'),
     content: (args: any) => $gettext('The renewal interval of %{days} days is too long for the %{validity} day certificates Let\'s Encrypt issues from %{date}', args),
   },
+  'Certificate Renewal Too Frequent': {
+    title: () => $gettext('Certificate Renewal Too Frequent'),
+    content: (args: any) => $gettext('Certificates renew %{days} days after they were issued, which can run into the Let\'s Encrypt rate limits', args),
+  },
   'Sync Password File Success': {
     title: () => $gettext('Sync Password File Success'),
     content: (args: any) => $gettext('Password file %{file} is up to date on %{node} again', args),

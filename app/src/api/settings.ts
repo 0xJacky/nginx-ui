@@ -55,6 +55,8 @@ export interface CertSettings {
   email: string
   ca_dir: string
   renewal_interval: number
+  /** Also renews a certificate this many days after it was issued, 0 is off. */
+  renew_after_issuance_days: number
   http_challenge_port: string
 }
 

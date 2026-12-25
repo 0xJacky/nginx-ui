@@ -178,6 +178,8 @@ export function advisoryTitle(ruleId: string): string {
       return $gettext('DNS-01 validation is unavailable')
     case 'renewal_interval_too_long':
       return $gettext('Renewal threshold is too long for shorter lifetimes')
+    case 'renew_after_issuance_too_short':
+      return $gettext('Certificates renew too soon after they were issued')
     default:
       return ruleId
   }
@@ -190,6 +192,10 @@ export interface AdvisoryTextParams {
   validityDays?: number
   /** renewal_interval_too_long: the highest threshold that still fits. */
   maxThresholdDays?: number
+  /** renew_after_issuance_too_short: the configured days after issuance. */
+  renewAfterDays?: number
+  /** renew_after_issuance_too_short: the lowest value without an advisory. */
+  minRenewAfterDays?: number
 }
 
 /** Why the advisory exists, in plain words. */
@@ -217,6 +223,12 @@ export function advisoryWhy(ruleId: string, params: AdvisoryTextParams = {}): st
             days: String(params.validityDays),
           })
         : $gettext('Let\'s Encrypt is shortening certificate lifetimes. A renewal threshold above half of the lifetime renews certificates far earlier than needed.')
+    case 'renew_after_issuance_too_short':
+      return params.renewAfterDays
+        ? $gettext('Certificates renew %{days} days after they were issued. Let\'s Encrypt issues at most 5 certificates for the same domains in 7 days, so renewals this frequent can be refused.', {
+            days: String(params.renewAfterDays),
+          })
+        : $gettext('Let\'s Encrypt issues at most 5 certificates for the same domains in 7 days, so very frequent renewals can be refused.')
     default:
       return ''
   }
@@ -241,6 +253,10 @@ export function advisoryTodo(ruleId: string, params: AdvisoryTextParams = {}): s
             days: String(params.maxThresholdDays),
           })
         : $gettext('Lower the certificate renewal threshold in Preferences.')
+    case 'renew_after_issuance_too_short':
+      return $gettext('Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to turn it off.', {
+        days: String(params.minRenewAfterDays ?? 7),
+      })
     default:
       return ''
   }
@@ -253,6 +269,12 @@ export function findingTextParams(finding: CertAdvisoryFinding, language: string
       date: formatAdvisoryDate(finding.details?.stage_date ?? finding.effective_from, language),
       validityDays: finding.details?.validity_days,
       maxThresholdDays: finding.details?.max_threshold_days,
+    }
+  }
+  if (finding.rule_id === 'renew_after_issuance_too_short') {
+    return {
+      renewAfterDays: finding.details?.renew_after_days,
+      minRenewAfterDays: finding.details?.min_renew_after_days,
     }
   }
   return {
@@ -313,6 +335,7 @@ export function guidedAction(finding: Pick<CertAdvisoryFinding, 'rule_id' | 'cer
             to: '/dns/credentials',
           }
     case 'renewal_interval_too_long':
+    case 'renew_after_issuance_too_short':
       return {
         label: $gettext('Open certificate settings'),
         to: {

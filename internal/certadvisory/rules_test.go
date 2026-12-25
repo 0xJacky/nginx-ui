@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -14,6 +15,7 @@ func TestRegistryIDsAreStable(t *testing.T) {
 	want := []string{
 		"must_staple_unsupported", "ca_discontinued", "auto_renewal_disabled",
 		"client_auth_eku_removed", "validation_unavailable", "renewal_interval_too_long",
+		"renew_after_issuance_too_short",
 	}
 	var got []string
 	for _, rule := range Rules() {
@@ -444,6 +446,60 @@ func TestRenewalIntervalRule(t *testing.T) {
 		settingsRenewalInterval(t, 60)
 		assert.Empty(t, evaluateAll(t).Findings)
 	})
+}
+
+func TestRenewAfterIssuanceRule(t *testing.T) {
+	tests := []struct {
+		name     string
+		days     int
+		profile  string
+		user     string
+		autoCert int
+		want     int
+	}{
+		{name: "off", days: 0},
+		{name: "every day", days: 1, want: 1},
+		{name: "just below a week", days: 6, want: 6},
+		{name: "a week", days: 7},
+		{name: "15 days", days: 15},
+		{name: "out of range counts as off", days: -1},
+		{name: "45-day profile", days: 3, profile: "tlsserver", want: 3},
+		{name: "short-lived profile", days: 3, profile: "shortlived"},
+		{name: "other CA", days: 3, user: "zerossl"},
+		{name: "paused renewal", days: 3, autoCert: model.AutoCertPaused},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := setupTest(t)
+			settings.CertSettings.RenewAfterIssuanceDays = tt.days
+			c := managedCert("le.example.com")
+			c.AutoCert = model.AutoCertEnabled
+			c.Profile = tt.profile
+			if tt.autoCert != 0 {
+				c.AutoCert = tt.autoCert
+			}
+			if tt.user != "" {
+				c.ACMEUserID = env.user(tt.user)
+			}
+			env.create(t, c)
+
+			node := findingsOf(evaluateAll(t), 0)
+			if tt.want == 0 {
+				assert.Empty(t, node)
+				return
+			}
+			require.Len(t, node, 1)
+			finding := node[0]
+			assert.Equal(t, RuleRenewAfterIssuanceTooShort, finding.RuleID)
+			assert.Equal(t, SeverityWarning, finding.Severity)
+			assert.Equal(t, StateActive, finding.State)
+			assert.Nil(t, finding.EffectiveFrom)
+			assert.Equal(t, map[string]any{
+				"renew_after_days": tt.want, "min_renew_after_days": 7, "cert_ids": []uint64{c.ID},
+			}, finding.Details)
+			assert.Equal(t, tt.want, notificationFor(finding).Details.(map[string]any)["days"])
+		})
+	}
 }
 
 func TestEvaluateWithoutDatabase(t *testing.T) {
