@@ -73,9 +73,10 @@ func GetDnsCredentialList(c *gin.Context) {
 }
 
 type DnsCredentialManageJson struct {
-	Name         string `json:"name" binding:"required"`
-	Provider     string `json:"provider"`
-	ProviderCode string `json:"provider_code"`
+	Name              string  `json:"name" binding:"required"`
+	Provider          string  `json:"provider"`
+	ProviderCode      string  `json:"provider_code"`
+	ConfirmedPluginID *string `json:"confirmed_plugin_id"`
 	dns.Config
 }
 
@@ -128,15 +129,31 @@ func EditDnsCredential(c *gin.Context) {
 
 	json.Config.Name = json.Provider
 	json.Config.Code = resolveProviderCode(json)
+	oldCode := normalizeProviderCode(dnsCredential.ProviderCode)
+	if oldCode == "" && dnsCredential.Config != nil {
+		oldCode = normalizeProviderCode(dnsCredential.Config.Code)
+	}
 	json.Config.PluginID = ""
 	if dnsCredential.Config != nil {
 		json.Config.PluginID = dnsCredential.Config.PluginID
+	}
+	if json.Config.Code != oldCode || json.ConfirmedPluginID != nil {
+		provider, ok := dns.GetProvider(json.Config.Code)
+		if !ok {
+			c.JSON(http.StatusConflict, gin.H{"message": "DNS provider is no longer available"})
+			return
+		}
+		if json.ConfirmedPluginID != nil && *json.ConfirmedPluginID != provider.PluginID {
+			c.JSON(http.StatusConflict, gin.H{"message": "DNS provider ownership changed; review and confirm again"})
+			return
+		}
+		json.Config.PluginID = provider.PluginID
 	}
 	_, err = d.Where(d.ID.Eq(dnsCredential.ID)).Updates(&model.DnsCredential{
 		Name:         json.Name,
 		Config:       &json.Config,
 		Provider:     json.Provider,
-		ProviderCode: resolveProviderCode(json),
+		ProviderCode: json.Config.Code,
 	})
 
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/plugin/testdata/dnsrecords/fixture"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,7 +40,7 @@ func (h *integrationRecordsHost) Acquire(ctx context.Context, id string) (jsonrp
 func TestIntegrationDNSRecordsAdapter(t *testing.T) {
 	dir := os.Getenv("NGINX_UI_DNS_RECORDS_INTEGRATION_DIR")
 	if dir == "" {
-		t.Skip("NGINX_UI_DNS_RECORDS_INTEGRATION_DIR is not set")
+		dir = fixture.Build(t)
 	}
 	manifest, err := plugin.LoadManifest(dir)
 	require.NoError(t, err)
@@ -55,7 +56,7 @@ func TestIntegrationDNSRecordsAdapter(t *testing.T) {
 	source := &dnsRecordsSource{host: &integrationRecordsHost{supervisor: supervisor, manifest: manifest}}
 	require.Len(t, source.Providers(), 1)
 	provider, err := source.NewProvider("example-dns-demo", &dns.Credential{
-		PluginID: manifest.ID, Values: map[string]string{"DEMO_BASIC_USER": "placeholder"},
+		PluginID: manifest.ID, Values: map[string]string{"DEMO_BASIC_USER": "placeholder", "DEMO_API_URL": "https://example.invalid"},
 	})
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

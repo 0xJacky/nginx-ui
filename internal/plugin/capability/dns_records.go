@@ -14,7 +14,7 @@ import (
 	"github.com/go-acme/lego/v5/challenge/dns01"
 )
 
-var ErrDNSRecordsCredentialOwner = errors.New("DNS record management requires a new credential for the current plugin")
+var ErrDNSRecordsCredentialOwner = errors.New("DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
 
 type DNSRecordsHost interface {
 	OwnerOf(capability, code string) (string, bool)
