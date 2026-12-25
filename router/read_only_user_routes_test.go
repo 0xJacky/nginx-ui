@@ -71,6 +71,8 @@ var refusedReads = []string{
 	"GET /api/sites/:name/https",
 	"GET /api/system/restart",
 	"GET /api/upgrade/perform",
+	// It prepares a change a read-only user may not make.
+	"GET /api/certs/:id/replace_targets",
 	// They reveal credentials or are part of setting them up.
 	"GET /api/acme_users/:id/eab",
 	"GET /api/host/setup/preview",

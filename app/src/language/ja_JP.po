@@ -2956,6 +2956,61 @@ msgstr "この証明書に {0} のアドバイザリはありません"
 msgid "Database is not initialized"
 msgstr "データベースが初期化されていません"
 
+msgid "Select at least one certificate to replace"
+msgstr "置き換える証明書を少なくとも 1 つ選択してください"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "サイトまたはストリームが無効か重複しています: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} で選択した証明書は置き換えられません"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} ではサーバーブロックごとに証明書を 1 つだけ選択してください"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"プレビュー後に次の項目が変更されたため、何も変更されていません: {0}。もう一度"
+"確認してください"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"何も変更されていません: 次のサーバー名への証明書の使用が確認されていません: "
+"{0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "この証明書は別のノード用に発行されたため、ここでは使用できません"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "証明書を使用できません: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "証明書は期限切れか、まだ有効ではありません"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "何も変更されていません: {0} の設定が拒否されました: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "何も変更されていません: {0} のバックアップに失敗しました: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "{0} の書き込みに失敗し、すべてのファイルを元に戻しました: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Nginx 設定テストが失敗し、すべてのファイルを元に戻しました: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx の再読み込みに失敗し、すべてのファイルを元に戻しました: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr "変更に失敗し、一部を元に戻せませんでした。設定を確認してください: {0}"
+
 msgid "Filename is empty"
 msgstr "ファイル名が空です"
 
@@ -6933,6 +6988,9 @@ msgstr "更新に失敗しました"
 msgid "Needs action"
 msgstr "対応が必要"
 
+msgid "Replace on sites/streams"
+msgstr "サイト/ストリームで置き換え"
+
 msgid "Failed to scan certificates"
 msgstr "証明書のスキャンに失敗しました"
 
@@ -7553,6 +7611,108 @@ msgstr "証明書を更新"
 
 msgid "Renew"
 msgstr "更新"
+
+msgid "Site or stream"
+msgstr "サイトまたはストリーム"
+
+msgid "Certificate in use"
+msgstr "使用中の証明書"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "%{count} 件のサイトとストリームで証明書を置き換えました"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "選択したサイトとストリームはこの証明書を読み込むようになります:"
+
+msgid "The certificates were not replaced"
+msgstr "証明書は置き換えられませんでした"
+
+msgid "No site or stream loads a certificate"
+msgstr "証明書を読み込むサイトやストリームはありません"
+
+msgid "Already uses this certificate"
+msgstr "すでにこの証明書を使用しています"
+
+msgid "Not valid for: %{names}"
+msgstr "対象外の名前: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "この証明書は次の名前に対して有効ではありません: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "それでも置き換える (これらの名前ではブラウザーに警告が表示されます)"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"すべてのファイルをまとめて変更します。Nginx の設定テストまたは再読み込みに失"
+"敗した場合、すべてのファイルは元の内容に戻ります。"
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"一部のファイルはこのノードの Nginx に読み込まれていないため、テストできませ"
+"ん。"
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"同期ノードのあるファイルは、その後それらのノードに送信されます。各ノードは自"
+"身のコピーをテストし、そこで失敗してもここでの変更は取り消されません。"
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "証明書と比較できません: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "変更を確認 (%{count})"
+
+msgid "Replace"
+msgstr "置き換え"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"他のファイルと共有されている可能性のあるインクルードファイルで設定されていま"
+"す。そちらで変更してください。"
+
+msgid "The path contains a variable"
+msgstr "パスに変数が含まれています"
+
+msgid "The value is not a file path"
+msgstr "値がファイルパスではありません"
+
+msgid "The server block has no key for this certificate"
+msgstr "サーバーブロックにこの証明書の鍵がありません"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "サーバーブロックの外で設定されているため、他のサイトにも適用されます"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"サーバーブロックには新しい証明書と同じ鍵の種類の証明書が別に残ります。Nginx "
+"は鍵の種類ごとに 1 つだけ使用します。"
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "サーバーブロックには鍵の種類を読み取れない証明書が別に残ります"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "サイトはメンテナンスモードです。先に解除してください。"
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr ""
+"このサイトは Ingress によって生成されています。Ingress を変更してください。"
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx はこのファイルへのリンクではなくコピーを読み込んでいます"
+
+msgid "The file cannot be read or parsed"
+msgstr "ファイルを読み取れないか、解析できません"
 
 msgid "Retry"
 msgstr "再試行"
@@ -13925,9 +14085,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "置き換えて保存"
 
-msgid "Replace"
-msgstr "置き換え"
-
 msgid "Configuration regenerated"
 msgstr "設定が再生成されました"
 
@@ -15988,6 +16145,23 @@ msgstr "シングルペイン"
 
 msgid "Split view"
 msgstr "分割表示"
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "有効になっていないサイトとストリームも変更されますが、Nginx はそれらをテス"
+#~ "トできません。"
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "サーバーブロックには新しい証明書と同じ鍵の種類の証明書が別にあります。そち"
+#~ "らを置き換えてください。"
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "ファイルを解析できません"
 
 #~ msgid "Required Settings"
 #~ msgstr "必須設定"

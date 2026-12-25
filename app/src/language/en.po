@@ -2682,6 +2682,57 @@ msgstr ""
 msgid "Database is not initialized"
 msgstr ""
 
+msgid "Select at least one certificate to replace"
+msgstr ""
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr ""
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr ""
+
+msgid "Select only one certificate per server block in {0}"
+msgstr ""
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr ""
+
+msgid "The certificate cannot be used: {0}"
+msgstr ""
+
+msgid "The certificate is expired or not valid yet"
+msgstr ""
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr ""
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr ""
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr ""
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr ""
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr ""
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+
 msgid "Filename is empty"
 msgstr ""
 
@@ -6333,6 +6384,9 @@ msgstr ""
 msgid "Needs action"
 msgstr ""
 
+msgid "Replace on sites/streams"
+msgstr ""
+
 msgid "Failed to scan certificates"
 msgstr ""
 
@@ -6936,6 +6990,98 @@ msgid "Renew Certificate"
 msgstr ""
 
 msgid "Renew"
+msgstr ""
+
+msgid "Site or stream"
+msgstr ""
+
+msgid "Certificate in use"
+msgstr ""
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr ""
+
+msgid "The certificates were not replaced"
+msgstr ""
+
+msgid "No site or stream loads a certificate"
+msgstr ""
+
+msgid "Already uses this certificate"
+msgstr ""
+
+msgid "Not valid for: %{names}"
+msgstr ""
+
+msgid "The certificate is not valid for: %{names}"
+msgstr ""
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr ""
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr ""
+
+msgid "Review changes (%{count})"
+msgstr ""
+
+msgid "Replace"
+msgstr ""
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+
+msgid "The path contains a variable"
+msgstr ""
+
+msgid "The value is not a file path"
+msgstr ""
+
+msgid "The server block has no key for this certificate"
+msgstr ""
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr ""
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr ""
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr ""
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr ""
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr ""
+
+msgid "The file cannot be read or parsed"
 msgstr ""
 
 msgid "Retry"
@@ -12785,9 +12931,6 @@ msgid ""
 msgstr ""
 
 msgid "Replace and save"
-msgstr ""
-
-msgid "Replace"
 msgstr ""
 
 msgid "Configuration regenerated"

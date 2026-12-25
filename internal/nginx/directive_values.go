@@ -67,7 +67,7 @@ func RewriteDirectiveValues(content string, replacements []DirectiveValueReplace
 		valueToken := tokens[i+1]
 		for _, replacement := range replacements {
 			if strings.EqualFold(token.value, replacement.Directive) && valueToken.value == replacement.OldValue {
-				rendered, renderErr := renderDirectiveValue(content[valueToken.start:valueToken.end], replacement.NewValue)
+				rendered, renderErr := RenderDirectiveValue(content[valueToken.start:valueToken.end], replacement.NewValue)
 				if renderErr != nil {
 					return "", 0, renderErr
 				}
@@ -94,7 +94,9 @@ func RewriteDirectiveValues(content string, replacements []DirectiveValueReplace
 	return builder.String(), len(edits), nil
 }
 
-func renderDirectiveValue(original, value string) (string, error) {
+// RenderDirectiveValue writes value as a directive argument in the quoting
+// style of original, the argument as the configuration has it now.
+func RenderDirectiveValue(original, value string) (string, error) {
 	if original == "" {
 		return "", fmt.Errorf("empty nginx directive value token")
 	}

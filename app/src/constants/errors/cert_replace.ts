@@ -1,0 +1,17 @@
+export default {
+  40001: () => $gettext('Select at least one certificate to replace'),
+  40002: () => $gettext('Invalid or repeated site or stream: {0}'),
+  40003: () => $gettext('A selected certificate of {0} cannot be replaced'),
+  40004: () => $gettext('Select only one certificate per server block in {0}'),
+  40901: () => $gettext('Nothing was changed, because these changed since the preview: {0}; check them again'),
+  40902: () => $gettext('Nothing was changed: the certificate is not confirmed for these server names: {0}'),
+  42201: () => $gettext('The certificate was issued for another node and cannot be used here'),
+  42202: () => $gettext('The certificate cannot be used: {0}'),
+  42203: () => $gettext('The certificate is expired or not valid yet'),
+  42204: () => $gettext('Nothing was changed: the configuration of {0} was rejected: {1}'),
+  50001: () => $gettext('Nothing was changed: backing up {0} failed: {1}'),
+  50002: () => $gettext('Writing {0} failed, every file was restored: {1}'),
+  50003: () => $gettext('The Nginx configuration test failed, every file was restored: {0}'),
+  50004: () => $gettext('The Nginx reload failed, every file was restored: {0}'),
+  50005: () => $gettext('The change failed and not everything could be restored, check the configuration: {0}'),
+}
