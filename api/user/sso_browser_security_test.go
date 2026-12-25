@@ -38,6 +38,8 @@ type ssoTestProvider struct {
 	// claims are added to every token.
 	claims   jwt.MapClaims
 	requests map[string]url.Values
+	// onExchange runs while Nginx UI waits for the token of a login.
+	onExchange func()
 }
 
 func newSSOTestProvider(t *testing.T, key *rsa.PrivateKey, claims jwt.MapClaims) *ssoTestProvider {
@@ -69,6 +71,9 @@ func newSSOTestProvider(t *testing.T, key *rsa.PrivateKey, claims jwt.MapClaims)
 		}}})
 	})
 	token := func(w http.ResponseWriter, r *http.Request) {
+		if p.onExchange != nil {
+			p.onExchange()
+		}
 		request, known := p.requests[r.PostFormValue("code")]
 		verifier := sha256.Sum256([]byte(r.PostFormValue("code_verifier")))
 		challenge := request.Get("code_challenge")
@@ -408,6 +413,42 @@ func TestSSOLoginStartedBeforeUpgradeCanBeRetried(t *testing.T) {
 	t.Run("Casdoor", func(t *testing.T) {
 		provider, ui := setupCasdoorBrowserTest(t, aliceCasdoorClaims())
 		retry(t, provider, ui, "casdoor")
+	})
+}
+
+// The answer to a login clears the cookie, even one that the browser got while
+// Nginx UI was working on that login. The login page (Login.vue) therefore starts
+// the next login only after the answer.
+func TestSSOLoginCanBeRetriedOnceTheRefusalArrived(t *testing.T) {
+	retry := func(t *testing.T, provider *ssoTestProvider, ui *httptest.Server, kind, usernameClaim string) {
+		browser := newSSOTestBrowser(t, ui, kind)
+		code, state := provider.signIn(t, browser.startLogin(t))
+		provider.claims[usernameClaim] = "nobody"
+		var early string
+		provider.onExchange = func() { early = browser.startLogin(t) }
+		status, token, answer := browser.finishLogin(t, http.MethodPost, code, state)
+		assert.Equal(t, http.StatusForbidden, status)
+		assert.Empty(t, token)
+		assert.Contains(t, answer, "User not exist")
+
+		provider.claims[usernameClaim] = "alice"
+		provider.onExchange = nil
+		code, state = provider.signIn(t, early)
+		_, token, answer = browser.finishLogin(t, http.MethodPost, code, state)
+		assert.Empty(t, token)
+		assert.Contains(t, answer, "State cookie not found")
+
+		code, state = provider.signIn(t, browser.startLogin(t))
+		_, token, answer = browser.finishLogin(t, http.MethodPost, code, state)
+		requireSSOSession(t, token, answer)
+	}
+	t.Run("OIDC", func(t *testing.T) {
+		provider, ui := setupOIDCBrowserTest(t)
+		retry(t, provider, ui, "oidc", "preferred_username")
+	})
+	t.Run("Casdoor", func(t *testing.T) {
+		provider, ui := setupCasdoorBrowserTest(t, aliceCasdoorClaims())
+		retry(t, provider, ui, "casdoor", "name")
 	})
 }
 
