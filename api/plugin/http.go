@@ -15,10 +15,13 @@ import (
 // browser WebSocket cannot send an Authorization header: upgrade requests
 // authenticate and proxy like the host's own WebSocket routes (credentials in
 // the query string), every other request uses the header based chain.
+//
+// The origin check follows the authentication, which is what tells an upgrade
+// relayed by another node, carrying the origin of that node, from a browser's.
 func InitHTTPRouter(r *gin.RouterGroup) {
 	r.Any("/plugins/:id/http/*path",
-		middleware.ForWebSocketUpgrade(middleware.RequireWebSocketOrigin(), func(c *gin.Context) { c.Next() }),
 		middleware.ForWebSocketUpgrade(middleware.AuthRequiredWS(), middleware.AuthRequired()),
+		middleware.ForWebSocketUpgrade(middleware.RequireWebSocketOrigin(), func(c *gin.Context) { c.Next() }),
 		middleware.ForWebSocketUpgrade(middleware.ProxyWs(), middleware.Proxy()),
 		capability.NewHTTPHandler(plugin.GetManager()),
 	)

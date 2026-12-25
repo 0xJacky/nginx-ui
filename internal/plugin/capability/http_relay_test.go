@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
@@ -32,6 +34,9 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 )
 
+// relayCredentialID names the key a paired controller signs with.
+const relayCredentialID = "33333333-3333-4333-8333-333333333333"
+
 // relayFixture is a controller and a child node that both run the http route
 // in front of identityPlugin.
 type relayFixture struct {
@@ -46,8 +51,8 @@ type relayFixture struct {
 func mountPluginHTTP(host HTTPHost) *httptest.Server {
 	engine := gin.New()
 	engine.Group("/api").Any("/plugins/:id/http/*path",
-		middleware.ForWebSocketUpgrade(middleware.RequireWebSocketOrigin(), func(c *gin.Context) { c.Next() }),
 		middleware.ForWebSocketUpgrade(middleware.AuthRequiredWS(), middleware.AuthRequired()),
+		middleware.ForWebSocketUpgrade(middleware.RequireWebSocketOrigin(), func(c *gin.Context) { c.Next() }),
 		middleware.ForWebSocketUpgrade(middleware.ProxyWs(), middleware.Proxy()),
 		NewHTTPHandler(host),
 	)
@@ -143,13 +148,12 @@ func setupRelay(t *testing.T, authMethod string) *relayFixture {
 		require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
 		return f
 	}
-	const credentialID = "33333333-3333-4333-8333-333333333333"
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
-	encrypted, err := nodeauth.EncryptPrivateCredential(nodeauth.SigningCredentialPurpose(credentialID), private)
+	encrypted, err := nodeauth.EncryptPrivateCredential(nodeauth.SigningCredentialPurpose(relayCredentialID), private)
 	require.NoError(t, err)
-	require.NoError(t, db.Create(&model.NodeCredential{NodeID: node.ID, CredentialID: credentialID, TargetInstanceID: settings.NodeSettings.InstanceID, PublicKey: public, EncryptedPrivateKey: encrypted, Status: model.NodeCredentialStatusActive}).Error)
-	require.NoError(t, db.Create(&model.NodeControllerCredential{CredentialID: credentialID, ControllerInstanceID: "11111111-1111-4111-8111-111111111111", PublicKey: public, Status: model.NodeCredentialStatusActive}).Error)
+	require.NoError(t, db.Create(&model.NodeCredential{NodeID: node.ID, CredentialID: relayCredentialID, TargetInstanceID: settings.NodeSettings.InstanceID, PublicKey: public, EncryptedPrivateKey: encrypted, Status: model.NodeCredentialStatusActive}).Error)
+	require.NoError(t, db.Create(&model.NodeControllerCredential{CredentialID: relayCredentialID, ControllerInstanceID: "11111111-1111-4111-8111-111111111111", PublicKey: public, Status: model.NodeCredentialStatusActive}).Error)
 	return f
 }
 
@@ -176,7 +180,16 @@ func (f *relayFixture) dial(caller, origin string, relay bool) (int, string) {
 	if relay {
 		target += "?x_node_id=" + strconv.FormatUint(f.nodeID, 10)
 	}
-	header := http.Header{"Authorization": {"Bearer " + f.tokens[caller]}, "Origin": {origin}}
+	header := http.Header{"Authorization": {"Bearer " + f.tokens[caller]}}
+	if origin != "" {
+		header.Set("Origin", origin)
+	}
+	return dialPlugin(target, header)
+}
+
+// dialPlugin opens a WebSocket and returns the status of the handshake with
+// the first message, or with the body of a refusal.
+func dialPlugin(target string, header http.Header) (int, string) {
 	conn, response, err := websocket.DefaultDialer.Dial(target, header)
 	if err != nil {
 		if response != nil {
@@ -267,25 +280,94 @@ func TestPluginHTTPCallerIdentityRPC(t *testing.T) {
 	require.Equal(t, []protocol.HTTPUser{{ID: "2", Name: "second-admin"}, {}, {ID: "1", Name: "init-admin"}}, seen)
 }
 
-// A WebSocket follows the same rules. The child is told to trust the origin of
-// the controller, which its own origin check compares.
+// A WebSocket follows the same rules. The browser sends the origin of the
+// controller, which is not the origin of the child.
 func TestPluginWebSocketCallerIdentity(t *testing.T) {
+	for _, auth := range []string{model.NodeAuthMethodPaired, model.NodeAuthMethodLegacy} {
+		t.Run(auth, func(t *testing.T) {
+			f := setupRelay(t, auth)
+
+			status, body := f.dial("api:write", f.controller.URL, false)
+			require.Equal(t, http.StatusSwitchingProtocols, status, body)
+			require.Equal(t, "controller id= name=", body)
+
+			for _, caller := range []string{"init-admin", "second-admin"} {
+				status, body = f.dial(caller, f.controller.URL, true)
+				require.Equal(t, http.StatusSwitchingProtocols, status, body)
+				require.Equal(t, "child id=1 name=init-admin", body)
+			}
+
+			calls := f.childCalls.Load()
+			status, body = f.dial("api:write", f.controller.URL, true)
+			require.Equal(t, http.StatusForbidden, status, body)
+			require.Contains(t, body, relayedServiceTokenCode)
+			// The controller checks the origin before it relays the upgrade.
+			for _, origin := range []string{"https://foreign.example", f.child.URL, "null", ""} {
+				status, body = f.dial("init-admin", origin, true)
+				require.Equal(t, http.StatusForbidden, status, "origin %q: %s", origin, body)
+			}
+			require.Equal(t, calls, f.childCalls.Load(), "the upgrade reached the plugin on the child")
+		})
+	}
+}
+
+// Only a node that proved its identity may send the origin of another host.
+// Any other client connects from the origin of the node itself, and failed
+// node credentials are refused whatever else the request carries.
+func TestPluginWebSocketOriginOnTheNode(t *testing.T) {
 	f := setupRelay(t, model.NodeAuthMethodPaired)
-	old := settings.HTTPSettings.WebSocketTrustedOrigins
-	t.Cleanup(func() { settings.HTTPSettings.WebSocketTrustedOrigins = old })
-	settings.HTTPSettings.WebSocketTrustedOrigins = []string{f.controller.URL}
+	const path = "/api/plugins/official.http/http/ws"
+	const foreign = "https://foreign.example"
 
-	status, body := f.dial("api:write", f.controller.URL, false)
-	require.Equal(t, http.StatusSwitchingProtocols, status, body)
-	require.Equal(t, "controller id= name=", body)
+	_, unknownKey, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	unknownSignature := func(t *testing.T, header http.Header) {
+		request, err := http.NewRequest(http.MethodGet, f.child.URL+path, nil)
+		require.NoError(t, err)
+		require.NoError(t, nodeauth.SignRequestWithKey(request, relayCredentialID, settings.NodeSettings.InstanceID, unknownKey, time.Now()))
+		maps.Copy(header, request.Header)
+	}
+	person := func(caller string) func(*testing.T, http.Header) {
+		return func(_ *testing.T, header http.Header) { header.Set("Authorization", "Bearer "+f.tokens[caller]) }
+	}
+	secret := func(value string) func(*testing.T, http.Header) {
+		return func(_ *testing.T, header http.Header) { header.Set("X-Node-Secret", value) }
+	}
+	type credentials = []func(*testing.T, http.Header)
 
-	status, body = f.dial("second-admin", f.controller.URL, true)
-	require.Equal(t, http.StatusSwitchingProtocols, status, body)
-	require.Equal(t, "child id=1 name=init-admin", body)
-
-	calls := f.childCalls.Load()
-	status, body = f.dial("api:write", f.controller.URL, true)
-	require.Equal(t, http.StatusForbidden, status, body)
-	require.Contains(t, body, relayedServiceTokenCode)
-	require.Equal(t, calls, f.childCalls.Load(), "the upgrade reached the plugin on the child")
+	for _, tc := range []struct {
+		name, origin string
+		credentials  credentials
+		want         int
+	}{
+		{"person from the node itself", f.child.URL, credentials{person("init-admin")}, http.StatusSwitchingProtocols},
+		{"person from a foreign origin", foreign, credentials{person("init-admin")}, http.StatusForbidden},
+		{"person without an origin", "", credentials{person("init-admin")}, http.StatusForbidden},
+		{"service token from a foreign origin", foreign, credentials{person("api:write")}, http.StatusForbidden},
+		{"nobody from a foreign origin", foreign, nil, http.StatusForbidden},
+		{"node secret from a foreign origin", foreign, credentials{secret(settings.NodeSettings.Secret)}, http.StatusSwitchingProtocols},
+		{"wrong node secret", foreign, credentials{secret("wrong")}, http.StatusForbidden},
+		{"wrong node secret with a person", foreign, credentials{secret("wrong"), person("init-admin")}, http.StatusForbidden},
+		{"wrong node secret with a person from the node itself", f.child.URL, credentials{secret("wrong"), person("init-admin")}, http.StatusForbidden},
+		{"empty node secret with a person", foreign, credentials{secret(""), person("init-admin")}, http.StatusForbidden},
+		{"unknown signature", foreign, credentials{unknownSignature}, http.StatusForbidden},
+		{"unknown signature with a person", foreign, credentials{unknownSignature, person("init-admin")}, http.StatusForbidden},
+		{"unknown signature with the node secret", foreign, credentials{unknownSignature, secret(settings.NodeSettings.Secret)}, http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			header := http.Header{}
+			if tc.origin != "" {
+				header.Set("Origin", tc.origin)
+			}
+			for _, add := range tc.credentials {
+				add(t, header)
+			}
+			calls := f.childCalls.Load()
+			status, body := dialPlugin("ws"+strings.TrimPrefix(f.child.URL, "http")+path, header)
+			require.Equal(t, tc.want, status, body)
+			if tc.want != http.StatusSwitchingProtocols {
+				require.Equal(t, calls, f.childCalls.Load(), "the upgrade reached the plugin")
+			}
+		})
+	}
 }
