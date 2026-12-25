@@ -173,14 +173,17 @@ func WaitForSync() {
 
 // SyncSaved replicates the stream file as it is on disk now to its sync nodes,
 // as Save does after a successful save, and returns when every node answered.
-// It is for a caller that wrote the file itself. Reading the file here keeps a
-// late replication from sending content a newer save already replaced.
+// It is for a caller that wrote the file itself. The file is read under the
+// apply lock, so the nodes never get content a running save may still take
+// back. The caller must not hold the lock.
 func SyncSaved(ctx context.Context, name string) error {
 	path, err := ResolveAvailablePath(name)
 	if err != nil {
 		return err
 	}
+	release := config.LockApply()
 	content, err := nginx.ReadFile(path)
+	release()
 	if err != nil {
 		return err
 	}

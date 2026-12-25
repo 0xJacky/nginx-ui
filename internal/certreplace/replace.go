@@ -81,7 +81,7 @@ func Replace(ctx context.Context, id uint64, request Request) (*Result, error) {
 	result := &Result{Targets: make([]Replaced, 0, len(changes))}
 	for _, c := range changes {
 		state := config.ApplyStateNotEnabled
-		if c.loadedLocally() {
+		if c.Loaded {
 			state = config.ApplyStateApplied
 		}
 		result.Targets = append(result.Targets, Replaced{
@@ -225,11 +225,11 @@ func apply(changes []*change) error {
 		if err = tx.Write(c.path, []byte(c.rewritten), c.mode); err != nil {
 			return fail(ErrWriteFailed, tx.Rollback, c.Name, err.Error())
 		}
-		testNginx = testNginx || c.loadedLocally()
+		testNginx = testNginx || c.Loaded
 	}
 
-	// Nothing Nginx loads here has changed when every file is disabled or
-	// only served by other nodes.
+	// Without a loaded file nothing changed for the Nginx of this node, and an
+	// unrelated broken file must not stop the batch.
 	if testNginx {
 		if res := nginx.Control(nginx.TestConfig); res.IsError() {
 			return fail(ErrTestFailed, tx.Rollback, res.GetError().Error())

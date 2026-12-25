@@ -36,6 +36,7 @@ function target(name: string, pairs: ReplacePair[], values: Partial<ReplaceTarge
     name,
     status: ConfigStatus.Enabled,
     remote_deploy: false,
+    loaded: true,
     sync_nodes: 0,
     revision: `revision-${name}`,
     pairs,
@@ -101,6 +102,10 @@ describe('replacing a certificate on sites and streams', () => {
     expect(normalizeSelection(rows, [first, second, other], [first, other])).toEqual([second, other])
     expect(normalizeSelection(rows, [first, second], [second])).toEqual([first])
     expect(normalizeSelection(rows, [], [first])).toEqual([])
+    // Selecting all rows again and again keeps the choice.
+    expect(normalizeSelection(rows, [first, second, other], [first], true)).toEqual([first, other])
+    expect(normalizeSelection(rows, [first, second, other], [second], true)).toEqual([second, other])
+    expect(normalizeSelection(rows, [first, second], [], true)).toEqual([first])
   })
 
   test('a row that cannot be replaced is never selected or sent', () => {
@@ -186,6 +191,7 @@ describe('replacing a certificate on sites and streams', () => {
       'missing_key',
       'outside_server',
       'key_algorithm',
+      'unknown_key',
       'maintenance',
       'ingress',
       'enabled_copy',

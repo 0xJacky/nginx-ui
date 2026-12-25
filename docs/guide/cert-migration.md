@@ -173,6 +173,8 @@ Some rows cannot be selected, and say why:
 | A path contains a variable, or is not a file path | Change the site by hand. |
 | The certificate is set outside a server block | Change it by hand. It also applies to other sites. |
 | The server block has another certificate with the key type of the new one | Replace that one. Nginx serves one certificate per key type, so a server with an ECDSA and an RSA certificate keeps both this way. |
+| The server block has another certificate whose key type cannot be read, such as one outside the Nginx configuration directory | Change the site by hand. |
+| The file cannot be read or parsed | Check its permissions and its syntax. |
 | The site is in maintenance mode | Turn maintenance mode off first. |
 | An [ingress](./ingress.md) generates the site | Change the ingress. |
 | Nginx loads a copy of the file from `sites-enabled` or `streams-enabled` instead of a link | Replace the copy with a link, or change it by hand. |
@@ -180,7 +182,7 @@ Some rows cannot be selected, and say why:
 - **Server names**: when the new certificate is not valid for a name of a selected server block, the replacement needs your
   confirmation. Regular expressions and names ending in `.*` cannot be compared and are only listed.
 - **Relative paths** are recognized and become absolute.
-- **Disabled sites and streams** are changed too, but Nginx cannot test them until they are enabled.
+- **Disabled sites and streams** are changed too, but Nginx tests only the files it loads.
 - **Changed files**: when a selected file, or the certificate, changed after the list was loaded, nothing is written and the
   list is loaded again.
 - **Other nodes**: changed files are sent to their sync nodes together with the certificate, like after saving each site.

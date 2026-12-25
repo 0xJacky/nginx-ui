@@ -5,10 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/go-acme/lego/v5/certcrypto"
@@ -97,4 +101,28 @@ func TestReplaceReplicatesToSyncNodes(t *testing.T) {
 	assert.Equal(t, "server {\n"+directives(next)+"}\n", files["/api/streams/tls"])
 	assert.Equal(t, next.SSLCertificatePath, files["/api/cert_sync"])
 	assert.NotContains(t, files, "/api/sites/local")
+}
+
+// The replication of a batch waits for a running save, whose content may still
+// be taken back.
+func TestReplicationNeverSendsUnacceptedContent(t *testing.T) {
+	e := newEnv(t)
+	node, saved := e.addNode()
+	accepted := "server { listen 80; }\n"
+	e.write("sites", "a", accepted, true)
+	require.NoError(t, e.db.Create(&model.Site{Path: e.path("sites-available", "a"), SyncNodeIDs: []uint64{node.ID}}).Error)
+
+	release := config.LockApply()
+	require.NoError(t, os.WriteFile(e.path("sites-available", "a"), []byte("server { listen 81; } # rejected\n"), 0o640))
+	done := make(chan error, 1)
+	go func() { done <- site.SyncSaved(context.Background(), "a") }()
+	select {
+	case <-done:
+		t.Error("the replication must wait for the apply lock")
+	case <-time.After(100 * time.Millisecond):
+	}
+	require.NoError(t, os.WriteFile(e.path("sites-available", "a"), []byte(accepted), 0o640))
+	release()
+	require.NoError(t, <-done)
+	assert.Equal(t, accepted, saved()["/api/sites/a"])
 }

@@ -7234,9 +7234,9 @@ msgstr ""
 "容。"
 
 msgid ""
-"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
 "test them."
-msgstr "未启用的站点和流也会修改，但 Nginx 无法测试它们。"
+msgstr "部分文件没有被本节点的 Nginx 加载，因此无法测试它们。"
 
 msgid ""
 "Files with sync nodes are sent to those nodes afterwards. Each node tests "
@@ -7270,9 +7270,15 @@ msgid "Set outside a server block, so it also applies to other sites"
 msgstr "写在 server 块之外，因此对其他站点也生效"
 
 msgid ""
-"The server block has another certificate with the key type of the new one. "
-"Replace that one instead."
-msgstr "server 块中有另一张与新证书密钥类型相同的证书，请替换那一张。"
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"server 块中还有另一张与新证书密钥类型相同的证书，而 Nginx 对每种密钥类型只使"
+"用一张。"
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "server 块中还有另一张无法读取密钥类型的证书"
 
 msgid "The site is in maintenance mode. Turn it off first."
 msgstr "站点处于维护模式，请先关闭维护模式。"
@@ -7283,8 +7289,8 @@ msgstr "该站点由 Ingress 生成，请修改 Ingress。"
 msgid "Nginx loads a copy of this file instead of a link to it"
 msgstr "Nginx 加载的是此文件的副本，而不是指向它的链接"
 
-msgid "The file cannot be parsed"
-msgstr "无法解析该文件"
+msgid "The file cannot be read or parsed"
+msgstr "无法读取或解析该文件"
 
 msgid "Retry"
 msgstr "重试"
@@ -15233,6 +15239,19 @@ msgstr "单窗格"
 
 msgid "Split view"
 msgstr "分屏视图"
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr "未启用的站点和流也会修改，但 Nginx 无法测试它们。"
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr "server 块中有另一张与新证书密钥类型相同的证书，请替换那一张。"
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "无法解析该文件"
 
 #~ msgid ""
 #~ "You can change this at any time in Preferences > Plugins > Enable "

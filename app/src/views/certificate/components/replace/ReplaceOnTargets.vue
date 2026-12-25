@@ -86,14 +86,14 @@ const rows = computed(() => toReplaceRows(preview.value))
 const visibleRows = computed(() => filterRows(rows.value, usedCertificate.value, keyword.value))
 const chosen = computed(() => selectedRows(rows.value, selectedKeys.value))
 const uncovered = computed(() => uncoveredNames(chosen.value))
-const hasInactive = computed(() => chosen.value.some(row => row.target.status !== ConfigStatus.Enabled))
+const hasUntested = computed(() => chosen.value.some(row => !row.target.loaded))
 const hasSyncNodes = computed(() => chosen.value.some(row => row.target.sync_nodes > 0))
 
 const rowSelection = computed(() => ({
   selectedRowKeys: selectedKeys.value,
   preserveSelectedRowKeys: true,
-  onChange: (keys: (string | number)[]) => {
-    selectedKeys.value = normalizeSelection(rows.value, keys.map(String), selectedKeys.value)
+  onChange: (keys: (string | number)[], _rows: ReplaceRow[], info: { type: string }) => {
+    selectedKeys.value = normalizeSelection(rows.value, keys.map(String), selectedKeys.value, info.type !== 'single')
   },
   getCheckboxProps: (row: ReplaceRow) => ({ disabled: !row.selectable }),
 }))
@@ -282,8 +282,8 @@ async function apply() {
         <p class="mt-0">
           {{ $gettext('All files are changed together. If the Nginx configuration test or the reload fails, every file gets its previous content back.') }}
         </p>
-        <p v-if="hasInactive">
-          {{ $gettext('Sites and streams that are not enabled are changed too, but Nginx cannot test them.') }}
+        <p v-if="hasUntested">
+          {{ $gettext('Some of the files are not loaded by the Nginx of this node, so it cannot test them.') }}
         </p>
         <p v-if="hasSyncNodes">
           {{ $gettext('Files with sync nodes are sent to those nodes afterwards. Each node tests its copy itself, and a failure there does not undo the change here.') }}

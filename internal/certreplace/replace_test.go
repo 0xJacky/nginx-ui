@@ -223,9 +223,7 @@ func TestReplaceKeepsTheOtherCertificatesOfAFile(t *testing.T) {
 func TestReplaceRefusesTwoPairsOfOneServer(t *testing.T) {
 	e := newEnv(t)
 	next := e.addCert("next", certcrypto.EC384, "example.com")
-	// The files are missing, so their key algorithms are unknown.
-	content := "server {\n    server_name example.com;\n    ssl_certificate a.cer;\n    ssl_certificate_key a.key;\n" +
-		"    ssl_certificate b.cer;\n    ssl_certificate_key b.key;\n}\n"
+	content := server("example.com", e.addCert("a", certcrypto.RSA2048, "example.com"), e.addCert("b", certcrypto.RSA3072, "example.com"))
 	e.write("sites", "two.conf", content, true)
 	_, err := Replace(context.Background(), next.ID,
 		Request{Targets: []Selection{choose(e.preview(next.ID)["two.conf"], 0, 1)}})
@@ -483,7 +481,7 @@ func TestReplaceRefusesAFileOutsideTheConfigurationDirectory(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "outside")
 	require.NoError(t, os.WriteFile(outside, []byte(server("example.com", old)), 0o644))
 	require.NoError(t, os.Symlink(outside, e.path("sites-available", "link")))
-	assert.NotContains(t, e.preview(next.ID), "link")
+	assert.Equal(t, ReasonUnreadable, e.preview(next.ID)["link"].Reason)
 	_, err := Replace(context.Background(), next.ID, Request{Targets: []Selection{
 		{Kind: site.CertificateUsageSite, Name: "link", Revision: "x", Pairs: []int{0}},
 	}})
@@ -600,4 +598,63 @@ func TestReplaceKeepsRestrictedDirectives(t *testing.T) {
 	_, err := Replace(context.Background(), next.ID, Request{Targets: []Selection{choose(e.preview(next.ID)["js"], 0)}})
 	require.NoError(t, err)
 	assert.Equal(t, "server {\n    server_name example.com;\n    js_content main.hello;\n"+directives(next)+"}\n", e.read("sites", "js"))
+}
+
+// Without knowing the key type of the other certificate of a server block, the
+// replacement could push it out.
+func TestReplaceRefusesNextToAnUnknownKeyType(t *testing.T) {
+	e := newEnv(t)
+	next := e.addCert("next", certcrypto.EC384, "example.com")
+	rsa := e.addCert("rsa", certcrypto.RSA2048, "example.com")
+	dir := t.TempDir()
+	foreign := &model.Cert{SSLCertificatePath: filepath.Join(dir, "ec.pem"), SSLCertificateKeyPath: filepath.Join(dir, "ec.key")}
+	e.write("sites", "dual", server("example.com", rsa, foreign), true)
+	e.write("sites", "single", server("example.com", foreign), true)
+
+	targets := e.preview(next.ID)
+	assert.Equal(t, ReasonUnknownKey, targets["dual"].Pairs[0].Reason)
+	// The unreadable one can go: the server keeps a certificate of another type.
+	assert.Equal(t, PairReady, targets["dual"].Pairs[1].State)
+	assert.Equal(t, PairReady, targets["single"].Pairs[0].State)
+	_, err := Replace(context.Background(), next.ID, Request{Targets: []Selection{choose(targets["dual"], 0)}})
+	requireCode(t, ErrPairNotAllowed, err)
+}
+
+// A file Nginx loads is tested even when the site does not count as enabled.
+func TestReplaceTestsEveryLoadedFile(t *testing.T) {
+	e := newEnv(t)
+	old := e.addCert("old", certcrypto.EC256, "example.com")
+	next := e.addCert("next", certcrypto.EC384, "example.com")
+	content := server("example.com", old)
+	e.write("sites", "renamed", content, false)
+	require.NoError(t, os.Symlink(e.path("sites-available", "renamed"), e.path("sites-enabled", "00-renamed")))
+	e.write("sites", "moved", content, true)
+	namespace := &model.Namespace{Name: "remote", DeployMode: model.DeployModeRemote}
+	require.NoError(t, e.db.Create(namespace).Error)
+	require.NoError(t, e.db.Create(&model.Site{Path: e.path("sites-available", "moved"), NamespaceID: namespace.ID}).Error)
+	settings.NginxSettings.TestConfigCmd = "false"
+
+	for _, name := range []string{"renamed", "moved"} {
+		target := e.preview(next.ID)[name]
+		assert.Equal(t, config.StatusDisabled, target.Status, name)
+		assert.True(t, target.Loaded, name)
+		_, err := Replace(context.Background(), next.ID, Request{Targets: []Selection{choose(target, 0)}})
+		requireCode(t, ErrTestFailed, err)
+		assert.Equal(t, content, e.read("sites", name))
+	}
+}
+
+func TestListReportsUnreadableFiles(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every file")
+	}
+	e := newEnv(t)
+	next := e.addCert("next", certcrypto.EC384, "example.com")
+	e.write("sites", "secret", server("example.com", next), true)
+	require.NoError(t, os.Chmod(e.path("sites-available", "secret"), 0))
+	require.NoError(t, os.Symlink(e.path("ssl"), e.path("sites-available", "directory")))
+	targets := e.preview(next.ID)
+	require.Contains(t, targets, "secret")
+	assert.Equal(t, ReasonUnreadable, targets["secret"].Reason)
+	assert.NotContains(t, targets, "directory")
 }

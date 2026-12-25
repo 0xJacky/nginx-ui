@@ -7712,11 +7712,11 @@ msgstr ""
 "yükleme başarısız olursa her dosya önceki içeriğine döner."
 
 msgid ""
-"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
 "test them."
 msgstr ""
-"Etkin olmayan siteler ve akışlar da değiştirilir, ancak Nginx bunları test "
-"edemez."
+"Bazı dosyalar bu düğümün Nginx'i tarafından yüklenmiyor, bu yüzden test "
+"edilemiyor."
 
 msgid ""
 "Files with sync nodes are sent to those nodes afterwards. Each node tests "
@@ -7753,11 +7753,15 @@ msgid "Set outside a server block, so it also applies to other sites"
 msgstr "Sunucu bloğunun dışında ayarlandığı için diğer siteler için de geçerli"
 
 msgid ""
-"The server block has another certificate with the key type of the new one. "
-"Replace that one instead."
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
 msgstr ""
 "Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir sertifika "
-"var. Onun yerine onu değiştirin."
+"kalıyor. Nginx her anahtar türü için yalnızca birini kullanır."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "Sunucu bloğunda anahtar türü okunamayan başka bir sertifika kalıyor"
 
 msgid "The site is in maintenance mode. Turn it off first."
 msgstr "Site bakım modunda. Önce bakım modunu kapatın."
@@ -7768,8 +7772,8 @@ msgstr "Bu siteyi bir Ingress oluşturuyor. Bunun yerine Ingress'i değiştirin.
 msgid "Nginx loads a copy of this file instead of a link to it"
 msgstr "Nginx bu dosyaya bağlantı yerine dosyanın bir kopyasını yüklüyor"
 
-msgid "The file cannot be parsed"
-msgstr "Dosya ayrıştırılamıyor"
+msgid "The file cannot be read or parsed"
+msgstr "Dosya okunamıyor veya ayrıştırılamıyor"
 
 msgid "Retry"
 msgstr "Yeniden dene"
@@ -16279,6 +16283,23 @@ msgstr "Tek bölme"
 
 msgid "Split view"
 msgstr "Bölünmüş görünüm"
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Etkin olmayan siteler ve akışlar da değiştirilir, ancak Nginx bunları "
+#~ "test edemez."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir "
+#~ "sertifika var. Onun yerine onu değiştirin."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Dosya ayrıştırılamıyor"
 
 #~ msgid "Required Settings"
 #~ msgstr "Gerekli Ayarlar"

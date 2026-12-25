@@ -11,6 +11,7 @@ export type ReplaceReason
     | 'missing_key'
     | 'outside_server'
     | 'key_algorithm'
+    | 'unknown_key'
     | 'maintenance'
     | 'ingress'
     | 'enabled_copy'
@@ -52,6 +53,8 @@ export interface ReplaceTarget {
   status: ConfigStatus
   reason?: ReplaceReason
   remote_deploy: boolean
+  /** The Nginx of this node loads the file, whatever the status says. */
+  loaded: boolean
   sync_nodes: number
   pairs: ReplacePair[]
   revision: string

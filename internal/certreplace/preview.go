@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,6 +53,9 @@ const (
 	// ReasonKeyAlgorithm: the server block keeps another certificate with the
 	// key algorithm of the new one. Nginx would serve only one of the two.
 	ReasonKeyAlgorithm Reason = "key_algorithm"
+	// ReasonUnknownKey: the server block keeps another certificate whose key
+	// algorithm cannot be read, so it may be the one of the new certificate.
+	ReasonUnknownKey Reason = "unknown_key"
 
 	// ReasonMaintenance: the page served in maintenance mode has its own copy
 	// of the certificate directives.
@@ -96,6 +100,9 @@ type Target struct {
 	Reason Reason `json:"reason,omitempty"`
 	// RemoteDeploy is set when only other nodes serve the file.
 	RemoteDeploy bool `json:"remote_deploy"`
+	// Loaded is set when the Nginx of this node loads the file, whatever name
+	// the link to it has and whatever the status says.
+	Loaded bool `json:"loaded"`
 	// SyncNodes is the number of nodes the file is replicated to.
 	SyncNodes int    `json:"sync_nodes"`
 	Pairs     []Pair `json:"pairs"`
@@ -118,10 +125,8 @@ type inspection struct {
 	pairs   []scannedPair
 }
 
-// loadedLocally reports whether the Nginx of this node loads the file.
-func (i *inspection) loadedLocally() bool {
-	return i.Status == config.StatusEnabled && !i.RemoteDeploy
-}
+// errNoCertificate is returned for a file without any certificate directive.
+var errNoCertificate = errors.New("no certificate directives")
 
 type fileRecord struct {
 	remoteDeploy  bool
@@ -147,6 +152,8 @@ type inspector struct {
 	records     map[string]fileRecord
 	known       map[string]certificateRecord
 	leaves      map[string]*leafFacts
+	// enabled holds the files the links in the enabled directories lead to.
+	enabled map[string]bool
 }
 
 func newInspector(certificate *Certificate) (*inspector, error) {
@@ -155,6 +162,12 @@ func newInspector(certificate *Certificate) (*inspector, error) {
 		records:     make(map[string]fileRecord),
 		known:       make(map[string]certificateRecord),
 		leaves:      make(map[string]*leafFacts),
+		enabled:     make(map[string]bool),
+	}
+	for _, dir := range []string{"sites-enabled", "streams-enabled"} {
+		if err := i.addEnabled(nginx.GetConfPath(dir)); err != nil {
+			return nil, err
+		}
 	}
 
 	db := model.UseDB()
@@ -185,6 +198,26 @@ func newInspector(certificate *Certificate) (*inspector, error) {
 		}
 	}
 	return i, nil
+}
+
+// addEnabled records the files an enabled directory loads. Going by the files
+// and not by the name of the links finds a site linked under another name, and
+// one that a change of its namespace left enabled here.
+func (i *inspector) addEnabled(dir string) error {
+	entries, err := nginx.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		// A dangling link loads nothing.
+		if file, err := nginx.EvalSymlinks(filepath.Join(dir, entry.Name())); err == nil {
+			i.enabled[file] = true
+		}
+	}
+	return nil
 }
 
 func newFileRecord(namespace *model.Namespace, nodeIDs []uint64, remoteEnabled bool) fileRecord {
@@ -232,16 +265,30 @@ func List(id uint64) (*Preview, error) {
 				continue
 			}
 			target, err := inspector.inspect(source.kind, entry.Name())
-			if err != nil {
-				logger.Debugf("Skipping %s %q in the certificate replacement: %v", source.kind, entry.Name(), err)
+			if errors.Is(err, errNoCertificate) {
 				continue
 			}
-			if len(target.Pairs) > 0 || target.Reason == ReasonUnreadable {
-				preview.Targets = append(preview.Targets, target.Target)
+			if err != nil {
+				// It may load a certificate, so the user has to know about it.
+				logger.Warnf("Inspecting %s %q for a certificate replacement failed: %v", source.kind, entry.Name(), err)
+				if isDirectory(filepath.Join(nginx.GetConfPath(source.dir), entry.Name())) {
+					continue
+				}
+				preview.Targets = append(preview.Targets, &Target{
+					Kind: source.kind, Name: entry.Name(), Status: config.StatusDisabled,
+					Reason: ReasonUnreadable, Pairs: []Pair{},
+				})
+				continue
 			}
+			preview.Targets = append(preview.Targets, target.Target)
 		}
 	}
 	return preview, nil
+}
+
+func isDirectory(path string) bool {
+	info, err := nginx.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // resolveTarget returns the file of a site or stream and the path that enables
@@ -299,11 +346,18 @@ func (i *inspector) inspect(kind site.CertificateUsageKind, name string) (*inspe
 	if target.pairs, err = scanPairs(string(content)); err != nil {
 		// Only mention a file that may hold a certificate at all.
 		if !strings.Contains(string(content), "ssl_certificate") {
-			return nil, err
+			return nil, errNoCertificate
 		}
 		target.Reason = ReasonUnreadable
+	} else if len(target.pairs) == 0 {
+		return nil, errNoCertificate
 	}
-	if err = i.setStatus(target, record, enabledPath); err != nil {
+	file, err := nginx.EvalSymlinks(path)
+	if err != nil {
+		return nil, err
+	}
+	target.Loaded = i.enabled[file]
+	if err := i.setStatus(target, record, enabledPath); err != nil {
 		return nil, err
 	}
 	if target.Reason == "" && record.managedBy != "" {
@@ -420,8 +474,16 @@ func (i *inspector) describePairs(target *inspection) {
 			continue
 		}
 		for other := range target.Pairs {
-			if other != id && target.Pairs[other].Server == pair.Server && algorithms[other] == i.certificate.KeyAlgorithm {
+			if other == id || target.Pairs[other].Server != pair.Server {
+				continue
+			}
+			switch algorithms[other] {
+			case i.certificate.KeyAlgorithm:
 				pair.State, pair.Reason = PairBlocked, ReasonKeyAlgorithm
+			case "":
+				if pair.State == PairReady {
+					pair.State, pair.Reason = PairBlocked, ReasonUnknownKey
+				}
 			}
 		}
 		if pair.State == PairReady {

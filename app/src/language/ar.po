@@ -7493,10 +7493,9 @@ msgstr ""
 "يستعيد كل ملف محتواه السابق."
 
 msgid ""
-"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
 "test them."
-msgstr ""
-"يتم أيضًا تغيير المواقع والتدفقات غير المفعّلة، لكن Nginx لا يستطيع اختبارها."
+msgstr "بعض الملفات لا يحمّلها Nginx في هذه العقدة، لذا لا يستطيع اختبارها."
 
 msgid ""
 "Files with sync nodes are sent to those nodes afterwards. Each node tests "
@@ -7530,11 +7529,15 @@ msgid "Set outside a server block, so it also applies to other sites"
 msgstr "محدد خارج كتلة الخادم، لذا ينطبق على مواقع أخرى أيضًا"
 
 msgid ""
-"The server block has another certificate with the key type of the new one. "
-"Replace that one instead."
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
 msgstr ""
-"تحتوي كتلة الخادم على شهادة أخرى بنوع مفتاح الشهادة الجديدة. استبدل تلك بدلاً "
-"من ذلك."
+"تحتفظ كتلة الخادم بشهادة أخرى بنوع مفتاح الشهادة الجديدة. يستخدم Nginx شهادة "
+"واحدة فقط لكل نوع مفتاح."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "تحتفظ كتلة الخادم بشهادة أخرى لا يمكن قراءة نوع مفتاحها"
 
 msgid "The site is in maintenance mode. Turn it off first."
 msgstr "الموقع في وضع الصيانة. أوقفه أولاً."
@@ -7545,8 +7548,8 @@ msgstr "يُنشئ Ingress هذا الموقع. غيّر Ingress بدلاً من
 msgid "Nginx loads a copy of this file instead of a link to it"
 msgstr "يحمّل Nginx نسخة من هذا الملف بدلاً من رابط إليه"
 
-msgid "The file cannot be parsed"
-msgstr "لا يمكن تحليل الملف"
+msgid "The file cannot be read or parsed"
+msgstr "لا يمكن قراءة الملف أو تحليله"
 
 msgid "Retry"
 msgstr "إعادة المحاولة"
@@ -15864,6 +15867,23 @@ msgstr "لوحة واحدة"
 
 msgid "Split view"
 msgstr "عرض مقسّم"
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "يتم أيضًا تغيير المواقع والتدفقات غير المفعّلة، لكن Nginx لا يستطيع "
+#~ "اختبارها."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "تحتوي كتلة الخادم على شهادة أخرى بنوع مفتاح الشهادة الجديدة. استبدل تلك "
+#~ "بدلاً من ذلك."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "لا يمكن تحليل الملف"
 
 #~ msgid "Required Settings"
 #~ msgstr "الإعدادات المطلوبة"

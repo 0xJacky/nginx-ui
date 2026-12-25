@@ -84,16 +84,20 @@ function serverKey(row: ReplaceRow) {
 
 /**
  * Keeps at most one certificate per server block, because a block needs the new
- * certificate once. A newly selected row takes the place of an earlier one.
+ * certificate once. A row the user selects takes the place of an earlier one,
+ * while selecting all rows keeps what is selected already.
  */
-export function normalizeSelection(rows: ReplaceRow[], keys: string[], previous: string[]): string[] {
+export function normalizeSelection(rows: ReplaceRow[], keys: string[], previous: string[], isBulk = false): string[] {
   const wanted = new Set(keys)
   const chosen = new Map<string, ReplaceRow>()
   for (const row of rows) {
     if (!row.selectable || !wanted.has(row.key))
       continue
     const current = chosen.get(serverKey(row))
-    if (!current || (previous.includes(current.key) && !previous.includes(row.key)))
+    const [kept, added] = isBulk
+      ? [row, current]
+      : [current, row]
+    if (!current || (previous.includes(kept!.key) && !previous.includes(added!.key)))
       chosen.set(serverKey(row), row)
   }
   return [
@@ -147,7 +151,9 @@ export function replaceReasonLabel(reason: ReplaceReason): string {
     case 'outside_server':
       return $gettext('Set outside a server block, so it also applies to other sites')
     case 'key_algorithm':
-      return $gettext('The server block has another certificate with the key type of the new one. Replace that one instead.')
+      return $gettext('The server block keeps another certificate with the key type of the new one. Nginx serves only one per key type.')
+    case 'unknown_key':
+      return $gettext('The server block keeps another certificate whose key type cannot be read')
     case 'maintenance':
       return $gettext('The site is in maintenance mode. Turn it off first.')
     case 'ingress':
@@ -155,6 +161,6 @@ export function replaceReasonLabel(reason: ReplaceReason): string {
     case 'enabled_copy':
       return $gettext('Nginx loads a copy of this file instead of a link to it')
     default:
-      return $gettext('The file cannot be parsed')
+      return $gettext('The file cannot be read or parsed')
   }
 }
