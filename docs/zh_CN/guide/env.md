@@ -66,6 +66,8 @@
 | Identifier      | NGINX_UI_OIDC_IDENTIFIER    |
 | TrustUnverifiedEmail | NGINX_UI_OIDC_TRUST_UNVERIFIED_EMAIL |
 
+登录必须在发起它的浏览器中完成，并且不晚于打开登录页后五分钟。身份提供商必须在 ID 令牌中返回 Nginx UI 发送的 `nonce`（OpenID Connect 标准要求）；如果它在 `/.well-known/openid-configuration` 的 `code_challenge_methods_supported` 中列出 `S256`，还会使用 PKCE。两者都无需配置。升级 Nginx UI 时正在进行的登录会被拒绝一次，从登录页重新发起即可。
+
 ## Cert
 
 | 配置                   | 环境变量                                |

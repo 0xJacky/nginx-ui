@@ -58,8 +58,11 @@ A login is accepted only when the access token returned by Casdoor:
 
 - is signed by the certificate at `CertificatePath`;
 - is an access token, not a refresh token;
+- has the `nonce` that Nginx UI sent when this browser started the login. Casdoor adds it in every token format, so do not add a token attribute named `nonce`;
 - has an audience (`aud`) equal to `ClientId`, or `<ClientId>-org-<Organization>` for a shared Casdoor application;
 - has an `owner` claim equal to `Organization`. Users of any other organization, including `built-in`, are refused even if the Casdoor application lets them sign in.
+
+A login must therefore be finished in the browser that started it, within five minutes of opening the login page. A login that was in progress while Nginx UI was upgraded is refused once; start it again from the login page.
 
 The Nginx UI username must equal the Casdoor username (the user's `Name`, not the display name). Where Casdoor puts it depends on the application's token format:
 

@@ -51,8 +51,11 @@ Casdoor 只能登录 Nginx UI 中已存在的用户，不会自动创建账户�
 
 - 由 `CertificatePath` 指定的证书签名；
 - 是访问令牌，而不是刷新令牌；
+- 包含 Nginx UI 在当前浏览器发起登录时发送的 `nonce`。Casdoor 在每种令牌格式中都会写入它，因此请不要添加名为 `nonce` 的令牌属性；
 - 受众（`aud`）等于 `ClientId`，对于共享的 Casdoor 应用则等于 `<ClientId>-org-<Organization>`；
 - `owner` 声明等于 `Organization`。其他组织（包括 `built-in`）的用户即使能登录该 Casdoor 应用，也会被拒绝。
+
+因此，登录必须在发起它的浏览器中完成，并且不晚于打开登录页后五分钟。升级 Nginx UI 时正在进行的登录会被拒绝一次，从登录页重新发起即可。
 
 Nginx UI 用户名必须与 Casdoor 用户名（用户的 `Name`，而不是显示名称）一致。用户名所在的声明取决于应用的令牌格式：
 

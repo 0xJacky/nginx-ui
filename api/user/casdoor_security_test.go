@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -38,9 +39,11 @@ const (
 	casdoorTestOrganization = "nginx-ui-org"
 	casdoorTestApplication  = "nginx-ui-app"
 	casdoorTestCode         = "casdoor-test-code"
-	casdoorTestState        = "nginx-ui-casdoor_verify"
 	casdoorTestUserID       = "9f1c0a52-6a0e-4c43-9c57-6f0d5c8e2b11"
 )
+
+// casdoorTestLogin is the login the test tokens are issued for.
+var casdoorTestLogin = sso.ResumeLogin(sso.CasdoorStatePrefix, "casdoor-test-cookie")
 
 // casdoorTestUser is the Casdoor account a test token is minted for.
 type casdoorTestUser struct {
@@ -66,6 +69,7 @@ func casdoorRegisteredClaims(aud any, tokenType string) jwt.MapClaims {
 		"tokenType": tokenType,
 		"azp":       casdoorTestClientID,
 		"scope":     "read",
+		"nonce":     casdoorTestLogin.Nonce(),
 	}
 }
 
@@ -114,7 +118,6 @@ func casdoorJWTStandardClaims(u casdoorTestUser, aud any, tokenType string) jwt.
 func casdoorJWTCustomClaims(u casdoorTestUser, aud any, tokenType string, fields ...string) jwt.MapClaims {
 	claims := casdoorRegisteredClaims(aud, tokenType)
 	delete(claims, "azp")
-	claims["nonce"] = ""
 	for _, field := range fields {
 		switch field {
 		case "Owner":
@@ -242,10 +245,10 @@ func issueCasdoorCallback(t *testing.T) *httptest.ResponseRecorder {
 	router := gin.New()
 	router.POST("/api/casdoor_callback", CasdoorCallback)
 
-	body := bytes.NewBufferString(fmt.Sprintf(`{"code":%q,"state":%q}`, casdoorTestCode, casdoorTestState))
+	body := bytes.NewBufferString(fmt.Sprintf(`{"code":%q,"state":%q}`, casdoorTestCode, casdoorTestLogin.State()))
 	req := httptest.NewRequest(http.MethodPost, "/api/casdoor_callback", body)
 	req.Header.Set("Content-Type", "application/json")
-	req.AddCookie(&http.Cookie{Name: casdoorStateCookie, Value: casdoorTestState})
+	req.AddCookie(&http.Cookie{Name: casdoorStateCookie, Value: casdoorTestLogin.Secret()})
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)

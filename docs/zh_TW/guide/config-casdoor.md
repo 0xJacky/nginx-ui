@@ -51,8 +51,11 @@ Casdoor 只能登入 Nginx UI 中已存在的使用者，不會自動建立帳�
 
 - 由 `CertificatePath` 指定的憑證簽署；
 - 是存取權杖，而不是重新整理權杖；
+- 包含 Nginx UI 在目前瀏覽器發起登入時傳送的 `nonce`。Casdoor 在每種權杖格式中都會寫入它，因此請不要新增名為 `nonce` 的權杖屬性；
 - 受眾（`aud`）等於 `ClientId`，對於共用的 Casdoor 應用程式則等於 `<ClientId>-org-<Organization>`；
 - `owner` 宣告等於 `Organization`。其他組織（包括 `built-in`）的使用者即使能登入該 Casdoor 應用程式，也會被拒絕。
+
+因此，登入必須在發起它的瀏覽器中完成，並且不晚於開啟登入頁後五分鐘。升級 Nginx UI 時正在進行的登入會被拒絕一次，從登入頁重新發起即可。
 
 Nginx UI 使用者名稱必須與 Casdoor 使用者名稱（使用者的 `Name`，而不是顯示名稱）一致。使用者名稱所在的宣告取決於應用程式的權杖格式：
 

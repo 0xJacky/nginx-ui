@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -30,11 +31,17 @@ const (
 	oidcTestClientID = "nginx-ui-test-client"
 	oidcTestSubject  = "idp-subject-0001"
 	oidcTestKeyID    = "test-key"
-	oidcTestState    = "nginx-ui-oidc_verify"
+)
+
+// oidcTestLogin is the login the test provider issues its tokens for, unless a
+// test sets another nonce in the profile.
+var (
+	oidcTestLogin = sso.ResumeLogin(sso.OIDCStatePrefix, "oidc-test-cookie")
+	oidcTestState = oidcTestLogin.State()
 )
 
 // newTestOIDCProvider starts a loopback OIDC provider that signs an RS256
-// id_token carrying iss, aud, sub, exp, iat plus the given profile claims.
+// id_token carrying iss, aud, sub, exp, iat, nonce plus the given profile claims.
 func newTestOIDCProvider(t *testing.T, profile map[string]any) *httptest.Server {
 	t.Helper()
 
@@ -77,6 +84,8 @@ func newTestOIDCProvider(t *testing.T, profile map[string]any) *httptest.Server 
 			"sub": oidcTestSubject,
 			"exp": now.Add(5 * time.Minute).Unix(),
 			"iat": now.Unix(),
+
+			"nonce": oidcTestLogin.Nonce(),
 		}
 		for k, v := range profile {
 			claims[k] = v

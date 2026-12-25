@@ -6,14 +6,16 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 	"golang.org/x/net/http/httpguts"
 )
 
 const (
 	// OIDCStateCookieName and CasdoorStateCookieName bind a login through an
-	// identity provider to the browser that started it.
-	OIDCStateCookieName    = "oidc_state"
-	CasdoorStateCookieName = "casdoor_state"
+	// identity provider to the browser that started it. They hold its secret, see
+	// sso.Login.
+	OIDCStateCookieName    = sso.OIDCCookieName
+	CasdoorStateCookieName = sso.CasdoorCookieName
 	// webUISecureSessionCookieName is set by the web UI itself, to share the
 	// two-factor session between tabs (app/src/pinia/moudule/user.ts).
 	webUISecureSessionCookieName = "secure_session_id"
