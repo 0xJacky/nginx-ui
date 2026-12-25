@@ -33,23 +33,63 @@ func TestStoreExport(t *testing.T) {
 		t.Fatalf("csv = %v, %v", records, err)
 	}
 
-	// JSON: an array, cut to the limit, in the sort order.
+	// JSON: the filters and the sort, then the records, cut to the limit, in
+	// the sort order, then their count.
 	out.Reset()
-	if n, err = s.ExportEvents(ctx, &out, "json", span, "bytes_sent", true, 2, now); err != nil || n != 2 {
+	filtered := span
+	filtered.Method = "GET"
+	filtered.Where = `{"op":"and","groups":[{"op":"and","conditions":[{"field":"status","operator":"eq","value":"200"}]}]}`
+	if n, err = s.ExportEvents(ctx, &out, "json", filtered, "bytes_sent", true, 2, now); err != nil || n == 0 {
 		t.Fatalf("json wrote %d rows, %v", n, err)
 	}
-	var rows []EventRow
-	if err := json.Unmarshal(out.Bytes(), &rows); err != nil || len(rows) != 2 || rows[0].BytesSent < rows[1].BytesSent {
+	var doc struct {
+		Table   string         `json:"table"`
+		Filters map[string]any `json:"filters"`
+		Sort    exportSort     `json:"sort"`
+		Limit   int            `json:"limit"`
+		Records []EventRow     `json:"records"`
+		Count   int            `json:"count"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
 		t.Fatalf("json = %s, %v", out.String(), err)
 	}
+	if doc.Table != "requests" || doc.Limit != 2 || doc.Sort != (exportSort{Column: "bytes_sent", Order: "desc"}) ||
+		doc.Count != n || len(doc.Records) != n || doc.Filters["method"] != "GET" ||
+		doc.Filters["from"] != span.From.UTC().Format(time.RFC3339) {
+		t.Fatalf("json head = %s", out.String())
+	}
+	if _, ok := doc.Filters["where"].(map[string]any); !ok {
+		t.Fatalf("where is not an object: %v", doc.Filters["where"])
+	}
+	if _, ok := doc.Filters["kind"]; ok {
+		t.Fatalf("an unset filter is listed: %v", doc.Filters)
+	}
+	for i, r := range doc.Records {
+		if r.Method != "GET" || r.Status != 200 || (i > 0 && doc.Records[i-1].BytesSent < r.BytesSent) {
+			t.Fatalf("record %d = %+v", i, r)
+		}
+	}
 
-	// NDJSON: one object a line.
+	// The sort column is ignored without a sort and the limit applies.
+	out.Reset()
+	if n, err = s.ExportEvents(ctx, &out, "json", span, "", false, 2, now); err != nil || n != 2 {
+		t.Fatalf("json wrote %d rows, %v", n, err)
+	}
+
+	// NDJSON: the head on the first line, then one object a line.
 	out.Reset()
 	if _, err = s.ExportFindings(ctx, &out, "ndjson", span, 0, now); err != nil {
 		t.Fatal(err)
 	}
+	sc := bufio.NewScanner(&out)
+	var first struct {
+		Export exportHead `json:"export"`
+	}
+	if !sc.Scan() || json.Unmarshal(sc.Bytes(), &first) != nil || first.Export.Table != "findings" || first.Export.Filters["from"] == nil {
+		t.Fatalf("ndjson head = %s", sc.Text())
+	}
 	lines := 0
-	for sc := bufio.NewScanner(&out); sc.Scan(); lines++ {
+	for ; sc.Scan(); lines++ {
 		var f FindingRow
 		if err := json.Unmarshal(sc.Bytes(), &f); err != nil || f.Rule == "" {
 			t.Fatalf("line %d: %s, %v", lines, sc.Text(), err)

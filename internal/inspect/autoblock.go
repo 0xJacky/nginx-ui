@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"sync"
@@ -146,6 +147,10 @@ func (b *autoBlocker) block(ctx context.Context, req autoBlockRequest, now time.
 		By:       "inspect",
 		Duration: req.duration,
 	}, now)
+	if errors.Is(err, ErrExcepted) {
+		b.remember(req.addr, now.Add(req.duration), now)
+		return false
+	}
 	if err != nil {
 		logger.Warn("inspect: block", req.addr, ":", err)
 		return false
@@ -183,7 +188,7 @@ func (b *autoBlocker) remember(addr netip.Addr, until, now time.Time) {
 // exempt reports whether an address is never blocked automatically: the
 // local host and private networks, which include Nginx UI, nginx and the
 // proxies in front of them, and the IP whitelist and trusted proxies of the
-// settings.
+// settings. The exceptions of traffic inspection are checked by AddBlock.
 func exempt(addr netip.Addr) bool {
 	if addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
 		addr.IsUnspecified() || addr.IsMulticast() {

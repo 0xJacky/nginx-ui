@@ -28,6 +28,9 @@ var (
 	// ErrBlocksLoopback refuses a block of the local host, which Nginx UI and
 	// nginx use to reach each other.
 	ErrBlocksLoopback = errors.New("inspect: the network contains the loopback address")
+	// ErrExcepted refuses a block of a network that an exception covers
+	// whole, which would deny nothing.
+	ErrExcepted = errors.New("inspect: the network is in the exceptions")
 )
 
 // minBlockTTL bounds how soon the blocklist runner is asked to come back for
@@ -51,16 +54,25 @@ func (blockSource) Kinds() []blocklist.Kind {
 
 // Fetch implements blocklist.Source: the active network blocks, the networks
 // of the blocked countries, and the time until the next block ends so that it
-// leaves the file on time. Without the GeoLite database a country cannot be
-// expanded; the fetch then fails and the file keeps its last content rather
-// than letting a blocked country in.
+// leaves the file on time. The exceptions are cut out of all of them. Without
+// the GeoLite database a country cannot be expanded; the fetch then fails and
+// the file keeps its last content rather than letting a blocked country in.
 func (blockSource) Fetch(ctx context.Context, _ string, _ map[string]string) (blocklist.Result, error) {
 	now := time.Now()
 	blocks, err := ActiveBlocks(ctx, now)
 	if err != nil {
 		return blocklist.Result{}, err
 	}
-	return resultOf(blocks, countries, now)
+	exceptions, err := Exceptions(ctx)
+	if err != nil {
+		return blocklist.Result{}, err
+	}
+	result, err := resultOf(blocks, countries, now)
+	if err != nil {
+		return blocklist.Result{}, err
+	}
+	result.Entries = exceptEntries(result.Entries, exceptionPrefixes(exceptions))
+	return result, nil
 }
 
 func resultOf(blocks []*model.InspectBlock, x *countryExpander, now time.Time) (blocklist.Result, error) {
@@ -149,7 +161,7 @@ func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.Insp
 		}
 		country, same = code, q.Country.Eq(code)
 	} else {
-		normalized, err := checkNetwork(req)
+		normalized, err := checkNetwork(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -194,15 +206,26 @@ func AddBlock(ctx context.Context, req BlockRequest, now time.Time) (*model.Insp
 	return block, q.WithContext(ctx).Create(block)
 }
 
-// checkNetwork normalizes a network and refuses the loopback network and one
-// that contains the requester.
-func checkNetwork(req BlockRequest) (string, error) {
+// checkNetwork normalizes a network and refuses the loopback network, one
+// that contains the requester, and one that an exception covers whole. A
+// network that only contains an exception is kept: the exception is cut out
+// of it when the blocks are served.
+func checkNetwork(ctx context.Context, req BlockRequest) (string, error) {
 	cidr, prefix, err := normalize(req.CIDR)
 	if err != nil {
 		return "", err
 	}
 	if containsLoopback(prefix) {
 		return "", ErrBlocksLoopback
+	}
+	exceptions, err := Exceptions(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, p := range exceptionPrefixes(exceptions) {
+		if p.Bits() <= prefix.Bits() && p.Overlaps(prefix) {
+			return "", ErrExcepted
+		}
 	}
 	if req.Requester != "" {
 		if addr, err := netip.ParseAddr(req.Requester); err == nil && prefix.Contains(addr.Unmap()) {

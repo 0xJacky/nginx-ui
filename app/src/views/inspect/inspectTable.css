@@ -1,0 +1,15 @@
+/*
+ * The wide tables of traffic inspection scroll sideways. Their scroll bar is
+ * thicker than the thin one of the rest of the app, so that it is easy to
+ * grab. Only the horizontal size changes; the colors follow the app.
+ */
+.inspect-table * {
+  /* Chrome, Edge and Firefox: the standard property wins over the
+     ::-webkit-scrollbar rules once scrollbar-color is set, as the app does. */
+  scrollbar-width: auto;
+}
+
+/* Safari, which only knows the ::-webkit-scrollbar rules. */
+.inspect-table ::-webkit-scrollbar {
+  height: 14px;
+}

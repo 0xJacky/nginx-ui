@@ -7,7 +7,7 @@ import inspect from '@/api/inspect'
 import BlockModal from './components/BlockModal.vue'
 import ColumnSettings from './components/ColumnSettings.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
-import { useInspectTable } from './composables/useInspectTable'
+import { inspectTableClass, useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
 import { addressScope, addressScopeLabel, formatCount } from './labels'
 
@@ -163,6 +163,7 @@ function openBlock(client: InspectClient) {
         />
       </AFlex>
       <ATable
+        :class="inspectTableClass"
         size="small"
         :columns="table.columns.value"
         :data-source="visible"

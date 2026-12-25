@@ -19,7 +19,7 @@ import (
 func setupBlocks(t *testing.T) {
 	t.Helper()
 	cosyModel.ClearCollection()
-	cosy.RegisterModels(model.InspectBlock{}, model.BlocklistSource{})
+	cosy.RegisterModels(model.InspectBlock{}, model.InspectException{}, model.BlocklistSource{})
 	db := cosy.InitDB(sqlite.Open(filepath.Join(t.TempDir(), "blocks.db")))
 	model.Use(db)
 	query.SetDefault(db)

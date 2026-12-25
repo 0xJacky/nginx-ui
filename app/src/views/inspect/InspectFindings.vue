@@ -3,14 +3,17 @@ import type { InspectColumn } from './composables/useInspectTable'
 import type { InspectDimension, InspectFindingRow, InspectStatus } from '@/api/inspect'
 import inspect from '@/api/inspect'
 import ColumnSettings from './components/ColumnSettings.vue'
+import CopyValue from './components/CopyValue.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import ExportButton from './components/ExportButton.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
+import SelectionBar from './components/SelectionBar.vue'
 import SeverityTag from './components/SeverityTag.vue'
 import TopTable from './components/TopTable.vue'
+import { actsOnItsOwn, useCopySelection } from './composables/useCopySelection'
 import { useInspectFilter } from './composables/useInspectFilter'
-import { useInspectTable } from './composables/useInspectTable'
+import { inspectTableClass, useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
 import { categoryLabel, originLabel } from './labels'
 
@@ -61,6 +64,9 @@ async function load(more = false) {
 }
 
 watch(filter, () => load(), { immediate: true, deep: true })
+
+/** The rows ticked for "Copy as JSON". */
+const { selectedKeys, rowSelection, clear: clearSelection, copySelected } = useCopySelection(rows, r => r.id, r => r, [filter])
 
 const { timeFormat, formatTime, fullTime } = useTimeFormat()
 
@@ -130,7 +136,7 @@ function rowClassName(row: InspectFindingRow) {
 function rowProps(row: InspectFindingRow) {
   return {
     onClick: (event: MouseEvent) => {
-      if (!row.event_id || (event.target as HTMLElement).closest('button, a'))
+      if (!row.event_id || actsOnItsOwn(event.target))
         return
       selectedId.value = row.event_id
       isDrawerOpen.value = true
@@ -165,7 +171,10 @@ function rowProps(row: InspectFindingRow) {
 
     <ACard size="small" :title="$gettext('Findings')">
       <template #extra>
-        <ExportButton kind="findings" :filter="filter" class="mr-2" />
+        <AFlex align="center" gap="small" wrap>
+          <SelectionBar :count="selectedKeys.length" @copy="copySelected" @clear="clearSelection" />
+          <ExportButton kind="findings" :filter="filter" />
+        </AFlex>
         <ColumnSettings
           :choices="table.choices.value"
           @visible="table.setVisible"
@@ -174,6 +183,7 @@ function rowProps(row: InspectFindingRow) {
         />
       </template>
       <ATable
+        :class="inspectTableClass"
         size="small"
         :columns="table.columns.value"
         :data-source="rows"
@@ -181,6 +191,7 @@ function rowProps(row: InspectFindingRow) {
         :pagination="false"
         :scroll="{ x: table.scrollX.value }"
         :on-row="rowProps"
+        :row-selection="rowSelection"
         :row-class-name="rowClassName"
         row-key="id"
         @resize-column="table.onResize"
@@ -188,7 +199,9 @@ function rowProps(row: InspectFindingRow) {
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'ts'">
             <ATooltip :title="fullTime(record.ts)">
-              <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
+              <CopyValue :value="fullTime(record.ts)">
+                <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
+              </CopyValue>
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'severity'">
@@ -203,21 +216,25 @@ function rowProps(row: InspectFindingRow) {
             </div>
           </template>
           <template v-else-if="column.key === 'evidence'">
-            <span v-if="record.field" class="mr-1 text-gray-500 dark:text-gray-400">{{ record.field }}</span>
-            <code class="text-xs">{{ record.evidence }}</code>
+            <CopyValue :value="record.evidence">
+              <span v-if="record.field" class="mr-1 text-gray-500 dark:text-gray-400">{{ record.field }}</span>
+              <code class="text-xs">{{ record.evidence }}</code>
+            </CopyValue>
           </template>
           <template v-else-if="column.key === 'client'">
-            <span class="tabular-nums">{{ record.client }}</span>
+            <CopyValue :value="record.client">
+              <span class="tabular-nums">{{ record.client }}</span>
+            </CopyValue>
           </template>
           <template v-else-if="column.key === 'country'">
             {{ originLabel(record.country, record.client) }}
           </template>
           <template v-else-if="column.key === 'host'">
             <div class="truncate">
-              {{ record.host }}
+              <CopyValue :value="record.host" />
             </div>
             <div class="truncate text-xs text-gray-500 dark:text-gray-400">
-              {{ record.path }}
+              <CopyValue :value="record.path" />
             </div>
           </template>
         </template>

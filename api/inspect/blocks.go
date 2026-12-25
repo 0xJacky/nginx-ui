@@ -21,6 +21,7 @@ var (
 	ErrBlocksLoopback = e.New(40005, "the network contains the loopback address")
 	ErrBadCountry     = e.New(40006, "not a two-letter country code")
 	ErrNoCountryDB    = e.New(40007, "country blocks need the GeoLite database, download it first")
+	ErrExcepted       = e.New(40008, "the address or network is in the exceptions")
 )
 
 // maxBlockMinutes bounds a timed block to a year; longer ones are permanent.
@@ -34,6 +35,8 @@ type blockList struct {
 	Sources []uint64              `json:"sources"`
 	// CountryDB reports whether countries can be blocked.
 	CountryDB bool `json:"country_db"`
+	// Exceptions are never blocked.
+	Exceptions []*model.InspectException `json:"exceptions"`
 }
 
 // ListBlocks returns the active blocks and the sources that serve them.
@@ -55,7 +58,56 @@ func ListBlocks(c *gin.Context) {
 	if sources == nil {
 		sources = []uint64{}
 	}
-	c.JSON(http.StatusOK, blockList{Blocks: blocks, Sources: sources, CountryDB: inspect.CountryDBAvailable()})
+	exceptions, err := inspect.Exceptions(c)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	if exceptions == nil {
+		exceptions = []*model.InspectException{}
+	}
+	c.JSON(http.StatusOK, blockList{Blocks: blocks, Sources: sources, CountryDB: inspect.CountryDBAvailable(), Exceptions: exceptions})
+}
+
+type addExceptionRequest struct {
+	CIDR   string `json:"cidr" binding:"required"`
+	Reason string `json:"reason" binding:"max=255"`
+}
+
+// addExceptionResponse is the exception and the number of blocks inside it
+// that were removed.
+type addExceptionResponse struct {
+	Exception *model.InspectException `json:"exception"`
+	Removed   int                     `json:"removed"`
+}
+
+// AddException stores an exception, then writes the sources at once.
+func AddException(c *gin.Context) {
+	var req addExceptionRequest
+	if !cosy.BindAndValid(c, &req) {
+		return
+	}
+	by := ""
+	if user := api.CurrentUser(c); user != nil {
+		by = user.Name
+	}
+	exception, removed, err := inspect.AddException(c, inspect.ExceptionRequest{CIDR: req.CIDR, Reason: req.Reason, By: by}, time.Now())
+	if err != nil {
+		cosy.ErrHandler(c, blockError(err))
+		return
+	}
+	refresh(c)
+	c.JSON(http.StatusOK, addExceptionResponse{Exception: exception, Removed: removed})
+}
+
+// RemoveException deletes an exception, then writes the sources at once.
+func RemoveException(c *gin.Context) {
+	if err := inspect.RemoveException(c, cast.ToUint64(c.Param("id"))); err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	refresh(c)
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }
 
 type addBlockRequest struct {
@@ -125,6 +177,8 @@ func blockError(err error) error {
 		return ErrBadCountry
 	case errors.Is(err, inspect.ErrNoCountryDB):
 		return ErrNoCountryDB
+	case errors.Is(err, inspect.ErrExcepted):
+		return ErrExcepted
 	}
 	return err
 }
