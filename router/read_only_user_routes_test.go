@@ -96,6 +96,7 @@ var refusedReads = []string{
 	"GET /api/nginx_log/entries",
 	// Older requests as they came in, like older log lines.
 	"GET /api/inspect/events",
+	"GET /api/inspect/export",
 	"GET /api/inspect/events/:id",
 	"GET /api/inspect/findings",
 	"GET /api/inspect/live",
