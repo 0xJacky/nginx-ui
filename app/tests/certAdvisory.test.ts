@@ -83,6 +83,14 @@ const rules: CertAdvisoryRule[] = [
     effective_from: '2027-02-10T00:00:00Z',
     stages: [],
   },
+  {
+    id: 'renew_after_issuance_too_short',
+    scope: 'node',
+    severity: 'warning',
+    fix: 'guided',
+    effective_from: null,
+    stages: [],
+  },
 ]
 
 function finding(overrides: Partial<CertAdvisoryFinding>): CertAdvisoryFinding {
@@ -223,6 +231,21 @@ describe('texts', () => {
     expect(advisoryWhy('renewal_interval_too_long', params)).toContain('valid for 64 days')
     expect(advisoryTodo('renewal_interval_too_long', params)).toContain('32 days or less')
   })
+
+  test('the renewal after issuance advisory carries the configured days', () => {
+    const params = findingTextParams(finding({
+      cert_id: 0,
+      rule_id: 'renew_after_issuance_too_short',
+      details: {
+        renew_after_days: 3,
+        min_renew_after_days: 7,
+        cert_ids: [1],
+      },
+    }), 'en')
+    expect(params).toEqual({ renewAfterDays: 3, minRenewAfterDays: 7 })
+    expect(advisoryWhy('renew_after_issuance_too_short', params)).toContain('renew 3 days after')
+    expect(advisoryTodo('renew_after_issuance_too_short', params)).toContain('7 days or more, or to 0')
+  })
 })
 
 describe('actions', () => {
@@ -239,6 +262,11 @@ describe('actions', () => {
     }))?.to)
       .toBe('/system/plugins')
     expect(guidedAction(finding({ rule_id: 'renewal_interval_too_long', cert_id: 0 }))?.to)
+      .toEqual({
+        path: '/preference',
+        query: { tab: 'cert' },
+      })
+    expect(guidedAction(finding({ rule_id: 'renew_after_issuance_too_short', cert_id: 0 }))?.to)
       .toEqual({
         path: '/preference',
         query: { tab: 'cert' },

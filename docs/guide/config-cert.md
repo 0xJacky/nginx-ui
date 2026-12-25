@@ -38,7 +38,8 @@ it there afterwards. The option is no longer shown in the web interface.
 
 This option sets the certificate's remaining-validity threshold for automatic renewal. Nginx UI attempts renewal when
 the remaining validity is less than or equal to the configured number of days. The certificate worker checks every
-30 minutes, but a check does not issue a new certificate before the threshold is reached.
+30 minutes, but a check does not issue a new certificate before the threshold is reached. Set
+[`RenewAfterIssuanceDays`](#renewafterissuancedays) as well to renew a fixed number of days after issuance.
 
 A failed renewal is tried again after 12 hours. When an internal error stops an issuance or a renewal after the new files
 were saved, the certificate is shown as failed. If its automatic renewal is on, the next try only loads the files into Nginx and sends them to the
@@ -54,6 +55,34 @@ uses the midpoint of the certificate lifetime to avoid an immediate renewal loop
 Keep the threshold at most half of the certificate lifetime. Let's Encrypt shortens its default lifetime to 64 days on
 2027-02-10 and to 45 days on 2028-02-16, and Nginx UI reports a threshold that is too long for an upcoming lifetime; see
 [Certificate Migration Guide](./cert-migration.md#renewal-interval-too-long).
+
+## RenewAfterIssuanceDays
+
+- Version：`>= v3.5.0`
+- Type: `int`
+- Default value: `0` (off)
+- Valid range: `0-365`
+
+This option also renews a certificate a fixed number of days after it was issued. With a value other than `0`, a
+certificate renews as soon as either condition is met: its remaining validity reaches
+[`RenewalInterval`](#certrenewalinterval), or this many days have passed since it was issued. With `15`, for example, a
+certificate renews on day 15 whether it is valid for 90, 64 or 45 days, so a new default lifetime of the CA needs no
+change on your nodes.
+
+- It applies to ACME and self-signed certificates with automatic renewal. Certificates that were imported, uploaded or
+  synced from another node are never renewed by Nginx UI.
+- Certificates valid for 10 days or less keep their own schedule, and a value that is not shorter than the certificate
+  lifetime has no effect. In both cases the rules of `RenewalInterval` decide.
+- The days count from the start of the certificate's validity, or from its last successful issuance by Nginx UI when that
+  is later. A CA that backdates its certificates therefore cannot make a new certificate due at once.
+- A failed renewal is tried again after 12 hours, as usual.
+- Turning the option on renews every certificate that is already older than the configured days at the next check, within
+  30 minutes.
+- An ACME certificate that renews within 21 days of its issuance usually keeps its private key.
+
+Every value from 1 is accepted, but frequent renewals run into the rate limits of the CA. Let's Encrypt issues at most 5
+certificates for the same domains in 7 days, so Nginx UI reports a value below 7; see
+[Certificate Migration Guide](./cert-migration.md#renew-after-issuance-too-short).
 
 ## HTTPChallengePort
 

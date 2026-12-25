@@ -14,7 +14,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -103,11 +102,10 @@ func autoCert(certModel *model.Cert) {
 	}
 	certInfo := certificateInfo(certificate)
 
-	renewalThresholdDays := settings.CertSettings.GetCertRenewalInterval()
 	scheduleDecision := getRenewalScheduleDecision(certModel, certificate, now)
 	due := scheduleDecision.Due
 	if !scheduleDecision.UsesARI {
-		due = shouldRenewACMECertificate(certInfo, now, renewalThresholdDays)
+		due = shouldRenewACMECertificate(certModel, certInfo, now, CurrentRenewalPolicy())
 	}
 	if !due {
 		if wasInterruptedAfterWrite(certModel) {
@@ -302,8 +300,8 @@ func appendHTTP01ProbeSummary(err error, domains []string, configName string, lo
 // autoRenewHTTP01Probe is a test seam for the post-failure route probe.
 var autoRenewHTTP01Probe = ProbeHTTP01Routes
 
-func shouldRenewACMECertificate(info *Info, now time.Time, renewalThresholdDays int) bool {
-	return shouldRenewCertificate(info, now, renewalThresholdDays)
+func shouldRenewACMECertificate(certModel *model.Cert, info *Info, now time.Time, policy RenewalPolicy) bool {
+	return shouldRenewCertificate(certModel, info, now, policy)
 }
 
 func shouldSkipAutoRenew(certModel *model.Cert, now time.Time) bool {

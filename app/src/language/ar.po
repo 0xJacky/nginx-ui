@@ -227,11 +227,9 @@ msgstr ""
 "الحصول على الشهادة له، مع دعم النطاقات المتعددة."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
-msgstr ""
-"يتم فحص شهادة النطاق كل 30 دقيقة ويتم تجديدها عندما تصل صلاحيتها المتبقية "
-"إلى الحد المحدد في الإعدادات."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
+msgstr "يتم فحص شهادة النطاق كل 30 دقيقة وتجديدها وفقًا لإعدادات الشهادات."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1601,6 +1599,16 @@ msgid ""
 msgstr ""
 "فترة التجديد البالغة %{days} يومًا طويلة جدًا بالنسبة إلى الشهادات الصالحة "
 "لمدة %{validity} يومًا التي يصدرها Let's Encrypt ابتداءً من %{date}"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "تجديد الشهادات متكرر جدًا"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"يتم تجديد الشهادات بعد %{days} يومًا من إصدارها، مما قد يؤدي إلى بلوغ حدود "
+"المعدل لدى Let's Encrypt"
 
 msgid "Sync Password File Success"
 msgstr "تمت مزامنة ملف كلمات المرور بنجاح"
@@ -6560,6 +6568,9 @@ msgstr "التحقق عبر DNS-01 غير متاح"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "حد التجديد طويل جدًا بالنسبة إلى مدد الصلاحية الأقصر"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "يتم تجديد الشهادات في وقت مبكر جدًا بعد إصدارها"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6621,6 +6632,22 @@ msgstr ""
 "يقلّص Let's Encrypt مدة صلاحية الشهادات. إذا تجاوز حد التجديد نصف مدة "
 "الصلاحية، فستُجدَّد الشهادات قبل الحاجة بوقت طويل."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"يتم تجديد الشهادات بعد %{days} يومًا من إصدارها. تصدر Let's Encrypt ما لا "
+"يزيد عن 5 شهادات للنطاقات نفسها خلال 7 أيام، لذلك قد تُرفض عمليات التجديد "
+"المتكررة بهذا الشكل."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"تصدر Let's Encrypt ما لا يزيد عن 5 شهادات للنطاقات نفسها خلال 7 أيام، لذلك "
+"قد تُرفض عمليات التجديد المتكررة جدًا."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "أوقف OCSP Must Staple ثم أصدر الشهادة مرة أخرى."
 
@@ -6658,6 +6685,13 @@ msgstr "اضبط حد تجديد الشهادة في التفضيلات على %
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "خفّض حد تجديد الشهادة في التفضيلات."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"اضبط \"التجديد بعد الإصدار\" في التفضيلات على %{days} يومًا أو أكثر، أو على 0 "
+"لإيقافه."
 
 msgid "Takes effect on %{date}"
 msgstr "يسري اعتبارًا من %{date}"
@@ -6978,6 +7012,15 @@ msgstr[4] ""
 "حد التجديد هو %{threshold} يومًا. ينطبق على %{count} شهادة من Let's Encrypt."
 msgstr[5] ""
 "حد التجديد هو %{threshold} يومًا. ينطبق على %{count} شهادة من Let's Encrypt."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "لا ينطبق على أي شهادة من Let's Encrypt (%{count})."
+msgstr[1] "ينطبق على شهادة واحدة من Let's Encrypt."
+msgstr[2] "ينطبق على شهادتين من Let's Encrypt."
+msgstr[3] "ينطبق على %{count} شهادات من Let's Encrypt."
+msgstr[4] "ينطبق على %{count} شهادة من Let's Encrypt."
+msgstr[5] "ينطبق على %{count} شهادة من Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -10659,6 +10702,18 @@ msgid ""
 msgstr ""
 "تجديد الشهادات عندما تكون صلاحيتها المتبقية أقل من أو تساوي هذه القيمة."
 
+msgid "Renew After Issuance"
+msgstr "التجديد بعد الإصدار"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"تجديد الشهادات أيضًا بعد هذا العدد من الأيام من إصدارها، حتى لو لم يتم بلوغ "
+"الحد بعد. القيمة 0 توقف ذلك. عند تحديد أقل من 7 أيام، قد تبلغ عمليات التجديد "
+"حدود المعدل لدى سلطة الشهادات."
+
 msgid "Plugin System"
 msgstr "نظام الإضافات"
 
@@ -12678,6 +12733,9 @@ msgstr "التجديد"
 
 msgid "Days"
 msgstr "أيام"
+
+msgid "Enter a number of days between 0 and 365"
+msgstr "أدخل عددًا من الأيام بين 0 و 365"
 
 msgid "This notification is disabled"
 msgstr "هذا الإشعار معطل"
@@ -15867,6 +15925,13 @@ msgstr "لوحة واحدة"
 
 msgid "Split view"
 msgstr "عرض مقسّم"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "يتم فحص شهادة النطاق كل 30 دقيقة ويتم تجديدها عندما تصل صلاحيتها المتبقية "
+#~ "إلى الحد المحدد في الإعدادات."
 
 #~ msgid ""
 #~ "Sites and streams that are not enabled are changed too, but Nginx cannot "

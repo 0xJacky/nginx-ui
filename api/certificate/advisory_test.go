@@ -113,7 +113,7 @@ func TestCertAdvisoriesAPI(t *testing.T) {
 
 	var response advisoriesTestResponse
 	require.Equal(t, http.StatusOK, env.do(t, http.MethodGet, "/cert_advisories", "", &response))
-	require.Len(t, response.Rules, 6)
+	require.Len(t, response.Rules, 7)
 	assert.Equal(t, "must_staple_unsupported", response.Rules[0]["id"])
 	assert.Equal(t, "2025-05-07T00:00:00Z", response.Rules[0]["effective_from"])
 	assert.Nil(t, response.Rules[2]["effective_from"], "auto_renewal_disabled is not dated")

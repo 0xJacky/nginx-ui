@@ -23,6 +23,18 @@ func TestGetCertRenewalInterval(t *testing.T) {
 	}
 }
 
+func TestGetRenewAfterIssuanceDays(t *testing.T) {
+	if got := CertSettings.RenewAfterIssuanceDays; got != 0 {
+		t.Fatalf("default = %d, want 0 (off)", got)
+	}
+	for value, want := range map[int]int{-1: 0, 0: 0, 1: 1, 15: 15, 365: 365, 366: 365} {
+		s := &Cert{RenewAfterIssuanceDays: value}
+		if got := s.GetRenewAfterIssuanceDays(); got != want {
+			t.Errorf("GetRenewAfterIssuanceDays() for %d = %d, want %d", value, got, want)
+		}
+	}
+}
+
 func TestNormalizeHTTPChallengePort(t *testing.T) {
 	valid := map[string]string{
 		"":        "9180",

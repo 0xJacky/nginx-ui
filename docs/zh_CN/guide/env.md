@@ -70,13 +70,14 @@
 
 ## Cert
 
-| 配置                   | 环境变量                                |
-|----------------------|-------------------------------------|
-| Email                | NGINX_UI_CERT_EMAIL                 |
-| CADir                | NGINX_UI_CERT_CA_DIR                |
-| RenewalInterval      | NGINX_UI_CERT_RENEWAL_INTERVAL      |
-| RecursiveNameservers | NGINX_UI_CERT_RECURSIVE_NAMESERVERS |
-| HTTPChallengePort    | NGINX_UI_CERT_HTTP_CHALLENGE_PORT   |
+| 配置                     | 环境变量                                    |
+|------------------------|-----------------------------------------|
+| Email                  | NGINX_UI_CERT_EMAIL                     |
+| CADir                  | NGINX_UI_CERT_CA_DIR                    |
+| RenewalInterval        | NGINX_UI_CERT_RENEWAL_INTERVAL          |
+| RenewAfterIssuanceDays | NGINX_UI_CERT_RENEW_AFTER_ISSUANCE_DAYS |
+| RecursiveNameservers   | NGINX_UI_CERT_RECURSIVE_NAMESERVERS     |
+| HTTPChallengePort      | NGINX_UI_CERT_HTTP_CHALLENGE_PORT       |
 
 ## Cluster
 

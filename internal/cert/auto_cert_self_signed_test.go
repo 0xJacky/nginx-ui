@@ -50,7 +50,7 @@ func TestShouldRenewSelfSignedCert(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			info := &Info{NotBefore: tt.notBefore, NotAfter: tt.notAfter}
-			if got := shouldRenewSelfSignedCert(info, now, tt.renewalThresholdDays); got != tt.expected {
+			if got := shouldRenewSelfSignedCert(&model.Cert{}, info, now, RenewalPolicy{ThresholdDays: tt.renewalThresholdDays}); got != tt.expected {
 				t.Fatalf("shouldRenewSelfSignedCert() = %v, want %v", got, tt.expected)
 			}
 		})
@@ -62,7 +62,7 @@ func TestSelfSignedRenewalDueRejectsMissingConfig(t *testing.T) {
 		AutoCert:           model.AutoCertSelfSigned,
 		SelfSignedConfig:   nil,
 		SSLCertificatePath: "unused.pem",
-	}, time.Now(), 7)
+	}, time.Now(), RenewalPolicy{ThresholdDays: 7})
 	if err == nil {
 		t.Fatalf("expected missing self-signed config to fail renewal")
 	}

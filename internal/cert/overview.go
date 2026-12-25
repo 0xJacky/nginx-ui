@@ -65,7 +65,7 @@ type Overview struct {
 
 // BuildOverview derives the overview of c. info is nil when the certificate
 // file is missing or unreadable.
-func BuildOverview(c *model.Cert, info *Info, now time.Time, renewalThresholdDays int) Overview {
+func BuildOverview(c *model.Cert, info *Info, now time.Time, policy RenewalPolicy) Overview {
 	o := Overview{RenewalMethod: renewalMethod(c)}
 	if c == nil {
 		o.State = StateNotIssued
@@ -74,12 +74,14 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, renewalThresholdDay
 
 	o.LastRenewalAt, o.LastRenewalError, o.RenewalFailed = lastRenewal(c)
 
+	var ruleRenewAt time.Time
 	if info != nil && !info.NotAfter.IsZero() {
+		ruleRenewAt = policy.renewalTime(c, info, now)
 		days := daysUntil(now, info.NotAfter)
 		o.DaysLeft = &days
 
 		if c.AutoCert == model.AutoCertEnabled || c.AutoCert == model.AutoCertSelfSigned {
-			renewAt := certificateRenewalTime(info, renewalThresholdDays)
+			renewAt := ruleRenewAt
 			if c.NextAutoRenewAt != nil && c.NextAutoRenewAt.After(info.NotBefore) {
 				renewAt = *c.NextAutoRenewAt
 			}
@@ -89,7 +91,7 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, renewalThresholdDay
 		}
 	}
 
-	o.expiringSoon = isExpiringSoon(info, o.RenewAt, now, renewalThresholdDays)
+	o.expiringSoon = isExpiringSoon(info, o.RenewAt, now, ruleRenewAt)
 	o.State = overviewState(c, info, now, o.RenewalFailed, o.expiringSoon)
 	return o
 }

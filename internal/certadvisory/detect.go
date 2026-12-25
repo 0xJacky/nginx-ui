@@ -147,6 +147,33 @@ func detectRenewalInterval(ctx *Context, rule *Rule) *detection {
 	}
 }
 
+// detectRenewAfterIssuance reports a time from issuance to renewal so short
+// that Let's Encrypt certificates run into its rate limits. Short-lived
+// certificates do not follow that setting.
+func detectRenewAfterIssuance(ctx *Context, _ *Rule) *detection {
+	days := ctx.RenewAfterIssuanceDays
+	if days == 0 || days >= minRenewAfterIssuanceDays {
+		return nil
+	}
+
+	var certIDs []uint64
+	for _, c := range ctx.certs {
+		if c.AutoCert == model.AutoCertEnabled && ctx.ca(c) == CALetsEncrypt &&
+			!strings.EqualFold(strings.TrimSpace(c.Profile), "shortlived") {
+			certIDs = append(certIDs, c.ID)
+		}
+	}
+	if len(certIDs) == 0 {
+		return nil
+	}
+
+	return &detection{Details: map[string]any{
+		"renew_after_days":     days,
+		"min_renew_after_days": minRenewAfterIssuanceDays,
+		"cert_ids":             certIDs,
+	}}
+}
+
 func usesClassicLetsEncryptProfile(ctx *Context, c *model.Cert) bool {
 	profile := strings.ToLower(strings.TrimSpace(c.Profile))
 	return (profile == "" || profile == "classic") && ctx.ca(c) == CALetsEncrypt

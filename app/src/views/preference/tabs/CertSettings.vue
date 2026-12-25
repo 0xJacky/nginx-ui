@@ -65,6 +65,24 @@ const { data, errors } = storeToRefs(systemSettingsStore)
           <ASpaceAddon>{{ $gettext('Days') }}</ASpaceAddon>
         </ASpaceCompact>
       </SettingRow>
+      <SettingRow
+        :title="$gettext('Renew After Issuance')"
+        :description="$gettext('Also renew certificates this many days after they were issued, even if the threshold is not reached yet. 0 turns this off. With less than 7 days, renewals can run into the rate limits of the certificate authority.')"
+        path="cert.renew_after_issuance_days"
+        :error="errors?.cert?.renew_after_issuance_days ? $gettext('Enter a number of days between 0 and 365') : undefined"
+      >
+        <ASpaceCompact>
+          <AInputNumber
+            v-model:value="data.cert.renew_after_issuance_days"
+            :min="0"
+            :max="365"
+            :precision="0"
+            :status="errors?.cert?.renew_after_issuance_days ? 'error' : undefined"
+            class="w-30"
+          />
+          <ASpaceAddon>{{ $gettext('Days') }}</ASpaceAddon>
+        </ASpaceCompact>
+      </SettingRow>
     </SettingPanel>
   </div>
 </template>

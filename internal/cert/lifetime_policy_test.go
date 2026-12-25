@@ -97,7 +97,7 @@ func TestIsExpiringSoon(t *testing.T) {
 				at := certificateRenewalTime(info, threshold)
 				renewAt = &at
 			}
-			if got := isExpiringSoon(info, renewAt, now, threshold); got != tt.want {
+			if got := isExpiringSoon(info, renewAt, now, certificateRenewalTime(info, threshold)); got != tt.want {
 				t.Fatalf("isExpiringSoon() = %v, want %v", got, tt.want)
 			}
 		})
@@ -106,13 +106,13 @@ func TestIsExpiringSoon(t *testing.T) {
 
 func TestIsExpiringSoonWithoutNotBefore(t *testing.T) {
 	now := time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
-	if !isExpiringSoon(&Info{NotAfter: now.Add(29 * day)}, nil, now, 30) {
+	if !isExpiringSoon(&Info{NotAfter: now.Add(29 * day)}, nil, now, time.Time{}) {
 		t.Fatal("a certificate of unknown lifetime falls back to the 30-day window")
 	}
-	if isExpiringSoon(&Info{NotAfter: now.Add(31 * day)}, nil, now, 30) {
+	if isExpiringSoon(&Info{NotAfter: now.Add(31 * day)}, nil, now, time.Time{}) {
 		t.Fatal("a certificate of unknown lifetime with 31 days left is healthy")
 	}
-	if isExpiringSoon(nil, nil, now, 30) {
+	if isExpiringSoon(nil, nil, now, time.Time{}) {
 		t.Fatal("a missing certificate is not expiring")
 	}
 }
@@ -139,7 +139,8 @@ func TestExpiringWindowFollowsRenewalRule(t *testing.T) {
 	}
 	for _, tt := range tests {
 		info := infoWithLifetime(now, tt.lifetime, tt.lifetime)
-		if got := expiringWindow(info, tt.threshold); got != tt.window {
+		renewAt := certificateRenewalTime(info, tt.threshold)
+		if got := expiringWindow(info, renewAt); got != tt.window {
 			t.Fatalf("lifetime %s, threshold %d: window = %s, want %s", tt.lifetime, tt.threshold, got, tt.window)
 		}
 		if tt.lifetime > 60*day {
@@ -147,7 +148,6 @@ func TestExpiringWindowFollowsRenewalRule(t *testing.T) {
 		}
 		// Up to 60 days the window ends where the renewal job renews, unless
 		// that is more than 30 days before expiry.
-		renewAt := certificateRenewalTime(info, tt.threshold)
 		if got := min(30*day, info.NotAfter.Sub(renewAt)-expiringRenewalGrace); got != tt.window {
 			t.Fatalf("lifetime %s: window %s differs from the renewal time %s before expiry", tt.lifetime, tt.window, got)
 		}
@@ -159,7 +159,7 @@ func TestBuildOverviewShortLivedCertificate(t *testing.T) {
 	c := &model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01}
 
 	healthy := infoWithLifetime(now, 160*time.Hour, 4*day)
-	got := BuildOverview(c, healthy, now, 30)
+	got := BuildOverview(c, healthy, now, RenewalPolicy{ThresholdDays: 30})
 	if got.State != StateValid {
 		t.Fatalf("state = %q, want valid", got.State)
 	}
@@ -168,13 +168,13 @@ func TestBuildOverviewShortLivedCertificate(t *testing.T) {
 	}
 
 	overdue := infoWithLifetime(now, 160*time.Hour, 2*day)
-	got = BuildOverview(c, overdue, now, 30)
+	got = BuildOverview(c, overdue, now, RenewalPolicy{ThresholdDays: 30})
 	if got.State != StateExpiring || !got.MatchesFilter(FilterExpiring, overdue, now) {
 		t.Fatalf("state = %q, want an overdue short-lived certificate to be expiring", got.State)
 	}
 
 	expired := infoWithLifetime(now, 160*time.Hour, -time.Hour)
-	got = BuildOverview(c, expired, now, 30)
+	got = BuildOverview(c, expired, now, RenewalPolicy{ThresholdDays: 30})
 	if got.State != StateExpired || got.MatchesFilter(FilterExpiring, expired, now) ||
 		!got.MatchesFilter(FilterExpired, expired, now) {
 		t.Fatalf("state = %q, want expired and only in the expired filter", got.State)
@@ -185,7 +185,7 @@ func TestBuildOverviewShortLivedCertificate(t *testing.T) {
 	ari := now.Add(2 * time.Hour)
 	withARI := &model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01, NextAutoRenewAt: &ari}
 	pastHalf := infoWithLifetime(now, 160*time.Hour, 70*time.Hour)
-	if got = BuildOverview(withARI, pastHalf, now, 30); got.State != StateValid {
+	if got = BuildOverview(withARI, pastHalf, now, RenewalPolicy{ThresholdDays: 30}); got.State != StateValid {
 		t.Fatalf("state = %q, want valid before the ARI renewal time", got.State)
 	}
 }
@@ -194,7 +194,7 @@ func TestBuildExpiryNotificationQuietForHealthyShortLivedCertificate(t *testing.
 	now := time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
 	c := &model.Cert{Name: "192.0.2.1", AutoCert: model.AutoCertEnabled}
 	info := infoWithLifetime(now, 160*time.Hour, 4*day)
-	if isExpiringSoon(info, nil, now, 30) {
+	if isExpiringSoon(info, nil, now, time.Time{}) {
 		t.Fatal("a short-lived certificate before half-life is not expiring soon")
 	}
 	if notice := buildExpiryNotification(c, info, now); notice != nil {

@@ -57,6 +57,7 @@ func TestSetup(t *testing.T) {
 	_ = os.Setenv("NGINX_UI_CERT_EMAIL", "test")
 	_ = os.Setenv("NGINX_UI_CERT_CA_DIR", "/test/ca")
 	_ = os.Setenv("NGINX_UI_CERT_RENEWAL_INTERVAL", "14")
+	_ = os.Setenv("NGINX_UI_CERT_RENEW_AFTER_ISSUANCE_DAYS", "15")
 	_ = os.Setenv("NGINX_UI_CERT_RECURSIVE_NAMESERVERS", "8.8.8.8,1.1.1.1")
 	_ = os.Setenv("NGINX_UI_CERT_HTTP_CHALLENGE_PORT", "1080")
 
@@ -159,6 +160,7 @@ func TestSetup(t *testing.T) {
 	assert.Equal(t, "1080", CertSettings.HTTPChallengePort)
 	assert.Equal(t, "/test/ca", CertSettings.CADir)
 	assert.Equal(t, 14, CertSettings.RenewalInterval)
+	assert.Equal(t, 15, CertSettings.RenewAfterIssuanceDays)
 	assert.Equal(t, []string{"8.8.8.8", "1.1.1.1"}, CertSettings.RecursiveNameservers)
 
 	// Cluster

@@ -70,6 +70,7 @@ func setupTest(t *testing.T) *testEnv {
 	settings.NginxSettings.ConfigDir = confDir
 	settings.CertSettings.CADir = ""
 	settings.CertSettings.RenewalInterval = 30
+	settings.CertSettings.RenewAfterIssuanceDays = 0
 	t.Cleanup(func() {
 		*settings.NginxSettings = previousNginx
 		*settings.CertSettings = previousCert

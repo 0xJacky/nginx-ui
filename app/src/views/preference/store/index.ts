@@ -109,6 +109,7 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
       email: '',
       ca_dir: '',
       renewal_interval: 30,
+      renew_after_issuance_days: 0,
       http_challenge_port: '9180',
     },
     http: {
@@ -246,6 +247,8 @@ const useSystemSettingsStore = defineStore('systemSettings', () => {
     // The port input yields a number, or null once cleared; the API takes a
     // string, and an empty one stands for the default port.
     data.value.cert.http_challenge_port = String(data.value.cert.http_challenge_port ?? '')
+    // A cleared input yields null, which the API would ignore: it means off.
+    data.value.cert.renew_after_issuance_days ??= 0
   }
 
   async function saveSection(section: SavableSettingsSection): Promise<SectionSaveResult> {
