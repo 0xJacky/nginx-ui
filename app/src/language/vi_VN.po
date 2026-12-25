@@ -2939,6 +2939,61 @@ msgstr "Chứng chỉ không có khuyến cáo {0}"
 msgid "Database is not initialized"
 msgstr "Cơ sở dữ liệu chưa được khởi tạo"
 
+msgid "Select at least one certificate to replace"
+msgstr "Hãy chọn ít nhất một chứng chỉ để thay thế"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Trang web hoặc luồng không hợp lệ hoặc bị lặp lại: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Không thể thay thế một chứng chỉ đã chọn của {0}"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Chỉ chọn một chứng chỉ cho mỗi khối máy chủ trong {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Chưa thay đổi gì vì các mục sau đã thay đổi kể từ khi xem trước: {0}; hãy "
+"kiểm tra lại"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Chưa thay đổi gì: chứng chỉ chưa được xác nhận cho các tên máy chủ sau: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Chứng chỉ này được cấp cho nút khác và không thể dùng ở đây"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Không thể sử dụng chứng chỉ: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Chứng chỉ đã hết hạn hoặc chưa có hiệu lực"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Chưa thay đổi gì: cấu hình của {0} bị từ chối: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Chưa thay đổi gì: sao lưu {0} thất bại: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "Ghi {0} thất bại, mọi tệp đã được khôi phục: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Kiểm tra cấu hình Nginx thất bại, mọi tệp đã được khôi phục: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Tải lại Nginx thất bại, mọi tệp đã được khôi phục: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Thay đổi thất bại và không khôi phục được toàn bộ, hãy kiểm tra cấu hình: {0}"
+
 msgid "Filename is empty"
 msgstr "Tên tệp trống"
 
@@ -6922,6 +6977,9 @@ msgstr "Gia hạn thất bại"
 msgid "Needs action"
 msgstr "Cần xử lý"
 
+msgid "Replace on sites/streams"
+msgstr "Thay thế trên trang web/luồng"
+
 msgid "Failed to scan certificates"
 msgstr "Không quét được chứng chỉ"
 
@@ -7551,6 +7609,106 @@ msgstr "Gia hạn chứng chỉ"
 
 msgid "Renew"
 msgstr "Gia hạn"
+
+msgid "Site or stream"
+msgstr "Trang web hoặc luồng"
+
+msgid "Certificate in use"
+msgstr "Chứng chỉ đang dùng"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Đã thay thế chứng chỉ trên %{count} trang web và luồng"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Các trang web và luồng đã chọn sẽ tải chứng chỉ này:"
+
+msgid "The certificates were not replaced"
+msgstr "Chứng chỉ chưa được thay thế"
+
+msgid "No site or stream loads a certificate"
+msgstr "Không có trang web hoặc luồng nào tải chứng chỉ"
+
+msgid "Already uses this certificate"
+msgstr "Đã dùng chứng chỉ này"
+
+msgid "Not valid for: %{names}"
+msgstr "Không hợp lệ cho: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Chứng chỉ không hợp lệ cho: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "Vẫn thay thế; trình duyệt sẽ hiển thị cảnh báo với các tên này"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Tất cả các tệp được thay đổi cùng lúc. Nếu kiểm tra cấu hình hoặc tải lại "
+"Nginx thất bại, mọi tệp sẽ trở về nội dung trước đó."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"Một số tệp không được Nginx của nút này tải nên không thể kiểm tra chúng."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Các tệp có nút đồng bộ sau đó được gửi đến các nút đó. Mỗi nút tự kiểm tra "
+"bản sao của mình, và lỗi ở đó không hoàn tác thay đổi tại đây."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Không thể so sánh với chứng chỉ: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Xem lại thay đổi (%{count})"
+
+msgid "Replace"
+msgstr "Thay thế"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Được đặt trong tệp include mà các tệp khác có thể dùng chung. Hãy thay đổi "
+"tại đó."
+
+msgid "The path contains a variable"
+msgstr "Đường dẫn chứa biến"
+
+msgid "The value is not a file path"
+msgstr "Giá trị không phải là đường dẫn tệp"
+
+msgid "The server block has no key for this certificate"
+msgstr "Khối máy chủ không có khóa cho chứng chỉ này"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Được đặt ngoài khối máy chủ nên cũng áp dụng cho các trang web khác"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"Khối máy chủ vẫn giữ một chứng chỉ khác cùng loại khóa với chứng chỉ mới. "
+"Nginx chỉ dùng một chứng chỉ cho mỗi loại khóa."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "Khối máy chủ vẫn giữ một chứng chỉ khác không đọc được loại khóa"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Trang web đang ở chế độ bảo trì. Hãy tắt chế độ này trước."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Trang web này do Ingress tạo ra. Hãy thay đổi Ingress."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx tải bản sao của tệp này thay vì liên kết đến nó"
+
+msgid "The file cannot be read or parsed"
+msgstr "Không thể đọc hoặc phân tích tệp"
 
 msgid "Retry"
 msgstr "Thử lại"
@@ -13926,9 +14084,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Thay thế và lưu"
 
-msgid "Replace"
-msgstr "Thay thế"
-
 msgid "Configuration regenerated"
 msgstr "Cấu hình đã được tạo lại"
 
@@ -15991,6 +16146,23 @@ msgstr "Chia đôi màn hình"
 #~ msgstr ""
 #~ "Chứng chỉ cho tên miền được kiểm tra mỗi 30 phút và được gia hạn khi thời "
 #~ "hạn hiệu lực còn lại đạt đến ngưỡng đã được cấu hình trong cài đặt."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Các trang web và luồng chưa bật cũng được thay đổi, nhưng Nginx không thể "
+#~ "kiểm tra chúng."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "Khối máy chủ có một chứng chỉ khác cùng loại khóa với chứng chỉ mới. Hãy "
+#~ "thay thế chứng chỉ đó."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Không thể phân tích tệp"
 
 #~ msgid "Required Settings"
 #~ msgstr "Cài đặt bắt buộc"

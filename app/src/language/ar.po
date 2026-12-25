@@ -2897,6 +2897,57 @@ msgstr "لا يوجد للشهادة تنبيه {0}"
 msgid "Database is not initialized"
 msgstr "قاعدة البيانات غير مهيأة"
 
+msgid "Select at least one certificate to replace"
+msgstr "اختر شهادة واحدة على الأقل لاستبدالها"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "موقع أو تدفق غير صالح أو مكرر: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "لا يمكن استبدال إحدى الشهادات المحددة في {0}"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "اختر شهادة واحدة فقط لكل كتلة خادم في {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr "لم يتغير شيء، لأن ما يلي تغيّر منذ المعاينة: {0}؛ تحقق منه مرة أخرى"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr "لم يتغير شيء: لم يتم تأكيد الشهادة لأسماء الخوادم هذه: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "صدرت الشهادة لعقدة أخرى ولا يمكن استخدامها هنا"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "لا يمكن استخدام الشهادة: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "انتهت صلاحية الشهادة أو لم تبدأ بعد"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "لم يتغير شيء: تم رفض تكوين {0}: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "لم يتغير شيء: فشل النسخ الاحتياطي لـ {0}: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "فشلت كتابة {0}، وتمت استعادة جميع الملفات: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "فشل اختبار تكوين Nginx، وتمت استعادة جميع الملفات: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "فشلت إعادة تحميل Nginx، وتمت استعادة جميع الملفات: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr "فشل التغيير وتعذرت استعادة كل شيء، تحقق من التكوين: {0}"
+
 msgid "Filename is empty"
 msgstr "اسم الملف فارغ"
 
@@ -6783,6 +6834,9 @@ msgstr "فشل التجديد"
 msgid "Needs action"
 msgstr "يتطلب إجراءً"
 
+msgid "Replace on sites/streams"
+msgstr "الاستبدال في المواقع/التدفقات"
+
 msgid "Failed to scan certificates"
 msgstr "فشل فحص الشهادات"
 
@@ -7437,6 +7491,108 @@ msgstr "تجديد الشهادة"
 
 msgid "Renew"
 msgstr "تجديد"
+
+msgid "Site or stream"
+msgstr "الموقع أو التدفق"
+
+msgid "Certificate in use"
+msgstr "الشهادة المستخدمة"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "تم استبدال الشهادة في %{count} موقع وتدفق"
+msgstr[1] "تم استبدال الشهادة في موقع أو تدفق واحد (%{count})"
+msgstr[2] "تم استبدال الشهادة في موقعين أو تدفقين (%{count})"
+msgstr[3] "تم استبدال الشهادة في %{count} مواقع وتدفقات"
+msgstr[4] "تم استبدال الشهادة في %{count} موقعًا وتدفقًا"
+msgstr[5] "تم استبدال الشهادة في %{count} موقع وتدفق"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "ستحمّل المواقع والتدفقات المحددة هذه الشهادة:"
+
+msgid "The certificates were not replaced"
+msgstr "لم يتم استبدال الشهادات"
+
+msgid "No site or stream loads a certificate"
+msgstr "لا يوجد موقع أو تدفق يحمّل شهادة"
+
+msgid "Already uses this certificate"
+msgstr "يستخدم هذه الشهادة بالفعل"
+
+msgid "Not valid for: %{names}"
+msgstr "غير صالحة لـ: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "الشهادة غير صالحة لـ: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "الاستبدال على أي حال؛ ستعرض المتصفحات تحذيرًا لهذه الأسماء"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"يتم تغيير جميع الملفات معًا. إذا فشل اختبار تكوين Nginx أو إعادة تحميله، "
+"يستعيد كل ملف محتواه السابق."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr "بعض الملفات لا يحمّلها Nginx في هذه العقدة، لذا لا يستطيع اختبارها."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"تُرسل بعد ذلك الملفات التي لها عقد مزامنة إلى تلك العقد. تختبر كل عقدة نسختها "
+"بنفسها، والفشل هناك لا يلغي التغيير هنا."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "لا يمكن مقارنتها بالشهادة: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "مراجعة التغييرات (%{count})"
+
+msgid "Replace"
+msgstr "استبدال"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr "محدد في ملف مضمَّن قد تشترك فيه ملفات أخرى. غيّره هناك."
+
+msgid "The path contains a variable"
+msgstr "يحتوي المسار على متغير"
+
+msgid "The value is not a file path"
+msgstr "القيمة ليست مسار ملف"
+
+msgid "The server block has no key for this certificate"
+msgstr "لا يوجد في كتلة الخادم مفتاح لهذه الشهادة"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "محدد خارج كتلة الخادم، لذا ينطبق على مواقع أخرى أيضًا"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"تحتفظ كتلة الخادم بشهادة أخرى بنوع مفتاح الشهادة الجديدة. يستخدم Nginx شهادة "
+"واحدة فقط لكل نوع مفتاح."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "تحتفظ كتلة الخادم بشهادة أخرى لا يمكن قراءة نوع مفتاحها"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "الموقع في وضع الصيانة. أوقفه أولاً."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "يُنشئ Ingress هذا الموقع. غيّر Ingress بدلاً من ذلك."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "يحمّل Nginx نسخة من هذا الملف بدلاً من رابط إليه"
+
+msgid "The file cannot be read or parsed"
+msgstr "لا يمكن قراءة الملف أو تحليله"
 
 msgid "Retry"
 msgstr "إعادة المحاولة"
@@ -13714,9 +13870,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "استبدال وحفظ"
 
-msgid "Replace"
-msgstr "استبدال"
-
 msgid "Configuration regenerated"
 msgstr "تم إعادة توليد الإعدادات"
 
@@ -15779,6 +15932,23 @@ msgstr "عرض مقسّم"
 #~ msgstr ""
 #~ "يتم فحص شهادة النطاق كل 30 دقيقة ويتم تجديدها عندما تصل صلاحيتها المتبقية "
 #~ "إلى الحد المحدد في الإعدادات."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "يتم أيضًا تغيير المواقع والتدفقات غير المفعّلة، لكن Nginx لا يستطيع "
+#~ "اختبارها."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "تحتوي كتلة الخادم على شهادة أخرى بنوع مفتاح الشهادة الجديدة. استبدل تلك "
+#~ "بدلاً من ذلك."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "لا يمكن تحليل الملف"
 
 #~ msgid "Required Settings"
 #~ msgstr "الإعدادات المطلوبة"

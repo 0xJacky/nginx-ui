@@ -2791,6 +2791,57 @@ msgstr "该证书没有 {0} 提示"
 msgid "Database is not initialized"
 msgstr "数据库未初始化"
 
+msgid "Select at least one certificate to replace"
+msgstr "请至少选择一张要替换的证书"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "站点或流无效或重复：{0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} 中所选的证书无法替换"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} 的每个 server 块只能选择一张证书"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr "以下内容在预览之后发生了变化，因此未做任何修改：{0}；请重新检查"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr "未做任何修改：尚未确认将该证书用于以下域名：{0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "该证书是为其他节点签发的，不能在这里使用"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "无法使用该证书：{0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "该证书已过期或尚未生效"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "未做任何修改：{0} 的配置被拒绝：{1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "未做任何修改：备份 {0} 失败：{1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "写入 {0} 失败，所有文件均已恢复：{1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Nginx 配置测试失败，所有文件均已恢复：{0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx 重载失败，所有文件均已恢复：{0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr "修改失败，且未能全部恢复，请检查配置：{0}"
+
 msgid "Filename is empty"
 msgstr "文件名为空"
 
@@ -6566,6 +6617,9 @@ msgstr "续期失败"
 msgid "Needs action"
 msgstr "需要处理"
 
+msgid "Replace on sites/streams"
+msgstr "在站点/流上替换"
+
 msgid "Failed to scan certificates"
 msgstr "扫描证书失败"
 
@@ -7175,6 +7229,103 @@ msgstr "更新证书"
 
 msgid "Renew"
 msgstr "更新"
+
+msgid "Site or stream"
+msgstr "站点或流"
+
+msgid "Certificate in use"
+msgstr "当前使用的证书"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "已在 %{count} 个站点和流上替换证书"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "所选的站点和流将加载这张证书："
+
+msgid "The certificates were not replaced"
+msgstr "证书未替换"
+
+msgid "No site or stream loads a certificate"
+msgstr "没有站点或流加载证书"
+
+msgid "Already uses this certificate"
+msgstr "已在使用这张证书"
+
+msgid "Not valid for: %{names}"
+msgstr "不覆盖：%{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "该证书不覆盖：%{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "仍然替换；浏览器访问这些域名时会显示警告"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"所有文件会一起修改。如果 Nginx 配置测试或重载失败，每个文件都会恢复为原来的内"
+"容。"
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr "部分文件没有被本节点的 Nginx 加载，因此无法测试它们。"
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"设有同步节点的文件随后会发送到这些节点。每个节点自行测试收到的文件，那里失败"
+"不会撤销这里的修改。"
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "无法与证书比对：%{names}"
+
+msgid "Review changes (%{count})"
+msgstr "检查改动（%{count}）"
+
+msgid "Replace"
+msgstr "替换"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr "写在被包含的文件中，其他文件可能也在使用它。请在那里修改。"
+
+msgid "The path contains a variable"
+msgstr "路径中含有变量"
+
+msgid "The value is not a file path"
+msgstr "该值不是文件路径"
+
+msgid "The server block has no key for this certificate"
+msgstr "server 块中没有这张证书的密钥"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "写在 server 块之外，因此对其他站点也生效"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"server 块中还有另一张与新证书密钥类型相同的证书，而 Nginx 对每种密钥类型只使"
+"用一张。"
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "server 块中还有另一张无法读取密钥类型的证书"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "站点处于维护模式，请先关闭维护模式。"
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "该站点由 Ingress 生成，请修改 Ingress。"
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx 加载的是此文件的副本，而不是指向它的链接"
+
+msgid "The file cannot be read or parsed"
+msgstr "无法读取或解析该文件"
 
 msgid "Retry"
 msgstr "重试"
@@ -13197,9 +13348,6 @@ msgstr "生成的配置将替换当前配置。所有自定义指令或位置都
 msgid "Replace and save"
 msgstr "替换并保存"
 
-msgid "Replace"
-msgstr "替换"
-
 msgid "Configuration regenerated"
 msgstr "配置已重新生成"
 
@@ -15146,6 +15294,19 @@ msgstr "分屏视图"
 #~ "when its remaining validity reaches the threshold configured in settings."
 #~ msgstr ""
 #~ "域名证书每 30 分钟检查一次，并在剩余有效期达到设置中配置的阈值时续签。"
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr "未启用的站点和流也会修改，但 Nginx 无法测试它们。"
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr "server 块中有另一张与新证书密钥类型相同的证书，请替换那一张。"
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "无法解析该文件"
 
 #~ msgid ""
 #~ "You can change this at any time in Preferences > Plugins > Enable "

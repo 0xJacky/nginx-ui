@@ -2994,6 +2994,62 @@ msgstr "У сертификата нет предупреждения {0}"
 msgid "Database is not initialized"
 msgstr "База данных не инициализирована"
 
+msgid "Select at least one certificate to replace"
+msgstr "Выберите хотя бы один сертификат для замены"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Недопустимый или повторяющийся сайт или поток: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Выбранный сертификат в {0} нельзя заменить"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Выберите только один сертификат на блок сервера в {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Ничего не изменено, так как после предпросмотра изменилось следующее: {0}; "
+"проверьте ещё раз"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Ничего не изменено: сертификат не подтверждён для этих имён серверов: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Сертификат выпущен для другого узла и не может использоваться здесь"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Сертификат нельзя использовать: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Срок действия сертификата истёк или ещё не начался"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Ничего не изменено: конфигурация {0} отклонена: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Ничего не изменено: не удалось создать резервную копию {0}: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "Не удалось записать {0}, все файлы восстановлены: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Проверка конфигурации Nginx не пройдена, все файлы восстановлены: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Не удалось перезагрузить Nginx, все файлы восстановлены: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Изменение не удалось, и не всё удалось восстановить, проверьте конфигурацию: "
+"{0}"
+
 msgid "Filename is empty"
 msgstr "Имя файла пустое"
 
@@ -7017,6 +7073,9 @@ msgstr "Ошибка обновления"
 msgid "Needs action"
 msgstr "Требует действий"
 
+msgid "Replace on sites/streams"
+msgstr "Заменить на сайтах/потоках"
+
 msgid "Failed to scan certificates"
 msgstr "Не удалось просканировать сертификаты"
 
@@ -7662,6 +7721,112 @@ msgstr "Обновить сертификат"
 
 msgid "Renew"
 msgstr "Обновить"
+
+msgid "Site or stream"
+msgstr "Сайт или поток"
+
+msgid "Certificate in use"
+msgstr "Используемый сертификат"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Сертификат заменён на %{count} сайте или потоке"
+msgstr[1] "Сертификат заменён на %{count} сайтах и потоках"
+msgstr[2] "Сертификат заменён на %{count} сайтах и потоках"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Выбранные сайты и потоки будут загружать этот сертификат:"
+
+msgid "The certificates were not replaced"
+msgstr "Сертификаты не заменены"
+
+msgid "No site or stream loads a certificate"
+msgstr "Ни один сайт или поток не загружает сертификат"
+
+msgid "Already uses this certificate"
+msgstr "Уже использует этот сертификат"
+
+msgid "Not valid for: %{names}"
+msgstr "Не действителен для: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Сертификат не действителен для: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr ""
+"Всё равно заменить; браузеры будут показывать предупреждение для этих имён"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Все файлы изменяются вместе. Если проверка конфигурации или перезагрузка "
+"Nginx не удастся, каждому файлу будет возвращено прежнее содержимое."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"Некоторые файлы не загружаются Nginx этого узла, поэтому он не может их "
+"проверить."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Файлы с узлами синхронизации затем отправляются на эти узлы. Каждый узел сам "
+"проверяет свою копию, и ошибка там не отменяет изменение здесь."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Нельзя сравнить с сертификатом: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Просмотреть изменения (%{count})"
+
+msgid "Replace"
+msgstr "Заменить"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Задано во включаемом файле, который могут использовать другие файлы. "
+"Измените там."
+
+msgid "The path contains a variable"
+msgstr "Путь содержит переменную"
+
+msgid "The value is not a file path"
+msgstr "Значение не является путём к файлу"
+
+msgid "The server block has no key for this certificate"
+msgstr "В блоке сервера нет ключа для этого сертификата"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Задано вне блока сервера, поэтому действует и для других сайтов"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"В блоке сервера остаётся другой сертификат с тем же типом ключа, что у "
+"нового. Nginx использует только один на каждый тип ключа."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr ""
+"В блоке сервера остаётся другой сертификат, тип ключа которого не удаётся "
+"прочитать"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Сайт в режиме обслуживания. Сначала отключите этот режим."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Этот сайт создан Ingress. Измените Ingress."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx загружает копию этого файла, а не ссылку на него"
+
+msgid "The file cannot be read or parsed"
+msgstr "Не удалось прочитать или разобрать файл"
 
 msgid "Retry"
 msgstr "Повторить"
@@ -14159,9 +14324,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Заменить и сохранить"
 
-msgid "Replace"
-msgstr "Заменить"
-
 msgid "Configuration regenerated"
 msgstr "Конфигурация перегенерирована"
 
@@ -16271,6 +16433,23 @@ msgstr "Разделённый вид"
 #~ msgstr ""
 #~ "Сертификат домена проверяется каждые 30 минут и обновляется, когда его "
 #~ "оставшийся срок действия достигает порога, установленного в настройках."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Отключённые сайты и потоки тоже изменяются, но Nginx не может их "
+#~ "проверить."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "В блоке сервера есть другой сертификат с тем же типом ключа, что у "
+#~ "нового. Замените его."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Не удалось разобрать файл"
 
 #~ msgid "Required Settings"
 #~ msgstr "Обязательные настройки"

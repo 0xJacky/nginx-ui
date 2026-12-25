@@ -2992,6 +2992,63 @@ msgstr "Sertifikada {0} uyarısı yok"
 msgid "Database is not initialized"
 msgstr "Veritabanı ilklendirilmedi"
 
+msgid "Select at least one certificate to replace"
+msgstr "Değiştirmek için en az bir sertifika seçin"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Geçersiz veya yinelenen site ya da akış: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} için seçilen bir sertifika değiştirilemez"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} içinde sunucu bloğu başına yalnızca bir sertifika seçin"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Önizlemeden sonra şunlar değiştiği için hiçbir şey değiştirilmedi: {0}; "
+"yeniden kontrol edin"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Hiçbir şey değiştirilmedi: sertifika şu sunucu adları için onaylanmadı: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Sertifika başka bir düğüm için düzenlendi ve burada kullanılamaz"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Sertifika kullanılamıyor: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Sertifikanın süresi dolmuş veya henüz geçerli değil"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Hiçbir şey değiştirilmedi: {0} yapılandırması reddedildi: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Hiçbir şey değiştirilmedi: {0} yedeklenemedi: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "{0} yazılamadı, tüm dosyalar geri yüklendi: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr ""
+"Nginx yapılandırma testi başarısız oldu, tüm dosyalar geri yüklendi: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx yeniden yüklenemedi, tüm dosyalar geri yüklendi: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Değişiklik başarısız oldu ve her şey geri yüklenemedi, yapılandırmayı "
+"kontrol edin: {0}"
+
 msgid "Filename is empty"
 msgstr "Dosya adı boş"
 
@@ -7017,6 +7074,9 @@ msgstr "Yenileme başarısız oldu"
 msgid "Needs action"
 msgstr "İşlem gerekiyor"
 
+msgid "Replace on sites/streams"
+msgstr "Sitelerde/akışlarda değiştir"
+
 msgid "Failed to scan certificates"
 msgstr "Sertifikalar taranamadı"
 
@@ -7652,6 +7712,109 @@ msgstr "Sertifikayı Yenile"
 
 msgid "Renew"
 msgstr "Yenile"
+
+msgid "Site or stream"
+msgstr "Site veya akış"
+
+msgid "Certificate in use"
+msgstr "Kullanılan sertifika"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Sertifika %{count} site veya akışta değiştirildi"
+msgstr[1] "Sertifika %{count} site ve akışta değiştirildi"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Seçilen siteler ve akışlar bu sertifikayı yükleyecek:"
+
+msgid "The certificates were not replaced"
+msgstr "Sertifikalar değiştirilmedi"
+
+msgid "No site or stream loads a certificate"
+msgstr "Hiçbir site veya akış sertifika yüklemiyor"
+
+msgid "Already uses this certificate"
+msgstr "Zaten bu sertifikayı kullanıyor"
+
+msgid "Not valid for: %{names}"
+msgstr "Şunlar için geçerli değil: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Sertifika şunlar için geçerli değil: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "Yine de değiştir; tarayıcılar bu adlar için uyarı gösterecek"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Tüm dosyalar birlikte değiştirilir. Nginx yapılandırma testi veya yeniden "
+"yükleme başarısız olursa her dosya önceki içeriğine döner."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"Bazı dosyalar bu düğümün Nginx'i tarafından yüklenmiyor, bu yüzden test "
+"edilemiyor."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Senkronizasyon düğümleri olan dosyalar ardından bu düğümlere gönderilir. Her "
+"düğüm kendi kopyasını kendisi test eder ve oradaki bir hata buradaki "
+"değişikliği geri almaz."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Sertifikayla karşılaştırılamıyor: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Değişiklikleri incele (%{count})"
+
+msgid "Replace"
+msgstr "Değiştir"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Başka dosyaların da paylaşabileceği, dahil edilen bir dosyada ayarlanmış. "
+"Orada değiştirin."
+
+msgid "The path contains a variable"
+msgstr "Yol bir değişken içeriyor"
+
+msgid "The value is not a file path"
+msgstr "Değer bir dosya yolu değil"
+
+msgid "The server block has no key for this certificate"
+msgstr "Sunucu bloğunda bu sertifikanın anahtarı yok"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Sunucu bloğunun dışında ayarlandığı için diğer siteler için de geçerli"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir sertifika "
+"kalıyor. Nginx her anahtar türü için yalnızca birini kullanır."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "Sunucu bloğunda anahtar türü okunamayan başka bir sertifika kalıyor"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Site bakım modunda. Önce bakım modunu kapatın."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Bu siteyi bir Ingress oluşturuyor. Bunun yerine Ingress'i değiştirin."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx bu dosyaya bağlantı yerine dosyanın bir kopyasını yüklüyor"
+
+msgid "The file cannot be read or parsed"
+msgstr "Dosya okunamıyor veya ayrıştırılamıyor"
 
 msgid "Retry"
 msgstr "Yeniden dene"
@@ -14104,9 +14267,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Değiştir ve kaydet"
 
-msgid "Replace"
-msgstr "Değiştir"
-
 msgid "Configuration regenerated"
 msgstr "Yapılandırma yeniden oluşturuldu"
 
@@ -16186,6 +16346,23 @@ msgstr "Bölünmüş görünüm"
 #~ msgstr ""
 #~ "Alan adının sertifikası her 30 dakikada bir kontrol edilir ve kalan "
 #~ "geçerlilik süresi ayarlarda yapılandırılan eşiğe ulaştığında yenilenir."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Etkin olmayan siteler ve akışlar da değiştirilir, ancak Nginx bunları "
+#~ "test edemez."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir "
+#~ "sertifika var. Onun yerine onu değiştirin."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Dosya ayrıştırılamıyor"
 
 #~ msgid "Required Settings"
 #~ msgstr "Gerekli Ayarlar"
