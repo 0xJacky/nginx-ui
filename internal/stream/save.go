@@ -171,6 +171,23 @@ func WaitForSync() {
 	pendingSyncs.Wait()
 }
 
+// SyncSaved replicates the stream file as it is on disk now to its sync nodes,
+// as Save does after a successful save, and returns when every node answered.
+// It is for a caller that wrote the file itself. Reading the file here keeps a
+// late replication from sending content a newer save already replaced.
+func SyncSaved(ctx context.Context, name string) error {
+	path, err := ResolveAvailablePath(name)
+	if err != nil {
+		return err
+	}
+	content, err := nginx.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	syncSave(ctx, name, string(content))
+	return nil
+}
+
 func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
