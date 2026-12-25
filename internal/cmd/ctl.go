@@ -16,8 +16,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
+	"github.com/uozi-tech/cosy"
 	"github.com/urfave/cli/v3"
 )
 
@@ -60,7 +62,40 @@ func (e *ctlHTTPError) Error() string {
 	if e.Body == "" {
 		return fmt.Sprintf("Nginx UI API returned HTTP %d", e.StatusCode)
 	}
-	return fmt.Sprintf("Nginx UI API returned HTTP %d: %s", e.StatusCode, e.Body)
+	return fmt.Sprintf("Nginx UI API returned HTTP %d: %s", e.StatusCode, readableErrorBody(e.Body))
+}
+
+// readableErrorBody returns the message of an API error with its scope and
+// code, or the body as it is when it holds anything else.
+func readableErrorBody(body string) string {
+	var apiError cosy.Error
+	decoder := json.NewDecoder(strings.NewReader(body))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&apiError) != nil || apiError.Message == "" || (apiError.Code == 0 && apiError.Scope != "") {
+		return body
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return body
+	}
+	placeholders := make([]string, 0, 2*len(apiError.Params))
+	for index, param := range apiError.Params {
+		placeholder := fmt.Sprintf("{%d}", index)
+		if !strings.Contains(apiError.Message, placeholder) {
+			// Only the body shows this parameter.
+			return body
+		}
+		placeholders = append(placeholders, placeholder, param)
+	}
+	message := strings.NewReplacer(placeholders...).Replace(apiError.Message)
+	if strings.ContainsFunc(message, func(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\t' }) {
+		// JSON escapes what a terminal would act on.
+		return body
+	}
+	if apiError.Code == 0 {
+		return message
+	}
+	return fmt.Sprintf("%s (%s)", message,
+		strings.TrimSpace(fmt.Sprintf("%s error %d", apiError.Scope, apiError.Code)))
 }
 
 func newCtlClient(command *cli.Command) (*ctlClient, error) {
