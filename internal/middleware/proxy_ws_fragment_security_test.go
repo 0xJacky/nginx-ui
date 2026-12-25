@@ -29,7 +29,7 @@ func TestWebSocketProxyForwardsTheAuthorizedPathWithARawHash(t *testing.T) {
 			f.resetChild()
 			query := url.Values{
 				"x_node_id": {strconv.FormatUint(f.pairedNodeID, 10)},
-				"token":     {base64.RawURLEncoding.EncodeToString([]byte(f.writeToken))},
+				"token":     {base64.RawURLEncoding.EncodeToString([]byte(f.jwt))},
 			}
 			host := strings.TrimPrefix(f.server.URL, "http://")
 			conn, err := net.Dial("tcp", host)
@@ -64,7 +64,7 @@ func TestWebSocketProxyKeepsEncodedPathCharacters(t *testing.T) {
 		"/api/plugins/demo/http/a;b,c":   "/a;b,c",
 	} {
 		t.Run(raw, func(t *testing.T) {
-			conn, _, err := f.dialWebSocket(t, raw, f.writeToken, f.pairedNodeID)
+			conn, _, err := f.dialWebSocket(t, raw, f.jwt, f.pairedNodeID)
 			require.NoError(t, err)
 			defer conn.Close()
 			var seen childRequest

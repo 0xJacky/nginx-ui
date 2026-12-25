@@ -156,6 +156,15 @@ WebSocket upgrade needs `api:write` as well, since messages travel both ways.
 The plugin is not told the scope, so a `GET` endpoint must not change
 anything.
 
+In a cluster, a person can select another node, and Nginx UI relays the request
+to the plugin on that node. Accounts are separate on each node, so the headers
+then name the initial user of the node the plugin runs on, whichever
+administrator made the request. Do not rely on them there to tell people apart,
+for example for permissions of a single person or in a log. Service tokens are
+not relayed to plugin endpoints: Nginx UI answers `403` with error code `40306`,
+and the client has to call that node directly with one of its own service
+tokens. Both headers are then empty, as described above.
+
 ### Shutting Down
 
 On `plugin.shutdown` stop accepting connections, let running requests finish
@@ -187,7 +196,7 @@ Each request arrives as an `http.handle` call:
 | `query` | Query string without the `?`. |
 | `headers` | Request headers, each an array of strings. |
 | `body_base64` | Request body, base64. |
-| `user` | The signed in person: `id` and `name`. |
+| `user` | The signed in person: `id` and `name`, with the values described in [Who Is Calling](#who-is-calling). |
 
 The answer carries `status`, `headers` (arrays of strings) and `body_base64`:
 

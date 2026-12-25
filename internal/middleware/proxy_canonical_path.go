@@ -3,6 +3,8 @@ package middleware
 import (
 	"net/http"
 	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 )
 
 // encodedPathSeparators are the escapes of the octets whose meaning in a path
@@ -25,6 +27,9 @@ var encodedPathSeparators = []string{"%2e", "%2f", "%5c"}
 //   - the decoded path is absolute and has no "." or ".." segment, no empty
 //     segment other than a trailing slash, and no backslash or NUL;
 //   - the raw path has no escaped dot, slash or backslash.
+//
+// A path may still hold escapes that were escaped themselves, see
+// hidesPathSeparator.
 //
 // Dots inside a segment, such as "example.com.conf" or "a..b", are kept.
 func isCanonicalProxyPath(r *http.Request) bool {
@@ -60,4 +65,23 @@ func isCanonicalProxyPath(r *http.Request) bool {
 		}
 	}
 	return true
+}
+
+// hidesPathSeparator reports whether the decoded path of r would gain a
+// separator or a dot when it is decoded again, as "a%252fb" does. Such a path
+// passes isCanonicalProxyPath and reads differently behind a proxy that hands
+// on the path it decoded. A path that is escaped too often to tell counts too.
+func hidesPathSeparator(r *http.Request) bool {
+	readings, complete := nodeauth.PathReadings(r.URL.Path)
+	if !complete {
+		return true
+	}
+	for i := 1; i < len(readings); i++ {
+		for _, separator := range []string{"/", `\`, ".", "?", "#"} {
+			if strings.Count(readings[i], separator) > strings.Count(readings[i-1], separator) {
+				return true
+			}
+		}
+	}
+	return false
 }

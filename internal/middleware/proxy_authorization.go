@@ -168,6 +168,14 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		return false
 	}
 	_, isServiceToken := c.Get(internalmcp.ServiceTokenPrincipalKey)
+	// The rules for service tokens below depend on the route. No path may gain
+	// a dot segment when it is decoded again, and one under /api/plugins/ may
+	// not gain a separator or a dot either.
+	if isServiceToken && (nodeauth.HasDotSegment(c.Request.URL.EscapedPath()) ||
+		strings.HasPrefix(c.FullPath(), "/api/plugins/") && hidesPathSeparator(c.Request)) {
+		c.AbortWithStatusJSON(http.StatusBadRequest, ErrProxyPathNotCanonical)
+		return false
+	}
 	if isServiceToken && policy&proxyInteractiveUserOrNode != 0 {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"message": "This operation requires an interactive administrator",
@@ -175,6 +183,12 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		return false
 	}
 	if policy&proxyWriteAccess != 0 && !verifyWriteAccess(c) {
+		return false
+	}
+	// The HTTP endpoints of a plugin accept a service token only from the node
+	// that issued it, so a token is not relayed to them.
+	if isServiceToken && c.FullPath() == pluginHTTPRoutePath {
+		c.AbortWithStatusJSON(http.StatusForbidden, ErrProxyPluginServiceToken)
 		return false
 	}
 	if isServiceToken && changesPluginSettings(c) {

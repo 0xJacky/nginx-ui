@@ -108,7 +108,13 @@ catalogs and packages hosted on GitHub. Through `X-Node-ID`, a token cannot
 install, update, enable or sync plugins on a remote node, change its marketplace
 sources, answer its marketplace requests question or dismiss its notice, or save
 its plugin settings or GitHub proxy; disabling, uninstalling
-and the other plugin routes are still relayed.
+and the other plugin management routes are still relayed.
+
+Requests to the [HTTP endpoints of a plugin](/plugin/http)
+(`/api/plugins/<plugin id>/http/`) are not relayed for a service token. With
+`X-Node-ID` or `--node-id`, a request the scope of the token allows is refused
+with `403` and error code `40306`. Call that node directly instead, with a
+service token created on it.
 
 ## Configure the client
 
