@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { InspectEvent, InspectFinding, InspectFindingRow, InspectLive } from '@/api/inspect'
-import { CopyOutlined, FilterOutlined, InfoCircleOutlined, StopOutlined } from '@antdv-next/icons'
+import { CopyOutlined, FilterOutlined, InfoCircleOutlined, SafetyCertificateOutlined, StopOutlined } from '@antdv-next/icons'
 import { useClipboard, useWindowSize } from '@vueuse/core'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
 import { categoryLabel, formatMs, originLabel } from '../labels'
 import BlockModal from './BlockModal.vue'
+import CopyValue from './CopyValue.vue'
+import ExceptionModal from './ExceptionModal.vue'
 import LongText from './LongText.vue'
 import SeverityTag from './SeverityTag.vue'
 import StatusTag from './StatusTag.vue'
@@ -26,7 +28,8 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { width } = useWindowSize()
 const size = computed(() => Math.min(820, width.value))
-const { copy } = useClipboard()
+// legacy copies over plain HTTP too, where the Clipboard API is missing.
+const { copy } = useClipboard({ legacy: true })
 const { message } = useGlobalApp()
 
 const event = ref<InspectEvent | null>(null)
@@ -34,6 +37,7 @@ const findings = ref<(InspectFinding | InspectFindingRow)[]>([])
 const isLoading = ref(false)
 const isNotStored = ref(false)
 const isBlockOpen = ref(false)
+const isExceptionOpen = ref(false)
 
 watch([
   open,
@@ -168,6 +172,12 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
             </template>
             {{ $gettext('This host') }}
           </AButton>
+          <AButton size="small" :title="$gettext('Add this client to the exceptions, so that it is never blocked')" @click="isExceptionOpen = true">
+            <template #icon>
+              <SafetyCertificateOutlined />
+            </template>
+            {{ $gettext('Never block') }}
+          </AButton>
           <AButton size="small" danger @click="isBlockOpen = true">
             <template #icon>
               <StopOutlined />
@@ -198,7 +208,9 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
         </ADivider>
         <ADescriptions :column="{ xs: 1, md: 2 }" size="small" bordered>
           <ADescriptionsItem :label="$gettext('Client')">
-            {{ event.remote_addr }}:{{ event.remote_port }}
+            <CopyValue :value="event.remote_addr">
+              {{ event.remote_addr }}:{{ event.remote_port }}
+            </CopyValue>
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Proxy Protocol')">
             <!-- Requests stored before the flag existed only carry the peer. -->
@@ -208,14 +220,16 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
             {{ originLabel(event.country, event.remote_addr) || $gettext('Unknown') }}
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Server')">
-            {{ event.server_addr }}:{{ event.server_port }}
+            <CopyValue :value="`${event.server_addr}:${event.server_port}`" />
           </ADescriptionsItem>
           <template v-if="event.kind === 'http'">
             <ADescriptionsItem :label="$gettext('Server Name')">
-              {{ event.server_name }}
+              <CopyValue :value="event.server_name" />
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('URL')" :span="2">
-              <LongText :text="fullUrl" :max="200" />
+              <CopyValue :value="fullUrl">
+                <LongText :text="fullUrl" :max="200" />
+              </CopyValue>
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('Protocol')">
               {{ event.protocol }}
@@ -224,16 +238,22 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ bytesToSize(event.request_length ?? 0) }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.user_agent" :label="$gettext('User Agent')" :span="2">
-              <LongText :text="event.user_agent" />
+              <CopyValue :value="event.user_agent">
+                <LongText :text="event.user_agent" />
+              </CopyValue>
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.referer" :label="$gettext('Referer')" :span="2">
-              <LongText :text="event.referer" />
+              <CopyValue :value="event.referer">
+                <LongText :text="event.referer" />
+              </CopyValue>
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.remote_user || event.auth_scheme" :label="$gettext('Authentication')">
               {{ [event.auth_scheme, event.remote_user].filter(Boolean).join(' · ') }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.request_id" :label="$gettext('Request ID')">
-              <code>{{ event.request_id }}</code>
+              <CopyValue :value="event.request_id">
+                <code>{{ event.request_id }}</code>
+              </CopyValue>
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('Connection')">
               #{{ event.connection }} · {{ $gettext('request %{n}', { n: String(event.connection_requests ?? 1) }) }}
@@ -247,7 +267,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ bytesToSize(event.bytes_received ?? 0) }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.preread_sni" :label="$gettext('SNI (preread)')">
-              {{ event.preread_sni }}
+              <CopyValue :value="event.preread_sni" />
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.preread_alpn" :label="$gettext('ALPN (preread)')">
               {{ event.preread_alpn }}
@@ -267,7 +287,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ event.tls_cipher }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.tls_server_name" :label="$gettext('SNI')">
-              {{ event.tls_server_name }}
+              <CopyValue :value="event.tls_server_name" />
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.tls_alpn" label="ALPN">
               {{ event.tls_alpn }}
@@ -287,7 +307,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
           </ADivider>
           <ADescriptions :column="{ xs: 1, md: 2 }" size="small" bordered>
             <ADescriptionsItem :label="$gettext('Address')">
-              {{ event.upstream_addr }}
+              <CopyValue :value="event.upstream_addr" />
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('Status')">
               {{ event.upstream_status }}
@@ -316,7 +336,9 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
           </ADivider>
           <ATable size="small" :columns="headerColumns" :data-source="requestHeaders" :pagination="false" row-key="name">
             <template #bodyCell="{ column, record }">
-              <LongText v-if="column.dataIndex === 'value'" :text="record.value" />
+              <CopyValue v-if="column.dataIndex === 'value'" :value="record.value">
+                <LongText :text="record.value" />
+              </CopyValue>
             </template>
           </ATable>
         </template>
@@ -327,14 +349,18 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
           </ADivider>
           <ATable size="small" :columns="headerColumns" :data-source="responseHeaders" :pagination="false" row-key="name">
             <template #bodyCell="{ column, record }">
-              <LongText v-if="column.dataIndex === 'value'" :text="record.value" />
+              <CopyValue v-if="column.dataIndex === 'value'" :value="record.value">
+                <LongText :text="record.value" />
+              </CopyValue>
             </template>
           </ATable>
         </template>
 
         <template v-if="event.body">
           <ADivider title-placement="start">
-            {{ $gettext('Request Body') }}
+            <CopyValue :value="event.body">
+              {{ $gettext('Request Body') }}
+            </CopyValue>
             <ATooltip v-if="event.body_truncated" :title="$gettext('Cut to the maximum body size. Findings cover the part shown.')">
               <ATag class="ml-2 cursor-help">
                 {{ $gettext('Truncated') }} <InfoCircleOutlined />
@@ -349,6 +375,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
       </template>
     </ASpin>
 
+    <ExceptionModal v-model:open="isExceptionOpen" :cidr="event?.remote_addr" />
     <BlockModal
       v-model:open="isBlockOpen"
       :cidr="event?.remote_addr"

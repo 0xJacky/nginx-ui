@@ -1,6 +1,11 @@
 import type { TableSortOrder as SortOrder } from 'antdv-next'
 import type { MaybeRefOrGetter } from 'vue'
 import { useStorage } from '@vueuse/core'
+// The thicker horizontal scroll bar of the tables that use inspectTableClass.
+import '../inspectTable.css'
+
+/** The class that gives an inspection table its thicker scroll bar. */
+export const inspectTableClass = 'inspect-table'
 
 /** A column of an inspection table. */
 export interface InspectColumn<Row = unknown> {

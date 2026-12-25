@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -70,6 +71,40 @@ var findingColumns = []exportColumn[FindingRow]{
 	{"title", func(r *FindingRow) string { return r.Title }},
 }
 
+// exportHead describes a JSON export: it comes before the records, so a file
+// tells what it holds.
+type exportHead struct {
+	ExportedAt string         `json:"exported_at"`
+	Table      string         `json:"table"`
+	Filters    map[string]any `json:"filters"`
+	Sort       *exportSort    `json:"sort,omitempty"`
+	Limit      int            `json:"limit"`
+}
+
+type exportSort struct {
+	Column string `json:"column"`
+	Order  string `json:"order"`
+}
+
+// filterSummary is the filter as an export shows it: the fields that are
+// set, the time window as it was applied, and the condition tree as JSON.
+func filterSummary(f Filter, now time.Time) map[string]any {
+	from, to := f.window(now)
+	summary := map[string]any{}
+	if raw, err := json.Marshal(f); err == nil {
+		_ = json.Unmarshal(raw, &summary)
+	}
+	summary["from"] = from.UTC().Format(time.RFC3339)
+	summary["to"] = to.UTC().Format(time.RFC3339)
+	if f.Where != "" {
+		var tree any
+		if json.Unmarshal([]byte(f.Where), &tree) == nil {
+			summary["where"] = tree
+		}
+	}
+	return summary
+}
+
 // exportWriter writes rows in one format as they come.
 type exportWriter[T any] struct {
 	format  string
@@ -80,7 +115,10 @@ type exportWriter[T any] struct {
 	rows    int
 }
 
-func newExportWriter[T any](out io.Writer, format string, columns []exportColumn[T]) (*exportWriter[T], error) {
+// newExportWriter starts an export. A JSON export is an object: the head,
+// then the records, then their count. An NDJSON export starts with a line
+// that holds the head under "export".
+func newExportWriter[T any](out io.Writer, format string, columns []exportColumn[T], head exportHead) (*exportWriter[T], error) {
 	w := &exportWriter[T]{format: format, columns: columns, out: out}
 	switch format {
 	case "csv", "tsv":
@@ -95,11 +133,17 @@ func newExportWriter[T any](out io.Writer, format string, columns []exportColumn
 		return w, w.csv.Write(header)
 	case "json":
 		w.json = json.NewEncoder(out)
-		_, err := io.WriteString(out, "[\n")
+		raw, err := json.Marshal(head)
+		if err != nil {
+			return nil, err
+		}
+		// The head without its closing brace, then the records.
+		_, err = io.WriteString(out, string(raw[:len(raw)-1])+",\"records\":[\n")
 		return w, err
 	case "ndjson":
+		// The first line holds the head under "export", the records follow.
 		w.json = json.NewEncoder(out)
-		return w, nil
+		return w, w.json.Encode(map[string]exportHead{"export": head})
 	}
 	return nil, ErrBadFilter
 }
@@ -130,10 +174,19 @@ func (w *exportWriter[T]) close() error {
 		w.csv.Flush()
 		return w.csv.Error()
 	case "json":
-		_, err := io.WriteString(w.out, "]\n")
+		_, err := io.WriteString(w.out, "],\"count\":"+strconv.Itoa(w.rows)+"}\n")
 		return err
 	}
 	return nil
+}
+
+func newHead(table string, f Filter, limit int, now time.Time) exportHead {
+	return exportHead{
+		ExportedAt: now.UTC().Format(time.RFC3339),
+		Table:      table,
+		Filters:    filterSummary(f, now),
+		Limit:      exportLimit(limit),
+	}
 }
 
 // exportLimit keeps a requested row count within the export limits.
@@ -166,7 +219,11 @@ func (s *Store) ExportEvents(ctx context.Context, out io.Writer, format string, 
 	if err != nil {
 		return 0, err
 	}
-	w, err := newExportWriter(out, format, eventColumns)
+	head := newHead("requests", f, limit, now)
+	if sortBy != "" {
+		head.Sort = &exportSort{Column: sortBy, Order: strings.ToLower(dir)}
+	}
+	w, err := newExportWriter(out, format, eventColumns, head)
 	if err != nil {
 		return 0, err
 	}
@@ -198,7 +255,7 @@ func (s *Store) ExportFindings(ctx context.Context, out io.Writer, format string
 	if err != nil {
 		return 0, err
 	}
-	w, err := newExportWriter(out, format, findingColumns)
+	w, err := newExportWriter(out, format, findingColumns, newHead("findings", f, limit, now))
 	if err != nil {
 		return 0, err
 	}

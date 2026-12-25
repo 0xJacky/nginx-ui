@@ -133,7 +133,13 @@ when the filter is only time, kind and host, and the stored events otherwise.
 as CSV, TSV, JSON or NDJSON, rows straight from the database to the
 response, so memory stays flat. A download holds 10,000 rows unless it asks
 for more, and never more than 100,000, which bounds how long it takes and
-how large the file gets. The frontend builds Excel files from the JSON.
+how large the file gets. The table to export is the `table` parameter, not
+`kind`, which is the filter on the kind of request. A JSON export is an
+object: the export time, the filters with the time window as applied, the
+sort and the limit, then `records`, then `count`. An NDJSON export starts
+with that head under `export` on a line of its own. The frontend builds
+Excel files from the JSON: the records as a table on the first sheet, the
+filters on a second.
 
 ## Blocking
 
@@ -159,3 +165,9 @@ come back when it ends, so it leaves the deny file on time.
   country block cannot be added, and a refresh fails, so the deny file keeps
   its last content instead of letting the country in. The country of the
   person adding the block is refused.
+- Exceptions (`POST /api/inspect/exceptions`, rows of `inspect_exceptions`)
+  are addresses and networks that are never blocked, such as a monitor or a
+  proxy that checks many endpoints. An automatic block skips them, a manual
+  block inside one is refused, and the source cuts them out of the networks
+  it serves, so a blocked network or country around an exception still lets
+  the exception in. Adding one removes the blocks inside it.

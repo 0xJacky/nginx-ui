@@ -196,6 +196,28 @@ export interface InspectExportOptions {
   sort?: InspectEventSort | null
 }
 
+/**
+ * The head of a JSON export, before its records: the first line of an NDJSON
+ * export holds it under "export".
+ */
+export interface InspectExportHead {
+  exported_at: string
+  table: 'requests' | 'findings'
+  /** The filters that were set, with the time window as it was applied. */
+  filters: Record<string, unknown>
+  sort?: {
+    column: string
+    order: 'asc' | 'desc'
+  }
+  limit: number
+}
+
+/** A JSON export. */
+export interface InspectExportDocument extends InspectExportHead {
+  records: Record<string, unknown>[]
+  count: number
+}
+
 /** What the rows of a ranking add up to: every matching stored request. */
 export interface InspectTopTotal {
   requests: number
@@ -405,6 +427,30 @@ export interface InspectBlockList {
   sources: number[]
   /** Whether the GeoLite database is there to block countries. */
   country_db: boolean
+  /** Addresses and networks that are never blocked. */
+  exceptions: InspectException[]
+}
+
+/**
+ * An address or network that is never blocked: automatic blocks skip it, and
+ * the blocks served to nginx leave it out, even inside a blocked network or
+ * country.
+ */
+export interface InspectException extends ModelBase {
+  cidr: string
+  reason: string
+  created_by: string
+}
+
+export interface AddInspectException {
+  cidr: string
+  reason?: string
+}
+
+export interface AddInspectExceptionResult {
+  exception: InspectException
+  /** The blocks inside the exception, removed since they denied nothing. */
+  removed: number
 }
 
 export interface AddInspectBlock {
@@ -509,7 +555,8 @@ const inspect = {
       responseType: 'blob',
       params: {
         ...compactFilter(filter),
-        kind: options.kind,
+        // Not "kind", which is the filter on the kind of request.
+        table: options.kind,
         format: options.format,
         limit: options.limit,
         sort: options.sort?.column,
@@ -567,6 +614,12 @@ const inspect = {
   },
   removeBlock(id: number): Promise<{ message: string }> {
     return http.delete(`/inspect/blocks/${id}`)
+  },
+  addException(exception: AddInspectException): Promise<AddInspectExceptionResult> {
+    return http.post('/inspect/exceptions', exception)
+  },
+  removeException(id: number): Promise<{ message: string }> {
+    return http.delete(`/inspect/exceptions/${id}`)
   },
   liveWebSocketUrl: '/api/inspect/live',
 }

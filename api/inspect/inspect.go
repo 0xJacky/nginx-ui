@@ -59,6 +59,9 @@ func InitRouter(r *gin.RouterGroup) {
 	g.GET("blocks", ListBlocks)
 	apply.POST("blocks", AddBlock)
 	apply.DELETE("blocks/:id", RemoveBlock)
+	// Addresses and networks that are never blocked.
+	apply.POST("exceptions", AddException)
+	apply.DELETE("exceptions/:id", RemoveException)
 }
 
 // service returns the running service or answers that there is none.
@@ -261,7 +264,7 @@ var exportTypes = map[string]string{
 	"ndjson": "application/x-ndjson",
 }
 
-// GetExport downloads the stored requests, or with kind=findings the
+// GetExport downloads the stored requests, or with table=findings the
 // findings, a filter matches: format is csv, tsv, json or ndjson, limit caps
 // the rows at inspect.ExportMaxRows, and sort/order sort requests like
 // GetEvents. The X-Export-Limit header names the cap that applied.
@@ -275,7 +278,8 @@ func GetExport(c *gin.Context) {
 		return
 	}
 	format := c.DefaultQuery("format", "csv")
-	kind := c.DefaultQuery("kind", "events")
+	// Not "kind", which is the filter on the kind of request.
+	kind := c.DefaultQuery("table", "events")
 	mediaType, ok := exportTypes[format]
 	sortBy := c.Query("sort")
 	if !ok || (kind != "events" && kind != "findings") || (sortBy != "" && !inspect.EventSortable(sortBy)) {

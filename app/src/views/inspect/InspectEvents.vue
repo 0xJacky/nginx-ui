@@ -7,14 +7,17 @@ import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
 import { useWebSocket } from '@/lib/websocket'
 import ColumnSettings from './components/ColumnSettings.vue'
+import CopyValue from './components/CopyValue.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import ExportButton from './components/ExportButton.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
+import SelectionBar from './components/SelectionBar.vue'
 import SeverityTag from './components/SeverityTag.vue'
 import StatusTag from './components/StatusTag.vue'
+import { actsOnItsOwn, useCopySelection } from './composables/useCopySelection'
 import { useInspectFilter } from './composables/useInspectFilter'
-import { useInspectTable } from './composables/useInspectTable'
+import { inspectTableClass, useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
 import { formatMs, originLabel, statusDescription, statusLabel } from './labels'
 
@@ -39,6 +42,8 @@ interface Row {
   severity: number | Severity | ''
   score: number
   rules: string
+  /** The request as the server sent it, for "Copy as JSON". */
+  source: InspectEventRow | InspectLive
 }
 
 const MAX_LIVE_ROWS = 500
@@ -108,6 +113,7 @@ function fromStored(e: InspectEventRow): Row {
     severity: e.severity,
     score: e.score,
     rules: e.rules,
+    source: e,
   }
 }
 
@@ -142,12 +148,21 @@ function fromLive(l: InspectLive): Row {
     severity,
     score: l.score,
     rules: (l.findings ?? []).map(f => f.rule).join(','),
+    source: l,
   }
 }
 
 const tableRows = computed<Row[]>(() => isLive.value
   ? liveRows.value
   : rows.value.map(fromStored))
+
+/** The rows ticked for "Copy as JSON". */
+const { selectedKeys, rowSelection, clear: clearSelection, copySelected } = useCopySelection(
+  tableRows,
+  r => r.key,
+  r => r.source,
+  [filter, sort, isLive],
+)
 
 async function load(more = false) {
   isLoading.value = true
@@ -378,7 +393,7 @@ function onTableChange(_p: unknown, _f: unknown, sorter: TableSorterResult<Row> 
 function rowProps(row: Row) {
   return {
     onClick: (event: MouseEvent) => {
-      if (!(event.target as HTMLElement).closest('button, a'))
+      if (!actsOnItsOwn(event.target))
         openRow(row)
     },
   }
@@ -412,6 +427,7 @@ function rowProps(row: Row) {
           </template>
         </span>
         <div class="flex-1" />
+        <SelectionBar :count="selectedKeys.length" @copy="copySelected" @clear="clearSelection" />
         <ExportButton v-if="!isLive" kind="events" :filter="filter" :sort="exportSort" />
         <ColumnSettings
           :choices="table.choices.value"
@@ -422,6 +438,7 @@ function rowProps(row: Row) {
       </AFlex>
 
       <ATable
+        :class="inspectTableClass"
         size="small"
         :columns="table.columns.value"
         :data-source="tableRows"
@@ -429,6 +446,7 @@ function rowProps(row: Row) {
         :pagination="false"
         :scroll="{ x: table.scrollX.value }"
         :on-row="rowProps"
+        :row-selection="rowSelection"
         row-class-name="cursor-pointer"
         row-key="key"
         @change="onTableChange"
@@ -437,22 +455,28 @@ function rowProps(row: Row) {
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'ts'">
             <ATooltip :title="fullTime(record.ts)">
-              <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
+              <CopyValue :value="fullTime(record.ts)">
+                <span class="tabular-nums">{{ formatTime(record.ts) }}</span>
+              </CopyValue>
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'client'">
-            <span class="tabular-nums">{{ record.client }}</span>
+            <CopyValue :value="record.client">
+              <span class="tabular-nums">{{ record.client }}</span>
+            </CopyValue>
           </template>
           <template v-else-if="column.key === 'country'">
             {{ originLabel(record.country, record.client) }}
           </template>
           <template v-else-if="column.key === 'host'">
-            {{ record.host }}
+            <CopyValue :value="record.host" />
           </template>
           <template v-else-if="column.key === 'path'">
-            <span class="mr-1 font-semibold">{{ record.method }}</span>
-            <span>{{ record.path }}</span>
-            <span v-if="record.hasQuery" class="text-gray-500 dark:text-gray-400">?…</span>
+            <CopyValue :value="record.path">
+              <span class="mr-1 font-semibold">{{ record.method }}</span>
+              <span>{{ record.path }}</span>
+              <span v-if="record.hasQuery" class="text-gray-500 dark:text-gray-400">?…</span>
+            </CopyValue>
           </template>
           <template v-else-if="column.key === 'status'">
             <button
@@ -486,10 +510,10 @@ function rowProps(row: Row) {
             <span class="tabular-nums">{{ bytesToSize(record.received) }}</span>
           </template>
           <template v-else-if="column.key === 'userAgent'">
-            {{ record.userAgent }}
+            <CopyValue :value="record.userAgent" />
           </template>
           <template v-else-if="column.key === 'upstream'">
-            {{ record.upstream }}
+            <CopyValue :value="record.upstream" />
           </template>
           <template v-else-if="column.key === 'severity'">
             <ATooltip v-if="record.rules" :title="record.rules">

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { InspectEventSort, InspectExportFormat, InspectFilter } from '@/api/inspect'
+import type { InspectEventSort, InspectExportDocument, InspectExportFormat, InspectFilter } from '@/api/inspect'
 import { DownloadOutlined } from '@antdv-next/icons'
 import { useStorage } from '@vueuse/core'
 import { message } from 'antdv-next'
 import inspect, { INSPECT_EXPORT_MAX_ROWS } from '@/api/inspect'
+import { buildWorkbook } from '../exportWorkbook'
 
 const props = withDefaults(defineProps<{
   kind: 'events' | 'findings'
@@ -57,6 +58,20 @@ const limits = computed(() => [
   }),
 })))
 
+/** Where a format keeps the filters, if it does. */
+const filtersNote = computed(() => {
+  switch (format.value) {
+    case 'json':
+      return $gettext('The filters come first, then the rows.')
+    case 'ndjson':
+      return $gettext('The first line holds the filters.')
+    case 'xlsx':
+      return $gettext('The filters are on a second sheet.')
+    default:
+      return $gettext('Choose JSON or Excel to keep the filters with the rows.')
+  }
+})
+
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -68,16 +83,12 @@ function save(blob: Blob, name: string) {
   URL.revokeObjectURL(url)
 }
 
-/** Turns a JSON export into a workbook with one sheet. */
+/** Turns a JSON export into a workbook: the records, then the filters. */
 async function toWorkbook(blob: Blob): Promise<Blob> {
-  const rows = JSON.parse(await blob.text()) as Record<string, unknown>[]
-  const XLSX = await import('xlsx')
-  const book = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), props.kind === 'events'
+  const doc = JSON.parse(await blob.text()) as InspectExportDocument
+  return buildWorkbook(doc, props.kind === 'events'
     ? 'Requests'
     : 'Findings')
-  const data = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
-  return new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }
 
 async function download() {
@@ -127,6 +138,7 @@ async function download() {
           {{ kind === 'events' && sort
             ? $gettext('The stored requests the filters match, in the order of the table.')
             : $gettext('The stored rows the filters match, newest first.') }}
+          {{ filtersNote }}
         </div>
         <AButton type="primary" size="small" block :loading="isExporting" @click="download">
           <template #icon>

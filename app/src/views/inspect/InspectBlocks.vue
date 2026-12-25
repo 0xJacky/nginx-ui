@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { InspectColumn } from './composables/useInspectTable'
 import type { BlocklistSource } from '@/api/blocklist'
-import type { InspectBlock, InspectStatus } from '@/api/inspect'
-import { PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
+import type { InspectBlock, InspectException, InspectStatus } from '@/api/inspect'
+import { InfoCircleOutlined, PlusOutlined, ReloadOutlined } from '@antdv-next/icons'
 import dayjs from 'dayjs'
 import blocklistSource from '@/api/blocklist'
 import inspect, { INSPECT_BLOCKLIST_KIND } from '@/api/inspect'
@@ -10,7 +10,9 @@ import { useReadOnly } from '@/composables/useReadOnly'
 import ApplyBlocklistModal from '@/views/security/components/ApplyBlocklistModal.vue'
 import BlockModal from './components/BlockModal.vue'
 import ColumnSettings from './components/ColumnSettings.vue'
-import { useInspectTable } from './composables/useInspectTable'
+import CopyValue from './components/CopyValue.vue'
+import ExceptionModal from './components/ExceptionModal.vue'
+import { inspectTableClass, useInspectTable } from './composables/useInspectTable'
 import { useTimeFormat } from './composables/useTimeFormat'
 import { addressScope, addressScopeLabel, countryLabel } from './labels'
 
@@ -28,6 +30,9 @@ const isBlockOpen = ref(false)
 const isApplyOpen = ref(false)
 const isCreating = ref(false)
 const removing = ref<Record<number, boolean>>({})
+const exceptions = ref<InspectException[]>([])
+const isExceptionOpen = ref(false)
+const removingException = ref<Record<number, boolean>>({})
 
 async function load() {
   isLoading.value = true
@@ -40,6 +45,7 @@ async function load() {
     status.value = s
     blocks.value = list.blocks ?? []
     countryDb.value = list.country_db
+    exceptions.value = list.exceptions ?? []
     sources.value = (src.data ?? []).filter(x => x.kind === INSPECT_BLOCKLIST_KIND)
   }
   catch {
@@ -171,6 +177,44 @@ const columnDefs = computed<InspectColumn<InspectBlock>[]>(() => [
 ])
 
 const table = useInspectTable<InspectBlock>('blocks', columnDefs)
+
+const exceptionColumns = computed(() => [
+  {
+    title: $gettext('Address or network'),
+    key: 'cidr',
+    width: 260,
+  },
+  {
+    title: $gettext('Reason'),
+    key: 'reason',
+    ellipsis: true,
+  },
+  {
+    title: $gettext('Added'),
+    key: 'created_at',
+    width: 170,
+  },
+  {
+    title: $gettext('Actions'),
+    key: 'actions',
+    width: 110,
+  },
+])
+
+async function removeException(exception: InspectException) {
+  removingException.value[exception.id] = true
+  try {
+    await inspect.removeException(exception.id)
+    message.success($gettext('Exception removed'))
+    await load()
+  }
+  catch {
+    // The request layer shows the error.
+  }
+  finally {
+    removingException.value[exception.id] = false
+  }
+}
 </script>
 
 <template>
@@ -246,6 +290,7 @@ const table = useInspectTable<InspectBlock>('blocks', columnDefs)
       </AFlex>
 
       <ATable
+        :class="inspectTableClass"
         size="small"
         :columns="table.columns.value"
         :data-source="visible"
@@ -261,7 +306,9 @@ const table = useInspectTable<InspectBlock>('blocks', columnDefs)
               {{ countryLabel(record.country) }}
             </template>
             <template v-else>
-              <span class="tabular-nums">{{ record.cidr }}</span>
+              <CopyValue :value="record.cidr">
+                <span class="tabular-nums">{{ record.cidr }}</span>
+              </CopyValue>
               <ATag v-if="addressScope(record.cidr.split('/')[0])" class="ml-2">
                 {{ addressScopeLabel(addressScope(record.cidr.split('/')[0])) }}
               </ATag>
@@ -302,7 +349,73 @@ const table = useInspectTable<InspectBlock>('blocks', columnDefs)
       </ATable>
     </ACard>
 
+    <ACard size="small" class="mt-4">
+      <template #title>
+        <AFlex align="center" gap="small">
+          {{ $gettext('Exceptions') }}
+          <APopover placement="bottomLeft">
+            <template #content>
+              <div class="max-w-80 text-sm">
+                {{ $gettext('Clients that must always reach your sites, whatever they send. Nothing blocks them: not the enforce mode, not a block of a network or country around them.') }}
+              </div>
+            </template>
+            <InfoCircleOutlined class="cursor-help text-gray-500 dark:text-gray-400" :aria-label="$gettext('About exceptions')" />
+          </APopover>
+        </AFlex>
+      </template>
+      <template #extra>
+        <AButton v-if="!isReadOnly" size="small" @click="isExceptionOpen = true">
+          <template #icon>
+            <PlusOutlined />
+          </template>
+          {{ $gettext('Add exception') }}
+        </AButton>
+      </template>
+
+      <ATable
+        size="small"
+        :columns="exceptionColumns"
+        :data-source="exceptions"
+        :loading="isLoading"
+        :pagination="{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }"
+        :locale="{ emptyText: $gettext('No exceptions') }"
+        row-key="id"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'cidr'">
+            <CopyValue :value="record.cidr">
+              <span class="tabular-nums">{{ record.cidr }}</span>
+            </CopyValue>
+            <ATag v-if="addressScope(record.cidr.split('/')[0])" class="ml-2">
+              {{ addressScopeLabel(addressScope(record.cidr.split('/')[0])) }}
+            </ATag>
+          </template>
+          <template v-else-if="column.key === 'reason'">
+            {{ record.reason }}
+            <span v-if="record.created_by" class="text-xs text-gray-500 dark:text-gray-400"> · {{ record.created_by }}</span>
+          </template>
+          <template v-else-if="column.key === 'created_at'">
+            <ATooltip :title="fullTime(record.created_at)">
+              {{ formatTime(record.created_at) }}
+            </ATooltip>
+          </template>
+          <template v-else-if="column.key === 'actions'">
+            <APopconfirm
+              v-if="!isReadOnly"
+              :title="$gettext('Remove this exception?')"
+              @confirm="removeException(record)"
+            >
+              <AButton size="small" :loading="removingException[record.id]">
+                {{ $gettext('Remove') }}
+              </AButton>
+            </APopconfirm>
+          </template>
+        </template>
+      </ATable>
+    </ACard>
+
     <BlockModal v-model:open="isBlockOpen" :country-available="countryDb" @blocked="load" />
+    <ExceptionModal v-model:open="isExceptionOpen" @added="load" />
     <ApplyBlocklistModal v-model:open="isApplyOpen" :source="source" @applied="load" />
   </div>
 </template>
