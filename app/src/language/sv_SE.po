@@ -2970,6 +2970,62 @@ msgstr "Certifikatet har ingen {0}-varning"
 msgid "Database is not initialized"
 msgstr "Databasen är inte initierad"
 
+msgid "Select at least one certificate to replace"
+msgstr "Välj minst ett certifikat att ersätta"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Ogiltig eller upprepad webbplats eller stream: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Ett valt certifikat i {0} kan inte ersättas"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Välj bara ett certifikat per server-block i {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Inget ändrades, eftersom följande har ändrats sedan förhandsgranskningen: "
+"{0}; kontrollera igen"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Inget ändrades: certifikatet är inte bekräftat för dessa servernamn: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Certifikatet utfärdades för en annan nod och kan inte användas här"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Certifikatet kan inte användas: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Certifikatet har gått ut eller är inte giltigt än"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Inget ändrades: konfigurationen av {0} avvisades: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Inget ändrades: säkerhetskopieringen av {0} misslyckades: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "Det gick inte att skriva {0}, alla filer återställdes: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Nginx-konfigurationstestet misslyckades, alla filer återställdes: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Omladdningen av Nginx misslyckades, alla filer återställdes: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Ändringen misslyckades och allt kunde inte återställas, kontrollera "
+"konfigurationen: {0}"
+
 msgid "Filename is empty"
 msgstr "Filnamnet är tomt"
 
@@ -6967,6 +7023,9 @@ msgstr "Förnyelsen misslyckades"
 msgid "Needs action"
 msgstr "Kräver åtgärd"
 
+msgid "Replace on sites/streams"
+msgstr "Ersätt på webbplatser/streams"
+
 msgid "Failed to scan certificates"
 msgstr "Det gick inte att skanna efter certifikat"
 
@@ -7600,6 +7659,103 @@ msgstr "Förnya certifikat"
 
 msgid "Renew"
 msgstr "Förnya"
+
+msgid "Site or stream"
+msgstr "Webbplats eller stream"
+
+msgid "Certificate in use"
+msgstr "Certifikat som används"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Certifikatet ersattes i %{count} webbplats eller stream"
+msgstr[1] "Certifikatet ersattes i %{count} webbplatser och streams"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr ""
+"De valda webbplatserna och streams kommer att ladda det här certifikatet:"
+
+msgid "The certificates were not replaced"
+msgstr "Certifikaten ersattes inte"
+
+msgid "No site or stream loads a certificate"
+msgstr "Ingen webbplats eller stream laddar ett certifikat"
+
+msgid "Already uses this certificate"
+msgstr "Använder redan det här certifikatet"
+
+msgid "Not valid for: %{names}"
+msgstr "Inte giltigt för: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Certifikatet är inte giltigt för: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "Ersätt ändå; webbläsare visar en varning för dessa namn"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Alla filer ändras tillsammans. Om Nginx-konfigurationstestet eller "
+"omladdningen misslyckas får varje fil tillbaka sitt tidigare innehåll."
+
+msgid ""
+"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"test them."
+msgstr ""
+"Webbplatser och streams som inte är aktiverade ändras också, men Nginx kan "
+"inte testa dem."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Filer med synknoder skickas sedan till de noderna. Varje nod testar sin egen "
+"kopia, och ett fel där ångrar inte ändringen här."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Kan inte jämföras med certifikatet: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Granska ändringar (%{count})"
+
+msgid "Replace"
+msgstr "Ersätt"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr "Angivet i en inkluderad fil som andra filer kan dela. Ändra det där."
+
+msgid "The path contains a variable"
+msgstr "Sökvägen innehåller en variabel"
+
+msgid "The value is not a file path"
+msgstr "Värdet är inte en filsökväg"
+
+msgid "The server block has no key for this certificate"
+msgstr "Server-blocket har ingen nyckel för det här certifikatet"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Angivet utanför ett server-block, så det gäller även andra webbplatser"
+
+msgid ""
+"The server block has another certificate with the key type of the new one. "
+"Replace that one instead."
+msgstr ""
+"Server-blocket har ett annat certifikat med samma nyckeltyp som det nya. "
+"Ersätt det i stället."
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Webbplatsen är i underhållsläge. Stäng av det först."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "En Ingress genererar den här webbplatsen. Ändra Ingress i stället."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx laddar en kopia av den här filen i stället för en länk till den"
+
+msgid "The file cannot be parsed"
+msgstr "Filen kan inte tolkas"
 
 msgid "Retry"
 msgstr "Försök igen"
@@ -14020,9 +14176,6 @@ msgstr ""
 
 msgid "Replace and save"
 msgstr "Ersätt och spara"
-
-msgid "Replace"
-msgstr "Ersätt"
 
 msgid "Configuration regenerated"
 msgstr "Konfigurationen återskapades"

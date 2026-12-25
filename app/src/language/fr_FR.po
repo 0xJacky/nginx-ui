@@ -3026,6 +3026,67 @@ msgstr "Le certificat n'a pas d'avis {0}"
 msgid "Database is not initialized"
 msgstr "Base de données non initialisée"
 
+msgid "Select at least one certificate to replace"
+msgstr "Sélectionnez au moins un certificat à remplacer"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Site ou stream non valide ou en double : {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Un certificat sélectionné de {0} ne peut pas être remplacé"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Sélectionnez un seul certificat par bloc serveur dans {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Rien n'a été modifié, car ces éléments ont changé depuis l'aperçu : {0} ; "
+"vérifiez-les à nouveau"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Rien n'a été modifié : le certificat n'est pas confirmé pour ces noms de "
+"serveur : {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr ""
+"Le certificat a été émis pour un autre nœud et ne peut pas être utilisé ici"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Le certificat ne peut pas être utilisé : {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Le certificat a expiré ou n'est pas encore valide"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Rien n'a été modifié : la configuration de {0} a été refusée : {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Rien n'a été modifié : la sauvegarde de {0} a échoué : {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "L'écriture de {0} a échoué, tous les fichiers ont été restaurés : {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr ""
+"Le test de configuration Nginx a échoué, tous les fichiers ont été "
+"restaurés : {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr ""
+"Le rechargement de Nginx a échoué, tous les fichiers ont été restaurés : {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"La modification a échoué et tout n'a pas pu être restauré, vérifiez la "
+"configuration : {0}"
+
 msgid "Filename is empty"
 msgstr "Nom du fichier vide"
 
@@ -7121,6 +7182,9 @@ msgstr "Échec du renouvellement"
 msgid "Needs action"
 msgstr "Action requise"
 
+msgid "Replace on sites/streams"
+msgstr "Remplacer sur les sites/streams"
+
 msgid "Failed to scan certificates"
 msgstr "Échec de l’analyse des certificats"
 
@@ -7760,6 +7824,108 @@ msgstr "Renouveler le certificat"
 
 msgid "Renew"
 msgstr "Renouveler"
+
+msgid "Site or stream"
+msgstr "Site ou stream"
+
+msgid "Certificate in use"
+msgstr "Certificat utilisé"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Certificat remplacé sur %{count} site ou stream"
+msgstr[1] "Certificat remplacé sur %{count} sites et streams"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Les sites et streams sélectionnés chargeront ce certificat :"
+
+msgid "The certificates were not replaced"
+msgstr "Les certificats n'ont pas été remplacés"
+
+msgid "No site or stream loads a certificate"
+msgstr "Aucun site ni stream ne charge de certificat"
+
+msgid "Already uses this certificate"
+msgstr "Utilise déjà ce certificat"
+
+msgid "Not valid for: %{names}"
+msgstr "Non valide pour : %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Le certificat n'est pas valide pour : %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr ""
+"Remplacer quand même ; les navigateurs afficheront un avertissement pour ces "
+"noms"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Tous les fichiers sont modifiés ensemble. Si le test de configuration ou le "
+"rechargement de Nginx échoue, chaque fichier retrouve son contenu précédent."
+
+msgid ""
+"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"test them."
+msgstr ""
+"Les sites et streams qui ne sont pas activés sont aussi modifiés, mais Nginx "
+"ne peut pas les tester."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Les fichiers ayant des nœuds de synchronisation sont ensuite envoyés à ces "
+"nœuds. Chaque nœud teste lui-même sa copie, et un échec sur un nœud n'annule "
+"pas la modification ici."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Impossible à comparer avec le certificat : %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Vérifier les modifications (%{count})"
+
+msgid "Replace"
+msgstr "Remplacer"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Défini dans un fichier inclus que d'autres fichiers peuvent partager. "
+"Modifiez-le à cet endroit."
+
+msgid "The path contains a variable"
+msgstr "Le chemin contient une variable"
+
+msgid "The value is not a file path"
+msgstr "La valeur n'est pas un chemin de fichier"
+
+msgid "The server block has no key for this certificate"
+msgstr "Le bloc serveur n'a pas de clé pour ce certificat"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr ""
+"Défini en dehors d'un bloc serveur, donc appliqué aussi à d'autres sites"
+
+msgid ""
+"The server block has another certificate with the key type of the new one. "
+"Replace that one instead."
+msgstr ""
+"Le bloc serveur a un autre certificat avec le type de clé du nouveau. "
+"Remplacez plutôt celui-là."
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Le site est en mode maintenance. Désactivez-le d'abord."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Un Ingress génère ce site. Modifiez plutôt l'Ingress."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx charge une copie de ce fichier au lieu d'un lien vers celui-ci"
+
+msgid "The file cannot be parsed"
+msgstr "Le fichier ne peut pas être analysé"
 
 msgid "Retry"
 msgstr "Réessayer"
@@ -14335,9 +14501,6 @@ msgstr ""
 
 msgid "Replace and save"
 msgstr "Remplacer et enregistrer"
-
-msgid "Replace"
-msgstr "Remplacer"
 
 msgid "Configuration regenerated"
 msgstr "Configuration régénérée"

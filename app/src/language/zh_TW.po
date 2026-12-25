@@ -2788,6 +2788,57 @@ msgstr "該憑證沒有 {0} 提示"
 msgid "Database is not initialized"
 msgstr "資料庫未初始化"
 
+msgid "Select at least one certificate to replace"
+msgstr "請至少選擇一張要替換的憑證"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "站點或串流無效或重複：{0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} 中所選的憑證無法替換"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} 的每個 server 區塊只能選擇一張憑證"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr "以下內容在預覽之後有所變更，因此未做任何修改：{0}；請重新檢查"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr "未做任何修改：尚未確認將該憑證用於以下網域名稱：{0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "該憑證是為其他節點簽發的，無法在此使用"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "無法使用該憑證：{0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "該憑證已過期或尚未生效"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "未做任何修改：{0} 的設定被拒絕：{1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "未做任何修改：備份 {0} 失敗：{1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "寫入 {0} 失敗，所有檔案均已還原：{1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Nginx 設定測試失敗，所有檔案均已還原：{0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx 重新載入失敗，所有檔案均已還原：{0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr "修改失敗，且未能全部還原，請檢查設定：{0}"
+
 msgid "Filename is empty"
 msgstr "檔名空白"
 
@@ -6542,6 +6593,9 @@ msgstr "續期失敗"
 msgid "Needs action"
 msgstr "需要處理"
 
+msgid "Replace on sites/streams"
+msgstr "在站點/串流上替換"
+
 msgid "Failed to scan certificates"
 msgstr "掃描憑證失敗"
 
@@ -7147,6 +7201,97 @@ msgstr "更換憑證"
 
 msgid "Renew"
 msgstr "更換"
+
+msgid "Site or stream"
+msgstr "站點或串流"
+
+msgid "Certificate in use"
+msgstr "目前使用的憑證"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "已在 %{count} 個站點和串流上替換憑證"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "所選的站點和串流將載入這張憑證："
+
+msgid "The certificates were not replaced"
+msgstr "憑證未替換"
+
+msgid "No site or stream loads a certificate"
+msgstr "沒有站點或串流載入憑證"
+
+msgid "Already uses this certificate"
+msgstr "已在使用這張憑證"
+
+msgid "Not valid for: %{names}"
+msgstr "未涵蓋：%{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "該憑證未涵蓋：%{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "仍然替換；瀏覽器存取這些網域名稱時會顯示警告"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"所有檔案會一起修改。若 Nginx 設定測試或重新載入失敗，每個檔案都會恢復為原本的"
+"內容。"
+
+msgid ""
+"Sites and streams that are not enabled are changed too, but Nginx cannot "
+"test them."
+msgstr "未啟用的站點和串流也會修改，但 Nginx 無法測試它們。"
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"設有同步節點的檔案隨後會傳送到這些節點。每個節點自行測試收到的檔案，那裡失敗"
+"不會復原這裡的修改。"
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "無法與憑證比對：%{names}"
+
+msgid "Review changes (%{count})"
+msgstr "檢查變更（%{count}）"
+
+msgid "Replace"
+msgstr "替換"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr "寫在被引入的檔案中，其他檔案可能也在使用它。請在那裡修改。"
+
+msgid "The path contains a variable"
+msgstr "路徑中含有變數"
+
+msgid "The value is not a file path"
+msgstr "該值不是檔案路徑"
+
+msgid "The server block has no key for this certificate"
+msgstr "server 區塊中沒有這張憑證的金鑰"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "寫在 server 區塊之外，因此對其他站點也有效"
+
+msgid ""
+"The server block has another certificate with the key type of the new one. "
+"Replace that one instead."
+msgstr "server 區塊中有另一張與新憑證金鑰類型相同的憑證，請替換那一張。"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "站點處於維護模式，請先關閉維護模式。"
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "該站點由 Ingress 產生，請修改 Ingress。"
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx 載入的是此檔案的副本，而不是指向它的連結"
+
+msgid "The file cannot be parsed"
+msgstr "無法解析該檔案"
 
 msgid "Retry"
 msgstr "重試"
@@ -13160,9 +13305,6 @@ msgstr "產生的設定將取代目前的設定。所有自訂指令或位置將
 
 msgid "Replace and save"
 msgstr "取代並儲存"
-
-msgid "Replace"
-msgstr "替換"
 
 msgid "Configuration regenerated"
 msgstr "設定已重新產生"
