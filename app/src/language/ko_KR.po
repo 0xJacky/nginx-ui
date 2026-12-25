@@ -222,11 +222,9 @@ msgstr ""
 "을 지원합니다."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
-msgstr ""
-"도메인의 인증서는 30분마다 확인되며 남은 유효 기간이 설정에서 구성된 임계값"
-"에 도달하면 갱신됩니다."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
+msgstr "도메인의 인증서는 30분마다 확인되며 인증서 설정에 따라 갱신됩니다."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1594,6 +1592,16 @@ msgid ""
 msgstr ""
 "갱신 간격 %{days}일은 Let's Encrypt가 %{date}부터 발급하는 %{validity}일 인증"
 "서에 비해 너무 깁니다"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "인증서 갱신이 너무 잦음"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"인증서가 발급 후 %{days}일 만에 갱신되어 Let's Encrypt의 요청 한도에 도달할 "
+"수 있습니다"
 
 msgid "Sync Password File Success"
 msgstr "비밀번호 파일 동기화 성공"
@@ -6565,6 +6573,9 @@ msgstr "DNS-01 검증을 사용할 수 없습니다"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "갱신 임계값이 단축된 유효 기간에 비해 너무 깁니다"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "인증서가 발급 후 너무 일찍 갱신됩니다"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6629,6 +6640,22 @@ msgstr ""
 "Let's Encrypt가 인증서 유효 기간을 단축하고 있습니다. 갱신 임계값이 유효 기간"
 "의 절반을 넘으면 인증서가 필요 이상으로 훨씬 일찍 갱신됩니다."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"인증서가 발급 후 %{days}일 만에 갱신됩니다. Let's Encrypt는 동일한 도메인 조"
+"합에 대해 7일 동안 최대 5개의 인증서를 발급하므로, 이렇게 잦은 갱신은 거부될 "
+"수 있습니다."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt는 동일한 도메인 조합에 대해 7일 동안 최대 5개의 인증서를 발급하"
+"므로, 지나치게 잦은 갱신은 거부될 수 있습니다."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "OCSP Must Staple을 끄고 인증서를 다시 발급하세요."
 
@@ -6665,6 +6692,13 @@ msgstr "환경설정에서 인증서 갱신 임계값을 %{days}일 이하로 �
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "환경설정에서 인증서 갱신 임계값을 낮추세요."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"환경설정에서 '발급 후 갱신'을 %{days}일 이상으로 설정하거나, 0으로 설정하여 "
+"끄세요."
 
 msgid "Takes effect on %{date}"
 msgstr "%{date}부터 적용"
@@ -6963,6 +6997,10 @@ msgid_plural ""
 msgstr[0] ""
 "갱신 임계값은 %{threshold}일입니다. %{count}개의 Let's Encrypt 인증서에 적용"
 "됩니다."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "%{count}개의 Let's Encrypt 인증서에 적용됩니다."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -10522,6 +10560,18 @@ msgid ""
 "this value."
 msgstr "남은 유효 기간이 이 값 이하이면 인증서를 갱신합니다."
 
+msgid "Renew After Issuance"
+msgstr "발급 후 갱신"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"임계값에 도달하지 않았더라도 발급 후 이 일수가 지나면 인증서를 갱신합니다. 0"
+"이면 꺼집니다. 7일 미만이면 갱신 시 인증 기관의 요청 한도에 도달할 수 있습니"
+"다."
+
 msgid "Plugin System"
 msgstr "플러그인 시스템"
 
@@ -12542,6 +12592,9 @@ msgstr "갱신"
 
 msgid "Days"
 msgstr "일"
+
+msgid "Enter a number of days between 0 and 365"
+msgstr "0에서 365 사이의 일수를 입력하세요"
 
 msgid "This notification is disabled"
 msgstr "이 알림은 비활성화되어 있습니다"
@@ -15674,6 +15727,13 @@ msgstr "단일 창"
 
 msgid "Split view"
 msgstr "분할 보기"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "도메인의 인증서는 30분마다 확인되며 남은 유효 기간이 설정에서 구성된 임계"
+#~ "값에 도달하면 갱신됩니다."
 
 #~ msgid "Required Settings"
 #~ msgstr "필수 설정"

@@ -222,11 +222,11 @@ msgstr ""
 "chỉ; hỗ trợ nhiều tên miền."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
-"Chứng chỉ cho tên miền được kiểm tra mỗi 30 phút và được gia hạn khi thời "
-"hạn hiệu lực còn lại đạt đến ngưỡng đã được cấu hình trong cài đặt."
+"Chứng chỉ của tên miền được kiểm tra mỗi 30 phút và được gia hạn theo cài "
+"đặt chứng chỉ."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1621,6 +1621,16 @@ msgid ""
 msgstr ""
 "Khoảng thời gian gia hạn %{days} ngày là quá dài đối với các chứng chỉ có "
 "hiệu lực %{validity} ngày mà Let's Encrypt cấp từ %{date}"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "Gia hạn chứng chỉ quá thường xuyên"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"Chứng chỉ được gia hạn %{days} ngày sau khi cấp, có thể chạm giới hạn tốc độ "
+"của Let's Encrypt"
 
 msgid "Sync Password File Success"
 msgstr "Đồng bộ tệp mật khẩu thành công"
@@ -6635,6 +6645,9 @@ msgstr "Xác thực DNS-01 không khả dụng"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "Ngưỡng gia hạn quá dài so với thời hạn hiệu lực ngắn hơn"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "Chứng chỉ được gia hạn quá sớm sau khi cấp"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6703,6 +6716,22 @@ msgstr ""
 "lớn hơn một nửa thời hạn sẽ khiến chứng chỉ được gia hạn sớm hơn nhiều so "
 "với mức cần thiết."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"Chứng chỉ được gia hạn %{days} ngày sau khi cấp. Let's Encrypt cấp tối đa 5 "
+"chứng chỉ cho cùng một nhóm tên miền trong 7 ngày, nên việc gia hạn thường "
+"xuyên như vậy có thể bị từ chối."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt cấp tối đa 5 chứng chỉ cho cùng một nhóm tên miền trong 7 "
+"ngày, nên việc gia hạn quá thường xuyên có thể bị từ chối."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "Tắt OCSP Must Staple rồi cấp lại chứng chỉ."
 
@@ -6742,6 +6771,13 @@ msgstr ""
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "Giảm ngưỡng gia hạn chứng chỉ trong Cài đặt."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"Đặt \"Gia hạn sau khi cấp\" trong Cài đặt thành %{days} ngày trở lên, hoặc "
+"thành 0 để tắt."
 
 msgid "Takes effect on %{date}"
 msgstr "Có hiệu lực từ %{date}"
@@ -7041,6 +7077,10 @@ msgid_plural ""
 msgstr[0] ""
 "Ngưỡng gia hạn là %{threshold} ngày. Ngưỡng này áp dụng cho %{count} chứng "
 "chỉ Let's Encrypt."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "Áp dụng cho %{count} chứng chỉ Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -10659,6 +10699,18 @@ msgstr ""
 "Gia hạn chứng chỉ khi thời gian hiệu lực còn lại nhỏ hơn hoặc bằng giá trị "
 "này."
 
+msgid "Renew After Issuance"
+msgstr "Gia hạn sau khi cấp"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"Cũng gia hạn chứng chỉ sau khi cấp số ngày này, ngay cả khi chưa đạt đến "
+"ngưỡng. 0 để tắt. Với ít hơn 7 ngày, việc gia hạn có thể chạm giới hạn tốc "
+"độ của cơ quan chứng chỉ."
+
 msgid "Plugin System"
 msgstr "Hệ thống plugin"
 
@@ -12727,6 +12779,9 @@ msgstr "Gia hạn"
 
 msgid "Days"
 msgstr "Ngày"
+
+msgid "Enter a number of days between 0 and 365"
+msgstr "Nhập số ngày từ 0 đến 365"
 
 msgid "This notification is disabled"
 msgstr "Thông báo này đã bị vô hiệu hóa"
@@ -15929,6 +15984,13 @@ msgstr "Một ô đơn"
 
 msgid "Split view"
 msgstr "Chia đôi màn hình"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "Chứng chỉ cho tên miền được kiểm tra mỗi 30 phút và được gia hạn khi thời "
+#~ "hạn hiệu lực còn lại đạt đến ngưỡng đã được cấu hình trong cài đặt."
 
 #~ msgid "Required Settings"
 #~ msgstr "Cài đặt bắt buộc"

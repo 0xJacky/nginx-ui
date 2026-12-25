@@ -232,11 +232,10 @@ msgstr ""
 "す。複数のドメインに対応しています。"
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
-"ドメインの証明書は30 分ごとにチェックされ、残りの有効期間が設定で構成されたし"
-"きい値に達すると更新されます。"
+"ドメインの証明書は30 分ごとにチェックされ、証明書の設定に従って更新されます。"
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1643,6 +1642,16 @@ msgid ""
 msgstr ""
 "更新間隔の %{days} 日は、Let's Encrypt が %{date} から発行する有効期間 %"
 "{validity} 日の証明書には長すぎます"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "証明書の更新が頻繁すぎます"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"証明書は発行から %{days} 日後に更新されるため、Let's Encrypt のレート制限に達"
+"する可能性があります"
 
 msgid "Sync Password File Success"
 msgstr "パスワードファイルの同期に成功しました"
@@ -6689,6 +6698,9 @@ msgstr "DNS-01 検証を利用できません"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "更新のしきい値が、短縮される有効期間に対して長すぎます"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "証明書が発行後すぐに更新されます"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6754,6 +6766,22 @@ msgstr ""
 "Let's Encrypt は証明書の有効期間を短縮しています。更新のしきい値が有効期間の"
 "半分を超えていると、証明書が必要以上に早く更新されます。"
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"証明書は発行から %{days} 日後に更新されます。Let's Encrypt が同じドメインの組"
+"み合わせに発行する証明書は 7 日間に最大 5 件のため、この頻度の更新は拒否され"
+"ることがあります。"
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt が同じドメインの組み合わせに発行する証明書は 7 日間に最大 5 件"
+"のため、頻繁すぎる更新は拒否されることがあります。"
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "OCSP Must Staple をオフにして、証明書を再発行してください。"
 
@@ -6790,6 +6818,12 @@ msgstr "設定で証明書の更新しきい値を %{days} 日以下にしてく
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "設定で証明書の更新しきい値を下げてください。"
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"設定で「発行後の更新」を %{days} 日以上にするか、0 にして無効にしてください。"
 
 msgid "Takes effect on %{date}"
 msgstr "%{date} から適用"
@@ -7088,6 +7122,10 @@ msgid_plural ""
 msgstr[0] ""
 "更新のしきい値は %{threshold} 日です。%{count} 件の Let's Encrypt 証明書に適"
 "用されます。"
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "%{count} 件の Let's Encrypt 証明書に適用されます。"
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -10698,6 +10736,18 @@ msgid ""
 "this value."
 msgstr "証明書の残存有効期間がこの値以下の場合に証明書を更新します。"
 
+msgid "Renew After Issuance"
+msgstr "発行後の更新"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"しきい値に達していなくても、発行からこの日数が経過した証明書を更新します。0 "
+"で無効になります。7 日未満にすると、更新が認証局のレート制限に達する可能性が"
+"あります。"
+
 msgid "Plugin System"
 msgstr "プラグインシステム"
 
@@ -12783,6 +12833,9 @@ msgstr "更新"
 
 msgid "Days"
 msgstr "日"
+
+msgid "Enter a number of days between 0 and 365"
+msgstr "0 から 365 までの日数を入力してください"
 
 msgid "This notification is disabled"
 msgstr "この通知は無効です"
@@ -15988,6 +16041,13 @@ msgstr "シングルペイン"
 
 msgid "Split view"
 msgstr "分割表示"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "ドメインの証明書は30 分ごとにチェックされ、残りの有効期間が設定で構成され"
+#~ "たしきい値に達すると更新されます。"
 
 #~ msgid "Required Settings"
 #~ msgstr "必須設定"

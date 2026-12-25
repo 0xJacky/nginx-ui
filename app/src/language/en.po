@@ -201,8 +201,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
 
 msgid ""
@@ -1449,6 +1449,14 @@ msgstr ""
 msgid ""
 "The renewal interval of %{days} days is too long for the %{validity} day "
 "certificates Let's Encrypt issues from %{date}"
+msgstr ""
+
+msgid "Certificate Renewal Too Frequent"
+msgstr ""
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
 msgstr ""
 
 msgid "Sync Password File Success"
@@ -6116,6 +6124,9 @@ msgstr ""
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr ""
 
+msgid "Certificates renew too soon after they were issued"
+msgstr ""
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6162,6 +6173,17 @@ msgid ""
 "half of the lifetime renews certificates far earlier than needed."
 msgstr ""
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr ""
 
@@ -6191,6 +6213,11 @@ msgid ""
 msgstr ""
 
 msgid "Lower the certificate renewal threshold in Preferences."
+msgstr ""
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
 msgstr ""
 
 msgid "Takes effect on %{date}"
@@ -6487,6 +6514,11 @@ msgid ""
 msgid_plural ""
 "The renewal threshold is %{threshold} days. It applies to %{count} Let's "
 "Encrypt certificates."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9901,6 +9933,15 @@ msgid ""
 "this value."
 msgstr ""
 
+msgid "Renew After Issuance"
+msgstr ""
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+
 msgid "Plugin System"
 msgstr ""
 
@@ -11765,6 +11806,9 @@ msgid "Renewal"
 msgstr ""
 
 msgid "Days"
+msgstr ""
+
+msgid "Enter a number of days between 0 and 365"
 msgstr ""
 
 msgid "This notification is disabled"
