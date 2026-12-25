@@ -28,6 +28,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/internal/passkey"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/capability"
@@ -100,6 +101,8 @@ func Boot(ctx context.Context) {
 
 func InitAfterDatabase(ctx context.Context) {
 	syncs := []func(ctx context.Context){
+		// First: the others may send notifications.
+		notification.Init,
 		InitUser,
 		// Before registerPredefinedUser gives the first account a password,
 		// which is how a new installation is told from an existing one, and

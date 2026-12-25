@@ -3,12 +3,11 @@ package notification
 import (
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
-	"github.com/uozi-tech/cosy/logger"
 )
 
 var notificationURLByTitle = map[string]string{
@@ -141,16 +140,14 @@ func toAbsoluteNotificationURL(raw string) string {
 }
 
 func push(nType model.NotificationType, title string, content string, details any) {
-	pushWithExternalTargets(nType, title, content, details, nil, false)
+	pushWithExternalTargets(nType, title, content, details, nil, false, nil)
 }
 
 func pushTo(nType model.NotificationType, title string, content string, details any, externalNotifyIDs []uint64) {
-	pushWithExternalTargets(nType, title, content, details, externalNotifyIDs, true)
+	pushWithExternalTargets(nType, title, content, details, externalNotifyIDs, true, nil)
 }
 
-func pushWithExternalTargets(nType model.NotificationType, title string, content string, details any, externalNotifyIDs []uint64, targeted bool) {
-	n := query.Notification
-
+func pushWithExternalTargets(nType model.NotificationType, title string, content string, details any, externalNotifyIDs []uint64, targeted bool, report func(isStored bool)) {
 	data := &model.Notification{
 		Type:    nType,
 		Title:   title,
@@ -158,13 +155,18 @@ func pushWithExternalTargets(nType model.NotificationType, title string, content
 		URL:     resolveNotificationURL(title, details),
 		Details: details,
 	}
+	// A notification that is stored later keeps the time of its event.
+	data.CreatedAt = time.Now()
 
-	err := n.Create(data)
-	if err != nil {
-		logger.Error(err)
-		return
-	}
+	writes.write(&notificationWrite{
+		data:    data,
+		deliver: func() { deliver(data, externalNotifyIDs, targeted) },
+		report:  report,
+	})
+}
 
+// deliver sends a stored notification to the clients and external services.
+func deliver(data *model.Notification, externalNotifyIDs []uint64, targeted bool) {
 	// Use event system instead of direct broadcast
 	event.Publish(event.Event{
 		Type: event.TypeNotification,

@@ -26,13 +26,14 @@ type NotificationCall struct {
 // arguments are the title and content. Keep it in sync with
 // internal/notification/notification.go, otherwise regeneration drops entries.
 var notificationFuncs = map[string]bool{
-	"Info":      true,
-	"Error":     true,
-	"Warning":   true,
-	"Success":   true,
-	"WarningTo": true,
-	"SuccessTo": true,
-	"Define":    true,
+	"Info":            true,
+	"Error":           true,
+	"ErrorWithResult": true,
+	"Warning":         true,
+	"Success":         true,
+	"WarningTo":       true,
+	"SuccessTo":       true,
+	"Define":          true,
 }
 
 // Directories to exclude
