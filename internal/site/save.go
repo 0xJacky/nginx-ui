@@ -2,7 +2,6 @@ package site
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -268,16 +267,12 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving site to remote node: site=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				SetBody(map[string]interface{}{
-					"content":     content,
-					"overwrite":   true,
-					"post_action": postSyncAction,
-					"namespace":   namespaceName,
-				}).
-				Post(fmt.Sprintf("/api/sites/%s", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "", map[string]interface{}{
+				"content":     content,
+				"overwrite":   true,
+				"post_action": postSyncAction,
+				"namespace":   namespaceName,
+			})
 			if err != nil {
 				logger.Errorf("Remote site save request failed: site=%q node=%q error=%v", name, node.Name, err)
 				notification.Error("Save Remote Site Error", err.Error(), nil)
