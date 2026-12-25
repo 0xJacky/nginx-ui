@@ -165,6 +165,12 @@ not relayed to plugin endpoints: Nginx UI answers `403` with error code `40306`,
 and the client has to call that node directly with one of its own service
 tokens. Both headers are then empty, as described above.
 
+Nginx UI checks the `Origin` of a WebSocket before it forwards the upgrade. On
+a relayed upgrade, `Origin` is the address at which the browser opened Nginx UI
+on the other node, and `Host` names the node the plugin runs on. A WebSocket
+library that compares the two by default refuses such a connection, so turn its
+origin check off and rely on the secret.
+
 ### Shutting Down
 
 On `plugin.shutdown` stop accepting connections, let running requests finish
