@@ -59,13 +59,13 @@ jobs:
       contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Go
         if: github.event_name == 'release'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        uses: actions/setup-go@v7
         with:
           go-version: ^1.27.5
           cache: false
@@ -176,12 +176,12 @@ jobs:
       GOARM: ${{ matrix.goarm }}
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        uses: actions/setup-go@v7
         with:
           go-version: ^1.27.5
           cache: false
@@ -204,7 +204,7 @@ jobs:
 
       - name: Setup Go modules cache
         if: github.event_name != 'release' # ISSUE-705: release builds must not restore a shared, poisonable cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: |
             ~/go/pkg/mod
@@ -214,7 +214,7 @@ jobs:
 
       - name: Setup Go build cache
         if: github.event_name != 'release' # ISSUE-705: release builds must not restore a shared, poisonable cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -408,12 +408,12 @@ jobs:
       GOARCH: arm64
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        uses: actions/setup-go@v7
         with:
           go-version: ^1.27.5
           cache: false
@@ -432,7 +432,7 @@ jobs:
 
       - name: Setup Go modules cache
         if: github.event_name != 'release' # ISSUE-705: release builds must not restore a shared, poisonable cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: |
             ~/go/pkg/mod
@@ -442,7 +442,7 @@ jobs:
 
       - name: Setup Go build cache
         if: github.event_name != 'release' # ISSUE-705: release builds must not restore a shared, poisonable cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -565,12 +565,12 @@ jobs:
       GOARCH: ${{ matrix.goarch }}
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        uses: actions/setup-go@v7
         with:
           go-version: ^1.27.5
           cache: false
@@ -589,7 +589,7 @@ jobs:
 
       - name: Setup Go build cache
         if: github.event_name != 'release' # ISSUE-705: release builds must not restore a shared, poisonable cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache@v6
         with:
           path: |
             ~/go/pkg/mod
@@ -682,7 +682,7 @@ jobs:
       PLATFORMS: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6,linux/riscv64
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -778,7 +778,7 @@ jobs:
     needs: docker-build
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -856,7 +856,7 @@ jobs:
     needs: helm-smoke
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -962,7 +962,7 @@ jobs:
       OPENWRT_VERSION: 25.12.5
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -1085,7 +1085,7 @@ jobs:
     needs: build-openwrt
     steps:
       - name: Checkout retry actions
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: .github/actions
@@ -1159,7 +1159,7 @@ jobs:
     if: github.event_name == 'release'
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -1200,7 +1200,7 @@ jobs:
           echo "linux_arm_sha256=$LINUX_ARM_SHA256" >> $GITHUB_OUTPUT
 
       - name: Checkout homebrew-tools repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           repository: 0xJacky/homebrew-tools
           path: homebrew-tools
@@ -1358,7 +1358,7 @@ jobs:
     if: github.event_name == 'release'
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
