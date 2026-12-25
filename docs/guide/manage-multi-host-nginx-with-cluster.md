@@ -65,6 +65,23 @@ services:
 
 The node switcher in the top bar routes all subsequent operations to the selected node. Each operation happens **locally on that node**. There is no SSH connection between hosts.
 
+## Sites and streams synced to other nodes
+
+When you save, delete, rename, enable or disable a site or stream, the change is
+also sent to its sync nodes and to those of its namespace. The same goes for the
+maintenance mode of a site. Nginx UI reports the result of each node as a
+notification.
+
+- A disabled node is skipped without a notification. Changes made while it was
+  disabled are not sent later. Once you enable the node, save the site or stream
+  again, and repeat any other change, such as a deletion or a rename, on the node
+  itself.
+- A name may contain spaces, `+`, `?`, `#`, `%` and non-ASCII letters. A name
+  with a complete escape sequence, such as `a%20b.conf`, is not synced, because
+  the node would read it as `a b.conf`. A notification reports the error. To sync
+  the file, rename it and then save it once more, because the rename itself is
+  not sent either.
+
 ## DNS-01 certificates for peers
 
 The DNS-01 plugin only needs to be installed on the lead node. With a peer

@@ -2,7 +2,6 @@ package site
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -89,10 +88,7 @@ func syncDisable(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				Post(fmt.Sprintf("/api/sites/%s/disable", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "disable", nil)
 			if err != nil {
 				notification.Error("Disable Remote Site Error", err.Error(), nil)
 				return

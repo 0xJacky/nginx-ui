@@ -2,7 +2,6 @@ package stream
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -214,16 +213,12 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving stream to remote node: stream=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				SetBody(map[string]interface{}{
-					"content":     content,
-					"overwrite":   true,
-					"post_action": postSyncAction,
-					"namespace":   namespaceName,
-				}).
-				Post(fmt.Sprintf("/api/streams/%s", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "", map[string]interface{}{
+				"content":     content,
+				"overwrite":   true,
+				"post_action": postSyncAction,
+				"namespace":   namespaceName,
+			})
 			if err != nil {
 				logger.Errorf("Remote stream save request failed: stream=%q node=%q error=%v", name, node.Name, err)
 				notification.Error("Save Remote Stream Error", err.Error(), nil)

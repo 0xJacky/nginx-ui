@@ -2,7 +2,6 @@ package site
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -117,10 +116,7 @@ func syncEnable(ctx context.Context, name string) {
 // after that same node accepts the configuration, avoiding an N-by-N broadcast.
 func syncEnableOnNode(name string, node *model.Node) {
 	logger.Infof("Enabling site on remote node: site=%q node=%q", name, node.Name)
-	client := nodeauth.NewRestyClient(node)
-	client.SetBaseURL(node.URL)
-	resp, err := client.R().
-		Post(fmt.Sprintf("/api/sites/%s/enable", name))
+	resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "enable", nil)
 	if err != nil {
 		logger.Errorf("Remote site enable request failed: site=%q node=%q error=%v", name, node.Name, err)
 		notification.Error("Enable Remote Site Error", err.Error(), nil)
