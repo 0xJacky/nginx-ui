@@ -185,7 +185,7 @@ func TestRedactLogLineStaysLinear(t *testing.T) {
 		RedactLogLine(line)
 		return time.Since(start)
 	}
-	for _, pattern := range []string{"=", ":", `"`, `":`, "%25", "%3D", `\\`, "a=", "token=&", `"token":`, `"token":[`, `"token":{"`, "[token=", "token= ", " "} {
+	for _, pattern := range []string{"=", ":", `"`, `":`, "%25", "%3D", `\\`, "a=", "token=&", `"token":`, `"token":[`, `"token":{"`, "[token=", "token= ", " ", "code=", "state=a", `"code":`, `"code":[`, `"state":"`, `"code":" a`, `"state": `, "code=%20", "code=x%20", `state=\x20`, "response=%20", "response=eyJ%20", `"code":"\u0020`, "code=a"} {
 		short := strings.Repeat(pattern, length/len(pattern))
 		long := strings.Repeat(short, factor)
 		var growth []float64
