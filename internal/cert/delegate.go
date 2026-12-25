@@ -167,11 +167,16 @@ func pushDelegated(node *model.Node, c *model.Cert) (uint64, error) {
 	return record.ID, nil
 }
 
-// syncDelegated sends a renewed certificate to the node it was issued for.
+// syncDelegated sends a renewed certificate to the node it was issued for,
+// unless the node is disabled.
 func syncDelegated(c *model.Cert) error {
 	node, err := query.Node.FirstByID(c.DelegatedNodeID)
 	if err != nil {
 		return ErrDelegationNodeNotFound
+	}
+	if !node.Enabled {
+		logger.Infof("Skipping a disabled node in a certificate sync: certificate=%q node=%q", c.Name, node.Name)
+		return nil
 	}
 	_, err = pushDelegated(node, c)
 	return err

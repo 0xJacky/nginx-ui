@@ -82,6 +82,23 @@ notification.
   the file, rename it and then save it once more, because the rename itself is
   not sent either.
 
+## Configuration files and certificates synced to other nodes
+
+Saving a configuration file also sends it to its sync nodes and to those set for
+its directory. A rename is sent to the sync nodes of the file itself, a deletion
+to the nodes selected in the dialog. A certificate is sent to its own sync nodes
+and to those of the sites and streams that load it, whenever you save it or it
+is issued or renewed. Nginx UI reports the result of each node as a
+notification.
+
+A disabled node is skipped without a notification. Changes made while it was
+disabled are not sent later. Once you enable the node:
+
+- Save the configuration file again. Repeat a deletion or a rename on the node
+  itself.
+- Save or renew the certificate again. Otherwise the node receives it with the
+  next automatic renewal.
+
 ## DNS-01 certificates for peers
 
 The DNS-01 plugin only needs to be installed on the lead node. With a peer
@@ -90,7 +107,8 @@ selected in the node switcher, the certificate dialog of the site editor offers
 
 - validates the domain with its own DNS credentials, which never leave it;
 - sends the certificate to the peer, where the site loads it;
-- renews the certificate and sends every renewal to the peer.
+- renews the certificate and sends every renewal to the peer, unless the peer is
+  disabled at that time. Renew the certificate again after you enable the peer.
 
 On the lead node these certificates appear in the certificate list tagged
 **For &lt;node&gt;**. Deleting one stops its renewal. The files on the peer stay

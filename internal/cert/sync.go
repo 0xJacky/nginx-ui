@@ -32,7 +32,8 @@ type SyncCertificatePayload struct {
 
 // SyncToRemoteServer pushes the certificate files to the nodes configured on
 // the certificate and to the sync nodes of every site and stream that loads
-// it, so a renewal reaches each node that serves the certificate.
+// it, so a renewal reaches each node that serves the certificate. Disabled
+// nodes are skipped and stay sync targets.
 func SyncToRemoteServer(c *model.Cert) (err error) {
 	if c.SSLCertificatePath == "" || c.SSLCertificateKeyPath == "" {
 		return
@@ -70,7 +71,14 @@ func SyncToRemoteServer(c *model.Cert) (err error) {
 	}
 
 	q := query.Node
-	nodes, _ := q.Where(q.ID.In(nodeIDs...)).Find()
+	nodes, err := q.Where(q.ID.In(nodeIDs...), q.Enabled.Is(true)).Find()
+	if err != nil {
+		return
+	}
+	if len(nodes) < len(nodeIDs) {
+		logger.Infof("Skipping disabled or removed nodes in a certificate sync: certificate=%q sync_nodes=%v enabled=%d",
+			c.Name, nodeIDs, len(nodes))
+	}
 	for _, node := range nodes {
 		go func() {
 			err := deploy(node, c, payloadBytes)

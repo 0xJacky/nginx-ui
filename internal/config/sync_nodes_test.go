@@ -141,3 +141,39 @@ func TestSyncReportsARefusalOfTheNodeOnce(t *testing.T) {
 		return len(notifications(t, model.NotificationError)) > 3
 	}, 200*time.Millisecond, 20*time.Millisecond)
 }
+
+func TestSyncSkipsDisabledNodes(t *testing.T) {
+	path := setupSyncNodesTest(t)
+	enabled := newSyncNode(t, "enabled", true, accept)
+	disabled := newSyncNode(t, "disabled", false, accept)
+	inherited := newSyncNode(t, "inherited", false, accept)
+	require.NoError(t, SaveDirectorySyncTargets(filepath.Dir(path), []uint64{inherited.ID}, true))
+	nodeIDs := []uint64{enabled.ID, disabled.ID}
+	cfg := &model.Config{Name: "example.conf", Filepath: path, SyncNodeIds: nodeIDs}
+	require.NoError(t, model.UseDB().Create(cfg).Error)
+
+	runEverySync(t, cfg, []uint64{enabled.ID, disabled.ID, inherited.ID})
+
+	require.Eventually(t, func() bool {
+		return len(notifications(t, model.NotificationSuccess)) == 3
+	}, 5*time.Second, 10*time.Millisecond)
+	require.ElementsMatch(t, []string{"/api/configs", "/api/config_rename", "/api/config_delete"}, enabled.requests())
+	require.Empty(t, disabled.requests())
+	require.Empty(t, inherited.requests())
+	require.Empty(t, notifications(t, model.NotificationError))
+
+	// The disabled nodes stay sync targets, so a later save reaches them.
+	var stored model.Config
+	require.NoError(t, model.UseDB().First(&stored, cfg.ID).Error)
+	require.Equal(t, nodeIDs, stored.SyncNodeIds)
+	targets, _ := EffectiveSyncTargets(&stored)
+	require.Equal(t, []uint64{enabled.ID, disabled.ID, inherited.ID}, targets)
+
+	require.NoError(t, model.UseDB().Model(&model.Node{}).Where("id IN ?", []uint64{disabled.ID, inherited.ID}).
+		Update("enabled", true).Error)
+	require.NoError(t, SyncToRemoteServer(context.Background(), &stored, ""))
+	require.Eventually(t, func() bool {
+		return len(disabled.requests()) == 1 && len(inherited.requests()) == 1 &&
+			len(notifications(t, model.NotificationSuccess)) == 6
+	}, 5*time.Second, 10*time.Millisecond)
+}

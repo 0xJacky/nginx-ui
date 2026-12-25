@@ -37,6 +37,23 @@ func isReplicatedChange(ctx context.Context, path string) bool {
 	return true
 }
 
+// enabledSyncNodes returns the enabled nodes among syncNodeIds. A disabled node
+// is only left out of this sync and stays a stored sync target.
+func enabledSyncNodes(path string, syncNodeIds []uint64) []*model.Node {
+	syncNodeIds = lo.Uniq(syncNodeIds)
+	q := query.Node
+	nodes, err := q.Where(q.ID.In(syncNodeIds...), q.Enabled.Is(true)).Find()
+	if err != nil {
+		logger.Error(err)
+		return nil
+	}
+	if len(nodes) < len(syncNodeIds) {
+		logger.Infof("Skipping disabled or removed nodes in a config sync: path=%q sync_nodes=%v enabled=%d",
+			path, syncNodeIds, len(nodes))
+	}
+	return nodes
+}
+
 func SyncToRemoteServer(ctx context.Context, c *model.Config, userName string) (err error) {
 	return SyncToRemoteServerExcept(ctx, c, userName, nil)
 }
@@ -77,9 +94,7 @@ func SyncToRemoteServerExcept(ctx context.Context, c *model.Config, userName str
 		return
 	}
 
-	q := query.Node
-	nodes, _ := q.Where(q.ID.In(syncNodeIds...), q.Enabled.Is(true)).Find()
-	for _, node := range nodes {
+	for _, node := range enabledSyncNodes(c.Filepath, syncNodeIds) {
 		go func() {
 			err := payload.deploy(node, c, payloadBytes, userName)
 			if err != nil {
@@ -111,9 +126,7 @@ func SyncRenameOnRemoteServer(ctx context.Context, origPath, newPath string, syn
 		NewFilepath: newPath,
 	}
 
-	q := query.Node
-	nodes, _ := q.Where(q.ID.In(syncNodeIds...)).Find()
-	for _, node := range nodes {
+	for _, node := range enabledSyncNodes(origPath, syncNodeIds) {
 		go func() {
 			err := payload.rename(node)
 			if err != nil {
@@ -275,9 +288,7 @@ func SyncDeleteOnRemoteServer(ctx context.Context, deletePath string, syncNodeId
 		Filepath: deletePath,
 	}
 
-	q := query.Node
-	nodes, _ := q.Where(q.ID.In(syncNodeIds...)).Find()
-	for _, node := range nodes {
+	for _, node := range enabledSyncNodes(deletePath, syncNodeIds) {
 		go func() {
 			err := payload.delete(node)
 			if err != nil {

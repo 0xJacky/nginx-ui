@@ -81,3 +81,53 @@ func TestSyncToRemoteServerReturnsTheRedirectOfADelegatedCertificate(t *testing.
 		return len(notifications(t, db, model.NotificationError)) > 0
 	}, 200*time.Millisecond, 20*time.Millisecond)
 }
+
+func (f *fakeNode) count() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.requests)
+}
+
+func TestSyncToRemoteServerSkipsDisabledNodes(t *testing.T) {
+	db, certModel := setupSyncNodesTest(t)
+	enabled, enabledNode := newFakeNode(t, db, nil)
+	disabled, disabledNode := newFakeNode(t, db, nil)
+	require.NoError(t, db.Model(disabledNode).Update("enabled", false).Error)
+	certModel.SyncNodeIds = []uint64{enabledNode.ID, disabledNode.ID}
+	require.NoError(t, db.Create(certModel).Error)
+
+	require.NoError(t, SyncToRemoteServer(certModel))
+
+	require.Eventually(t, func() bool {
+		return len(notifications(t, db, model.NotificationSuccess)) == 1
+	}, 5*time.Second, 10*time.Millisecond)
+	require.Equal(t, 1, enabled.count())
+	require.Zero(t, disabled.count())
+	require.Empty(t, notifications(t, db, model.NotificationError))
+
+	// The disabled node stays a sync target, so a later sync reaches it.
+	var stored model.Cert
+	require.NoError(t, db.First(&stored, certModel.ID).Error)
+	require.Equal(t, []uint64{enabledNode.ID, disabledNode.ID}, stored.SyncNodeIds)
+	require.NoError(t, db.Model(disabledNode).Update("enabled", true).Error)
+	require.NoError(t, SyncToRemoteServer(&stored))
+	require.Eventually(t, func() bool {
+		return len(notifications(t, db, model.NotificationSuccess)) == 3
+	}, 5*time.Second, 10*time.Millisecond)
+	require.Equal(t, 1, disabled.count())
+}
+
+func TestSyncToRemoteServerSkipsTheDisabledNodeOfADelegatedCertificate(t *testing.T) {
+	db, certModel := setupSyncNodesTest(t)
+	fake, node := newFakeNode(t, db, nil)
+	require.NoError(t, db.Model(node).Update("enabled", false).Error)
+	certModel.DelegatedNodeID = node.ID
+
+	require.NoError(t, SyncToRemoteServer(certModel))
+	require.Zero(t, fake.count())
+	require.Empty(t, notifications(t, db, model.NotificationError))
+
+	require.NoError(t, db.Model(node).Update("enabled", true).Error)
+	require.NoError(t, SyncToRemoteServer(certModel))
+	require.Equal(t, 1, fake.count())
+}
