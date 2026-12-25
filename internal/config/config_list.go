@@ -90,6 +90,11 @@ func GetConfigList(relativePath string, filter func(file os.FileInfo) bool) ([]C
 				logger.Error("Read Symlink Error", targetPath, err)
 				continue
 			}
+			// a relative target (sites-enabled/foo.conf -> ../sites-available/foo.conf)
+			// is relative to the symlink's directory, not to the working directory
+			if !filepath.IsAbs(targetPath) {
+				targetPath = filepath.Join(resolvedPath, targetPath)
+			}
 
 			var targetInfo os.FileInfo
 			targetInfo, err = nginx.Stat(targetPath)
