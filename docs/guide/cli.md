@@ -213,6 +213,21 @@ Paths are resolved below `/api`. Query strings are preserved, but absolute URLs
 are rejected so credentials cannot be redirected to another host. Request and
 response bodies are limited to 16 MiB.
 
+## Errors
+
+When the API refuses a request, `ctl` writes the HTTP status and the message of
+the error to standard error and exits with status `1`. An error with a code
+ends with its scope and code:
+
+```text
+Nginx UI API returned HTTP 403: service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens (middleware error 40306)
+```
+
+The line starts with the date and time. When the response holds more than a
+message, such as the fields that failed validation, or is not JSON, `ctl`
+prints it unchanged. Scripts should look for the scope and code rather than the
+wording of the message.
+
 ## Token lifecycle
 
 Creating, rotating, and revoking service tokens requires an interactive

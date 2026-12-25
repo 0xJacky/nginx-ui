@@ -264,6 +264,34 @@ func TestRunLegacyRelationshipUpgradePersistsVerificationFailure(t *testing.T) {
 	assert.Zero(t, count, "a rejected confirmation must not create a credential")
 }
 
+func TestRunLegacyRelationshipUpgradeReportsARedirect(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		http.Redirect(writer, request, "/login", http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(target.Close)
+	unreachable := httptest.NewServer(http.NotFoundHandler())
+	unreachable.Close()
+
+	for name, tc := range map[string]struct{ url, code, message string }{
+		"redirecting": {target.URL, model.NodeAuthUpgradeErrorTargetRedirected, "Check the URL of the node"},
+		"unreachable": {unreachable.URL, model.NodeAuthUpgradeErrorConnectionFailed, "could not be reached"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			database := setupUpgradeControllerTest(t)
+			node := createLegacyNode(t, database, name, tc.url)
+			require.Error(t, RunLegacyRelationshipUpgrade(context.Background(), node.ID, testControllerInstanceID, time.Now()))
+
+			var stored model.Node
+			require.NoError(t, database.First(&stored, node.ID).Error)
+			assert.Equal(t, model.NodeAuthMethodLegacy, stored.AuthMethod)
+			assert.Equal(t, model.NodeAuthUpgradeStatusFailed, stored.AuthUpgradeStatus)
+			assert.Equal(t, model.NodeAuthUpgradeStepRequest, stored.AuthUpgradeStep)
+			assert.Equal(t, tc.code, stored.AuthUpgradeErrorCode)
+			assert.Contains(t, stored.AuthUpgradeError, tc.message)
+		})
+	}
+}
+
 func TestRetryLegacyRelationshipUpgradeRequeuesAFailedNode(t *testing.T) {
 	database := setupUpgradeControllerTest(t)
 	node := createLegacyNode(t, database, "failed-node", "https://node.example")

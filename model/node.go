@@ -33,6 +33,7 @@ const (
 	NodeAuthUpgradeErrorConnectionFailed       = "connection_failed"
 	NodeAuthUpgradeErrorAuthenticationRejected = "authentication_rejected"
 	NodeAuthUpgradeErrorTargetRejected         = "target_rejected"
+	NodeAuthUpgradeErrorTargetRedirected       = "target_redirected"
 	NodeAuthUpgradeErrorInvalidResponse        = "invalid_response"
 	NodeAuthUpgradeErrorInvalidConfirmation    = "invalid_confirmation"
 	NodeAuthUpgradeErrorPersistenceFailed      = "persistence_failed"

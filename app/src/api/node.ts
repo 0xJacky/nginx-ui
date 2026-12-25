@@ -21,7 +21,7 @@ export interface Node extends ModelBase {
   auth_upgrade_attempted_at?: string
   auth_upgrade_next_retry_at?: string
   auth_upgrade_completed_at?: string
-  auth_upgrade_error_code?: 'target_unsupported' | 'timeout' | 'connection_failed' | 'authentication_rejected' | 'target_rejected' | 'invalid_response' | 'invalid_confirmation' | 'persistence_failed' | 'missing_legacy_secret' | 'internal'
+  auth_upgrade_error_code?: 'target_unsupported' | 'timeout' | 'connection_failed' | 'authentication_rejected' | 'target_rejected' | 'target_redirected' | 'invalid_response' | 'invalid_confirmation' | 'persistence_failed' | 'missing_legacy_secret' | 'internal'
   auth_upgrade_error?: string
   response_at?: string
   connection_error?: string

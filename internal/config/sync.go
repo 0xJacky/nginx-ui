@@ -84,6 +84,7 @@ func SyncToRemoteServerExcept(ctx context.Context, c *model.Config, userName str
 			err := payload.deploy(node, c, payloadBytes, userName)
 			if err != nil {
 				logger.Error(err)
+				notification.Error("Sync Config Error", err.Error(), nil)
 			}
 		}()
 	}
@@ -117,6 +118,7 @@ func SyncRenameOnRemoteServer(ctx context.Context, origPath, newPath string, syn
 			err := payload.rename(node)
 			if err != nil {
 				logger.Error(err)
+				notification.Error("Rename Remote Config Error", err.Error(), nil)
 			}
 		}()
 	}
@@ -280,6 +282,7 @@ func SyncDeleteOnRemoteServer(ctx context.Context, deletePath string, syncNodeId
 			err := payload.delete(node)
 			if err != nil {
 				logger.Error(err)
+				notification.Error("Delete Remote Config Error", err.Error(), nil)
 			}
 		}()
 	}

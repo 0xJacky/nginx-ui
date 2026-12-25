@@ -113,6 +113,16 @@ nginx-ui ctl --token-file /run/secrets/nginx-ui-token api \
 查询字符串会被保留，但会拒绝绝对 URL，以防凭据被重定向到其他主机。
 请求体和响应体大小限制为 16 MiB。
 
+## 错误输出
+
+API 拒绝请求时，`ctl` 会把 HTTP 状态码和错误消息写到标准错误，并以状态 `1` 退出。带有错误码的错误，末尾会附上作用域和错误码：
+
+```text
+Nginx UI API returned HTTP 403: service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens (middleware error 40306)
+```
+
+该行以日期和时间开头。如果响应中除消息外还有其他内容（例如未通过校验的字段），或者响应不是 JSON，`ctl` 会原样输出响应。脚本应根据作用域和错误码判断，而不是消息的措辞。
+
 ## 令牌生命周期
 
 创建、轮换和吊销服务令牌需要交互式管理员令牌（包括所需的二次验证）：
