@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import type { CatalogEntry } from '@/api/plugin_marketplace'
 import type { Dns01PluginState } from '@/composables/useDns01Plugin'
+import { catalogEntryName, getMarketplaceList } from '@/api/plugin_marketplace'
 import { useDns01Plugin } from '@/composables/useDns01Plugin'
+import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
+import gettext from '@/gettext'
+import { getErrorMessage } from '@/lib/http'
 import InstallConfirmModal from '@/views/system/plugins/marketplace/InstallConfirmModal.vue'
 
 const props = withDefaults(defineProps<{
@@ -17,10 +22,72 @@ const props = withDefaults(defineProps<{
   providerCount: 0,
 })
 
+const emit = defineEmits<{
+  installed: []
+}>()
+
 const dns01 = useDns01Plugin()
 const { state, enabling, installOpen, pluginId } = dns01
+const consent = useMarketplaceConsent()
+const { message } = useGlobalApp()
+const loadingOffers = ref(false)
+const selectionOpen = ref(false)
+const offers = ref<CatalogEntry[]>([])
+const selectedId = ref<string>()
+const selectedOffer = ref<CatalogEntry>()
 
 const visible = computed(() => state.value !== 'unknown' && state.value !== 'available')
+const offerOptions = computed(() => offers.value.map(entry => ({
+  label: catalogEntryName(entry, gettext.current),
+  value: entry.id,
+})))
+
+async function installProviderPlugin() {
+  loadingOffers.value = true
+  try {
+    if (!await consent.ensureAllowed())
+      return
+
+    const result = await getMarketplaceList()
+    offers.value = result.plugins.filter(entry => {
+      if (!entry.installable_release)
+        return false
+      const capabilities = entry.installable_release.manifest?.capabilities ?? entry.capabilities ?? []
+      return capabilities.includes('dns01') || capabilities.includes('dns.records')
+    })
+    if (!offers.value.length) {
+      message.warning($gettext('No compatible DNS plugins are available to install.'))
+      return
+    }
+
+    selectedId.value = offers.value[0].id
+    if (offers.value.length === 1) {
+      confirmSelection()
+      return
+    }
+    selectionOpen.value = true
+  }
+  catch (error) {
+    message.error(getErrorMessage(error, $gettext('Failed to load the plugin marketplace')))
+  }
+  finally {
+    loadingOffers.value = false
+  }
+}
+
+function confirmSelection() {
+  const entry = offers.value.find(item => item.id === selectedId.value)
+  if (!entry)
+    return
+  selectedOffer.value = entry
+  selectionOpen.value = false
+  installOpen.value = true
+}
+
+async function onInstalled() {
+  await dns01.onInstalled()
+  emit('installed')
+}
 
 function stateLabel(value: Dns01PluginState) {
   switch (value) {
@@ -82,8 +149,9 @@ const showPluginsLink = computed(() => props.variant === 'challenge' || state.va
 </script>
 
 <template>
-  <div v-if="visible">
+  <div v-if="visible || (variant === 'providers' && state === 'available')">
     <AAlert
+      v-if="visible"
       :type="variant === 'https' ? 'info' : 'warning'"
       show-icon
       :title="title"
@@ -94,7 +162,8 @@ const showPluginsLink = computed(() => props.variant === 'challenge' || state.va
             v-if="state === 'missing'"
             type="primary"
             size="small"
-            @click="dns01.install"
+            :loading="loadingOffers"
+            @click="variant === 'providers' ? installProviderPlugin() : dns01.install()"
           >
             {{ installLabel }}
           </AButton>
@@ -108,6 +177,14 @@ const showPluginsLink = computed(() => props.variant === 'challenge' || state.va
             {{ $gettext('Enable plugin') }}
           </AButton>
           <AButton
+            v-if="variant === 'providers' && state !== 'missing'"
+            size="small"
+            :loading="loadingOffers"
+            @click="installProviderPlugin"
+          >
+            {{ installLabel }}
+          </AButton>
+          <AButton
             v-if="showPluginsLink"
             type="link"
             size="small"
@@ -119,10 +196,32 @@ const showPluginsLink = computed(() => props.variant === 'challenge' || state.va
         </AFlex>
       </template>
     </AAlert>
+    <AButton
+      v-else
+      size="small"
+      :loading="loadingOffers"
+      @click="installProviderPlugin"
+    >
+      {{ installLabel }}
+    </AButton>
+    <AModal
+      v-model:open="selectionOpen"
+      :title="$gettext('Select plugin')"
+      :ok-text="$gettext('Continue')"
+      @ok="confirmSelection"
+    >
+      <ASelect
+        v-model:value="selectedId"
+        class="w-full"
+        :aria-label="$gettext('Select plugin')"
+        :options="offerOptions"
+      />
+    </AModal>
     <InstallConfirmModal
       v-model:open="installOpen"
+      :entry="variant === 'providers' ? selectedOffer : undefined"
       :plugin-id="pluginId"
-      @installed="dns01.onInstalled"
+      @installed="onInstalled"
     />
   </div>
 </template>

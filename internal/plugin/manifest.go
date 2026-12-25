@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
@@ -51,6 +52,7 @@ var (
 // knownCapabilities lists the capability names the host can serve.
 var knownCapabilities = []string{
 	protocol.CapabilityDNS01,
+	protocol.CapabilityDNSRecords,
 	protocol.CapabilityHTTP,
 	protocol.CapabilityNotify,
 	protocol.CapabilityProbe,
@@ -472,6 +474,23 @@ func validateCapabilities(m *protocol.Manifest) error {
 	if _, ok := seen[protocol.CapabilityDNS01]; ok {
 		if err := validateDNS01(m.DNS01); err != nil {
 			return err
+		}
+	}
+	if _, ok := seen[protocol.CapabilityDNSRecords]; ok {
+		if m.DNSRecords == nil {
+			return invalidManifest("capability dns.records requires the dns_records block")
+		}
+		if err := validateDNS01(&protocol.ManifestDNS01{Providers: m.DNSRecords.Providers}); err != nil {
+			return err
+		}
+		if m.DNS01 != nil {
+			for _, records := range m.DNSRecords.Providers {
+				for _, challenge := range m.DNS01.Providers {
+					if records.Code == challenge.Code && !reflect.DeepEqual(records.Form, challenge.Form) {
+						return invalidManifest("provider %q must use the same credential form for dns01 and dns.records", records.Code)
+					}
+				}
+			}
 		}
 	}
 	if _, ok := seen[protocol.CapabilityHTTP]; ok {

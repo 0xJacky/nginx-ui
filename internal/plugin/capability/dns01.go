@@ -7,6 +7,7 @@ package capability
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"maps"
 	"slices"
@@ -23,6 +24,8 @@ import (
 	legolog "github.com/go-acme/lego/v5/log"
 	"github.com/spf13/cast"
 )
+
+var ErrDNS01CredentialOwner = errors.New("DNS credential belongs to a different plugin")
 
 const (
 	// dns01MetadataTimeout bounds the metadata calls, which never touch the
@@ -76,6 +79,9 @@ func (s *dns01Source) Providers() []dns.ProviderInfo {
 		if entry.Provider.Code == "" {
 			continue
 		}
+		if owner, ok := s.host.OwnerOf(protocol.CapabilityDNS01, entry.Provider.Code); !ok || owner != entry.PluginID {
+			continue
+		}
 		out = append(out, dns.ProviderInfo{
 			Name:     entry.Provider.Name,
 			Code:     entry.Provider.Code,
@@ -94,6 +100,9 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 	pluginID, ok := s.host.OwnerOf(protocol.CapabilityDNS01, code)
 	if !ok {
 		return nil, nil, noop, dns.ErrProviderNotFound
+	}
+	if cfg.PluginID != "" && cfg.PluginID != pluginID {
+		return nil, nil, noop, ErrDNS01CredentialOwner
 	}
 
 	caller, release, err := s.host.Acquire(ctx, pluginID)

@@ -1101,7 +1101,7 @@ func layerSettings(manifest *protocol.Manifest, values map[string]any) map[strin
 // official plugin always wins a dns01 code.
 func (m *Manager) OwnerOf(capability, code string) (string, bool) {
 	switch capability {
-	case protocol.CapabilityDNS01, protocol.CapabilityNotify, protocol.CapabilityProbe,
+	case protocol.CapabilityDNS01, protocol.CapabilityDNSRecords, protocol.CapabilityNotify, protocol.CapabilityProbe,
 		protocol.CapabilityStorage, protocol.CapabilityCertDeploy,
 		protocol.CapabilitySecurityBlocklist, protocol.CapabilityUpstreamDiscovery:
 	default:
@@ -1155,6 +1155,29 @@ func (m *Manager) DNS01Providers() []DNS01ProviderEntry {
 			continue
 		}
 		for _, provider := range item.manifest.DNS01.Providers {
+			providers = append(providers, DNS01ProviderEntry{PluginID: item.id, Provider: provider})
+		}
+	}
+	sort.Slice(providers, func(i, j int) bool {
+		if providers[i].PluginID == providers[j].PluginID {
+			return providers[i].Provider.Code < providers[j].Provider.Code
+		}
+		return providers[i].PluginID < providers[j].PluginID
+	})
+	return providers
+}
+
+// DNSRecordProviders lists every provider offered by an enabled dns.records plugin.
+func (m *Manager) DNSRecordProviders() []DNS01ProviderEntry {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	var providers []DNS01ProviderEntry
+	for _, item := range m.entries {
+		if !enabledWithCapabilityLocked(item, protocol.CapabilityDNSRecords) || item.manifest.DNSRecords == nil {
+			continue
+		}
+		for _, provider := range item.manifest.DNSRecords.Providers {
 			providers = append(providers, DNS01ProviderEntry{PluginID: item.id, Provider: provider})
 		}
 	}

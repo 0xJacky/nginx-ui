@@ -355,6 +355,7 @@ func toProviderCredential(credential *model.DnsCredential) (*Credential, error) 
 		Name:       credential.Name,
 		Provider:   credential.Provider,
 		Code:       code,
+		PluginID:   credential.Config.PluginID,
 		Values:     values,
 		Additional: additional,
 	}, nil

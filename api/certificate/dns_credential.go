@@ -88,6 +88,10 @@ func AddDnsCredential(c *gin.Context) {
 	providerCode := resolveProviderCode(json)
 	json.Config.Code = providerCode
 	json.Config.Name = json.Provider
+	json.Config.PluginID = ""
+	if provider, ok := dns.GetProvider(providerCode); ok {
+		json.Config.PluginID = provider.PluginID
+	}
 	dnsCredential := model.DnsCredential{
 		Name:         json.Name,
 		Config:       &json.Config,
@@ -124,6 +128,10 @@ func EditDnsCredential(c *gin.Context) {
 
 	json.Config.Name = json.Provider
 	json.Config.Code = resolveProviderCode(json)
+	json.Config.PluginID = ""
+	if dnsCredential.Config != nil {
+		json.Config.PluginID = dnsCredential.Config.PluginID
+	}
 	_, err = d.Where(d.ID.Eq(dnsCredential.ID)).Updates(&model.DnsCredential{
 		Name:         json.Name,
 		Config:       &json.Config,

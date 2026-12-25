@@ -309,6 +309,7 @@ func CheckAndCleanupOTA() {
 func initPluginCapabilities(ctx context.Context) {
 	manager := plugin.GetManager()
 	capability.RegisterDNS01(manager)
+	capability.RegisterDNSRecords(manager)
 	capability.RegisterNotify(manager)
 	capability.RegisterProbe(manager)
 	capability.RegisterMCP(manager)

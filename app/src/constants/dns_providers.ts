@@ -10,7 +10,7 @@ export const ALLOWED_DNS_PROVIDER_CODES = [
   'huaweicloud',
 ] as const
 
-type DNSProviderIdentifier = Pick<DNSProvider, 'code' | 'provider' | 'name'> | null
+type DNSProviderIdentifier = Pick<DNSProvider, 'code' | 'provider' | 'name' | 'record_management'> | null
 
 const allowedProviderSet = new Set<string>(ALLOWED_DNS_PROVIDER_CODES)
 
@@ -25,6 +25,8 @@ export function resolveProviderCode(provider?: DNSProviderIdentifier) {
 }
 
 export function isAllowedDnsProvider(provider?: DNSProviderIdentifier) {
+  if (typeof provider?.record_management === 'boolean')
+    return provider.record_management
   const code = resolveProviderCode(provider)
   return Boolean(code) && allowedProviderSet.has(code)
 }
@@ -34,6 +36,6 @@ export function isAllowedDnsProviderCode(value?: string | null) {
   return Boolean(normalized) && allowedProviderSet.has(normalized)
 }
 
-export function filterAllowedDnsProviders<T extends Pick<DNSProvider, 'code' | 'provider' | 'name'>>(list: T[]) {
+export function filterAllowedDnsProviders<T extends Pick<DNSProvider, 'code' | 'provider' | 'name' | 'record_management'>>(list: T[]) {
   return list.filter(item => isAllowedDnsProvider(item))
 }
