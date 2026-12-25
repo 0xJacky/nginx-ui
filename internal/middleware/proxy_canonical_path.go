@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/gin-gonic/gin"
 )
 
 // encodedPathSeparators are the escapes of the octets whose meaning in a path
@@ -67,12 +68,33 @@ func isCanonicalProxyPath(r *http.Request) bool {
 	return true
 }
 
-// hidesPathSeparator reports whether the decoded path of r would gain a
-// separator or a dot when it is decoded again, as "a%252fb" does. Such a path
-// passes isCanonicalProxyPath and reads differently behind a proxy that hands
-// on the path it decoded. A path that is escaped too often to tell counts too.
-func hidesPathSeparator(r *http.Request) bool {
-	readings, complete := nodeauth.PathReadings(r.URL.Path)
+// mayNameAnotherRoute reports whether the path of c could name another route
+// than the matched one to a server that receives it decoded, once or more
+// often. Neither a plugin path, a settings section nor an ID holds an escaped
+// separator, while the name of a site or a DNS record may.
+func mayNameAnotherRoute(c *gin.Context) bool {
+	if strings.HasPrefix(c.FullPath(), "/api/plugins/") && hidesPathSeparator(c.Request.URL.Path) {
+		return true
+	}
+	for _, param := range c.Params {
+		if param.Key != "id" && param.Key != "section" {
+			continue
+		}
+		// A question mark or a hash in the value was escaped in the path.
+		if strings.ContainsAny(param.Value, "?#") || hidesPathSeparator(param.Value) {
+			return true
+		}
+	}
+	return false
+}
+
+// hidesPathSeparator reports whether a decoded path or a part of one would
+// gain a separator or a dot when it is decoded again, as "a%252fb" does. Such
+// a path passes isCanonicalProxyPath and reads differently behind a proxy that
+// hands on the path it decoded. A path that is escaped too often to tell
+// counts too.
+func hidesPathSeparator(path string) bool {
+	readings, complete := nodeauth.PathReadings(path)
 	if !complete {
 		return true
 	}
