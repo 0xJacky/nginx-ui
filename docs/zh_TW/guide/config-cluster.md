@@ -9,6 +9,8 @@
 - 結構：`Scheme://Host(:Port)?name=環境名稱&node_secret=節點金鑰&enabled=是否啟用`
 - 範例：`http://10.0.0.1:9000?name=node1&node_secret=my-node-secret&enabled=true`
 
+請填寫節點的最終位址。只有當節點把請求重新導向到同一主機、同一路徑的 `https` 位址（連接埠不限）時，Nginx UI 才會跟隨；寫入請求還要求狀態碼為 `307` 或 `308`。
+
 
 如果您需要設定多個環境，請參考下面的設定：
 ```ini

@@ -7,6 +7,8 @@
 - 结构：`Scheme://Host(:Port)?name=环境名称&node_secret=节点密钥&enabled=是否启用`
 - 示例: `http://10.0.0.1:9000?name=node1&node_secret=my-node-secret&enabled=true`
 
+请填写节点的最终地址。只有当节点把请求重定向到同一主机、同一路径的 `https` 地址（端口不限）时，Nginx UI 才会跟随；写入请求还要求状态码为 `307` 或 `308`。
+
 
 如果您需要配置多个环境，请参考下面的配置：
 ```ini
