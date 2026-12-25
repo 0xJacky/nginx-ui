@@ -172,7 +172,7 @@ Some rows cannot be selected, and say why:
 | The certificate or its key is set in an included file | Change that file. Other files may share it. |
 | A path contains a variable, or is not a file path | Change the site by hand. |
 | The certificate is set outside a server block | Change it by hand. It also applies to other sites. |
-| The server block has another certificate with the key type of the new one | Replace that one. Nginx serves one certificate per key type, so a server with an ECDSA and an RSA certificate keeps both this way. |
+| The server block has another certificate with the key type of the new one | Replace that one. Nginx serves one certificate per key type, so a server with an ECDSA and an RSA certificate keeps both this way. If two already have that key type, remove one by hand first. |
 | The server block has another certificate whose key type cannot be read, such as one outside the Nginx configuration directory | Change the site by hand. |
 | The file cannot be read or parsed | Check its permissions and its syntax. |
 | The site is in maintenance mode | Turn maintenance mode off first. |

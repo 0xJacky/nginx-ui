@@ -154,6 +154,9 @@ type inspector struct {
 	leaves      map[string]*leafFacts
 	// enabled holds the files the links in the enabled directories lead to.
 	enabled map[string]bool
+	// enabledFiles are the files in those directories that are no symbolic
+	// links. One can be a hard link to an available file.
+	enabledFiles []os.FileInfo
 }
 
 func newInspector(certificate *Certificate) (*inspector, error) {
@@ -212,12 +215,34 @@ func (i *inspector) addEnabled(dir string) error {
 		return err
 	}
 	for _, entry := range entries {
+		path := filepath.Join(dir, entry.Name())
 		// A dangling link loads nothing.
-		if file, err := nginx.EvalSymlinks(filepath.Join(dir, entry.Name())); err == nil {
+		if file, err := nginx.EvalSymlinks(path); err == nil {
 			i.enabled[file] = true
+		}
+		if info, err := nginx.Lstat(path); err == nil && info.Mode().IsRegular() {
+			i.enabledFiles = append(i.enabledFiles, info)
 		}
 	}
 	return nil
+}
+
+// isLoaded reports whether the enabled directories lead to the file at path.
+func (i *inspector) isLoaded(path string) (bool, error) {
+	file, err := nginx.EvalSymlinks(path)
+	if err != nil {
+		return false, err
+	}
+	if i.enabled[file] {
+		return true, nil
+	}
+	info, err := nginx.Stat(path)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(i.enabledFiles, func(enabled os.FileInfo) bool {
+		return os.SameFile(enabled, info)
+	}), nil
 }
 
 func newFileRecord(namespace *model.Namespace, nodeIDs []uint64, remoteEnabled bool) fileRecord {
@@ -352,11 +377,9 @@ func (i *inspector) inspect(kind site.CertificateUsageKind, name string) (*inspe
 	} else if len(target.pairs) == 0 {
 		return nil, errNoCertificate
 	}
-	file, err := nginx.EvalSymlinks(path)
-	if err != nil {
+	if target.Loaded, err = i.isLoaded(path); err != nil {
 		return nil, err
 	}
-	target.Loaded = i.enabled[file]
 	if err := i.setStatus(target, record, enabledPath); err != nil {
 		return nil, err
 	}

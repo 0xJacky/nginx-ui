@@ -224,7 +224,7 @@ async function apply() {
                   {{ (record as ReplaceRow).target.kind === 'site' ? $gettext('Site') : $gettext('Stream') }}
                 </span>
                 <ConfigStatusTag
-                  v-if="(record as ReplaceRow).target.status !== ConfigStatus.Enabled"
+                  v-if="(record as ReplaceRow).target.status !== ConfigStatus.Enabled && (record as ReplaceRow).reason !== 'unreadable'"
                   :status="(record as ReplaceRow).target.status"
                 />
               </AFlex>

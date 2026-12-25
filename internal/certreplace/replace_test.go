@@ -628,15 +628,22 @@ func TestReplaceTestsEveryLoadedFile(t *testing.T) {
 	content := server("example.com", old)
 	e.write("sites", "renamed", content, false)
 	require.NoError(t, os.Symlink(e.path("sites-available", "renamed"), e.path("sites-enabled", "00-renamed")))
+	for name, enabled := range map[string]string{"hard": "hard", "hard-renamed": "00-hard"} {
+		e.write("sites", name, content, false)
+		require.NoError(t, os.Link(e.path("sites-available", name), e.path("sites-enabled", enabled)))
+	}
 	e.write("sites", "moved", content, true)
 	namespace := &model.Namespace{Name: "remote", DeployMode: model.DeployModeRemote}
 	require.NoError(t, e.db.Create(namespace).Error)
 	require.NoError(t, e.db.Create(&model.Site{Path: e.path("sites-available", "moved"), NamespaceID: namespace.ID}).Error)
 	settings.NginxSettings.TestConfigCmd = "false"
 
-	for _, name := range []string{"renamed", "moved"} {
+	for name, status := range map[string]config.Status{
+		"renamed": config.StatusDisabled, "moved": config.StatusDisabled,
+		"hard": config.StatusEnabled, "hard-renamed": config.StatusDisabled,
+	} {
 		target := e.preview(next.ID)[name]
-		assert.Equal(t, config.StatusDisabled, target.Status, name)
+		assert.Equal(t, status, target.Status, name)
 		assert.True(t, target.Loaded, name)
 		_, err := Replace(context.Background(), next.ID, Request{Targets: []Selection{choose(target, 0)}})
 		requireCode(t, ErrTestFailed, err)

@@ -181,9 +181,11 @@ func SyncSaved(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	release := config.LockApply()
-	content, err := nginx.ReadFile(path)
-	release()
+	content, err := func() ([]byte, error) {
+		release := config.LockApply()
+		defer release()
+		return nginx.ReadFile(path)
+	}()
 	if err != nil {
 		return err
 	}
