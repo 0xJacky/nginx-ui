@@ -18,7 +18,9 @@ type Cert struct {
 	CADir           string `json:"ca_dir" binding:"omitempty,url"`
 	RenewalInterval int    `json:"renewal_interval" binding:"min=1,max=90"`
 	// RenewAfterIssuanceDays also renews a certificate this many days after
-	// it was issued, 0 turns it off. Read it through GetRenewAfterIssuanceDays.
+	// it was issued, 0 turns it off. One day is the shortest: it outlasts the
+	// 12 hours a failed renewal waits and the hour or so by which CAs usually
+	// backdate a certificate. Read it through GetRenewAfterIssuanceDays.
 	RenewAfterIssuanceDays int `json:"renew_after_issuance_days" binding:"min=0,max=365"`
 	// RecursiveNameservers is deprecated: the DNS-01 propagation check moved
 	// into the dns01 plugin, which has a setting of its own. The value is kept

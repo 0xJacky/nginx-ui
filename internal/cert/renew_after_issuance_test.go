@@ -10,6 +10,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/go-acme/lego/v5/certcrypto"
+	"github.com/go-acme/lego/v5/certificate"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -191,6 +192,13 @@ func TestExpiryNotificationWithRenewAfterIssuance(t *testing.T) {
 		})
 	}
 
+	// The renewal job gets time to pick up a certificate that just became due.
+	setRenewalPolicy(t, RenewalPolicy{ThresholdDays: 7, AfterIssuanceDays: 35})
+	late := infoValidFrom(policyTestNotBefore, 45*day)
+	enabled := &model.Cert{Name: "example.com", AutoCert: model.AutoCertEnabled}
+	assert.Nil(t, buildExpiryNotification(enabled, late, policyTestNotBefore.Add(35*day+30*time.Minute)))
+	assert.NotNil(t, buildExpiryNotification(enabled, late, policyTestNotBefore.Add(35*day+2*time.Hour)))
+
 	// With a low threshold, the fixed stages report a renewal that is overdue.
 	setRenewalPolicy(t, RenewalPolicy{ThresholdDays: 1, AfterIssuanceDays: 15})
 	c := &model.Cert{Name: "example.com", AutoCert: model.AutoCertEnabled}
@@ -254,9 +262,39 @@ func TestAutoCertKeepsTheCooldownAfterIssuance(t *testing.T) {
 	assert.Equal(t, 2, pt.orders)
 }
 
+// An issuance interrupted after its files were written is finished without
+// another order, even when the CA backdates the certificate past the setting.
+func TestAutoCertFinishesAnInterruptedRenewalAfterIssuance(t *testing.T) {
+	pt := newPanicTest(t)
+	setRenewalPolicy(t, RenewalPolicy{ThresholdDays: 30, AfterIssuanceDays: 15})
+	record := pt.aged(t, 16*day)
+	runIssue = func(payload *ConfigPayload, log *Logger) error {
+		pt.orders++
+		issued := time.Now().Add(-16 * day)
+		_, keyPEM := pt.pair(t, payload.ServerName[0])
+		payload.Resource = &model.CertificateResource{Resource: &certificate.Resource{},
+			Certificate: selfSignedLeafPEM(t, issued, issued.Add(90*day)), PrivateKey: keyPEM}
+		require.NoError(t, payload.WriteFile(log))
+		panic("internal detail")
+	}
+
+	AutoCert()
+	assert.Equal(t, ErrIssueInterruptedAfterWrite.Error(), pt.record(t, record.ID).LastAutoRenewError)
+	pt.passCooldown(t, record.ID)
+	AutoCert()
+	assert.Empty(t, pt.record(t, record.ID).LastAutoRenewError)
+	AutoCert()
+	assert.Equal(t, 1, pt.orders)
+	assert.Equal(t, 1, pt.loads)
+}
+
 func TestSelfSignedCertificateRenewsAfterIssuance(t *testing.T) {
 	pt := newPanicTest(t)
 	setRenewalPolicy(t, RenewalPolicy{ThresholdDays: 30, AfterIssuanceDays: 1})
+	originalNginx := *settings.NginxSettings
+	t.Cleanup(func() { *settings.NginxSettings = originalNginx })
+	settings.NginxSettings.ReloadCmd = "true"
+	settings.NginxSettings.RestartCmd = "true"
 
 	dir := filepath.Join(pt.dir, "ssl", "self")
 	require.NoError(t, os.MkdirAll(dir, 0o755))
@@ -267,16 +305,18 @@ func TestSelfSignedCertificateRenewsAfterIssuance(t *testing.T) {
 		SSLCertificatePath: filepath.Join(dir, "fullchain.cer"), SSLCertificateKeyPath: filepath.Join(dir, "private.key"),
 	}
 	require.NoError(t, os.WriteFile(c.SSLCertificatePath, selfSignedLeafPEM(t, issued, issued.Add(365*day)), 0o644))
+	require.NoError(t, pt.db.Create(c).Error)
 
-	now := time.Now()
-	due, err := selfSignedRenewalDue(c, now, CurrentRenewalPolicy())
+	RenewSelfSignedCerts()
+	renewed, err := os.ReadFile(c.SSLCertificatePath)
 	require.NoError(t, err)
-	require.True(t, due)
+	info, err := GetCertInfo(c.SSLCertificatePath)
+	require.NoError(t, err)
+	assert.True(t, info.NotBefore.After(issued.Add(day)), "renewed")
+	assert.Equal(t, 1, pt.notifications(t, "Renew Certificate Success"))
 
-	certPEM, _, err := RegenerateSelfSigned(c)
+	RenewSelfSignedCerts()
+	again, err := os.ReadFile(c.SSLCertificatePath)
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(c.SSLCertificatePath, certPEM, 0o644))
-	due, err = selfSignedRenewalDue(c, now, CurrentRenewalPolicy())
-	require.NoError(t, err)
-	assert.False(t, due, "the new certificate is not due at once")
+	assert.Equal(t, renewed, again, "the new certificate is not due at once")
 }

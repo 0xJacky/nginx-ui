@@ -30,4 +30,25 @@ describe('certificate settings', () => {
     expect(row).toContain(':min="0"')
     expect(row).toContain(':max="365"')
   })
+
+  test('clearing the days turns renewal after issuance off', () => {
+    const store = readFileSync(new URL('../src/views/preference/store/index.ts', import.meta.url), 'utf8')
+    const body = store.match(/function normalizeBeforeSave\(\) \{([\s\S]*?)\n {2}\}/)?.[1] ?? ''
+    // The store needs the whole app, so only this function is run.
+    // eslint-disable-next-line no-new-func
+    const normalize = new Function('data', body)
+    for (const [value, saved] of [
+      [null, 0],
+      [0, 0],
+      [15, 15],
+    ]) {
+      const data = {
+        value: {
+          cert: { http_challenge_port: '9180', renew_after_issuance_days: value },
+        },
+      }
+      normalize(data)
+      expect(data.value.cert.renew_after_issuance_days).toBe(saved)
+    }
+  })
 })
