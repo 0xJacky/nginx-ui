@@ -63,6 +63,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'Nginx Service Management', link: '/guide/mcp-nginx' },
             { text: 'Certificate Management', link: '/guide/mcp-certificate' },
             { text: 'Upstream Status', link: '/guide/mcp-upstream' },
+            { text: 'Traffic Inspection', link: '/guide/mcp-inspect' },
           ]
         },
         {
