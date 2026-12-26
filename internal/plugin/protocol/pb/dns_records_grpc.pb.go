@@ -30,8 +30,18 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // DNSRecords manages ordinary DNS records independently of DNS-01 challenges.
+//
+// For dns.records, an enabled dns01 owner wins a provider code when it also
+// declares dns.records for that code. If an enabled dns01 owner does not
+// declare dns.records for the code, no other plugin may expose that code for
+// dns.records; a records-only plugin must use a different code. This also
+// applies to codes owned by com.nginxui.dns01, which provides over 200 DNS-01
+// providers. If no enabled dns01 plugin owns the code, the enabled
+// dns.records plugin with the lexicographically lowest id wins. Built-in DNS
+// record providers take precedence over plugins for their codes.
 type DNSRecordsClient interface {
-	// Lists records in a zone.
+	// Lists records in a zone. The plugin collects every vendor page itself;
+	// an error on any page must not be returned as a successful partial list.
 	List(ctx context.Context, in *DNSRecordsListRequest, opts ...grpc.CallOption) (*DNSRecordsListResponse, error)
 	// Creates a record.
 	Create(ctx context.Context, in *DNSRecordsCreateRequest, opts ...grpc.CallOption) (*DNSRecordsCreateResponse, error)
@@ -94,8 +104,18 @@ func (c *dNSRecordsClient) Delete(ctx context.Context, in *DNSRecordsDeleteReque
 // for forward compatibility.
 //
 // DNSRecords manages ordinary DNS records independently of DNS-01 challenges.
+//
+// For dns.records, an enabled dns01 owner wins a provider code when it also
+// declares dns.records for that code. If an enabled dns01 owner does not
+// declare dns.records for the code, no other plugin may expose that code for
+// dns.records; a records-only plugin must use a different code. This also
+// applies to codes owned by com.nginxui.dns01, which provides over 200 DNS-01
+// providers. If no enabled dns01 plugin owns the code, the enabled
+// dns.records plugin with the lexicographically lowest id wins. Built-in DNS
+// record providers take precedence over plugins for their codes.
 type DNSRecordsServer interface {
-	// Lists records in a zone.
+	// Lists records in a zone. The plugin collects every vendor page itself;
+	// an error on any page must not be returned as a successful partial list.
 	List(context.Context, *DNSRecordsListRequest) (*DNSRecordsListResponse, error)
 	// Creates a record.
 	Create(context.Context, *DNSRecordsCreateRequest) (*DNSRecordsCreateResponse, error)

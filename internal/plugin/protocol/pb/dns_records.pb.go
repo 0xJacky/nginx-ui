@@ -21,19 +21,22 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// DNSRecord is a record as returned by the vendor.
+// DNSRecord is a record as returned by the vendor. Names are relative to the
+// requested domain, using "@" for the zone apex, never fully qualified names.
 type DNSRecord struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Content       string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
-	Ttl           int32                  `protobuf:"varint,5,opt,name=ttl,proto3" json:"ttl,omitempty"`
-	Line          string                 `protobuf:"bytes,6,opt,name=line,proto3" json:"line,omitempty"`
-	Priority      *int32                 `protobuf:"varint,7,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
-	Weight        *int32                 `protobuf:"varint,8,opt,name=weight,proto3,oneof" json:"weight,omitempty"`
-	Proxied       *bool                  `protobuf:"varint,9,opt,name=proxied,proto3,oneof" json:"proxied,omitempty"`
-	Comment       string                 `protobuf:"bytes,10,opt,name=comment,proto3" json:"comment,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type    string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
+	Name    string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Content string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
+	Ttl     int32                  `protobuf:"varint,5,opt,name=ttl,proto3" json:"ttl,omitempty"`
+	// The vendor's own line code, not a display name. A method to list available
+	// line codes may be added later; it is not part of this capability today.
+	Line          string `protobuf:"bytes,6,opt,name=line,proto3" json:"line,omitempty"`
+	Priority      *int32 `protobuf:"varint,7,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
+	Weight        *int32 `protobuf:"varint,8,opt,name=weight,proto3,oneof" json:"weight,omitempty"`
+	Proxied       *bool  `protobuf:"varint,9,opt,name=proxied,proto3,oneof" json:"proxied,omitempty"`
+	Comment       string `protobuf:"bytes,10,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,18 +141,25 @@ func (x *DNSRecord) GetComment() string {
 	return ""
 }
 
-// DNSRecordInput is the desired record. Unset optional fields remain unset.
+// DNSRecordInput is the desired record. Names are relative to the requested
+// domain, using "@" for the zone apex, never fully qualified names.
+//
+// On update, an unset optional field clears its current value, including line.
+// Present optional values, including 0 or false, are applied. On creation,
+// unset optional fields use the vendor's default. An empty or omitted comment
+// clears the comment on update.
 type DNSRecordInput struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Type          string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	Ttl           int32                  `protobuf:"varint,4,opt,name=ttl,proto3" json:"ttl,omitempty"`
-	Line          *string                `protobuf:"bytes,5,opt,name=line,proto3,oneof" json:"line,omitempty"`
-	Priority      *int32                 `protobuf:"varint,6,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
-	Weight        *int32                 `protobuf:"varint,7,opt,name=weight,proto3,oneof" json:"weight,omitempty"`
-	Proxied       *bool                  `protobuf:"varint,8,opt,name=proxied,proto3,oneof" json:"proxied,omitempty"`
-	Comment       string                 `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Type    string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Content string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	Ttl     int32                  `protobuf:"varint,4,opt,name=ttl,proto3" json:"ttl,omitempty"`
+	// The vendor's own line code.
+	Line          *string `protobuf:"bytes,5,opt,name=line,proto3,oneof" json:"line,omitempty"`
+	Priority      *int32  `protobuf:"varint,6,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
+	Weight        *int32  `protobuf:"varint,7,opt,name=weight,proto3,oneof" json:"weight,omitempty"`
+	Proxied       *bool   `protobuf:"varint,8,opt,name=proxied,proto3,oneof" json:"proxied,omitempty"`
+	Comment       string  `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -249,12 +259,14 @@ func (x *DNSRecordInput) GetComment() string {
 
 // DNSRecordsListRequest names the provider, credential, zone and optional filters.
 type DNSRecordsListRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
-	Config        map[string]string      `protobuf:"bytes,2,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	Domain        string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
-	Type          string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
-	Name          string                 `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Provider string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	Config   map[string]string      `protobuf:"bytes,2,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Domain   string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
+	Type     string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	// Exact match against the relative record name; an empty filter matches
+	// every name. The apex is represented as "@".
+	Name          string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -324,7 +336,7 @@ func (x *DNSRecordsListRequest) GetName() string {
 	return ""
 }
 
-// DNSRecordsListResponse contains all matching records.
+// DNSRecordsListResponse contains all matching records across all vendor pages.
 type DNSRecordsListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Records       []*DNSRecord           `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`

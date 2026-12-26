@@ -51,7 +51,13 @@ func TestIntegrationDNSRecordsPlugin(t *testing.T) {
 			defer release()
 			require.Equal(t, transport, sup.Transport())
 
-			input := protocol.DNSRecordInput{Type: "A", Name: "www", Content: "192.0.2.1", TTL: 300}
+			line := "telecom"
+			priority, weight := 10, 2
+			proxied := true
+			input := protocol.DNSRecordInput{
+				Type: "A", Name: "www", Content: "192.0.2.1", TTL: 300,
+				Line: &line, Priority: &priority, Weight: &weight, Proxied: &proxied,
+			}
 			config := map[string]string{"DEMO_BASIC_USER": "placeholder", "DEMO_API_URL": "https://example.invalid"}
 			for _, field := range manifest.DNSRecords.Providers[0].Form.Fields {
 				if field.Key == "DEMO_API_URL" {
@@ -68,17 +74,30 @@ func TestIntegrationDNSRecordsPlugin(t *testing.T) {
 			}, &created))
 			require.NotEmpty(t, created.Record.ID)
 			input.Content = "192.0.2.2"
+			input.Line = nil
+			input.Priority = nil
+			input.Weight = nil
+			input.Proxied = nil
 			var updated protocol.DNSRecordsResult
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsUpdate, protocol.DNSRecordsUpdateParams{
 				Provider: "example-dns-demo", Config: config, Domain: "example.com", ID: created.Record.ID, Record: input,
 			}, &updated))
 			require.Equal(t, input.Content, updated.Record.Content)
+			require.Empty(t, updated.Record.Line)
+			require.Nil(t, updated.Record.Priority)
+			require.Nil(t, updated.Record.Weight)
+			require.Nil(t, updated.Record.Proxied)
 			var list protocol.DNSRecordsListResult
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
-				Provider: "example-dns-demo", Config: config, Domain: "example.com",
+				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "www",
 			}, &list))
 			require.Len(t, list.Records, 1)
 			require.Equal(t, input.Content, list.Records[0].Content)
+			var partialName protocol.DNSRecordsListResult
+			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
+				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "ww",
+			}, &partialName))
+			require.Empty(t, partialName.Records)
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsDelete, protocol.DNSRecordsDeleteParams{
 				Provider: "example-dns-demo", Config: config, Domain: "example.com", ID: created.Record.ID,
 			}, nil))

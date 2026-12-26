@@ -37,12 +37,19 @@ declares the same code for both capabilities, both declarations must use the
 same form. Translate provider names and form labels using
 [`content.locales`](./content.md#translations).
 
-Provider codes are owned by the enabled plugin that registers them. The
-built-in DNS record implementations take precedence over plugin record
-providers using the same code. A credential records its plugin owner; if a
-different plugin takes over the code, edit the credential and explicitly
-confirm the new owner before it can receive the stored values. Review the
-owner carefully: confirmation permits that plugin to use the credential.
+When an enabled `dns01` plugin owns a code and also declares `dns.records` for
+it, that plugin owns the DNS-record code even if another plugin with a lower
+ID declares `dns.records` for the same code. If the `dns01` owner does not
+declare `dns.records` for the code, no other plugin can use that code for
+records; a records-only plugin must choose a different code. The official
+DNS-01 plugin owns its more than 200 provider codes. When no enabled `dns01`
+plugin owns a code, the enabled `dns.records` plugin with the lowest ID wins.
+Built-in DNS record providers take precedence over plugins for their codes.
+
+A credential records its plugin owner; if a different plugin takes over the
+code, edit the credential and explicitly confirm the new owner before it can
+receive the stored values. Review the owner carefully: confirmation permits
+that plugin to use the credential.
 
 ## Methods
 
@@ -58,9 +65,19 @@ Never include credential values in logs or error messages.
 | `dns.records.delete` | Provider-assigned `id` | `{}` |
 
 A record contains `type`, `name`, `content` and `ttl`, and can contain `line`,
-`priority`, `weight`, `proxied` and `comment`. Responses include the
-provider-assigned `id`. Optional values may be absent; `false` and `0` are
-meaningful values when supplied.
+`priority`, `weight`, `proxied` and `comment`. Names are relative to `domain`;
+use `@` for the zone apex, not a fully qualified name. Responses include the
+provider-assigned `id`. `line` is the vendor's own line code; listing available
+lines is not part of this capability yet.
+
+The `name` list filter matches the complete relative name exactly. An empty
+filter matches all names. Plugins must fetch every vendor page and return an
+error rather than a successful partial result if fetching any page fails.
+
+For create, unset optional values use the vendor's defaults. For update,
+present optional values replace the current values; an unset optional value
+clears that value. `false` and `0` are meaningful when explicitly supplied.
+An empty or omitted `comment` clears the comment on update.
 
 ```json
 {
