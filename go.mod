@@ -44,20 +44,20 @@ require (
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/minio/selfupdate v0.6.0
 	github.com/nikoksr/notify v1.6.0
-	github.com/oschwald/maxminddb-golang/v2 v2.10.0
+	github.com/oschwald/maxminddb-golang/v2 v2.10.1
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/pkg/sftp v1.13.13
 	github.com/pquerna/otp v1.5.0
 	github.com/samber/lo v1.53.0
 	github.com/sashabaranov/go-openai v1.44.0
 	github.com/shirou/gopsutil/v4 v4.26.11
-	github.com/spf13/cast v1.10.0
+	github.com/spf13/cast v1.11.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.235
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.238
 	github.com/ulikunitz/xz v0.5.18
 	github.com/uozi-tech/cosy v1.38.0
 	github.com/uozi-tech/cosy-driver-sqlite v0.2.3
-	github.com/urfave/cli/v3 v3.16.0
+	github.com/urfave/cli/v3 v3.16.2
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
