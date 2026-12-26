@@ -101,13 +101,19 @@ backups, and its maintenance never touches the main database.
 |---|---|---|
 | events | one stored request or session; filter and group columns plus the whole event as zstd JSON | `retention_hours` (72) and the size budget |
 | findings | one finding, with the event id while that exists | `finding_retention_days` (30) |
-| rollups | one minute × kind × host: counts by status class, bytes, duration sum and max, a 10-bucket latency histogram | `finding_retention_days` |
+| rollups | one minute × kind × host: counts by status class, bytes, duration sum and max, a 15-bucket latency histogram (10 ms to 30 min) | `finding_retention_days` |
 
 The **storage policy** stores ordinary events up to `max_events_per_second`
 (50) a second, and events with a finding above info or a 5xx before them, up
 to ten times that rate. Only stored events keep their findings. Every event
 counts in the rollups, so totals and percentiles over any range are exact
 while the stored events are a sample; overview responses say which they are.
+
+Percentiles interpolate inside their histogram bucket. The open bucket above
+30 minutes is bounded only by the slowest request, so there the estimate
+moves on a log scale up to it, and one long download cannot drag p95 or p99
+with it. Rollups from before the slow buckets kept everything over 5 s in one
+bucket; on upgrade the slowest request of each row moves to its own bucket.
 
 **Bytes over time.** Nginx logs a request when it ends, so a download that
 ran for 40 minutes would put all its bytes in its last minute. A request or

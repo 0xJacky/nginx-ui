@@ -364,3 +364,92 @@ func TestPercentile(t *testing.T) {
 		t.Fatalf("p99 = %v", p)
 	}
 }
+
+func TestSlowPercentiles(t *testing.T) {
+	var r RollupRow
+	for range 1000 {
+		r.add(&Event{Kind: KindHTTP, Status: 200, Duration: 0.05}, true, 0)
+	}
+	for range 60 {
+		r.add(&Event{Kind: KindHTTP, Status: 200, Duration: 6}, true, 0)
+	}
+	// One download of 40 minutes must not drag p95 towards it.
+	r.add(&Event{Kind: KindHTTP, Status: 200, Duration: 2400}, true, 0)
+	if p := percentile(&r, 0.95); p < 5000 || p > 10_000 {
+		t.Fatalf("p95 = %v", p)
+	}
+
+	// In the open bucket the estimate stays between its bound and the max.
+	var slow RollupRow
+	for _, d := range []float64{1900, 2000, 2100, 3600} {
+		slow.add(&Event{Kind: KindHTTP, Status: 200, Duration: d}, true, 0)
+	}
+	if p := percentile(&slow, 0.5); p <= 1_800_000 || p >= 3_600_000 {
+		t.Fatalf("p50 = %v", p)
+	}
+	if p := percentile(&slow, 1); p != 3_600_000 {
+		t.Fatalf("p100 = %v", p)
+	}
+}
+
+func TestRollupsSplitTheirSlowBucket(t *testing.T) {
+	path := t.TempDir() + "/inspect.db"
+	s, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Rows from before the slow buckets, when lat9 held everything from 5 s.
+	for i := 10; i <= 14; i++ {
+		if err := s.db.Exec(fmt.Sprintf("ALTER TABLE rollups DROP COLUMN lat%d", i)).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows := []struct {
+		host        string
+		lat9, maxMs int64
+	}{
+		{"one.example", 1, 2_400_000}, // one download of 40 minutes
+		{"some.example", 3, 45_000},   // the slowest took 45 s
+		{"short.example", 2, 7000},    // all under 10 s
+	}
+	for _, row := range rows {
+		if err := s.db.Exec("INSERT INTO rollups (minute, kind, host, requests, lat9, duration_max_ms) VALUES (?, 'http', ?, ?, ?, ?)",
+			t0.Unix(), row.host, row.lat9, row.lat9, row.maxMs).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = s.Close()
+
+	s, err = OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	got := func(host string) RollupRow {
+		var r RollupRow
+		if err := s.db.Where("host = ?", host).First(&r).Error; err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	if r := got("one.example"); r.Lat9 != 0 || r.Lat14 != 1 {
+		t.Fatalf("one: %+v", r)
+	}
+	if r := got("some.example"); r.Lat9 != 2 || r.Lat11 != 1 {
+		t.Fatalf("some: %+v", r)
+	}
+	if r := got("short.example"); r.Lat9 != 2 || r.Lat10 != 0 {
+		t.Fatalf("short: %+v", r)
+	}
+
+	// New requests still add up in a carried-over row.
+	var b Batch
+	ev := request(func(e *Event) { e.Host, e.Duration = "short.example", 20 })
+	b.Add(Record{Event: ev, Result: NewDetector(0).Inspect(ev), Store: true})
+	if err := s.Write(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+	if r := got("short.example"); r.Lat10 != 1 || r.Requests != 3 {
+		t.Fatalf("after write: %+v", r)
+	}
+}

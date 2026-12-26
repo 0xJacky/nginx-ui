@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -87,8 +88,10 @@ type FindingRow struct {
 func (FindingRow) TableName() string { return "findings" }
 
 // LatencyBuckets are the upper bounds of the histogram of a rollup, in
-// milliseconds; the last bucket holds everything slower.
-var LatencyBuckets = [...]int64{10, 25, 50, 100, 250, 500, 1000, 2500, 5000}
+// milliseconds; the last bucket holds everything slower. The slow end goes
+// up to half an hour so that long downloads and streams do not share one
+// bucket with requests that took a few seconds.
+var LatencyBuckets = [...]int64{10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 30_000, 60_000, 300_000, 1_800_000}
 
 // RollupRow sums up one minute of one kind and host.
 type RollupRow struct {
@@ -122,13 +125,46 @@ type RollupRow struct {
 	Lat7              int64 `json:"-"`
 	Lat8              int64 `json:"-"`
 	Lat9              int64 `json:"-"`
+	Lat10             int64 `json:"-"`
+	Lat11             int64 `json:"-"`
+	Lat12             int64 `json:"-"`
+	Lat13             int64 `json:"-"`
+	Lat14             int64 `json:"-"`
 }
 
 // TableName keeps the table name short and stable.
 func (RollupRow) TableName() string { return "rollups" }
 
 func (r *RollupRow) latency() []*int64 {
-	return []*int64{&r.Lat0, &r.Lat1, &r.Lat2, &r.Lat3, &r.Lat4, &r.Lat5, &r.Lat6, &r.Lat7, &r.Lat8, &r.Lat9}
+	return []*int64{&r.Lat0, &r.Lat1, &r.Lat2, &r.Lat3, &r.Lat4, &r.Lat5, &r.Lat6, &r.Lat7, &r.Lat8, &r.Lat9,
+		&r.Lat10, &r.Lat11, &r.Lat12, &r.Lat13, &r.Lat14}
+}
+
+// splitSlowBucket carries over rollups written when lat9 held every request
+// of 5 s or more. Their counts cannot be split, but the slowest request of a
+// row is known: it moves to the bucket its duration belongs in, and the rest
+// stay in lat9, now 5 s to 10 s. A row with one slow request comes out exact.
+func splitSlowBucket(db *gorm.DB) error {
+	const first = 9
+	// The new columns come in as NULL on existing rows, and NULL plus a
+	// count stays NULL, so start them at zero.
+	zero := make([]string, 0, len(LatencyBuckets)-first)
+	for i := first + 1; i <= len(LatencyBuckets); i++ {
+		zero = append(zero, fmt.Sprintf("lat%d = 0", i))
+	}
+	if err := db.Exec("UPDATE rollups SET " + strings.Join(zero, ", ")).Error; err != nil {
+		return err
+	}
+	for i := len(LatencyBuckets); i > first; i-- {
+		q := fmt.Sprintf("UPDATE rollups SET lat9 = lat9 - 1, lat%d = lat%d + 1 WHERE lat9 > 0 AND duration_max_ms >= %d", i, i, LatencyBuckets[i-1])
+		if i < len(LatencyBuckets) {
+			q += fmt.Sprintf(" AND duration_max_ms < %d", LatencyBuckets[i])
+		}
+		if err := db.Exec(q).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *RollupRow) add(ev *Event, stored bool, findings int) {
@@ -249,12 +285,19 @@ func OpenStore(path string) (*Store, error) {
 	// Rollups written before the completed columns counted every request's
 	// bytes in the minute it ended, which is what those columns hold.
 	backfill := db.Migrator().HasTable(&RollupRow{}) && !db.Migrator().HasColumn(&RollupRow{}, "CompletedSent")
+	splitSlow := db.Migrator().HasTable(&RollupRow{}) && !db.Migrator().HasColumn(&RollupRow{}, "Lat14")
 	if err := db.AutoMigrate(&EventRow{}, &FindingRow{}, &RollupRow{}); err != nil {
 		_ = sqlDB.Close()
 		return nil, err
 	}
 	if backfill {
 		if err := db.Exec("UPDATE rollups SET completed_sent = bytes_sent, completed_received = bytes_received").Error; err != nil {
+			_ = sqlDB.Close()
+			return nil, err
+		}
+	}
+	if splitSlow {
+		if err := splitSlowBucket(db); err != nil {
 			_ = sqlDB.Close()
 			return nil, err
 		}
@@ -468,6 +511,11 @@ func (s *Store) Write(ctx context.Context, b *Batch) error {
 					"lat7":               gorm.Expr("lat7 + ?", row.Lat7),
 					"lat8":               gorm.Expr("lat8 + ?", row.Lat8),
 					"lat9":               gorm.Expr("lat9 + ?", row.Lat9),
+					"lat10":              gorm.Expr("lat10 + ?", row.Lat10),
+					"lat11":              gorm.Expr("lat11 + ?", row.Lat11),
+					"lat12":              gorm.Expr("lat12 + ?", row.Lat12),
+					"lat13":              gorm.Expr("lat13 + ?", row.Lat13),
+					"lat14":              gorm.Expr("lat14 + ?", row.Lat14),
 				}),
 			}).Create(row).Error
 			if err != nil {

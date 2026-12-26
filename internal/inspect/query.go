@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -369,16 +370,24 @@ func (s *Store) rollupTotals(ctx context.Context, f Filter, from, to time.Time) 
 		COALESCE(SUM(status_5xx),0) status_5xx, COALESCE(SUM(bytes_sent),0) bytes_sent,
 		COALESCE(SUM(bytes_received),0) bytes_received, COALESCE(SUM(duration_sum_ms),0) duration_sum_ms,
 		COALESCE(SUM(completed_sent),0) completed_sent, COALESCE(SUM(completed_received),0) completed_received,
-		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings,
-		COALESCE(SUM(lat0),0) lat0, COALESCE(SUM(lat1),0) lat1, COALESCE(SUM(lat2),0) lat2,
-		COALESCE(SUM(lat3),0) lat3, COALESCE(SUM(lat4),0) lat4, COALESCE(SUM(lat5),0) lat5,
-		COALESCE(SUM(lat6),0) lat6, COALESCE(SUM(lat7),0) lat7, COALESCE(SUM(lat8),0) lat8,
-		COALESCE(SUM(lat9),0) lat9`).Scan(&r).Error
+		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings` + latencySums).Scan(&r).Error
 	return r, err
 }
 
+// latencySums selects the sum of every histogram column, named after it.
+var latencySums = func() string {
+	var b strings.Builder
+	for i := range len(LatencyBuckets) + 1 {
+		fmt.Fprintf(&b, ", COALESCE(SUM(lat%d),0) lat%d", i, i)
+	}
+	return b.String()
+}()
+
 // percentile estimates a percentile from a latency histogram by linear
-// interpolation inside its bucket.
+// interpolation inside its bucket. The last bucket has no upper bound but
+// the slowest request, which may be far off, so there the estimate moves on
+// a log scale from the bucket's lower bound to that maximum: one download of
+// an hour does not drag the percentile up with it.
 func percentile(r *RollupRow, p float64) float64 {
 	counts := r.latency()
 	var total int64
@@ -396,11 +405,12 @@ func percentile(r *RollupRow, p float64) float64 {
 			if i > 0 {
 				lo = LatencyBuckets[i-1]
 			}
-			hi := r.DurationMaxMs
-			if i < len(LatencyBuckets) {
-				hi = min(LatencyBuckets[i], max(r.DurationMaxMs, lo))
-			}
 			frac := (rank - float64(seen)) / float64(*c)
+			if i == len(LatencyBuckets) {
+				hi := max(r.DurationMaxMs, lo)
+				return float64(lo) * math.Pow(float64(hi)/float64(lo), frac)
+			}
+			hi := min(LatencyBuckets[i], max(r.DurationMaxMs, lo))
 			return float64(lo) + frac*float64(hi-lo)
 		}
 		seen += *c
