@@ -335,13 +335,19 @@ type Overview struct {
 	ErrorRate     float64 `json:"error_rate"`
 	BytesSent     int64   `json:"bytes_sent"`
 	BytesReceived int64   `json:"bytes_received"`
-	AvgMs         float64 `json:"avg_ms"`
-	P50Ms         float64 `json:"p50_ms"`
-	P95Ms         float64 `json:"p95_ms"`
-	P99Ms         float64 `json:"p99_ms"`
-	MaxMs         int64   `json:"max_ms"`
-	Clients       int64   `json:"clients"`
-	Findings      int64   `json:"findings"`
+	// CompletedSent and CompletedReceived are the whole size of the requests
+	// that ended in the range; BytesSent and BytesReceived count what was
+	// transferring in it, so a long download that started before the range
+	// counts only its part.
+	CompletedSent     int64   `json:"completed_sent"`
+	CompletedReceived int64   `json:"completed_received"`
+	AvgMs             float64 `json:"avg_ms"`
+	P50Ms             float64 `json:"p50_ms"`
+	P95Ms             float64 `json:"p95_ms"`
+	P99Ms             float64 `json:"p99_ms"`
+	MaxMs             int64   `json:"max_ms"`
+	Clients           int64   `json:"clients"`
+	Findings          int64   `json:"findings"`
 	// FindingsBySeverity counts findings by severity name.
 	FindingsBySeverity map[Severity]int64 `json:"findings_by_severity"`
 }
@@ -362,6 +368,7 @@ func (s *Store) rollupTotals(ctx context.Context, f Filter, from, to time.Time) 
 		COALESCE(SUM(status_3xx),0) status_3xx, COALESCE(SUM(status_4xx),0) status_4xx,
 		COALESCE(SUM(status_5xx),0) status_5xx, COALESCE(SUM(bytes_sent),0) bytes_sent,
 		COALESCE(SUM(bytes_received),0) bytes_received, COALESCE(SUM(duration_sum_ms),0) duration_sum_ms,
+		COALESCE(SUM(completed_sent),0) completed_sent, COALESCE(SUM(completed_received),0) completed_received,
 		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings,
 		COALESCE(SUM(lat0),0) lat0, COALESCE(SUM(lat1),0) lat1, COALESCE(SUM(lat2),0) lat2,
 		COALESCE(SUM(lat3),0) lat3, COALESCE(SUM(lat4),0) lat4, COALESCE(SUM(lat5),0) lat5,
@@ -421,6 +428,7 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 			return nil, err
 		}
 		var rows []struct {
+			Ts         int64
 			Status     int
 			DurationMs int64
 			BytesSent  int64
@@ -428,11 +436,22 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 		}
 		// The histogram is built in Go so that percentiles come out the
 		// same way for both sources.
-		if err := q.Select("status, duration_ms, bytes_sent, bytes_received AS bytes_recv").Limit(200_000).Scan(&rows).Error; err != nil {
+		if err := q.Select("ts, status, duration_ms, bytes_sent, bytes_received AS bytes_recv").Limit(200_000).Scan(&rows).Error; err != nil {
 			return nil, err
 		}
+		first, end := from.Unix()/60*60, to.Unix()
 		for _, row := range rows {
 			r.add(&Event{Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent, RequestLength: row.BytesRecv, Kind: KindHTTP}, true, 0)
+			// Like the rollups, count only what was transferring in the
+			// range; the completed sizes stay whole.
+			r.BytesSent -= row.BytesSent
+			r.BytesReceived -= row.BytesRecv
+			spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, func(minute, sent, received int64) {
+				if minute >= first && minute < end {
+					r.BytesSent += sent
+					r.BytesReceived += received
+				}
+			})
 		}
 		o.Source = "events"
 		rt, err := s.rollupTotals(ctx, Filter{Kind: f.Kind, Host: f.Host}, from, to)
@@ -443,6 +462,7 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 	o.Requests, o.Stored = r.Requests, r.Stored
 	o.Status2xx, o.Status3xx, o.Status4xx, o.Status5xx = r.Status2xx, r.Status3xx, r.Status4xx, r.Status5xx
 	o.BytesSent, o.BytesReceived, o.MaxMs = r.BytesSent, r.BytesReceived, r.DurationMaxMs
+	o.CompletedSent, o.CompletedReceived = r.CompletedSent, r.CompletedReceived
 	if r.Requests > 0 {
 		o.ErrorRate = float64(r.Status5xx) / float64(r.Requests)
 		o.AvgMs = float64(r.DurationSumMs) / float64(r.Requests)
@@ -472,17 +492,21 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 
 // Point is one bucket of a time series.
 type Point struct {
-	Time      int64   `json:"time"` // Unix seconds, start of the bucket
-	Requests  int64   `json:"requests"`
-	Status2xx int64   `json:"status_2xx"`
-	Status3xx int64   `json:"status_3xx"`
-	Status4xx int64   `json:"status_4xx"`
-	Status5xx int64   `json:"status_5xx"`
-	BytesSent int64   `json:"bytes_sent"`
-	BytesRecv int64   `json:"bytes_received"`
-	AvgMs     float64 `json:"avg_ms"`
-	P95Ms     float64 `json:"p95_ms"`
-	Findings  int64   `json:"findings"`
+	Time      int64 `json:"time"` // Unix seconds, start of the bucket
+	Requests  int64 `json:"requests"`
+	Status2xx int64 `json:"status_2xx"`
+	Status3xx int64 `json:"status_3xx"`
+	Status4xx int64 `json:"status_4xx"`
+	Status5xx int64 `json:"status_5xx"`
+	BytesSent int64 `json:"bytes_sent"`
+	BytesRecv int64 `json:"bytes_received"`
+	// CompletedSent and CompletedRecv are the whole size of the requests that
+	// ended in the bucket.
+	CompletedSent int64   `json:"completed_sent"`
+	CompletedRecv int64   `json:"completed_received"`
+	AvgMs         float64 `json:"avg_ms"`
+	P95Ms         float64 `json:"p95_ms"`
+	Findings      int64   `json:"findings"`
 }
 
 // bucketFor picks a bucket size giving at most about 240 points.
@@ -535,6 +559,8 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			dst.Status5xx += src.Status5xx
 			dst.BytesSent += src.BytesSent
 			dst.BytesReceived += src.BytesReceived
+			dst.CompletedSent += src.CompletedSent
+			dst.CompletedReceived += src.CompletedReceived
 			dst.DurationSumMs += src.DurationSumMs
 			dst.DurationMaxMs = max(dst.DurationMaxMs, src.DurationMaxMs)
 			dst.Findings += src.Findings
@@ -563,7 +589,10 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			if row.Severity > 0 {
 				findings = 1
 			}
-			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000}, true, findings)
+			end := get(row.Ts / 1000)
+			end.add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000}, true, findings)
+			end.CompletedSent += row.BytesSent
+			end.CompletedReceived += row.BytesRecv
 			// The bytes go to the minutes the request was transferring.
 			spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, func(minute, sent, received int64) {
 				r := get(minute)
@@ -578,6 +607,7 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 		p := Point{Time: t}
 		if r := byTime[t]; r != nil {
 			p.Requests, p.Findings, p.BytesSent, p.BytesRecv = r.Requests, r.Findings, r.BytesSent, r.BytesReceived
+			p.CompletedSent, p.CompletedRecv = r.CompletedSent, r.CompletedReceived
 			p.Status2xx, p.Status3xx, p.Status4xx, p.Status5xx = r.Status2xx, r.Status3xx, r.Status4xx, r.Status5xx
 			if r.Requests > 0 {
 				p.AvgMs = float64(r.DurationSumMs) / float64(r.Requests)

@@ -119,6 +119,13 @@ way, and over at most the last day of a longer session, so one event never
 touches more than 1440 rollup rows. A transfer still running is not seen:
 nginx has not logged it yet.
 
+Every rollup also keeps the whole size of the requests that ended in its
+minute (`completed_sent`, `completed_received`), so the total a download
+reached stays visible: the overview reports both, and the data charts switch
+between what was transferring and what completed. Rollups written before
+these columns existed get them filled from their bytes on the first start,
+since they counted every request in the minute it ended.
+
 **No unbounded growth.** The write rate is bounded by the two limits above
 whatever nginx sends, and the size is checked every minute (two pragmas);
 when the data exceeds the budget, maintenance runs at once instead of

@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { PieSlice } from './chartOptions'
+import type { DataMode } from './components/DataChart.vue'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus, InspectTopBy } from '@/api/inspect'
 import { storeToRefs } from 'pinia'
 import inspect from '@/api/inspect'
 import { useSettingsStore } from '@/pinia'
 import { statusClassColors } from './chartOptions'
+import DataChart from './components/DataChart.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
 import PieChart from './components/PieChart.vue'
 import SeriesChart from './components/SeriesChart.vue'
-import TimeChart from './components/TimeChart.vue'
 import TopPie from './components/TopPie.vue'
 import TopTable from './components/TopTable.vue'
 import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
@@ -129,10 +130,10 @@ const statusSlices = computed<PieSlice[]>(() => {
   ].filter(s => s.value > 0)
 })
 
-function onBandwidthSelect(time: number, series: string) {
+function onBandwidthSelect(time: number, series: string, mode: DataMode) {
   router.push({
     path: '/intelligence/events',
-    query: transfersQuery(query.value, filter.value, time, bucket.value, series),
+    query: transfersQuery(query.value, filter.value, time, bucket.value, series, mode),
   })
 }
 
@@ -179,14 +180,7 @@ function onSiteSelect(time: number, host: string, seconds: number) {
     <template v-if="status?.running">
       <ARow :gutter="[16, 16]" class="mb-4">
         <ACol :xs="24" :xl="12">
-          <TimeChart
-            kind="bandwidth"
-            drillable
-            :title="$gettext('Traffic')"
-            :points="points"
-            :loading="isLoading"
-            @select="onBandwidthSelect"
-          />
+          <DataChart :title="$gettext('Traffic')" :points="points" :loading="isLoading" @select="onBandwidthSelect" />
         </ACol>
         <ACol :xs="24" :xl="12">
           <SeriesChart

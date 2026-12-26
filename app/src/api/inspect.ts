@@ -144,6 +144,9 @@ export interface InspectOverview {
   error_rate: number
   bytes_sent: number
   bytes_received: number
+  /** The whole size of the requests that ended in the range; bytes_sent and bytes_received count what was transferring in it. */
+  completed_sent: number
+  completed_received: number
   avg_ms: number
   p50_ms: number
   p95_ms: number
@@ -164,6 +167,9 @@ export interface InspectPoint {
   status_5xx: number
   bytes_sent: number
   bytes_received?: number
+  /** The whole size of the requests that ended in the bucket. */
+  completed_sent?: number
+  completed_received?: number
   avg_ms: number
   p95_ms: number
   findings: number
