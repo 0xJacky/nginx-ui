@@ -76,6 +76,17 @@ var alignments = []alignment{
 	{reflect.TypeFor[protocol.DNS01CheckResult](), "DNS01CheckResponse"},
 	{reflect.TypeFor[protocol.DNS01ValidateParams](), "DNS01ValidateRequest"},
 
+	// dns_records.go
+	{reflect.TypeFor[protocol.DNSRecord](), "DNSRecord"},
+	{reflect.TypeFor[protocol.DNSRecordInput](), "DNSRecordInput"},
+	{reflect.TypeFor[protocol.DNSRecordsListParams](), "DNSRecordsListRequest"},
+	{reflect.TypeFor[protocol.DNSRecordsListResult](), "DNSRecordsListResponse"},
+	{reflect.TypeFor[protocol.DNSRecordsCreateParams](), "DNSRecordsCreateRequest"},
+	{reflect.TypeFor[protocol.DNSRecordsUpdateParams](), "DNSRecordsUpdateRequest"},
+	{reflect.TypeFor[protocol.DNSRecordsDeleteParams](), "DNSRecordsDeleteRequest"},
+	{reflect.TypeFor[protocol.DNSRecordsResult](), "DNSRecordsCreateResponse"},
+	{reflect.TypeFor[protocol.DNSRecordsResult](), "DNSRecordsUpdateResponse"},
+
 	// http.go
 	{reflect.TypeFor[protocol.HTTPHandleParams](), "HTTPHandleRequest"},
 	{reflect.TypeFor[protocol.HTTPUser](), "HTTPUser"},
@@ -146,6 +157,7 @@ var alignments = []alignment{
 	{reflect.TypeFor[protocol.ManifestRequirement](), "ManifestRequirement"},
 	{reflect.TypeFor[protocol.ManifestCron](), "ManifestCron"},
 	{reflect.TypeFor[protocol.ManifestDNS01](), "ManifestDNS01"},
+	{reflect.TypeFor[protocol.ManifestDNSRecords](), "ManifestDNSRecords"},
 	{reflect.TypeFor[protocol.DNS01Provider](), "DNS01Provider"},
 	{reflect.TypeFor[protocol.DNS01ProviderLinks](), "DNS01ProviderLinks"},
 	{reflect.TypeFor[protocol.DNS01ProviderForm](), "DNS01ProviderForm"},
@@ -252,6 +264,10 @@ func TestMethodNamesMatchProto(t *testing.T) {
 		protocol.MethodDNS01Options,
 		protocol.MethodDNS01Check,
 		protocol.MethodDNS01Validate,
+		protocol.MethodDNSRecordsList,
+		protocol.MethodDNSRecordsCreate,
+		protocol.MethodDNSRecordsUpdate,
+		protocol.MethodDNSRecordsDelete,
 		protocol.MethodHTTPHandle,
 		protocol.MethodNotifySend,
 		protocol.MethodNotifyValidate,

@@ -34,17 +34,18 @@ type Manifest struct {
 	// Screenshots are images of the plugin in use for catalog listings.
 	Screenshots []ManifestScreenshot `json:"screenshots,omitempty"`
 
-	DNS01          *ManifestDNS01     `json:"dns01,omitempty"`
-	HTTP           *ManifestHTTP      `json:"http,omitempty"`
-	SettingsSchema *SettingsSchema    `json:"settings_schema,omitempty"`
-	Notify         *ManifestNotify    `json:"notify,omitempty"`
-	Probe          *ManifestProbe     `json:"probe,omitempty"`
-	MCP            *ManifestMCP       `json:"mcp,omitempty"`
-	Storage        *ManifestStorage   `json:"storage,omitempty"`
-	Deploy         *ManifestDeploy    `json:"deploy,omitempty"`
-	Blocklist      *ManifestBlocklist `json:"blocklist,omitempty"`
-	Discovery      *ManifestDiscovery `json:"discovery,omitempty"`
-	LogSink        *ManifestLogSink   `json:"log_sink,omitempty"`
+	DNS01          *ManifestDNS01      `json:"dns01,omitempty"`
+	DNSRecords     *ManifestDNSRecords `json:"dns_records,omitempty"`
+	HTTP           *ManifestHTTP       `json:"http,omitempty"`
+	SettingsSchema *SettingsSchema     `json:"settings_schema,omitempty"`
+	Notify         *ManifestNotify     `json:"notify,omitempty"`
+	Probe          *ManifestProbe      `json:"probe,omitempty"`
+	MCP            *ManifestMCP        `json:"mcp,omitempty"`
+	Storage        *ManifestStorage    `json:"storage,omitempty"`
+	Deploy         *ManifestDeploy     `json:"deploy,omitempty"`
+	Blocklist      *ManifestBlocklist  `json:"blocklist,omitempty"`
+	Discovery      *ManifestDiscovery  `json:"discovery,omitempty"`
+	LogSink        *ManifestLogSink    `json:"log_sink,omitempty"`
 }
 
 // ManifestI18n translates the display fields of a manifest into one
@@ -141,6 +142,11 @@ type ManifestCron struct {
 
 // ManifestDNS01 is the metadata block for the dns01 capability.
 type ManifestDNS01 struct {
+	Providers []DNS01Provider `json:"providers"`
+}
+
+// ManifestDNSRecords declares providers that manage DNS records.
+type ManifestDNSRecords struct {
 	Providers []DNS01Provider `json:"providers"`
 }
 

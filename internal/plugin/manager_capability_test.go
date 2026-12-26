@@ -177,6 +177,84 @@ func TestOwnerOfPrefersTheOfficialDNS01Plugin(t *testing.T) {
 	assert.Equal(t, OfficialDNS01PluginID, owner)
 }
 
+func TestDNSRecordsOwnerFollowsDNS01Owner(t *testing.T) {
+	t.Run("dns01 owner wins when it also declares dns.records", func(t *testing.T) {
+		m := newManager(t.TempDir())
+		recordsOnly := pluginManifest("com.a.records")
+		recordsOnly.Capabilities = []string{protocol.CapabilityDNSRecords}
+		recordsOnly.DNS01 = nil
+		recordsOnly.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+			{Name: "Records only", Code: "shared", Form: &protocol.DNS01ProviderForm{}},
+		}}
+		both := pluginManifest("com.b.both")
+		both.DNS01.Providers[0].Code = "shared"
+		both.Capabilities = append(both.Capabilities, protocol.CapabilityDNSRecords)
+		both.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+			{Name: "DNS-01 and records", Code: "shared", Form: &protocol.DNS01ProviderForm{}},
+		}}
+		addCapabilityEntry(m, recordsOnly, true, true)
+		addCapabilityEntry(m, both, true, true)
+
+		owner, ok := m.OwnerOf(protocol.CapabilityDNSRecords, "shared")
+		require.True(t, ok)
+		require.Equal(t, "com.b.both", owner)
+	})
+
+	t.Run("records-only plugins cannot take an enabled dns01 code", func(t *testing.T) {
+		m := newManager(t.TempDir())
+		recordsOnly := pluginManifest("com.a.records")
+		recordsOnly.Capabilities = []string{protocol.CapabilityDNSRecords}
+		recordsOnly.DNS01 = nil
+		recordsOnly.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+			{Name: "Records only", Code: "shared", Form: &protocol.DNS01ProviderForm{}},
+		}}
+		dns01Only := pluginManifest("com.b.dns")
+		dns01Only.DNS01.Providers[0].Code = "shared"
+		addCapabilityEntry(m, recordsOnly, true, true)
+		addCapabilityEntry(m, dns01Only, true, true)
+
+		_, ok := m.OwnerOf(protocol.CapabilityDNSRecords, "shared")
+		require.False(t, ok)
+	})
+
+	t.Run("official dns01 owner wins records when it declares both", func(t *testing.T) {
+		m := newManager(t.TempDir())
+		other := pluginManifest("com.a.both")
+		other.Capabilities = append(other.Capabilities, protocol.CapabilityDNSRecords)
+		other.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+			{Name: "Other", Code: "test", Form: &protocol.DNS01ProviderForm{}},
+		}}
+		official := pluginManifest(OfficialDNS01PluginID)
+		official.Capabilities = append(official.Capabilities, protocol.CapabilityDNSRecords)
+		official.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+			{Name: "Official", Code: "test", Form: &protocol.DNS01ProviderForm{}},
+		}}
+		addCapabilityEntry(m, other, true, true)
+		addCapabilityEntry(m, official, true, true)
+
+		owner, ok := m.OwnerOf(protocol.CapabilityDNSRecords, "test")
+		require.True(t, ok)
+		require.Equal(t, OfficialDNS01PluginID, owner)
+	})
+
+	t.Run("lowest id wins when no dns01 plugin owns the code", func(t *testing.T) {
+		m := newManager(t.TempDir())
+		for _, id := range []string{"com.b.records", "com.a.records"} {
+			records := pluginManifest(id)
+			records.Capabilities = []string{protocol.CapabilityDNSRecords}
+			records.DNS01 = nil
+			records.DNSRecords = &protocol.ManifestDNSRecords{Providers: []protocol.DNS01Provider{
+				{Name: id, Code: "shared", Form: &protocol.DNS01ProviderForm{}},
+			}}
+			addCapabilityEntry(m, records, true, true)
+		}
+
+		owner, ok := m.OwnerOf(protocol.CapabilityDNSRecords, "shared")
+		require.True(t, ok)
+		require.Equal(t, "com.a.records", owner)
+	})
+}
+
 func TestMCPToolName(t *testing.T) {
 	name := MCPToolName("io.github.example-org.cdn", "purge_cache")
 	assert.Equal(t, "io_github_example-org_cdn__purge_cache", name)

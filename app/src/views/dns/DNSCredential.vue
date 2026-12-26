@@ -1,28 +1,26 @@
 <script setup lang="tsx">
 import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
-import type { DNSProvider } from '@/api/auto_cert'
 import type { DnsCredential } from '@/api/dns_credential'
 import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import { message } from 'antdv-next'
 import auto_cert from '@/api/auto_cert'
 import dns_credential from '@/api/dns_credential'
 import { useReadOnly } from '@/composables/useReadOnly'
+import { normalizeProviderCode } from '@/constants/dns_providers'
 import { translatePluginText } from '@/plugin/text'
 import DNSChallenge from './components/DNSChallenge.vue'
 import DnsCredentialForm from './components/DnsCredentialForm.vue'
 
 const { curdProps } = useReadOnly()
+const { modal } = useGlobalApp()
 
-const dnsProviders = ref<DNSProvider[]>([])
 const refCurd = useTemplateRef('refCurd')
 
 const editorVisible = ref(false)
 const editorSaving = ref(false)
 const editorData = ref<DnsCredential>({} as DnsCredential)
-
-onMounted(async () => {
-  dnsProviders.value = await auto_cert.get_dns_providers()
-})
+const originalProviderCode = ref('')
+const originalPluginID = ref('')
 
 function ensureConfiguration(target: DnsCredential) {
   if (!target.configuration) {
@@ -41,10 +39,12 @@ async function openEditModal(record: DnsCredential) {
   try {
     const detail = await dns_credential.getItem(record.id)
     editorData.value = { ...detail }
+    originalProviderCode.value = normalizeProviderCode(detail.provider_code || detail.code)
+    originalPluginID.value = detail.plugin_id ?? ''
   }
   catch {
-    // Fall back to row data so users can still close and continue editing.
-    editorData.value = { ...record }
+    message.error($gettext('Failed to load DNS credential'))
+    return
   }
 
   ensureConfiguration(editorData.value)
@@ -78,15 +78,52 @@ async function saveEditorModal() {
       ...editorData.value,
       name,
     }
-    await dns_credential.updateItem(editorData.value.id, payload)
-
-    message.success($gettext('Save successfully'))
-    editorVisible.value = false
-    refCurd.value?.refresh()
+    const code = normalizeProviderCode(editorData.value.code)
+    if (code === originalProviderCode.value) {
+      const providers = await auto_cert.get_dns_providers()
+      const provider = providers.find(item => normalizeProviderCode(item.code) === code)
+      const currentPluginID = provider?.plugin_id ?? ''
+      if (provider && currentPluginID !== originalPluginID.value) {
+        modal.confirm({
+          title: $gettext('Confirm DNS provider ownership change'),
+          content: $gettext('The provider is now owned by %{owner}. Confirming allows it to use the credentials stored here.', {
+            owner: currentPluginID || $gettext('the built-in provider'),
+          }),
+          okText: $gettext('Confirm'),
+          cancelText: $gettext('Cancel'),
+          async onOk() {
+            try {
+              await submitEditorModal({ ...payload, confirmed_plugin_id: currentPluginID })
+            }
+            catch (error) {
+              message.error(error instanceof Error
+                ? error.message
+                : $gettext('Server error'))
+              throw error
+            }
+          },
+        })
+        return
+      }
+    }
+    await submitEditorModal(payload)
   }
   // eslint-disable-next-line ts/no-explicit-any
   catch (error: any) {
     message.error(error?.message ?? $gettext('Server error'))
+  }
+  finally {
+    editorSaving.value = false
+  }
+}
+
+async function submitEditorModal(payload: DnsCredential & { confirmed_plugin_id?: string }) {
+  editorSaving.value = true
+  try {
+    await dns_credential.updateItem(editorData.value.id, payload)
+    message.success($gettext('Save successfully'))
+    editorVisible.value = false
+    refCurd.value?.refresh()
   }
   finally {
     editorSaving.value = false

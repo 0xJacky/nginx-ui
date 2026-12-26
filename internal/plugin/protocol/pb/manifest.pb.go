@@ -98,7 +98,9 @@ type Manifest struct {
 	// Who the plugin is by. Informational: the catalog lists a community
 	// plugin by the GitHub owner of its repository, and the submission checks
 	// warn when this differs.
-	Author        string `protobuf:"bytes,34,opt,name=author,proto3" json:"author,omitempty"`
+	Author string `protobuf:"bytes,34,opt,name=author,proto3" json:"author,omitempty"`
+	// Providers that support ordinary DNS record management.
+	DnsRecords    *ManifestDNSRecords `protobuf:"bytes,35,opt,name=dns_records,json=dnsRecords,proto3" json:"dns_records,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -369,6 +371,13 @@ func (x *Manifest) GetAuthor() string {
 		return x.Author
 	}
 	return ""
+}
+
+func (x *Manifest) GetDnsRecords() *ManifestDNSRecords {
+	if x != nil {
+		return x.DnsRecords
+	}
+	return nil
 }
 
 // ManifestScreenshot is one image of a catalog listing. The paths are
@@ -1039,6 +1048,51 @@ func (x *ManifestDNS01) GetProviders() []*DNS01Provider {
 	return nil
 }
 
+// ManifestDNSRecords declares providers that manage DNS records.
+type ManifestDNSRecords struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Providers     []*DNS01Provider       `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ManifestDNSRecords) Reset() {
+	*x = ManifestDNSRecords{}
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ManifestDNSRecords) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ManifestDNSRecords) ProtoMessage() {}
+
+func (x *ManifestDNSRecords) ProtoReflect() protoreflect.Message {
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ManifestDNSRecords.ProtoReflect.Descriptor instead.
+func (*ManifestDNSRecords) Descriptor() ([]byte, []int) {
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ManifestDNSRecords) GetProviders() []*DNS01Provider {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
 // DNS01Provider describes one vendor a plugin can solve DNS-01 for.
 type DNS01Provider struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1058,7 +1112,7 @@ type DNS01Provider struct {
 
 func (x *DNS01Provider) Reset() {
 	*x = DNS01Provider{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[11]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1070,7 +1124,7 @@ func (x *DNS01Provider) String() string {
 func (*DNS01Provider) ProtoMessage() {}
 
 func (x *DNS01Provider) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[11]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1083,7 +1137,7 @@ func (x *DNS01Provider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DNS01Provider.ProtoReflect.Descriptor instead.
 func (*DNS01Provider) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{11}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DNS01Provider) GetName() string {
@@ -1138,7 +1192,7 @@ type DNS01ProviderLinks struct {
 
 func (x *DNS01ProviderLinks) Reset() {
 	*x = DNS01ProviderLinks{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[12]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1150,7 +1204,7 @@ func (x *DNS01ProviderLinks) String() string {
 func (*DNS01ProviderLinks) ProtoMessage() {}
 
 func (x *DNS01ProviderLinks) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[12]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1163,7 +1217,7 @@ func (x *DNS01ProviderLinks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DNS01ProviderLinks.ProtoReflect.Descriptor instead.
 func (*DNS01ProviderLinks) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{12}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DNS01ProviderLinks) GetApi() string {
@@ -1186,7 +1240,7 @@ type DNS01ProviderForm struct {
 
 func (x *DNS01ProviderForm) Reset() {
 	*x = DNS01ProviderForm{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[13]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1252,7 @@ func (x *DNS01ProviderForm) String() string {
 func (*DNS01ProviderForm) ProtoMessage() {}
 
 func (x *DNS01ProviderForm) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[13]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1265,7 @@ func (x *DNS01ProviderForm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DNS01ProviderForm.ProtoReflect.Descriptor instead.
 func (*DNS01ProviderForm) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{13}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DNS01ProviderForm) GetFields() []*DNS01ProviderField {
@@ -1254,7 +1308,7 @@ type DNS01ProviderField struct {
 
 func (x *DNS01ProviderField) Reset() {
 	*x = DNS01ProviderField{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[14]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1266,7 +1320,7 @@ func (x *DNS01ProviderField) String() string {
 func (*DNS01ProviderField) ProtoMessage() {}
 
 func (x *DNS01ProviderField) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[14]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1279,7 +1333,7 @@ func (x *DNS01ProviderField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DNS01ProviderField.ProtoReflect.Descriptor instead.
 func (*DNS01ProviderField) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{14}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DNS01ProviderField) GetKey() string {
@@ -1361,7 +1415,7 @@ type DNS01ProviderMethod struct {
 
 func (x *DNS01ProviderMethod) Reset() {
 	*x = DNS01ProviderMethod{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[15]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1373,7 +1427,7 @@ func (x *DNS01ProviderMethod) String() string {
 func (*DNS01ProviderMethod) ProtoMessage() {}
 
 func (x *DNS01ProviderMethod) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[15]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1386,7 +1440,7 @@ func (x *DNS01ProviderMethod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DNS01ProviderMethod.ProtoReflect.Descriptor instead.
 func (*DNS01ProviderMethod) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{15}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DNS01ProviderMethod) GetName() string {
@@ -1428,7 +1482,7 @@ type ManifestHTTP struct {
 
 func (x *ManifestHTTP) Reset() {
 	*x = ManifestHTTP{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[16]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1440,7 +1494,7 @@ func (x *ManifestHTTP) String() string {
 func (*ManifestHTTP) ProtoMessage() {}
 
 func (x *ManifestHTTP) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[16]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1453,7 +1507,7 @@ func (x *ManifestHTTP) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestHTTP.ProtoReflect.Descriptor instead.
 func (*ManifestHTTP) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{16}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ManifestHTTP) GetListen() string {
@@ -1473,7 +1527,7 @@ type ManifestNotify struct {
 
 func (x *ManifestNotify) Reset() {
 	*x = ManifestNotify{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[17]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1485,7 +1539,7 @@ func (x *ManifestNotify) String() string {
 func (*ManifestNotify) ProtoMessage() {}
 
 func (x *ManifestNotify) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[17]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1498,7 +1552,7 @@ func (x *ManifestNotify) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestNotify.ProtoReflect.Descriptor instead.
 func (*ManifestNotify) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{17}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ManifestNotify) GetChannels() []*NotifyChannel {
@@ -1523,7 +1577,7 @@ type NotifyChannel struct {
 
 func (x *NotifyChannel) Reset() {
 	*x = NotifyChannel{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[18]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +1589,7 @@ func (x *NotifyChannel) String() string {
 func (*NotifyChannel) ProtoMessage() {}
 
 func (x *NotifyChannel) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[18]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1602,7 @@ func (x *NotifyChannel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyChannel.ProtoReflect.Descriptor instead.
 func (*NotifyChannel) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{18}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *NotifyChannel) GetCode() string {
@@ -1582,7 +1636,7 @@ type ManifestProbe struct {
 
 func (x *ManifestProbe) Reset() {
 	*x = ManifestProbe{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[19]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1594,7 +1648,7 @@ func (x *ManifestProbe) String() string {
 func (*ManifestProbe) ProtoMessage() {}
 
 func (x *ManifestProbe) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[19]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1607,7 +1661,7 @@ func (x *ManifestProbe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestProbe.ProtoReflect.Descriptor instead.
 func (*ManifestProbe) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{19}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ManifestProbe) GetKinds() []*ProbeKind {
@@ -1631,7 +1685,7 @@ type ProbeKind struct {
 
 func (x *ProbeKind) Reset() {
 	*x = ProbeKind{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[20]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1643,7 +1697,7 @@ func (x *ProbeKind) String() string {
 func (*ProbeKind) ProtoMessage() {}
 
 func (x *ProbeKind) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[20]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1656,7 +1710,7 @@ func (x *ProbeKind) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeKind.ProtoReflect.Descriptor instead.
 func (*ProbeKind) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{20}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ProbeKind) GetCode() string {
@@ -1690,7 +1744,7 @@ type ManifestStorage struct {
 
 func (x *ManifestStorage) Reset() {
 	*x = ManifestStorage{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[21]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1702,7 +1756,7 @@ func (x *ManifestStorage) String() string {
 func (*ManifestStorage) ProtoMessage() {}
 
 func (x *ManifestStorage) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[21]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1715,7 +1769,7 @@ func (x *ManifestStorage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestStorage.ProtoReflect.Descriptor instead.
 func (*ManifestStorage) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{21}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ManifestStorage) GetBackends() []*StorageBackend {
@@ -1739,7 +1793,7 @@ type StorageBackend struct {
 
 func (x *StorageBackend) Reset() {
 	*x = StorageBackend{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[22]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1751,7 +1805,7 @@ func (x *StorageBackend) String() string {
 func (*StorageBackend) ProtoMessage() {}
 
 func (x *StorageBackend) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[22]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1764,7 +1818,7 @@ func (x *StorageBackend) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageBackend.ProtoReflect.Descriptor instead.
 func (*StorageBackend) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{22}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *StorageBackend) GetCode() string {
@@ -1798,7 +1852,7 @@ type ManifestDeploy struct {
 
 func (x *ManifestDeploy) Reset() {
 	*x = ManifestDeploy{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[23]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1810,7 +1864,7 @@ func (x *ManifestDeploy) String() string {
 func (*ManifestDeploy) ProtoMessage() {}
 
 func (x *ManifestDeploy) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[23]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1823,7 +1877,7 @@ func (x *ManifestDeploy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestDeploy.ProtoReflect.Descriptor instead.
 func (*ManifestDeploy) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{23}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ManifestDeploy) GetTargets() []*DeployTarget {
@@ -1848,7 +1902,7 @@ type DeployTarget struct {
 
 func (x *DeployTarget) Reset() {
 	*x = DeployTarget{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[24]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1860,7 +1914,7 @@ func (x *DeployTarget) String() string {
 func (*DeployTarget) ProtoMessage() {}
 
 func (x *DeployTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[24]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1873,7 +1927,7 @@ func (x *DeployTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployTarget.ProtoReflect.Descriptor instead.
 func (*DeployTarget) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{24}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeployTarget) GetCode() string {
@@ -1908,7 +1962,7 @@ type ManifestBlocklist struct {
 
 func (x *ManifestBlocklist) Reset() {
 	*x = ManifestBlocklist{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[25]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1920,7 +1974,7 @@ func (x *ManifestBlocklist) String() string {
 func (*ManifestBlocklist) ProtoMessage() {}
 
 func (x *ManifestBlocklist) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[25]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1933,7 +1987,7 @@ func (x *ManifestBlocklist) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestBlocklist.ProtoReflect.Descriptor instead.
 func (*ManifestBlocklist) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{25}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ManifestBlocklist) GetSources() []*BlocklistSource {
@@ -1962,7 +2016,7 @@ type BlocklistSource struct {
 
 func (x *BlocklistSource) Reset() {
 	*x = BlocklistSource{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[26]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1974,7 +2028,7 @@ func (x *BlocklistSource) String() string {
 func (*BlocklistSource) ProtoMessage() {}
 
 func (x *BlocklistSource) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[26]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1987,7 +2041,7 @@ func (x *BlocklistSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlocklistSource.ProtoReflect.Descriptor instead.
 func (*BlocklistSource) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{26}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *BlocklistSource) GetCode() string {
@@ -2029,7 +2083,7 @@ type ManifestDiscovery struct {
 
 func (x *ManifestDiscovery) Reset() {
 	*x = ManifestDiscovery{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[27]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2041,7 +2095,7 @@ func (x *ManifestDiscovery) String() string {
 func (*ManifestDiscovery) ProtoMessage() {}
 
 func (x *ManifestDiscovery) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[27]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2054,7 +2108,7 @@ func (x *ManifestDiscovery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestDiscovery.ProtoReflect.Descriptor instead.
 func (*ManifestDiscovery) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{27}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ManifestDiscovery) GetProviders() []*DiscoveryProvider {
@@ -2078,7 +2132,7 @@ type DiscoveryProvider struct {
 
 func (x *DiscoveryProvider) Reset() {
 	*x = DiscoveryProvider{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[28]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2090,7 +2144,7 @@ func (x *DiscoveryProvider) String() string {
 func (*DiscoveryProvider) ProtoMessage() {}
 
 func (x *DiscoveryProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[28]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2103,7 +2157,7 @@ func (x *DiscoveryProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoveryProvider.ProtoReflect.Descriptor instead.
 func (*DiscoveryProvider) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{28}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *DiscoveryProvider) GetCode() string {
@@ -2145,7 +2199,7 @@ type ManifestLogSink struct {
 
 func (x *ManifestLogSink) Reset() {
 	*x = ManifestLogSink{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[29]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2157,7 +2211,7 @@ func (x *ManifestLogSink) String() string {
 func (*ManifestLogSink) ProtoMessage() {}
 
 func (x *ManifestLogSink) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[29]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2170,7 +2224,7 @@ func (x *ManifestLogSink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestLogSink.ProtoReflect.Descriptor instead.
 func (*ManifestLogSink) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{29}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ManifestLogSink) GetBatchSize() int32 {
@@ -2206,7 +2260,7 @@ type ConfigurationSchema struct {
 
 func (x *ConfigurationSchema) Reset() {
 	*x = ConfigurationSchema{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[30]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2218,7 +2272,7 @@ func (x *ConfigurationSchema) String() string {
 func (*ConfigurationSchema) ProtoMessage() {}
 
 func (x *ConfigurationSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[30]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2231,7 +2285,7 @@ func (x *ConfigurationSchema) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigurationSchema.ProtoReflect.Descriptor instead.
 func (*ConfigurationSchema) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{30}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ConfigurationSchema) GetFields() []*ConfigurationField {
@@ -2260,7 +2314,7 @@ type ConfigurationField struct {
 
 func (x *ConfigurationField) Reset() {
 	*x = ConfigurationField{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[31]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2272,7 +2326,7 @@ func (x *ConfigurationField) String() string {
 func (*ConfigurationField) ProtoMessage() {}
 
 func (x *ConfigurationField) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[31]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2285,7 +2339,7 @@ func (x *ConfigurationField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigurationField.ProtoReflect.Descriptor instead.
 func (*ConfigurationField) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{31}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ConfigurationField) GetKey() string {
@@ -2340,7 +2394,7 @@ type ManifestMCP struct {
 
 func (x *ManifestMCP) Reset() {
 	*x = ManifestMCP{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[32]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2352,7 +2406,7 @@ func (x *ManifestMCP) String() string {
 func (*ManifestMCP) ProtoMessage() {}
 
 func (x *ManifestMCP) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[32]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2365,7 +2419,7 @@ func (x *ManifestMCP) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManifestMCP.ProtoReflect.Descriptor instead.
 func (*ManifestMCP) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{32}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ManifestMCP) GetTools() []*MCPTool {
@@ -2390,7 +2444,7 @@ type MCPTool struct {
 
 func (x *MCPTool) Reset() {
 	*x = MCPTool{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[33]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2402,7 +2456,7 @@ func (x *MCPTool) String() string {
 func (*MCPTool) ProtoMessage() {}
 
 func (x *MCPTool) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[33]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2415,7 +2469,7 @@ func (x *MCPTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MCPTool.ProtoReflect.Descriptor instead.
 func (*MCPTool) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{33}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *MCPTool) GetName() string {
@@ -2454,7 +2508,7 @@ type SettingsSchema struct {
 
 func (x *SettingsSchema) Reset() {
 	*x = SettingsSchema{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[34]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2466,7 +2520,7 @@ func (x *SettingsSchema) String() string {
 func (*SettingsSchema) ProtoMessage() {}
 
 func (x *SettingsSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[34]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2479,7 +2533,7 @@ func (x *SettingsSchema) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsSchema.ProtoReflect.Descriptor instead.
 func (*SettingsSchema) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{34}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SettingsSchema) GetHeader() string {
@@ -2522,7 +2576,7 @@ type SettingsTest struct {
 
 func (x *SettingsTest) Reset() {
 	*x = SettingsTest{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2534,7 +2588,7 @@ func (x *SettingsTest) String() string {
 func (*SettingsTest) ProtoMessage() {}
 
 func (x *SettingsTest) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[35]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2547,7 +2601,7 @@ func (x *SettingsTest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsTest.ProtoReflect.Descriptor instead.
 func (*SettingsTest) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{35}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SettingsTest) GetTimeoutSeconds() int32 {
@@ -2589,7 +2643,7 @@ type SettingsField struct {
 
 func (x *SettingsField) Reset() {
 	*x = SettingsField{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2601,7 +2655,7 @@ func (x *SettingsField) String() string {
 func (*SettingsField) ProtoMessage() {}
 
 func (x *SettingsField) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[36]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2614,7 +2668,7 @@ func (x *SettingsField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsField.ProtoReflect.Descriptor instead.
 func (*SettingsField) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{36}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SettingsField) GetKey() string {
@@ -2684,7 +2738,7 @@ type SettingsOption struct {
 
 func (x *SettingsOption) Reset() {
 	*x = SettingsOption{}
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2696,7 +2750,7 @@ func (x *SettingsOption) String() string {
 func (*SettingsOption) ProtoMessage() {}
 
 func (x *SettingsOption) ProtoReflect() protoreflect.Message {
-	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[37]
+	mi := &file_nginxui_plugin_v1_manifest_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2709,7 +2763,7 @@ func (x *SettingsOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsOption.ProtoReflect.Descriptor instead.
 func (*SettingsOption) Descriptor() ([]byte, []int) {
-	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{37}
+	return file_nginxui_plugin_v1_manifest_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SettingsOption) GetValue() string {
@@ -2730,7 +2784,7 @@ var File_nginxui_plugin_v1_manifest_proto protoreflect.FileDescriptor
 
 const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\n" +
-	" nginxui/plugin/v1/manifest.proto\x12\x11nginxui.plugin.v1\x1a\x1cgoogle/protobuf/struct.proto\"\xbc\x0e\n" +
+	" nginxui/plugin/v1/manifest.proto\x12\x11nginxui.plugin.v1\x1a\x1cgoogle/protobuf/struct.proto\"\x84\x0f\n" +
 	"\bManifest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -2767,7 +2821,9 @@ const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\tconflicts\x18\x1f \x03(\tR\tconflicts\x12a\n" +
 	"\x12permission_reasons\x18  \x03(\v22.nginxui.plugin.v1.Manifest.PermissionReasonsEntryR\x11permissionReasons\x12G\n" +
 	"\vscreenshots\x18! \x03(\v2%.nginxui.plugin.v1.ManifestScreenshotR\vscreenshots\x12\x16\n" +
-	"\x06author\x18\" \x01(\tR\x06author\x1aX\n" +
+	"\x06author\x18\" \x01(\tR\x06author\x12F\n" +
+	"\vdns_records\x18# \x01(\v2%.nginxui.plugin.v1.ManifestDNSRecordsR\n" +
+	"dnsRecords\x1aX\n" +
 	"\tI18nEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x125\n" +
 	"\x05value\x18\x02 \x01(\v2\x1f.nginxui.plugin.v1.ManifestI18nR\x05value:\x028\x01\x1aD\n" +
@@ -2838,6 +2894,8 @@ const file_nginxui_plugin_v1_manifest_proto_rawDesc = "" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x16\n" +
 	"\x06method\x18\x03 \x01(\tR\x06method\"O\n" +
 	"\rManifestDNS01\x12>\n" +
+	"\tproviders\x18\x01 \x03(\v2 .nginxui.plugin.v1.DNS01ProviderR\tproviders\"T\n" +
+	"\x12ManifestDNSRecords\x12>\n" +
 	"\tproviders\x18\x01 \x03(\v2 .nginxui.plugin.v1.DNS01ProviderR\tproviders\"\xbd\x02\n" +
 	"\rDNS01Provider\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
@@ -2960,7 +3018,7 @@ func file_nginxui_plugin_v1_manifest_proto_rawDescGZIP() []byte {
 	return file_nginxui_plugin_v1_manifest_proto_rawDescData
 }
 
-var file_nginxui_plugin_v1_manifest_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_nginxui_plugin_v1_manifest_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_nginxui_plugin_v1_manifest_proto_goTypes = []any{
 	(*Manifest)(nil),            // 0: nginxui.plugin.v1.Manifest
 	(*ManifestScreenshot)(nil),  // 1: nginxui.plugin.v1.ManifestScreenshot
@@ -2973,44 +3031,45 @@ var file_nginxui_plugin_v1_manifest_proto_goTypes = []any{
 	(*ManifestRequirement)(nil), // 8: nginxui.plugin.v1.ManifestRequirement
 	(*ManifestCron)(nil),        // 9: nginxui.plugin.v1.ManifestCron
 	(*ManifestDNS01)(nil),       // 10: nginxui.plugin.v1.ManifestDNS01
-	(*DNS01Provider)(nil),       // 11: nginxui.plugin.v1.DNS01Provider
-	(*DNS01ProviderLinks)(nil),  // 12: nginxui.plugin.v1.DNS01ProviderLinks
-	(*DNS01ProviderForm)(nil),   // 13: nginxui.plugin.v1.DNS01ProviderForm
-	(*DNS01ProviderField)(nil),  // 14: nginxui.plugin.v1.DNS01ProviderField
-	(*DNS01ProviderMethod)(nil), // 15: nginxui.plugin.v1.DNS01ProviderMethod
-	(*ManifestHTTP)(nil),        // 16: nginxui.plugin.v1.ManifestHTTP
-	(*ManifestNotify)(nil),      // 17: nginxui.plugin.v1.ManifestNotify
-	(*NotifyChannel)(nil),       // 18: nginxui.plugin.v1.NotifyChannel
-	(*ManifestProbe)(nil),       // 19: nginxui.plugin.v1.ManifestProbe
-	(*ProbeKind)(nil),           // 20: nginxui.plugin.v1.ProbeKind
-	(*ManifestStorage)(nil),     // 21: nginxui.plugin.v1.ManifestStorage
-	(*StorageBackend)(nil),      // 22: nginxui.plugin.v1.StorageBackend
-	(*ManifestDeploy)(nil),      // 23: nginxui.plugin.v1.ManifestDeploy
-	(*DeployTarget)(nil),        // 24: nginxui.plugin.v1.DeployTarget
-	(*ManifestBlocklist)(nil),   // 25: nginxui.plugin.v1.ManifestBlocklist
-	(*BlocklistSource)(nil),     // 26: nginxui.plugin.v1.BlocklistSource
-	(*ManifestDiscovery)(nil),   // 27: nginxui.plugin.v1.ManifestDiscovery
-	(*DiscoveryProvider)(nil),   // 28: nginxui.plugin.v1.DiscoveryProvider
-	(*ManifestLogSink)(nil),     // 29: nginxui.plugin.v1.ManifestLogSink
-	(*ConfigurationSchema)(nil), // 30: nginxui.plugin.v1.ConfigurationSchema
-	(*ConfigurationField)(nil),  // 31: nginxui.plugin.v1.ConfigurationField
-	(*ManifestMCP)(nil),         // 32: nginxui.plugin.v1.ManifestMCP
-	(*MCPTool)(nil),             // 33: nginxui.plugin.v1.MCPTool
-	(*SettingsSchema)(nil),      // 34: nginxui.plugin.v1.SettingsSchema
-	(*SettingsTest)(nil),        // 35: nginxui.plugin.v1.SettingsTest
-	(*SettingsField)(nil),       // 36: nginxui.plugin.v1.SettingsField
-	(*SettingsOption)(nil),      // 37: nginxui.plugin.v1.SettingsOption
-	nil,                         // 38: nginxui.plugin.v1.Manifest.I18nEntry
-	nil,                         // 39: nginxui.plugin.v1.Manifest.PermissionReasonsEntry
-	nil,                         // 40: nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
-	nil,                         // 41: nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
-	nil,                         // 42: nginxui.plugin.v1.ManifestServer.ExecutablesEntry
-	nil,                         // 43: nginxui.plugin.v1.ManifestWebapp.SharedEntry
-	nil,                         // 44: nginxui.plugin.v1.ManifestWebapp.ChunksEntry
-	nil,                         // 45: nginxui.plugin.v1.ManifestPage.TitleEntry
-	nil,                         // 46: nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
-	(*structpb.Struct)(nil),     // 47: google.protobuf.Struct
-	(*structpb.Value)(nil),      // 48: google.protobuf.Value
+	(*ManifestDNSRecords)(nil),  // 11: nginxui.plugin.v1.ManifestDNSRecords
+	(*DNS01Provider)(nil),       // 12: nginxui.plugin.v1.DNS01Provider
+	(*DNS01ProviderLinks)(nil),  // 13: nginxui.plugin.v1.DNS01ProviderLinks
+	(*DNS01ProviderForm)(nil),   // 14: nginxui.plugin.v1.DNS01ProviderForm
+	(*DNS01ProviderField)(nil),  // 15: nginxui.plugin.v1.DNS01ProviderField
+	(*DNS01ProviderMethod)(nil), // 16: nginxui.plugin.v1.DNS01ProviderMethod
+	(*ManifestHTTP)(nil),        // 17: nginxui.plugin.v1.ManifestHTTP
+	(*ManifestNotify)(nil),      // 18: nginxui.plugin.v1.ManifestNotify
+	(*NotifyChannel)(nil),       // 19: nginxui.plugin.v1.NotifyChannel
+	(*ManifestProbe)(nil),       // 20: nginxui.plugin.v1.ManifestProbe
+	(*ProbeKind)(nil),           // 21: nginxui.plugin.v1.ProbeKind
+	(*ManifestStorage)(nil),     // 22: nginxui.plugin.v1.ManifestStorage
+	(*StorageBackend)(nil),      // 23: nginxui.plugin.v1.StorageBackend
+	(*ManifestDeploy)(nil),      // 24: nginxui.plugin.v1.ManifestDeploy
+	(*DeployTarget)(nil),        // 25: nginxui.plugin.v1.DeployTarget
+	(*ManifestBlocklist)(nil),   // 26: nginxui.plugin.v1.ManifestBlocklist
+	(*BlocklistSource)(nil),     // 27: nginxui.plugin.v1.BlocklistSource
+	(*ManifestDiscovery)(nil),   // 28: nginxui.plugin.v1.ManifestDiscovery
+	(*DiscoveryProvider)(nil),   // 29: nginxui.plugin.v1.DiscoveryProvider
+	(*ManifestLogSink)(nil),     // 30: nginxui.plugin.v1.ManifestLogSink
+	(*ConfigurationSchema)(nil), // 31: nginxui.plugin.v1.ConfigurationSchema
+	(*ConfigurationField)(nil),  // 32: nginxui.plugin.v1.ConfigurationField
+	(*ManifestMCP)(nil),         // 33: nginxui.plugin.v1.ManifestMCP
+	(*MCPTool)(nil),             // 34: nginxui.plugin.v1.MCPTool
+	(*SettingsSchema)(nil),      // 35: nginxui.plugin.v1.SettingsSchema
+	(*SettingsTest)(nil),        // 36: nginxui.plugin.v1.SettingsTest
+	(*SettingsField)(nil),       // 37: nginxui.plugin.v1.SettingsField
+	(*SettingsOption)(nil),      // 38: nginxui.plugin.v1.SettingsOption
+	nil,                         // 39: nginxui.plugin.v1.Manifest.I18nEntry
+	nil,                         // 40: nginxui.plugin.v1.Manifest.PermissionReasonsEntry
+	nil,                         // 41: nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
+	nil,                         // 42: nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
+	nil,                         // 43: nginxui.plugin.v1.ManifestServer.ExecutablesEntry
+	nil,                         // 44: nginxui.plugin.v1.ManifestWebapp.SharedEntry
+	nil,                         // 45: nginxui.plugin.v1.ManifestWebapp.ChunksEntry
+	nil,                         // 46: nginxui.plugin.v1.ManifestPage.TitleEntry
+	nil,                         // 47: nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
+	(*structpb.Struct)(nil),     // 48: google.protobuf.Struct
+	(*structpb.Value)(nil),      // 49: google.protobuf.Value
 }
 var file_nginxui_plugin_v1_manifest_proto_depIdxs = []int32{
 	3,  // 0: nginxui.plugin.v1.Manifest.server:type_name -> nginxui.plugin.v1.ManifestServer
@@ -3019,58 +3078,60 @@ var file_nginxui_plugin_v1_manifest_proto_depIdxs = []int32{
 	8,  // 3: nginxui.plugin.v1.Manifest.requires:type_name -> nginxui.plugin.v1.ManifestRequirement
 	9,  // 4: nginxui.plugin.v1.Manifest.cron:type_name -> nginxui.plugin.v1.ManifestCron
 	10, // 5: nginxui.plugin.v1.Manifest.dns01:type_name -> nginxui.plugin.v1.ManifestDNS01
-	16, // 6: nginxui.plugin.v1.Manifest.http:type_name -> nginxui.plugin.v1.ManifestHTTP
-	34, // 7: nginxui.plugin.v1.Manifest.settings_schema:type_name -> nginxui.plugin.v1.SettingsSchema
-	17, // 8: nginxui.plugin.v1.Manifest.notify:type_name -> nginxui.plugin.v1.ManifestNotify
-	19, // 9: nginxui.plugin.v1.Manifest.probe:type_name -> nginxui.plugin.v1.ManifestProbe
-	32, // 10: nginxui.plugin.v1.Manifest.mcp:type_name -> nginxui.plugin.v1.ManifestMCP
-	21, // 11: nginxui.plugin.v1.Manifest.storage:type_name -> nginxui.plugin.v1.ManifestStorage
-	23, // 12: nginxui.plugin.v1.Manifest.deploy:type_name -> nginxui.plugin.v1.ManifestDeploy
-	25, // 13: nginxui.plugin.v1.Manifest.blocklist:type_name -> nginxui.plugin.v1.ManifestBlocklist
-	27, // 14: nginxui.plugin.v1.Manifest.discovery:type_name -> nginxui.plugin.v1.ManifestDiscovery
-	29, // 15: nginxui.plugin.v1.Manifest.log_sink:type_name -> nginxui.plugin.v1.ManifestLogSink
-	38, // 16: nginxui.plugin.v1.Manifest.i18n:type_name -> nginxui.plugin.v1.Manifest.I18nEntry
-	39, // 17: nginxui.plugin.v1.Manifest.permission_reasons:type_name -> nginxui.plugin.v1.Manifest.PermissionReasonsEntry
+	17, // 6: nginxui.plugin.v1.Manifest.http:type_name -> nginxui.plugin.v1.ManifestHTTP
+	35, // 7: nginxui.plugin.v1.Manifest.settings_schema:type_name -> nginxui.plugin.v1.SettingsSchema
+	18, // 8: nginxui.plugin.v1.Manifest.notify:type_name -> nginxui.plugin.v1.ManifestNotify
+	20, // 9: nginxui.plugin.v1.Manifest.probe:type_name -> nginxui.plugin.v1.ManifestProbe
+	33, // 10: nginxui.plugin.v1.Manifest.mcp:type_name -> nginxui.plugin.v1.ManifestMCP
+	22, // 11: nginxui.plugin.v1.Manifest.storage:type_name -> nginxui.plugin.v1.ManifestStorage
+	24, // 12: nginxui.plugin.v1.Manifest.deploy:type_name -> nginxui.plugin.v1.ManifestDeploy
+	26, // 13: nginxui.plugin.v1.Manifest.blocklist:type_name -> nginxui.plugin.v1.ManifestBlocklist
+	28, // 14: nginxui.plugin.v1.Manifest.discovery:type_name -> nginxui.plugin.v1.ManifestDiscovery
+	30, // 15: nginxui.plugin.v1.Manifest.log_sink:type_name -> nginxui.plugin.v1.ManifestLogSink
+	39, // 16: nginxui.plugin.v1.Manifest.i18n:type_name -> nginxui.plugin.v1.Manifest.I18nEntry
+	40, // 17: nginxui.plugin.v1.Manifest.permission_reasons:type_name -> nginxui.plugin.v1.Manifest.PermissionReasonsEntry
 	1,  // 18: nginxui.plugin.v1.Manifest.screenshots:type_name -> nginxui.plugin.v1.ManifestScreenshot
-	40, // 19: nginxui.plugin.v1.ManifestI18n.permission_reasons:type_name -> nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
-	41, // 20: nginxui.plugin.v1.ManifestI18n.screenshot_captions:type_name -> nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
-	42, // 21: nginxui.plugin.v1.ManifestServer.executables:type_name -> nginxui.plugin.v1.ManifestServer.ExecutablesEntry
-	4,  // 22: nginxui.plugin.v1.ManifestServer.resources:type_name -> nginxui.plugin.v1.ManifestResources
-	43, // 23: nginxui.plugin.v1.ManifestWebapp.shared:type_name -> nginxui.plugin.v1.ManifestWebapp.SharedEntry
-	6,  // 24: nginxui.plugin.v1.ManifestWebapp.pages:type_name -> nginxui.plugin.v1.ManifestPage
-	44, // 25: nginxui.plugin.v1.ManifestWebapp.chunks:type_name -> nginxui.plugin.v1.ManifestWebapp.ChunksEntry
-	45, // 26: nginxui.plugin.v1.ManifestPage.title:type_name -> nginxui.plugin.v1.ManifestPage.TitleEntry
-	11, // 27: nginxui.plugin.v1.ManifestDNS01.providers:type_name -> nginxui.plugin.v1.DNS01Provider
-	12, // 28: nginxui.plugin.v1.DNS01Provider.links:type_name -> nginxui.plugin.v1.DNS01ProviderLinks
-	13, // 29: nginxui.plugin.v1.DNS01Provider.form:type_name -> nginxui.plugin.v1.DNS01ProviderForm
-	14, // 30: nginxui.plugin.v1.DNS01ProviderForm.fields:type_name -> nginxui.plugin.v1.DNS01ProviderField
-	15, // 31: nginxui.plugin.v1.DNS01ProviderForm.methods:type_name -> nginxui.plugin.v1.DNS01ProviderMethod
-	46, // 32: nginxui.plugin.v1.DNS01ProviderMethod.values:type_name -> nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
-	18, // 33: nginxui.plugin.v1.ManifestNotify.channels:type_name -> nginxui.plugin.v1.NotifyChannel
-	30, // 34: nginxui.plugin.v1.NotifyChannel.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	20, // 35: nginxui.plugin.v1.ManifestProbe.kinds:type_name -> nginxui.plugin.v1.ProbeKind
-	30, // 36: nginxui.plugin.v1.ProbeKind.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	22, // 37: nginxui.plugin.v1.ManifestStorage.backends:type_name -> nginxui.plugin.v1.StorageBackend
-	30, // 38: nginxui.plugin.v1.StorageBackend.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	24, // 39: nginxui.plugin.v1.ManifestDeploy.targets:type_name -> nginxui.plugin.v1.DeployTarget
-	30, // 40: nginxui.plugin.v1.DeployTarget.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	26, // 41: nginxui.plugin.v1.ManifestBlocklist.sources:type_name -> nginxui.plugin.v1.BlocklistSource
-	30, // 42: nginxui.plugin.v1.BlocklistSource.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	28, // 43: nginxui.plugin.v1.ManifestDiscovery.providers:type_name -> nginxui.plugin.v1.DiscoveryProvider
-	30, // 44: nginxui.plugin.v1.DiscoveryProvider.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
-	31, // 45: nginxui.plugin.v1.ConfigurationSchema.fields:type_name -> nginxui.plugin.v1.ConfigurationField
-	33, // 46: nginxui.plugin.v1.ManifestMCP.tools:type_name -> nginxui.plugin.v1.MCPTool
-	47, // 47: nginxui.plugin.v1.MCPTool.input_schema:type_name -> google.protobuf.Struct
-	36, // 48: nginxui.plugin.v1.SettingsSchema.settings:type_name -> nginxui.plugin.v1.SettingsField
-	35, // 49: nginxui.plugin.v1.SettingsSchema.test:type_name -> nginxui.plugin.v1.SettingsTest
-	48, // 50: nginxui.plugin.v1.SettingsField.default:type_name -> google.protobuf.Value
-	37, // 51: nginxui.plugin.v1.SettingsField.options:type_name -> nginxui.plugin.v1.SettingsOption
-	2,  // 52: nginxui.plugin.v1.Manifest.I18nEntry.value:type_name -> nginxui.plugin.v1.ManifestI18n
-	53, // [53:53] is the sub-list for method output_type
-	53, // [53:53] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	11, // 19: nginxui.plugin.v1.Manifest.dns_records:type_name -> nginxui.plugin.v1.ManifestDNSRecords
+	41, // 20: nginxui.plugin.v1.ManifestI18n.permission_reasons:type_name -> nginxui.plugin.v1.ManifestI18n.PermissionReasonsEntry
+	42, // 21: nginxui.plugin.v1.ManifestI18n.screenshot_captions:type_name -> nginxui.plugin.v1.ManifestI18n.ScreenshotCaptionsEntry
+	43, // 22: nginxui.plugin.v1.ManifestServer.executables:type_name -> nginxui.plugin.v1.ManifestServer.ExecutablesEntry
+	4,  // 23: nginxui.plugin.v1.ManifestServer.resources:type_name -> nginxui.plugin.v1.ManifestResources
+	44, // 24: nginxui.plugin.v1.ManifestWebapp.shared:type_name -> nginxui.plugin.v1.ManifestWebapp.SharedEntry
+	6,  // 25: nginxui.plugin.v1.ManifestWebapp.pages:type_name -> nginxui.plugin.v1.ManifestPage
+	45, // 26: nginxui.plugin.v1.ManifestWebapp.chunks:type_name -> nginxui.plugin.v1.ManifestWebapp.ChunksEntry
+	46, // 27: nginxui.plugin.v1.ManifestPage.title:type_name -> nginxui.plugin.v1.ManifestPage.TitleEntry
+	12, // 28: nginxui.plugin.v1.ManifestDNS01.providers:type_name -> nginxui.plugin.v1.DNS01Provider
+	12, // 29: nginxui.plugin.v1.ManifestDNSRecords.providers:type_name -> nginxui.plugin.v1.DNS01Provider
+	13, // 30: nginxui.plugin.v1.DNS01Provider.links:type_name -> nginxui.plugin.v1.DNS01ProviderLinks
+	14, // 31: nginxui.plugin.v1.DNS01Provider.form:type_name -> nginxui.plugin.v1.DNS01ProviderForm
+	15, // 32: nginxui.plugin.v1.DNS01ProviderForm.fields:type_name -> nginxui.plugin.v1.DNS01ProviderField
+	16, // 33: nginxui.plugin.v1.DNS01ProviderForm.methods:type_name -> nginxui.plugin.v1.DNS01ProviderMethod
+	47, // 34: nginxui.plugin.v1.DNS01ProviderMethod.values:type_name -> nginxui.plugin.v1.DNS01ProviderMethod.ValuesEntry
+	19, // 35: nginxui.plugin.v1.ManifestNotify.channels:type_name -> nginxui.plugin.v1.NotifyChannel
+	31, // 36: nginxui.plugin.v1.NotifyChannel.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	21, // 37: nginxui.plugin.v1.ManifestProbe.kinds:type_name -> nginxui.plugin.v1.ProbeKind
+	31, // 38: nginxui.plugin.v1.ProbeKind.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	23, // 39: nginxui.plugin.v1.ManifestStorage.backends:type_name -> nginxui.plugin.v1.StorageBackend
+	31, // 40: nginxui.plugin.v1.StorageBackend.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	25, // 41: nginxui.plugin.v1.ManifestDeploy.targets:type_name -> nginxui.plugin.v1.DeployTarget
+	31, // 42: nginxui.plugin.v1.DeployTarget.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	27, // 43: nginxui.plugin.v1.ManifestBlocklist.sources:type_name -> nginxui.plugin.v1.BlocklistSource
+	31, // 44: nginxui.plugin.v1.BlocklistSource.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	29, // 45: nginxui.plugin.v1.ManifestDiscovery.providers:type_name -> nginxui.plugin.v1.DiscoveryProvider
+	31, // 46: nginxui.plugin.v1.DiscoveryProvider.configuration:type_name -> nginxui.plugin.v1.ConfigurationSchema
+	32, // 47: nginxui.plugin.v1.ConfigurationSchema.fields:type_name -> nginxui.plugin.v1.ConfigurationField
+	34, // 48: nginxui.plugin.v1.ManifestMCP.tools:type_name -> nginxui.plugin.v1.MCPTool
+	48, // 49: nginxui.plugin.v1.MCPTool.input_schema:type_name -> google.protobuf.Struct
+	37, // 50: nginxui.plugin.v1.SettingsSchema.settings:type_name -> nginxui.plugin.v1.SettingsField
+	36, // 51: nginxui.plugin.v1.SettingsSchema.test:type_name -> nginxui.plugin.v1.SettingsTest
+	49, // 52: nginxui.plugin.v1.SettingsField.default:type_name -> google.protobuf.Value
+	38, // 53: nginxui.plugin.v1.SettingsField.options:type_name -> nginxui.plugin.v1.SettingsOption
+	2,  // 54: nginxui.plugin.v1.Manifest.I18nEntry.value:type_name -> nginxui.plugin.v1.ManifestI18n
+	55, // [55:55] is the sub-list for method output_type
+	55, // [55:55] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_nginxui_plugin_v1_manifest_proto_init() }
@@ -3084,7 +3145,7 @@ func file_nginxui_plugin_v1_manifest_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nginxui_plugin_v1_manifest_proto_rawDesc), len(file_nginxui_plugin_v1_manifest_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   47,
+			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

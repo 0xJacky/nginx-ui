@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { SelectProps } from 'antdv-next'
 import type { DNSDomain, DNSRecord } from '@/api/dns'
-import { isAllowedDnsProvider } from '@/constants/dns_providers'
+import auto_cert from '@/api/auto_cert'
+import { isAllowedDnsDomain } from '@/constants/dns_providers'
 import { useDnsStore } from '@/pinia/moudule/dns'
 
 const props = defineProps<{
@@ -150,15 +151,11 @@ function extractSubdomain(serverName: string, baseDomain: string): string {
 onMounted(async () => {
   try {
     loading.value = true
-    await dnsStore.fetchDomains()
-    // Filter only allowed DNS providers
-    availableDomains.value = dnsStore.domains.filter(domain =>
-      domain.dns_credential && isAllowedDnsProvider({
-        code: domain.dns_credential.provider_code,
-        provider: domain.dns_credential.provider,
-        name: domain.dns_credential.name,
-      }),
-    )
+    const [, providers] = await Promise.all([
+      dnsStore.fetchDomains(),
+      auto_cert.get_dns_providers(),
+    ])
+    availableDomains.value = dnsStore.domains.filter(domain => isAllowedDnsDomain(domain, providers))
   }
   catch (error) {
     console.error('Failed to load DNS domains:', error)

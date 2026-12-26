@@ -47,7 +47,7 @@ of the manifest gives editors completion and validation:
 | `permission_reasons` | object | no | Why the plugin asks for each permission. See [Explaining Permissions](./permissions.md#explaining-permissions). |
 | `screenshots` | object[] | no | Images of the plugin in use for its catalog listing. See [Screenshots](#screenshots). |
 | `settings_schema` | object | no | The settings form. See [Settings](#settings). |
-| `dns01`, `http`, `notify`, `probe`, `mcp`, `storage`, `deploy`, `blocklist`, `discovery`, `log_sink` | object | with the capability | Configuration of each capability. |
+| `dns01`, `dns_records`, `http`, `notify`, `probe`, `mcp`, `storage`, `deploy`, `blocklist`, `discovery`, `log_sink` | object | with the capability | Configuration of each capability. |
 
 \* A manifest declares at least one of `server`, `webapp` and `content`, since
 a plugin with none of them would install nothing.
@@ -196,6 +196,7 @@ must be one of:
 | Name | Required block | Required permissions | Page |
 | --- | --- | --- | --- |
 | `dns01` | `dns01` with at least one provider | | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | `dns_records` with at least one provider | | [DNS Record Management](./capabilities/dns-records.md) |
 | `http` | `http` with `listen` | | [HTTP Endpoints](./http.md) |
 | `notify` | `notify` with at least one channel | | [Notification Channels](./capabilities/notify.md) |
 | `probe` | `probe` with at least one kind | | [Health Checks](./capabilities/probe.md) |

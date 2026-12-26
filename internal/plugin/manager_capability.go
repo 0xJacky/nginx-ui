@@ -68,6 +68,12 @@ func declaredCodes(manifest *protocol.Manifest, capability string) []string {
 				codes = append(codes, provider.Code)
 			}
 		}
+	case protocol.CapabilityDNSRecords:
+		if manifest.DNSRecords != nil {
+			for _, provider := range manifest.DNSRecords.Providers {
+				codes = append(codes, provider.Code)
+			}
+		}
 	case protocol.CapabilityNotify:
 		if manifest.Notify != nil {
 			for _, channel := range manifest.Notify.Channels {
