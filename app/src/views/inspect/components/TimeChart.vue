@@ -57,11 +57,16 @@ const option = computed(() => buildTimeOption(props.kind, props.points, theme.va
   findings: $gettext('Findings'),
   bytes_sent: $gettext('Sent'),
   bytes_received: $gettext('Received'),
+  completed_sent: $gettext('Sent'),
+  completed_received: $gettext('Received'),
 }))
 </script>
 
 <template>
   <ACard size="small" :title="title" :loading="loading && !points.length">
+    <template #extra>
+      <slot name="extra" />
+    </template>
     <AEmpty v-if="!points.length" :description="$gettext('No data in this range')" />
     <VChart
       v-else

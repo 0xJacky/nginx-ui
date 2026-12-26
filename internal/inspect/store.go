@@ -104,19 +104,24 @@ type RollupRow struct {
 	Status5xx     int64  `gorm:"column:status_5xx" json:"status_5xx"`
 	BytesSent     int64  `json:"bytes_sent"`
 	BytesReceived int64  `json:"bytes_received"`
-	DurationSumMs int64  `json:"duration_sum_ms"`
-	DurationMaxMs int64  `json:"duration_max_ms"`
-	Findings      int64  `json:"findings"`
-	Lat0          int64  `json:"-"`
-	Lat1          int64  `json:"-"`
-	Lat2          int64  `json:"-"`
-	Lat3          int64  `json:"-"`
-	Lat4          int64  `json:"-"`
-	Lat5          int64  `json:"-"`
-	Lat6          int64  `json:"-"`
-	Lat7          int64  `json:"-"`
-	Lat8          int64  `json:"-"`
-	Lat9          int64  `json:"-"`
+	// CompletedSent and CompletedReceived are the whole size of the requests
+	// that ended in the minute, where BytesSent and BytesReceived hold what
+	// was transferring in it.
+	CompletedSent     int64 `json:"completed_sent"`
+	CompletedReceived int64 `json:"completed_received"`
+	DurationSumMs     int64 `json:"duration_sum_ms"`
+	DurationMaxMs     int64 `json:"duration_max_ms"`
+	Findings          int64 `json:"findings"`
+	Lat0              int64 `json:"-"`
+	Lat1              int64 `json:"-"`
+	Lat2              int64 `json:"-"`
+	Lat3              int64 `json:"-"`
+	Lat4              int64 `json:"-"`
+	Lat5              int64 `json:"-"`
+	Lat6              int64 `json:"-"`
+	Lat7              int64 `json:"-"`
+	Lat8              int64 `json:"-"`
+	Lat9              int64 `json:"-"`
 }
 
 // TableName keeps the table name short and stable.
@@ -145,6 +150,8 @@ func (r *RollupRow) add(ev *Event, stored bool, findings int) {
 	}
 	r.BytesSent += ev.BytesSent
 	r.BytesReceived += receivedOf(ev)
+	r.CompletedSent += ev.BytesSent
+	r.CompletedReceived += receivedOf(ev)
 	ms := int64(ev.Duration * 1000)
 	r.DurationSumMs += ms
 	r.DurationMaxMs = max(r.DurationMaxMs, ms)
@@ -239,9 +246,18 @@ func OpenStore(path string) (*Store, error) {
 		db.Exec("PRAGMA auto_vacuum = INCREMENTAL")
 		db.Exec("VACUUM")
 	}
+	// Rollups written before the completed columns counted every request's
+	// bytes in the minute it ended, which is what those columns hold.
+	backfill := db.Migrator().HasTable(&RollupRow{}) && !db.Migrator().HasColumn(&RollupRow{}, "CompletedSent")
 	if err := db.AutoMigrate(&EventRow{}, &FindingRow{}, &RollupRow{}); err != nil {
 		_ = sqlDB.Close()
 		return nil, err
+	}
+	if backfill {
+		if err := db.Exec("UPDATE rollups SET completed_sent = bytes_sent, completed_received = bytes_received").Error; err != nil {
+			_ = sqlDB.Close()
+			return nil, err
+		}
 	}
 	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault), zstd.WithEncoderConcurrency(1))
 	if err != nil {
@@ -428,28 +444,30 @@ func (s *Store) Write(ctx context.Context, b *Batch) error {
 			err := tx.Clauses(clause.OnConflict{
 				Columns: []clause.Column{{Name: "minute"}, {Name: "kind"}, {Name: "host"}},
 				DoUpdates: clause.Assignments(map[string]any{
-					"requests":        gorm.Expr("requests + ?", row.Requests),
-					"stored":          gorm.Expr("stored + ?", row.Stored),
-					"status_1xx":      gorm.Expr("status_1xx + ?", row.Status1xx),
-					"status_2xx":      gorm.Expr("status_2xx + ?", row.Status2xx),
-					"status_3xx":      gorm.Expr("status_3xx + ?", row.Status3xx),
-					"status_4xx":      gorm.Expr("status_4xx + ?", row.Status4xx),
-					"status_5xx":      gorm.Expr("status_5xx + ?", row.Status5xx),
-					"bytes_sent":      gorm.Expr("bytes_sent + ?", row.BytesSent),
-					"bytes_received":  gorm.Expr("bytes_received + ?", row.BytesReceived),
-					"duration_sum_ms": gorm.Expr("duration_sum_ms + ?", row.DurationSumMs),
-					"duration_max_ms": gorm.Expr("MAX(duration_max_ms, ?)", row.DurationMaxMs),
-					"findings":        gorm.Expr("findings + ?", row.Findings),
-					"lat0":            gorm.Expr("lat0 + ?", row.Lat0),
-					"lat1":            gorm.Expr("lat1 + ?", row.Lat1),
-					"lat2":            gorm.Expr("lat2 + ?", row.Lat2),
-					"lat3":            gorm.Expr("lat3 + ?", row.Lat3),
-					"lat4":            gorm.Expr("lat4 + ?", row.Lat4),
-					"lat5":            gorm.Expr("lat5 + ?", row.Lat5),
-					"lat6":            gorm.Expr("lat6 + ?", row.Lat6),
-					"lat7":            gorm.Expr("lat7 + ?", row.Lat7),
-					"lat8":            gorm.Expr("lat8 + ?", row.Lat8),
-					"lat9":            gorm.Expr("lat9 + ?", row.Lat9),
+					"requests":           gorm.Expr("requests + ?", row.Requests),
+					"stored":             gorm.Expr("stored + ?", row.Stored),
+					"status_1xx":         gorm.Expr("status_1xx + ?", row.Status1xx),
+					"status_2xx":         gorm.Expr("status_2xx + ?", row.Status2xx),
+					"status_3xx":         gorm.Expr("status_3xx + ?", row.Status3xx),
+					"status_4xx":         gorm.Expr("status_4xx + ?", row.Status4xx),
+					"status_5xx":         gorm.Expr("status_5xx + ?", row.Status5xx),
+					"bytes_sent":         gorm.Expr("bytes_sent + ?", row.BytesSent),
+					"bytes_received":     gorm.Expr("bytes_received + ?", row.BytesReceived),
+					"completed_sent":     gorm.Expr("completed_sent + ?", row.CompletedSent),
+					"completed_received": gorm.Expr("completed_received + ?", row.CompletedReceived),
+					"duration_sum_ms":    gorm.Expr("duration_sum_ms + ?", row.DurationSumMs),
+					"duration_max_ms":    gorm.Expr("MAX(duration_max_ms, ?)", row.DurationMaxMs),
+					"findings":           gorm.Expr("findings + ?", row.Findings),
+					"lat0":               gorm.Expr("lat0 + ?", row.Lat0),
+					"lat1":               gorm.Expr("lat1 + ?", row.Lat1),
+					"lat2":               gorm.Expr("lat2 + ?", row.Lat2),
+					"lat3":               gorm.Expr("lat3 + ?", row.Lat3),
+					"lat4":               gorm.Expr("lat4 + ?", row.Lat4),
+					"lat5":               gorm.Expr("lat5 + ?", row.Lat5),
+					"lat6":               gorm.Expr("lat6 + ?", row.Lat6),
+					"lat7":               gorm.Expr("lat7 + ?", row.Lat7),
+					"lat8":               gorm.Expr("lat8 + ?", row.Lat8),
+					"lat9":               gorm.Expr("lat9 + ?", row.Lat9),
 				}),
 			}).Create(row).Error
 			if err != nil {

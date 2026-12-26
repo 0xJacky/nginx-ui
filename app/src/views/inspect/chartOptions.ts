@@ -3,7 +3,7 @@ import type { InspectPoint } from '@/api/inspect'
 import { chartSplitLine, chartTextColor, chartTextStyle, chartTooltipStyle } from '@/components/Chart/options'
 import { bytesToSize } from '@/lib/helper'
 
-export type TimeChartKind = 'traffic' | 'latency' | 'findings' | 'bandwidth'
+export type TimeChartKind = 'traffic' | 'latency' | 'findings' | 'bandwidth' | 'completed'
 
 /**
  * Colors of the status classes, in stack order. The order and both steps are
@@ -180,6 +180,39 @@ export function buildTimeOption(kind: TimeChartKind, points: InspectPoint[], isD
         data: points.map(p => [
           at(p),
           Math.round(p[key]),
+        ]),
+      })),
+    }
+  }
+
+  if (kind === 'completed') {
+    // The whole size of the requests that ended in each bucket, sent and
+    // received side by side.
+    return {
+      ...base(isDark, true),
+      color: LATENCY_COLORS[mode],
+      tooltip: {
+        ...chartTooltipStyle(isDark),
+        trigger: 'axis',
+        valueFormatter: formatBytes,
+      },
+      yAxis: {
+        ...valueAxis(isDark, formatBytes) as object,
+        minInterval: 0,
+      },
+      series: (['completed_sent', 'completed_received'] as const).map(key => ({
+        type: 'bar',
+        id: key,
+        name: labels[key],
+        barMaxWidth: 12,
+        barGap: '10%',
+        itemStyle: {
+          borderRadius: [3, 3, 0, 0],
+        },
+        emphasis: { focus: 'series' },
+        data: points.map(p => [
+          at(p),
+          p[key] ?? 0,
         ]),
       })),
     }

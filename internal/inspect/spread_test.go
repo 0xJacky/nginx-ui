@@ -138,3 +138,70 @@ func TestLongDownloadCountsWhileItRuns(t *testing.T) {
 		t.Fatalf("client %+v", p)
 	}
 }
+
+func TestCompletedTransfersKeepTheirWholeSize(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	d := NewDetector(0)
+	var b Batch
+	// A 6 GB download from 12:00 to 12:10.
+	download := request(func(e *Event) {
+		e.Time, e.Duration, e.BytesSent = t0.Add(10*time.Minute), 600, 6_000_000_000
+	})
+	b.Add(Record{Event: download, Result: d.Inspect(download), Store: true})
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	now := t0.Add(20 * time.Minute)
+
+	// The last five minutes saw half of it transfer, and all of it complete,
+	// from the rollups and from the stored events alike.
+	for _, f := range []Filter{{From: t0.Add(5 * time.Minute), To: now}, {From: t0.Add(5 * time.Minute), To: now, Method: "GET"}} {
+		o, err := s.Overview(ctx, f, now)
+		if err != nil || o.BytesSent != 3_000_000_000 || o.CompletedSent != 6_000_000_000 {
+			t.Fatalf("%s: overview %+v, %v", o.Source, o, err)
+		}
+		points, _, err := s.Timeseries(ctx, f, 60, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range points {
+			want := int64(0)
+			if p.Time == t0.Add(10*time.Minute).Unix() {
+				want = 6_000_000_000
+			}
+			if p.CompletedSent != want {
+				t.Fatalf("%+v", p)
+			}
+		}
+	}
+}
+
+func TestRollupsGainCompletedSizes(t *testing.T) {
+	path := t.TempDir() + "/inspect.db"
+	s, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A rollup row from before the completed columns.
+	if err := s.db.Exec("ALTER TABLE rollups DROP COLUMN completed_sent").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.Exec("ALTER TABLE rollups DROP COLUMN completed_received").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.Exec("INSERT INTO rollups (minute, kind, host, requests, bytes_sent, bytes_received) VALUES (?, 'http', 'a.example', 1, 500, 40)", t0.Unix()).Error; err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+
+	s, err = OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var row RollupRow
+	if err := s.db.First(&row).Error; err != nil || row.CompletedSent != 500 || row.CompletedReceived != 40 {
+		t.Fatalf("%+v, %v", row, err)
+	}
+}

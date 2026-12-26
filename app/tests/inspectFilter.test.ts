@@ -262,3 +262,38 @@ describe('transfersQuery', () => {
     expect(q).toMatchObject({ from: 43500, to: 43800, sort: 'received' })
   })
 })
+
+describe('completed data', () => {
+  test('a click on a completed bucket opens just the requests that ended in it', () => {
+    const q = transfersQuery({}, { to: 46800 }, 43530_000, 300, 'completed_received', 'completed')
+    expect(q).toMatchObject({
+      from: 43500,
+      to: 43800,
+      sort: 'received',
+      order: 'desc',
+    })
+  })
+
+  test('the completed chart plots the whole sizes as bars', () => {
+    const point = {
+      time: 60,
+      requests: 1,
+      status_2xx: 1,
+      status_3xx: 0,
+      status_4xx: 0,
+      status_5xx: 0,
+      bytes_sent: 10,
+      completed_sent: 600,
+      completed_received: 4,
+      avg_ms: 0,
+      p95_ms: 0,
+      findings: 0,
+    }
+    const option = buildTimeOption('completed', [point], false, { completed_sent: 'Sent', completed_received: 'Received' })
+    const series = option.series as { id: string, type: string, data: [number, number][] }[]
+    expect(series.map(s => [s.id, s.type, s.data[0][1]])).toEqual([
+      ['completed_sent', 'bar', 600],
+      ['completed_received', 'bar', 4],
+    ])
+  })
+})

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { LocationQueryRaw } from 'vue-router'
+import type { DataMode } from './components/DataChart.vue'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus } from '@/api/inspect'
 import { UnorderedListOutlined } from '@antdv-next/icons'
 import inspect from '@/api/inspect'
 import { bytesToSize } from '@/lib/helper'
+import DataChart from './components/DataChart.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
@@ -85,6 +87,8 @@ interface Tile {
   key: string
   title: string
   value: string
+  /** A second figure under the value. */
+  detail?: string
   hint: string
   action: TileAction
 }
@@ -140,6 +144,9 @@ const tiles = computed<Tile[]>(() => {
       key: 'sent',
       title: $gettext('Sent'),
       value: bytesToSize(o.bytes_sent),
+      detail: $gettext('%{size} completed', {
+        size: bytesToSize(o.completed_sent ?? 0),
+      }),
       hint: $gettext('Largest responses first'),
       action: {
         path: events,
@@ -150,6 +157,9 @@ const tiles = computed<Tile[]>(() => {
       key: 'received',
       title: $gettext('Received'),
       value: bytesToSize(o.bytes_received),
+      detail: $gettext('%{size} completed', {
+        size: bytesToSize(o.completed_received ?? 0),
+      }),
       hint: $gettext('Largest requests first, such as uploads'),
       action: {
         path: events,
@@ -212,10 +222,10 @@ function onChartSelect(kind: 'traffic' | 'latency' | 'findings', time: number, s
   })
 }
 
-function onTransfersSelect(time: number, series: string) {
+function onTransfersSelect(time: number, series: string, mode: DataMode) {
   router.push({
     path: '/intelligence/events',
-    query: transfersQuery(query.value, filter.value, time, bucket.value, series),
+    query: transfersQuery(query.value, filter.value, time, bucket.value, series, mode),
   })
 }
 
@@ -274,6 +284,9 @@ const severityCounts = computed(() => SEVERITIES
           <ATooltip :title="tile.hint">
             <ACard size="small" hoverable class="h-full cursor-pointer" role="button" tabindex="0" @click="openTile(tile)" @keydown.enter="openTile(tile)">
               <AStatistic :title="tile.title" :value="tile.value" />
+              <div v-if="tile.detail" class="mt-1 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+                {{ tile.detail }}
+              </div>
             </ACard>
           </ATooltip>
         </ACol>
@@ -307,7 +320,7 @@ const severityCounts = computed(() => SEVERITIES
           <TimeChart kind="latency" drillable :title="$gettext('Latency')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('latency', t, s)" />
         </ACol>
         <ACol :xs="24" :xl="12">
-          <TimeChart kind="bandwidth" drillable :title="$gettext('Data Transferred')" :points="points" :loading="isLoading" @select="onTransfersSelect" />
+          <DataChart :title="$gettext('Data Transferred')" :points="points" :loading="isLoading" @select="onTransfersSelect" />
         </ACol>
         <ACol :xs="24" :xl="12">
           <TimeChart kind="findings" drillable :title="$gettext('Findings over Time')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('findings', t, s)" />
