@@ -206,3 +206,30 @@ func RedactNotificationDetails(details map[string]any) {
 		}
 	}
 }
+
+// Caller is who sent an MCP request, for tools that record who acted or must
+// not act against the caller, such as a block of the caller's own address.
+type Caller struct {
+	// Address is the client address of the request, as Gin resolves it.
+	Address string
+	// Name names the user or service token that authenticated it.
+	Name string
+	// ReadOnlyUser marks a read-only user, or a token one created: it reaches
+	// no more than such a user does through the API.
+	ReadOnlyUser bool
+}
+
+type callerContextKey struct{}
+
+// WithCaller records the caller of a request in its context. MCP tool
+// handlers only receive the request context, so the MCP router records it
+// there.
+func WithCaller(ctx context.Context, caller Caller) context.Context {
+	return context.WithValue(ctx, callerContextKey{}, caller)
+}
+
+// CallerOf returns the caller WithCaller recorded, or a zero Caller.
+func CallerOf(ctx context.Context) Caller {
+	caller, _ := ctx.Value(callerContextKey{}).(Caller)
+	return caller
+}

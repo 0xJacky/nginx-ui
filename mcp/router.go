@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -20,19 +21,31 @@ import (
 )
 
 var writeMCPTools = map[string]struct{}{
-	"certificate_issue":   {},
-	"nginx_config_add":    {},
-	"nginx_config_enable": {},
-	"nginx_config_mkdir":  {},
-	"nginx_config_modify": {},
-	"nginx_config_rename": {},
-	"reload_nginx":        {},
-	"restart_nginx":       {},
+	"certificate_issue":        {},
+	"inspect_block_add":        {},
+	"inspect_block_remove":     {},
+	"inspect_exception_add":    {},
+	"inspect_exception_remove": {},
+	"nginx_config_add":         {},
+	"nginx_config_enable":      {},
+	"nginx_config_mkdir":       {},
+	"nginx_config_modify":      {},
+	"nginx_config_rename":      {},
+	"reload_nginx":             {},
+	"restart_nginx":            {},
 }
 
 var readOnlyMCPTools = map[string]struct{}{
 	"certificate_get":        {},
 	"certificate_list":       {},
+	"inspect_blocks":         {},
+	"inspect_clients":        {},
+	"inspect_event":          {},
+	"inspect_events":         {},
+	"inspect_findings":       {},
+	"inspect_overview":       {},
+	"inspect_status":         {},
+	"inspect_top":            {},
 	"nginx_config_base_path": {},
 	"nginx_config_get":       {},
 	"nginx_config_history":   {},
@@ -133,6 +146,11 @@ func authorizeMCPToolRequest() gin.HandlerFunc {
 			}
 			c.Request.Body = io.NopCloser(bytes.NewReader(body))
 		}
+		c.Request = c.Request.WithContext(internalmcp.WithCaller(c.Request.Context(), internalmcp.Caller{
+			Address:      c.ClientIP(),
+			Name:         api.ActorName(c),
+			ReadOnlyUser: readOnlyUser(c),
+		}))
 
 		requiredScope := model.MCPTokenScopeRead
 		if c.Request.Method == http.MethodPost {
@@ -166,6 +184,17 @@ func authorizeMCPToolRequest() gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+// readOnlyUser reports whether a read-only user, or a token one created, sent
+// the request.
+func readOnlyUser(c *gin.Context) bool {
+	value, ok := c.Get(internalmcp.ServiceTokenPrincipalKey)
+	if !ok {
+		return false
+	}
+	principal, valid := value.(*internalmcp.ServiceTokenPrincipal)
+	return valid && principal != nil && (principal.UserSession || principal.ReadOnlyCreator)
 }
 
 func classifyMCPRequest(body []byte) (string, error) {
