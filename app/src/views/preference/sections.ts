@@ -20,6 +20,7 @@ export type PreferenceSectionKey
     | 'terminal'
     | 'logrotate'
     | 'geolite'
+    | 'inspect'
 
 export interface PreferenceSectionLink {
   label: string
@@ -180,6 +181,17 @@ export function buildPreferenceSections(): PreferenceSection[] {
       pathPrefixes: ['terminal'],
     },
     {
+      key: 'inspect',
+      group: 'features',
+      label: $gettext('Intelligence'),
+      description: $gettext('Traffic inspection: what nginx sends, how long it is kept, and whether risky clients are blocked.'),
+      link: {
+        label: $gettext('Go to intelligence'),
+        to: '/intelligence',
+      },
+      pathPrefixes: ['inspect'],
+    },
+    {
       key: 'logrotate',
       group: 'maintenance',
       label: $gettext('Logrotate'),
@@ -220,6 +232,7 @@ const settingsSectionTab: Record<SavableSettingsSection, PreferenceSectionKey> =
   plugin: 'plugin',
   site_check: 'health_check',
   upstream_check: 'health_check',
+  inspect: 'inspect',
 }
 
 // The settings sections edited on a preference section.

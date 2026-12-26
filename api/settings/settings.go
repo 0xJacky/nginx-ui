@@ -36,6 +36,7 @@ type saveSettingsPayload struct {
 	Oidc          settings.OIDC          `json:"oidc"`
 	SiteCheck     settings.SiteCheck     `json:"site_check"`
 	UpstreamCheck settings.UpstreamCheck `json:"upstream_check"`
+	Inspect       settings.Inspect       `json:"inspect"`
 	Plugin        settings.Plugin        `json:"plugin"`
 }
 
@@ -154,6 +155,7 @@ func settingsSectionSources() map[string]any {
 		"oidc":           settings.OIDCSettings,
 		"site_check":     settings.SiteCheckSettings,
 		"upstream_check": settings.UpstreamCheckSettings,
+		"inspect":        settings.InspectSettings,
 		"plugin":         settings.PluginSettings,
 	}
 }
@@ -226,7 +228,8 @@ var settingsResponseBuilders = map[string]func() any{
 	"upstream_check": func() any {
 		return settings.UpstreamCheckSettings
 	},
-	"plugin": func() any { return buildPluginSettingsResponse() },
+	"plugin":  func() any { return buildPluginSettingsResponse() },
+	"inspect": func() any { return settings.InspectSettings },
 }
 
 func buildSettingsResponse() gin.H {
@@ -326,6 +329,7 @@ func SaveSettings(c *gin.Context) {
 		Oidc:          prefillSettingsPayload(settings.OIDCSettings),
 		SiteCheck:     prefillSettingsPayload(settings.SiteCheckSettings),
 		UpstreamCheck: prefillSettingsPayload(settings.UpstreamCheckSettings),
+		Inspect:       prefillSettingsPayload(settings.InspectSettings),
 		Plugin:        prefillSettingsPayload(settings.PluginSettings),
 	}
 
@@ -349,6 +353,7 @@ func SaveSettings(c *gin.Context) {
 		oidcSection.bind(&json.Oidc),
 		siteCheckSection.bind(&json.SiteCheck),
 		upstreamCheckSection.bind(&json.UpstreamCheck),
+		inspectSection.bind(&json.Inspect),
 		pluginSection.bind(&json.Plugin),
 	}
 

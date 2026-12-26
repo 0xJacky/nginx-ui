@@ -1,0 +1,397 @@
+package inspect
+
+import (
+	"context"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/uozi-tech/cosy/logger"
+)
+
+// Pipeline tuning.
+const (
+	queueSize           = 8192
+	flushInterval       = time.Second
+	flushRecords        = 500
+	maintenanceInterval = 10 * time.Minute
+	budgetCheckInterval = time.Minute
+	subscriberBuffer    = 256
+)
+
+// sampler lets through up to perSecond ordinary events a second.
+type sampler struct {
+	second int64
+	used   int
+}
+
+func (s *sampler) allow(t time.Time, perSecond int) bool {
+	if sec := t.Unix(); sec != s.second {
+		s.second, s.used = sec, 0
+	}
+	if s.used >= perSecond {
+		return false
+	}
+	s.used++
+	return true
+}
+
+// flaggedFactor is how many more events with a finding or a server error are
+// stored a second than ordinary ones. They have a limit too, so that an
+// attack or an outage, where every request is one of them, cannot grow the
+// database without bound between two maintenance runs.
+const flaggedFactor = 10
+
+// samplers limit the stored events a second.
+type samplers struct {
+	ordinary, flagged sampler
+}
+
+// storePolicy decides whether an event is stored and why: events with a
+// finding above info or a server error before ordinary ones, each up to its
+// rate. Every event counts in the rollups whatever is decided here.
+func storePolicy(ev *Event, res Result, s *samplers, perSecond int) (bool, string) {
+	why := ""
+	for _, f := range res.Findings {
+		if f.Severity != SeverityInfo {
+			why = "finding"
+			break
+		}
+	}
+	if why == "" && ev.Status >= 500 {
+		why = "error"
+	}
+	if why != "" {
+		if s.flagged.allow(ev.Time, perSecond*flaggedFactor) {
+			return true, why
+		}
+		return false, ""
+	}
+	if s.ordinary.allow(ev.Time, perSecond) {
+		return true, "sample"
+	}
+	return false, ""
+}
+
+// Status is what the inspection pipeline is doing.
+type Status struct {
+	Enabled       bool              `json:"enabled"`
+	Running       bool              `json:"running"`
+	ListenAddress string            `json:"listen_address"`
+	Error         string            `json:"error,omitempty"`
+	Receiver      ReceiverStats     `json:"receiver"`
+	Stored        uint64            `json:"stored"`
+	WriteErrors   uint64            `json:"write_errors"`
+	LastWrite     time.Time         `json:"last_write"`
+	Database      string            `json:"database"`
+	Maintenance   MaintenanceReport `json:"maintenance"`
+	// Mode is observe or enforce, AutoBlocked the clients blocked since
+	// the start.
+	Mode        string `json:"mode"`
+	AutoBlocked uint64 `json:"auto_blocked"`
+}
+
+// Service runs the pipeline: receiver, detector, redaction, sampling and the
+// batched writer, plus the periodic maintenance of the database.
+type Service struct {
+	Detector *Detector
+	// countries looks up the country of clients, nil when that is off.
+	countries *countryCache
+	Store     *Store
+	// blocker blocks clients in the enforce mode.
+	blocker *autoBlocker
+
+	receiver *Receiver
+	address  string
+	running  atomic.Bool
+	stored   atomic.Uint64
+	failed   atomic.Uint64
+	lastErr  atomic.Pointer[string]
+	lastPut  atomic.Int64
+
+	subMu sync.Mutex
+	subs  map[chan Live]struct{}
+}
+
+// Live is an event as the live view shows it, with what the detector found.
+type Live struct {
+	Event    *Event    `json:"event"`
+	Findings []Finding `json:"findings,omitempty"`
+	Score    float64   `json:"score"`
+	Stored   bool      `json:"stored"`
+}
+
+var current atomic.Pointer[Service]
+
+// Current returns the running service, nil when inspection is off.
+func Current() *Service { return current.Load() }
+
+// lifecycle is the running service and how to stop it, so that a change of
+// the settings takes effect without restarting Nginx UI.
+var lifecycle struct {
+	sync.Mutex
+	root context.Context
+	stop context.CancelFunc
+	done chan struct{}
+}
+
+// Start runs inspection, when it is enabled in the settings, until ctx ends.
+// Restart applies a change of the settings later on.
+func Start(ctx context.Context) {
+	lifecycle.Lock()
+	lifecycle.root = ctx
+	lifecycle.Unlock()
+	Restart()
+	// An upgrade of Nginx UI or of nginx can change the log formats: the
+	// fields of a new version, or variables nginx now offers. Writing them
+	// again on start moves inspected sites over; a format that did not
+	// change is left alone and nginx is not reloaded.
+	if settings.InspectSettings.Enabled {
+		if err := RefreshFormats(); err != nil {
+			logger.Warn("inspect: write log formats:", err)
+		}
+	}
+}
+
+// Restart stops the running service, waits for it to write its last batch
+// and close the database, and starts it again with the current settings when
+// they enable it. It does nothing before Start.
+func Restart() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	if lifecycle.stop != nil {
+		lifecycle.stop()
+		<-lifecycle.done
+		lifecycle.stop, lifecycle.done = nil, nil
+	}
+	current.Store(nil)
+
+	root := lifecycle.root
+	cfg := settings.InspectSettings
+	if root == nil || root.Err() != nil || !cfg.Enabled {
+		return
+	}
+	svc, err := newService(cfg)
+	if err != nil {
+		logger.Error("inspect: cannot start:", err)
+		failed := &Service{address: cfg.GetListenAddress()}
+		msg := err.Error()
+		failed.lastErr.Store(&msg)
+		current.Store(failed)
+		return
+	}
+	current.Store(svc)
+	ctx, cancel := context.WithCancel(root)
+	done := make(chan struct{})
+	lifecycle.stop, lifecycle.done = cancel, done
+	go func() {
+		defer close(done)
+		defer current.CompareAndSwap(svc, nil)
+		svc.run(ctx, cfg)
+	}()
+}
+
+func newService(cfg *settings.Inspect) (*Service, error) {
+	store, err := OpenStore(cfg.GetDatabasePath())
+	if err != nil {
+		return nil, err
+	}
+	receiver, err := Listen(cfg.GetListenAddress(), queueSize, cfg.GetMaxBodyBytes)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	svc := &Service{
+		Detector: NewDetector(0),
+		Store:    store,
+		receiver: receiver,
+		address:  receiver.Addr().String(),
+		subs:     map[chan Live]struct{}{},
+		blocker:  newAutoBlocker(),
+	}
+	if cfg.CountryLookup {
+		svc.countries = newCountryCache(nil)
+	}
+	return svc, nil
+}
+
+// PolicyFromSettings returns the retention and size budget of the settings.
+func PolicyFromSettings() Policy {
+	cfg := settings.InspectSettings
+	return Policy{
+		EventRetention:   cfg.GetRetention(),
+		FindingRetention: cfg.GetFindingRetention(),
+		MaxBytes:         cfg.GetMaxDatabaseBytes(),
+	}
+}
+
+func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
+	s.running.Store(true)
+	defer s.running.Store(false)
+	defer s.Store.Close()
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() {
+		if err := s.receiver.Run(ctx); err != nil {
+			logger.Error("inspect: receiver stopped:", err)
+			msg := err.Error()
+			s.lastErr.Store(&msg)
+		}
+	}()
+
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		maintain := func() time.Time {
+			now := time.Now()
+			if r := s.Store.Maintain(ctx, PolicyFromSettings(), now); r.Error != "" {
+				logger.Warn("inspect: maintenance:", r.Error)
+			}
+			return now
+		}
+		last := maintain()
+		// The size is checked every minute, which only reads two pragmas,
+		// so a burst that fills the budget is cut back before the next
+		// regular run.
+		t := time.NewTicker(budgetCheckInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-t.C:
+				if now.Sub(last) >= maintenanceInterval || s.Store.OverBudget(ctx, PolicyFromSettings().MaxBytes) {
+					last = maintain()
+				}
+			}
+		}
+	})
+	if s.blocker != nil {
+		wg.Go(func() { s.blocker.run(ctx) })
+	}
+	defer wg.Wait()
+
+	s.consume(ctx, s.receiver.Events(), cfg.GetMaxEventsPerSecond)
+}
+
+// consume runs the events through the detector and writes them in batches
+// until in is closed.
+func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func() int) {
+	ticker := time.NewTicker(flushInterval)
+	defer ticker.Stop()
+	var (
+		batch   Batch
+		sampled samplers
+	)
+	flush := func() {
+		if batch.Len() == 0 {
+			return
+		}
+		// The writer outlives ctx by a moment so that the last batch is
+		// not lost on shutdown.
+		wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		n := 0
+		for _, r := range batch.Records {
+			if r.Store {
+				n++
+			}
+		}
+		if err := s.Store.Write(wctx, &batch); err != nil {
+			s.failed.Add(1)
+			msg := err.Error()
+			s.lastErr.Store(&msg)
+			logger.Warn("inspect: write:", err)
+		} else {
+			s.stored.Add(uint64(n))
+			s.lastPut.Store(time.Now().UnixMilli())
+		}
+		batch = Batch{}
+	}
+	defer flush()
+	for {
+		select {
+		case ev, ok := <-in:
+			if !ok {
+				return
+			}
+			if s.countries != nil {
+				ev.Country = s.countries.Country(ev.RemoteAddr)
+			}
+			res := s.Detector.Inspect(ev)
+			s.blocker.consider(settings.InspectSettings, ev.RemoteAddr, res, time.Now())
+			Redact(ev)
+			store, why := storePolicy(ev, res, &sampled, perSecond())
+			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why})
+			s.publish(Live{Event: ev, Findings: res.Findings, Score: res.Score, Stored: store})
+			if len(batch.Records) >= flushRecords {
+				flush()
+			}
+		case <-ticker.C:
+			flush()
+		}
+	}
+}
+
+// Subscribe returns a channel of live events. A subscriber that does not keep
+// up misses events instead of slowing the pipeline down. cancel must be
+// called when done.
+func (s *Service) Subscribe() (<-chan Live, func()) {
+	ch := make(chan Live, subscriberBuffer)
+	s.subMu.Lock()
+	s.subs[ch] = struct{}{}
+	s.subMu.Unlock()
+	var once sync.Once
+	return ch, func() {
+		once.Do(func() {
+			s.subMu.Lock()
+			delete(s.subs, ch)
+			s.subMu.Unlock()
+			close(ch)
+		})
+	}
+}
+
+func (s *Service) publish(l Live) {
+	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	for ch := range s.subs {
+		select {
+		case ch <- l:
+		default:
+		}
+	}
+}
+
+// Status reports what the service is doing.
+func (s *Service) Status() Status {
+	st := Status{
+		Enabled:       settings.InspectSettings.Enabled,
+		Running:       s.running.Load(),
+		ListenAddress: s.address,
+		Stored:        s.stored.Load(),
+		WriteErrors:   s.failed.Load(),
+		Mode:          settings.InspectModeObserve,
+	}
+	if msg := s.lastErr.Load(); msg != nil {
+		st.Error = *msg
+	}
+	if ms := s.lastPut.Load(); ms > 0 {
+		st.LastWrite = time.UnixMilli(ms)
+	}
+	if s.receiver != nil {
+		st.Receiver = s.receiver.Stats()
+	}
+	if settings.InspectSettings.IsEnforcing() {
+		st.Mode = settings.InspectModeEnforce
+	}
+	if s.blocker != nil {
+		st.AutoBlocked = s.blocker.blocked.Load()
+	}
+	if s.Store != nil {
+		st.Database = s.Store.Path()
+		st.Maintenance = s.Store.LastMaintenance()
+	}
+	return st
+}

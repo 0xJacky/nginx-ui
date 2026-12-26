@@ -1,0 +1,207 @@
+package inspect
+
+import (
+	"context"
+	"encoding/json"
+	"net"
+	"strings"
+	"testing"
+	"time"
+)
+
+// datagram builds what nginx sends for a line of fields.
+func datagram(t *testing.T, fields map[string]string) []byte {
+	t.Helper()
+	body, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append([]byte("<190>Dec 23 10:00:00 "+SyslogTag+": "), body...)
+}
+
+func httpLine() map[string]string {
+	return map[string]string{
+		"v": "1", "k": "http", "ts": "1766484000.123", "id": "abc", "cn": "7", "cr": "2",
+		"ra": "203.0.113.9", "rp": "51234", "ru": "", "sa": "10.0.0.1", "sp": "443",
+		"sn": "example.com", "h": "example.com", "sc": "https", "m": "POST", "u": "/login",
+		"q": "next=%2Fhome&token=abc123", "pr": "HTTP/2.0", "s": "401", "rl": "512",
+		"bs": "300", "bb": "120", "rt": "0.250", "ua": "curl/8.0", "rf": "-", "cl": "27",
+		"au": "Bearer eyJhbGciOi", "ga": "10.0.0.5:8080, 10.0.0.6:8080", "gs": "502, 401",
+		"gt": "0.100, 0.120", "gc": "0.001, 0.002", "gh": "0.090, 0.110", "gk": "-",
+		"tp": "TLSv1.3", "tc": "TLS_AES_128_GCM_SHA256", "tn": "example.com", "tr": "r",
+		"ta": "h2", "rh:cookie": "session=deadbeef; theme=dark", "rh:x-api-key": "k-1",
+		"rh:content-type": "application/json", "sh:location": "/",
+		"b": `{"user":"bob","password":"hunter2"}`,
+	}
+}
+
+func TestDecodeHTTPEvent(t *testing.T) {
+	ev, err := Decode(datagram(t, httpLine()), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Kind != KindHTTP || ev.Status != 401 || ev.Method != "POST" || ev.Host != "example.com" {
+		t.Fatalf("unexpected event: %+v", ev)
+	}
+	if !ev.Time.Equal(time.Unix(1766484000, 123*int64(time.Millisecond))) {
+		t.Fatalf("time = %v", ev.Time)
+	}
+	if ev.AuthScheme != "Bearer" {
+		t.Fatalf("auth scheme = %q", ev.AuthScheme)
+	}
+	if ev.Referer != "" || ev.UpstreamCacheStatus != "" {
+		t.Fatal("a dash must read as empty")
+	}
+	if ev.UpstreamResponseTime < 0.219 || ev.UpstreamResponseTime > 0.221 {
+		t.Fatalf("the upstream times of every server tried must add up, got %v", ev.UpstreamResponseTime)
+	}
+	if !ev.TLSSessionReuse || ev.TLSALPN != "h2" {
+		t.Fatalf("tls = %+v", ev)
+	}
+	if ev.RequestHeaders["x-api-key"] != "k-1" || ev.ResponseHeaders["location"] != "/" {
+		t.Fatalf("headers = %v %v", ev.RequestHeaders, ev.ResponseHeaders)
+	}
+}
+
+func TestDecodeTruncatesTheBody(t *testing.T) {
+	ev, err := Decode(datagram(t, httpLine()), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Body) != 10 || !ev.BodyTruncated {
+		t.Fatalf("body = %q truncated=%v", ev.Body, ev.BodyTruncated)
+	}
+	ev, _ = Decode(datagram(t, httpLine()), 0)
+	if ev.Body != "" {
+		t.Fatal("a zero limit keeps no body")
+	}
+}
+
+func TestDecodeTakesTheClientFromTheProxyProtocol(t *testing.T) {
+	// A stream server on 443 passes the connection to an http server with
+	// the PROXY protocol: nginx sees the stream server as the peer.
+	line := httpLine()
+	line["ra"], line["rp"] = "127.0.0.1", "40000"
+	line["xa"], line["xp"] = "198.51.100.7", "55555"
+	ev, err := Decode(datagram(t, line), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.RemoteAddr != "198.51.100.7" || ev.RemotePort != 55555 || ev.PeerAddr != "127.0.0.1" || ev.PeerPort != 40000 || !ev.ProxyProtocol {
+		t.Fatalf("client %s:%d peer %s:%d", ev.RemoteAddr, ev.RemotePort, ev.PeerAddr, ev.PeerPort)
+	}
+
+	// With the realip module set to the PROXY protocol, both are the client.
+	line["ra"] = "198.51.100.7"
+	ev, _ = Decode(datagram(t, line), 0)
+	if ev.RemoteAddr != "198.51.100.7" || ev.PeerAddr != "" || !ev.ProxyProtocol {
+		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
+	}
+
+	// Without the PROXY protocol the variable is empty.
+	ev, _ = Decode(datagram(t, httpLine()), 0)
+	if ev.RemoteAddr != "203.0.113.9" || ev.PeerAddr != "" || ev.ProxyProtocol {
+		t.Fatalf("client %s peer %q", ev.RemoteAddr, ev.PeerAddr)
+	}
+}
+
+func TestDecodeStreamEvent(t *testing.T) {
+	ev, err := Decode(datagram(t, map[string]string{
+		"v": "1", "k": "stream", "ts": "1766484000.5", "cn": "9", "ra": "198.51.100.2",
+		"rp": "4000", "sa": "10.0.0.1", "sp": "5432", "pt": "TCP", "s": "200",
+		"bs": "1000", "br": "2000", "st": "12.5", "ga": "10.0.0.7:5432",
+		"gb": "2000", "gr": "1000", "gc": "0.002", "gf": "0.010", "pn": "db.example.com",
+	}), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Kind != KindStream || ev.Transport != "TCP" || ev.Duration != 12.5 || ev.BytesReceived != 2000 || ev.PrereadSNI != "db.example.com" {
+		t.Fatalf("unexpected event: %+v", ev)
+	}
+}
+
+func TestDecodeRejectsForeignMessages(t *testing.T) {
+	for _, in := range [][]byte{
+		nil,
+		[]byte("hello"),
+		[]byte("<190>Dec 23 10:00:00 sshd: {}"),
+		[]byte("<190>Dec 23 10:00:00 " + SyslogTag + ": not json"),
+		[]byte("<190>Dec 23 10:00:00 " + SyslogTag + `: {"v":"99"}`),
+	} {
+		if _, err := Decode(in, 0); err == nil {
+			t.Errorf("accepted %q", in)
+		}
+	}
+}
+
+func TestRedact(t *testing.T) {
+	ev, err := Decode(datagram(t, httpLine()), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	Redact(ev)
+	if ev.Query != "next=%2Fhome&token="+Redacted {
+		t.Fatalf("query = %q", ev.Query)
+	}
+	if ev.RequestHeaders["cookie"] != "session=[8 bytes]; theme=[4 bytes]" {
+		t.Fatalf("cookie = %q", ev.RequestHeaders["cookie"])
+	}
+	if ev.RequestHeaders["x-api-key"] != Redacted {
+		t.Fatalf("api key = %q", ev.RequestHeaders["x-api-key"])
+	}
+	if strings.Contains(ev.Body, "hunter2") || !strings.Contains(ev.Body, `"user":"bob"`) {
+		t.Fatalf("body = %q", ev.Body)
+	}
+}
+
+func TestRedactQueryKeepsPayloads(t *testing.T) {
+	in := "id=1%27%20OR%201=1--&Password=x&pass&a=b=c"
+	want := "id=1%27%20OR%201=1--&Password=" + Redacted + "&pass&a=b=c"
+	if got := RedactQuery(in); got != want {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestReceiverDeliversAndCounts(t *testing.T) {
+	r, err := Listen("127.0.0.1:0", 1, func() int { return 0 })
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+
+	conn, err := net.Dial("udp", r.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	send := func(b []byte) {
+		if _, err := conn.Write(b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send([]byte("garbage"))
+	send(datagram(t, httpLine()))
+	send(datagram(t, httpLine())) // the queue holds one: dropped
+
+	want := ReceiverStats{Received: 3, Malformed: 1, Dropped: 1}
+	deadline := time.Now().Add(5 * time.Second)
+	for r.Stats() != want && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := r.Stats(); got != want {
+		t.Fatalf("stats = %+v", got)
+	}
+	if ev := <-r.Events(); ev.Status != 401 {
+		t.Fatalf("event = %+v", ev)
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if _, open := <-r.Events(); open {
+		t.Fatal("events must be closed after Run")
+	}
+}

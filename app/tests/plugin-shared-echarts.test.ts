@@ -167,7 +167,7 @@ function hostImports(entry: string): string[] {
  * Shared for plugins although the host draws none of them. Each one adds its
  * code to the chunks of the host pages with a chart, see echartsModules.ts.
  */
-const PLUGIN_ONLY_CHARTS = ['PieChart']
+const PLUGIN_ONLY_CHARTS: string[] = []
 
 describe('shared ECharts modules', () => {
   // Sharing a module the host does not use adds code to the chunks of every
