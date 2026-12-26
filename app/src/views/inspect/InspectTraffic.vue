@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { LocationQueryRaw } from 'vue-router'
 import type { PieSlice } from './chartOptions'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus, InspectTopBy } from '@/api/inspect'
 import { storeToRefs } from 'pinia'
@@ -13,7 +12,7 @@ import SeriesChart from './components/SeriesChart.vue'
 import TimeChart from './components/TimeChart.vue'
 import TopPie from './components/TopPie.vue'
 import TopTable from './components/TopTable.vue'
-import { useInspectFilter } from './composables/useInspectFilter'
+import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { countryLabel } from './labels'
 
 const router = useRouter()
@@ -130,26 +129,10 @@ const statusSlices = computed<PieSlice[]>(() => {
   ].filter(s => s.value > 0)
 })
 
-/** Opens the requests of one bucket of a chart, of one value when given. */
-function openBucket(time: number, extra: LocationQueryRaw) {
-  const from = Math.floor(time / 1000 / bucket.value) * bucket.value
+function onBandwidthSelect(time: number, series: string) {
   router.push({
     path: '/intelligence/events',
-    query: {
-      ...query.value,
-      from,
-      to: from + bucket.value,
-      ...extra,
-    },
-  })
-}
-
-function onBandwidthSelect(time: number, series: string) {
-  openBucket(time, {
-    sort: series === 'bytes_received'
-      ? 'received'
-      : 'bytes',
-    order: 'desc',
+    query: transfersQuery(query.value, filter.value, time, bucket.value, series),
   })
 }
 

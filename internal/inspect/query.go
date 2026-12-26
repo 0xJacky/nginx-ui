@@ -563,7 +563,13 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			if row.Severity > 0 {
 				findings = 1
 			}
-			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent, RequestLength: row.BytesRecv}, true, findings)
+			get(row.Ts/1000).add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000}, true, findings)
+			// The bytes go to the minutes the request was transferring.
+			spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, func(minute, sent, received int64) {
+				r := get(minute)
+				r.BytesSent += sent
+				r.BytesReceived += received
+			})
 		}
 	}
 
@@ -780,8 +786,38 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 		if qErr != nil {
 			return nil, qErr
 		}
+		if metric == "bytes" {
+			// Requests of a minute or more are read one by one below, to
+			// spread their bytes over the time they were transferring.
+			q = q.Where("duration_ms < ?", spreadMinMs)
+		}
 		err = q.Select("(ts / 1000 / ?) * ? AS t, CAST("+d.column+" AS TEXT) AS v, COUNT(*) AS r, COALESCE(SUM(bytes_sent + bytes_received),0) AS b", bucket, bucket).
 			Group("t, v").Limit(500_000).Scan(&rows).Error
+		if err == nil && metric == "bytes" {
+			long, lErr := f.events(s.db.WithContext(ctx), now)
+			if lErr != nil {
+				return nil, lErr
+			}
+			var events []struct {
+				Ts         int64
+				DurationMs int64
+				V          string
+				B          int64
+			}
+			err = long.Where("duration_ms >= ?", spreadMinMs).
+				Select("ts, duration_ms, CAST(" + d.column + " AS TEXT) AS v, bytes_sent + bytes_received AS b").
+				Limit(100_000).Scan(&events).Error
+			for _, ev := range events {
+				spreadBytes(time.UnixMilli(ev.Ts), time.Duration(ev.DurationMs)*time.Millisecond, ev.B, 0, func(minute, sent, _ int64) {
+					rows = append(rows, struct {
+						T int64
+						V string
+						R int64
+						B int64
+					}{T: minute / bucket * bucket, V: ev.V, B: sent})
+				})
+			}
+		}
 	}
 	if err != nil {
 		return nil, err

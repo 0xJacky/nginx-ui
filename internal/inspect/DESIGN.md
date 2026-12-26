@@ -109,6 +109,16 @@ to ten times that rate. Only stored events keep their findings. Every event
 counts in the rollups, so totals and percentiles over any range are exact
 while the stored events are a sample; overview responses say which they are.
 
+**Bytes over time.** Nginx logs a request when it ends, so a download that
+ran for 40 minutes would put all its bytes in its last minute. A request or
+session of a second or more instead shares its bytes among the minutes it
+lasted, in proportion to the time it spent in each (`spread.go`); the
+request itself, its status and its latency count in the minute it ended.
+The rollups, the time series and the per-value series all spread the same
+way, and over at most the last day of a longer session, so one event never
+touches more than 1440 rollup rows. A transfer still running is not seen:
+nginx has not logged it yet.
+
 **No unbounded growth.** The write rate is bounded by the two limits above
 whatever nginx sends, and the size is checked every minute (two pragmas);
 when the data exceeds the budget, maintenance runs at once instead of

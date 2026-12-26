@@ -2,7 +2,7 @@ import type { InspectPoint } from '@/api/inspect'
 import { describe, expect, test } from 'bun:test'
 import { compactFilter } from '@/api/inspect'
 import { buildTimeOption } from '@/views/inspect/chartOptions'
-import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
+import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, transfersQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusDescription, statusLabel } from '@/views/inspect/labels'
 import { compactWhere, conditionCount, whereSummary } from '@/views/inspect/where'
@@ -240,5 +240,25 @@ describe('where', () => {
     })).toBeNull()
     expect(whereSummary('{bad')).toBe('')
     expect(fieldsFromQuery({ where: raw }).where).toBe(raw)
+  })
+})
+
+describe('transfersQuery', () => {
+  test('opens the requests that ended from the bucket on, largest first', () => {
+    // 12:05:30 in a window up to 13:00, with 5-minute buckets.
+    const q = transfersQuery({ host: 'a.example', range: '1h' }, { to: 46800 }, 43530_000, 300, 'bytes_sent')
+    expect(q).toEqual({
+      host: 'a.example',
+      range: '1h',
+      from: 43500,
+      to: 46800,
+      sort: 'bytes',
+      order: 'desc',
+    })
+  })
+
+  test('sorts by the received bytes for that series and keeps a whole bucket', () => {
+    const q = transfersQuery({}, { to: 43510 }, 43530_000, 300, 'bytes_received')
+    expect(q).toMatchObject({ from: 43500, to: 43800, sort: 'received' })
   })
 })

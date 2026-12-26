@@ -4,6 +4,7 @@ import type { InspectBlock, InspectClient, InspectStatus } from '@/api/inspect'
 import { ReloadOutlined, StopOutlined, UnorderedListOutlined } from '@antdv-next/icons'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
+import { bytesToSize } from '@/lib/helper'
 import BlockModal from './components/BlockModal.vue'
 import ColumnSettings from './components/ColumnSettings.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
@@ -83,6 +84,20 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
     width: 100,
     align: 'right',
     compare: (a, b) => a.errors - b.errors,
+  },
+  {
+    title: $gettext('Sent'),
+    key: 'bytes_sent',
+    width: 110,
+    align: 'right',
+    compare: (a, b) => (a.bytes_sent ?? 0) - (b.bytes_sent ?? 0),
+  },
+  {
+    title: $gettext('Received'),
+    key: 'bytes_received',
+    width: 110,
+    align: 'right',
+    compare: (a, b) => (a.bytes_received ?? 0) - (b.bytes_received ?? 0),
   },
   {
     title: $gettext('Findings'),
@@ -198,6 +213,9 @@ function openBlock(client: InspectClient) {
           </template>
           <template v-else-if="['requests', 'errors', 'findings'].includes(String(column.key))">
             <span class="tabular-nums">{{ formatCount(record[column.key as 'requests']) }}</span>
+          </template>
+          <template v-else-if="column.key === 'bytes_sent' || column.key === 'bytes_received'">
+            <span class="tabular-nums">{{ bytesToSize(record[column.key] ?? 0) }}</span>
           </template>
           <template v-else-if="column.key === 'last_rules'">
             <ATag v-for="rule in record.last_rules ?? []" :key="rule">
