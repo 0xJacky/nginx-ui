@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 	"gorm.io/driver/sqlite"
@@ -143,11 +144,7 @@ func (r *RollupRow) add(ev *Event, stored bool, findings int) {
 		r.Status1xx++
 	}
 	r.BytesSent += ev.BytesSent
-	if ev.Kind == KindStream {
-		r.BytesReceived += ev.BytesReceived
-	} else {
-		r.BytesReceived += ev.RequestLength
-	}
+	r.BytesReceived += receivedOf(ev)
 	ms := int64(ev.Duration * 1000)
 	r.DurationSumMs += ms
 	r.DurationMaxMs = max(r.DurationMaxMs, ms)
@@ -313,9 +310,32 @@ func (b *Batch) Add(r Record) {
 		b.rollups[key] = row
 	}
 	row.add(r.Event, r.Store, len(r.Result.Findings))
+	b.spread(r.Event, key, row)
 	if r.Store {
 		b.Records = append(b.Records, r)
 	}
+}
+
+// spread moves the bytes of a request that lasted over a minute from the
+// minute it ended to the minutes it was transferring. The request itself,
+// its status and its latency stay counted in the minute it ended.
+func (b *Batch) spread(ev *Event, key rollupKey, row *RollupRow) {
+	sent, received := ev.BytesSent, receivedOf(ev)
+	if ev.Duration*1000 < spreadMinMs || (sent == 0 && received == 0) {
+		return
+	}
+	row.BytesSent -= sent
+	row.BytesReceived -= received
+	spreadBytes(ev.Time, time.Duration(ev.Duration*float64(time.Second)), sent, received, func(minute, s, r int64) {
+		k := rollupKey{minute: minute, kind: key.kind, host: key.host}
+		dst := b.rollups[k]
+		if dst == nil {
+			dst = &RollupRow{Minute: minute, Kind: string(k.kind), Host: k.host}
+			b.rollups[k] = dst
+		}
+		dst.BytesSent += s
+		dst.BytesReceived += r
+	})
 }
 
 // Len is the number of records waiting.

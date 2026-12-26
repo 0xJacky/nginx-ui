@@ -11,7 +11,7 @@ import LargestRequests from './components/LargestRequests.vue'
 import SeverityTag from './components/SeverityTag.vue'
 import TimeChart from './components/TimeChart.vue'
 import TopTable from './components/TopTable.vue'
-import { useInspectFilter } from './composables/useInspectFilter'
+import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { formatCount, formatMs, formatPercent, SEVERITIES } from './labels'
 
 const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
@@ -212,6 +212,13 @@ function onChartSelect(kind: 'traffic' | 'latency' | 'findings', time: number, s
   })
 }
 
+function onTransfersSelect(time: number, series: string) {
+  router.push({
+    path: '/intelligence/events',
+    query: transfersQuery(query.value, filter.value, time, bucket.value, series),
+  })
+}
+
 function openEvent(id: number) {
   selectedId.value = id
   isDrawerOpen.value = true
@@ -299,7 +306,10 @@ const severityCounts = computed(() => SEVERITIES
         <ACol :xs="24" :xl="12">
           <TimeChart kind="latency" drillable :title="$gettext('Latency')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('latency', t, s)" />
         </ACol>
-        <ACol :xs="24">
+        <ACol :xs="24" :xl="12">
+          <TimeChart kind="bandwidth" drillable :title="$gettext('Data Transferred')" :points="points" :loading="isLoading" @select="onTransfersSelect" />
+        </ACol>
+        <ACol :xs="24" :xl="12">
           <TimeChart kind="findings" drillable :title="$gettext('Findings over Time')" :points="points" :loading="isLoading" @select="(t, s) => onChartSelect('findings', t, s)" />
         </ACol>
       </ARow>

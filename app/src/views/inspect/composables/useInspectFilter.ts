@@ -217,3 +217,22 @@ export function useInspectFilter() {
     query,
   }
 }
+
+/**
+ * The route query that opens the requests behind a bucket of the data chart.
+ * A long download counts its bytes in every bucket it ran in, but nginx logs
+ * it when it ends, so this lists the requests that ended from the bucket to
+ * the end of the window, the largest first.
+ */
+export function transfersQuery(query: LocationQueryRaw, window: { to?: number }, time: number, bucket: number, series: string): LocationQueryRaw {
+  const from = Math.floor(time / 1000 / bucket) * bucket
+  return {
+    ...query,
+    from,
+    to: Math.max(window.to ?? Math.floor(Date.now() / 1000), from + bucket),
+    sort: series === 'bytes_received'
+      ? 'received'
+      : 'bytes',
+    order: 'desc',
+  }
+}

@@ -64,7 +64,11 @@ type ClientProfile struct {
 	Requests  int64     `json:"requests"`
 	Sessions  int64     `json:"sessions"`
 	Errors    int64     `json:"errors"`
-	Findings  int64     `json:"findings"`
+	// BytesSent and BytesReceived are what nginx sent the client and received
+	// from it.
+	BytesSent     int64 `json:"bytes_sent"`
+	BytesReceived int64 `json:"bytes_received"`
+	Findings      int64 `json:"findings"`
 	// Score is the decayed sum of the weights of its findings.
 	Score     float64  `json:"score"`
 	LastRules []string `json:"last_rules,omitempty"`
@@ -222,6 +226,8 @@ func (d *Detector) Inspect(ev *Event) Result {
 	if ev.Status >= 500 {
 		p.Errors++
 	}
+	p.BytesSent += ev.BytesSent
+	p.BytesReceived += receivedOf(ev)
 
 	p.decay(now)
 	clientFindings := 0

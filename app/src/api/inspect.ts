@@ -378,6 +378,9 @@ export interface InspectClient {
   requests: number
   sessions: number
   errors: number
+  /** What nginx sent the client and received from it, in bytes. */
+  bytes_sent: number
+  bytes_received: number
   findings: number
   score: number
   last_rules?: string[]
