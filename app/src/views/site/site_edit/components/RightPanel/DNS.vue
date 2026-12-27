@@ -8,7 +8,7 @@ import { useReadOnly } from '@/composables/useReadOnly'
 import { isAllowedDnsProvider } from '@/constants/dns_providers'
 import { useDnsStore } from '@/pinia/moudule/dns'
 import { findMatchingDNSRecordIds, getRecordDnsName } from '@/utils/dnsRecordMatching'
-import { addServerNames, findRecordName, findServerNameDirectives, missingServerNames, serverNamesInText, serverNamesOf } from '@/utils/serverName'
+import { addServerNames, findHostDirective, findRecordName, findServerNameDirectives, missingServerNames, serverNamesInText, serverNamesOf } from '@/utils/serverName'
 import { useSiteEditorStore } from '../SiteEditor/store'
 
 const { isReadOnly } = useReadOnly()
@@ -136,9 +136,10 @@ const serverNames = computed(() => advanceMode.value
   ? serverNamesInText(configText.value)
   : serverNamesOf(findServerNameDirectives(ngxConfig.value.servers)))
 
-const serverNameValue = computed(() => serverNames.value[0] ?? '')
+// server_name "" is valid and matches requests without a Host header.
+const serverNameValue = computed(() => serverNames.value.find(Boolean) ?? '')
 
-const hasServerName = computed(() => serverNameValue.value !== '')
+const hasServerName = computed(() => serverNames.value.length > 0)
 
 const newRecordName = computed(() => {
   const domain = availableDomains.value.find(d => d.id === selectedDomainId.value)
@@ -301,7 +302,7 @@ function linkRecords(records: LinkedDNSRecord[], domain: DNSDomain, newRecords: 
     return
   }
 
-  const directive = findServerNameDirectives(ngxConfig.value.servers).find(({ params }) => params.trim() !== '')
+  const directive = findHostDirective(findServerNameDirectives(ngxConfig.value.servers))
   if (!directive)
     return
   addServerNames(directive, missingNames)

@@ -97,7 +97,7 @@ const selectedRecordValue = computed({
 })
 
 // Watch for server name changes to extract domain
-watch(() => props.serverNames[0], newServerName => {
+watch(() => props.serverNames.find(Boolean), newServerName => {
   if (!newServerName)
     return
 

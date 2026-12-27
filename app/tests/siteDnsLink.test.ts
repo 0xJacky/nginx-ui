@@ -18,6 +18,7 @@ const messages: [type: string, text: string][] = []
 const saved: Record<string, unknown>[] = []
 const created: { name: string, type: string, content: string }[] = []
 let providerRecords: DNSRecord[] = []
+let wizardServers: NgxServer[] = []
 
 function record(id: string, name: string, type = 'A'): DNSRecord {
   return {
@@ -50,6 +51,10 @@ Object.assign(globalThis, {
   defineStore,
   storeToRefs,
   $gettext,
+  useRoute: () => ({ query: {} }),
+  useRouter: () => ({
+    replace() {},
+  }),
   useGlobalApp: () => ({
     message: {
       success: note('success'),
@@ -86,6 +91,9 @@ mock.module('@/api/ngx', () => ({
 }))
 mock.module('@/api/site', () => ({
   default: {
+    get_default_template: async () => ({
+      tokenized: { name: '', servers: [], upstreams: [] },
+    }),
     updateItem: async (_name: string, payload: Record<string, unknown>) => {
       saved.push(JSON.parse(JSON.stringify(payload)))
       return { ...payload, name: 'site', config: payload.content }
@@ -140,11 +148,41 @@ plugin({
   },
 })
 
-mock.module('@/components/NgxConfigEditor', () => ({ useNgxConfigStore, Include: 'include' }))
+mock.module('@/components/NgxConfigEditor', () => ({
+  default: 'NgxConfigEditor',
+  DirectiveEditor: 'DirectiveEditor',
+  LocationEditor: 'LocationEditor',
+  useNgxConfigStore,
+  Include: 'include',
+}))
 mock.module('../src/components/NgxConfigEditor/directive/DirectiveDocuments.vue', () => ({ default: 'DirectiveDocuments' }))
 
 const { useSiteEditorStore } = await import('../src/views/site/site_edit/components/SiteEditor/store')
 const DNSPanel: Component = (await import('../src/views/site/site_edit/components/RightPanel/DNS.vue')).default
+
+// The Add Site wizard with only its DNS step; the other steps are stubs.
+mock.module('@uozi-admin/curd', () => ({ StdSelector: 'StdSelector' }))
+mock.module('@/api/namespace', () => ({ default: {} }))
+mock.module('@/views/namespace/columns', () => ({ default: [] }))
+mock.module('../src/views/site/components/QuickSetup/QuickSetupForm.vue', () => ({ default: 'QuickSetupForm' }))
+mock.module('../src/views/site/components/QuickSetup/useQuickConfig', () => ({
+  useQuickConfig: () => ({
+    quickGenerating: ref(false),
+    quickFormValid: ref(true),
+    state: { name: 'site' },
+    generate: async () => ({
+      tokenized: { name: 'site', servers: wizardServers, upstreams: [] },
+    }),
+  }),
+}))
+mock.module('../src/views/site/site_edit/components/ConfigTemplate', () => ({ default: 'ConfigTemplate' }))
+mock.module('../src/views/site/site_edit/components/HTTPS', () => ({
+  HTTPSCard: 'HTTPSCard',
+  extractSiteDomains: () => [],
+  sameStringList: () => true,
+  serializeNgxConfig: () => '',
+}))
+const SiteAdd: Component = (await import('../src/views/site/site_add/SiteAdd.vue')).default
 const DNSRecordIntegration: Component = (await import('../src/views/site/site_add/components/DNSRecordIntegration.vue')).default
 const DirectiveEditorItem: Component = (await import('../src/components/NgxConfigEditor/directive/DirectiveEditorItem.vue')).default
 
@@ -348,6 +386,13 @@ describe('names of a linked record in server_name', () => {
     expect(serverNames()).toEqual(['example.com', 'www.example.com'])
   })
 
+  test.each(['_', '""'])('a new name skips the block for unknown hosts, server_name %s', async catchAll => {
+    const { root } = await openBasic(catchAll, 'example.com')
+    await selectRecords(root, 'www')
+
+    expect(serverNames()).toEqual([catchAll, 'example.com www.example.com'])
+  })
+
   test('creating a record keeps the names that are there', async () => {
     const { root } = await openBasic('new.example.com example.org')
     await createRecord(root)
@@ -475,6 +520,20 @@ test('the Add Site wizard names a new record the same way', async () => {
   await trigger(findAll(field(root, 'DNS Domain'), 'ASelect')[0], 'onUpdate:value', 1)
   await createRecord(root)
   expect(created.map(({ name }) => name)).toEqual(['*'])
+})
+
+test('the Add Site wizard keeps the names in every server block', async () => {
+  wizardServers = [
+    server('example.org'),
+    server('example.org'),
+  ]
+  const root = await mount(SiteAdd)
+  await trigger(button(root, 'Next'), 'onClick')
+  await trigger(findAll(field(root, 'DNS Domain'), 'ASelect')[0], 'onUpdate:value', 1)
+  await trigger(findAll(field(root, 'DNS Domain'), 'ASelect')[0], 'onChange', 1)
+  await selectRecords(root, 'www')
+
+  expect(serverNames()).toEqual(['example.org www.example.com', 'example.org www.example.com'])
 })
 
 test('server_name can be edited and removed while a record is linked', async () => {

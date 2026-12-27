@@ -2,7 +2,7 @@ import type { NgxDirective, NgxServer } from '@/api/ngx'
 import { normalizeDnsName } from './dnsRecordMatching'
 import { toUnicodeDomain } from './idnDomain'
 
-const PARAMETER = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s"']+/g
+const PARAMETER = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s"';]+/g
 const SERVER_NAME_STATEMENT = /(?<=^|[\s;{}])server_name\s((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^;"'])*);/g
 const COMMENT = /(?<=^|[\s;{}])#.*$/gm
 
@@ -37,8 +37,9 @@ function comparableName(name: string): string {
 function matchesServerName(serverName: string, host: string): boolean {
   if (serverName.startsWith('~')) {
     try {
-      // PCRE also knows (?P<name>…), which JavaScript does not.
-      return new RegExp(serverName.slice(1).replaceAll('(?P<', '(?<'), 'i').test(host)
+      // PCRE also knows (?i) and (?P<name>…), which JavaScript does not.
+      const source = serverName.slice(1).replace(/^\(\?i\)/, '').replaceAll('(?P<', '(?<')
+      return new RegExp(source, 'i').test(host)
     }
     catch {
       return false
@@ -69,10 +70,23 @@ export function missingServerNames(serverNames: string[], names: string[]): stri
     !serverNames.some(serverName => matchesServerName(serverName, name)))
 }
 
-/** Appends names and leaves the ones that are there as they are written. */
+/**
+ * The directive that takes a new name: the first one that names a host. A block
+ * with only "_" or "" usually rejects requests for unknown hosts, so it is used
+ * only when there is no other.
+ */
+export function findHostDirective(directives: NgxDirective[]): NgxDirective | undefined {
+  return directives.find(({ params }) => splitServerNames(params).some(name => name !== '' && name !== '_'))
+    ?? directives.find(({ params }) => params.trim() !== '')
+}
+
+/**
+ * Appends names and leaves the ones that are there as they are written. Only a
+ * semicolon typed at the end goes, because the names would follow it.
+ */
 export function addServerNames(directive: NgxDirective, names: string[]) {
   directive.params = [
-    directive.params.trim(),
+    directive.params.replace(/[\s;]+$/, '').trimStart(),
     ...names,
   ].filter(Boolean).join(' ')
 }

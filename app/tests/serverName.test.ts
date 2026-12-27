@@ -22,6 +22,7 @@ describe('missing server names', () => {
     ['.example.com', 'www.example.com'],
     ['www.example.*', 'www.example.com'],
     ['~^(?<sub>.+)\\.example\\.com$', 'www.example.com'],
+    ['~(?i)^WWW\\.example\\.com$', 'www.example.com'],
     ['~^(?P<sub>.+)\\.example\\.com$', 'www.example.com'],
   ])('%s covers %s', (present, name) => {
     expect(missingServerNames([present], [name])).toEqual([])
@@ -49,6 +50,10 @@ test('new names go behind the ones that are there', () => {
   addServerNames(directive, ['www.example.com', 'api.example.com'])
   expect(directive.params).toBe('_  "~^a{2}$" 例子.com www.example.com api.example.com')
 
+  const typed = { directive: 'server_name', params: 'example.com;' }
+  addServerNames(typed, ['www.example.com'])
+  expect(typed.params).toBe('example.com www.example.com')
+
   const empty = { directive: 'server_name', params: '' }
   addServerNames(empty, ['www.example.com'])
   expect(empty.params).toBe('www.example.com')
@@ -71,6 +76,9 @@ test('reads every server_name of the structured configuration', () => {
     },
   ]
   expect(serverNamesOf(findServerNameDirectives(servers))).toEqual(['a.com', '~^b{2}$', 'c.com', 'd.com'])
+  expect(serverNamesOf([
+    { directive: 'server_name', params: 'a.com;' },
+  ])).toEqual(['a.com'])
   expect(findServerNameDirectives(undefined)).toEqual([])
 })
 
