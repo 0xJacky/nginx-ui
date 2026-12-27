@@ -1371,6 +1371,9 @@ msgstr "Trang web này chưa có location nào."
 msgid "Done"
 msgstr "Hoàn tất"
 
+msgid "Unavailable"
+msgstr "Không khả dụng"
+
 msgid "Unknown"
 msgstr "Không xác định"
 
@@ -3641,6 +3644,11 @@ msgid ""
 msgstr ""
 "Tệp cấu hình trên nút từ xa này bị ẩn đối với token dịch vụ chỉ đọc cho đến "
 "khi nút được nâng cấp"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10534,6 +10542,11 @@ msgstr ""
 "Nút đích đã từ chối yêu cầu nâng cấp xác thực. Kiểm tra nhật ký của nút đích "
 "trước khi thử lại."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Nút đích đã trả về phản hồi ghép cặp không hợp lệ."
 
@@ -15115,9 +15128,6 @@ msgid "%{count} plugin"
 msgid_plural "%{count} plugins"
 msgstr[0] "%{count} plugin"
 
-msgid "Unavailable"
-msgstr "Không khả dụng"
-
 msgid "Invalid address"
 msgstr "Địa chỉ không hợp lệ"
 
@@ -15237,9 +15247,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Tải ma trận plugin thất bại"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Đã đồng bộ plugin đến %{count} nút"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Đồng bộ plugin thất bại"
@@ -15474,8 +15481,18 @@ msgstr "Kiểm tra cài đặt thành công"
 msgid "Settings test failed"
 msgstr "Kiểm tra cài đặt thất bại"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Không có nút nào được chọn đang bật. Hãy bật một nút trong số đó hoặc chọn "
+"nút khác."
+
 msgid "Sync %{name} to nodes"
 msgstr "Đồng bộ %{name} đến các nút"
+
+msgid "Disabled nodes are skipped."
+msgstr "Các nút đã tắt sẽ bị bỏ qua."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "Không chọn nút nào để đồng bộ đến mọi nút con."
@@ -15506,6 +15523,15 @@ msgstr "Đồng bộ cả cài đặt plugin"
 
 msgid "Nodes: %{target}"
 msgstr "Các nút: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Plugin chưa được đồng bộ đến nút nào"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Đã đồng bộ plugin đến %{count} nút"
+
+msgid "Skipped: node disabled"
+msgstr "Bỏ qua: nút đã bị tắt"
 
 msgctxt "list separator"
 msgid ", "

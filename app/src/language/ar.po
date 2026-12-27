@@ -1356,6 +1356,9 @@ msgstr "لا يحتوي هذا الموقع على أي مواقع حتى الآ
 msgid "Done"
 msgstr "تم"
 
+msgid "Unavailable"
+msgstr "غير متاح"
+
 msgid "Unknown"
 msgstr "غير معروف"
 
@@ -3581,6 +3584,11 @@ msgid ""
 msgstr ""
 "ملفات الإعداد على هذه العقدة البعيدة مخفية عن رموز الخدمة للقراءة فقط إلى أن "
 "تتم ترقية العقدة"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10387,6 +10395,11 @@ msgstr ""
 "رفضت العقدة الهدف طلب ترقية المصادقة. تحقق من سجلات العقدة الهدف قبل إعادة "
 "المحاولة."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "أعادت العقدة المستهدفة استجابة إقران غير صالحة."
 
@@ -14909,9 +14922,6 @@ msgstr[3] "%{count} إضافات"
 msgstr[4] "%{count} إضافة"
 msgstr[5] "%{count} إضافة"
 
-msgid "Unavailable"
-msgstr "غير متاح"
-
 msgid "Invalid address"
 msgstr "عنوان غير صالح"
 
@@ -15029,9 +15039,6 @@ msgstr "الإضافة"
 
 msgid "Failed to load the plugin matrix"
 msgstr "فشل تحميل مصفوفة الإضافات"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "تمت مزامنة الإضافة مع العقد (%{count})"
 
 msgid "Failed to synchronize the plugin"
 msgstr "فشلت مزامنة الإضافة"
@@ -15273,8 +15280,16 @@ msgstr "نجح اختبار الإعدادات"
 msgid "Settings test failed"
 msgstr "لم تجتز الإعدادات الاختبار"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr "لا توجد عقدة مفعّلة بين العقد المحددة. فعّل إحداها أو حدد عقدة أخرى."
+
 msgid "Sync %{name} to nodes"
 msgstr "مزامنة %{name} مع العقد"
+
+msgid "Disabled nodes are skipped."
+msgstr "يتم تخطي العقد المعطّلة."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "اترك كل العقد غير محددة للمزامنة مع كل العقد الفرعية."
@@ -15310,6 +15325,15 @@ msgstr "مزامنة إعدادات الإضافة أيضًا"
 
 msgid "Nodes: %{target}"
 msgstr "العقد: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "لم تتم مزامنة الإضافة مع أي عقدة"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "تمت مزامنة الإضافة مع العقد (%{count})"
+
+msgid "Skipped: node disabled"
+msgstr "تم التخطي: العقدة معطّلة"
 
 msgctxt "list separator"
 msgid ", "

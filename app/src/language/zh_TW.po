@@ -1303,6 +1303,9 @@ msgstr "此站點尚無 location。"
 msgid "Done"
 msgstr "完成"
 
+msgid "Unavailable"
+msgstr "無法使用"
+
 msgid "Unknown"
 msgstr "未知"
 
@@ -3472,6 +3475,11 @@ msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
 msgstr "此遠端節點升級之前，唯讀服務權杖看不到它的設定檔"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr "日誌解析器未初始化；使用前請呼叫 indexer.InitLogParser()"
@@ -10054,6 +10062,11 @@ msgid ""
 "target node logs before retrying."
 msgstr "目標節點拒絕了驗證升級請求。重試前請檢查目標節點日誌。"
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "目標節點傳回了無效的配對回應。"
 
@@ -14334,9 +14347,6 @@ msgid "%{count} plugin"
 msgid_plural "%{count} plugins"
 msgstr[0] "%{count} 個外掛"
 
-msgid "Unavailable"
-msgstr "無法使用"
-
 msgid "Invalid address"
 msgstr "位址無效"
 
@@ -14450,9 +14460,6 @@ msgstr "外掛"
 
 msgid "Failed to load the plugin matrix"
 msgstr "載入外掛矩陣失敗"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "外掛已同步至 %{count} 個節點"
 
 msgid "Failed to synchronize the plugin"
 msgstr "同步外掛失敗"
@@ -14682,8 +14689,16 @@ msgstr "設定測試通過"
 msgid "Settings test failed"
 msgstr "設定測試未通過"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr "所選節點均未啟用。請啟用其中一個節點，或選擇其他節點。"
+
 msgid "Sync %{name} to nodes"
 msgstr "將 %{name} 同步至節點"
+
+msgid "Disabled nodes are skipped."
+msgstr "已停用的節點會被略過。"
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "不勾選任何節點即可同步至所有子節點。"
@@ -14714,6 +14729,15 @@ msgstr "同時同步外掛設定"
 
 msgid "Nodes: %{target}"
 msgstr "節點：%{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "外掛未同步至任何節點"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "外掛已同步至 %{count} 個節點"
+
+msgid "Skipped: node disabled"
+msgstr "已略過：節點已停用"
 
 msgctxt "list separator"
 msgid ", "

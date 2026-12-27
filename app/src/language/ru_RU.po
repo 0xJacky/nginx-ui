@@ -1403,6 +1403,9 @@ msgstr "На этом сайте пока нет locations."
 msgid "Done"
 msgstr "Готово"
 
+msgid "Unavailable"
+msgstr "Недоступен"
+
 msgid "Unknown"
 msgstr "Неизвестно"
 
@@ -3706,6 +3709,11 @@ msgid ""
 msgstr ""
 "Файлы конфигурации на этом удалённом узле скрыты от сервисных токенов только "
 "для чтения, пока узел не будет обновлён"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10696,6 +10704,11 @@ msgstr ""
 "Целевой узел отклонил запрос на обновление аутентификации. Проверьте журналы "
 "целевого узла перед повторной попыткой."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Целевой узел вернул недействительный ответ сопряжения."
 
@@ -15380,9 +15393,6 @@ msgstr[0] "%{count} плагин"
 msgstr[1] "%{count} плагина"
 msgstr[2] "%{count} плагинов"
 
-msgid "Unavailable"
-msgstr "Недоступен"
-
 msgid "Invalid address"
 msgstr "Недопустимый адрес"
 
@@ -15503,9 +15513,6 @@ msgstr "Плагин"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Не удалось загрузить матрицу плагинов"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Плагин синхронизирован с узлами: %{count}"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Не удалось синхронизировать плагин"
@@ -15751,8 +15758,18 @@ msgstr "Проверка настроек пройдена"
 msgid "Settings test failed"
 msgstr "Проверка настроек не пройдена"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Ни один из выбранных узлов не включён. Включите один из них или выберите "
+"другой узел."
+
 msgid "Sync %{name} to nodes"
 msgstr "Синхронизировать %{name} с узлами"
+
+msgid "Disabled nodes are skipped."
+msgstr "Отключённые узлы пропускаются."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15788,6 +15805,15 @@ msgstr "Также синхронизировать настройки плаг�
 
 msgid "Nodes: %{target}"
 msgstr "Узлы: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Плагин не синхронизирован ни с одним узлом"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Плагин синхронизирован с узлами: %{count}"
+
+msgid "Skipped: node disabled"
+msgstr "Пропущено: узел отключён"
 
 msgctxt "list separator"
 msgid ", "

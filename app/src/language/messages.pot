@@ -1215,6 +1215,9 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+msgid "Unavailable"
+msgstr ""
+
 msgid "Unknown"
 msgstr ""
 
@@ -3350,6 +3353,11 @@ msgstr ""
 msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
+msgstr ""
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
 msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
@@ -9762,6 +9770,11 @@ msgid ""
 "target node logs before retrying."
 msgstr ""
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr ""
 
@@ -13915,9 +13928,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Unavailable"
-msgstr ""
-
 msgid "Invalid address"
 msgstr ""
 
@@ -14024,9 +14034,6 @@ msgid "Plugin"
 msgstr ""
 
 msgid "Failed to load the plugin matrix"
-msgstr ""
-
-msgid "Plugin synchronized to %{count} node(s)"
 msgstr ""
 
 msgid "Failed to synchronize the plugin"
@@ -14257,7 +14264,15 @@ msgstr ""
 msgid "Settings test failed"
 msgstr ""
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+
 msgid "Sync %{name} to nodes"
+msgstr ""
+
+msgid "Disabled nodes are skipped."
 msgstr ""
 
 msgid "Leave every node unchecked to sync to all child nodes."
@@ -14287,6 +14302,15 @@ msgid "Also sync the plugin settings"
 msgstr ""
 
 msgid "Nodes: %{target}"
+msgstr ""
+
+msgid "The plugin was not synchronized to any node"
+msgstr ""
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr ""
+
+msgid "Skipped: node disabled"
 msgstr ""
 
 msgctxt "list separator"
