@@ -393,6 +393,13 @@ describe('names of a linked record in server_name', () => {
     expect(serverNames()).toEqual([catchAll, 'example.com www.example.com'])
   })
 
+  test.each(['_', '""'])('a site with only server_name %s takes the new name', async catchAll => {
+    const { root } = await openBasic(catchAll)
+    await selectRecords(root, 'www')
+
+    expect(serverNames()).toEqual([`${catchAll} www.example.com`])
+  })
+
   test('creating a record keeps the names that are there', async () => {
     const { root } = await openBasic('new.example.com example.org')
     await createRecord(root)

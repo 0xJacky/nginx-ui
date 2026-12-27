@@ -133,8 +133,8 @@ The record itself is created at the provider at once. The link and the changes t
 - The names that are already there stay as they are. The name of a linked record is added behind them only when it is missing.
 - A name counts as present when any `server` block of the site covers it, also through a wildcard, a regular expression or the
   other spelling of an internationalized name.
-- In the site editor, a missing name goes into the first `server` block that names a host, not only `_` or `""`. When other
-  blocks, such as the HTTPS one, need the name too, add it there yourself. The wizard adds it to every `server` block.
+- In the site editor, a missing name goes into the first `server` block that names a host. A block with only `_` or `""`
+  is skipped, unless there is no other. When other blocks, such as the HTTPS one, need the name too, add it there yourself. The wizard adds it to every `server` block.
 - You can edit `server_name` at any time while a record is linked.
 
 In **Advance Mode**, Nginx UI stores the link but does not change the configuration text. A message says which names to add to
