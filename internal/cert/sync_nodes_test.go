@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/testpoll"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -59,7 +60,7 @@ func TestSyncToRemoteServerReportsAFailureOnce(t *testing.T) {
 			require.Eventually(t, func() bool {
 				return len(notifications(t, db, model.NotificationError)) == 1
 			}, 5*time.Second, 10*time.Millisecond)
-			require.Never(t, func() bool {
+			testpoll.Never(t, func() bool {
 				return len(notifications(t, db, model.NotificationError)) > 1
 			}, 200*time.Millisecond, 20*time.Millisecond)
 			found := notifications(t, db, model.NotificationError)[0]
@@ -77,7 +78,7 @@ func TestSyncToRemoteServerReturnsTheRedirectOfADelegatedCertificate(t *testing.
 	certModel.DelegatedNodeID = node.ID
 
 	require.ErrorContains(t, SyncToRemoteServer(certModel), "check the URL of the node")
-	require.Never(t, func() bool {
+	testpoll.Never(t, func() bool {
 		return len(notifications(t, db, model.NotificationError)) > 0
 	}, 200*time.Millisecond, 20*time.Millisecond)
 }

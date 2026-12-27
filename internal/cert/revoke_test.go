@@ -88,6 +88,7 @@ func selfSignedLeafPEM(t *testing.T, notBefore, notAfter time.Time) []byte {
 // revokeAgainstRefusingCA runs RevokeCert for certPEM against a CA that
 // answers every revocation with problemType, and returns the errors reported
 // to the caller together with the number of revocation requests the CA saw.
+// Without certPEM the record holds no copy of the certificate.
 func revokeAgainstRefusingCA(t *testing.T, problemType string, certPEM []byte) ([]error, int32) {
 	t.Helper()
 
@@ -113,9 +114,9 @@ func revokeAgainstRefusingCA(t *testing.T, problemType string, certPEM []byte) (
 	}
 	require.NoError(t, db.Create(user).Error)
 
-	payload := &ConfigPayload{
-		ACMEUserID: user.ID,
-		Resource:   &model.CertificateResource{Certificate: certPEM},
+	payload := &ConfigPayload{ACMEUserID: user.ID}
+	if certPEM != nil {
+		payload.Resource = &model.CertificateResource{Certificate: certPEM}
 	}
 
 	logChan := make(chan string, 1)
@@ -162,4 +163,36 @@ func TestRevokeCertSkipsExpiredCertificate(t *testing.T) {
 
 	require.Empty(t, errs, "an expired certificate needs no revocation")
 	require.Zero(t, revokeCalls, "an expired certificate should not be sent to the CA")
+}
+
+// A certificate can have no stored copy, for example when its first issuance
+// failed. Revoking it is then impossible and not an internal error.
+func TestRevokeCertReportsAMissingCopy(t *testing.T) {
+	errs, revokeCalls := revokeAgainstRefusingCA(t, acme.UnauthorizedErrorType, nil)
+
+	require.Equal(t, []error{ErrNoCertificateToRevoke}, errs)
+	require.Zero(t, revokeCalls)
+}
+
+// The caller reports a revocation without an error as successful and removes
+// the record, so a panic must reach it. The log is closed before the error is
+// sent: a caller may read one channel after the other.
+func TestRevokeCertReportsAPanic(t *testing.T) {
+	logChan := make(chan string)
+	errChan := make(chan error)
+	certLogger := NewLogger()
+	defer certLogger.Close()
+	go RevokeCert(nil, certLogger, logChan, errChan)
+
+	for range logChan {
+	}
+	var errs []error
+	for err := range errChan {
+		errs = append(errs, err)
+	}
+	require.Equal(t, []error{ErrRevokeInterrupted}, errs)
+
+	// The next operation is not locked out.
+	lock()
+	unlock()
 }
