@@ -38,8 +38,6 @@ const {
   certInfoMap,
   advanceMode,
   curSupportSSL,
-  dnsLinked,
-  linkedDNSName,
   ngxConfig,
   forceManaged,
   isManagedLocked,
@@ -76,10 +74,6 @@ function onHTTPSEnabled() {
   // The backend rewrote the site file; reload config and certificate info.
   editorStore.init(name.value)
 }
-
-// Provide DNS link status to child components
-provide('dnsLinked', dnsLinked)
-provide('linkedDNSName', linkedDNSName)
 
 // Lets the Upstream section turn one of this site's upstream blocks into a
 // shared group; that rewrites the site file, so the editor saves or drops its

@@ -3,9 +3,10 @@ import type { SelectProps } from 'antdv-next'
 import type { DNSDomain, DNSRecord } from '@/api/dns'
 import { isAllowedDnsProvider } from '@/constants/dns_providers'
 import { useDnsStore } from '@/pinia/moudule/dns'
+import { findRecordName } from '@/utils/serverName'
 
 const props = defineProps<{
-  serverName: string
+  serverNames: string[]
 }>()
 
 const emit = defineEmits<{
@@ -43,6 +44,11 @@ function findDomainById(domainId: unknown) {
 function findRecordById(recordId: unknown) {
   return availableRecords.value.find(record => record.id === recordId)
 }
+
+const newRecordName = computed(() => {
+  const domain = findDomainById(selectedDomainId.value)
+  return domain && findRecordName(props.serverNames, domain.domain)
+})
 
 const domainOptions = computed<SelectProps['options']>(() => availableDomains.value.map(domain => ({
   key: domain.id,
@@ -91,7 +97,7 @@ const selectedRecordValue = computed({
 })
 
 // Watch for server name changes to extract domain
-watch(() => props.serverName, newServerName => {
+watch(() => props.serverNames.find(Boolean), newServerName => {
   if (!newServerName)
     return
 
@@ -127,23 +133,6 @@ function extractDomain(serverName: string): string | null {
   }
 
   return firstDomain
-}
-
-// Extract subdomain from server_name
-function extractSubdomain(serverName: string, baseDomain: string): string {
-  const cleaned = serverName.replace(/^\*\./, '').trim()
-  const domains = cleaned.split(/\s+/)
-  if (domains.length === 0)
-    return '@'
-
-  const firstDomain = domains[0]
-
-  if (firstDomain === baseDomain)
-    return '@'
-
-  // Remove base domain to get subdomain
-  const subdomain = firstDomain.replace(`.${baseDomain}`, '')
-  return subdomain || '@'
 }
 
 // Load available DNS domains on mount
@@ -232,7 +221,7 @@ function onCreateNewToggle(e: { target: { checked: boolean } }) {
     selectedRecordIds.value = []
     emit('cleared')
     // Pre-fill record name from server_name
-    if (props.serverName && selectedDomainId.value) {
+    if (selectedDomainId.value) {
       const domain = availableDomains.value.find(d => d.id === selectedDomainId.value)
       if (domain) {
         newRecordForm.type = 'A'
@@ -247,7 +236,8 @@ function onCreateNewToggle(e: { target: { checked: boolean } }) {
 
 // Create new DNS record
 async function createRecord() {
-  if (!selectedDomainId.value || !newRecordForm.content) {
+  const recordName = newRecordName.value
+  if (!selectedDomainId.value || !recordName || !newRecordForm.content) {
     message.error($gettext('Please fill in all required fields'))
     return
   }
@@ -258,11 +248,9 @@ async function createRecord() {
     if (!domain)
       return
 
-    const subdomain = extractSubdomain(props.serverName, domain.domain)
-
     const record = await dnsStore.createRecord(selectedDomainId.value, {
       type: newRecordForm.type,
-      name: subdomain,
+      name: recordName,
       content: newRecordForm.content,
       ttl: newRecordForm.ttl,
       proxied: newRecordForm.proxied,
@@ -397,11 +385,13 @@ defineExpose({
 
         <AFormItem :label="$gettext('Record Name')">
           <AInput
-            :value="extractSubdomain(serverName, availableDomains.find(d => d.id === selectedDomainId)?.domain || '')"
+            :value="newRecordName"
             disabled
           />
           <div class="text-gray-500 text-sm mt-1">
-            {{ $gettext('Automatically extracted from server_name') }}
+            {{ newRecordName
+              ? $gettext('Automatically extracted from server_name')
+              : $gettext('No name in server_name belongs to this domain') }}
           </div>
         </AFormItem>
 
@@ -433,6 +423,7 @@ defineExpose({
         <AButton
           type="primary"
           :loading="loading"
+          :disabled="!newRecordName"
           @click="createRecord"
         >
           {{ $gettext('Create DNS Record') }}
