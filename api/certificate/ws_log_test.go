@@ -93,7 +93,8 @@ func TestRevokeCertSendsTheOutcomeAfterBothLogs(t *testing.T) {
 		t.Run(status, func(t *testing.T) {
 			_, record := createUnrevokableCert(t)
 			var lines []string
-			revokeCert = func(_ *cert.ConfigPayload, log *cert.Logger, logChan chan<- string, errChan chan<- error) {
+			revokeCert = func(_ context.Context, _ *model.Cert, _ cert.RevokeOptions, log *cert.Logger,
+				logChan chan<- string) cert.RevokeResult {
 				// Each log is the last one to end in one of the cases.
 				if outcome != nil {
 					lines = logNumberedLines(log)
@@ -105,10 +106,7 @@ func TestRevokeCertSendsTheOutcomeAfterBothLogs(t *testing.T) {
 					lines = logNumberedLines(log)
 				}
 				close(logChan)
-				if outcome != nil {
-					errChan <- outcome
-				}
-				close(errChan)
+				return cert.RevokeResult{RevokeErr: outcome}
 			}
 
 			messages := webSocketMessages(t, router, fmt.Sprintf("/certs/%d/revoke", record.ID), nil)

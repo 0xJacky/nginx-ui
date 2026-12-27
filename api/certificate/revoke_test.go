@@ -1,12 +1,14 @@
 package certificate
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -115,13 +117,6 @@ func TestRevokeCertDeletesRecordOnFailureWhenRequested(t *testing.T) {
 // A revocation that panics leaves the certificate valid. The certificate is one
 // issued for a node, because only those lose their files with the record.
 func TestRevokeCertReportsAPanicAsAFailure(t *testing.T) {
-	original := revokeCert
-	t.Cleanup(func() { revokeCert = original })
-	revokeCert = func(_ *cert.ConfigPayload, log *cert.Logger, logChan chan<- string, errChan chan<- error) {
-		// The missing payload makes the revocation itself panic.
-		original(nil, log, logChan, errChan)
-	}
-
 	for name, tc := range map[string]struct {
 		rawQuery string
 		status   string
@@ -133,6 +128,12 @@ func TestRevokeCertReportsAPanicAsAFailure(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			db, record := createUnrevokableCert(t)
 			files := makeDelegated(t, db, record)
+			// The revocation itself panics while it looks for the ACME account.
+			require.NoError(t, db.Callback().Query().Before("gorm:query").Register("test:panic", func(tx *gorm.DB) {
+				if tx.Statement.Table == "acme_users" {
+					panic("internal detail")
+				}
+			}))
 
 			statuses := revokeCertStatuses(t, record, tc.rawQuery)
 
@@ -154,10 +155,11 @@ func TestRevokeCertKeepsTheRecordOfAFailureWithoutAClient(t *testing.T) {
 	original := revokeCert
 	t.Cleanup(func() { revokeCert = original })
 	started, isClientGone := make(chan struct{}), make(chan struct{})
-	revokeCert = func(_ *cert.ConfigPayload, log *cert.Logger, logChan chan<- string, errChan chan<- error) {
+	revokeCert = func(ctx context.Context, asked *model.Cert, options cert.RevokeOptions, log *cert.Logger,
+		logChan chan<- string) cert.RevokeResult {
 		close(started)
 		<-isClientGone
-		original(nil, log, logChan, errChan)
+		return original(ctx, asked, options, log, logChan)
 	}
 
 	gin.SetMode(gin.TestMode)
@@ -183,6 +185,69 @@ func TestRevokeCertKeepsTheRecordOfAFailureWithoutAClient(t *testing.T) {
 		t.Fatal("the handler does not end")
 	}
 	assert.Equal(t, int64(1), certRecordCount(t, db, record))
+}
+
+// whileWaiting runs change after the handler has read the record and before the
+// revocation gets its turn.
+func whileWaiting(t *testing.T, change func()) {
+	t.Helper()
+	original := revokeCert
+	t.Cleanup(func() { revokeCert = original })
+	revokeCert = func(ctx context.Context, asked *model.Cert, options cert.RevokeOptions, log *cert.Logger,
+		logChan chan<- string) cert.RevokeResult {
+		change()
+		return original(ctx, asked, options, log, logChan)
+	}
+}
+
+// The certificate is one issued for a node, because only those lose their files
+// with the record.
+func TestRevokeCertKeepsACertificateRenewedMeanwhile(t *testing.T) {
+	for _, rawQuery := range []string{"", "delete_on_failure=true"} {
+		t.Run(rawQuery, func(t *testing.T) {
+			db, record := createUnrevokableCert(t)
+			// An expired certificate would be removed without a CA.
+			record.Resource = &model.CertificateResource{Certificate: expiredCertificatePEM(t)}
+			files := makeDelegated(t, db, record)
+			whileWaiting(t, func() {
+				assert.NoError(t, db.Model(&model.Cert{}).Where("id = ?", record.ID).Select("resource", "fingerprint").
+					Updates(&model.Cert{Fingerprint: "new", Resource: &model.CertificateResource{Certificate: []byte("new")}}).Error)
+			})
+
+			statuses := revokeCertStatuses(t, record, rawQuery)
+
+			assert.Equal(t, []string{Error}, statuses)
+			var got model.Cert
+			require.NoError(t, db.First(&got, record.ID).Error, "the record of the new certificate")
+			assert.Equal(t, []byte("new"), got.Resource.Certificate)
+			for _, file := range files {
+				assert.FileExists(t, file)
+			}
+		})
+	}
+}
+
+func TestRevokeCertReportsAnIssuanceThatStartedDuringTheRevocation(t *testing.T) {
+	original := revokeCert
+	t.Cleanup(func() { revokeCert = original })
+	for status, revokeErr := range map[string]error{Warning: nil, Error: errors.New("refused")} {
+		t.Run(status, func(t *testing.T) {
+			_, record := createUnrevokableCert(t)
+			revokeCert = func(_ context.Context, _ *model.Cert, _ cert.RevokeOptions, _ *cert.Logger,
+				logChan chan<- string) cert.RevokeResult {
+				close(logChan)
+				return cert.RevokeResult{IsReissued: true, RevokeErr: revokeErr}
+			}
+			assert.Equal(t, []string{status}, revokeCertStatuses(t, record, "delete_on_failure=true"))
+		})
+	}
+}
+
+func TestRevokeCertReportsARecordDeletedMeanwhile(t *testing.T) {
+	_, record := createUnrevokableCert(t)
+	whileWaiting(t, func() { assert.NoError(t, record.Remove()) })
+
+	assert.Equal(t, []string{Error}, revokeCertStatuses(t, record, "delete_on_failure=true"))
 }
 
 // makeDelegated turns record into a certificate issued for a node and returns

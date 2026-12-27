@@ -21,6 +21,7 @@ var notificationURLByTitle = map[string]string{
 	"Auto Backup Completed":                   "#/backup/auto-backup",
 	"Renew Certificate Success":               "#/certificates/list",
 	"Renew Certificate Error":                 "#/certificates/list",
+	"Old Certificate Not Revoked":             "#/certificates/list",
 	"Certificate Expired":                     "#/certificates/list",
 	"Certificate Expiration Notice":           "#/certificates/list",
 	"Certificate Expiring Soon":               "#/certificates/list",

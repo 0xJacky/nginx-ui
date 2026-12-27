@@ -45,6 +45,10 @@ A failed renewal is tried again after 12 hours. When an internal error stops an 
 were saved, the certificate is shown as failed. If its automatic renewal is on, the next try only loads the files into Nginx and sends them to the
 nodes, without a new order. An issuance that failed before that is not repeated automatically.
 
+With **Revoke Old Certificate** turned on, the replaced certificate is revoked once the new one is in place. When that
+fails, the new certificate still counts as issued or renewed, and a warning tells you that the old one may stay valid until it
+expires. Nginx UI does not try to revoke it again.
+
 The `RenewalInterval` name is retained for configuration compatibility. Existing configured values are preserved and
 are interpreted as days of remaining validity after upgrading.
 

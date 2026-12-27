@@ -67,4 +67,6 @@ export default {
   50076: () => $gettext('The certificate was issued and saved, but an internal error stopped the steps after that, see the log of Nginx UI'),
   50077: () => $gettext('The revocation stopped because of an internal error, see the log of Nginx UI; the certificate may still be valid'),
   50078: () => $gettext('The database of Nginx UI holds no copy of the certificate, so it cannot be revoked'),
+  50079: () => $gettext('The renewal stopped because of an internal error, see the log of Nginx UI'),
+  50080: () => $gettext('Sending the certificate to the nodes stopped because of an internal error, see the log of Nginx UI'),
 }

@@ -1,8 +1,6 @@
 package certificate
 
 import (
-	"errors"
-
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
@@ -20,7 +18,7 @@ type RevokeCertResponse struct {
 }
 
 // revokeCert is a seam for tests.
-var revokeCert = cert.RevokeCert
+var revokeCert = cert.RevokeAndRemove
 
 // handleRevokeCertLogChan writes the log lines to the client. It reads logChan
 // until it is closed even when the client is gone, because the revocation waits
@@ -70,102 +68,69 @@ func RevokeCert(c *gin.Context) {
 
 	wsWriter := helper.NewSafeWebSocketWriter(ws)
 
-	// Get certificate from database
-	certQuery := query.Cert
-	certModel, err := certQuery.FirstByID(id)
+	respond := func(status string, message *translation.Container) {
+		if err := wsWriter.WriteJSON(RevokeCertResponse{Status: status, Container: message}); err != nil {
+			logger.Error(err)
+		}
+	}
+
+	// The certificate the user asks to revoke. A renewal can replace it while
+	// the revocation waits for its turn.
+	certModel, err := query.Cert.FirstByID(id)
 	if err != nil {
 		logger.Error(err)
-		_ = wsWriter.WriteJSON(RevokeCertResponse{
-			Status: Error,
-			Container: translation.C("Certificate not found: %{error}", map[string]any{
-				"error": err.Error(),
-			}),
-		})
+		respond(Error, translation.C("Certificate not found: %{error}", map[string]any{
+			"error": err.Error(),
+		}))
 		return
 	}
 
-	// Create payload for revocation
-	payload := &cert.ConfigPayload{
-		CertID:          id,
-		ServerName:      certModel.Domains,
-		ChallengeMethod: certModel.ChallengeMethod,
-		DNSCredentialID: certModel.DnsCredentialID,
-		ACMEUserID:      certModel.ACMEUserID,
-		KeyType:         certModel.KeyType,
-		Resource:        certModel.Resource,
-	}
-
 	logChan := make(chan string, 1)
-	errChan := make(chan error, 1)
-
-	certLogger := cert.NewLogger()
-	certLogger.SetWebSocket(wsWriter)
-	defer certLogger.Close()
-
-	go revokeCert(payload, certLogger, logChan, errChan)
-
 	logDone := make(chan struct{})
 	go func() {
 		defer close(logDone)
 		handleRevokeCertLogChan(wsWriter, logChan)
 	}()
 
-	// block, until errChan closes
-	var revokeErr error
-	for err = range errChan {
-		logger.Error(err)
-		revokeErr = errors.Join(revokeErr, err)
+	certLogger := cert.NewLogger()
+	certLogger.SetWebSocket(wsWriter)
+	defer certLogger.Close()
+
+	result := revokeCert(c.Request.Context(), certModel, cert.RevokeOptions{
+		DeleteOnFailure: deleteOnFailure,
+		RemoveRemote:    cast.ToBool(c.Query("remove_remote")),
+	}, certLogger, logChan)
+	for _, err := range []error{result.LoadErr, result.RevokeErr, result.RemoveErr} {
+		if err != nil {
+			logger.Error(err)
+		}
 	}
 	// The outcome is the last message, after the whole log.
 	<-logDone
 	certLogger.Close()
 
-	// The CA did not revoke the certificate, so keep the record unless the
-	// user asked to remove it anyway.
-	if revokeErr != nil && !deleteOnFailure {
-		_ = wsWriter.WriteJSON(RevokeCertResponse{
-			Status: Error,
-			Container: translation.C("Failed to revoke certificate: %{error}", map[string]any{
-				"error": revokeErr.Error(),
-			}),
-		})
-		return
-	}
-
-	// Update certificate status in database
-	// A certificate issued for a node keeps its files there unless asked.
-	if certModel.IsDelegated() {
-		err = cert.RemoveDelegated(c.Request.Context(), certModel, cast.ToBool(c.Query("remove_remote")))
-	} else {
-		err = certModel.Remove()
-	}
-	if err != nil {
-		logger.Error(err)
-		_ = wsWriter.WriteJSON(RevokeCertResponse{
-			Status: Error,
-			Container: translation.C("Failed to delete certificate from database: %{error}", map[string]any{
-				"error": err.Error(),
-			}),
-		})
-		return
-	}
-
-	if revokeErr != nil {
-		_ = wsWriter.WriteJSON(RevokeCertResponse{
-			Status: Warning,
-			Container: translation.C("Certificate deleted, but revocation failed: %{error}", map[string]any{
-				"error": revokeErr.Error(),
-			}),
-		})
-		return
-	}
-
-	err = wsWriter.WriteJSON(RevokeCertResponse{
-		Status:    Success,
-		Container: translation.C("Certificate revoked successfully"),
-	})
-	if err != nil {
-		logger.Error(err)
-		return
+	switch {
+	case result.LoadErr != nil:
+		respond(Error, translation.C("Certificate not found: %{error}", map[string]any{
+			"error": result.LoadErr.Error(),
+		}))
+	case result.IsReplaced:
+		respond(Error, translation.C("The certificate was renewed or issued again after you asked to revoke it, so nothing was revoked or deleted. Check the certificate before you try again."))
+	case result.RevokeErr != nil && (!deleteOnFailure || result.IsReissued):
+		respond(Error, translation.C("Failed to revoke certificate: %{error}", map[string]any{
+			"error": result.RevokeErr.Error(),
+		}))
+	case result.IsReissued:
+		respond(Warning, translation.C("The certificate was revoked, but it is being issued again, so its record was kept"))
+	case result.RemoveErr != nil:
+		respond(Error, translation.C("Failed to delete certificate from database: %{error}", map[string]any{
+			"error": result.RemoveErr.Error(),
+		}))
+	case result.RevokeErr != nil:
+		respond(Warning, translation.C("Certificate deleted, but revocation failed: %{error}", map[string]any{
+			"error": result.RevokeErr.Error(),
+		}))
+	default:
+		respond(Success, translation.C("Certificate revoked successfully"))
 	}
 }
