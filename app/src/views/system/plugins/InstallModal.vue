@@ -421,7 +421,7 @@ watch(open, value => {
           />
 
           <div v-if="nodeTarget === 'selected'" class="mt-3">
-            <NodeSelector v-model:target="targetNodeIds" hidden-local />
+            <NodeSelector v-model:target="targetNodeIds" hidden-local enabled-only />
           </div>
 
           <ACheckbox v-model:checked="keepInSync" class="mt-3">

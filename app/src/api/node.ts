@@ -96,17 +96,13 @@ function syncConfigs(nodeIds: number[], scope: SyncScope = {}) {
   return http.post<SyncTask>(`${baseUrl}/sync`, { node_ids: nodeIds, ...scope })
 }
 
-/**
- * Lists the enabled nodes registered on this server. It bypasses the node
- * proxy, so it still returns the local list while a remote node is selected.
- */
-async function getLocalList() {
+async function getEveryPage(params: { enabled?: boolean }, config: { skipNodeProxy?: boolean, skipErrHandling?: boolean }) {
   const nodes: AnalyticNode[] = []
 
   for (let page = 1; ; page++) {
     const response = await http.get<GetListResponse<AnalyticNode>>(baseUrl, {
-      params: { enabled: true, page, page_size: 100 },
-      skipNodeProxy: true,
+      ...config,
+      params: { ...params, page, page_size: 100 },
     })
     nodes.push(...response.data)
 
@@ -116,12 +112,26 @@ async function getLocalList() {
   }
 }
 
+/**
+ * Lists the enabled nodes registered on this server. It bypasses the node
+ * proxy, so it still returns the local list while a remote node is selected.
+ */
+function getLocalList() {
+  return getEveryPage({ enabled: true }, { skipNodeProxy: true })
+}
+
+/** Lists every registered node, the disabled ones included. */
+function getRegisteredList() {
+  return getEveryPage({}, { skipErrHandling: true })
+}
+
 const nodeApi = extendCurdApi(useCurdApi<Node>(baseUrl), {
   load_from_settings: () => http.post(`${baseUrl}/load_from_settings`),
   reloadNginx,
   restartNginx,
   syncConfigs,
   getLocalList,
+  getRegisteredList,
   getSecret: (id: number) => http.get<{ value: string }>(`${baseUrl}/${id}/secret`),
   rotateCredential: (id: number) => http.post(`${baseUrl}/${id}/credentials/rotate`),
   retryAuthUpgrade: (id: number) => http.post<Node>(`${baseUrl}/${id}/auth-upgrade/retry`),

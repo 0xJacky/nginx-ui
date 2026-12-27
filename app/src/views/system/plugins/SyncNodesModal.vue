@@ -79,7 +79,7 @@ watch(open, value => {
     <p class="mb-2 text-gray-500">
       {{ $gettext('Leave every node unchecked to sync to all child nodes.') }}
     </p>
-    <NodeSelector v-model:target="nodeIds" hidden-local />
+    <NodeSelector v-model:target="nodeIds" hidden-local enabled-only />
 
     <SyncResultList v-if="results.length > 0" :results="results" class="mt-4" />
   </AModal>

@@ -76,6 +76,9 @@ notification.
   disabled are not sent later. Once you enable the node, save the site or stream
   again, and repeat any other change, such as a deletion or a rename, on the node
   itself.
+- A disabled node stays a sync node. The node list shows it with the tag
+  **Disabled** as long as it is selected. Clear its checkbox to remove it. To
+  select a disabled node, enable it first.
 - A name may contain spaces, `+`, `?`, `#`, `%` and non-ASCII letters. A name
   with a complete escape sequence, such as `a%20b.conf`, is not synced, because
   the node would read it as `a b.conf`. A notification reports the error. To sync
@@ -92,7 +95,8 @@ is issued or renewed. Nginx UI reports the result of each node as a
 notification.
 
 A disabled node is skipped without a notification. Changes made while it was
-disabled are not sent later. Once you enable the node:
+disabled are not sent later. It stays selected as a sync node, with the tag
+**Disabled**. Once you enable the node:
 
 - Save the configuration file again. Repeat a deletion or a rename on the node
   itself.

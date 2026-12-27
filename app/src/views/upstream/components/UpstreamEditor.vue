@@ -93,7 +93,8 @@ const sync = ref(initialSyncTargets())
 const inheritedNodeIds = ref<number[]>([])
 
 const nodeStore = useNodeAvailabilityStore()
-const hasNodes = computed(() => nodeStore.getAllNodes().length > 0)
+// A stored target counts too: it may be disabled, and stays removable.
+const hasNodes = computed(() => nodeStore.getAllNodes().length > 0 || loadedSync.value.nodeIds.length > 0)
 
 function nodeName(id: number) {
   return nodeStore.getNodeStatus(id)?.name ?? `#${id}`
