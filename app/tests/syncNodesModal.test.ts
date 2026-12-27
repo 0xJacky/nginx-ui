@@ -396,7 +396,7 @@ test('the nodes are looked up again when the dialog is reopened', async () => {
   await dialog.reopen()
   expect(dialog.alerts()).toEqual([NONE_ENABLED])
 
-  registered[2].enabled = true
+  registered[2] = apiNode(3, 'paused', { status: false })
   await dialog.reopen()
   expect(dialog.rows()).toContain('*paused Offline')
   expect(dialog.alerts()).toEqual([])
