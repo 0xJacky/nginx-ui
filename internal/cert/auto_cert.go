@@ -417,25 +417,17 @@ func isLongExpired(info *Info, now time.Time) bool {
 	return info != nil && !info.NotAfter.IsZero() && now.Sub(info.NotAfter) > expiredFailedRenewalWindow
 }
 
-// hasUsableCertificate reports whether the files of certModel hold a
-// certificate with its key, the one the record was issued or imported with,
-// that has not expired for long.
+// hasUsableCertificate reports whether the files of certModel hold, with its
+// key, the certificate Nginx UI issued for the record, and it has not expired
+// for long. A certificate that was uploaded, imported or replaced by someone
+// else is not renewed over.
 func hasUsableCertificate(certModel *model.Cert, now time.Time) bool {
 	pair, err := LoadCertificatePair(certModel.SSLCertificatePath, certModel.SSLCertificateKeyPath)
 	if err != nil || isLongExpired(pair.Info, now) {
 		return false
 	}
-
-	// Files that someone else has replaced must not be overwritten. Records of
-	// older versions may have neither a fingerprint nor a copy to compare with.
-	stored := storedCertificate(certModel)
-	if certModel.Fingerprint == "" && len(stored) == 0 {
-		return true
-	}
-	if certModel.Fingerprint == certificateFingerprint(pair.Leaf) {
-		return true
-	}
-	leaf, err := parseCertificatePEM(stored)
+	// Only an issuance stores a copy, so it tells an issued certificate apart.
+	leaf, err := parseCertificatePEM(storedCertificate(certModel))
 	return err == nil && leaf.Equal(pair.Leaf)
 }
 

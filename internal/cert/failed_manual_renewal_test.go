@@ -131,7 +131,7 @@ func TestAutoCertRenewsARecordFailedByAnOldVersion(t *testing.T) {
 	pt := newPanicTest(t)
 	record := pt.issued(t, 5*day)
 	require.NoError(t, pt.db.Model(record).Updates(map[string]any{
-		"status": model.CertStatusFailure, "last_error": "revoke certificate error", "resource": nil,
+		"status": model.CertStatusFailure, "last_error": "revoke certificate error",
 	}).Error)
 	pt.issues(t, 0)
 
@@ -147,12 +147,21 @@ func TestShouldSkipAFailedCertificateOnlyWithoutAUsableOne(t *testing.T) {
 		change  func(t *testing.T, c *model.Cert)
 		skipped bool
 	}{
-		"valid":                      {left: 60 * day},
-		"expired recently":           {left: -10 * day},
-		"expired long ago":           {left: -31 * day, skipped: true},
-		"only the copy matches":      {left: 60 * day, change: func(_ *testing.T, c *model.Cert) { c.Fingerprint = "" }},
-		"only the fingerprint":       {left: 60 * day, change: func(_ *testing.T, c *model.Cert) { c.Resource = nil }},
-		"no copy and no fingerprint": {left: 60 * day, change: func(_ *testing.T, c *model.Cert) { c.Fingerprint, c.Resource = "", nil }},
+		"valid":                 {left: 60 * day},
+		"expired recently":      {left: -10 * day},
+		"expired long ago":      {left: -31 * day, skipped: true},
+		"only the copy matches": {left: 60 * day, change: func(_ *testing.T, c *model.Cert) { c.Fingerprint = "" }},
+		// Nginx UI did not issue what it has no copy of, such as an import.
+		"no copy": {left: 60 * day, skipped: true, change: func(_ *testing.T, c *model.Cert) { c.Resource = nil }},
+		// The certificate form stores the fingerprint of what the user uploads.
+		"uploaded over it": {left: 60 * day, skipped: true, change: func(t *testing.T, c *model.Cert) {
+			certPEM, keyPEM := pairValid(t, time.Now(), time.Now().Add(90*day))
+			require.NoError(t, os.WriteFile(c.SSLCertificatePath, certPEM, 0o644))
+			require.NoError(t, os.WriteFile(c.SSLCertificateKeyPath, keyPEM, 0o600))
+			fingerprint, err := CertificateFingerprintFromPath(c.SSLCertificatePath)
+			require.NoError(t, err)
+			c.Fingerprint = fingerprint
+		}},
 		"another certificate": {left: 60 * day, skipped: true, change: func(t *testing.T, c *model.Cert) {
 			certPEM, keyPEM := pairValid(t, time.Now(), time.Now().Add(90*day))
 			require.NoError(t, os.WriteFile(c.SSLCertificatePath, certPEM, 0o644))
@@ -220,13 +229,24 @@ func TestAutoCertClearsAFailureRecordedBeforeItsSuccess(t *testing.T) {
 	}
 }
 
-func TestOverviewAnnouncesNoRenewalForALongExpiredFailure(t *testing.T) {
+func TestOverviewAnnouncesARenewalOfAFailureOnlyWhenItRuns(t *testing.T) {
 	now := time.Now()
-	c := &model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01, Status: model.CertStatusFailure}
-	info := func(expired time.Duration) *Info {
-		return &Info{NotBefore: now.Add(-expired - 90*day), NotAfter: now.Add(-expired)}
+	record := func(expired time.Duration) (*model.Cert, *Info) {
+		certPEM, _ := pairValid(t, now.Add(-expired-90*day), now.Add(-expired))
+		leaf, err := parseCertificatePEM(certPEM)
+		require.NoError(t, err)
+		return &model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01, Status: model.CertStatusFailure,
+			Resource: &model.CertificateResource{Certificate: certPEM}}, certificateInfo(leaf)
 	}
 	policy := RenewalPolicy{ThresholdDays: 30}
-	assert.Nil(t, BuildOverview(c, info(31*day), now, policy).RenewAt)
-	assert.NotNil(t, BuildOverview(c, info(10*day), now, policy).RenewAt)
+
+	c, info := record(10 * day)
+	assert.NotNil(t, BuildOverview(c, info, now, policy).RenewAt)
+	_, other := record(-60 * day)
+	assert.Nil(t, BuildOverview(c, other, now, policy).RenewAt, "another certificate is in the files")
+	c.Resource = nil
+	assert.Nil(t, BuildOverview(c, info, now, policy).RenewAt, "no copy")
+
+	c, info = record(31 * day)
+	assert.Nil(t, BuildOverview(c, info, now, policy).RenewAt, "expired for long")
 }

@@ -52,8 +52,9 @@ of them, for example after adding a domain that does not point to this server ye
 a renewal or an issuance succeeds.
 
 Nginx UI only renews such a certificate when its certificate and key files are in place, belong together, and still hold
-the certificate it recorded, and when that certificate has not been expired for more than 30 days. Otherwise, including
-when the first issuance failed and there is no certificate yet, it waits until you issue it again.
+the certificate Nginx UI issued, and when that certificate has not been expired for more than 30 days. Otherwise it waits
+until you issue it again. That includes a first issuance that failed, so there is no certificate yet, and a certificate
+that you uploaded, imported or replaced yourself, which a failed attempt does not renew over.
 
 With **Revoke Old Certificate** turned on, the replaced certificate is revoked once the new one is in place. When that
 fails, the new certificate still counts as issued or renewed, and a warning tells you that the old one may stay valid until it
