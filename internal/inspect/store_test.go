@@ -392,64 +392,74 @@ func TestSlowPercentiles(t *testing.T) {
 	}
 }
 
-func TestRollupsSplitTheirSlowBucket(t *testing.T) {
-	path := t.TempDir() + "/inspect.db"
-	s, err := OpenStore(path)
-	if err != nil {
+func TestRandomHostsFoldIntoOther(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	var (
+		b     Batch
+		hosts hostLimiter
+	)
+	d := NewDetector(0)
+	add := func(host string, at time.Time) {
+		ev := request(func(e *Event) { e.Host, e.Time = host, at })
+		b.Add(Record{Event: ev, Result: d.Inspect(ev), Store: false, RollupHost: hosts.rollupHost(ev)})
+	}
+	add("example.com", t0)
+	for i := range maxRollupHosts + 100 {
+		add(fmt.Sprintf("r%d.invalid", i), t0.Add(time.Second))
+	}
+	// A host already counted this minute keeps its row, and the next minute
+	// starts over.
+	add("example.com", t0.Add(2*time.Second))
+	add("r999.invalid", t0.Add(time.Minute))
+	if err := s.Write(ctx, &b); err != nil {
 		t.Fatal(err)
 	}
-	// Rows from before the slow buckets, when lat9 held everything from 5 s.
-	for i := 10; i <= 14; i++ {
-		if err := s.db.Exec(fmt.Sprintf("ALTER TABLE rollups DROP COLUMN lat%d", i)).Error; err != nil {
-			t.Fatal(err)
-		}
+	var rows int64
+	s.db.Model(&RollupRow{}).Where("minute = ?", t0.Unix()).Count(&rows)
+	if rows != maxRollupHosts+1 {
+		t.Fatalf("rows = %d", rows)
 	}
-	rows := []struct {
-		host        string
-		lat9, maxMs int64
-	}{
-		{"one.example", 1, 2_400_000}, // one download of 40 minutes
-		{"some.example", 3, 45_000},   // the slowest took 45 s
-		{"short.example", 2, 7000},    // all under 10 s
+	var other, site RollupRow
+	s.db.Where("minute = ? AND host = ?", t0.Unix(), OtherHost).First(&other)
+	s.db.Where("minute = ? AND host = ?", t0.Unix(), "example.com").First(&site)
+	if other.Requests != 101 || site.Requests != 2 {
+		t.Fatalf("other %d, example.com %d", other.Requests, site.Requests)
 	}
-	for _, row := range rows {
-		if err := s.db.Exec("INSERT INTO rollups (minute, kind, host, requests, lat9, duration_max_ms) VALUES (?, 'http', ?, ?, ?, ?)",
-			t0.Unix(), row.host, row.lat9, row.lat9, row.maxMs).Error; err != nil {
-			t.Fatal(err)
-		}
+	var next RollupRow
+	if err := s.db.Where("minute = ? AND host = ?", t0.Add(time.Minute).Unix(), "r999.invalid").First(&next).Error; err != nil {
+		t.Fatal(err)
 	}
-	_ = s.Close()
+}
 
-	s, err = OpenStore(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	got := func(host string) RollupRow {
-		var r RollupRow
-		if err := s.db.Where("host = ?", host).First(&r).Error; err != nil {
+func TestEvictionReachesRollupsAndFindings(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	d := NewDetector(0)
+	// Rollups only: many hosts over many minutes and no stored events.
+	for minute := range 60 {
+		var b Batch
+		for i := range 200 {
+			ev := request(func(e *Event) {
+				e.Host = fmt.Sprintf("h%d-%d.invalid", minute, i)
+				e.Time = t0.Add(time.Duration(minute) * time.Minute)
+			})
+			b.Add(Record{Event: ev, Result: d.Inspect(ev)})
+		}
+		if err := s.Write(ctx, &b); err != nil {
 			t.Fatal(err)
 		}
-		return r
 	}
-	if r := got("one.example"); r.Lat9 != 0 || r.Lat14 != 1 {
-		t.Fatalf("one: %+v", r)
+	before := s.Usage(ctx)
+	budget := before.UsedBytes / 2
+	r := s.Maintain(ctx, Policy{MaxBytes: budget}, t0.Add(time.Hour))
+	after := s.Usage(ctx)
+	if r.EvictedRollups == 0 || after.Rollups >= before.Rollups || after.UsedBytes > budget {
+		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
 	}
-	if r := got("some.example"); r.Lat9 != 2 || r.Lat11 != 1 {
-		t.Fatalf("some: %+v", r)
-	}
-	if r := got("short.example"); r.Lat9 != 2 || r.Lat10 != 0 {
-		t.Fatalf("short: %+v", r)
-	}
-
-	// New requests still add up in a carried-over row.
-	var b Batch
-	ev := request(func(e *Event) { e.Host, e.Duration = "short.example", 20 })
-	b.Add(Record{Event: ev, Result: NewDetector(0).Inspect(ev), Store: true})
-	if err := s.Write(context.Background(), &b); err != nil {
-		t.Fatal(err)
-	}
-	if r := got("short.example"); r.Lat10 != 1 || r.Requests != 3 {
-		t.Fatalf("after write: %+v", r)
+	var oldest int64
+	s.db.Model(&RollupRow{}).Select("MIN(minute)").Scan(&oldest)
+	if oldest <= t0.Unix() {
+		t.Fatal("the oldest rollups go first")
 	}
 }

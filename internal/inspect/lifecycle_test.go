@@ -55,6 +55,9 @@ func TestRestartFollowsTheSettings(t *testing.T) {
 	Restart()
 	second := waitRunning(t)
 	assert.NotSame(t, first, second)
+	// It keeps the socket, so nginx is never refused in between: a new
+	// socket on port 0 would have another port.
+	assert.Equal(t, first.address, second.address)
 	assert.False(t, first.running.Load())
 
 	cfg.Enabled = false

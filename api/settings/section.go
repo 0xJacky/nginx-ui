@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"slices"
@@ -467,7 +468,16 @@ var inspectSection = settingsSection[settings.Inspect]{
 			return
 		}
 		go func() {
+			ctx := context.Background()
+			// Sites stop sending before the receiver stops, and start
+			// again only once it listens.
+			if previous.Enabled && !current.Enabled {
+				inspect.EnabledChanged(ctx, false)
+			}
 			inspect.Restart()
+			if !previous.Enabled && current.Enabled {
+				inspect.EnabledChanged(ctx, true)
+			}
 			// The captured headers and body are part of the log format
 			// nginx writes, so a change of them reaches nginx only when
 			// the format is written again.

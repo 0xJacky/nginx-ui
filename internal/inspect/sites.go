@@ -149,9 +149,18 @@ func transform(path, block, format string, enable bool) (string, bool, error) {
 	return ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited, enable)
 }
 
+// synced reports whether a site or stream is pushed to other nodes, by its
+// own sync nodes or its namespace, or deployed only to remote nodes.
+func synced(ns *model.Namespace, nodes []uint64) bool {
+	return len(nodes) > 0 || ns.IsRemoteDeploy() || ns != nil && len(ns.SyncNodeIds) > 0
+}
+
 // ApplySite turns inspection on or off for every server of a site. The site
 // is saved like the editor saves it: tested, put back on failure, reloaded.
 func ApplySite(ctx context.Context, name string, enable bool) error {
+	if enable && !settings.InspectSettings.Enabled {
+		return ErrDisabled
+	}
 	path, err := site.ResolveAvailablePath(name)
 	if err != nil {
 		return err
@@ -165,8 +174,7 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		if enable && (record.Namespace.IsRemoteDeploy() || len(record.SyncNodeIDs) > 0 ||
-			record.Namespace != nil && len(record.Namespace.SyncNodeIds) > 0) {
+		if enable && synced(record.Namespace, record.SyncNodeIDs) {
 			return ErrSynced
 		}
 	}
@@ -191,17 +199,20 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 // stream.Save takes the apply lock itself, so a save from the editor between
 // the read and the write here would be overwritten; both are quick.
 func ApplyStream(ctx context.Context, name string, enable bool) error {
+	if enable && !settings.InspectSettings.Enabled {
+		return ErrDisabled
+	}
 	path, err := stream.ResolveAvailablePath(name)
 	if err != nil {
 		return err
 	}
 	var record model.Stream
 	if db := model.UseDB(); db != nil {
-		err := db.Where("path = ?", path).First(&record).Error
+		err := db.Preload("Namespace").Where("path = ?", path).First(&record).Error
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		if enable && len(record.SyncNodeIDs) > 0 {
+		if enable && synced(record.Namespace, record.SyncNodeIDs) {
 			return ErrSynced
 		}
 	}

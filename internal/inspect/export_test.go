@@ -116,3 +116,49 @@ func TestStoreExport(t *testing.T) {
 		t.Fatal("limits are not applied")
 	}
 }
+
+func TestExportKeepsFormulasOut(t *testing.T) {
+	for in, want := range map[string]string{
+		`=HYPERLINK("http://x","y")`: `'=HYPERLINK("http://x","y")`,
+		"+cmd|' /C calc'!A0":         "'+cmd|' /C calc'!A0",
+		"-2+3":                       "'-2+3",
+		"@SUM(1)":                    "'@SUM(1)",
+		"\t=1":                       "'\t=1",
+		"-12.5":                      "-12.5",
+		"+1":                         "+1",
+		"Mozilla/5.0":                "Mozilla/5.0",
+		"":                           "",
+	} {
+		if got := spreadsheetSafe(in); got != want {
+			t.Errorf("spreadsheetSafe(%q) = %q, want %q", in, got, want)
+		}
+	}
+
+	s := openTestStore(t)
+	ctx := context.Background()
+	var b Batch
+	ev := request(func(e *Event) { e.UserAgent = `=HYPERLINK("http://evil","x")` })
+	b.Add(Record{Event: ev, Result: NewDetector(0).Inspect(ev), Store: true})
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"csv", "tsv"} {
+		var out bytes.Buffer
+		if _, err := s.ExportEvents(ctx, &out, format, span, "", false, 0, t0.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		r := csv.NewReader(&out)
+		if format == "tsv" {
+			r.Comma = '\t'
+		}
+		records, err := r.ReadAll()
+		if err != nil || len(records) != 2 {
+			t.Fatalf("%s = %v, %v", format, records, err)
+		}
+		for i, name := range records[0] {
+			if name == "user_agent" && records[1][i] != `'=HYPERLINK("http://evil","x")` {
+				t.Fatalf("%s user agent = %q", format, records[1][i])
+			}
+		}
+	}
+}

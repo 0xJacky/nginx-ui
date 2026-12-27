@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"net"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -134,6 +135,11 @@ var lifecycle struct {
 	root context.Context
 	stop context.CancelFunc
 	done chan struct{}
+	// socket stays open from one service to the next while the listen
+	// address stays the same: with no socket, nginx gets "connection
+	// refused" and logs an error for every request.
+	socket     net.PacketConn
+	socketAddr string
 }
 
 // Start runs inspection, when it is enabled in the settings, until ctx ends.
@@ -143,6 +149,13 @@ func Start(ctx context.Context) {
 	lifecycle.root = ctx
 	lifecycle.Unlock()
 	Restart()
+	// Inspection turned off while sites still send to it, by an edit of
+	// app.ini or a failed pause, would fill the error log of nginx.
+	if !settings.InspectSettings.Enabled {
+		if err := Pause(ctx); err != nil {
+			logger.Warn("inspect: remove the inspection log of sites and streams:", err)
+		}
+	}
 	// An upgrade of Nginx UI or of nginx can change the log formats: the
 	// fields of a new version, or variables nginx now offers. Writing them
 	// again on start moves inspected sites over; a format that did not
@@ -169,7 +182,12 @@ func Restart() {
 
 	root := lifecycle.root
 	cfg := settings.InspectSettings
-	if root == nil || root.Err() != nil || !cfg.Enabled {
+	enabled := root != nil && root.Err() == nil && cfg.Enabled
+	if lifecycle.socket != nil && (!enabled || lifecycle.socketAddr != cfg.GetListenAddress()) {
+		_ = lifecycle.socket.Close()
+		lifecycle.socket, lifecycle.socketAddr = nil, ""
+	}
+	if !enabled {
 		return
 	}
 	svc, err := newService(cfg)
@@ -192,12 +210,26 @@ func Restart() {
 	}()
 }
 
+// keptReceiver reads from the socket of the previous service, or opens one.
+// The caller holds the lifecycle lock.
+func keptReceiver(cfg *settings.Inspect) (*Receiver, error) {
+	address := cfg.GetListenAddress()
+	if lifecycle.socket == nil {
+		r, err := Listen(address, queueSize, cfg.GetMaxBodyBytes)
+		if err != nil {
+			return nil, err
+		}
+		lifecycle.socket, lifecycle.socketAddr = r.conn, address
+	}
+	return newReceiver(lifecycle.socket, queueSize, cfg.GetMaxBodyBytes, true), nil
+}
+
 func newService(cfg *settings.Inspect) (*Service, error) {
 	store, err := OpenStore(cfg.GetDatabasePath())
 	if err != nil {
 		return nil, err
 	}
-	receiver, err := Listen(cfg.GetListenAddress(), queueSize, cfg.GetMaxBodyBytes)
+	receiver, err := keptReceiver(cfg)
 	if err != nil {
 		_ = store.Close()
 		return nil, err
@@ -283,6 +315,7 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 	var (
 		batch   Batch
 		sampled samplers
+		hosts   hostLimiter
 	)
 	flush := func() {
 		if batch.Len() == 0 {
@@ -323,7 +356,7 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 			s.blocker.consider(settings.InspectSettings, ev.RemoteAddr, res, time.Now())
 			Redact(ev)
 			store, why := storePolicy(ev, res, &sampled, perSecond())
-			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why})
+			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why, RollupHost: hosts.rollupHost(ev)})
 			s.publish(Live{Event: ev, Findings: res.Findings, Score: res.Score, Stored: store})
 			if len(batch.Records) >= flushRecords {
 				flush()

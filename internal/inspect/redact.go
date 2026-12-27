@@ -39,7 +39,8 @@ func IsSensitive(name string) bool {
 }
 
 // Redact removes credentials from an event before it is stored: values of
-// sensitive query and form parameters, of sensitive headers and of cookies.
+// sensitive query and form parameters, also in the URLs of redirects, of
+// sensitive request and response headers and of cookies.
 // Detection runs before, on the values nginx sent.
 func Redact(ev *Event) {
 	ev.Query = RedactQuery(ev.Query)
@@ -52,6 +53,17 @@ func Redact(ev *Event) {
 			ev.RequestHeaders[name] = Redacted
 		case name == "referer" || name == "origin":
 			ev.RequestHeaders[name] = redactURL(v)
+		}
+	}
+	for name, v := range ev.ResponseHeaders {
+		switch {
+		case name == "set-cookie":
+			ev.ResponseHeaders[name] = redactSetCookie(v)
+		case IsSensitive(name):
+			ev.ResponseHeaders[name] = Redacted
+		case name == "location" || name == "content-location" || name == "refresh" || name == "link":
+			// A redirect can carry an authorization code or a token.
+			ev.ResponseHeaders[name] = redactURL(v)
 		}
 	}
 	if ev.Body != "" {
@@ -87,12 +99,17 @@ func RedactQuery(query string) string {
 	return b.String()
 }
 
+// redactURL redacts the query of a URL and its fragment, where a token of
+// the OAuth implicit flow travels.
 func redactURL(raw string) string {
-	path, query, ok := strings.Cut(raw, "?")
-	if !ok {
-		return raw
+	base, fragment, hasFragment := strings.Cut(raw, "#")
+	if path, query, ok := strings.Cut(base, "?"); ok {
+		base = path + "?" + RedactQuery(query)
 	}
-	return path + "?" + RedactQuery(query)
+	if hasFragment {
+		return base + "#" + RedactQuery(fragment)
+	}
+	return base
 }
 
 // redactCookie keeps the cookie names and the length of each value, which is
@@ -107,6 +124,28 @@ func redactCookie(header string) string {
 		parts[i] = name + "=[" + strconv.Itoa(len(v)) + " bytes]"
 	}
 	return strings.Join(parts, "; ")
+}
+
+// cookieAttributes are the attributes of a Set-Cookie header with a value.
+var cookieAttributes = map[string]bool{
+	"expires": true, "max-age": true, "domain": true, "path": true,
+	"samesite": true, "priority": true,
+}
+
+// redactSetCookie keeps the names of the cookies, the length of each value
+// and the attributes, which say how a cookie is protected. Nginx joins the
+// headers of several cookies, so every pair that is no attribute is a value.
+func redactSetCookie(header string) string {
+	parts := strings.Split(header, ";")
+	for i, part := range parts {
+		name, v, ok := strings.Cut(strings.TrimSpace(part), "=")
+		if !ok || cookieAttributes[strings.ToLower(name)] {
+			continue
+		}
+		lead := part[:len(part)-len(strings.TrimLeft(part, " "))]
+		parts[i] = lead + name + "=[" + strconv.Itoa(len(v)) + " bytes]"
+	}
+	return strings.Join(parts, ";")
 }
 
 var jsonSensitive = regexp.MustCompile(`"([A-Za-z0-9_\-]{1,64})"\s*:\s*"(?:[^"\\]|\\.)*"`)

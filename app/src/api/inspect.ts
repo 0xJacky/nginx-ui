@@ -82,6 +82,8 @@ export interface MaintenanceReport {
   expired_findings: number
   expired_rollups: number
   evicted_events: number
+  evicted_findings: number
+  evicted_rollups: number
   freed_pages: number
   error?: string
 }

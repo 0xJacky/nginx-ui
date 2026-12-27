@@ -13,7 +13,8 @@ type Policy struct {
 	// FindingRetention is how long findings and rollups are kept.
 	FindingRetention time.Duration
 	// MaxBytes is the size budget of the database. Above it the oldest
-	// events are removed until the data fits in 80% of it.
+	// events are removed until the data fits in 80% of it, then, if that is
+	// not enough, the oldest findings and rollups.
 	MaxBytes int64
 }
 
@@ -25,6 +26,8 @@ type MaintenanceReport struct {
 	ExpiredFindings int64     `json:"expired_findings"`
 	ExpiredRollups  int64     `json:"expired_rollups"`
 	EvictedEvents   int64     `json:"evicted_events"`
+	EvictedFindings int64     `json:"evicted_findings"`
+	EvictedRollups  int64     `json:"evicted_rollups"`
 	FreedPages      int64     `json:"freed_pages"`
 	Error           string    `json:"error,omitempty"`
 }
@@ -96,28 +99,53 @@ func (s *Store) Usage(ctx context.Context) Usage {
 	return u
 }
 
-// evict removes the oldest events while the data exceeds the budget. The
-// share to remove is estimated from the size of the events, then checked
-// again, since a page is only free once all of its rows are gone.
-func (s *Store) evict(ctx context.Context, budget int64) (int64, error) {
-	var total int64
+// evictOrder is what eviction removes, oldest first: the events, which take
+// most of the space, then the findings and the rollups, so that the budget
+// holds even when those grow, as rollups do for random Host headers.
+var evictOrder = []struct{ table, column string }{
+	{"events", "ts"}, {"findings", "ts"}, {"rollups", "minute"},
+}
+
+// evict removes the oldest rows while the data exceeds the budget, a table
+// at a time in evictOrder, and returns how many it removed of each.
+func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
+	removed := make([]int64, len(evictOrder))
+	if s.usedBytes(ctx) <= budget {
+		return removed, nil
+	}
 	target := budget * 8 / 10
+	for i, t := range evictOrder {
+		n, err := s.evictTable(ctx, t.table, t.column, target)
+		removed[i] = n
+		if err != nil || s.usedBytes(ctx) <= target {
+			return removed, err
+		}
+	}
+	return removed, nil
+}
+
+// evictTable removes the oldest rows of a table until the data fits in
+// target. The share to remove is estimated from the number of rows, then
+// checked again, since a page is only free once all of its rows are gone.
+func (s *Store) evictTable(ctx context.Context, table, column string, target int64) (int64, error) {
+	var total int64
+	db := s.db.WithContext(ctx)
 	for range 10 {
 		used := s.usedBytes(ctx)
-		if used <= budget && total == 0 || used <= target {
+		if used <= target {
 			return total, nil
 		}
 		var count int64
-		if err := s.db.WithContext(ctx).Model(&EventRow{}).Count(&count).Error; err != nil || count == 0 {
+		if err := db.Table(table).Count(&count).Error; err != nil || count == 0 {
 			return total, err
 		}
 		remove := max(int64(float64(count)*float64(used-target)/float64(used)), deleteChunk/10)
 		var cutoff int64
-		err := s.db.WithContext(ctx).Model(&EventRow{}).Select("ts").Order("ts").Offset(int(min(remove, count-1))).Limit(1).Scan(&cutoff).Error
+		err := db.Table(table).Select(column).Order(column).Offset(int(min(remove, count-1))).Limit(1).Scan(&cutoff).Error
 		if err != nil {
 			return total, err
 		}
-		n, err := s.deleteBefore(ctx, "events", "ts", cutoff+1)
+		n, err := s.deleteBefore(ctx, table, column, cutoff+1)
 		total += n
 		if err != nil || n == 0 {
 			return total, err
@@ -150,7 +178,9 @@ func (s *Store) Maintain(ctx context.Context, p Policy, now time.Time) Maintenan
 		note(err)
 	}
 	if p.MaxBytes > 0 {
-		r.EvictedEvents, err = s.evict(ctx, p.MaxBytes)
+		var removed []int64
+		removed, err = s.evict(ctx, p.MaxBytes)
+		r.EvictedEvents, r.EvictedFindings, r.EvictedRollups = removed[0], removed[1], removed[2]
 		note(err)
 	}
 	r.FreedPages = s.pragma(ctx, "freelist_count")

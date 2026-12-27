@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -140,33 +139,6 @@ func (r *RollupRow) latency() []*int64 {
 		&r.Lat10, &r.Lat11, &r.Lat12, &r.Lat13, &r.Lat14}
 }
 
-// splitSlowBucket carries over rollups written when lat9 held every request
-// of 5 s or more. Their counts cannot be split, but the slowest request of a
-// row is known: it moves to the bucket its duration belongs in, and the rest
-// stay in lat9, now 5 s to 10 s. A row with one slow request comes out exact.
-func splitSlowBucket(db *gorm.DB) error {
-	const first = 9
-	// The new columns come in as NULL on existing rows, and NULL plus a
-	// count stays NULL, so start them at zero.
-	zero := make([]string, 0, len(LatencyBuckets)-first)
-	for i := first + 1; i <= len(LatencyBuckets); i++ {
-		zero = append(zero, fmt.Sprintf("lat%d = 0", i))
-	}
-	if err := db.Exec("UPDATE rollups SET " + strings.Join(zero, ", ")).Error; err != nil {
-		return err
-	}
-	for i := len(LatencyBuckets); i > first; i-- {
-		q := fmt.Sprintf("UPDATE rollups SET lat9 = lat9 - 1, lat%d = lat%d + 1 WHERE lat9 > 0 AND duration_max_ms >= %d", i, i, LatencyBuckets[i-1])
-		if i < len(LatencyBuckets) {
-			q += fmt.Sprintf(" AND duration_max_ms < %d", LatencyBuckets[i])
-		}
-		if err := db.Exec(q).Error; err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func (r *RollupRow) add(ev *Event, stored bool, findings int) {
 	r.Requests++
 	if stored {
@@ -282,25 +254,9 @@ func OpenStore(path string) (*Store, error) {
 		db.Exec("PRAGMA auto_vacuum = INCREMENTAL")
 		db.Exec("VACUUM")
 	}
-	// Rollups written before the completed columns counted every request's
-	// bytes in the minute it ended, which is what those columns hold.
-	backfill := db.Migrator().HasTable(&RollupRow{}) && !db.Migrator().HasColumn(&RollupRow{}, "CompletedSent")
-	splitSlow := db.Migrator().HasTable(&RollupRow{}) && !db.Migrator().HasColumn(&RollupRow{}, "Lat14")
 	if err := db.AutoMigrate(&EventRow{}, &FindingRow{}, &RollupRow{}); err != nil {
 		_ = sqlDB.Close()
 		return nil, err
-	}
-	if backfill {
-		if err := db.Exec("UPDATE rollups SET completed_sent = bytes_sent, completed_received = bytes_received").Error; err != nil {
-			_ = sqlDB.Close()
-			return nil, err
-		}
-	}
-	if splitSlow {
-		if err := splitSlowBucket(db); err != nil {
-			_ = sqlDB.Close()
-			return nil, err
-		}
 	}
 	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault), zstd.WithEncoderConcurrency(1))
 	if err != nil {
@@ -333,6 +289,9 @@ type Record struct {
 	Result   Result
 	Store    bool
 	StoredBy string
+	// RollupHost replaces the host the request counts under in the rollups,
+	// when the hosts of a minute are over their limit.
+	RollupHost string
 }
 
 // Batch is what the writer flushes in one transaction.
@@ -362,7 +321,11 @@ func (b *Batch) Add(r Record) {
 	if b.rollups == nil {
 		b.rollups = map[rollupKey]*RollupRow{}
 	}
-	key := rollupKey{minute: r.Event.Time.Unix() / 60 * 60, kind: r.Event.Kind, host: hostOf(r.Event)}
+	host := r.RollupHost
+	if host == "" {
+		host = hostOf(r.Event)
+	}
+	key := rollupKey{minute: r.Event.Time.Unix() / 60 * 60, kind: r.Event.Kind, host: host}
 	row := b.rollups[key]
 	if row == nil {
 		row = &RollupRow{Minute: key.minute, Kind: string(key.kind), Host: key.host}

@@ -105,6 +105,21 @@ func filterSummary(f Filter, now time.Time) map[string]any {
 	return summary
 }
 
+// spreadsheetSafe keeps a spreadsheet from reading a text cell as a formula.
+// Clients choose their user agent, path and headers, so a value such as
+// =HYPERLINK(...) could run when a CSV export is opened. A text that starts
+// like a formula gets a leading quote, as OWASP advises; numbers stay as
+// they are.
+func spreadsheetSafe(v string) string {
+	if v == "" || !strings.ContainsRune("=+-@\t\r", rune(v[0])) {
+		return v
+	}
+	if _, err := strconv.ParseFloat(v, 64); err == nil {
+		return v
+	}
+	return "'" + v
+}
+
 // exportWriter writes rows in one format as they come.
 type exportWriter[T any] struct {
 	format  string
@@ -154,7 +169,7 @@ func (w *exportWriter[T]) write(row *T) error {
 	case "csv", "tsv":
 		record := make([]string, len(w.columns))
 		for i, c := range w.columns {
-			record[i] = c.value(row)
+			record[i] = spreadsheetSafe(c.value(row))
 		}
 		return w.csv.Write(record)
 	case "json":

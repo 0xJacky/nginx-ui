@@ -25,6 +25,12 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
 - **No disk on the nginx side.** The formats only ever go to syslog.
 - **Nginx is never slowed down.** UDP sends do not wait for the receiver.
   When Nginx UI falls behind, the queue drops events and counts them.
+- **Nothing sends to a closed port.** Nginx logs an error for every request
+  it cannot send. Turning inspection off takes the inspection log out of
+  every site and stream and remembers them, turning it on again puts it
+  back, and sites cannot be inspected while it is off. A restart of the
+  receiver for a change of the settings keeps its socket open; only while
+  Nginx UI itself restarts is nothing listening.
 - **Bounded memory.** The queue holds 8192 events, the detector a fixed
   number of client profiles (least recently seen out first), every live
   subscriber 256 events.
@@ -69,8 +75,11 @@ them to stop such a client at the http server, that server needs
 Detection reads the values as nginx sent them, so a payload in a `password`
 parameter is still found. Before anything is stored or shown, `Redact`
 replaces the values of credential parameters (query, form and JSON bodies),
-credential headers and cookie values (names and lengths stay), and keeps only
-the scheme of `Authorization`. A finding keeps an excerpt of where it matched
+credential request and response headers, cookie values (names and lengths
+stay; of `Set-Cookie` the attributes too), and credential parameters in the
+query and fragment of the URLs of `Referer`, `Location`, `Content-Location`,
+`Refresh` and `Link`, where a redirect carries an authorization code or a
+token. It keeps only the scheme of `Authorization`. A finding keeps an excerpt of where it matched
 unless that is a credential.
 
 ## Detection
@@ -112,8 +121,7 @@ while the stored events are a sample; overview responses say which they are.
 Percentiles interpolate inside their histogram bucket. The open bucket above
 30 minutes is bounded only by the slowest request, so there the estimate
 moves on a log scale up to it, and one long download cannot drag p95 or p99
-with it. Rollups from before the slow buckets kept everything over 5 s in one
-bucket; on upgrade the slowest request of each row moves to its own bucket.
+with it.
 
 **Bytes over time.** Nginx logs a request when it ends, so a download that
 ran for 40 minutes would put all its bytes in its last minute. A request or
@@ -128,18 +136,21 @@ nginx has not logged it yet.
 Every rollup also keeps the whole size of the requests that ended in its
 minute (`completed_sent`, `completed_received`), so the total a download
 reached stays visible: the overview reports both, and the data charts switch
-between what was transferring and what completed. Rollups written before
-these columns existed get them filled from their bytes on the first start,
-since they counted every request in the minute it ended.
+between what was transferring and what completed.
 
 **No unbounded growth.** The write rate is bounded by the two limits above
 whatever nginx sends, and the size is checked every minute (two pragmas);
 when the data exceeds the budget, maintenance runs at once instead of
 waiting for its next turn.
+The rollups are keyed by `$host`, which the client sends, so random Host
+headers on a catch-all server would add a row for each request: a minute
+keeps rollups for at most 500 hosts per kind, and further hosts count under
+`(other)`.
 
 **Maintenance** runs at start and every 10 minutes: expire by age in chunks
-of 5000 rows, evict the oldest events down to 80% of `max_database_mb` when
-the data exceeds it, `PRAGMA incremental_vacuum` (the file is created with
+of 5000 rows, evict down to 80% of `max_database_mb` when the data exceeds
+it (the oldest events first, then the oldest findings and rollups if that is
+not enough), `PRAGMA incremental_vacuum` (the file is created with
 `auto_vacuum=INCREMENTAL`, so no full VACUUM copy is needed),
 `wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`.
 
@@ -156,7 +167,9 @@ when the filter is only time, kind and host, and the stored events otherwise.
 as CSV, TSV, JSON or NDJSON, rows straight from the database to the
 response, so memory stays flat. A download holds 10,000 rows unless it asks
 for more, and never more than 100,000, which bounds how long it takes and
-how large the file gets. The table to export is the `table` parameter, not
+how large the file gets. CSV and TSV cells that start like a spreadsheet
+formula (`=`, `+`, `-`, `@`, a tab or a carriage return) and are no number
+get a leading quote, since clients choose their user agent and path. The table to export is the `table` parameter, not
 `kind`, which is the filter on the kind of request. A JSON export is an
 object: the export time, the filters with the time window as applied, the
 sort and the limit, then `records`, then `count`. An NDJSON export starts

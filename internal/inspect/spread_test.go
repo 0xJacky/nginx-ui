@@ -176,32 +176,3 @@ func TestCompletedTransfersKeepTheirWholeSize(t *testing.T) {
 		}
 	}
 }
-
-func TestRollupsGainCompletedSizes(t *testing.T) {
-	path := t.TempDir() + "/inspect.db"
-	s, err := OpenStore(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// A rollup row from before the completed columns.
-	if err := s.db.Exec("ALTER TABLE rollups DROP COLUMN completed_sent").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := s.db.Exec("ALTER TABLE rollups DROP COLUMN completed_received").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := s.db.Exec("INSERT INTO rollups (minute, kind, host, requests, bytes_sent, bytes_received) VALUES (?, 'http', 'a.example', 1, 500, 40)", t0.Unix()).Error; err != nil {
-		t.Fatal(err)
-	}
-	_ = s.Close()
-
-	s, err = OpenStore(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	var row RollupRow
-	if err := s.db.First(&row).Error; err != nil || row.CompletedSent != 500 || row.CompletedReceived != 40 {
-		t.Fatalf("%+v, %v", row, err)
-	}
-}

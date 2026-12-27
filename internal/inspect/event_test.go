@@ -205,3 +205,30 @@ func TestReceiverDeliversAndCounts(t *testing.T) {
 		t.Fatal("events must be closed after Run")
 	}
 }
+
+func TestRedactResponseHeaders(t *testing.T) {
+	ev := &Event{ResponseHeaders: map[string]string{
+		"location":         "https://app.example/cb?code=abc123&state=xyz#access_token=t0k&expires_in=3600",
+		"set-cookie":       "sid=s3cret; Path=/; HttpOnly; Secure; SameSite=Lax; theme=dark",
+		"x-auth-token":     "abc",
+		"content-location": "/download?signature=deadbeef&file=a.zip",
+		"content-type":     "text/html",
+	}}
+	Redact(ev)
+	h := ev.ResponseHeaders
+	if want := "https://app.example/cb?code=" + Redacted + "&state=xyz#access_token=" + Redacted + "&expires_in=3600"; h["location"] != want {
+		t.Fatalf("location = %q", h["location"])
+	}
+	if want := "sid=[6 bytes]; Path=/; HttpOnly; Secure; SameSite=Lax; theme=[4 bytes]"; h["set-cookie"] != want {
+		t.Fatalf("set-cookie = %q", h["set-cookie"])
+	}
+	if h["x-auth-token"] != Redacted {
+		t.Fatalf("token = %q", h["x-auth-token"])
+	}
+	if h["content-location"] != "/download?signature="+Redacted+"&file=a.zip" {
+		t.Fatalf("content-location = %q", h["content-location"])
+	}
+	if h["content-type"] != "text/html" {
+		t.Fatalf("content-type = %q", h["content-type"])
+	}
+}

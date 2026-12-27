@@ -30,6 +30,8 @@ type Receiver struct {
 	conn    net.PacketConn
 	events  chan *Event
 	maxBody func() int
+	// keep leaves the socket open when Run returns, for the next receiver.
+	keep bool
 
 	received  atomic.Uint64
 	malformed atomic.Uint64
@@ -46,7 +48,11 @@ func Listen(address string, queue int, maxBody func() int) (*Receiver, error) {
 	if udp, ok := conn.(*net.UDPConn); ok {
 		_ = udp.SetReadBuffer(receiveBuffer)
 	}
-	return &Receiver{conn: conn, events: make(chan *Event, queue), maxBody: maxBody}, nil
+	return newReceiver(conn, queue, maxBody, false), nil
+}
+
+func newReceiver(conn net.PacketConn, queue int, maxBody func() int, keep bool) *Receiver {
+	return &Receiver{conn: conn, events: make(chan *Event, queue), maxBody: maxBody, keep: keep}
 }
 
 // Addr is the address the receiver listens on.
@@ -67,9 +73,15 @@ func (r *Receiver) Stats() ReceiverStats {
 // Run reads until ctx ends or the socket fails.
 func (r *Receiver) Run(ctx context.Context) error {
 	defer close(r.events)
+	if r.keep {
+		// A socket kept from an earlier receiver had its deadline set to
+		// stop that one; clear it before ctx can set it again.
+		_ = r.conn.SetReadDeadline(time.Time{})
+	} else {
+		defer r.conn.Close()
+	}
 	stop := context.AfterFunc(ctx, func() { _ = r.conn.SetReadDeadline(time.Unix(1, 0)) })
 	defer stop()
-	defer r.conn.Close()
 
 	buf := make([]byte, maxDatagram)
 	for {
