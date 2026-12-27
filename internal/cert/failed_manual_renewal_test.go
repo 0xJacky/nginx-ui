@@ -197,6 +197,22 @@ func TestShouldSkipAFailedCertificateOnlyWithoutAUsableOne(t *testing.T) {
 	}
 }
 
+// The lock is reported as released while it is still held, so the record shows
+// what a renewal that waits for it is going to read.
+func TestIssueWithRecordRecordsTheFailureUnderTheLock(t *testing.T) {
+	pt := newPanicTest(t)
+	record := pt.issued(t, 5*day)
+	var statuses []string
+	t.Cleanup(event.Subscribe(func(e event.Event) {
+		if e.Type == event.TypeAutoCertProcessing && e.Data == false {
+			statuses = append(statuses, pt.record(t, record.ID).Status)
+		}
+	}))
+
+	pt.failManually(t)
+	assert.Equal(t, []string{model.CertStatusFailure}, statuses)
+}
+
 // A renewal that waits for the certificate lock behind an issuance which fails
 // orders nothing: the failure is recorded before the lock is released.
 func TestAutoCertOrdersNothingBehindAFailingIssuance(t *testing.T) {
