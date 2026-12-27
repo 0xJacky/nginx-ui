@@ -59,18 +59,25 @@ var publicRoutes = []string{
 	"GET /api/translation/:code",
 }
 
-// refusedReads are the GET routes a read-only user may not reach. Every other
-// GET route has to be listed as readable in the middleware package.
-var refusedReads = []string{
-	// They act on something.
+// actingReads are the GET routes that act on something. A read-only user may
+// not reach them, and a service token needs the write scope for them.
+var actingReads = []string{
 	"GET /api/backup",
 	"GET /api/certs/:id/revoke",
 	"GET /api/domain/:name/cert",
 	"GET /api/geolite/download",
+	"GET /api/llm_messages",
 	"GET /api/nodes/:id/domain/:name/cert",
 	"GET /api/sites/:name/https",
 	"GET /api/system/restart",
 	"GET /api/upgrade/perform",
+}
+
+// refusedReads are the other GET routes a read-only user may not reach. Every
+// GET route that is in neither list has to be listed as readable in the
+// middleware package. This list says nothing about service tokens: a route
+// that acts on something belongs in actingReads.
+var refusedReads = []string{
 	// It prepares a change a read-only user may not make.
 	"GET /api/certs/:id/replace_targets",
 	// They reveal credentials or are part of setting them up.
@@ -87,7 +94,6 @@ var refusedReads = []string{
 	// The AI assistant.
 	"GET /api/code_completion",
 	"GET /api/llm/chat_models",
-	"GET /api/llm_messages",
 	"GET /api/llm_sessions",
 	"GET /api/llm_sessions/:session_id",
 	// A shell on the host.
@@ -162,7 +168,7 @@ func asSet(lists ...[]string) map[string]bool {
 func TestReadOnlyUserRoutes(t *testing.T) {
 	credentials := readOnlyRouteCredentials(t)
 	readable, own := middleware.ReadOnlyUserRoutes()
-	public, refused, mcp := asSet(publicRoutes), asSet(refusedReads), asSet(mcpRoutes)
+	public, refused, mcp := asSet(publicRoutes), asSet(actingReads, refusedReads), asSet(mcpRoutes)
 
 	registered := map[string]bool{}
 	for _, route := range cosyRouter.GetEngine().Routes() {
@@ -190,7 +196,7 @@ func TestReadOnlyUserRoutes(t *testing.T) {
 		}
 		if route.Method == http.MethodGet && !isOwn {
 			assert.True(t, refused[name],
-				"decide whether read-only users may read %s: list it in readOnlyUserRoutes or in refusedReads", name)
+				"decide whether read-only users may read %s: list it in readOnlyUserRoutes, in actingReads or in refusedReads", name)
 		}
 
 		requireRefused := func(kind, credential, node string) {
@@ -221,7 +227,7 @@ func TestReadOnlyUserRoutes(t *testing.T) {
 	for name := range own {
 		assert.True(t, registered[name], "own route %s is not registered", name)
 	}
-	for name := range asSet(publicRoutes, refusedReads) {
+	for name := range asSet(publicRoutes, actingReads, refusedReads) {
 		assert.True(t, registered[name], "%s is not registered", name)
 	}
 }

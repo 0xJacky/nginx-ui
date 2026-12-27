@@ -15,7 +15,7 @@ The API scopes are:
 
 | Scope | Access |
 | --- | --- |
-| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests, with stored secrets hidden |
+| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests except [those that act on something](#get-requests-that-act-on-something), with stored secrets hidden |
 | `api:write` | Mutating management API requests and API read access, including stored secrets except plugin form values |
 
 `api:read` is a read-only role and never receives stored secrets. Responses
@@ -74,6 +74,24 @@ text that may quote configuration and credentials. Older log lines
 leaves out the rest of a line whose beginning it did not read. An older version on
 a remote node does not replace them for an `api:write` token. Use an `api:write` token
 when automation needs to export keys or read the other stored credentials.
+
+### GET requests that act on something
+
+Some endpoints act on something although they are `GET` requests, most of them
+because they open a WebSocket. They need an `api:write` token and answer an
+`api:read` token with `403`, also through `X-Node-ID`:
+
+| Endpoint | What it does |
+| --- | --- |
+| `/api/domain/:name/cert`, `/api/nodes/:id/domain/:name/cert` | Issues a certificate, for this node or for another one |
+| `/api/certs/:id/revoke` | Revokes a certificate |
+| `/api/sites/:name/https` | Issues a certificate and enables HTTPS for a site |
+| `/api/backup` | Creates a backup |
+| `/api/llm_messages` | Opens the assistant conversation of a file and creates it when there is none |
+| `/api/geolite/download` | Replaces the GeoLite database |
+| `/api/system/restart`, `/api/upgrade/perform` | Restarts or upgrades Nginx UI |
+
+### Other limits
 
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant
 management API access, and granting `api:write` does not grant MCP access.

@@ -64,11 +64,19 @@ func AuthorizationToken(authorization string) string {
 // forward a request to another node. Some legacy APIs use GET for state changes,
 // and interactive account or credential operations must never be delegated to
 // a service token through the cluster proxy.
+//
+// A route registered later that acts on something belongs here as well. The
+// test of the registered GET routes in the router package asks for a decision
+// about every one that carries a guard.
 var serviceTokenWriteGETPaths = map[string]struct{}{
-	"/api/backup":            {},
-	"/api/certs/:id/revoke":  {},
-	"/api/domain/:name/cert": {},
-	"/api/geolite/download":  {},
+	"/api/backup":                      {},
+	"/api/certs/:id/revoke":            {},
+	"/api/domain/:name/cert":           {},
+	"/api/geolite/download":            {},
+	"/api/nodes/:id/domain/:name/cert": {},
+	"/api/sites/:name/https":           {},
+	// Creates the conversation of a file that has none.
+	"/api/llm_messages": {},
 	// Changes nothing, but returns older log lines. The other routes that do
 	// are POST requests and need the same scope.
 	"/api/nginx_log/entries": {},
