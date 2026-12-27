@@ -1,10 +1,11 @@
 import type { DNSRecord } from '@/api/dns'
 
-function normalizeDnsName(name: string): string {
+export function normalizeDnsName(name: string): string {
   return name.trim().replace(/\.+$/, '').toLowerCase()
 }
 
-function getRecordDnsName(recordName: string, domain: string): string {
+/** The full name of a record; providers return it relative to the domain or in full. */
+export function getRecordDnsName(recordName: string, domain: string): string {
   const normalizedDomain = normalizeDnsName(domain)
   const normalizedRecord = normalizeDnsName(recordName)
 

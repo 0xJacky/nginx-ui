@@ -42,8 +42,6 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
   const filename = ref('')
   const filepath = ref('')
   const issuingCert = ref(false)
-  const dnsLinked = ref(false) // Track if DNS is linked
-  const linkedDNSName = ref('') // Store linked DNS name
   // A site generated from an ingress is rewritten by the next reconcile, so
   // the editor locks it unless the operator explicitly chooses to edit anyway;
   // the changes are then sent with the force flag.
@@ -93,8 +91,6 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
     filename.value = ''
     filepath.value = ''
     issuingCert.value = false
-    dnsLinked.value = false
-    linkedDNSName.value = ''
     forceManaged.value = false
     savedText = ''
     savedConfig = null
@@ -380,8 +376,6 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
     getTLSServerIssues,
     getConfigWithoutIncompleteTLSServers,
     buildConfig,
-    dnsLinked,
-    linkedDNSName,
     forceManaged,
     managedIngress,
     isManagedLocked,
