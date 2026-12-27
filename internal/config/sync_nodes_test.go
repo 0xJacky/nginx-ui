@@ -12,6 +12,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
+	"github.com/0xJacky/Nginx-UI/internal/testpoll"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -137,7 +138,7 @@ func TestSyncReportsARefusalOfTheNodeOnce(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return len(notifications(t, model.NotificationError)) == 3
 	}, 5*time.Second, 10*time.Millisecond)
-	require.Never(t, func() bool {
+	testpoll.Never(t, func() bool {
 		return len(notifications(t, model.NotificationError)) > 3
 	}, 200*time.Millisecond, 20*time.Millisecond)
 }

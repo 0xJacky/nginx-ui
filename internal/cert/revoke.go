@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"runtime"
+	"runtime/debug"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/translation"
@@ -17,21 +17,26 @@ import (
 	cSettings "github.com/uozi-tech/cosy/settings"
 )
 
-// RevokeCert revokes a certificate. It sends what lego logs to logChan and a
-// failure to errChan, and closes logChan and then errChan when it is done. The
-// caller must read both until they are closed.
+// RevokeCert revokes a certificate. It sends what lego logs to logChan and
+// closes it, then sends a failure to errChan and closes that too. A panic is
+// logged and sent as ErrRevokeInterrupted. The caller must read both channels
+// until they are closed.
 func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- string, errChan chan<- error) {
 	lock()
 	defer unlock()
+	defer close(errChan)
+	if err := revokeWithLog(payload, certLogger, logChan); err != nil {
+		errChan <- err
+	}
+}
+
+func revokeWithLog(payload *ConfigPayload, certLogger *Logger, logChan chan<- string) (err error) {
 	defer func() {
-		if err := recover(); err != nil {
-			buf := make([]byte, 1024)
-			runtime.Stack(buf, false)
-			logger.Errorf("%s\n%s", err, buf)
+		if r := recover(); r != nil {
+			logger.Errorf("Revoking a certificate panicked: %v\n%s", r, debug.Stack())
+			err = ErrRevokeInterrupted
 		}
 	}()
-
-	defer close(errChan)
 	lines := &lineChannel{ch: logChan}
 	defer lines.close()
 	defer captureLegoLog(lines.send)()
@@ -43,13 +48,15 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- strin
 	// nothing left to revoke and no reason to contact the CA.
 	if certificateExpired(payload) {
 		certLogger.Info(translation.C("[Nginx UI] Certificate has already expired, no revocation needed"))
-		return
+		return nil
+	}
+	if payload.Resource == nil || len(payload.Resource.Certificate) == 0 {
+		return ErrNoCertificateToRevoke
 	}
 
 	user, err := payload.GetACMEUser()
 	if err != nil {
-		errChan <- fmt.Errorf("get ACME user error: %w", err)
-		return
+		return fmt.Errorf("get ACME user error: %w", err)
 	}
 
 	config := lego.NewConfig(user)
@@ -59,8 +66,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- strin
 	if config.HTTPClient != nil {
 		t, err := transport.NewACMETransport(user.Proxy)
 		if err != nil {
-			errChan <- fmt.Errorf("create transport error: %w", err)
-			return
+			return fmt.Errorf("create transport error: %w", err)
 		}
 		config.HTTPClient.Transport = t
 	}
@@ -68,14 +74,11 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- strin
 	// Create the client
 	client, err := lego.NewClient(config)
 	if err != nil {
-		errChan <- fmt.Errorf("create client error: %w", err)
-		return
+		return fmt.Errorf("create client error: %w", err)
 	}
 
-	err = revoke(payload, client, certLogger)
-	if err != nil {
-		errChan <- err
-		return
+	if err = revoke(payload, client, certLogger); err != nil {
+		return err
 	}
 
 	// If the revoked certificate was used for the server itself, reload server TLS certificate
@@ -86,6 +89,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- strin
 	}
 
 	certLogger.Info(translation.C("[Nginx UI] Revocation completed"))
+	return nil
 }
 
 // revoke implements the internal certificate revocation logic
