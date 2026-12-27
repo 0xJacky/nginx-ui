@@ -1399,6 +1399,9 @@ msgstr "Questo sito non ha ancora location."
 msgid "Done"
 msgstr "Fatto"
 
+msgid "Unavailable"
+msgstr "Non disponibile"
+
 msgid "Unknown"
 msgstr "Sconosciuto"
 
@@ -3734,6 +3737,11 @@ msgid ""
 msgstr ""
 "I file di configurazione di questo nodo remoto sono nascosti ai token di "
 "servizio di sola lettura finché il nodo non viene aggiornato"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10784,6 +10792,11 @@ msgstr ""
 "dell'autenticazione. Controlla i log del nodo di destinazione prima di "
 "riprovare."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr ""
 "Il nodo di destinazione ha restituito una risposta di accoppiamento non "
@@ -15497,9 +15510,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} plugin"
 msgstr[1] "%{count} plugin"
 
-msgid "Unavailable"
-msgstr "Non disponibile"
-
 msgid "Invalid address"
 msgstr "Indirizzo non valido"
 
@@ -15623,9 +15633,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Impossibile caricare la matrice dei plugin"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Plugin sincronizzato su %{count} nodo/i"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Impossibile sincronizzare il plugin"
@@ -15868,8 +15875,18 @@ msgstr "Verifica delle impostazioni riuscita"
 msgid "Settings test failed"
 msgstr "Verifica delle impostazioni non riuscita"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Nessuno dei nodi selezionati è abilitato. Abilitane uno o seleziona un altro "
+"nodo."
+
 msgid "Sync %{name} to nodes"
 msgstr "Sincronizza %{name} con i nodi"
+
+msgid "Disabled nodes are skipped."
+msgstr "I nodi disabilitati vengono saltati."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15903,6 +15920,15 @@ msgstr "Sincronizza anche le impostazioni del plugin"
 
 msgid "Nodes: %{target}"
 msgstr "Nodi: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Il plugin non è stato sincronizzato su nessun nodo"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Plugin sincronizzato su %{count} nodo/i"
+
+msgid "Skipped: node disabled"
+msgstr "Saltato: nodo disabilitato"
 
 msgctxt "list separator"
 msgid ", "

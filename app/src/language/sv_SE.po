@@ -1383,6 +1383,9 @@ msgstr "Den här webbplatsen har inga location-block ännu."
 msgid "Done"
 msgstr "Klar"
 
+msgid "Unavailable"
+msgstr "Otillgänglig"
+
 msgid "Unknown"
 msgstr "Okänd"
 
@@ -3696,6 +3699,11 @@ msgid ""
 msgstr ""
 "Konfigurationsfiler på den här fjärrnoden är dolda för skrivskyddade "
 "tjänstetokens tills noden har uppgraderats"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10637,6 +10645,11 @@ msgstr ""
 "Målnoden avvisade begäran om autentiseringsuppgradering. Kontrollera "
 "målnodens loggar innan du försöker igen."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Målnoden returnerade ett ogiltigt parkopplingssvar."
 
@@ -15294,9 +15307,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} plugin"
 msgstr[1] "%{count} plugins"
 
-msgid "Unavailable"
-msgstr "Otillgänglig"
-
 msgid "Invalid address"
 msgstr "Ogiltig adress"
 
@@ -15420,9 +15430,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Det gick inte att läsa in pluginmatrisen"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Pluginet synkroniserades till %{count} nod(er)"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Det gick inte att synkronisera pluginet"
@@ -15661,8 +15668,18 @@ msgstr "Inställningstestet godkändes"
 msgid "Settings test failed"
 msgstr "Inställningstestet misslyckades"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Ingen av de valda noderna är aktiverad. Aktivera en av dem eller välj en "
+"annan nod."
+
 msgid "Sync %{name} to nodes"
 msgstr "Synkronisera %{name} till noder"
+
+msgid "Disabled nodes are skipped."
+msgstr "Inaktiverade noder hoppas över."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15697,6 +15714,15 @@ msgstr "Synkronisera även plugininställningarna"
 
 msgid "Nodes: %{target}"
 msgstr "Noder: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Pluginet synkroniserades inte till någon nod"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Pluginet synkroniserades till %{count} nod(er)"
+
+msgid "Skipped: node disabled"
+msgstr "Överhoppad: noden är inaktiverad"
 
 msgctxt "list separator"
 msgid ", "

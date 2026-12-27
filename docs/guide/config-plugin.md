@@ -117,6 +117,8 @@ A read-only directory of plugin packages that a distribution ships next to the b
 
 The cluster sync policy given to newly installed plugins. `auto` keeps the plugin installed on the child nodes, with the same version and enabled state.
 
+Disabled nodes are skipped, by the automatic sync and by **Sync to nodes** alike. When every node selected for a plugin is disabled, it is synced to no node, and not to all of them. With `auto`, a node catches up within 10 minutes after you enable it. With `manual`, sync the plugin again.
+
 ## MarketplaceEnabled
 
 - Type: `boolean`

@@ -1422,6 +1422,9 @@ msgstr "Ce site n'a pas encore de locations."
 msgid "Done"
 msgstr "Terminé"
 
+msgid "Unavailable"
+msgstr "Indisponible"
+
 msgid "Unknown"
 msgstr "Inconnu"
 
@@ -3772,6 +3775,11 @@ msgid ""
 msgstr ""
 "Les fichiers de configuration de ce nœud distant sont masqués pour les "
 "jetons de service en lecture seule jusqu'à la mise à niveau du nœud"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10884,6 +10892,11 @@ msgstr ""
 "Le nœud cible a rejeté la demande de mise à niveau de l'authentification. "
 "Vérifiez les journaux du nœud cible avant de réessayer."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Le nœud cible a renvoyé une réponse d'appairage non valide."
 
@@ -15628,9 +15641,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} plugin"
 msgstr[1] "%{count} plugins"
 
-msgid "Unavailable"
-msgstr "Indisponible"
-
 msgid "Invalid address"
 msgstr "Adresse invalide"
 
@@ -15754,9 +15764,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Échec du chargement de la matrice des plugins"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Plugin synchronisé vers %{count} nœud(s)"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Échec de la synchronisation du plugin"
@@ -16001,8 +16008,18 @@ msgstr "Test des paramètres réussi"
 msgid "Settings test failed"
 msgstr "Échec du test des paramètres"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Aucun des nœuds sélectionnés n'est activé. Activez l'un d'eux ou "
+"sélectionnez un autre nœud."
+
 msgid "Sync %{name} to nodes"
 msgstr "Synchroniser %{name} vers les nœuds"
+
+msgid "Disabled nodes are skipped."
+msgstr "Les nœuds désactivés sont ignorés."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -16037,6 +16054,15 @@ msgstr "Synchroniser aussi les paramètres du plugin"
 
 msgid "Nodes: %{target}"
 msgstr "Nœuds : %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Le plugin n'a été synchronisé vers aucun nœud"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Plugin synchronisé vers %{count} nœud(s)"
+
+msgid "Skipped: node disabled"
+msgstr "Ignoré : nœud désactivé"
 
 msgctxt "list separator"
 msgid ", "

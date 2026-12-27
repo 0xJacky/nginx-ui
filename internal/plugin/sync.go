@@ -726,13 +726,18 @@ func (s *Syncer) lastResult(id string, nodeID uint64) (NodeResult, bool) {
 	return result, ok
 }
 
-// notify summarises a run. A background pass that changed nothing stays quiet.
+// notify summarises a run. A background pass that changed nothing stays quiet,
+// and so does a run that reached no node, because every target is disabled or
+// opted out.
 func (s *Syncer) notify(name string, results []NodeResult, manual bool) {
-	failed, changed := 0, 0
+	failed, changed, synced := 0, 0, 0
 	for _, result := range results {
 		if !result.Success {
 			failed++
 			continue
+		}
+		if result.State != SyncStateOptedOut {
+			synced++
 		}
 		if len(result.Actions) > 0 {
 			changed++
@@ -745,12 +750,12 @@ func (s *Syncer) notify(name string, results []NodeResult, manual bool) {
 			map[string]any{"name": name, "failed": failed, "total": len(results)})
 		return
 	}
-	if changed == 0 && !manual {
+	if synced == 0 || (changed == 0 && !manual) {
 		return
 	}
 	notification.Info("Plugin Cluster Sync",
 		"Plugin %{name} is in sync on %{total} node(s)",
-		map[string]any{"name": name, "total": len(results)})
+		map[string]any{"name": name, "total": synced})
 }
 
 // Matrix reports every installed plugin against every enabled node.

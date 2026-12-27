@@ -1401,6 +1401,9 @@ msgstr "На цьому сайті ще немає locations."
 msgid "Done"
 msgstr "Готово"
 
+msgid "Unavailable"
+msgstr "Недоступно"
+
 msgid "Unknown"
 msgstr "Невідомо"
 
@@ -3694,6 +3697,11 @@ msgid ""
 msgstr ""
 "Файли конфігурації на цьому віддаленому вузлі приховано від токенів служби "
 "лише для читання, доки вузол не буде оновлено"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10659,6 +10667,11 @@ msgstr ""
 "Цільовий вузол відхилив запит на оновлення автентифікації. Перевірте журнали "
 "цільового вузла перед повторною спробою."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Цільовий вузол повернув недійсну відповідь сполучення."
 
@@ -15325,9 +15338,6 @@ msgstr[0] "%{count} плагін"
 msgstr[1] "%{count} плагіни"
 msgstr[2] "%{count} плагінів"
 
-msgid "Unavailable"
-msgstr "Недоступно"
-
 msgid "Invalid address"
 msgstr "Недійсна адреса"
 
@@ -15448,9 +15458,6 @@ msgstr "Плагін"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Не вдалося завантажити матрицю плагінів"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Плагін синхронізовано з вузлами: %{count}"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Не вдалося синхронізувати плагін"
@@ -15693,8 +15700,18 @@ msgstr "Перевірку налаштувань пройдено"
 msgid "Settings test failed"
 msgstr "Перевірку налаштувань не пройдено"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Жоден із вибраних вузлів не ввімкнено. Увімкніть один із них або виберіть "
+"інший вузол."
+
 msgid "Sync %{name} to nodes"
 msgstr "Синхронізувати %{name} з вузлами"
+
+msgid "Disabled nodes are skipped."
+msgstr "Вимкнені вузли пропускаються."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15729,6 +15746,15 @@ msgstr "Також синхронізувати налаштування пла�
 
 msgid "Nodes: %{target}"
 msgstr "Вузли: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Плагін не синхронізовано з жодним вузлом"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Плагін синхронізовано з вузлами: %{count}"
+
+msgid "Skipped: node disabled"
+msgstr "Пропущено: вузол вимкнено"
 
 msgctxt "list separator"
 msgid ", "

@@ -1298,6 +1298,9 @@ msgstr "此站点尚无 location。"
 msgid "Done"
 msgstr "完成"
 
+msgid "Unavailable"
+msgstr "不可用"
+
 msgid "Unknown"
 msgstr "未知"
 
@@ -3467,6 +3470,11 @@ msgid ""
 "Configuration files on this remote node are hidden from read-only service "
 "tokens until the node is upgraded"
 msgstr "该远程节点升级之前，只读服务令牌看不到它的配置文件"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr "日志解析器未初始化；使用前请调用 indexer.InitLogParser()"
@@ -10046,6 +10054,11 @@ msgid ""
 "target node logs before retrying."
 msgstr "目标节点拒绝了身份验证升级请求。重试前请检查目标节点日志。"
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "目标节点返回了无效的配对响应。"
 
@@ -14321,9 +14334,6 @@ msgid "%{count} plugin"
 msgid_plural "%{count} plugins"
 msgstr[0] "%{count} 个插件"
 
-msgid "Unavailable"
-msgstr "不可用"
-
 msgid "Invalid address"
 msgstr "地址无效"
 
@@ -14438,9 +14448,6 @@ msgstr "插件"
 
 msgid "Failed to load the plugin matrix"
 msgstr "加载插件矩阵失败"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "插件已同步到 %{count} 个节点"
 
 msgid "Failed to synchronize the plugin"
 msgstr "同步插件失败"
@@ -14670,8 +14677,16 @@ msgstr "设置测试通过"
 msgid "Settings test failed"
 msgstr "设置测试未通过"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr "所选节点均未启用。请启用其中一个节点，或选择其他节点。"
+
 msgid "Sync %{name} to nodes"
 msgstr "将 %{name} 同步到节点"
+
+msgid "Disabled nodes are skipped."
+msgstr "已禁用的节点会被跳过。"
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "不勾选任何节点即可同步到所有子节点。"
@@ -14702,6 +14717,15 @@ msgstr "同时同步插件设置"
 
 msgid "Nodes: %{target}"
 msgstr "节点：%{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "插件未同步到任何节点"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "插件已同步到 %{count} 个节点"
+
+msgid "Skipped: node disabled"
+msgstr "已跳过：节点已禁用"
 
 msgctxt "list separator"
 msgid ", "

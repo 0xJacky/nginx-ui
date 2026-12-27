@@ -1400,6 +1400,9 @@ msgstr "Bu sitede henüz location yok."
 msgid "Done"
 msgstr "Tamamlandı"
 
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
 msgid "Unknown"
 msgstr "Bilinmeyen"
 
@@ -3703,6 +3706,11 @@ msgid ""
 msgstr ""
 "Düğüm yükseltilene kadar bu uzak düğümdeki yapılandırma dosyaları salt "
 "okunur hizmet belirteçlerinden gizlenir"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10662,6 +10670,11 @@ msgstr ""
 "Hedef düğüm, kimlik doğrulama yükseltme isteğini reddetti. Yeniden denemeden "
 "önce hedef düğüm günlüklerini kontrol edin."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Hedef düğüm geçersiz bir eşleştirme yanıtı döndürdü."
 
@@ -15311,9 +15324,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} eklenti"
 msgstr[1] "%{count} eklenti"
 
-msgid "Unavailable"
-msgstr "Kullanılamıyor"
-
 msgid "Invalid address"
 msgstr "Geçersiz adres"
 
@@ -15434,9 +15444,6 @@ msgstr "Eklenti"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Eklenti matrisi yüklenemedi"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Eklenti %{count} düğümle senkronize edildi"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Eklenti senkronize edilemedi"
@@ -15673,8 +15680,18 @@ msgstr "Ayar testi başarılı"
 msgid "Settings test failed"
 msgstr "Ayar testi başarısız"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Seçilen düğümlerin hiçbiri etkin değil. Birini etkinleştirin veya başka bir "
+"düğüm seçin."
+
 msgid "Sync %{name} to nodes"
 msgstr "%{name} eklentisini düğümlerle senkronize et"
+
+msgid "Disabled nodes are skipped."
+msgstr "Devre dışı düğümler atlanır."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "Tüm alt düğümlerle senkronize etmek için hiçbir düğümü işaretlemeyin."
@@ -15706,6 +15723,15 @@ msgstr "Eklenti ayarlarını da senkronize et"
 
 msgid "Nodes: %{target}"
 msgstr "Düğümler: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Eklenti hiçbir düğümle senkronize edilmedi"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Eklenti %{count} düğümle senkronize edildi"
+
+msgid "Skipped: node disabled"
+msgstr "Atlandı: düğüm devre dışı"
 
 msgctxt "list separator"
 msgid ", "

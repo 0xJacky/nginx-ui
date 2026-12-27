@@ -1423,6 +1423,9 @@ msgstr "Diese Seite hat noch keine Locations."
 msgid "Done"
 msgstr "Fertig"
 
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -3795,6 +3798,11 @@ msgid ""
 msgstr ""
 "Konfigurationsdateien auf diesem Remote-Knoten sind für schreibgeschützte "
 "Service-Tokens verborgen, bis der Knoten aktualisiert wird"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10892,6 +10900,11 @@ msgstr ""
 "Der Zielknoten hat die Authentifizierungs-Upgrade-Anfrage abgelehnt. "
 "Überprüfen Sie die Protokolle des Zielknotens, bevor Sie es erneut versuchen."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Der Zielknoten hat eine ungültige Pairing-Antwort zurückgegeben."
 
@@ -15661,9 +15674,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} Plugin"
 msgstr[1] "%{count} Plugins"
 
-msgid "Unavailable"
-msgstr "Nicht verfügbar"
-
 msgid "Invalid address"
 msgstr "Ungültige Adresse"
 
@@ -15791,9 +15801,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Die Plugin-Matrix konnte nicht geladen werden"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Plugin mit %{count} Knoten synchronisiert"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Das Plugin konnte nicht synchronisiert werden"
@@ -16041,8 +16048,18 @@ msgstr "Einstellungstest bestanden"
 msgid "Settings test failed"
 msgstr "Einstellungstest fehlgeschlagen"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Keiner der ausgewählten Knoten ist aktiviert. Aktivieren Sie einen davon "
+"oder wählen Sie einen anderen Knoten aus."
+
 msgid "Sync %{name} to nodes"
 msgstr "%{name} mit Knoten synchronisieren"
+
+msgid "Disabled nodes are skipped."
+msgstr "Deaktivierte Knoten werden übersprungen."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -16077,6 +16094,15 @@ msgstr "Plugin-Einstellungen ebenfalls synchronisieren"
 
 msgid "Nodes: %{target}"
 msgstr "Knoten: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Das Plugin wurde mit keinem Knoten synchronisiert"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Plugin mit %{count} Knoten synchronisiert"
+
+msgid "Skipped: node disabled"
+msgstr "Übersprungen: Knoten deaktiviert"
 
 msgctxt "list separator"
 msgid ", "

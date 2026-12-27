@@ -1386,6 +1386,9 @@ msgstr "このサイトにはまだ location がありません。"
 msgid "Done"
 msgstr "完了"
 
+msgid "Unavailable"
+msgstr "利用できません"
+
 msgid "Unknown"
 msgstr "不明"
 
@@ -3682,6 +3685,11 @@ msgid ""
 msgstr ""
 "このリモートノードがアップグレードされるまで、読み取り専用のサービストークン"
 "には設定ファイルが表示されません"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -10569,6 +10577,11 @@ msgstr ""
 "ターゲットノードが認証アップグレード要求を拒否しました。再試行する前にター"
 "ゲットノードのログを確認してください。"
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "対象ノードが無効なペアリング応答を返しました。"
 
@@ -15170,9 +15183,6 @@ msgid "%{count} plugin"
 msgid_plural "%{count} plugins"
 msgstr[0] "%{count} 個のプラグイン"
 
-msgid "Unavailable"
-msgstr "利用できません"
-
 msgid "Invalid address"
 msgstr "無効なアドレス"
 
@@ -15295,9 +15305,6 @@ msgstr "プラグイン"
 
 msgid "Failed to load the plugin matrix"
 msgstr "プラグインマトリクスの読み込みに失敗しました"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "プラグインは %{count} 件のノードに同期されました"
 
 msgid "Failed to synchronize the plugin"
 msgstr "プラグインの同期に失敗しました"
@@ -15538,8 +15545,18 @@ msgstr "設定テストに合格しました"
 msgid "Settings test failed"
 msgstr "設定テストに失敗しました"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"選択したノードはいずれも有効になっていません。いずれかを有効にするか、別の"
+"ノードを選択してください。"
+
 msgid "Sync %{name} to nodes"
 msgstr "%{name} をノードへ同期"
+
+msgid "Disabled nodes are skipped."
+msgstr "無効なノードはスキップされます。"
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "どのノードもチェックしない場合、すべての子ノードに同期されます。"
@@ -15571,6 +15588,15 @@ msgstr "プラグイン設定も同期する"
 
 msgid "Nodes: %{target}"
 msgstr "ノード：%{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "プラグインはどのノードにも同期されませんでした"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "プラグインは %{count} 件のノードに同期されました"
+
+msgid "Skipped: node disabled"
+msgstr "スキップ: ノードが無効"
 
 msgctxt "list separator"
 msgid ", "
