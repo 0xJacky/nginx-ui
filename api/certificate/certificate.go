@@ -3,8 +3,10 @@ package certificate
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/api"
@@ -151,7 +153,11 @@ func GetCertList(c *gin.Context) {
 					info, _ = cert.GetCertInfo(m.SSLCertificatePath)
 				}
 				if readOnly {
-					m.ChallengeConfig = cert.MaskChallengeConfig(m.ChallengeConfig)
+					hideCertSecrets(m)
+				}
+				findings := advisories.ForCert(m.ID)
+				if readOnly {
+					findings = hideAdvisorySecrets(findings)
 				}
 				rows = append(rows, APICertificate{
 					Cert:              m,
@@ -161,7 +167,7 @@ func GetCertList(c *gin.Context) {
 					Overview:          buildOverview(m, info),
 					DNSProvider:       providers[m.DnsCredentialID],
 					DelegatedNodeName: nodeNames[m.DelegatedNodeID],
-					Advisories:        advisories.ForCert(m.ID),
+					Advisories:        findings,
 				})
 			}
 			return rows
@@ -188,6 +194,27 @@ func GetCertList(c *gin.Context) {
 	api.SortableColumns(core, "name", "auto_cert", "key_type", "created_at", "updated_at").PagingList()
 }
 
+// hideCertSecrets masks what a read-only caller may not see in a certificate
+// record: the challenge options, and the credentials of the URLs an issuance
+// error quotes, such as the address of the CA.
+func hideCertSecrets(record *model.Cert) {
+	record.ChallengeConfig = cert.MaskChallengeConfig(record.ChallengeConfig)
+	record.LastError = internalmcp.RedactAddressesInText(record.LastError)
+	record.LastAutoRenewError = internalmcp.RedactAddressesInText(record.LastAutoRenewError)
+	record.Log = internalmcp.RedactCertificateLog(record.Log)
+}
+
+// hideAdvisorySecrets returns findings without the credentials the CA address in
+// their details can hold.
+func hideAdvisorySecrets(findings []certadvisory.Finding) []certadvisory.Finding {
+	hidden := slices.Clone(findings)
+	for i := range hidden {
+		hidden[i].Details = maps.Clone(hidden[i].Details)
+		internalmcp.RedactAdvisories(hidden[i].Details)
+	}
+	return hidden
+}
+
 func GetCert(c *gin.Context) {
 	q := query.Cert
 
@@ -210,7 +237,9 @@ func GetCert(c *gin.Context) {
 	// certificate file can hold more than certificates, such as the key. The
 	// challenge options belong to a plugin and are masked.
 	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
-		certificate.ChallengeConfig = cert.MaskChallengeConfig(certificate.ChallengeConfig)
+		hideCertSecrets(certificate.Cert)
+		certificate.Overview.LastRenewalError = internalmcp.RedactAddressesInText(certificate.Overview.LastRenewalError)
+		certificate.Advisories = hideAdvisorySecrets(certificate.Advisories)
 		certificate.SSLCertificate = cert.CertificatesOnly(certificate.SSLCertificate)
 		if certificate.SSLCertificateKey != "" {
 			certificate.SSLCertificateKey = settings.RedactedSensitiveValue

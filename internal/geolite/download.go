@@ -101,7 +101,7 @@ func newHTTPClient() (*http.Client, error) {
 func DownloadGeoLiteDB(progressChan chan float64) error {
 	client, err := newHTTPClient()
 	if err != nil {
-		return cosy.WrapErrorWithParams(ErrDownloadFailed, err.Error())
+		return cosy.WrapErrorWithParams(ErrDownloadFailed, transport.ProxyErrorDetail(err))
 	}
 
 	req, err := http.NewRequest("GET", DownloadURL, nil)

@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -63,6 +64,11 @@ func TestACMERetryLimiterStatus(t *testing.T) {
 }
 
 func TestNewACMETransportRejectsAnInvalidProxy(t *testing.T) {
-	_, err := NewACMETransport("https://[::1]:namedport")
-	assert.Error(t, err)
+	for _, proxy := range []string{"https://[::1]:namedport", "http://user:pass/word@proxy.example:3128", "user_1:pass@proxy.example:3128"} {
+		_, err := NewACMETransport(proxy)
+		require.Error(t, err)
+		// The error is stored with the certificate.
+		assert.NotContains(t, err.Error(), "pass")
+		assert.Contains(t, ProxyErrorDetail(fmt.Errorf("request: %w", err)), proxy)
+	}
 }

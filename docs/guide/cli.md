@@ -24,7 +24,19 @@ keep their shape and every non-secret field, but secret values are replaced by
 check header values, request bodies, the user information and query values of
 monitor, probe and click URLs and of the request path, also where a check error,
 a title or a notification quotes such a URL, DNS provider credentials attached to DNS domains, and
-the private key in certificate details. The certificate in those details holds
+the private key in certificate details. A stored address that holds a password,
+a token, a query or a fragment is shown only as scheme, host and port, for
+example `http://proxy.example:3128`, and as `__NGINX_UI_REDACTED__` when the host
+cannot be told for sure, such as for an address without a scheme or a password
+with an unescaped `/`, `?` or `#`. Other addresses are shown in full,
+unless an `@` in the path leaves a doubt. A secret in the path itself is not
+recognized. This applies to the proxies, mirrors and endpoints in the settings, the proxy and CA
+address of an ACME account, the S3 endpoint of an automatic backup, and plugin
+catalogs, also where an error or a notification quotes one. An error about an
+address that is not a valid URL says only that. A plugin catalog with a hidden
+part ends in a short mark, such as `#1f0c9ab24d7e`, that tells it apart from a
+similar one. Send the address back as you received it in the `source` parameter
+of the plugin marketplace. The mark changes when Nginx UI restarts. The certificate in the certificate details holds
 only the certificates of its file, without a private key or other content kept
 in the same file. Of the challenge options of a certificate
 (`challenge_config`), only `credential_id` and boolean values are shown. The
@@ -63,7 +75,7 @@ stream list, is refused with `403` and error code `40304` until the node is
 upgraded; its snippet and template lists show every snippet under its file name,
 without the details from its header. The site navigation
 WebSocket feed of a remote node (`X-Node-ID`) is refused with `403` and error
-code `40301`, because the controller cannot redact relayed frames. Use
+code `40301`, because the controller does not redact this feed. Use
 `GET /api/site_navigation` instead. Reading assistant conversations
 (`GET /api/llm_sessions`, `GET /api/llm_sessions/:session_id` and
 `GET /api/llm_messages`) is refused with `403`, because a conversation is free

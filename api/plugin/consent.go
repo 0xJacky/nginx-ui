@@ -12,9 +12,9 @@ import (
 // GetMarketplaceConsent reports how this node answers the marketplace
 // disclosure: whether marketplace requests are sent, and whether an
 // administrator still has to answer or dismiss the notice. Every
-// authenticated caller may read it; it holds no secret.
+// authenticated caller may read it.
 func GetMarketplaceConsent(c *gin.Context) {
-	c.JSON(http.StatusOK, plugin.GetManager().GetConsentStatus())
+	respondCatalog(c, plugin.GetManager().GetConsentStatus())
 }
 
 // SaveMarketplaceConsent records the answer of an administrator to the

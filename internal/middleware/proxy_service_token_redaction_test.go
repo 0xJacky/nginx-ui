@@ -184,23 +184,35 @@ type serviceTokenAwareHandler struct {
 // full. Add new checks here with the routes they serve; the test then demands
 // the matching proxy redaction.
 var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
-	"api.ActorName":                                 {exempt: "names the caller a change is attributed to and leaves the response alone"},
-	"audit.newRequestSnapshot":                      {exempt: "records the caller in the audit log and leaves the response alone"},
-	"plugin.delegated":                              {exempt: "limits what a service token may install, update, enable or push; Proxy refuses to relay a service token to those routes"},
-	"settings.authorizeInstallTrust":                {exempt: "refuses a service token's change to the plugin trust settings; Proxy refuses to relay such a change for a service token"},
-	"backup.GetAutoBackup":                          {routes: []string{"GET /api/auto_backup/:id"}},
-	"backup.GetAutoBackupList":                      {routes: []string{"GET /api/auto_backup"}},
-	"blocklist.setView":                             {routes: []string{"GET /api/blocklist_sources", "GET /api/blocklist_sources/:id"}},
-	"cert_deploy.setTargetView":                     {routes: []string{"GET /api/cert_deploy_targets", "GET /api/cert_deploy_targets/:id"}},
-	"certificate.GetCertList":                       {routes: []string{"GET /api/certs"}},
-	"certificate.GetCert":                           {routes: []string{"GET /api/certs/:id"}},
-	"certificate.GetDnsCredential":                  {routes: []string{"GET /api/dns_credentials/:id"}},
-	"certificate.GetDnsCredentialList":              {routes: []string{"GET /api/dns_credentials"}},
-	"config.GetConfig":                              {routes: []string{"GET /api/config"}},
-	"config.GetConfigHistory":                       {routes: []string{"GET /api/config_histories"}},
-	"config.GetConfigs":                             {routes: []string{"GET /api/configs"}},
-	"dns.GetDomain":                                 {routes: []string{"GET /api/dns/domains/:id"}},
-	"dns.ListDomains":                               {routes: []string{"GET /api/dns/domains"}},
+	"api.ActorName":                    {exempt: "names the caller a change is attributed to and leaves the response alone"},
+	"audit.newRequestSnapshot":         {exempt: "records the caller in the audit log and leaves the response alone"},
+	"plugin.delegated":                 {exempt: "limits what a service token may install, update, enable or push; Proxy refuses to relay a service token to those routes"},
+	"settings.authorizeInstallTrust":   {exempt: "refuses a service token's change to the plugin trust settings; Proxy refuses to relay such a change for a service token"},
+	"backup.GetAutoBackup":             {routes: []string{"GET /api/auto_backup/:id"}},
+	"backup.GetAutoBackupList":         {routes: []string{"GET /api/auto_backup"}},
+	"blocklist.setView":                {routes: []string{"GET /api/blocklist_sources", "GET /api/blocklist_sources/:id"}},
+	"cert_deploy.setTargetView":        {routes: []string{"GET /api/cert_deploy_targets", "GET /api/cert_deploy_targets/:id"}},
+	"certificate.acmeUserResponseFor":  {routes: []string{"GET /api/acme_users", "GET /api/acme_users/:id"}},
+	"backup.autoBackupRedaction":       {routes: []string{"GET /api/auto_backup", "GET /api/auto_backup/:id"}},
+	"certificate.GetCertAdvisories":    {routes: []string{"GET /api/cert_advisories"}},
+	"certificate.GetCertList":          {routes: []string{"GET /api/certs"}},
+	"certificate.GetCert":              {routes: []string{"GET /api/certs/:id"}},
+	"certificate.GetDnsCredential":     {routes: []string{"GET /api/dns_credentials/:id"}},
+	"certificate.GetDnsCredentialList": {routes: []string{"GET /api/dns_credentials"}},
+	"config.GetConfig":                 {routes: []string{"GET /api/config"}},
+	"config.GetConfigHistory":          {routes: []string{"GET /api/config_histories"}},
+	"config.GetConfigs":                {routes: []string{"GET /api/configs"}},
+	"dns.GetDomain":                    {routes: []string{"GET /api/dns/domains/:id"}},
+	"dns.ListDomains":                  {routes: []string{"GET /api/dns/domains"}},
+	"event.Bus":                        {routes: []string{"GET /api/events"}},
+	"ingress.respondIngress":           {routes: []string{"GET /api/ingresses", "GET /api/ingresses/:name"}},
+	"plugin.requestedSource":           {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id"}},
+	"plugin.respondCatalogError":       {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/updates"}},
+	"plugin.respondCatalog": {routes: []string{
+		"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/marketplace/consent",
+		"GET /api/plugins/marketplace/sources", "GET /api/plugins/updates",
+	}},
+	"settings.GetSettings":                          {routes: []string{"GET /api/settings"}},
 	"external_notify.redactConfigForReadOnlyTokens": {routes: []string{"GET /api/external_notifies", "GET /api/external_notifies/:id"}},
 	"nginx_log.Log":                                 {routes: []string{"GET /api/nginx_log"}},
 	"notification.Get":                              {routes: []string{"GET /api/notifications/:id"}},
@@ -321,7 +333,7 @@ func TestServiceTokenAwareHandlersHaveProxyRedaction(t *testing.T) {
 			switch {
 			case webSocketRoutes[route]:
 				if !refusedFeeds[path] {
-					t.Errorf("%s: the node WebSocket proxy relays %s to service tokens without refusing it", name, route)
+					t.Errorf("%s: the node WebSocket proxy relays %s to service tokens without refusing or redacting it", name, route)
 				}
 			case httpRoutes[route]:
 				if coversAllTokens && !allTokens[path] {

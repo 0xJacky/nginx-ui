@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/transport"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/sashabaranov/go-openai"
 	"github.com/uozi-tech/cosy"
@@ -72,7 +73,7 @@ func ListModels(ctx context.Context, options *settings.OpenAI) ([]Model, error) 
 
 	client, err := NewClient(options)
 	if err != nil {
-		return nil, cosy.WrapErrorWithParams(ErrModelListUnreachable, err.Error())
+		return nil, cosy.WrapErrorWithParams(ErrModelListUnreachable, transport.ProxyErrorDetail(err))
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, modelListTimeout)

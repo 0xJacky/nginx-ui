@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"github.com/0xJacky/Nginx-UI/api"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	plugin "github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -76,6 +77,48 @@ func InitMarketplaceRouter(r *gin.RouterGroup) {
 	}
 }
 
+// respondCatalog answers with something read from the catalogs. A read-only
+// caller gets it without the credentials of the catalog URLs, which then name
+// their catalog by internalmcp.CatalogSourceView.
+func respondCatalog(c *gin.Context, response any) {
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		c.JSON(http.StatusOK, response)
+		return
+	}
+	redacted, err := internalmcp.RedactedJSON(response, internalmcp.RedactCatalog)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, redacted)
+}
+
+// respondCatalogError answers with the error of a catalog request, which quotes
+// the URL that failed.
+func respondCatalogError(c *gin.Context, err error) {
+	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		err = internalmcp.RedactURLsInError(err, plugin.GetManager().Marketplace().Sources()...)
+	}
+	cosy.ErrHandler(c, err)
+}
+
+// requestedSource returns the catalog URL the source parameter selects. A
+// read-only caller names a catalog as respondCatalog showed it.
+func requestedSource(c *gin.Context) string {
+	requested := c.Query("source")
+	if requested == "" || !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		return requested
+	}
+	for _, source := range plugin.GetManager().Marketplace().Sources() {
+		if internalmcp.CatalogSourceView(source) == requested {
+			return source
+		}
+	}
+	// No catalog has this name. The view of the value matches none either, not
+	// even when the caller guessed the credentials of one.
+	return internalmcp.CatalogSourceView(requested)
+}
+
 // GetMarketplaceList returns the merged catalog, filtered by the query.
 func GetMarketplaceList(c *gin.Context) {
 	marketplace := plugin.GetManager().Marketplace()
@@ -83,11 +126,11 @@ func GetMarketplaceList(c *gin.Context) {
 	entries, err := marketplace.Search(c, plugin.CatalogFilter{
 		Keyword:  c.Query("keyword"),
 		Category: c.Query("category"),
-		Source:   c.Query("source"),
+		Source:   requestedSource(c),
 		Refresh:  c.Query("refresh") == "true",
 	})
 	if err != nil {
-		cosy.ErrHandler(c, err)
+		respondCatalogError(c, err)
 		return
 	}
 
@@ -95,7 +138,7 @@ func GetMarketplaceList(c *gin.Context) {
 	if err != nil {
 		delisted = nil
 	}
-	c.JSON(http.StatusOK, marketplaceListResponse{
+	respondCatalog(c, marketplaceListResponse{
 		Plugins:      entries,
 		Sources:      marketplace.SourceList(),
 		HostPlatform: plugin.HostPlatform(),
@@ -110,12 +153,12 @@ func GetMarketplacePlugin(c *gin.Context) {
 		return
 	}
 
-	entry, readme, err := plugin.GetManager().Marketplace().Detail(c, id, c.Query("source"))
+	entry, readme, err := plugin.GetManager().Marketplace().Detail(c, id, requestedSource(c))
 	if err != nil {
-		cosy.ErrHandler(c, err)
+		respondCatalogError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, marketplaceDetailResponse{Plugin: entry, Readme: readme, HostPlatform: plugin.HostPlatform()})
+	respondCatalog(c, marketplaceDetailResponse{Plugin: entry, Readme: readme, HostPlatform: plugin.HostPlatform()})
 }
 
 // InstallFromMarketplace downloads, verifies and installs a catalog release.
@@ -158,10 +201,10 @@ func InstallFromMarketplace(c *gin.Context) {
 func GetPluginUpdates(c *gin.Context) {
 	updates, err := plugin.GetManager().Marketplace().Updates(c)
 	if err != nil {
-		cosy.ErrHandler(c, err)
+		respondCatalogError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, updates)
+	respondCatalog(c, updates)
 }
 
 // UpdatePlugin upgrades one installed plugin from the catalog, keeping its
@@ -217,7 +260,7 @@ func ReplacePlugin(c *gin.Context) {
 // GetMarketplaceSources returns the catalogs in merge order, the official one
 // first.
 func GetMarketplaceSources(c *gin.Context) {
-	c.JSON(http.StatusOK, marketplaceSourcesResponse{
+	respondCatalog(c, marketplaceSourcesResponse{
 		Sources: plugin.GetManager().Marketplace().SourceList(),
 		Default: plugin.OfficialSource(),
 	})

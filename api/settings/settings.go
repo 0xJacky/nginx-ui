@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
@@ -304,7 +305,19 @@ func GetServerName(c *gin.Context) {
 }
 
 func GetSettings(c *gin.Context) {
-	c.JSON(http.StatusOK, buildSettingsResponse())
+	response := buildSettingsResponse()
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		c.JSON(http.StatusOK, response)
+		return
+	}
+	// A URL can hold credentials without being tagged as sensitive. Everybody
+	// who may save the settings gets it in full, or saving would replace it.
+	redacted, err := internalmcp.RedactedJSON(response, internalmcp.RedactSettings)
+	if err != nil {
+		cosy.ErrHandler(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, redacted)
 }
 
 // SaveSettings saves every writable section at once. The preference page saves

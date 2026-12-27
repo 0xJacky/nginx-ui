@@ -2,6 +2,7 @@ package transport
 
 import (
 	"crypto/tls"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -21,6 +22,25 @@ const (
 	transportMaxIdleConns        = 32
 	transportMaxIdleConnsPerHost = 4
 )
+
+// invalidProxyError stands in for the error of url.Parse, which quotes the
+// address and so the password in it. The error of a request is stored, logged
+// and shown to callers who may not see the setting.
+type invalidProxyError struct{ cause error }
+
+func (*invalidProxyError) Error() string {
+	return "the configured proxy address is not a valid URL"
+}
+
+// ProxyErrorDetail returns the text of err for a caller who may read the proxy
+// address: the error of url.Parse where Error leaves it out. The text must not
+// be stored or logged.
+func ProxyErrorDetail(err error) string {
+	if invalid, ok := errors.AsType[*invalidProxyError](err); ok {
+		return invalid.cause.Error()
+	}
+	return err.Error()
+}
 
 // NewTransport creates a new http.Transport with the provided options.
 func NewTransport(options ...func(transport *http.Transport) error) (t *http.Transport, err error) {
@@ -51,7 +71,7 @@ func WithProxy(proxyUrl string) func(transport *http.Transport) error {
 	proxy, err := url.Parse(proxyUrl)
 	if err != nil {
 		return func(transport *http.Transport) error {
-			return err
+			return &invalidProxyError{cause: err}
 		}
 	}
 

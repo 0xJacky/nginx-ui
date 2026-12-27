@@ -9,9 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -300,4 +302,31 @@ func TestSyncAndReconcile(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	w = do(t, r, http.MethodPost, "/api/ingresses/none/reconcile", nil)
 	assert.Equal(t, http.StatusNotFound, w.Code)
+}
+
+// A condition repeats the error of the certificate, which can quote the address
+// of the CA.
+func TestReadOnlyCallersGetConditionsWithoutCredentials(t *testing.T) {
+	r := setupAPI(t)
+	w := do(t, r, http.MethodPut, "/api/ingresses/web", ingress.UpsertRequest{Owner: "ctl", Spec: spec("web.example.com")})
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	var ing model.Ingress
+	require.NoError(t, model.UseDB().First(&ing, "name = ?", "web").Error)
+	ing.Status.Conditions = []model.IngressCondition{{Type: "CertReady", Message: "get directory at 'https://u:MARK@ca.example/dir': EOF"}}
+	require.NoError(t, model.UseDB().Save(&ing).Error)
+
+	for scope, hidden := range map[string]bool{model.APITokenScopeRead: true, model.APITokenScopeWrite: false} {
+		reader := gin.New()
+		reader.Use(func(c *gin.Context) {
+			c.Set(internalmcp.ServiceTokenPrincipalKey, &internalmcp.ServiceTokenPrincipal{Scopes: []string{scope}})
+		})
+		reader.GET("/api/ingresses", ListIngresses)
+		reader.GET("/api/ingresses/:name", GetIngress)
+		for _, path := range []string{"/api/ingresses", "/api/ingresses/web"} {
+			w = do(t, reader, http.MethodGet, path, nil)
+			require.Equal(t, http.StatusOK, w.Code)
+			assert.Contains(t, w.Body.String(), "ca.example")
+			assert.Equal(t, !hidden, strings.Contains(w.Body.String(), "MARK"), "%s %s", scope, path)
+		}
+	}
 }

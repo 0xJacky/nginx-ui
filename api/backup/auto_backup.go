@@ -53,6 +53,21 @@ func redactAutoBackup(autoBackup *model.AutoBackup) redactedAutoBackup {
 	}
 }
 
+// autoBackupRedaction returns the view a service token gets of a backup task. A
+// read-only one does not get the credentials the S3 address can hold either,
+// also where the last error quotes it.
+func autoBackupRedaction(c *gin.Context) func(autoBackup *model.AutoBackup) redactedAutoBackup {
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		return redactAutoBackup
+	}
+	return func(autoBackup *model.AutoBackup) redactedAutoBackup {
+		response := redactAutoBackup(autoBackup)
+		response.S3Endpoint, response.LastBackupError = internalmcp.RedactBackupEndpoint(
+			response.S3Endpoint, response.LastBackupError)
+		return response
+	}
+}
+
 // GetAutoBackupList retrieves a paginated list of auto backup configurations.
 // This endpoint supports fuzzy search by backup name and filtering by backup type and enabled status.
 //
@@ -70,7 +85,7 @@ func GetAutoBackupList(c *gin.Context) {
 		SetFussy("name").
 		SetEqual("backup_type", "enabled", "storage_type", "last_backup_status")
 	if internalmcp.IsServiceTokenRequest(c) {
-		core.SetTransformer(redactAutoBackup)
+		core.SetTransformer(autoBackupRedaction(c))
 	}
 	api.SortableColumns(core, "name", "backup_type", "storage_type", "cron_expression", "enabled",
 		"last_backup_time", "last_backup_status", "created_at", "updated_at").PagingList()
@@ -124,7 +139,7 @@ func CreateAutoBackup(c *gin.Context) {
 func GetAutoBackup(c *gin.Context) {
 	core := cosy.Core[model.AutoBackup](c)
 	if internalmcp.IsServiceTokenRequest(c) {
-		core.SetTransformer(redactAutoBackup)
+		core.SetTransformer(autoBackupRedaction(c))
 	}
 	core.Get()
 }

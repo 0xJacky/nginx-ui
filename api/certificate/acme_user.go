@@ -6,6 +6,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/api/audit"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -32,6 +33,20 @@ func newAcmeUserResponse(user *model.AcmeUser) model.AcmeUser {
 	response.EABHMACKey = redactedEABCredential(user.EABHMACKey)
 	response.Registration.Body.ExternalAccountBinding = nil
 	return response
+}
+
+// acmeUserResponseFor is newAcmeUserResponse for the caller of c. A read-only
+// caller does not get the credentials the proxy or the CA address can hold.
+func acmeUserResponseFor(c *gin.Context) func(user *model.AcmeUser) model.AcmeUser {
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		return newAcmeUserResponse
+	}
+	return func(user *model.AcmeUser) model.AcmeUser {
+		response := newAcmeUserResponse(user)
+		response.Proxy = internalmcp.RedactAddress(response.Proxy)
+		response.CADir = internalmcp.RedactAddress(response.CADir)
+		return response
+	}
 }
 
 func redactedEABCredential(value string) string {
@@ -79,7 +94,7 @@ func GetAcmeUser(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, newAcmeUserResponse(user))
+	c.JSON(http.StatusOK, acmeUserResponseFor(c)(user))
 }
 
 // RevealAcmeUserEAB hands back the stored EAB credentials of an ACME user so
@@ -160,7 +175,7 @@ func ModifyAcmeUser(c *gin.Context) {
 
 func GetAcmeUserList(c *gin.Context) {
 	core := cosy.Core[model.AcmeUser](c).AllowTrash().SetFussy("name", "email").
-		SetTransformer(newAcmeUserResponse)
+		SetTransformer(acmeUserResponseFor(c))
 	api.SortableColumns(core, "name", "email", "ca_dir", "created_at", "updated_at").PagingList()
 }
 
