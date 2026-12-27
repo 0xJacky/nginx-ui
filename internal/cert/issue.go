@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -87,7 +88,34 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 	}
 	payload.filesWritten = false
 	payload.revokeOldErr = nil
-	return runIssue(payload, certLogger)
+	err = runIssue(payload, certLogger)
+	if err == nil && payload.renewalOf != nil {
+		clearFailureOfRenewed(payload.renewalOf)
+	}
+	return err
+}
+
+// clearFailureOfRenewed marks the record of a renewed certificate as issued
+// again. The failure was recorded before this success, either before the
+// renewal was decided on or while it waited. It stays when the user asked for
+// something else than what was renewed meanwhile. The caller holds the
+// certificate lock, so an issuance that waits records its result afterwards.
+func clearFailureOfRenewed(renewed *model.Cert) {
+	db := model.UseDB()
+	if db == nil || renewed.ID == 0 {
+		return
+	}
+	var current model.Cert
+	if err := db.First(&current, renewed.ID).Error; err != nil {
+		logger.Error(err)
+		return
+	}
+	if current.Status != model.CertStatusFailure || !slices.Equal(current.Domains, renewed.Domains) ||
+		current.ChallengeMethod != renewed.ChallengeMethod || current.DnsCredentialID != renewed.DnsCredentialID ||
+		current.ACMEUserID != renewed.ACMEUserID {
+		return
+	}
+	clearCertFailure(&current)
 }
 
 // errRenewalObsolete ends an automatic renewal without an order: while it

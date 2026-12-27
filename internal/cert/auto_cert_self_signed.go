@@ -46,7 +46,7 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, policy RenewalPol
 
 	if shouldSkipAutoRenew(certModel, now) {
 		logger.Infof("Skip auto renew for %s until %s after previous failure", targetName,
-			certModel.LastAutoRenewAt.Add(autoRenewFailureRetryCooldown).Format(time.DateTime))
+			autoRenewRetryAt(certModel).Format(time.DateTime))
 		return
 	}
 
