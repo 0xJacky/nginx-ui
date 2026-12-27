@@ -11,6 +11,9 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
+// issueForNode is a seam for tests.
+var issueForNode = cert.IssueForNode
+
 // IssueCertForNode issues a DNS-01 certificate for a configuration of a node
 // with the DNS providers of this instance and sends it to the node. It speaks
 // the protocol of IssueCert, and the paths it answers are the ones on the node.
@@ -49,7 +52,7 @@ func IssueCertForNode(c *gin.Context) {
 	log.SetWebSocket(wsWriter)
 	defer log.Close()
 
-	issued, err := cert.IssueForNode(c.Request.Context(), nodeID, name, payload, log)
+	issued, err := issueForNode(c.Request.Context(), nodeID, name, payload, log)
 	// The outcome is the last message, after the whole log.
 	log.Close()
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/acmehint"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
@@ -46,15 +47,25 @@ func issueOverWebSocketMessages(t *testing.T, payload cert.ConfigPayload,
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.GET("/certificate/issue/:name", IssueCert)
-	server := httptest.NewServer(router)
+	return webSocketMessages(t, router, "/certificate/issue/example.com", payload)
+}
+
+// webSocketMessages opens path of handler, sends payload unless it is nil and
+// returns all messages until the handler closes the connection.
+func webSocketMessages(t *testing.T, handler http.Handler, path string, payload any) []IssueCertResponse {
+	t.Helper()
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 
 	header := http.Header{"Origin": []string{server.URL}}
-	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/certificate/issue/example.com", header)
+	ws, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+path, header)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ws.Close() })
 
-	require.NoError(t, ws.WriteJSON(payload))
+	if payload != nil {
+		require.NoError(t, ws.WriteJSON(payload))
+	}
+	require.NoError(t, ws.SetReadDeadline(time.Now().Add(30*time.Second)))
 	var messages []IssueCertResponse
 	for {
 		var resp IssueCertResponse

@@ -19,6 +19,9 @@ type RevokeCertResponse struct {
 	*translation.Container
 }
 
+// revokeCert is a seam for tests.
+var revokeCert = cert.RevokeCert
+
 // handleRevokeCertLogChan writes the log lines to the client. It reads logChan
 // until it is closed even when the client is gone, because the revocation waits
 // for its reader.
@@ -99,7 +102,7 @@ func RevokeCert(c *gin.Context) {
 	certLogger.SetWebSocket(wsWriter)
 	defer certLogger.Close()
 
-	go cert.RevokeCert(payload, certLogger, logChan, errChan)
+	go revokeCert(payload, certLogger, logChan, errChan)
 
 	logDone := make(chan struct{})
 	go func() {
