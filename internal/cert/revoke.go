@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"runtime"
 	"time"
 
@@ -13,14 +12,15 @@ import (
 	"github.com/go-acme/lego/v5/acme"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/lego"
-	legolog "github.com/go-acme/lego/v5/log"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
 )
 
-// RevokeCert revokes a certificate and provides log messages through channels
-func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string, errChan chan error) {
+// RevokeCert revokes a certificate. It sends what lego logs to logChan and a
+// failure to errChan, and closes logChan and then errChan when it is done. The
+// caller must read both until they are closed.
+func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan<- string, errChan chan<- error) {
 	lock()
 	defer unlock()
 	defer func() {
@@ -31,25 +31,10 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 		}
 	}()
 
-	// Initialize a channel writer to receive logs
-	cw := NewChannelWriter()
 	defer close(errChan)
-	defer close(cw.Ch)
-
-	// Hijack the logger of lego
-	oldLogger := legolog.Default()
-	legolog.SetDefault(slog.New(slog.NewTextHandler(cw, nil)))
-	// Restore the original logger
-	defer func() {
-		legolog.SetDefault(oldLogger)
-	}()
-
-	// Start a goroutine to fetch and process logs from channel
-	go func() {
-		for msg := range cw.Ch {
-			logChan <- string(msg)
-		}
-	}()
+	lines := &lineChannel{ch: logChan}
+	defer lines.close()
+	defer captureLegoLog(lines.send)()
 
 	// Create client for communication with CA server
 	certLogger.Info(translation.C("[Nginx UI] Preparing for certificate revocation"))
@@ -58,8 +43,6 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	// nothing left to revoke and no reason to contact the CA.
 	if certificateExpired(payload) {
 		certLogger.Info(translation.C("[Nginx UI] Certificate has already expired, no revocation needed"))
-		// Wait for logs to be written
-		time.Sleep(2 * time.Second)
 		return
 	}
 
@@ -103,9 +86,6 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	}
 
 	certLogger.Info(translation.C("[Nginx UI] Revocation completed"))
-
-	// Wait for logs to be written
-	time.Sleep(2 * time.Second)
 }
 
 // revoke implements the internal certificate revocation logic
