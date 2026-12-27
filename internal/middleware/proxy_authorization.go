@@ -171,8 +171,10 @@ func authorizeProxyRequest(c *gin.Context) bool {
 	// The rules for service tokens below and the scope of a token depend on
 	// the route. No path may gain a dot segment when it is decoded again, and
 	// one with a plugin, a settings section or an ID may not gain a separator
-	// or a dot there either.
-	if isServiceToken && (nodeauth.HasDotSegment(c.Request.URL.EscapedPath()) || mayNameAnotherRoute(c)) {
+	// or a dot there either. Names may, unless the token is read-only and the
+	// name reads as another route.
+	if isServiceToken && (nodeauth.HasDotSegment(c.Request.URL.EscapedPath()) || mayNameAnotherRoute(c)) ||
+		internalmcp.IsReadOnlyServiceTokenRequest(c) && readsAsAnotherRoute(c) {
 		c.AbortWithStatusJSON(http.StatusBadRequest, ErrProxyPathNotCanonical)
 		return false
 	}

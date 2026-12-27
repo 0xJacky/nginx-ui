@@ -33,3 +33,6 @@ const ProxyReadOnlyServiceTokenQuery = proxyReadOnlyServiceTokenQuery
 // SecretFilesWithheldHeader lets tests stand in for a child node that confirms,
 // or does not confirm, that it withheld its secret files.
 const SecretFilesWithheldHeader = secretFilesWithheldHeader
+
+// ResetRegisteredRoutes forgets the routes of UseRegisteredRoutes.
+func ResetRegisteredRoutes() { registeredRoutes.Store(nil) }

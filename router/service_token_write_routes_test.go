@@ -160,3 +160,25 @@ func TestGuardedGETRouteWithoutDecisionIsReported(t *testing.T) {
 	undecided, _ := undecidedGuardedReads(guardProbe(t), credentials["api:read"])
 	assert.ElementsMatch(t, []string{"GET /api/test_added/:name/run", "HEAD /api/test_added", "GET /api/test_added_ws"}, undecided)
 }
+
+// InitRouter hands the registered routes to the node proxy, which refuses a
+// name that reads as another one of them to a read-only token. Node 7 does not
+// exist, so a request that passes the check ends there.
+func TestNodeProxyKnowsTheRegisteredRoutes(t *testing.T) {
+	credentials := debugRouteCredentials(t)
+	for target, refused := range map[string]bool{
+		"/api/sites/a%252fhttps":  true,
+		"/api/sites/a%252fb":      false,
+		"/api/sites/example.com":  false,
+		"/api/streams/a%252fb":    false,
+		"/api/streams/100%25.com": false,
+	} {
+		response := serveWithNode(http.MethodGet, target, credentials["api:read"], "7")
+		if refused {
+			assert.Equal(t, http.StatusBadRequest, response.Code, target)
+			assert.Contains(t, response.Body.String(), `"code":40003`, target)
+		} else {
+			assert.Equal(t, http.StatusServiceUnavailable, response.Code, target)
+		}
+	}
+}

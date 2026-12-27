@@ -2,7 +2,11 @@ package middleware
 
 import (
 	"net/http"
+	"regexp"
+	"slices"
 	"strings"
+	"sync/atomic"
+	"unicode"
 
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/gin-gonic/gin"
@@ -106,4 +110,129 @@ func hidesPathSeparator(path string) bool {
 		}
 	}
 	return false
+}
+
+// registeredRoutes are the routes of this instance. A child node of the same
+// version serves them too.
+var registeredRoutes atomic.Pointer[gin.RoutesInfo]
+
+// UseRegisteredRoutes tells the node proxy which routes exist. Call it once
+// all routes are registered.
+func UseRegisteredRoutes(routes gin.RoutesInfo) {
+	registeredRoutes.Store(&routes)
+}
+
+// The limits of a path that readsAsAnotherRoute looks into. A file name has at
+// most 255 bytes, so no name comes near them.
+const (
+	maxInspectedPathLength = 8 << 10
+	maxRewrittenPaths      = 256
+)
+
+// readsAsAnotherRoute reports whether the servers on the way to a child may
+// turn the path of c into one of another registered route than the matched
+// one, as with "/api/sites/a%252fhttps". A name that only gains a separator,
+// such as "a%252fb", stays on its route or matches none. A path that cannot be
+// told counts too: one beyond the limits above, or with a control character,
+// which may end the request line.
+func readsAsAnotherRoute(c *gin.Context) bool {
+	path := c.Request.URL.Path
+	if strings.ContainsFunc(path, unicode.IsControl) {
+		return true
+	}
+	if !strings.ContainsAny(path, "%?#") {
+		return false
+	}
+	routes := registeredRoutes.Load()
+	if routes == nil || len(path) > maxInspectedPathLength {
+		return true
+	}
+	paths, complete := rewrittenPaths(path)
+	if !complete {
+		return true
+	}
+	for _, rewritten := range paths {
+		if strings.ContainsFunc(rewritten, unicode.IsControl) {
+			return true
+		}
+		if route := matchRoute(*routes, c.Request.Method, rewritten); route != "" && route != c.FullPath() {
+			return true
+		}
+	}
+	return false
+}
+
+var repeatedSlashes = regexp.MustCompile(`//+`)
+
+// rewrittenPaths returns path and all that becomes of it when servers decode
+// it, cut it at a question mark or at a hash, take a backslash for a slash or
+// merge slashes, each of them or not, in any order. It is not complete for a
+// path that is escaped too often or has more than maxRewrittenPaths readings.
+func rewrittenPaths(path string) (paths []string, complete bool) {
+	if _, complete = nodeauth.PathReadings(path); !complete {
+		return nil, false
+	}
+	paths = []string{path}
+	for i := 0; i < len(paths); i++ {
+		current := paths[i]
+		readings, _ := nodeauth.PathReadings(current)
+		beforeQuery, _, _ := strings.Cut(current, "?")
+		beforeFragment, _, _ := strings.Cut(current, "#")
+		for _, next := range []string{
+			readings[min(1, len(readings)-1)],
+			beforeQuery,
+			beforeFragment,
+			strings.ReplaceAll(current, `\`, "/"),
+			repeatedSlashes.ReplaceAllString(current, "/"),
+		} {
+			if slices.Contains(paths, next) {
+				continue
+			}
+			if len(paths) == maxRewrittenPaths {
+				return nil, false
+			}
+			paths = append(paths, next)
+		}
+	}
+	return paths, true
+}
+
+// matchRoute returns the route Gin serves path on, or redirects it to when
+// only a trailing slash differs, and an empty string when there is none. Like
+// Gin it prefers a fixed segment to a parameter and a parameter to a wildcard,
+// from left to right.
+func matchRoute(routes gin.RoutesInfo, method, path string) string {
+	segments := strings.Split(strings.TrimSuffix(path, "/"), "/")
+	best, bestRank := "", ""
+	for _, route := range routes {
+		if route.Method != method {
+			continue
+		}
+		if rank, ok := rankRoute(strings.Split(route.Path, "/"), segments); ok && (best == "" || rank < bestRank) {
+			best, bestRank = route.Path, rank
+		}
+	}
+	return best
+}
+
+// rankRoute reports whether pattern matches segments. Of two matching routes,
+// the one Gin prefers has the lower rank.
+func rankRoute(pattern, segments []string) (rank string, ok bool) {
+	for i, part := range pattern {
+		if strings.HasPrefix(part, "*") {
+			return rank + "2", true
+		}
+		if i == len(segments) {
+			return "", false
+		}
+		switch {
+		case strings.HasPrefix(part, ":"):
+			rank += "1"
+		case part == segments[i]:
+			rank += "0"
+		default:
+			return "", false
+		}
+	}
+	return rank, len(pattern) == len(segments)
 }

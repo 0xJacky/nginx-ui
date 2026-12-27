@@ -153,6 +153,8 @@ func InitRouter() {
 			register(w)
 		}
 	}
+
+	middleware.UseRegisteredRoutes(r.Routes())
 }
 
 // NodeRouters are mounted behind AuthRequired without Proxy. Their routes

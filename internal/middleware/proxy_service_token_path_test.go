@@ -5,10 +5,15 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/router"
+	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 )
 
@@ -44,7 +49,23 @@ func setupDecodingPathFixture(t *testing.T) *canonicalPathFixture {
 	for nodeID, target := range map[uint64]string{f.legacyNodeID: decodingFrontProxy(t, child.URL), f.pairedNodeID: child.URL} {
 		require.NoError(t, f.db.Model(&model.Node{}).Where("id = ?", nodeID).Update("url", target).Error)
 	}
+	useProductionRoutes(t)
 	return f
+}
+
+// useProductionRoutes hands the node proxy the routes InitRouter registers
+// behind it. Only their paths are used.
+func useProductionRoutes(t *testing.T) {
+	t.Helper()
+	engine := gin.New()
+	group := engine.Group("/api")
+	for _, routers := range [][]func(*gin.RouterGroup){router.ProxiedRouters, router.ProxiedWebSocketRouters} {
+		for _, register := range routers {
+			register(group)
+		}
+	}
+	middleware.UseRegisteredRoutes(engine.Routes())
+	t.Cleanup(middleware.ResetRegisteredRoutes)
 }
 
 // The settings sections a service token may not change on a node are
@@ -160,4 +181,114 @@ func TestProxyRelaysEscapedPathsForAdministrators(t *testing.T) {
 			require.Equal(t, []string{tc.seen}, f.childSeen())
 		})
 	}
+}
+
+// A read-only token is not relayed with a name that another server may read as
+// another route. Every other name is relayed, however unusual.
+func TestProxyRelaysReadOnlyTokensWithNamesOfTheirRoute(t *testing.T) {
+	f := setupDecodingPathFixture(t)
+	for _, target := range []string{
+		"/api/sites/a%252fhttps",
+		"/api/sites/a%252Fhttps",
+		"/api/sites/a%25252fhttps",
+		"/api/sites/a%255chttps",
+		"/api/sites/a%252f%252fhttps",
+		"/api/sites/a%252f%2568ttps",
+		"/api/sites/a%252fhttps%252f",
+		"/api/sites/a%252fhttps%3Fb",
+		"/api/sites/a%252fhttps%2523b",
+		"/api/sites/a%252flogs",
+		"/api/sites/a%253fb%252fhttps",
+		"/api/sites/a%2523b%252fhttps",
+		"/api/sites/a%255cb%252fhttps",
+		"/api/sites/%252fhttps",
+		"/api/sites/a%253fb%252fhttps%3fc",
+		"/api/sites/a%253fb%252fhttps%2523c",
+		// A line break may end the request line on the way.
+		"/api/sites/a%0a",
+		"/api/sites/a%252fhttps%2520HTTP%252f1.1%250d%250aX-A:%2520b",
+		"/api/sites/a%25" + strings.Repeat("a", 8<<10),
+		// Cut at the question mark, this is the site itself.
+		"/api/sites/a%3Fb/logs",
+		"/api/external_notifies/%2563hannels",
+	} {
+		t.Run(target, func(t *testing.T) {
+			f.resetChild()
+			requireProxyPathRefused(t, f.send(t, http.MethodGet, target, f.readToken, "", f.legacyNodeID, ""))
+			require.Empty(t, f.childSeen())
+		})
+	}
+	for _, target := range []string{
+		"/api/sites/example.com",
+		"/api/sites/example.com/logs",
+		"/api/sites/https",
+		"/api/sites/a%20b",
+		"/api/sites/a%2520b/logs",
+		"/api/sites/100%25",
+		"/api/sites/a%2520b",
+		"/api/sites/a%252Fb",
+		"/api/sites/a%252fhttps-old",
+		"/api/sites/a%3Fb",
+		"/api/sites/a%23b",
+		"/api/sites/%E4%B8%AD%E6%96%87",
+		"/api/streams/a%252fhttps",
+		"/api/snippets/a%252fb.conf",
+		"/api/upstream/socket/127.0.0.1:80",
+		"/api/upstream/socket/unix:%252frun%252fapp",
+	} {
+		t.Run("relayed "+target, func(t *testing.T) {
+			f.resetChild()
+			res := f.send(t, http.MethodGet, target, f.readToken, "", f.pairedNodeID, "")
+			require.NotContains(t, res.Body.String(), proxyPathNotCanonicalCode)
+			require.Len(t, f.childSeen(), 1)
+		})
+	}
+	// A token that may write, and an administrator, are relayed as before.
+	for name, caller := range map[string]struct{ token, session string }{
+		"write token": {f.writeToken, ""}, "administrator": {f.jwt, f.secureSession},
+	} {
+		for _, target := range []string{"/api/sites/a%252fhttps", "/api/sites/a%3Fb/logs"} {
+			t.Run(name+" "+target, func(t *testing.T) {
+				f.resetChild()
+				res := f.send(t, http.MethodGet, target, caller.token, caller.session, f.pairedNodeID, "")
+				require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+				require.Len(t, f.childSeen(), 1)
+			})
+		}
+	}
+}
+
+// A WebSocket handshake on the route of a site is a request like any other.
+func TestProxyRelaysNoHandshakeToAnotherRoute(t *testing.T) {
+	f := setupDecodingPathFixture(t)
+	upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+	child := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.seen = append(f.seen, r.URL.Path)
+		f.mu.Unlock()
+		if conn, err := upgrader.Upgrade(w, r, nil); err == nil {
+			_ = conn.Close()
+		}
+	}))
+	t.Cleanup(child.Close)
+	require.NoError(t, f.db.Model(&model.Node{}).Where("id = ?", f.legacyNodeID).Update("url", decodingFrontProxy(t, child.URL)).Error)
+
+	header := http.Header{"Authorization": {"Bearer " + f.readToken}, "X-Node-Id": {strconv.FormatUint(f.legacyNodeID, 10)}}
+	conn, res, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(f.server.URL, "http")+"/api/sites/a%252fhttps", header)
+	if conn != nil {
+		_ = conn.Close()
+	}
+	require.Error(t, err)
+	require.Equal(t, http.StatusBadRequest, res.StatusCode)
+	require.Empty(t, f.childSeen())
+}
+
+// Without the routes the proxy cannot tell, so it relays no such name.
+func TestProxyWithoutRoutesRelaysPlainNamesOnly(t *testing.T) {
+	f := setupDecodingPathFixture(t)
+	middleware.ResetRegisteredRoutes()
+	requireProxyPathRefused(t, f.send(t, http.MethodGet, "/api/sites/a%252fb", f.readToken, "", f.pairedNodeID, ""))
+	require.Empty(t, f.childSeen())
+	f.send(t, http.MethodGet, "/api/sites/example.com", f.readToken, "", f.pairedNodeID, "")
+	require.Len(t, f.childSeen(), 1)
 }

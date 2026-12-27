@@ -91,6 +91,13 @@ because they open a WebSocket. They need an `api:write` token and answer an
 | `/api/geolite/download` | Replaces the GeoLite database |
 | `/api/system/restart`, `/api/upgrade/perform` | Restarts or upgrades Nginx UI |
 
+An `api:read` request to a remote node (`X-Node-ID`) is refused with `400` and
+error code `40003` when a server on the way could read its path as another
+endpoint, by decoding it again, cutting it at a `?` or `#` in a name, or taking
+a backslash for a slash. Examples are `/api/sites/a%252fhttps` and
+`/api/sites/a%3Fb/logs`. Names with control characters and paths over 8 KB with
+escaped characters are refused too. Other names are relayed.
+
 ### Other limits
 
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant

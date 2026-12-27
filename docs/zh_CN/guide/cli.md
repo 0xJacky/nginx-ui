@@ -33,6 +33,8 @@ API 权限范围如下：
 | `/api/geolite/download` | 替换 GeoLite 数据库 |
 | `/api/system/restart`、`/api/upgrade/perform` | 重启或升级 Nginx UI |
 
+`api:read` 令牌访问远程节点（`X-Node-ID`）时，如果途中的服务器可能把路径读成另一个接口，请求会被拒绝，返回 `400` 和错误码 `40003`。这类情况包括再次解码路径、在名称中的 `?` 或 `#` 处截断，以及把反斜杠当作斜杠，例如 `/api/sites/a%252fhttps` 和 `/api/sites/a%3Fb/logs`。包含控制字符的名称，以及超过 8 KB 且含有转义字符的路径也会被拒绝。其他名称照常转发。
+
 ### 其他限制
 
 MCP 权限与 API 权限彼此独立。授予 `mcp:write` 不会获得管理 API 访问权限，授予 `api:write` 也不会获得 MCP 访问权限。
