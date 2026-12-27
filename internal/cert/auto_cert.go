@@ -169,6 +169,7 @@ func renewIfDue(certModel *model.Cert, log *Logger, targetName string, now time.
 		logger.Infof("Skip auto renew for %s: %v", targetName, err)
 		return false, nil
 	}
+	notifyOldCertificateNotRevoked(targetName, payload)
 	if err == nil || errors.Is(err, ErrIssueInterruptedAfterWrite) {
 		notifyCertificateRelocated(targetName, certModel.SSLCertificatePath, payload.GetCertificatePath())
 	}

@@ -150,6 +150,7 @@ export const msg = [
   $gettext('[Nginx UI] Sending the certificate to node %{name}'),
   $gettext('[Nginx UI] Setting DNS01 challenge provider'),
   $gettext('[Nginx UI] Setting HTTP01 challenge provider'),
+  $gettext('[Nginx UI] The new certificate was issued, but the old one could not be revoked and may stay valid until it expires: %{error}'),
   $gettext('[Nginx UI] Writing certificate private key to disk'),
   $gettext('[Nginx UI] Writing certificate to disk'),
 ]

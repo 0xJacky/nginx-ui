@@ -89,6 +89,10 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('Certificate Relocated'),
     content: (args: any) => $gettext('Certificate %{name} is now stored in %{path}, point the sites that load %{previous_path} to it', args),
   },
+  'Old Certificate Not Revoked': {
+    title: () => $gettext('Old Certificate Not Revoked'),
+    content: (args: any) => $gettext('The new certificate %{name} was issued, but the old one could not be revoked and may stay valid until it expires: %{error}', args),
+  },
   'Sync Certificate Error': {
     title: () => $gettext('Sync Certificate Error'),
     content: (args: any) => $gettext('Sync Certificate %{cert_name} to %{node_name} failed', args),

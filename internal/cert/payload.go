@@ -65,6 +65,9 @@ type ConfigPayload struct {
 	renewalOf *model.Cert
 	// filesWritten is set once WriteFile has replaced both files.
 	filesWritten bool
+	// revokeOldErr is why the certificate this issuance replaced could not be
+	// revoked, although RevokeOld asked for it.
+	revokeOldErr error
 }
 
 func (c *ConfigPayload) GetACMEUser() (user *model.AcmeUser, err error) {
@@ -323,6 +326,18 @@ func notifyCertificateRelocated(name, previousPath, currentPath string) {
 	notification.Warning("Certificate Relocated",
 		"Certificate %{name} is now stored in %{path}, point the sites that load %{previous_path} to it",
 		map[string]any{"name": name, "path": currentPath, "previous_path": previousPath})
+}
+
+// notifyOldCertificateNotRevoked warns when the issuance described by payload
+// worked but the certificate it replaced could not be revoked. The record holds
+// the new certificate by then, so nothing revokes the old one later.
+func notifyOldCertificateNotRevoked(name string, payload *ConfigPayload) {
+	if payload.revokeOldErr == nil {
+		return
+	}
+	notification.Warning("Old Certificate Not Revoked",
+		"The new certificate %{name} was issued, but the old one could not be revoked and may stay valid until it expires: %{error}",
+		buildAutoRenewNotificationDetails(name, payload.revokeOldErr))
 }
 
 // ChallengeConfigCredentialID names the credential the core resolved for the
