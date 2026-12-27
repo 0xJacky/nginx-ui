@@ -82,7 +82,7 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, policy RenewalPolic
 
 		renews := c.AutoCert == model.AutoCertEnabled || c.AutoCert == model.AutoCertSelfSigned
 		if renews && (c.Status != model.CertStatusFailure || IsRecordInterruptedAfterWrite(c) ||
-			renewsFailedRecord(c, info, now)) {
+			hasUsableCertificate(c, now)) {
 			renewAt := ruleRenewAt
 			if c.NextAutoRenewAt != nil && c.NextAutoRenewAt.After(info.NotBefore) {
 				renewAt = *c.NextAutoRenewAt
@@ -96,14 +96,6 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, policy RenewalPolic
 	o.expiringSoon = isExpiringSoon(info, o.RenewAt, now, ruleRenewAt)
 	o.State = overviewState(c, info, now, o.RenewalFailed, o.expiringSoon)
 	return o
-}
-
-// renewsFailedRecord is hasUsableCertificate for a caller that has read the
-// certificate file already and not the key.
-func renewsFailedRecord(c *model.Cert, info *Info, now time.Time) bool {
-	leaf, err := parseCertificatePEM(storedCertificate(c))
-	return err == nil && leaf.NotBefore.Equal(info.NotBefore) && leaf.NotAfter.Equal(info.NotAfter) &&
-		!isLongExpired(info, now)
 }
 
 func overviewState(c *model.Cert, info *Info, now time.Time, failed, expiringSoon bool) State {

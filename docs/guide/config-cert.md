@@ -49,7 +49,7 @@ A failed issuance that you started yourself does not stop the automatic renewal 
 have. It is renewed when it is due, at the earliest 12 hours after the failed attempt, with the settings of your last
 attempt (domains, challenge method, DNS credential and ACME account). Check those settings when an attempt failed because
 of them, for example after adding a domain that does not point to this server yet. The certificate shows as failed until
-a renewal or an issuance succeeds.
+a renewal or an issuance succeeds. Issuing a certificate turns its automatic renewal on, even when the attempt fails.
 
 Nginx UI only renews such a certificate when its certificate and key files are in place, belong together, and still hold
 the certificate Nginx UI issued, and when that certificate has not been expired for more than 30 days. Otherwise it waits

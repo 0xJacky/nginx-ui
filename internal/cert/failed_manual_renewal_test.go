@@ -200,11 +200,14 @@ func TestShouldSkipAFailedCertificateOnlyWithoutAUsableOne(t *testing.T) {
 // that fails before the renewal succeeds.
 func TestAutoCertClearsAFailureRecordedBeforeItsSuccess(t *testing.T) {
 	for name, tc := range map[string]struct {
-		domains []string
-		status  string
+		change model.Cert
+		column string
+		status string
 	}{
-		"same request":  {domains: []string{"example.com"}, status: model.CertStatusSuccess},
-		"other domains": {domains: []string{"example.com", "new.example.com"}, status: model.CertStatusFailure},
+		"same request":     {column: "name", status: model.CertStatusSuccess},
+		"other domains":    {column: "domains", change: model.Cert{Domains: []string{"new.example.com"}}, status: model.CertStatusFailure},
+		"other credential": {column: "dns_credential_id", change: model.Cert{DnsCredentialID: 7}, status: model.CertStatusFailure},
+		"other option":     {column: "must_staple", change: model.Cert{MustStaple: true}, status: model.CertStatusFailure},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pt := newPanicTest(t)
@@ -212,10 +215,11 @@ func TestAutoCertClearsAFailureRecordedBeforeItsSuccess(t *testing.T) {
 			pt.issues(t, 0)
 			issue := runIssue
 			runIssue = func(payload *ConfigPayload, log *Logger) error {
+				change := tc.change
+				change.Name, change.Status = record.Name, model.CertStatusFailure
+				change.LastError, change.LastAttemptAt = "unauthorized", new(time.Now())
 				require.NoError(t, pt.db.Model(&model.Cert{}).Where("id = ?", record.ID).
-					Select("domains", "status", "last_error", "last_attempt_at").
-					Updates(&model.Cert{Domains: tc.domains, Status: model.CertStatusFailure,
-						LastError: "unauthorized", LastAttemptAt: new(time.Now())}).Error)
+					Select(tc.column, "status", "last_error", "last_attempt_at").Updates(&change).Error)
 				return issue(payload, log)
 			}
 
@@ -229,24 +233,40 @@ func TestAutoCertClearsAFailureRecordedBeforeItsSuccess(t *testing.T) {
 	}
 }
 
+// The pass works on the records it loaded at its start. An issuance that fails
+// before the pass gets to the certificate starts the cooldown as well.
+func TestAutoCertOrdersNothingRightAfterAFailedIssuance(t *testing.T) {
+	pt := newPanicTest(t)
+	record := pt.issued(t, 5*day)
+	loaded := pt.record(t, record.ID)
+	pt.failManually(t)
+	pt.issues(t, 0)
+
+	autoCert(loaded)
+	assert.Zero(t, pt.orders)
+	got := pt.record(t, record.ID)
+	assert.Equal(t, model.CertStatusFailure, got.Status)
+	assert.Empty(t, got.LastAutoRenewError)
+	assert.Zero(t, pt.notifications(t, "Renew Certificate Error"))
+}
+
 func TestOverviewAnnouncesARenewalOfAFailureOnlyWhenItRuns(t *testing.T) {
-	now := time.Now()
-	record := func(expired time.Duration) (*model.Cert, *Info) {
-		certPEM, _ := pairValid(t, now.Add(-expired-90*day), now.Add(-expired))
-		leaf, err := parseCertificatePEM(certPEM)
+	overview := func(left time.Duration, change func(c *model.Cert)) Overview {
+		pt := newPanicTest(t)
+		c := pt.issued(t, left)
+		c.Status = model.CertStatusFailure
+		info, err := GetCertInfo(c.SSLCertificatePath)
 		require.NoError(t, err)
-		return &model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01, Status: model.CertStatusFailure,
-			Resource: &model.CertificateResource{Certificate: certPEM}}, certificateInfo(leaf)
+		if change != nil {
+			change(c)
+		}
+		return BuildOverview(c, info, time.Now(), RenewalPolicy{ThresholdDays: 30})
 	}
-	policy := RenewalPolicy{ThresholdDays: 30}
 
-	c, info := record(10 * day)
-	assert.NotNil(t, BuildOverview(c, info, now, policy).RenewAt)
-	_, other := record(-60 * day)
-	assert.Nil(t, BuildOverview(c, other, now, policy).RenewAt, "another certificate is in the files")
-	c.Resource = nil
-	assert.Nil(t, BuildOverview(c, info, now, policy).RenewAt, "no copy")
-
-	c, info = record(31 * day)
-	assert.Nil(t, BuildOverview(c, info, now, policy).RenewAt, "expired for long")
+	assert.NotNil(t, overview(-10*day, nil).RenewAt)
+	assert.Nil(t, overview(-31*day, nil).RenewAt, "expired for long")
+	assert.Nil(t, overview(60*day, func(c *model.Cert) { c.Resource = nil }).RenewAt, "no copy")
+	assert.Nil(t, overview(60*day, func(c *model.Cert) {
+		require.NoError(t, os.Remove(c.SSLCertificateKeyPath))
+	}).RenewAt, "no key")
 }

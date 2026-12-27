@@ -375,8 +375,7 @@ func autoRenewRetryAt(certModel *model.Cert) time.Time {
 	if certModel.LastAutoRenewAt != nil && certModel.LastAutoRenewError != "" {
 		failedAt = *certModel.LastAutoRenewAt
 	}
-	// An interrupted issuance has recorded a failed renewal of its own.
-	if certModel.Status == model.CertStatusFailure && !IsRecordInterruptedAfterWrite(certModel) &&
+	if certModel.Status == model.CertStatusFailure &&
 		certModel.LastAttemptAt != nil && certModel.LastAttemptAt.After(failedAt) {
 		failedAt = *certModel.LastAttemptAt
 	}

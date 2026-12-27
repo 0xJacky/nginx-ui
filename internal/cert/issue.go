@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -97,7 +98,7 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 
 // clearFailureOfRenewed marks the record of a renewed certificate as issued
 // again. The failure was recorded before this success, either before the
-// renewal was decided on or while it waited. It stays when the user asked for
+// renewal was decided on or while it ran. It stays when the user asked for
 // something else than what was renewed meanwhile. The caller holds the
 // certificate lock, so an issuance that waits records its result afterwards.
 func clearFailureOfRenewed(renewed *model.Cert) {
@@ -112,19 +113,23 @@ func clearFailureOfRenewed(renewed *model.Cert) {
 	}
 	if current.Status != model.CertStatusFailure || !slices.Equal(current.Domains, renewed.Domains) ||
 		current.ChallengeMethod != renewed.ChallengeMethod || current.DnsCredentialID != renewed.DnsCredentialID ||
-		current.ACMEUserID != renewed.ACMEUserID {
+		current.ACMEUserID != renewed.ACMEUserID || current.MustStaple != renewed.MustStaple ||
+		current.EnableCommonName != renewed.EnableCommonName ||
+		!reflect.DeepEqual(current.ChallengeConfig, renewed.ChallengeConfig) {
 		return
 	}
 	clearCertFailure(&current)
 }
 
-// errRenewalObsolete ends an automatic renewal without an order: while it
-// waited for the certificate lock, the certificate was issued again or deleted.
-var errRenewalObsolete = errors.New("the certificate was issued again or deleted")
+// errRenewalObsolete ends an automatic renewal without an order: since it was
+// decided on, the certificate was issued again or deleted, or an issuance of it
+// failed.
+var errRenewalObsolete = errors.New("the certificate was issued again or deleted, or an issuance of it failed")
 
-// isRenewalObsolete reports whether the record is gone or holds another
-// certificate since decidedOn was loaded. An issuance that only waits for its
-// turn does not count: it may fail, and then nothing would renew the certificate.
+// isRenewalObsolete reports whether, since decidedOn was loaded, the record is
+// gone, holds another certificate, or an issuance of it failed, after which
+// renewal waits for the cooldown. An issuance that only waits for its turn does
+// not count: it may succeed or fail.
 func isRenewalObsolete(decidedOn *model.Cert) bool {
 	db := model.UseDB()
 	if decidedOn == nil || decidedOn.ID == 0 || db == nil {
@@ -134,7 +139,11 @@ func isRenewalObsolete(decidedOn *model.Cert) bool {
 	if err := db.First(&current, decidedOn.ID).Error; err != nil {
 		return errors.Is(err, gorm.ErrRecordNotFound)
 	}
-	return holdsOtherCertificate(decidedOn, &current)
+	if holdsOtherCertificate(decidedOn, &current) {
+		return true
+	}
+	return current.Status == model.CertStatusFailure && current.LastAttemptAt != nil &&
+		(decidedOn.LastAttemptAt == nil || !current.LastAttemptAt.Equal(*decidedOn.LastAttemptAt))
 }
 
 // isIssueInterrupted reports whether err stands for a panic in IssueCert.
