@@ -87,6 +87,9 @@ watch(open, value => {
   nodeIds.value = [...policyNodeIds.value]
   results.value = []
   skippedIds.value = []
+  // The selector stays mounted between two openings, so it does not notice a
+  // node that was enabled or deleted meanwhile.
+  nodeStore.lookUpNodes(nodeIds.value)
 })
 </script>
 

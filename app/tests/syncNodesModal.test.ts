@@ -290,6 +290,12 @@ async function openDialog(storedPolicy: number[]) {
       })
       await flush()
     },
+    async reopen() {
+      open.value = false
+      await flush()
+      open.value = true
+      await flush()
+    },
     // Presses the OK button, which does nothing while it is disabled.
     async sync() {
       if (!isBlocked())
@@ -379,6 +385,21 @@ describe('a policy of disabled nodes only', () => {
     expect(toasts).toEqual([NOT_SYNCED])
     expect(dialog.results()).toEqual(['Node 3 Skipped'])
   })
+})
+
+test('the nodes are looked up again when the dialog is reopened', async () => {
+  isListFailing = true
+  const dialog = await openDialog([3])
+  expect(dialog.alerts()).toEqual([])
+
+  isListFailing = false
+  await dialog.reopen()
+  expect(dialog.alerts()).toEqual([NONE_ENABLED])
+
+  registered[2].enabled = true
+  await dialog.reopen()
+  expect(dialog.rows()).toContain('*paused Offline')
+  expect(dialog.alerts()).toEqual([])
 })
 
 test('a mixed policy reports the synced and the skipped nodes', async () => {
