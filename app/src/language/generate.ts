@@ -108,6 +108,8 @@ export const msg = [
   $gettext('The certificate authority reached the server but the challenge file was not served; make sure the port 80 server block for this domain is enabled and routes /.well-known/acme-challenge/ to Nginx UI, and that no other server block or proxy answers first.'),
   $gettext('The certificate authority refuses to issue a certificate for this name; use a publicly resolvable domain name that the certificate authority supports.'),
   $gettext('The certificate or key file of %{name} is missing or cannot be read; fix it in the certificate manager or choose another certificate'),
+  $gettext('The certificate was renewed or issued again after you asked to revoke it, so nothing was revoked or deleted. Check the certificate before you try again.'),
+  $gettext('The certificate was revoked, but it is being issued again, so its record was kept'),
   $gettext('The domain has DNS address records, but the local addresses of this server could not be compared.'),
   $gettext('The domain has an AAAA record but the site does not listen on IPv6; Let\'s Encrypt prefers IPv6, so add an IPv6 listen directive on port 80 or remove the AAAA record.'),
   $gettext('The domain has no A or AAAA record; create one that points at this server before requesting a certificate.'),

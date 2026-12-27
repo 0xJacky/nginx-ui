@@ -60,6 +60,9 @@ type ConfigPayload struct {
 	// It is set by the reissue that follows an advisory fix, where the user
 	// asked for a new certificate and not for a change of the renewal.
 	KeepRenewalState bool `json:"keep_renewal_state"`
+	// renewalOf is the record an automatic renewal was decided on. IssueCert
+	// renews nothing when the record has changed since, see errRenewalObsolete.
+	renewalOf *model.Cert
 	// filesWritten is set once WriteFile has replaced both files.
 	filesWritten bool
 }

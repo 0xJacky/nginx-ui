@@ -1,6 +1,7 @@
 package cert
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -225,10 +226,12 @@ func TestRevokeCertClosesTheLogAfterTheLastLine(t *testing.T) {
 	defer log.Close()
 
 	logChan := make(chan string, 1)
-	errChan := make(chan error, 1)
-	go RevokeCert(&ConfigPayload{
-		ACMEUserID: user.ID, Resource: &model.CertificateResource{Certificate: validLeafPEM(t)},
-	}, log, logChan, errChan)
+	db := model.UseDB()
+	require.NoError(t, db.AutoMigrate(&model.Cert{}))
+	record := &model.Cert{ACMEUserID: user.ID, Resource: &model.CertificateResource{Certificate: validLeafPEM(t)}}
+	require.NoError(t, db.Create(record).Error)
+	results := make(chan RevokeResult, 1)
+	go func() { results <- RevokeAndRemove(context.Background(), record, RevokeOptions{}, log, logChan) }()
 
 	var received []string
 	within(t, "reading the log", func() {
@@ -238,9 +241,7 @@ func TestRevokeCertClosesTheLogAfterTheLastLine(t *testing.T) {
 	})
 	assert.Equal(t, lines, matchingLines(received))
 	assert.Same(t, previous, legolog.Default())
-	require.ErrorContains(t, <-errChan, "refused")
-	_, open := <-errChan
-	assert.False(t, open)
+	require.ErrorContains(t, (<-results).RevokeErr, "refused")
 
 	require.NotPanics(t, func() { within(t, "a late line", func() { kept.Info("too late") }) })
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
+	"gorm.io/gorm"
 )
 
 const (
@@ -79,8 +80,30 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 			}
 		}
 	}()
+	if isRenewalObsolete(payload.renewalOf) {
+		return errRenewalObsolete
+	}
 	payload.filesWritten = false
 	return runIssue(payload, certLogger)
+}
+
+// errRenewalObsolete ends an automatic renewal without an order: while it
+// waited for the certificate lock, the certificate was issued again or deleted.
+var errRenewalObsolete = errors.New("the certificate was issued again or deleted")
+
+// isRenewalObsolete reports whether the record is gone or holds another
+// certificate since decidedOn was loaded. An issuance that only waits for its
+// turn does not count: it may fail, and then nothing would renew the certificate.
+func isRenewalObsolete(decidedOn *model.Cert) bool {
+	db := model.UseDB()
+	if decidedOn == nil || decidedOn.ID == 0 || db == nil {
+		return false
+	}
+	var current model.Cert
+	if err := db.First(&current, decidedOn.ID).Error; err != nil {
+		return errors.Is(err, gorm.ErrRecordNotFound)
+	}
+	return holdsOtherCertificate(decidedOn, &current)
 }
 
 // isIssueInterrupted reports whether err stands for a panic in IssueCert.
