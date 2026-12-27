@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -196,41 +197,56 @@ func TestShouldSkipAFailedCertificateOnlyWithoutAUsableOne(t *testing.T) {
 	}
 }
 
-// The user issues the certificate again while its renewal is under way, and
-// that fails before the renewal succeeds.
-func TestAutoCertClearsAFailureRecordedBeforeItsSuccess(t *testing.T) {
-	for name, tc := range map[string]struct {
-		change model.Cert
-		column string
-		status string
-	}{
-		"same request":     {column: "name", status: model.CertStatusSuccess},
-		"other domains":    {column: "domains", change: model.Cert{Domains: []string{"new.example.com"}}, status: model.CertStatusFailure},
-		"other credential": {column: "dns_credential_id", change: model.Cert{DnsCredentialID: 7}, status: model.CertStatusFailure},
-		"other option":     {column: "must_staple", change: model.Cert{MustStaple: true}, status: model.CertStatusFailure},
-	} {
-		t.Run(name, func(t *testing.T) {
-			pt := newPanicTest(t)
-			record := pt.issued(t, 5*day)
-			pt.issues(t, 0)
-			issue := runIssue
-			runIssue = func(payload *ConfigPayload, log *Logger) error {
-				change := tc.change
-				change.Name, change.Status = record.Name, model.CertStatusFailure
-				change.LastError, change.LastAttemptAt = "unauthorized", new(time.Now())
-				require.NoError(t, pt.db.Model(&model.Cert{}).Where("id = ?", record.ID).
-					Select(tc.column, "status", "last_error", "last_attempt_at").Updates(&change).Error)
-				return issue(payload, log)
-			}
-
-			AutoCert()
-			got := pt.record(t, record.ID)
-			assert.Equal(t, 1, pt.orders)
-			assert.Equal(t, tc.status, got.Status)
-			assert.Empty(t, got.LastAutoRenewError)
-			assert.Equal(t, []event.Type{event.TypeCertRenewed}, pt.eventTypes())
-		})
+// A renewal that waits for the certificate lock behind an issuance which fails
+// orders nothing: the failure is recorded before the lock is released.
+func TestAutoCertOrdersNothingBehindAFailingIssuance(t *testing.T) {
+	pt := newPanicTest(t)
+	record := pt.issued(t, 5*day)
+	loaded := pt.record(t, record.ID)
+	ordering, fail := make(chan struct{}), make(chan struct{})
+	renewals := 0
+	runIssue = func(payload *ConfigPayload, _ *Logger) error {
+		if payload.renewalOf != nil {
+			renewals++
+			return nil
+		}
+		close(ordering)
+		<-fail
+		return errors.New("unauthorized")
 	}
+
+	log := nopLogger(t)
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		_, err := IssueWithRecord("example.com", issueTestPayload(), log)
+		assert.Error(t, err)
+	})
+	<-ordering
+	wg.Go(func() { autoCert(loaded) })
+	// Gives the renewal the time to queue for the lock.
+	time.Sleep(200 * time.Millisecond)
+	close(fail)
+	wg.Wait()
+
+	assert.Zero(t, renewals)
+	assert.Equal(t, model.CertStatusFailure, pt.record(t, record.ID).Status)
+}
+
+// An issuance that starts during a renewal reports its own outcome after it.
+func TestAutoCertKeepsTheFailureOfALaterIssuance(t *testing.T) {
+	pt := newPanicTest(t)
+	record := pt.issued(t, 5*day)
+	pt.issues(t, 0)
+	issue := runIssue
+	runIssue = func(payload *ConfigPayload, log *Logger) error {
+		require.NoError(t, pt.db.Model(&model.Cert{}).Where("id = ?", record.ID).
+			Updates(map[string]any{"status": model.CertStatusPending, "last_attempt_at": time.Now()}).Error)
+		return issue(payload, log)
+	}
+
+	AutoCert()
+	assert.Equal(t, 1, pt.orders)
+	assert.Equal(t, model.CertStatusPending, pt.record(t, record.ID).Status)
 }
 
 // The pass works on the records it loaded at its start. An issuance that fails

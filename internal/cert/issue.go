@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
-	"reflect"
 	"runtime/debug"
-	"slices"
 	"strings"
 	"time"
 
@@ -75,6 +73,13 @@ func InitChallengeEnv() {
 func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 	lock()
 	defer unlock()
+	// Recorded before the lock is released, so that a renewal which waits for
+	// it sees the failure.
+	defer func() {
+		if err != nil && payload != nil && payload.recordFailure != nil {
+			payload.recordFailure(err)
+		}
+	}()
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Issuing a certificate panicked: %v\n%s", r, debug.Stack())
@@ -91,34 +96,11 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 	payload.revokeOldErr = nil
 	err = runIssue(payload, certLogger)
 	if err == nil && payload.renewalOf != nil {
-		clearFailureOfRenewed(payload.renewalOf)
+		// A failure recorded since the renewal was decided on has made it
+		// obsolete, so this is the one it was decided on.
+		clearCertFailure(payload.renewalOf)
 	}
 	return err
-}
-
-// clearFailureOfRenewed marks the record of a renewed certificate as issued
-// again. The failure was recorded before this success, either before the
-// renewal was decided on or while it ran. It stays when the user asked for
-// something else than what was renewed meanwhile. The caller holds the
-// certificate lock, so an issuance that waits records its result afterwards.
-func clearFailureOfRenewed(renewed *model.Cert) {
-	db := model.UseDB()
-	if db == nil || renewed.ID == 0 {
-		return
-	}
-	var current model.Cert
-	if err := db.First(&current, renewed.ID).Error; err != nil {
-		logger.Error(err)
-		return
-	}
-	if current.Status != model.CertStatusFailure || !slices.Equal(current.Domains, renewed.Domains) ||
-		current.ChallengeMethod != renewed.ChallengeMethod || current.DnsCredentialID != renewed.DnsCredentialID ||
-		current.ACMEUserID != renewed.ACMEUserID || current.MustStaple != renewed.MustStaple ||
-		current.EnableCommonName != renewed.EnableCommonName ||
-		!reflect.DeepEqual(current.ChallengeConfig, renewed.ChallengeConfig) {
-		return
-	}
-	clearCertFailure(&current)
 }
 
 // errRenewalObsolete ends an automatic renewal without an order: since it was

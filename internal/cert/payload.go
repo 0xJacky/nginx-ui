@@ -63,6 +63,9 @@ type ConfigPayload struct {
 	// renewalOf is the record an automatic renewal was decided on. IssueCert
 	// renews nothing when the record has changed since, see errRenewalObsolete.
 	renewalOf *model.Cert
+	// recordFailure stores why the issuance failed. IssueCert calls it while it
+	// holds the certificate lock.
+	recordFailure func(error)
 	// filesWritten is set once WriteFile has replaced both files.
 	filesWritten bool
 	// revokeOldErr is why the certificate this issuance replaced could not be
