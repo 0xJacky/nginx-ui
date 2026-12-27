@@ -232,3 +232,19 @@ func TestRedactResponseHeaders(t *testing.T) {
 		t.Fatalf("content-type = %q", h["content-type"])
 	}
 }
+
+func TestRedactJSONBodies(t *testing.T) {
+	const json = "application/json"
+	for body, want := range map[string]string{
+		`{"user":"ann","password":"hunter2"}`:      `{"user":"ann","password":"` + Redacted + `"}`,
+		`{"user":"ann","password":1234,"n":5}`:     `{"user":"ann","password":"` + Redacted + `","n":5}`,
+		`{"user":"ann","password":"hunt`:           `{"user":"ann","password":"` + Redacted + `"`,
+		`{"user":"ann","password":"hun\"ter\`:      `{"user":"ann","password":"` + Redacted + `"`,
+		`{"user":"ann","password":"hunter2"},{"x"`: `{"user":"ann","password":"` + Redacted + `"},{"x"`,
+		`{"note":"a \"password\": in text"}`:       `{"note":"a \"password\": in text"}`,
+	} {
+		if got := redactBody(body, json); got != want {
+			t.Errorf("redactBody(%s) = %s, want %s", body, got, want)
+		}
+	}
+}

@@ -185,3 +185,30 @@ func TestClientsAreBounded(t *testing.T) {
 		t.Fatal("the least recently seen client is dropped")
 	}
 }
+
+// Ordinary clients cause low and info findings: a WebDAV client, an editor
+// in /wp-admin/, a script without a User-Agent. Answered requests of that kind
+// must not add up to an auto-block; refused ones and payloads still count.
+func TestOrdinaryTrafficDoesNotScore(t *testing.T) {
+	d := NewDetector(0)
+	for i := range 200 {
+		at := t0.Add(time.Duration(i) * time.Second)
+		for _, ev := range []*Event{
+			request(func(e *Event) { e.Method, e.URI, e.Status, e.Time = "PROPFIND", "/dav/", 207, at }),
+			request(func(e *Event) { e.URI, e.Status, e.Time = "/wp-admin/post.php", 200, at }),
+			request(func(e *Event) { e.UserAgent, e.Time = "", at }),
+		} {
+			if res := d.Inspect(ev); res.Score != 0 {
+				t.Fatalf("%s %s %d scored %v with %q", ev.Method, ev.URI, ev.Status, res.Score, rules(res.Findings))
+			}
+		}
+	}
+	probe := request(func(e *Event) { e.RemoteAddr, e.URI, e.Status = "203.0.113.10", "/wp-admin/", 404 })
+	if res := d.Inspect(probe); res.Score != SeverityLow.Weight() {
+		t.Fatalf("a refused probe scores %v", res.Score)
+	}
+	attack := request(func(e *Event) { e.RemoteAddr, e.URI = "203.0.113.11", "/static/../../etc/passwd" })
+	if res := d.Inspect(attack); res.Score != SeverityHigh.Weight() {
+		t.Fatalf("a payload scores %v", res.Score)
+	}
+}

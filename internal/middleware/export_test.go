@@ -20,6 +20,9 @@ func ProxyServiceTokenRedactedRoutes() (allTokens, readOnly, refusedFeeds map[st
 	for route := range readOnlyServiceTokenSearchedLists {
 		readOnly[route] = true
 	}
+	for route := range readOnlyServiceTokenRefusedRequests {
+		readOnly[route] = true
+	}
 	for route := range readOnlyServiceTokenRedactedProxyWebSockets {
 		refusedFeeds[route] = true
 	}

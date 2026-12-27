@@ -137,6 +137,14 @@ func newExportWriter[T any](out io.Writer, format string, columns []exportColumn
 	w := &exportWriter[T]{format: format, columns: columns, out: out}
 	switch format {
 	case "csv", "tsv":
+		// Excel reads a CSV file as UTF-8 only when it starts with a byte
+		// order mark; without one, non-ASCII paths and user agents turn into
+		// mojibake.
+		if format == "csv" {
+			if _, err := io.WriteString(out, "\ufeff"); err != nil {
+				return nil, err
+			}
+		}
 		w.csv = csv.NewWriter(out)
 		if format == "tsv" {
 			w.csv.Comma = '\t'
@@ -230,7 +238,7 @@ func (s *Store) ExportEvents(ctx context.Context, out io.Writer, format string, 
 	if desc {
 		dir = "DESC"
 	}
-	q, err := f.events(s.db.WithContext(ctx), now)
+	q, err := f.events(s.export.WithContext(ctx), now)
 	if err != nil {
 		return 0, err
 	}
@@ -250,7 +258,7 @@ func (s *Store) ExportEvents(ctx context.Context, out io.Writer, format string, 
 	defer rows.Close()
 	for rows.Next() {
 		var row EventRow
-		if err := s.db.ScanRows(rows, &row); err != nil {
+		if err := s.export.ScanRows(rows, &row); err != nil {
 			return w.rows, err
 		}
 		if err := w.write(&row); err != nil {
@@ -266,7 +274,7 @@ func (s *Store) ExportEvents(ctx context.Context, out io.Writer, format string, 
 // ExportFindings writes the findings a filter matches, newest first, up to
 // limit rows. It returns how many rows it wrote.
 func (s *Store) ExportFindings(ctx context.Context, out io.Writer, format string, f Filter, limit int, now time.Time) (int, error) {
-	q, err := f.findings(s.db.WithContext(ctx), now)
+	q, err := f.findings(s.export.WithContext(ctx), now)
 	if err != nil {
 		return 0, err
 	}
@@ -281,7 +289,7 @@ func (s *Store) ExportFindings(ctx context.Context, out io.Writer, format string
 	defer rows.Close()
 	for rows.Next() {
 		var row FindingRow
-		if err := s.db.ScanRows(rows, &row); err != nil {
+		if err := s.export.ScanRows(rows, &row); err != nil {
 			return w.rows, err
 		}
 		if err := w.write(&row); err != nil {

@@ -210,8 +210,13 @@ func SeverityOfRank(rank int) Severity {
 
 // Store is the inspection database.
 type Store struct {
-	db   *gorm.DB
-	path string
+	db *gorm.DB
+	// export reads for the downloads. A download lasts as long as the
+	// client takes to receive it; on the one connection of db it would hold
+	// up the writer, whose batches would time out and be lost. A reader of
+	// a database in WAL mode does not block the writer.
+	export *gorm.DB
+	path   string
 
 	enc *zstd.Encoder
 	dec *zstd.Decoder
@@ -231,11 +236,12 @@ func OpenStore(path string) (*Store, error) {
 	if strings.HasPrefix(path, "file:") {
 		dsn = path
 	}
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
+	config := &gorm.Config{
 		Logger:                 gormlogger.Discard,
 		SkipDefaultTransaction: true,
 		PrepareStmt:            true,
-	})
+	}
+	db, err := gorm.Open(sqlite.Open(dsn), config)
 	if err != nil {
 		return nil, err
 	}
@@ -266,12 +272,34 @@ func OpenStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db, path: path, enc: enc, dec: dec}, nil
+	// A name of the "file:" form may be a database in memory, which a
+	// second connection would not see: the downloads share db then.
+	export := db
+	if !strings.HasPrefix(path, "file:") {
+		export, err = gorm.Open(sqlite.Open(dsn+"&_query_only=1"), config)
+		if err != nil {
+			_ = sqlDB.Close()
+			return nil, err
+		}
+		if exportDB, err := export.DB(); err == nil {
+			exportDB.SetMaxOpenConns(maxExports)
+		}
+	}
+	return &Store{db: db, export: export, path: path, enc: enc, dec: dec}, nil
 }
+
+// maxExports bounds the downloads that read at the same time; more wait for
+// one of them to finish.
+const maxExports = 2
 
 // Close closes the database.
 func (s *Store) Close() error {
 	s.dec.Close()
+	if s.export != s.db {
+		if exportDB, err := s.export.DB(); err == nil {
+			_ = exportDB.Close()
+		}
+	}
 	sqlDB, err := s.db.DB()
 	if err != nil {
 		return err

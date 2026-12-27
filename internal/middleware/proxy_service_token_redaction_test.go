@@ -205,6 +205,7 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"dns.GetDomain":                    {routes: []string{"GET /api/dns/domains/:id"}},
 	"dns.ListDomains":                  {routes: []string{"GET /api/dns/domains"}},
 	"event.Bus":                        {routes: []string{"GET /api/events"}},
+	"inspect.readOnlyAllows":           {routes: []string{"GET /api/inspect/series", "GET /api/inspect/top"}},
 	"ingress.respondIngress":           {routes: []string{"GET /api/ingresses", "GET /api/ingresses/:name"}},
 	"plugin.requestedSource":           {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id"}},
 	"plugin.respondCatalogError":       {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/updates"}},

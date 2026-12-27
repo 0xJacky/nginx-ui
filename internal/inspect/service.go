@@ -149,13 +149,11 @@ func Start(ctx context.Context) {
 	lifecycle.root = ctx
 	lifecycle.Unlock()
 	Restart()
-	// Inspection turned off while sites still send to it, by an edit of
-	// app.ini or a failed pause, would fill the error log of nginx.
-	if !settings.InspectSettings.Enabled {
-		if err := Pause(ctx); err != nil {
-			logger.Warn("inspect: remove the inspection log of sites and streams:", err)
-		}
-	}
+	// The settings page pauses and resumes the sites, but an edit of app.ini
+	// turns inspection off or on without it, and a pause or a resume can
+	// fail. Off, sites that still send to it would fill the error log of
+	// nginx; on, the sites a pause took out get their inspection back.
+	EnabledChanged(ctx, settings.InspectSettings.Enabled)
 	// An upgrade of Nginx UI or of nginx can change the log formats: the
 	// fields of a new version, or variables nginx now offers. Writing them
 	// again on start moves inspected sites over; a format that did not
@@ -279,6 +277,9 @@ func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
 			now := time.Now()
 			if r := s.Store.Maintain(ctx, PolicyFromSettings(), now); r.Error != "" {
 				logger.Warn("inspect: maintenance:", r.Error)
+			}
+			if _, err := purgeExpiredBlocks(ctx, now); err != nil {
+				logger.Warn("inspect: delete expired blocks:", err)
 			}
 			return now
 		}

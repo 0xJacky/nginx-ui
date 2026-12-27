@@ -28,7 +28,9 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
 - **Nothing sends to a closed port.** Nginx logs an error for every request
   it cannot send. Turning inspection off takes the inspection log out of
   every site and stream and remembers them, turning it on again puts it
-  back, and sites cannot be inspected while it is off. A restart of the
+  back, and sites cannot be inspected while it is off. A site that fails to
+  come back stays on the list, and every start of Nginx UI pauses or resumes
+  by the settings, since app.ini can change them without the page. A restart of the
   receiver for a change of the settings keeps its socket open; only while
   Nginx UI itself restarts is nothing listening.
 - **Bounded memory.** The queue holds 8192 events, the detector a fixed
@@ -79,7 +81,9 @@ credential request and response headers, cookie values (names and lengths
 stay; of `Set-Cookie` the attributes too), and credential parameters in the
 query and fragment of the URLs of `Referer`, `Location`, `Content-Location`,
 `Refresh` and `Link`, where a redirect carries an authorization code or a
-token. It keeps only the scheme of `Authorization`. A finding keeps an excerpt of where it matched
+token. A JSON value cut by the capture limit before its closing quote is
+redacted too, as are numeric values of credential fields. It keeps only the
+scheme of `Authorization`. A finding keeps an excerpt of where it matched
 unless that is a credential.
 
 ## Detection
@@ -97,6 +101,10 @@ unless that is a credential.
   count against the client.
 
 A client's risk score is the sum of its finding weights, halved every hour.
+Ordinary clients cause info and low findings too: a WebDAV client sends
+PROPFIND, an editor opens `/wp-admin/`, a script sends no User-Agent. So info
+findings add nothing to the score, and low ones only when the server answered
+4xx or 5xx, as it does to a probe; payloads, from medium up, always count.
 Detection only reports. Acting on a finding, such as adding the client to a
 deny list, is a separate, explicit step.
 
@@ -149,10 +157,17 @@ keeps rollups for at most 500 hosts per kind, and further hosts count under
 
 **Maintenance** runs at start and every 10 minutes: expire by age in chunks
 of 5000 rows, evict down to 80% of `max_database_mb` when the data exceeds
-it (the oldest events first, then the oldest findings and rollups if that is
-not enough), `PRAGMA incremental_vacuum` (the file is created with
+it (the oldest events first, then the oldest rollups, and the oldest findings
+last, so that traffic which only adds rollups cannot push the findings out),
+`PRAGMA incremental_vacuum` (the file is created with
 `auto_vacuum=INCREMENTAL`, so no full VACUUM copy is needed),
-`wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`.
+`wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`. It also deletes the blocks
+that expired more than a day ago from the main database.
+
+The writer and maintenance share one connection, since SQLite writes one at a
+time. Exports read on connections of their own (two at most, query only): a
+download lasts as long as its client takes to receive it, and in WAL mode a
+reader does not hold up the writer, whose batches would otherwise time out.
 
 ## Queries and drill-down
 
@@ -173,9 +188,15 @@ get a leading quote, since clients choose their user agent and path. The table t
 `kind`, which is the filter on the kind of request. A JSON export is an
 object: the export time, the filters with the time window as applied, the
 sort and the limit, then `records`, then `count`. An NDJSON export starts
-with that head under `export` on a line of its own. The frontend builds
-Excel files from the JSON: the records as a table on the first sheet, the
-filters on a second.
+with that head under `export` on a line of its own. A CSV export starts with
+a UTF-8 byte order mark, so that Excel opens it with non-ASCII text intact.
+
+The stored requests, the findings and their exports need `api:write`, as do
+the MCP tools that return them (`mcp:write`): requests carry paths, user
+agents and other personal data. The summaries stay readable with `api:read`,
+but a read-only caller cannot group the paths or user agents of chosen
+clients, nor the clients of chosen paths or user agents, since that returns
+the same.
 
 ## Blocking
 
@@ -193,7 +214,10 @@ come back when it ends, so it leaves the deny file on time.
   worker of its own, which writes the block and gathers the blocks of a burst
   into one refresh of the sources, so one reload of nginx. Loopback, private
   and link-local addresses, the IP whitelist and the trusted proxies are never
-  blocked automatically.
+  blocked automatically. Behind a CDN or a load balancer, nginx must restore
+  the visitor's address with the realip module first, or the score of the
+  proxy rises and blocking it takes the site down for everyone behind it;
+  `docs/guide/config-inspect.md` says so.
 - Country blocks take a two-letter code. At each refresh the source turns
   every blocked country into its networks from the GeoLite database Nginx UI
   downloads, merges adjacent networks into as few prefixes as cover them, and

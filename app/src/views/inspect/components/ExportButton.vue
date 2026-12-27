@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { InspectEventSort, InspectExportDocument, InspectExportFormat, InspectFilter } from '@/api/inspect'
+import type { InspectEventSort, InspectExportFormat, InspectFilter } from '@/api/inspect'
 import { DownloadOutlined } from '@antdv-next/icons'
 import { useStorage } from '@vueuse/core'
 import { message } from 'antdv-next'
 import inspect, { INSPECT_EXPORT_MAX_ROWS } from '@/api/inspect'
-import { buildWorkbook } from '../exportWorkbook'
 
 const props = withDefaults(defineProps<{
   kind: 'events' | 'findings'
@@ -15,10 +14,18 @@ const props = withDefaults(defineProps<{
   sort: null,
 })
 
-/** The formats offered: the server writes all but Excel, built here from JSON. */
-type Format = InspectExportFormat | 'xlsx'
+const FORMATS: InspectExportFormat[] = ['csv', 'tsv', 'json', 'ndjson']
 
-const format = useStorage<Format>('inspect_export_format', 'csv')
+const stored = useStorage<string>('inspect_export_format', 'csv')
+/** The stored format, csv for one no longer offered, such as Excel. */
+const format = computed<InspectExportFormat>({
+  get: () => FORMATS.includes(stored.value as InspectExportFormat)
+    ? stored.value as InspectExportFormat
+    : 'csv',
+  set: value => {
+    stored.value = value
+  },
+})
 const limit = useStorage<number>('inspect_export_limit', 10000)
 const isOpen = ref(false)
 const isExporting = ref(false)
@@ -26,11 +33,7 @@ const isExporting = ref(false)
 const formats = computed(() => [
   {
     value: 'csv',
-    label: $gettext('CSV'),
-  },
-  {
-    value: 'xlsx',
-    label: $gettext('Excel (.xlsx)'),
+    label: $gettext('CSV (opens in Excel)'),
   },
   {
     value: 'tsv',
@@ -65,10 +68,8 @@ const filtersNote = computed(() => {
       return $gettext('The filters come first, then the rows.')
     case 'ndjson':
       return $gettext('The first line holds the filters.')
-    case 'xlsx':
-      return $gettext('The filters are on a second sheet.')
     default:
-      return $gettext('Choose JSON or Excel to keep the filters with the rows.')
+      return $gettext('Choose JSON to keep the filters with the rows.')
   }
 })
 
@@ -83,30 +84,18 @@ function save(blob: Blob, name: string) {
   URL.revokeObjectURL(url)
 }
 
-/** Turns a JSON export into a workbook: the records, then the filters. */
-async function toWorkbook(blob: Blob): Promise<Blob> {
-  const doc = JSON.parse(await blob.text()) as InspectExportDocument
-  return buildWorkbook(doc, props.kind === 'events'
-    ? 'Requests'
-    : 'Findings')
-}
-
 async function download() {
   isExporting.value = true
   try {
     const wanted = format.value
-    let blob = await inspect.exportRows(props.filter, {
+    const blob = await inspect.exportRows(props.filter, {
       kind: props.kind,
-      format: wanted === 'xlsx'
-        ? 'json'
-        : wanted,
+      format: wanted,
       limit: limit.value,
       sort: props.kind === 'events'
         ? props.sort
         : null,
     })
-    if (wanted === 'xlsx')
-      blob = await toWorkbook(blob)
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
     save(blob, `nginx-ui-${props.kind === 'events'
       ? 'requests'

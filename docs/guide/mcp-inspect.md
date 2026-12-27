@@ -1,6 +1,3 @@
-
-Read-only users, and tokens they created, reach what the interface shows them: `inspect_events`, `inspect_event` and
-`inspect_findings` are refused to them, since requests can carry personal data.
 # MCP Traffic Inspection
 
 The inspect tools let an AI agent investigate the traffic that traffic inspection (the **Intelligence** menu) records:
@@ -14,15 +11,20 @@ while inspection runs and for the sites and streams it is turned on for.
 | `inspect_status` | `mcp:read` | Whether inspection runs, what it received and dropped, the database size, the mode, and which sites and streams are inspected. |
 | `inspect_overview` | `mcp:read` | Totals of the traffic a filter selects: requests, status classes, bytes, latency percentiles, findings. `series: true` adds the traffic over time. |
 | `inspect_top` | `mcp:read` | The top values of a `dimension`, such as `client`, `host`, `path`, `country` or `rule`, ranked `by` requests or bytes. |
-| `inspect_events` | `mcp:read` | Stored requests and stream sessions, newest first or sorted by a column such as `duration_ms` or `bytes_received`. |
-| `inspect_event` | `mcp:read` | One stored request with its headers, body when captured, TLS, upstream attempts and findings. |
-| `inspect_findings` | `mcp:read` | What detection found: the rule, client, field and excerpt, and the request it belongs to. |
+| `inspect_events` | `mcp:write` | Stored requests and stream sessions, newest first or sorted by a column such as `duration_ms` or `bytes_received`. |
+| `inspect_event` | `mcp:write` | One stored request with its headers, body when captured, TLS, upstream attempts and findings. |
+| `inspect_findings` | `mcp:write` | What detection found: the rule, client, field and excerpt, and the request it belongs to. |
 | `inspect_clients` | `mcp:read` | The clients with the highest risk score, or the profile of one `address`. |
 | `inspect_blocks` | `mcp:read` | Active blocks, exceptions, and the blocklist sources that serve the blocks to nginx. |
 | `inspect_block_add` | `mcp:write` | Block an address, network or country, optionally for some `minutes`. |
 | `inspect_block_remove` | `mcp:write` | Lift a block by its `id`. |
 | `inspect_exception_add` | `mcp:write` | Never block an address or network. Blocks inside it are removed. |
 | `inspect_exception_remove` | `mcp:write` | Remove an exception by its `id`. |
+
+The tools that return single requests and findings need `mcp:write`, as their REST routes need `api:write`: requests
+carry paths, user agents and other personal data. Read-only users and the tokens they created can not call them. For the
+same reason, a read-only caller can not use `inspect_top` to group the `path` or `user_agent` of chosen clients, nor the
+`client` of chosen paths or user agents.
 
 ## Filters
 

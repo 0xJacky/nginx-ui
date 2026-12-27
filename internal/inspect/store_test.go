@@ -436,6 +436,24 @@ func TestEvictionReachesRollupsAndFindings(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()
 	d := NewDetector(0)
+	// Findings older than every rollup.
+	var attacks Batch
+	for i := range 5 {
+		ev := request(func(e *Event) {
+			e.URI = "/static/../../etc/passwd"
+			e.Time = t0.Add(-time.Minute + time.Duration(i)*time.Second)
+		})
+		attacks.Add(Record{Event: ev, Result: d.Inspect(ev), Store: true})
+	}
+	if err := s.Write(ctx, &attacks); err != nil {
+		t.Fatal(err)
+	}
+	s.db.Exec("DELETE FROM events")
+	var findings int64
+	s.db.Model(&FindingRow{}).Count(&findings)
+	if findings == 0 {
+		t.Fatal("no findings stored")
+	}
 	// Rollups only: many hosts over many minutes and no stored events.
 	for minute := range 60 {
 		var b Batch
@@ -461,5 +479,8 @@ func TestEvictionReachesRollupsAndFindings(t *testing.T) {
 	s.db.Model(&RollupRow{}).Select("MIN(minute)").Scan(&oldest)
 	if oldest <= t0.Unix() {
 		t.Fatal("the oldest rollups go first")
+	}
+	if r.EvictedFindings != 0 || after.Findings != findings {
+		t.Fatalf("findings evicted while rollups were enough: %+v", r)
 	}
 }

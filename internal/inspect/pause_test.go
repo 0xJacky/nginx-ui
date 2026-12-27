@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -85,6 +86,31 @@ func TestPauseAndResume(t *testing.T) {
 	}
 	if _, err := os.Stat(pausedPath()); !os.IsNotExist(err) {
 		t.Fatal("no list without inspected files")
+	}
+
+	// A site that fails to resume stays on the list for the next try.
+	inspected["sites-available"]["a.conf"] = true
+	inspected["streams-available"]["s.conf"] = true
+	if err := Pause(ctx); err != nil {
+		t.Fatal(err)
+	}
+	working := applyStream
+	applyStream = func(context.Context, string, bool) error { return errors.New("nginx -t failed") }
+	if err := Resume(ctx); err == nil {
+		t.Fatal("the failed stream is reported")
+	}
+	if list := readPaused(); len(list.Sites) != 0 || !slices.Equal(list.Streams, []string{"s.conf"}) {
+		t.Fatalf("left = %+v", list)
+	}
+	applyStream = working
+	if err := Resume(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !inspected["streams-available"]["s.conf"] {
+		t.Fatal("the stream is resumed on the next try")
+	}
+	if _, err := os.Stat(pausedPath()); !os.IsNotExist(err) {
+		t.Fatal("the list is removed once all resumed")
 	}
 }
 

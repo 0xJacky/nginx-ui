@@ -10,4 +10,5 @@ export default {
   40305: () => $gettext('Your account is read-only'),
   40304: () => $gettext('Configuration files on this remote node are hidden from read-only service tokens until the node is upgraded'),
   40306: () => $gettext('Service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens'),
+  40307: () => $gettext('What single clients requested needs a token with write scope'),
 }

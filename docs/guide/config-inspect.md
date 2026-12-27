@@ -1,0 +1,171 @@
+# Inspect
+
+Traffic inspection, the **Intelligence** menu, checks the requests of chosen sites and the sessions of chosen streams for
+attacks, and keeps them in a database of its own, `inspect.db`. Nginx sends them to Nginx UI over syslog, so no access
+log file is read or written. Turn inspection on for a site or a stream on its page, or for many at once in
+**Intelligence > Coverage**.
+
+Turning inspection off in the settings takes the syslog `access_log` out of every inspected site and stream, and turning
+it on puts it back, so that nginx never sends to a port nobody listens on. While Nginx UI itself restarts, nginx can log
+a few `send() failed (111: Connection refused)` lines; they stop once it is running again.
+
+```ini
+[inspect]
+Enabled              = true
+ListenAddress        = 127.0.0.1:51400
+DatabasePath         =
+RetentionHours       = 72
+FindingRetentionDays = 30
+MaxDatabaseMB        = 512
+MaxEventsPerSecond   = 50
+CaptureHeaders       = X-Request-Id
+CaptureRequestBody   = false
+MaxBodyBytes         = 4096
+CountryLookup        = true
+Mode                 = observe
+AutoBlockScore       = 60
+AutoBlockMinutes     = 60
+```
+
+## Enabled
+
+- Type: `bool`
+- Default: `false`
+
+Starts the syslog receiver and the detection. Nothing is recorded while it is `false`.
+
+## ListenAddress
+
+- Type: `string`
+- Default: `127.0.0.1:51400`
+
+The UDP address the receiver listens on. Nginx sends to it, so nginx must reach it and nobody else should: anyone who can
+send to it can add requests that never happened. When nginx runs on another host or in another container, listen on an
+address only that network reaches and keep the port closed to everything else.
+
+## DatabasePath
+
+- Type: `string`
+- Default: `inspect.db` next to `app.ini`
+
+The SQLite file of the inspection data. It is kept apart from the main database, so it can be pruned, vacuumed and
+deleted without touching the configuration Nginx UI keeps.
+
+## RetentionHours
+
+- Type: `int`
+- Default: `72`
+
+How long single requests and stream sessions are kept.
+
+## FindingRetentionDays
+
+- Type: `int`
+- Default: `30`
+
+How long findings and the per-minute summaries behind the charts are kept. They are small, so they outlive the requests.
+
+## MaxDatabaseMB
+
+- Type: `int`
+- Default: `512`
+- Minimum: `16`
+
+The size budget of `inspect.db`. When the data exceeds it, the oldest rows are removed until it uses 80% of the budget:
+the requests first, then the per-minute summaries, and the findings last. The summaries keep at most 500 hosts per minute;
+further hosts, such as random `Host` headers sent to a catch-all server, count as `(other)`.
+
+## MaxEventsPerSecond
+
+- Type: `int`
+- Default: `50`
+
+How many ordinary requests a second are stored. Requests above it are still checked and still count in the charts. A
+request with a finding or a 5xx status is always stored.
+
+## CaptureHeaders
+
+- Type: `string`, repeat the key for each header
+
+Request headers to record in addition to the ones every request carries: `Host`, `User-Agent`, `Referer`,
+`Content-Length`, `Authorization`, and common ones such as `Accept`, `Content-Type`, `Cookie`, `Origin`, the `Sec-Fetch`
+headers and the `X-Forwarded` headers. Credentials are never stored: the values of
+`Authorization`, `Cookie`, API key and token headers, and of credential parameters in URLs and bodies, are replaced
+before a request is written.
+
+## CaptureRequestBody
+
+- Type: `bool`
+- Default: `false`
+
+Records the request body. Nginx only has the body of requests it reads into memory, such as proxied requests up to
+`client_body_buffer_size`. Form and JSON bodies have their password and token fields redacted, but other personal data in
+a body is stored as sent: turn this on only where you may keep it.
+
+## MaxBodyBytes
+
+- Type: `int`
+- Default: `4096`
+
+The part of a request body that is stored. `0` means the default; a negative value stores none.
+
+## CountryLookup
+
+- Type: `bool`
+- Default: `true`
+
+Adds the country of the client to every request, from the country database Nginx UI embeds.
+
+## Mode
+
+- Type: `string`, `observe` or `enforce`
+- Default: `observe`
+
+`observe` records and scores clients. `enforce` also blocks a client whose risk score reaches `AutoBlockScore`, for
+`AutoBlockMinutes`. Blocks reach nginx through a blocklist source of the inspection kind, which sites apply like any
+other blocklist source.
+
+Each finding adds to the risk score of its client, and the score halves every hour:
+
+| Finding | Adds |
+|---|---|
+| Critical, such as command injection or Log4Shell | 20 |
+| High, such as SQL injection, path traversal or a request flood | 10 |
+| Medium, such as cross-site scripting or a scanner user agent | 5 |
+| Low, such as an admin probe or an unusual method, when the server answered 4xx or 5xx | 2 |
+| Low, when the server answered the request | 0 |
+| Info, such as a missing user agent | 0 |
+
+So WebDAV clients, editors in `/wp-admin/` and scripts without a user agent are not blocked for their ordinary
+requests. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
+and the exceptions of **Intelligence > Blocks** are never blocked automatically. Blocks that expired more than a day ago
+are deleted.
+
+::: warning Behind a CDN or a load balancer
+Inspection sees the address nginx puts in `$remote_addr`. Behind a CDN, such as Cloudflare, or a load balancer, that is
+the address of the proxy, not of the visitor, unless nginx restores the visitor's address with the
+[realip module](https://nginx.org/en/docs/http/ngx_http_realip_module.html):
+
+```nginx
+set_real_ip_from 173.245.48.0/20;  # every address range of the CDN
+real_ip_header   CF-Connecting-IP; # or X-Forwarded-For
+```
+
+Without it, one attacker raises the score of a proxy address that all visitors share, and the enforce mode blocks the
+proxy: the site goes down for everybody who comes through it. Configure the realip module first, or add the address
+ranges of the CDN to the exceptions, and stay in `observe` until the **Clients** page shows the addresses of visitors.
+:::
+
+## AutoBlockScore
+
+- Type: `int`
+- Default: `60`
+
+The risk score at which the enforce mode blocks a client.
+
+## AutoBlockMinutes
+
+- Type: `int`
+- Default: `60`
+
+How long an automatic block lasts.

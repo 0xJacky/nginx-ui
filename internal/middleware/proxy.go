@@ -131,6 +131,9 @@ func Proxy() gin.HandlerFunc {
 		route := c.FullPath()
 		isServiceToken := internalmcp.IsServiceTokenRequest(c)
 		hidesStoredSecrets := internalmcp.IsReadOnlyServiceTokenRequest(c)
+		if hidesStoredSecrets && refuseReadOnlyProxyRequest(c, route) {
+			return
+		}
 		configureProxyDirector(proxy, proxyRequiresIdentityEncoding(route, isServiceToken, hidesStoredSecrets))
 		director := proxy.Director
 		proxy.Director = func(request *http.Request) {

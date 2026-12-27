@@ -236,7 +236,7 @@ func (d *Detector) Inspect(ev *Event) Result {
 			continue // about the server, not the client
 		}
 		clientFindings++
-		p.Score += f.Severity.Weight()
+		p.Score += scoreOf(f, ev)
 		p.LastRules = appendRecent(p.LastRules, f.Rule)
 	}
 	p.Findings += int64(clientFindings)

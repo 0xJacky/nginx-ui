@@ -261,6 +261,24 @@ func RemoveBlock(ctx context.Context, id uint64) error {
 	return err
 }
 
+// expiredBlockGrace is how long an expired block stays listed, so that the
+// blocks page still shows what ended recently.
+const expiredBlockGrace = 24 * time.Hour
+
+// PurgeExpiredBlocks deletes the blocks that expired more than a day before
+// now. Auto-block adds a row for every client it blocks, which would
+// otherwise pile up. It returns how many it deleted.
+func PurgeExpiredBlocks(ctx context.Context, now time.Time) (int64, error) {
+	if model.UseDB() == nil {
+		return 0, nil
+	}
+	q := query.InspectBlock
+	cutoff := now.Add(-expiredBlockGrace)
+	info, err := q.WithContext(ctx).Unscoped().
+		Where(q.ExpiresAt.Lt(cutoff)).Delete()
+	return info.RowsAffected, err
+}
+
 // IsBlocked reports whether an active block covers addr.
 func IsBlocked(blocks []*model.InspectBlock, addr string) bool {
 	a, err := netip.ParseAddr(addr)

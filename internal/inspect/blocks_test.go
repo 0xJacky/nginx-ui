@@ -140,3 +140,23 @@ func TestBlockKindIsRegistered(t *testing.T) {
 	require.True(t, ok)
 	assert.Positive(t, kind.RefreshSeconds)
 }
+
+func TestPurgeExpiredBlocks(t *testing.T) {
+	setupBlocks(t)
+	ctx := context.Background()
+	now := time.Now()
+
+	long, recent := now.Add(-25*time.Hour), now.Add(-time.Hour)
+	require.NoError(t, query.InspectBlock.Create(&model.InspectBlock{CIDR: "198.51.100.1", ExpiresAt: &long}))
+	require.NoError(t, query.InspectBlock.Create(&model.InspectBlock{CIDR: "198.51.100.2", ExpiresAt: &recent}))
+	_, err := AddBlock(ctx, BlockRequest{CIDR: "198.51.100.3"}, now)
+	require.NoError(t, err)
+
+	n, err := PurgeExpiredBlocks(ctx, now)
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, n)
+	var cidrs []string
+	require.NoError(t, model.UseDB().Unscoped().Model(&model.InspectBlock{}).Order("cidr").Pluck("cidr", &cidrs).Error)
+	// A block that ended within the day stays listed; one without an end stays.
+	assert.Equal(t, []string{"198.51.100.2", "198.51.100.3"}, cidrs)
+}

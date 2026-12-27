@@ -1,19 +1,22 @@
 // Package inspect offers MCP tools over traffic inspection: read-only tools
-// that drill into the inspected requests, findings and clients, and write
-// tools that block clients and keep others from being blocked.
+// for the summaries, clients and blocks, and write tools that return the
+// stored requests and findings, block clients and keep others from being
+// blocked.
 package inspect
 
 import (
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
 )
 
-// ReadTools and WriteTools name the tools by the scope they need.
+// ReadTools and WriteTools name the tools by the scope they need. The tools
+// that return single requests and findings, with their paths, user agents
+// and evidence, need the write scope, like their REST routes.
 var (
 	ReadTools = []string{
-		statusTool.Name, overviewTool.Name, topTool.Name, eventsTool.Name,
-		eventTool.Name, findingsTool.Name, clientsTool.Name, blocksTool.Name,
+		statusTool.Name, overviewTool.Name, topTool.Name, clientsTool.Name, blocksTool.Name,
 	}
 	WriteTools = []string{
+		eventsTool.Name, eventTool.Name, findingsTool.Name,
 		blockAddTool.Name, blockRemoveTool.Name, exceptionAddTool.Name, exceptionRemoveTool.Name,
 	}
 )

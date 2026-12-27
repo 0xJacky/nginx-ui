@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/inspect"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,8 @@ var (
 	ErrEventNotFound = e.New(40402, "the event is not, or no longer, stored")
 	ErrBadFilter     = e.New(40001, "invalid filter")
 	ErrBadDimension  = e.New(40002, "unknown dimension")
+	// A refusal with an error scope keeps the session of the web UI.
+	ErrClientDetail = cosy.WithHTTPStatus(e.New(40301, "what single clients requested needs the write scope"), http.StatusForbidden)
 )
 
 // InitRouter registers the inspection routes.
@@ -83,10 +86,26 @@ func bindFilter(c *gin.Context) (inspect.Filter, bool) {
 	return f, true
 }
 
+// readOnlyAllows refuses a caller without the write scope a grouping that
+// shows what single clients requested, see inspect.ReadOnlyTop. Read-only
+// users carry the principal of such a token.
+func readOnlyAllows(c *gin.Context, f inspect.Filter, dimension string) bool {
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		return true
+	}
+	if err := inspect.ReadOnlyTop(f, dimension); err != nil {
+		queryError(c, err)
+		return false
+	}
+	return true
+}
+
 func queryError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, inspect.ErrBadFilter):
 		cosy.ErrHandler(c, ErrBadFilter)
+	case errors.Is(err, inspect.ErrClientDetail):
+		cosy.ErrHandler(c, ErrClientDetail)
 	case errors.Is(err, inspect.ErrNotFound):
 		cosy.ErrHandler(c, ErrEventNotFound)
 	default:
@@ -184,6 +203,9 @@ func GetTop(c *gin.Context) {
 		cosy.ErrHandler(c, ErrBadDimension)
 		return
 	}
+	if !readOnlyAllows(c, f, dimension) {
+		return
+	}
 	rows, err := svc.Store.TopBy(c.Request.Context(), f, dimension, c.DefaultQuery("by", "requests"), cast.ToInt(c.DefaultQuery("limit", "10")), time.Now())
 	if err != nil {
 		queryError(c, err)
@@ -217,6 +239,9 @@ func GetSeries(c *gin.Context) {
 	dimension := c.Query("dimension")
 	if !slices.Contains(inspect.Dimensions(), dimension) {
 		cosy.ErrHandler(c, ErrBadDimension)
+		return
+	}
+	if !readOnlyAllows(c, f, dimension) {
 		return
 	}
 	series, err := svc.Store.SeriesBy(c.Request.Context(), f, dimension, c.DefaultQuery("metric", "requests"),

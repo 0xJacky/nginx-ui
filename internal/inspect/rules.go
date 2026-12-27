@@ -32,6 +32,24 @@ func (s Severity) Weight() float64 {
 	return 1
 }
 
+// scoreOf is what a finding adds to the risk score of its client. Ordinary
+// clients cause info and low findings too: a WebDAV client sends PROPFIND, an
+// editor opens /wp-admin/, a script sends no User-Agent. So info findings
+// add nothing, and low ones only when the server refused or did not have
+// what the request asked for, as it does for a probe. Payloads, from medium
+// up, always count.
+func scoreOf(f Finding, ev *Event) float64 {
+	switch f.Severity {
+	case SeverityInfo:
+		return 0
+	case SeverityLow:
+		if ev.Status != 0 && ev.Status < 400 {
+			return 0
+		}
+	}
+	return f.Severity.Weight()
+}
+
 // Categories group the rules in the dashboards.
 const (
 	CategoryInjection    = "injection"

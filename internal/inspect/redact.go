@@ -148,7 +148,11 @@ func redactSetCookie(header string) string {
 	return strings.Join(parts, ";")
 }
 
-var jsonSensitive = regexp.MustCompile(`"([A-Za-z0-9_\-]{1,64})"\s*:\s*"(?:[^"\\]|\\.)*"`)
+// jsonSensitive matches a member of a JSON object whose value is a string or
+// a number. A string may run to the end of the body without its closing
+// quote: a body cut to the capture limit inside a password still has the
+// start of the password.
+var jsonSensitive = regexp.MustCompile(`"([A-Za-z0-9_\-]{1,64})"\s*:\s*(?:"(?:[^"\\]|\\.)*(?:"|\\?$)|-?[0-9][0-9.eE+\-]*)`)
 
 func redactBody(body, contentType string) string {
 	contentType = strings.ToLower(contentType)

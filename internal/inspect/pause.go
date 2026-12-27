@@ -29,9 +29,10 @@ type applyFunc func(ctx context.Context, name string, enable bool) error
 
 // Seams for tests.
 var (
-	applySite   applyFunc = ApplySite
-	applyStream applyFunc = ApplyStream
-	listStates            = States
+	applySite          applyFunc = ApplySite
+	applyStream        applyFunc = ApplyStream
+	listStates                   = States
+	purgeExpiredBlocks           = PurgeExpiredBlocks
 )
 
 // pausedPath is the file next to the inspection database that holds the list.
@@ -91,16 +92,24 @@ func Resume(ctx context.Context) error {
 		return nil
 	}
 	var errs []error
-	put := func(names []string, apply applyFunc) {
+	// The ones that fail stay on the list, so that the next start or the
+	// next time inspection is turned on tries them again.
+	put := func(names []string, apply applyFunc) []string {
+		var failed []string
 		for _, name := range names {
 			if err := apply(ctx, name, true); err != nil && !errors.Is(err, os.ErrNotExist) {
 				errs = append(errs, err)
+				failed = append(failed, name)
 			}
 		}
+		return failed
 	}
-	put(list.Sites, applySite)
-	put(list.Streams, applyStream)
-	if err := os.Remove(pausedPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+	left := paused{Sites: put(list.Sites, applySite), Streams: put(list.Streams, applyStream)}
+	if len(left.Sites) > 0 || len(left.Streams) > 0 {
+		if err := writePaused(left); err != nil {
+			errs = append(errs, err)
+		}
+	} else if err := os.Remove(pausedPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)

@@ -100,10 +100,11 @@ func (s *Store) Usage(ctx context.Context) Usage {
 }
 
 // evictOrder is what eviction removes, oldest first: the events, which take
-// most of the space, then the findings and the rollups, so that the budget
-// holds even when those grow, as rollups do for random Host headers.
+// most of the space, then the rollups, which grow with random Host headers,
+// and the findings last. Findings are few and what an administrator looks
+// for, so traffic that only adds rollups can not push them out.
 var evictOrder = []struct{ table, column string }{
-	{"events", "ts"}, {"findings", "ts"}, {"rollups", "minute"},
+	{"events", "ts"}, {"rollups", "minute"}, {"findings", "ts"},
 }
 
 // evict removes the oldest rows while the data exceeds the budget, a table
@@ -180,7 +181,7 @@ func (s *Store) Maintain(ctx context.Context, p Policy, now time.Time) Maintenan
 	if p.MaxBytes > 0 {
 		var removed []int64
 		removed, err = s.evict(ctx, p.MaxBytes)
-		r.EvictedEvents, r.EvictedFindings, r.EvictedRollups = removed[0], removed[1], removed[2]
+		r.EvictedEvents, r.EvictedRollups, r.EvictedFindings = removed[0], removed[1], removed[2]
 		note(err)
 	}
 	r.FreedPages = s.pragma(ctx, "freelist_count")

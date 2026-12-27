@@ -152,6 +152,11 @@ func handleTop(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallT
 	if !slices.Contains(inspect.Dimensions(), dimension) {
 		return nil, errBadDimension
 	}
+	if mcp.IsReadOnlyServiceTokenContext(ctx) {
+		if err := inspect.ReadOnlyTop(f, dimension); err != nil {
+			return nil, err
+		}
+	}
 	by := mcp.GetString(args, "by")
 	if by == "" {
 		by = "requests"
