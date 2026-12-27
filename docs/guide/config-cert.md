@@ -43,7 +43,19 @@ the remaining validity is less than or equal to the configured number of days. T
 
 A failed renewal is tried again after 12 hours. When an internal error stops an issuance or a renewal after the new files
 were saved, the certificate is shown as failed. If its automatic renewal is on, the next try only loads the files into Nginx and sends them to the
-nodes, without a new order. An issuance that failed before that is not repeated automatically.
+nodes, without a new order.
+
+A failed issuance that you started yourself does not stop the automatic renewal of a certificate that you already
+have. It is renewed when it is due, at the earliest 12 hours after the failed attempt, with the settings of your last
+attempt (domains, challenge method, DNS credential and ACME account). Check those settings when an attempt failed because
+of them, for example after adding a domain that does not point to this server yet. The certificate shows as failed until
+a renewal or an issuance succeeds. Issuing a certificate turns its automatic renewal on, even when the attempt fails; only the re-issue that follows an advisory fix leaves it
+as it was.
+
+Nginx UI only renews such a certificate when its certificate and key files are in place, belong together, and still hold
+the certificate Nginx UI issued, and when that certificate has not been expired for more than 30 days. Otherwise it waits
+until you issue it again. That includes a first issuance that failed, so there is no certificate yet, and a certificate
+that you uploaded, imported or replaced yourself, which a failed attempt does not renew over.
 
 With **Revoke Old Certificate** turned on, the replaced certificate is revoked once the new one is in place. When that
 fails, the new certificate still counts as issued or renewed, and a warning tells you that the old one may stay valid until it

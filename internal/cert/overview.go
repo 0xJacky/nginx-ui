@@ -80,7 +80,9 @@ func BuildOverview(c *model.Cert, info *Info, now time.Time, policy RenewalPolic
 		days := daysUntil(now, info.NotAfter)
 		o.DaysLeft = &days
 
-		if c.AutoCert == model.AutoCertEnabled || c.AutoCert == model.AutoCertSelfSigned {
+		renews := c.AutoCert == model.AutoCertEnabled || c.AutoCert == model.AutoCertSelfSigned
+		if renews && (c.Status != model.CertStatusFailure || IsRecordInterruptedAfterWrite(c) ||
+			hasUsableCertificate(c, now)) {
 			renewAt := ruleRenewAt
 			if c.NextAutoRenewAt != nil && c.NextAutoRenewAt.After(info.NotBefore) {
 				renewAt = *c.NextAutoRenewAt

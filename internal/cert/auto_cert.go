@@ -103,7 +103,7 @@ func renewIfDue(certModel *model.Cert, log *Logger, targetName string, now time.
 
 	if shouldSkipAutoRenew(certModel, now) {
 		logger.Infof("Skip auto renew for %s until %s after previous failure", targetName,
-			certModel.LastAutoRenewAt.Add(autoRenewFailureRetryCooldown).Format(time.DateTime))
+			autoRenewRetryAt(certModel).Format(time.DateTime))
 		return false, nil
 	}
 
@@ -200,9 +200,10 @@ func interruptedRenewalError(certModel *model.Cert) error {
 // to the nodes that serve it. The renewal is finished, so a panic in one of
 // these steps does not keep the others from running.
 func completeAutoRenew(certModel *model.Cert, targetName string, at time.Time) {
-	// Only an issuance that was interrupted after its files were written gets
-	// here with a failed record.
-	firstSuccess := certModel.Status == model.CertStatusFailure
+	// An issuance that was interrupted after its files were written has not
+	// been announced yet. Other failed records are renewals of a certificate
+	// that was, and IssueCert has cleared their failure.
+	firstSuccess := IsRecordInterruptedAfterWrite(certModel)
 	runRenewalStep(certModel, func() {
 		updateAutoRenewStatus(certModel, at, "")
 		if firstSuccess {
@@ -359,24 +360,74 @@ func shouldRenewACMECertificate(certModel *model.Cert, info *Info, now time.Time
 }
 
 func shouldSkipAutoRenew(certModel *model.Cert, now time.Time) bool {
-	if certModel == nil || certModel.LastAutoRenewAt == nil || certModel.LastAutoRenewError == "" {
-		return false
-	}
-
-	return now.Before(certModel.LastAutoRenewAt.Add(autoRenewFailureRetryCooldown))
+	return now.Before(autoRenewRetryAt(certModel))
 }
 
-// shouldSkipAutoCertByStatus returns true when the cert's most recent
-// issuance attempt has not succeeded. Pending and failed certs must
-// be retried by the user explicitly; auto-renew should not touch them. An
-// issuance interrupted after its files were written is the exception: the
-// record matches the files, so auto-renew finishes it.
+// autoRenewRetryAt returns when the cooldown after the last failed order of
+// certModel ends, or the zero time when there is none. A failed issuance by
+// the user counts like a failed renewal, so that renewal does not order again
+// right after it.
+func autoRenewRetryAt(certModel *model.Cert) time.Time {
+	var failedAt time.Time
+	if certModel == nil {
+		return failedAt
+	}
+	if certModel.LastAutoRenewAt != nil && certModel.LastAutoRenewError != "" {
+		failedAt = *certModel.LastAutoRenewAt
+	}
+	if certModel.Status == model.CertStatusFailure &&
+		certModel.LastAttemptAt != nil && certModel.LastAttemptAt.After(failedAt) {
+		failedAt = *certModel.LastAttemptAt
+	}
+	if failedAt.IsZero() {
+		return failedAt
+	}
+	return failedAt.Add(autoRenewFailureRetryCooldown)
+}
+
+// shouldSkipAutoCertByStatus reports whether auto-renew must not touch a
+// certificate because of its issuance status. A pending one is being issued. A
+// failed one waits for the user when it has no usable certificate, so that a
+// first issuance that fails is not ordered again and again. Otherwise the
+// failure was a new issuance of a certificate that is still there, and renewal
+// keeps it from expiring. An issuance interrupted after its files were written
+// is finished by auto-renew.
 func shouldSkipAutoCertByStatus(certModel *model.Cert) bool {
 	if certModel == nil {
 		return false
 	}
-	return certModel.Status == model.CertStatusPending ||
-		certModel.Status == model.CertStatusFailure && !IsRecordInterruptedAfterWrite(certModel)
+	switch certModel.Status {
+	case model.CertStatusPending:
+		return true
+	case model.CertStatusFailure:
+		return !IsRecordInterruptedAfterWrite(certModel) && !hasUsableCertificate(certModel, time.Now())
+	}
+	return false
+}
+
+// expiredFailedRenewalWindow is how long after its expiry the certificate of a
+// failed record is still renewed. That covers an instance that was down and
+// retries that ran past the expiry. A certificate expired for longer has been
+// reported as expired and is more likely abandoned: ordering it again every 12
+// hours would only count against the rate limits of the CA.
+const expiredFailedRenewalWindow = 30 * 24 * time.Hour
+
+func isLongExpired(info *Info, now time.Time) bool {
+	return info != nil && !info.NotAfter.IsZero() && now.Sub(info.NotAfter) > expiredFailedRenewalWindow
+}
+
+// hasUsableCertificate reports whether the files of certModel hold, with its
+// key, the certificate Nginx UI issued for the record, and it has not expired
+// for long. A certificate that was uploaded, imported or replaced by someone
+// else is not renewed over.
+func hasUsableCertificate(certModel *model.Cert, now time.Time) bool {
+	pair, err := LoadCertificatePair(certModel.SSLCertificatePath, certModel.SSLCertificateKeyPath)
+	if err != nil || isLongExpired(pair.Info, now) {
+		return false
+	}
+	// Only an issuance stores a copy, so it tells an issued certificate apart.
+	leaf, err := parseCertificatePEM(storedCertificate(certModel))
+	return err == nil && leaf.Equal(pair.Leaf)
 }
 
 // IsRecordInterruptedAfterWrite reports whether the last issuance of certModel

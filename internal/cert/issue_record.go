@@ -259,14 +259,20 @@ func IssueWithRecord(name string, payload *ConfigPayload, log *Logger) (*model.C
 
 	log.SetCertModel(certModel)
 
+	payload.recordFailure = func(err error) {
+		if errors.Is(err, ErrIssueInterruptedAfterWrite) {
+			markCertInterruptedAfterWrite(certModel.ID, payload, err)
+			return
+		}
+		MarkCertFailure(certModel.ID, ShortError(err))
+	}
+	defer func() { payload.recordFailure = nil }()
+
 	if err := IssueCert(payload, log); err != nil {
 		log.Error(err)
 		if errors.Is(err, ErrIssueInterruptedAfterWrite) {
-			markCertInterruptedAfterWrite(certModel.ID, payload, err)
 			notifyCertificateRelocated(getAutoRenewTargetName(certModel), certModel.SSLCertificatePath, payload.GetCertificatePath())
-			return certModel, err
 		}
-		MarkCertFailure(certModel.ID, ShortError(err))
 		return certModel, err
 	}
 
