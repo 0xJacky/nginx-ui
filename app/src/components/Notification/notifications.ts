@@ -61,10 +61,6 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('DNS-01 plugin unavailable'),
     content: (args: any) => $gettext('Certificate %{name} cannot be renewed because no enabled plugin provides the DNS-01 challenge', args),
   },
-  'Renew Certificate Success_1': {
-    title: () => $gettext('Renew Certificate Success'),
-    content: (args: any) => $gettext('Certificate %{name} renewed successfully', args),
-  },
   'Certificate Expired': {
     title: () => $gettext('Certificate Expired'),
     content: (args: any) => $gettext('Certificate %{name} has expired', args),

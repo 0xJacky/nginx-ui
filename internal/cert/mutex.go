@@ -1,9 +1,11 @@
 package cert
 
 import (
+	"runtime/debug"
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/internal/event"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 var (
@@ -17,8 +19,15 @@ var (
 	processingMutex sync.RWMutex
 )
 
-// publishProcessingStatus publishes the processing status to the event bus
+// publishProcessingStatus publishes the processing status to the event bus. It
+// runs while the certificate mutex changes hands, so a subscriber that panics
+// must not keep the mutex locked or end the operation that holds it.
 func publishProcessingStatus(processing bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("Publishing the certificate processing status panicked: %v\n%s", r, debug.Stack())
+		}
+	}()
 	event.Publish(event.Event{
 		Type: event.TypeAutoCertProcessing,
 		Data: processing,
