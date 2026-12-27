@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"testing"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
@@ -101,4 +102,33 @@ func TestServiceTokenSavesSnippet(t *testing.T) {
 	written, err = os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Contains(t, string(written), "expires 1d;")
+}
+
+// A disabled node gets nothing, but it stays a target even as the only one
+// left, so the snippets reach it again once it is enabled.
+func TestSaveSnippetSyncKeepsDisabledNode(t *testing.T) {
+	router, _, token := serviceTokenSnippetAPI(t)
+	var requests atomic.Int32
+	node := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		requests.Add(1)
+	}))
+	t.Cleanup(node.Close)
+	disabled := &model.Node{Name: "paused", URL: node.URL, Enabled: false}
+	require.NoError(t, model.UseDB().Create(disabled).Error)
+
+	recorder := postJSON(t, router, "/snippet_sync", token, gin.H{
+		"sync_node_ids":  []uint64{disabled.ID},
+		"sync_overwrite": true,
+	})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	assert.Zero(t, requests.Load())
+
+	request := httptest.NewRequest(http.MethodGet, "/snippet_sync", nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var stored syncPayload
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &stored))
+	assert.Equal(t, syncPayload{SyncNodeIds: []uint64{disabled.ID}, SyncOverwrite: true}, stored)
 }

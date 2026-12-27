@@ -22,6 +22,10 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
   // Whether BaseLayout currently wants live node data (logged-in session).
   let isMonitoring = false
   let initializing: Promise<void> | undefined
+  // Every registered node as of the last lookup. `nodes` only holds enabled
+  // ones, so a disabled node is described here. Undefined before a lookup.
+  const registeredNodes = shallowRef<Record<number, Partial<AnalyticNode>>>()
+  let lookingUp: Promise<void> | undefined
   const nodeList = computed<Partial<AnalyticNode>[]>(() => Object.values(nodes.value))
 
   function readCachedNodes(): Record<string, Partial<AnalyticNode>> {
@@ -149,6 +153,33 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
     }
   }
 
+  // Makes findNode() describe the given nodes, for lists that store node ids and
+  // may hold disabled or deleted ones.
+  async function lookUpNodes(ids: number[]) {
+    await initialize()
+    if (ids.every(id => nodes.value[id]))
+      return
+
+    lookingUp ??= loadRegisteredNodes().finally(() => {
+      lookingUp = undefined
+    })
+    return lookingUp
+  }
+
+  async function loadRegisteredNodes() {
+    const generation = nodeScopeGeneration()
+    let found = registeredNodes.value ?? {}
+    try {
+      const list = await nodeApi.getRegisteredList()
+      found = Object.fromEntries(list.map(node => [node.id, node]))
+    }
+    catch (error) {
+      console.error('Failed to look up the registered nodes:', error)
+    }
+    if (generation === nodeScopeGeneration())
+      registeredNodes.value = found
+  }
+
   // The list is fetched through the selected node, so switching nodes means
   // starting over, including the tab-wide snapshot.
   onNodeScopeReset(() => {
@@ -156,6 +187,8 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
     isInitialized.value = false
     lastUpdateTime.value = ''
     initializing = undefined
+    registeredNodes.value = undefined
+    lookingUp = undefined
     try {
       window.sessionStorage.removeItem(cacheKey)
     }
@@ -235,6 +268,11 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
     return nodes.value[nodeId]
   }
 
+  // Get a node by ID, a disabled one included once lookUpNodes() has run
+  function findNode(nodeId: number): Partial<AnalyticNode> | undefined {
+    return nodes.value[nodeId] ?? registeredNodes.value?.[nodeId]
+  }
+
   // Get all nodes as array
   function getAllNodes(): Partial<AnalyticNode>[] {
     return Object.values(nodes.value)
@@ -272,12 +310,15 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
     isConnected: readonly(isConnected),
     isInitialized: readonly(isInitialized),
     lastUpdateTime: readonly(lastUpdateTime),
+    hasLookedUpNodes: computed(() => registeredNodes.value !== undefined),
     isConnecting: readonly(isConnecting),
     initialize,
     startMonitoring,
     stopMonitoring,
     connectWebSocket,
     getNodeStatus,
+    lookUpNodes,
+    findNode,
     getAllNodes,
     getEnabledNodes,
     isNodeOnline,

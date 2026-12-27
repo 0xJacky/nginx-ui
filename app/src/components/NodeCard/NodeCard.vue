@@ -8,12 +8,19 @@ const props = defineProps<{
 
 const nodeStore = useNodeAvailabilityStore()
 
+// A disabled node is not among the live ones, so it has to be looked up.
+watch(() => nodeStore.getNodeStatus(props.nodeId) === undefined, isMissing => {
+  if (isMissing)
+    nodeStore.lookUpNodes([props.nodeId])
+}, { immediate: true })
+
 // Get node info from store
 const nodeInfo = computed(() => {
-  const node = nodeStore.getNodeStatus(props.nodeId)
+  const node = nodeStore.findNode(props.nodeId)
   return {
     name: node?.name || `Node ${props.nodeId}`,
     isOnline: node?.status ?? false,
+    isDisabled: node?.enabled === false,
   }
 })
 
@@ -43,7 +50,7 @@ const sizeClasses = computed(() => {
   >
     <span
       class="inline-block rounded-full flex-shrink-0"
-      :class="[sizeClasses.indicator, nodeInfo.isOnline ? 'bg-green-500' : 'bg-red-500']"
+      :class="[sizeClasses.indicator, nodeInfo.isDisabled ? 'bg-orange-500' : nodeInfo.isOnline ? 'bg-green-500' : 'bg-red-500']"
     />
     <div class="flex-1 min-w-0">
       <div
@@ -56,7 +63,7 @@ const sizeClasses = computed(() => {
         class="text-gray-500 dark:text-gray-400"
         :class="sizeClasses.statusText"
       >
-        {{ nodeInfo.isOnline ? $gettext('Online') : $gettext('Offline') }}
+        {{ nodeInfo.isDisabled ? $gettext('Disabled') : nodeInfo.isOnline ? $gettext('Online') : $gettext('Offline') }}
       </div>
     </div>
   </div>
