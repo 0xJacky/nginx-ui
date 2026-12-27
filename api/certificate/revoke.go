@@ -19,10 +19,15 @@ type RevokeCertResponse struct {
 	*translation.Container
 }
 
-func handleRevokeCertLogChan(writer *helper.SafeWebSocketWriter, logChan chan string) {
+// handleRevokeCertLogChan writes the log lines to the client. It reads logChan
+// until it is closed even when the client is gone, because the revocation waits
+// for its reader.
+func handleRevokeCertLogChan(writer *helper.SafeWebSocketWriter, logChan <-chan string) {
 	defer func() {
 		if err := recover(); err != nil {
 			logger.Error(err)
+		}
+		for range logChan {
 		}
 	}()
 
@@ -96,7 +101,11 @@ func RevokeCert(c *gin.Context) {
 
 	go cert.RevokeCert(payload, certLogger, logChan, errChan)
 
-	go handleRevokeCertLogChan(wsWriter, logChan)
+	logDone := make(chan struct{})
+	go func() {
+		defer close(logDone)
+		handleRevokeCertLogChan(wsWriter, logChan)
+	}()
 
 	// block, until errChan closes
 	var revokeErr error
@@ -104,6 +113,9 @@ func RevokeCert(c *gin.Context) {
 		logger.Error(err)
 		revokeErr = errors.Join(revokeErr, err)
 	}
+	// The outcome is the last message, after the whole log.
+	<-logDone
+	certLogger.Close()
 
 	// The CA did not revoke the certificate, so keep the record unless the
 	// user asked to remove it anyway.

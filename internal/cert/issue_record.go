@@ -281,25 +281,16 @@ func IssueWithRecord(name string, payload *ConfigPayload, log *Logger) (*model.C
 // (persisting the log on the cert record) and waits until every buffered
 // message has reached sink.
 func NewStreamLogger(sink func(message *translation.Container)) (*Logger, func()) {
-	l := &Logger{
-		msgCh: make(chan []byte, 100),
-		done:  make(chan struct{}),
-	}
-	drained := make(chan struct{})
-	go func() {
-		defer close(drained)
-		for msg := range l.msgCh {
-			var container translation.Container
-			if err := json.Unmarshal(msg, &container); err != nil {
-				continue
-			}
-			if sink != nil {
-				sink(&container)
-			}
+	l := newLogger()
+	l.deliver = func(msg []byte) {
+		var container translation.Container
+		if err := json.Unmarshal(msg, &container); err != nil {
+			return
 		}
-	}()
-	return l, func() {
-		l.Close()
-		<-drained
+		if sink != nil {
+			sink(&container)
+		}
 	}
+	go l.deliverMessages()
+	return l, l.Close
 }

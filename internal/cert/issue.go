@@ -3,7 +3,6 @@ package cert
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -20,7 +19,6 @@ import (
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/challenge/http01"
 	"github.com/go-acme/lego/v5/lego"
-	legolog "github.com/go-acme/lego/v5/log"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
@@ -105,17 +103,11 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 		}
 	}
 
-	// initial a channelWriter to receive logs
-	cw := NewChannelWriter()
-	defer close(cw.Ch)
-
-	// Hijack the (logger) of lego
-	oldLogger := legolog.Default()
-	legolog.SetDefault(slog.New(slog.NewTextHandler(cw, nil)))
-	// Restore the original logger, fix #876
-	defer func() {
-		legolog.SetDefault(oldLogger)
-	}()
+	// The issuance log includes what lego logs. Restore the original logger
+	// afterwards, fix #876.
+	defer captureLegoLog(func(line string) {
+		certLogger.Info(translation.C(line))
+	})()
 
 	certLogger.Info(translation.C("[Nginx UI] Preparing lego configurations"))
 	user, err := payload.GetACMEUser()
@@ -128,13 +120,6 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 		"email": user.Email,
 		"caDir": user.CADir,
 	}))
-
-	// Start a goroutine to fetch and process logs from channel
-	go func() {
-		for msg := range cw.Ch {
-			certLogger.Info(translation.C(string(msg)))
-		}
-	}()
 
 	config := lego.NewConfig(user)
 
@@ -256,9 +241,6 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 			return err
 		}
 	}
-
-	// Wait log to be written
-	time.Sleep(2 * time.Second)
 
 	return nil
 }
