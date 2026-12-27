@@ -202,12 +202,12 @@ Nhấn `Control+C` trong terminal để thoát Nginx UI.
 **Chạy nền (Background)**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 Dừng Nginx UI bằng lệnh sau:
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### Chạy với Systemd

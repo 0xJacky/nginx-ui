@@ -212,12 +212,12 @@ nginx-ui -config app.ini
 **在背景執行 Nginx UI**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 使用以下命令停止 Nginx UI：
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### 使用 Systemd
