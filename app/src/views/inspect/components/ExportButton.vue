@@ -33,7 +33,7 @@ const isExporting = ref(false)
 const formats = computed(() => [
   {
     value: 'csv',
-    label: $gettext('CSV (opens in Excel)'),
+    label: $gettext('CSV'),
   },
   {
     value: 'tsv',

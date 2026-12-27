@@ -50,8 +50,22 @@ function base(isDark: boolean, legend: boolean): EChartsOption {
     textStyle: chartTextStyle(isDark),
     legend: legend
       ? {
+          // One scrolling row: a wrapped legend would run into the plot,
+          // which leaves room for a single line.
+          type: 'scroll',
           top: 0,
           left: 0,
+          right: 0,
+          pageIconSize: 10,
+          pageIconColor: isDark
+            ? '#d9d9d9'
+            : '#595959',
+          pageIconInactiveColor: isDark
+            ? '#474747'
+            : '#c2c2c2',
+          pageTextStyle: {
+            color: chartTextColor(isDark),
+          },
           icon: 'roundRect',
           itemWidth: 10,
           itemHeight: 10,
