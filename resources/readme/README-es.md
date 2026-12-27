@@ -202,12 +202,12 @@ Pulse `Control+C` en la terminal para salir de Nginx UI.
 **Ejecutar Nginx UI en segundo plano**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 Detenga Nginx UI con el siguiente comando:
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### Con Systemd

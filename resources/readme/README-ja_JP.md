@@ -216,12 +216,12 @@ nginx-ui -config app.ini
 **バックグラウンドで Nginx UI を動かす**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 以下のコマンドで Nginx UI を停止します。
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### Systemdで

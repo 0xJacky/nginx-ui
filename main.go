@@ -168,12 +168,15 @@ func main() {
 	mainCtx, mainCancel := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
 	defer mainCancel()
 
-	pidPath := appCmd.String("pidfile")
-	if pidPath != "" {
-		if err := process.WritePIDFile(pidPath); err != nil {
+	if firstProcess {
+		pidPath := cmd.PIDFilePath(appCmd)
+		managed, err := process.WritePIDFile(pidPath)
+		if err != nil {
 			logger.Fatalf("Failed to write PID file: %v", err)
 		}
-		defer process.RemovePIDFile(pidPath)
+		if managed {
+			defer process.RemovePIDFile(pidPath)
+		}
 	}
 
 	kernel.Anchor()
