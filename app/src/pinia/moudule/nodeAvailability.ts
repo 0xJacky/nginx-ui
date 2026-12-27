@@ -23,7 +23,8 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
   let isMonitoring = false
   let initializing: Promise<void> | undefined
   // Every registered node as of the last lookup. `nodes` only holds enabled
-  // ones, so a disabled node is described here. Undefined before a lookup.
+  // ones, so a disabled node is described here. Undefined until a lookup
+  // succeeded.
   const registeredNodes = shallowRef<Record<number, Partial<AnalyticNode>>>()
   let lookingUp: Promise<void> | undefined
   const nodeList = computed<Partial<AnalyticNode>[]>(() => Object.values(nodes.value))
@@ -168,16 +169,16 @@ export const useNodeAvailabilityStore = defineStore('nodeAvailability', () => {
 
   async function loadRegisteredNodes() {
     const generation = nodeScopeGeneration()
-    let found = registeredNodes.value ?? {}
     try {
       const list = await nodeApi.getRegisteredList()
-      found = Object.fromEntries(list.map(node => [node.id, node]))
+      // The node changed while this was in flight: it describes the old one.
+      if (generation === nodeScopeGeneration())
+        registeredNodes.value = Object.fromEntries(list.map(node => [node.id, node]))
     }
     catch (error) {
+      // The nodes stay unknown, which is not the same as not being listed.
       console.error('Failed to look up the registered nodes:', error)
     }
-    if (generation === nodeScopeGeneration())
-      registeredNodes.value = found
   }
 
   // The list is fetched through the selected node, so switching nodes means

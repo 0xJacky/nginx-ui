@@ -254,8 +254,8 @@ func SaveSnippetSync(c *gin.Context) {
 		}
 		var err error
 		summary, err = clustersync.SyncDirectory(c, dir, json.SyncNodeIds, json.SyncOverwrite)
-		// Disabled nodes get nothing now and stay targets, also when no enabled
-		// one is left.
+		// Nodes that are disabled or deleted get nothing now and stay targets,
+		// also when no enabled one is left.
 		if err != nil && !errors.Is(err, clustersync.ErrNoTargetNode) {
 			cosy.ErrHandler(c, err)
 			return

@@ -23,6 +23,7 @@ interface ApiNode {
 // The nodes registered on the server, and how the list request behaves.
 let registered: ApiNode[] = []
 let isListFailing = false
+let onRequest = () => {}
 const requests: Record<string, unknown>[] = []
 
 // Delivers a node map as the WebSocket does.
@@ -63,6 +64,7 @@ mock.module('@uozi-admin/request', () => ({
 // Answers like GET /api/nodes: one page of at most page_size nodes.
 function list(params: Record<string, unknown>) {
   requests.push(params)
+  onRequest()
   if (isListFailing)
     throw new Error('forbidden')
   const matching = registered.filter(node => params.enabled === undefined || node.enabled === params.enabled)
@@ -163,6 +165,7 @@ async function flush() {
 
 const NodeSelector: Component = (await import('../src/components/NodeSelector/NodeSelector.vue')).default
 const NodeCard: Component = (await import('../src/components/NodeCard/NodeCard.vue')).default
+const { resetNodeScope } = await import('../src/lib/node/nodeScope')
 const { useNodeAvailabilityStore } = await import('../src/pinia/moudule/nodeAvailability')
 
 const online: ApiNode = {
@@ -245,6 +248,7 @@ beforeEach(() => {
     otherDisabled,
   ]
   isListFailing = false
+  onRequest = () => {}
   requests.length = 0
 })
 afterEach(() => unmount())
@@ -336,10 +340,21 @@ describe('a selected node the server does not list', () => {
       data: JSON.stringify({ 1: online }),
     })
     await flush()
-    expect(selector.rows()).toEqual(['online [Online]', 'Node 3 [Unavailable]'])
+    expect(selector.rows()).toEqual(['online [Online]', 'Node 3 []'])
     await selector.toggle('online')
     expect(selector.target.value?.toSorted()).toEqual([1, 3])
   })
+})
+
+test('a lookup from before a node switch is dropped', async () => {
+  await render([3])
+  const store = useNodeAvailabilityStore()
+  expect(store.findNode(3)?.name).toBe('paused')
+
+  onRequest = resetNodeScope
+  await store.lookUpNodes([3])
+  expect(store.hasLookedUpNodes).toBe(false)
+  expect(store.findNode(3)).toBeUndefined()
 })
 
 test('only enabled nodes are requested when all selected ones are enabled', async () => {
