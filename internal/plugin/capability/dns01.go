@@ -25,7 +25,12 @@ import (
 	"github.com/spf13/cast"
 )
 
-var ErrDNS01CredentialOwner = errors.New("DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
+var (
+	ErrDNS01CredentialOwner = errors.New("DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
+	// ErrDNS01CredentialUnconfirmed refuses a credential that was saved for the
+	// built-in provider or while no plugin offered the provider.
+	ErrDNS01CredentialUnconfirmed = errors.New("DNS credential is not confirmed for a plugin yet; save it in the credential editor and confirm the current provider")
+)
 
 const (
 	// dns01MetadataTimeout bounds the metadata calls, which never touch the
@@ -103,6 +108,11 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 	}
 	if cfg.PluginID != "" && cfg.PluginID != pluginID {
 		return nil, nil, noop, ErrDNS01CredentialOwner
+	}
+	// Without a recorded owner the credential comes from an older version, and
+	// its certificates have to keep renewing.
+	if cfg.PluginID == "" && cfg.OwnerRecorded {
+		return nil, nil, noop, ErrDNS01CredentialUnconfirmed
 	}
 
 	caller, release, err := s.host.Acquire(ctx, pluginID)

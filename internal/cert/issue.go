@@ -213,10 +213,8 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 		certLogger.Info(translation.C("[Nginx UI] Setting DNS01 challenge provider"))
 		// Every vendor call, the propagation check and the CNAME delegation
 		// happen inside the plugin process that owns the provider code.
-		configuration := *credential.Config.Configuration
-		configuration.PluginID = credential.Config.PluginID
 		provider, options, release, providerErr := dns.NewChallengeProvider(ctx, code,
-			configuration, payload.EffectiveChallengeConfig())
+			credential.Config.OwnedConfiguration(), payload.EffectiveChallengeConfig())
 		if errors.Is(providerErr, dns.ErrProviderNotFound) {
 			return cosy.WrapErrorWithParams(ErrNoDNS01Provider, code)
 		}

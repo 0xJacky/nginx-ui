@@ -14,7 +14,7 @@ DNS-01 证书使用的 DNS 服务商已从 Nginx UI 中移出，改由官方插�
 
 插件安装完成后，之前等待该插件的证书会立即续期。如果无法安装，Nginx UI 会发出通知，在插件安装之前 DNS-01 证书不会续期。
 
-DNS 凭证会保留。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值会在插件首次安装时复制到插件设置中。
+DNS 凭证会保留，使用它们的证书无需确认即可继续续期。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值会在插件首次安装时复制到插件设置中。
 
 ### 无外网的节点
 
