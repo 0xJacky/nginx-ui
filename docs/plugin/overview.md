@@ -62,6 +62,7 @@ Nginx UI calls it whenever that feature is used.
 | Capability | What the plugin does | Page |
 | --- | --- | --- |
 | `dns01` | Publishes the TXT records of the ACME DNS-01 challenge through a DNS provider. | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | Lists, creates, updates and deletes DNS records at a DNS provider. Requires Nginx UI v3.5.0. | [DNS Record Management](./capabilities/dns-records.md) |
 | `http` | Serves an HTTP API or pages behind Nginx UI's authentication. | [HTTP Endpoints](./http.md) |
 | `notify` | Delivers Nginx UI notifications through a chat service, push gateway or paging system. | [Notification Channels](./capabilities/notify.md) |
 | `probe` | Adds kinds of site health checks. | [Health Checks](./capabilities/probe.md) |

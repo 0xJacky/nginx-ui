@@ -142,7 +142,7 @@ const modeOptions = computed(() => [
         :title="$gettext('Mode')"
         path="inspect.mode"
       >
-        <ASegmented v-model:value="data.inspect.mode" :options="modeOptions" />
+        <ASegmented v-model:value="data.inspect.mode" :options="modeOptions" class="max-w-full overflow-x-auto" />
       </SettingRow>
       <AAlert
         v-if="data.inspect.mode === 'enforce'"

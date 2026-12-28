@@ -43,7 +43,7 @@ outline: [2, 3]
 | `permission_reasons` | object | 否 | 插件请求每项权限的原因。参见[说明权限用途](./permissions.md#explaining-permissions)。 |
 | `screenshots` | object[] | 否 | 插件目录展示用的使用截图。参见[截图](#screenshots)。 |
 | `settings_schema` | object | 否 | 设置表单。参见[设置](#settings)。 |
-| `dns01`、`http`、`notify`、`probe`、`mcp`、`storage`、`deploy`、`blocklist`、`discovery`、`log_sink` | object | 声明对应能力时 | 各能力的配置。 |
+| `dns01`、`dns_records`、`http`、`notify`、`probe`、`mcp`、`storage`、`deploy`、`blocklist`、`discovery`、`log_sink` | object | 声明对应能力时 | 各能力的配置。 |
 
 \* 清单至少声明 `server`、`webapp` 和 `content` 中的一个，否则插件什么也不会安装。
 
@@ -140,6 +140,7 @@ outline: [2, 3]
 | 名称 | 需要的配置块 | 需要的权限 | 页面 |
 | --- | --- | --- | --- |
 | `dns01` | 至少包含一个服务商的 `dns01` | | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | 至少包含一个服务商的 `dns_records` | | [DNS 记录管理](./capabilities/dns-records.md) |
 | `http` | 包含 `listen` 的 `http` | | [HTTP 接口](./http.md) |
 | `notify` | 至少包含一个渠道的 `notify` | | [通知渠道](./capabilities/notify.md) |
 | `probe` | 至少包含一种类型的 `probe` | | [健康检查](./capabilities/probe.md) |

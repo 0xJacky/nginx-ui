@@ -2,6 +2,7 @@
 import type { InspectColumn } from './composables/useInspectTable'
 import type { InspectBlock, InspectClient, InspectStatus } from '@/api/inspect'
 import { ReloadOutlined, StopOutlined, UnorderedListOutlined } from '@antdv-next/icons'
+import { breakpointsAntDesign, useBreakpoints } from '@vueuse/core'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { useReadOnly } from '@/composables/useReadOnly'
@@ -60,6 +61,8 @@ const maxScore = computed(() => Math.max(1, ...clients.value.map(c => c.score)))
 
 const { formatTime, fullTime } = useTimeFormat()
 
+const isNarrow = useBreakpoints(breakpointsAntDesign).smaller('sm')
+
 const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Client'),
@@ -76,7 +79,7 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Requests'),
     key: 'requests',
-    width: 110,
+    width: 140,
     align: 'right',
     compare: (a, b) => a.requests - b.requests,
   },
@@ -90,21 +93,21 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Sent'),
     key: 'bytes_sent',
-    width: 110,
+    width: 130,
     align: 'right',
     compare: (a, b) => (a.bytes_sent ?? 0) - (b.bytes_sent ?? 0),
   },
   {
     title: $gettext('Received'),
     key: 'bytes_received',
-    width: 110,
+    width: 130,
     align: 'right',
     compare: (a, b) => (a.bytes_received ?? 0) - (b.bytes_received ?? 0),
   },
   {
     title: $gettext('Findings'),
     key: 'findings',
-    width: 100,
+    width: 160,
     align: 'right',
     compare: (a, b) => a.findings - b.findings,
   },
@@ -129,8 +132,9 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Actions'),
     key: 'actions',
-    width: 210,
-    pin: 'right',
+    width: 260,
+    // Pinned, it would cover most of a phone screen.
+    pin: isNarrow.value ? undefined : 'right',
     fixed: true,
   },
 ])

@@ -43,7 +43,7 @@ outline: [2, 3]
 | `permission_reasons` | object | 否 | 外掛要求每項權限的原因。參見[說明權限用途](./permissions.md#explaining-permissions)。 |
 | `screenshots` | object[] | 否 | 外掛目錄展示用的使用畫面截圖。參見[螢幕截圖](#screenshots)。 |
 | `settings_schema` | object | 否 | 設定表單。參見[設定](#settings)。 |
-| `dns01`、`http`、`notify`、`probe`、`mcp`、`storage`、`deploy`、`blocklist`、`discovery`、`log_sink` | object | 宣告對應能力時 | 各能力的設定。 |
+| `dns01`、`dns_records`、`http`、`notify`、`probe`、`mcp`、`storage`、`deploy`、`blocklist`、`discovery`、`log_sink` | object | 宣告對應能力時 | 各能力的設定。 |
 
 \* 清單至少宣告 `server`、`webapp` 和 `content` 中的一個，否則外掛什麼也不會安裝。
 
@@ -140,6 +140,7 @@ outline: [2, 3]
 | 名稱 | 需要的設定區塊 | 需要的權限 | 頁面 |
 | --- | --- | --- | --- |
 | `dns01` | 至少包含一個服務商的 `dns01` | | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | 至少包含一個服務商的 `dns_records` | | [DNS 記錄管理](./capabilities/dns-records.md) |
 | `http` | 包含 `listen` 的 `http` | | [HTTP 介面](./http.md) |
 | `notify` | 至少包含一個通道的 `notify` | | [通知通道](./capabilities/notify.md) |
 | `probe` | 至少包含一種類型的 `probe` | | [健康檢查](./capabilities/probe.md) |

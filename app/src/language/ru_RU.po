@@ -17,15 +17,6 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
 "X-Generator: Poedit 3.5\n"
 
-msgid "Select plugin"
-msgstr "Выбрать плагин"
-
-msgid "No compatible DNS plugins are available to install."
-msgstr "Нет совместимых DNS-плагинов для установки."
-
-msgid "%{provider} supports DNS record management in DNS Domains but not ACME DNS-01 certificate challenges."
-msgstr "%{provider} поддерживает управление DNS-записями в разделе DNS-доменов, но не поддерживает проверку сертификатов ACME DNS-01."
-
 msgid "Public"
 msgstr "Общедоступный"
 
@@ -544,6 +535,12 @@ msgstr "Ни один файл не соответствует поиску"
 msgid "Not used"
 msgstr "Не используется"
 
+msgid "No compatible DNS plugins are available to install."
+msgstr "Нет совместимых DNS-плагинов для установки."
+
+msgid "Failed to load the plugin marketplace"
+msgstr "Не удалось загрузить маркетплейс плагинов"
+
 msgid "not installed"
 msgstr "не установлен"
 
@@ -610,6 +607,12 @@ msgstr "Включить плагин"
 
 msgid "Go to System > Plugins"
 msgstr "Перейти в Система > Плагины"
+
+msgid "Select plugin"
+msgstr "Выбрать плагин"
+
+msgid "Continue"
+msgstr "Продолжить"
 
 msgid "Name cannot be empty"
 msgstr "Имя не может быть пустым"
@@ -1245,15 +1248,8 @@ msgstr "Директивы"
 msgid "Saved successfully"
 msgstr "Успешно сохранено"
 
-msgid "Server name is controlled by linked DNS record"
-msgstr "Имя сервера контролируется связанной DNS-записью"
-
 msgid "Are you sure you want to remove this directive?"
 msgstr "Вы уверены, что хотите удалить эту директиву?"
-
-msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
-msgstr ""
-"Невозможно удалить server_name, пока DNS связан. Сначала разорвите связь DNS."
 
 msgid "Comments"
 msgstr "Комментарии"
@@ -1602,6 +1598,16 @@ msgid ""
 msgstr ""
 "Сертификат %{name} теперь хранится в %{path}. Перенаправьте сайты, "
 "загружающие %{previous_path}, на этот путь"
+
+msgid "Old Certificate Not Revoked"
+msgstr "Старый сертификат не отозван"
+
+msgid ""
+"The new certificate %{name} was issued, but the old one could not be revoked "
+"and may stay valid until it expires: %{error}"
+msgstr ""
+"Новый сертификат %{name} выпущен, но старый не удалось отозвать, и он может "
+"оставаться действительным до истечения срока: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "Ошибка синхронизации сертификата"
@@ -2324,9 +2330,6 @@ msgstr ""
 
 msgid "Download"
 msgstr "Скачать"
-
-msgid "Continue"
-msgstr "Продолжить"
 
 msgid "MFA session expired. Please sign in again."
 msgstr "Сессия MFA истекла. Пожалуйста, войдите снова."
@@ -3278,6 +3281,30 @@ msgstr ""
 "Сертификат выпущен и сохранён, но последующие шаги прерваны из-за внутренней "
 "ошибки, см. журнал Nginx UI"
 
+msgid ""
+"The revocation stopped because of an internal error, see the log of Nginx "
+"UI; the certificate may still be valid"
+msgstr ""
+"Отзыв прерван из-за внутренней ошибки, см. журнал Nginx UI; сертификат может "
+"быть всё ещё действителен"
+
+msgid ""
+"The database of Nginx UI holds no copy of the certificate, so it cannot be "
+"revoked"
+msgstr ""
+"В базе данных Nginx UI нет копии сертификата, поэтому его нельзя отозвать"
+
+msgid ""
+"The renewal stopped because of an internal error, see the log of Nginx UI"
+msgstr "Обновление прервано из-за внутренней ошибки, см. журнал Nginx UI"
+
+msgid ""
+"Sending the certificate to the nodes stopped because of an internal error, "
+"see the log of Nginx UI"
+msgstr ""
+"Отправка сертификата на узлы прервана из-за внутренней ошибки, см. журнал "
+"Nginx UI"
+
 msgid "Path is not under the nginx conf dir"
 msgstr "Путь находится вне каталога конфигурации Nginx"
 
@@ -3634,6 +3661,41 @@ msgstr "Сертификат не готов: {0}"
 msgid "Not implemented"
 msgstr "Не реализовано"
 
+msgid "Not an address or network that can be blocked"
+msgstr "Это не адрес и не сеть, которые можно заблокировать"
+
+msgid "The network contains your own address"
+msgstr "Сеть содержит ваш собственный адрес"
+
+msgid "The network contains the loopback address"
+msgstr "Сеть содержит loopback-адрес"
+
+msgid "Not a two-letter country code"
+msgstr "Это не двухбуквенный код страны"
+
+msgid "Country blocks need the GeoLite database, download it first"
+msgstr "Для блокировки стран нужна база данных GeoLite, сначала загрузите её"
+
+msgid "The address or network is in the exceptions"
+msgstr "Адрес или сеть находится в исключениях"
+
+msgid ""
+"Traffic inspection is not running, enable it in the inspect section of the "
+"settings"
+msgstr "Анализ трафика не запущен, включите его в разделе inspect настроек"
+
+msgid "The event is not, or no longer, stored"
+msgstr "Событие не сохранено или уже удалено"
+
+msgid "Invalid filter"
+msgstr "Недопустимый фильтр"
+
+msgid "Unknown dimension"
+msgstr "Неизвестное измерение"
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr "Пути и пользовательские агенты запросов видны только администраторам"
+
 msgid "Code completion is not enabled"
 msgstr "Автодополнение кода не включено"
 
@@ -3723,6 +3785,9 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"Сервисные токены не принимаются для конечных точек HTTP плагина на удалённом "
+"узле. Обращайтесь к этому узлу напрямую с одним из его собственных сервисных "
+"токенов"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4073,6 +4138,13 @@ msgid "Plugin http redirect leaves its own http route"
 msgstr ""
 "HTTP-перенаправление плагина выходит за пределы его собственного HTTP-"
 "маршрута"
+
+msgid ""
+"DNS credential belongs to a different plugin; confirm the current provider "
+"in the credential editor"
+msgstr ""
+"Учётные данные DNS принадлежат другому плагину; подтвердите текущего "
+"провайдера в редакторе учётных данных"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Маркетплейс плагинов отключён"
@@ -5436,6 +5508,21 @@ msgstr ""
 "исправьте это в менеджере сертификатов или выберите другой сертификат"
 
 msgid ""
+"The certificate was renewed or issued again after you asked to revoke it, so "
+"nothing was revoked or deleted. Check the certificate before you try again."
+msgstr ""
+"Сертификат был обновлён или выпущен заново после вашего запроса на отзыв, "
+"поэтому ничего не отозвано и не удалено. Проверьте сертификат, прежде чем "
+"повторить попытку."
+
+msgid ""
+"The certificate was revoked, but it is being issued again, so its record was "
+"kept"
+msgstr ""
+"Сертификат отозван, но сейчас выпускается заново, поэтому запись о нём "
+"сохранена"
+
+msgid ""
 "The domain has DNS address records, but the local addresses of this server "
 "could not be compared."
 msgstr ""
@@ -5604,6 +5691,13 @@ msgstr "[Nginx UI] Настройка провайдера проверки DNS0
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
 msgstr "[Nginx UI] Настройка провайдера HTTP01-проверки"
+
+msgid ""
+"[Nginx UI] The new certificate was issued, but the old one could not be "
+"revoked and may stay valid until it expires: %{error}"
+msgstr ""
+"[Nginx UI] Новый сертификат выпущен, но старый не удалось отозвать, и он "
+"может оставаться действительным до истечения срока: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] Запись закрытого ключа сертификата на диск"
@@ -6078,6 +6172,30 @@ msgstr "Не найден"
 
 msgid "Ingresses"
 msgstr "Ingresses"
+
+msgid "Intelligence"
+msgstr "Сведения о трафике"
+
+msgid "Overview"
+msgstr "Обзор"
+
+msgid "Traffic"
+msgstr "Трафик"
+
+msgid "Events"
+msgstr "События"
+
+msgid "Findings"
+msgstr "Срабатывания"
+
+msgid "Clients"
+msgstr "Клиенты"
+
+msgid "Coverage"
+msgstr "Охват"
+
+msgid "Blocks"
+msgstr "Блокировки"
 
 msgid "Namespaces"
 msgstr "Пространства имен"
@@ -8847,12 +8965,41 @@ msgstr ""
 msgid "You can also add a monitor for any other URL."
 msgstr "Также можно добавить монитор для любого другого URL."
 
+msgid "the built-in provider"
+msgstr "встроенный провайдер"
+
+msgid "Confirm DNS provider ownership change"
+msgstr "Подтвердите смену владельца DNS-провайдера"
+
+msgid ""
+"The provider is now owned by %{owner}. Confirming allows it to use the "
+"credentials stored here."
+msgstr ""
+"Теперь владелец провайдера — %{owner}. Подтверждение разрешит ему "
+"использовать хранящиеся здесь учётные данные."
+
+msgid "Confirm DNS provider for the first time"
+msgstr "Первое подтверждение DNS-провайдера"
+
+msgid ""
+"Confirm %{owner} as the provider allowed to use the credentials stored here."
+msgstr ""
+"Подтвердите, кому разрешено использовать хранящиеся здесь учётные данные: %"
+"{owner}."
+
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
 "DNS Domains."
 msgstr ""
 "Выберите DNS-провайдера, чтобы узнать, поддерживает ли он управление DNS-"
 "записями в DNS Domains."
+
+msgid ""
+"%{provider} supports DNS record management in DNS Domains but not ACME "
+"DNS-01 certificate challenges."
+msgstr ""
+"%{provider} поддерживает управление DNS-записями в разделе DNS-доменов, но "
+"не поддерживает проверку сертификатов ACME DNS-01."
 
 msgid ""
 "%{provider} can be used for ACME DNS-01 certificate challenges and DNS "
@@ -9057,6 +9204,12 @@ msgstr "Выберите записи A/AAAA для обновления"
 msgid "Interval (seconds)"
 msgstr "Интервал (секунды)"
 
+msgid "Failed to load DNS credential"
+msgstr "Не удалось загрузить учётные данные DNS"
+
+msgid "Confirm"
+msgstr "Подтвердить"
+
 msgid "DNS Credentials"
 msgstr "DNS учетные данные"
 
@@ -9196,9 +9349,6 @@ msgstr "Общее значение"
 
 msgid "Names"
 msgstr "Имена"
-
-msgid "Coverage"
-msgstr "Охват"
 
 msgid "Result"
 msgstr "Результат"
@@ -9806,6 +9956,957 @@ msgstr "Поиск Ingress"
 msgid "No ingress matches the filter"
 msgstr "Ни один Ingress не соответствует фильтру"
 
+msgid "Only administrators can filter by path and user agent"
+msgstr ""
+"Фильтровать по пути и пользовательскому агенту могут только администраторы"
+
+msgid "Remove that filter above to see the traffic."
+msgstr "Удалите этот фильтр выше, чтобы увидеть трафик."
+
+msgid "24 hours"
+msgstr "24 часа"
+
+msgid "30 days"
+msgstr "30 дней"
+
+msgid "Until removed"
+msgstr "До удаления"
+
+msgid "Block"
+msgstr "Заблокировать"
+
+msgid "Address or network"
+msgstr "Адрес или сеть"
+
+msgid "Country"
+msgstr "Страна"
+
+msgid ""
+"Blocking countries needs the GeoLite database, which can be downloaded in "
+"the preferences."
+msgstr ""
+"Для блокировки стран нужна база данных GeoLite, её можно загрузить в "
+"настройках."
+
+msgid "Country code"
+msgstr "Код страны"
+
+msgid "Two letters, such as DE or US."
+msgstr "Две буквы, например DE или US."
+
+msgid "Duration"
+msgstr "Длительность"
+
+msgid "Time format"
+msgstr "Формат времени"
+
+msgid "Date format"
+msgstr "Формат даты"
+
+msgid "Columns"
+msgstr "Столбцы"
+
+msgid "Move left"
+msgstr "Переместить влево"
+
+msgid "Move right"
+msgstr "Переместить вправо"
+
+msgid "Drag a header edge to resize."
+msgstr "Перетащите край заголовка, чтобы изменить ширину."
+
+msgid "Table settings"
+msgstr "Настройки таблицы"
+
+msgid "All (and)"
+msgstr "Все (и)"
+
+msgid "Any (or)"
+msgstr "Любые (или)"
+
+msgid "Comma-separated values"
+msgstr "Значения через запятую"
+
+msgid "e.g. 404 or 4xx"
+msgstr "например, 404 или 4xx"
+
+msgid "A number"
+msgstr "Число"
+
+msgid "Filter conditions"
+msgstr "Условия фильтра"
+
+msgid "Match"
+msgstr "Выполняются"
+
+msgid "of these groups"
+msgstr "из этих групп"
+
+msgid "Group %{n}: match"
+msgstr "Группа %{n}: выполняются"
+
+msgid "Remove group"
+msgstr "Удалить группу"
+
+msgid "Remove condition"
+msgstr "Удалить условие"
+
+msgid "Add condition"
+msgstr "Добавить условие"
+
+msgid "Add group"
+msgstr "Добавить группу"
+
+msgid "Clear conditions"
+msgstr "Очистить условия"
+
+msgid "Could not copy"
+msgstr "Не удалось скопировать"
+
+msgid "Copy %{value}"
+msgstr "Копировать %{value}"
+
+msgid "Transferring"
+msgstr "По ходу передачи"
+
+msgid "The bytes of each minute, a long download counted over the time it ran"
+msgstr ""
+"Байты за каждую минуту; долгая загрузка распределяется по времени, в течение "
+"которого она шла"
+
+msgid "Completed"
+msgstr "По завершении"
+
+msgid "The whole size of the requests that ended in each minute"
+msgstr "Полный размер запросов, завершившихся в каждую минуту"
+
+msgid "Request"
+msgstr "Запрос"
+
+msgid "Copy as JSON"
+msgstr "Копировать как JSON"
+
+msgid "This request is no longer stored"
+msgstr "Этот запрос больше не хранится"
+
+msgid ""
+"Requests are kept for the retention set in the preferences; their findings "
+"and summaries stay longer."
+msgstr ""
+"Запросы хранятся в течение срока, заданного в настройках; их срабатывания и "
+"сводки хранятся дольше."
+
+msgid "This client"
+msgstr "Этот клиент"
+
+msgid "This host"
+msgstr "Этот хост"
+
+msgid "Add this client to the exceptions, so that it is never blocked"
+msgstr "Добавить этого клиента в исключения, чтобы он никогда не блокировался"
+
+msgid "Never block"
+msgstr "Никогда не блокировать"
+
+msgid "Block client"
+msgstr "Заблокировать клиента"
+
+msgid "Session"
+msgstr "Сессия"
+
+msgid "Client"
+msgstr "Клиент"
+
+msgid "Proxy Protocol"
+msgstr "Proxy Protocol"
+
+msgid "Used"
+msgstr "Использовано"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Request Size"
+msgstr "Размер запроса"
+
+msgid "Referer"
+msgstr "Реферер"
+
+msgid "Authentication"
+msgstr "Аутентификация"
+
+msgid "Request ID"
+msgstr "ID запроса"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "request %{n}"
+msgstr "запрос № %{n}"
+
+msgid "Transport"
+msgstr "Транспорт"
+
+msgid "Received"
+msgstr "Получено"
+
+msgid "SNI (preread)"
+msgstr "SNI (preread)"
+
+msgid "ALPN (preread)"
+msgstr "ALPN (preread)"
+
+msgid "Cipher"
+msgstr "Шифр"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "Session Reused"
+msgstr "Повторное использование сессии"
+
+msgid "Connect"
+msgstr "Соединение"
+
+msgid "First Header"
+msgstr "Первый заголовок"
+
+msgid "First Byte"
+msgstr "Первый байт"
+
+msgid "Response"
+msgstr "Ответ"
+
+msgid "Request Headers"
+msgstr "Заголовки запроса"
+
+msgid "Response Headers"
+msgstr "Заголовки ответа"
+
+msgid "Cut to the maximum body size. Findings cover the part shown."
+msgstr ""
+"Обрезано до максимального размера тела. Срабатывания относятся к показанной "
+"части."
+
+msgid "Truncated"
+msgstr "Обрезано"
+
+msgid ""
+"Credentials in headers, query strings and bodies are replaced before they "
+"are stored."
+msgstr ""
+"Учётные данные в заголовках, строках запроса и телах заменяются перед "
+"сохранением."
+
+msgid "Exception added, %{n} block inside it removed"
+msgid_plural "Exception added, %{n} blocks inside it removed"
+msgstr[0] "Исключение добавлено, удалена %{n} блокировка внутри него"
+msgstr[1] "Исключение добавлено, удалены %{n} блокировки внутри него"
+msgstr[2] "Исключение добавлено, удалено %{n} блокировок внутри него"
+
+msgid "Exception added"
+msgstr "Исключение добавлено"
+
+msgid "Add exception"
+msgstr "Добавить исключение"
+
+msgid ""
+"Never blocked, also inside a blocked network or country. Blocks inside it "
+"are removed."
+msgstr ""
+"Никогда не блокируется, даже внутри заблокированной сети или страны. "
+"Блокировки внутри него удаляются."
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "TSV"
+msgstr "TSV"
+
+msgid "JSON"
+msgstr "JSON"
+
+msgid "NDJSON (one object a line)"
+msgstr "NDJSON (по объекту в строке)"
+
+msgid "Up to %{n} rows"
+msgstr "До %{n} строк"
+
+msgid "The filters come first, then the rows."
+msgstr "Сначала идут фильтры, затем строки."
+
+msgid "The first line holds the filters."
+msgstr "Первая строка содержит фильтры."
+
+msgid "Choose JSON to keep the filters with the rows."
+msgstr "Выберите JSON, чтобы сохранить фильтры вместе со строками."
+
+msgid "Could not export"
+msgstr "Не удалось экспортировать"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "Rows"
+msgstr "Строки"
+
+msgid "The stored requests the filters match, in the order of the table."
+msgstr "Сохранённые запросы, соответствующие фильтрам, в порядке таблицы."
+
+msgid "The stored rows the filters match, newest first."
+msgstr "Сохранённые строки, соответствующие фильтрам, сначала новые."
+
+msgid "Export"
+msgstr "Экспорт"
+
+msgid "Any severity"
+msgstr "Любая серьёзность"
+
+msgid "Time range"
+msgstr "Временной диапазон"
+
+msgid "Field to search"
+msgstr "Поле для поиска"
+
+msgid "e.g. example.com, 5xx"
+msgstr "например, example.com, 5xx"
+
+msgid "e.g. example.com, 5xx, /admin"
+msgstr "например, example.com, 5xx, /admin"
+
+msgid "Search value"
+msgstr "Искомое значение"
+
+msgid "Minimum Severity"
+msgstr "Минимальная серьёзность"
+
+msgid "With findings only"
+msgstr "Только со срабатываниями"
+
+msgid "Reset filters"
+msgstr "Сбросить фильтры"
+
+msgid "Filtered by"
+msgstr "Активные фильтры"
+
+msgid "Traffic inspection is turned off"
+msgstr "Анализ трафика выключен"
+
+msgid ""
+"Turn it on in the preferences. Nginx then sends every request of the sites "
+"you choose to Nginx UI, without writing log files."
+msgstr ""
+"Включите его в настройках. После этого Nginx будет отправлять в Nginx UI "
+"каждый запрос выбранных вами сайтов без записи файлов журналов."
+
+msgid "Open preferences"
+msgstr "Открыть настройки"
+
+msgid "Requests could not be stored"
+msgstr "Не удалось сохранить запросы"
+
+msgid "Traffic inspection is not running"
+msgstr "Анализ трафика не запущен"
+
+msgid "No traffic received yet"
+msgstr "Трафик ещё не поступал"
+
+msgid ""
+"Choose the sites and streams to inspect. Their requests appear here as soon "
+"as nginx serves them."
+msgstr ""
+"Выберите сайты и потоки для анализа. Их запросы появятся здесь, как только "
+"nginx их обработает."
+
+msgid "Choose sites"
+msgstr "Выбрать сайты"
+
+msgid "Some traffic was not counted"
+msgstr "Часть трафика не учтена"
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+"Временами Nginx отправлял больше, чем Nginx UI успевал прочитать. Число "
+"запросов с начала анализа, не вошедших ни в один показатель: %{n}. Работа "
+"ваших сайтов не замедлялась."
+
+msgid "Largest Requests"
+msgstr "Самые большие запросы"
+
+msgid "Could not load"
+msgstr "Не удалось загрузить"
+
+msgid "Show more"
+msgstr "Показать больше"
+
+msgid "No data in this range"
+msgstr "Нет данных за этот период"
+
+msgid "Filter by %{value}"
+msgstr "Фильтр по %{value}"
+
+msgid "%{n} selected"
+msgid_plural "%{n} selected"
+msgstr[0] "Выбрано: %{n}"
+msgstr[1] "Выбрано: %{n}"
+msgstr[2] "Выбрано: %{n}"
+
+msgid "(none)"
+msgstr "(нет)"
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "Average"
+msgstr "Среднее"
+
+msgid "95th percentile"
+msgstr "95-й процентиль"
+
+msgid "Sent"
+msgstr "Отправлено"
+
+msgid "%{n} request"
+msgid_plural "%{n} requests"
+msgstr[0] "запросов: %{n}"
+msgstr[1] "запросов: %{n}"
+msgstr[2] "запросов: %{n}"
+
+msgid "5xx"
+msgstr "5xx"
+
+msgid "4xx"
+msgstr "4xx"
+
+msgid "Flagged"
+msgstr "Подозрительных"
+
+msgid "avg"
+msgstr "ср."
+
+msgid "%{n} client"
+msgid_plural "%{n} clients"
+msgstr[0] "клиентов: %{n}"
+msgstr[1] "клиентов: %{n}"
+msgstr[2] "клиентов: %{n}"
+
+msgid "Copied %{n} row"
+msgid_plural "Copied %{n} rows"
+msgstr[0] "Скопирована %{n} строка"
+msgstr[1] "Скопированы %{n} строки"
+msgstr[2] "Скопировано %{n} строк"
+
+msgid "Time (%{example})"
+msgstr "Время (%{example})"
+
+msgid "Date and time (%{example})"
+msgstr "Дата и время (%{example})"
+
+msgid "12-hour (%{example})"
+msgstr "12-часовой формат (%{example})"
+
+msgid "Relative (5 minutes ago)"
+msgstr "Относительное (5 минут назад)"
+
+msgid "UTC (%{example})"
+msgstr "UTC (%{example})"
+
+msgid ""
+"Traffic, errors, latency and findings over time, with the top hosts, paths, "
+"clients and countries. Click any value to drill in."
+msgstr ""
+"Трафик, ошибки, задержка и срабатывания во времени, а также ведущие хосты, "
+"пути, клиенты и страны. Нажмите на любое значение, чтобы увидеть подробности."
+
+msgid ""
+"Traffic overall and per site, the busiest sites, clients and routes, and "
+"shares by status, method, country and TLS."
+msgstr ""
+"Трафик в целом и по сайтам, самые активные сайты, клиенты и маршруты, а "
+"также доли по статусу, методу, стране и TLS."
+
+msgid ""
+"Every inspected request with its headers, body, TLS and upstream timing, "
+"stored or live."
+msgstr ""
+"Каждый проанализированный запрос с заголовками, телом, данными TLS и "
+"временем ответа upstream: сохранённый или в реальном времени."
+
+msgid ""
+"Injection, traversal, probing, scanners, floods and the other detections, "
+"with their evidence."
+msgstr ""
+"Инъекции, обход каталогов, зондирование, сканеры, флуд и другие обнаруженные "
+"атаки с подтверждающими данными."
+
+msgid ""
+"Clients by risk score, what they triggered, and one click to block them."
+msgstr ""
+"Клиенты по оценке риска, вызванные ими срабатывания и блокировка одним "
+"нажатием."
+
+msgid "Choose the sites and streams to inspect, without log files or indexing."
+msgstr "Выберите сайты и потоки для анализа, без файлов журналов и индексации."
+
+msgid ""
+"Addresses, networks and countries denied by nginx, by hand or automatically "
+"in the enforce mode."
+msgstr ""
+"Адреса, сети и страны, которым nginx запрещает доступ: добавленные вручную "
+"или автоматически в режиме применения."
+
+msgid "Traffic inspection blocks"
+msgstr "Блокировки анализа трафика"
+
+msgid "Block removed"
+msgstr "Блокировка удалена"
+
+msgid "Origin"
+msgstr "Источник"
+
+msgid "Since"
+msgstr "Начало"
+
+msgid "Ends"
+msgstr "Окончание"
+
+msgid "Added"
+msgstr "Добавлено"
+
+msgid "Exception removed"
+msgstr "Исключение удалено"
+
+msgid "Blocks are recorded but not enforced"
+msgstr "Блокировки записываются, но не применяются"
+
+msgid ""
+"Nginx denies these clients once a blocklist source of traffic inspection "
+"blocks is applied to sites."
+msgstr ""
+"Nginx начнёт запрещать доступ этим клиентам, когда источник чёрного списка с "
+"блокировками анализа трафика будет применён к сайтам."
+
+msgid "The blocklist source of traffic inspection blocks is disabled."
+msgstr "Источник чёрного списка с блокировками анализа трафика отключён."
+
+msgid ""
+"The blocklist source of traffic inspection blocks is not applied to any site "
+"yet."
+msgstr ""
+"Источник чёрного списка с блокировками анализа трафика ещё не применён ни к "
+"одному сайту."
+
+msgid "Enforce on sites"
+msgstr "Применить на сайтах"
+
+msgid "Open blocklists"
+msgstr "Открыть чёрные списки"
+
+msgid "Enforced on %{n} site"
+msgid_plural "Enforced on %{n} sites"
+msgstr[0] "Применяются на %{n} сайте"
+msgstr[1] "Применяются на %{n} сайтах"
+msgstr[2] "Применяются на %{n} сайтах"
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+"Автоматическая блокировка экспериментальна и может по ошибке заблокировать "
+"обычных посетителей. Удалите блокировку, чтобы снова пустить клиента, и "
+"добавьте исключение, чтобы он больше не блокировался."
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr "Режим применения: автоблокировка включена (экспериментально)"
+
+msgid "Observe mode"
+msgstr "Режим наблюдения"
+
+msgid "Search address, country or reason"
+msgstr "Поиск по адресу, стране или причине"
+
+msgid "Remove this block?"
+msgstr "Удалить эту блокировку?"
+
+msgid "Exceptions"
+msgstr "Исключения"
+
+msgid ""
+"Clients that must always reach your sites, whatever they send. Nothing "
+"blocks them: not the enforce mode, not a block of a network or country "
+"around them."
+msgstr ""
+"Клиенты, у которых всегда должен быть доступ к вашим сайтам, что бы они ни "
+"отправляли. Их ничто не блокирует: ни режим применения, ни блокировка сети "
+"или страны, в которую они входят."
+
+msgid "About exceptions"
+msgstr "Об исключениях"
+
+msgid "No exceptions"
+msgstr "Нет исключений"
+
+msgid "Remove this exception?"
+msgstr "Удалить это исключение?"
+
+msgid "Risk Score"
+msgstr "Оценка риска"
+
+msgid "Requests"
+msgstr "Запросы"
+
+msgid "Errors"
+msgstr "Ошибки"
+
+msgid "Recent Rules"
+msgstr "Последние правила"
+
+msgid "First Seen"
+msgstr "Первое появление"
+
+msgid "Last Seen"
+msgstr "Последнее появление"
+
+msgid "Clients by Risk"
+msgstr "Клиенты по риску"
+
+msgid "Search address or rule"
+msgstr "Поиск по адресу или правилу"
+
+msgid ""
+"Scores decay by half every hour. Clients are tracked since inspection "
+"started."
+msgstr ""
+"Оценки уменьшаются вдвое каждый час. Клиенты отслеживаются с момента запуска "
+"анализа."
+
+msgid "%{n} file updated"
+msgid_plural "%{n} files updated"
+msgstr[0] "Обновлён %{n} файл"
+msgstr[1] "Обновлены %{n} файла"
+msgstr[2] "Обновлено %{n} файлов"
+
+msgid "%{n} file could not be changed"
+msgid_plural "%{n} files could not be changed"
+msgstr[0] "Не удалось изменить %{n} файл"
+msgstr[1] "Не удалось изменить %{n} файла"
+msgstr[2] "Не удалось изменить %{n} файлов"
+
+msgid "Inspected"
+msgstr "Анализируется"
+
+msgid "Partly inspected"
+msgstr "Частично анализируется"
+
+msgid "Not inspected"
+msgstr "Не анализируется"
+
+msgid "Inspection"
+msgstr "Анализ"
+
+msgid "Streams"
+msgstr "Streams"
+
+msgid ""
+"Turning inspection on adds a syslog access_log to every server block of the "
+"file; the log format is installed in nginx.conf the first time. Existing "
+"logs are kept. Nginx is tested before each change and the change is undone "
+"when the test fails."
+msgstr ""
+"При включении анализа в каждый блок server файла добавляется access_log с "
+"отправкой в syslog; при первом включении в nginx.conf добавляется формат "
+"журнала. Существующие журналы сохраняются. Перед каждым изменением "
+"конфигурация Nginx проверяется, и если проверка не пройдена, изменение "
+"отменяется."
+
+msgid "Search by name"
+msgstr "Поиск по имени"
+
+msgid "%{n} of %{total} inspected"
+msgstr "Анализируется: %{n} из %{total}"
+
+msgid "Inspect selected"
+msgstr "Анализировать выбранные"
+
+msgid "Stop inspecting selected"
+msgstr "Не анализировать выбранные"
+
+msgid "Inspect %{name}"
+msgstr "Анализировать %{name}"
+
+msgid "Configure nginx by hand"
+msgstr "Настроить nginx вручную"
+
+msgid ""
+"For configuration Nginx UI does not manage, add the format to the http block "
+"of nginx.conf and the access_log to the server blocks:"
+msgstr ""
+"Для конфигурации, которой Nginx UI не управляет, добавьте формат в блок http "
+"файла nginx.conf, а access_log — в блоки server:"
+
+msgid "Server block"
+msgstr "Блок server"
+
+msgid "Streams take a format of their own in the stream block:"
+msgstr "Для потоков нужен отдельный формат в блоке stream:"
+
+msgid "Stream server block"
+msgstr "Блок server в stream"
+
+msgid "Finding"
+msgstr "Срабатывание"
+
+msgid ""
+"New requests appear at the top. Host, client and \"with findings only\" "
+"apply; other filters apply to stored requests."
+msgstr ""
+"Новые запросы появляются сверху. Действуют фильтры по хосту, клиенту и "
+"«Только со срабатываниями»; остальные фильтры действуют для сохранённых "
+"запросов."
+
+msgid "%{n} not shown to keep up."
+msgstr "Пропущено из-за большого объёма запросов: %{n}."
+
+msgid "Load more"
+msgstr "Загрузить ещё"
+
+msgid "Severity"
+msgstr "Серьёзность"
+
+msgid "Evidence"
+msgstr "Подтверждение"
+
+msgid "Show these requests"
+msgstr "Показать эти запросы"
+
+msgid "2xx Rate"
+msgstr "Доля 2xx"
+
+msgid "Filter by 2xx"
+msgstr "Фильтр по 2xx"
+
+msgid "4xx Rate"
+msgstr "Доля 4xx"
+
+msgid "Filter by 4xx"
+msgstr "Фильтр по 4xx"
+
+msgid "5xx Rate"
+msgstr "Доля 5xx"
+
+msgid "Filter by 5xx"
+msgstr "Фильтр по 5xx"
+
+msgid "Show the clients"
+msgstr "Показать клиентов"
+
+msgid "%{size} completed"
+msgstr "Завершено: %{size}"
+
+msgid "Largest responses first"
+msgstr "Сначала самые большие ответы"
+
+msgid "Largest requests first, such as uploads"
+msgstr "Сначала самые большие запросы, например загрузки на сервер"
+
+msgid "p95 Latency"
+msgstr "Задержка p95"
+
+msgid "Slowest requests first"
+msgstr "Сначала самые медленные запросы"
+
+msgid "Show these findings"
+msgstr "Показать эти срабатывания"
+
+msgid ""
+"Counted from stored requests, which are sampled: the figures are lower than "
+"the traffic."
+msgstr ""
+"Подсчитано по сохранённым запросам, а сохраняется лишь их выборка: "
+"показатели ниже реального трафика."
+
+msgid "Filter by severity"
+msgstr "Фильтр по серьёзности"
+
+msgid "Nothing suspicious in this range."
+msgstr "За этот период ничего подозрительного."
+
+msgid "Requests by Status"
+msgstr "Запросы по статусу"
+
+msgid "Latency"
+msgstr "Задержка"
+
+msgid "Data Transferred"
+msgstr "Переданные данные"
+
+msgid "Findings over Time"
+msgstr "Срабатывания во времени"
+
+msgid "Busiest Sites"
+msgstr "Самые активные сайты"
+
+msgid "Busiest Clients"
+msgstr "Самые активные клиенты"
+
+msgid "Busiest Routes"
+msgstr "Самые активные маршруты"
+
+msgid "Busiest Upstreams"
+msgstr "Самые активные upstream"
+
+msgid "Busiest Countries"
+msgstr "Самые активные страны"
+
+msgid "Busiest User Agents"
+msgstr "Самые активные пользовательские агенты"
+
+msgid "Rank the busiest by"
+msgstr "Критерий активности"
+
+msgid ""
+"Lists and pies count stored requests, which are sampled; traffic over time "
+"and per site count every request."
+msgstr ""
+"Списки и круговые диаграммы строятся по сохранённым запросам, то есть по "
+"выборке; трафик во времени и по сайтам учитывает каждый запрос."
+
+msgid "Traffic per Site"
+msgstr "Трафик каждого сайта"
+
+msgid "Requests per Site"
+msgstr "Запросы каждого сайта"
+
+msgid "Traffic by Site"
+msgstr "Трафик по сайтам"
+
+msgid "Methods"
+msgstr "Методы"
+
+msgid "Countries"
+msgstr "Страны"
+
+msgid "TLS Protocols"
+msgstr "Протоколы TLS"
+
+msgid "Server Ports"
+msgstr "Порты сервера"
+
+msgid "Kind"
+msgstr "Тип"
+
+msgid "Method"
+msgstr "Метод"
+
+msgid "Path contains"
+msgstr "Путь содержит"
+
+msgid "TLS Protocol"
+msgstr "Протокол TLS"
+
+msgid "Server Port"
+msgstr "Порт сервера"
+
+msgid "Rule"
+msgstr "Правило"
+
+msgid "Category"
+msgstr "Категория"
+
+msgid "With Findings"
+msgstr "Со срабатываниями"
+
+msgid "Slower Than (ms)"
+msgstr "Медленнее (мс)"
+
+msgid "Larger Than"
+msgstr "Больше"
+
+msgid "Critical"
+msgstr "Критический"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Injection"
+msgstr "Инъекция"
+
+msgid "Path Traversal"
+msgstr "Обход каталогов"
+
+msgid "Cross-Site Scripting"
+msgstr "Межсайтовый скриптинг"
+
+msgid "Probing"
+msgstr "Зондирование"
+
+msgid "Scanner"
+msgstr "Сканер"
+
+msgid "Abuse"
+msgstr "Злоупотребление"
+
+msgid "Availability"
+msgstr "Доступность"
+
+msgid "Loopback"
+msgstr "Loopback"
+
+msgid "Internal"
+msgstr "Внутренняя сеть"
+
+msgid "VPN / CGNAT"
+msgstr "VPN / CGNAT"
+
+msgid "Link-local"
+msgstr "Link-local"
+
+msgid "Duration (ms)"
+msgstr "Длительность (мс)"
+
+msgid "Sent (bytes)"
+msgstr "Отправлено (байт)"
+
+msgid "Received (bytes)"
+msgstr "Получено (байт)"
+
+msgid "Severity (1 info – 5 critical)"
+msgstr "Серьёзность (1 — информация, 5 — критическая)"
+
+msgid "is"
+msgstr "равно"
+
+msgid "is not"
+msgstr "не равно"
+
+msgid "contains"
+msgstr "содержит"
+
+msgid "does not contain"
+msgstr "не содержит"
+
+msgid "starts with"
+msgstr "начинается с"
+
+msgid "ends with"
+msgstr "заканчивается на"
+
+msgid "is one of"
+msgstr "одно из"
+
+msgid "is none of"
+msgstr "ни одно из"
+
+msgid "or"
+msgstr "или"
+
+msgid "and"
+msgstr "и"
+
 msgid "Please input your E-mail!"
 msgstr "Введите ваш E-mail!"
 
@@ -10235,9 +11336,6 @@ msgstr "Среднесуточные PV"
 msgid "Avg Daily UV"
 msgstr "Среднее дневное UV"
 
-msgid "URL"
-msgstr "URL"
-
 msgid "TOP 10 URLs"
 msgstr "Топ 10 URL-адресов"
 
@@ -10395,9 +11493,6 @@ msgstr "Полнотекстовый поиск"
 msgid "Search, e.g. status:5xx ip:10.0.0.0/8 -bot"
 msgstr "Поиск, например status:5xx ip:10.0.0.0/8 -bot"
 
-msgid "Method"
-msgstr "Метод"
-
 msgid "Any"
 msgstr "Любой"
 
@@ -10422,9 +11517,6 @@ msgstr "Устройство"
 msgid "Type or select device"
 msgstr "Введите или выберите устройство"
 
-msgid "Referer"
-msgstr "Реферер"
-
 msgid "https://..."
 msgstr "https://..."
 
@@ -10433,12 +11525,6 @@ msgstr "Mozilla/5.0..."
 
 msgid "Level"
 msgstr "Уровень"
-
-msgid "Client"
-msgstr "Клиент"
-
-msgid "Request"
-msgstr "Запрос"
 
 msgid "Searched as plain text: %{tokens}"
 msgstr "Поиск как простой текст: %{tokens}"
@@ -10544,9 +11630,6 @@ msgid ""
 msgstr ""
 "Набор результатов слишком велик для точного суммирования, это значение "
 "экстраполировано на основе выборки"
-
-msgid "Traffic"
-msgstr "Трафик"
 
 msgid "Unique Pages"
 msgstr "Уникальные страницы"
@@ -10717,6 +11800,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"Целевой узел перенаправляет на другой адрес. Проверьте URL узла и сохраните "
+"его конечный адрес перед повторной попыткой."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "Целевой узел вернул недействительный ответ сопряжения."
@@ -10838,9 +11923,6 @@ msgstr "Секрет узла"
 msgid "Version"
 msgstr "Версия"
 
-msgid "Authentication"
-msgstr "Аутентификация"
-
 msgid "Accept plugin sync"
 msgstr "Принимать синхронизацию плагинов"
 
@@ -10855,9 +11937,6 @@ msgstr "Синхронизация запущена, результат буде
 
 msgid "The selected content will be pushed to: %{nodes}"
 msgstr "Выбранное содержимое будет отправлено на: %{nodes}"
-
-msgid "Streams"
-msgstr "Streams"
 
 msgid "Notification"
 msgstr "Уведомление"
@@ -11342,6 +12421,56 @@ msgstr "Каналы, получающие уведомления от Nginx UI.
 
 msgid "Terminal Start Command"
 msgstr "Терминальная команда запуска"
+
+msgid "Enable Traffic Inspection"
+msgstr "Включить анализ трафика"
+
+msgid ""
+"Starts the receiver. Choose the sites to inspect under Intelligence, "
+"Coverage."
+msgstr ""
+"Запускает приёмник. Выберите сайты для анализа в разделе «Сведения о трафике "
+"> Охват»."
+
+msgid "Listen Address"
+msgstr "Адрес прослушивания"
+
+msgid "Database"
+msgstr "База данных"
+
+msgid "Country Lookup"
+msgstr "Определение страны"
+
+msgid "Extra Request Headers"
+msgstr "Дополнительные заголовки запроса"
+
+msgid "Maximum Body Size"
+msgstr "Максимальный размер тела"
+
+msgid "Keep Requests"
+msgstr "Хранить запросы"
+
+msgid "Keep Findings and Summaries"
+msgstr "Хранить срабатывания и сводки"
+
+msgid "Maximum Database Size"
+msgstr "Максимальный размер базы данных"
+
+msgid "Stored Requests per Second"
+msgstr "Сохраняемых запросов в секунду"
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr ""
+"«Наблюдение» только записывает и оценивает; «Применение» также блокирует "
+"подозрительных клиентов и является экспериментальным."
+
+msgid "Block at Risk Score"
+msgstr "Блокировать при оценке риска"
+
+msgid "Block For"
+msgstr "Длительность блокировки"
 
 msgid "Enable Logrotate"
 msgstr "Включить Logrotate"
@@ -12809,11 +13938,14 @@ msgstr[0] "%{count} несохранённое изменение"
 msgstr[1] "%{count} несохранённых изменения"
 msgstr[2] "%{count} несохранённых изменений"
 
-msgid "Discard"
-msgstr "Отменить"
+msgid "Discard all unsaved changes?"
+msgstr "Отменить все несохранённые изменения?"
 
 msgid "Keep editing"
 msgstr "Продолжить редактирование"
+
+msgid "Discard"
+msgstr "Отменить"
 
 msgid "Search settings"
 msgstr "Поиск по настройкам"
@@ -12979,6 +14111,16 @@ msgstr "Оболочка, запускаемая веб-терминалом."
 
 msgid "Go to terminal"
 msgstr "Перейти к терминалу"
+
+msgid ""
+"Traffic inspection: what nginx sends, how long it is kept, and whether risky "
+"clients are blocked."
+msgstr ""
+"Анализ трафика: что отправляет nginx, как долго это хранится и блокируются "
+"ли подозрительные клиенты."
+
+msgid "Go to intelligence"
+msgstr "Перейти к сведениям о трафике"
 
 msgid "Logrotate"
 msgstr "Прокрутка"
@@ -13188,9 +14330,6 @@ msgstr "Это уведомление отключено"
 msgid "Failed to send test message"
 msgstr "Не удалось отправить тестовое сообщение"
 
-msgid "Database"
-msgstr "База данных"
-
 msgid "Maps"
 msgstr "Карты"
 
@@ -13222,6 +14361,145 @@ msgstr "Прокси"
 msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "Для китайских пользователей: https://cloud.nginxui.com/"
 
+msgid "Observe"
+msgstr "Наблюдение"
+
+msgid "Enforce (experimental)"
+msgstr "Применение (экспериментально)"
+
+msgid "Traffic Inspection"
+msgstr "Анализ трафика"
+
+msgid ""
+"Nginx sends each request of the inspected sites, and each session of the "
+"inspected streams, to Nginx UI over syslog. Nothing is written to log files "
+"and nothing is indexed. Requests are checked for attacks and kept in a "
+"database of their own that is pruned and vacuumed automatically."
+msgstr ""
+"Nginx отправляет в Nginx UI через syslog каждый запрос анализируемых сайтов "
+"и каждую сессию анализируемых потоков. Ничего не записывается в файлы "
+"журналов и не индексируется. Запросы проверяются на атаки и хранятся в "
+"отдельной базе данных, которая автоматически очищается и уплотняется."
+
+msgid "The UDP address nginx sends to. It must be reachable from nginx only."
+msgstr ""
+"UDP-адрес, на который nginx отправляет данные. Он должен быть доступен "
+"только для nginx."
+
+msgid "inspect.db next to app.ini"
+msgstr "inspect.db рядом с app.ini"
+
+msgid ""
+"Adds the country of the client to every request, from the country database "
+"built into Nginx UI."
+msgstr ""
+"Добавляет к каждому запросу страну клиента по базе данных стран, встроенной "
+"в Nginx UI."
+
+msgid "Capture"
+msgstr "Записываемые данные"
+
+msgid ""
+"What nginx sends besides the request line, the status, the timing and the "
+"TLS and upstream details. Known credentials are replaced before anything is "
+"stored."
+msgstr ""
+"Что nginx отправляет помимо строки запроса, статуса, времени выполнения и "
+"сведений о TLS и upstream. Известные учётные данные заменяются до сохранения."
+
+msgid ""
+"Headers to record in addition to the common ones, such as X-Api-Version."
+msgstr ""
+"Заголовки, которые нужно записывать помимо обычных, например X-Api-Version."
+
+msgid "Header names"
+msgstr "Имена заголовков"
+
+msgid ""
+"Off by default. Stores the body of uploads and form posts, never of "
+"responses."
+msgstr ""
+"По умолчанию выключено. Сохраняет тело загрузок на сервер и отправленных "
+"форм, но никогда — тело ответов."
+
+msgid ""
+"Needs $request_body in the inspection log format: turn on Request Body "
+"above. A longer body is cut to this size, not skipped. Bodies over "
+"client_body_buffer_size arrive empty."
+msgstr ""
+"Требует $request_body в формате журнала анализа: включите «Тело запроса» "
+"выше. Более длинное тело обрезается до этого размера, а не пропускается. "
+"Тела больше client_body_buffer_size приходят пустыми."
+
+msgid "Bytes"
+msgstr "Байт"
+
+msgid ""
+"The summaries count every request. Single requests are stored up to the rate "
+"below; requests with a finding or a server error are stored up to ten times "
+"that."
+msgstr ""
+"Сводки учитывают каждый запрос. Отдельные запросы сохраняются в пределах "
+"указанной ниже частоты; запросы со срабатыванием или ошибкой сервера — в "
+"пределах десятикратной."
+
+msgid "Hours"
+msgstr "Часы"
+
+msgid "When the file grows past it, the oldest requests are removed first."
+msgstr ""
+"Когда файл превышает этот размер, сначала удаляются самые старые запросы."
+
+msgid "Blocking"
+msgstr "Блокировка"
+
+msgid ""
+"Observe only records and scores. Enforce also blocks a client whose risk "
+"score reaches the threshold. Blocks reach nginx through the blocklist source "
+"of traffic inspection blocks; local, private and whitelisted addresses are "
+"never blocked automatically."
+msgstr ""
+"«Наблюдение» только записывает и оценивает. «Применение» также блокирует "
+"клиента, чья оценка риска достигает порога. Блокировки попадают в nginx "
+"через источник чёрного списка с блокировками анализа трафика; локальные, "
+"частные и внесённые в белый список адреса никогда не блокируются "
+"автоматически."
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr "Обычные посетители могут быть заблокированы по ошибке"
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+"Автоматическая блокировка экспериментальна. Другой сайт может заставить "
+"браузер посетителя отправлять запросы, похожие на атаки, а все, кто "
+"использует общий адрес, блокируются вместе."
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+"Чтобы разблокировать кого-либо, удалите блокировку в разделе «Сведения о "
+"трафике > Блокировки» и добавьте там исключение, чтобы это не повторилось. "
+"Возврат к режиму «Наблюдение» прекращает новые блокировки; существующие "
+"действуют, пока не закончатся или не будут удалены."
+
+msgid "Open blocks"
+msgstr "Открыть блокировки"
+
+msgid ""
+"A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
+"every hour."
+msgstr ""
+"Критическое срабатывание добавляет 20, высокого уровня — 10, среднего — 5. "
+"Оценки уменьшаются вдвое каждый час."
+
+msgid "Minutes"
+msgstr "Минуты"
+
 msgid ""
 "Logrotate, by default, is enabled in most mainstream Linux distributions for "
 "users who install Nginx UI on the host machine, so you don't need to modify "
@@ -13236,12 +14514,6 @@ msgstr ""
 "устанавливают Nginx UI с использованием Docker-контейнеров, вы можете "
 "вручную включить эту опцию. Планировщик задач crontab Nginx UI будет "
 "выполнять команду logrotate с интервалом, который вы установите в минутах."
-
-msgid "Minutes"
-msgstr "Минуты"
-
-msgid "Listen Address"
-msgstr "Адрес прослушивания"
 
 msgid "Enter a valid IPv4 address"
 msgstr "Введите корректный IPv4-адрес"
@@ -13379,14 +14651,20 @@ msgstr ""
 msgid "Context window"
 msgstr "контекстное окно"
 
-msgid "tokens"
-msgstr "токены"
-
 msgid "Maximum output"
 msgstr "максимальный вывод"
 
+msgid "API input modalities"
+msgstr "типы входных данных API"
+
+msgid "Thinking modes"
+msgstr "режимы размышления"
+
 msgid "Pricing per million tokens"
 msgstr "Цены за миллион токенов"
+
+msgid "tokens"
+msgstr "токены"
 
 msgid "Global"
 msgstr "Глобальный"
@@ -13399,6 +14677,15 @@ msgstr "Всегда включено"
 
 msgid "Input"
 msgstr "Ввод"
+
+msgid "Output"
+msgstr "Вывод"
+
+msgid "Cache read"
+msgstr "Чтение кэша"
+
+msgid "Cache write"
+msgstr "Запись кэша"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"
@@ -13441,9 +14728,6 @@ msgid "To use a local large model, deploy it with ollama, vllm or lmdeploy. "
 msgstr ""
 "Чтобы использовать локальную большую модель, разверните ее с помощью ollama, "
 "vllm или lmdeploy."
-
-msgid "Connection"
-msgstr "Подключение"
 
 msgid "Regional endpoints"
 msgstr "Региональные эндпоинты"
@@ -13889,6 +15173,9 @@ msgstr "Имя записи"
 
 msgid "Automatically extracted from server_name"
 msgstr "Автоматически извлечено из server_name"
+
+msgid "No name in server_name belongs to this domain"
+msgstr "Ни одно имя в server_name не относится к этому домену"
 
 msgid "IP Address / Target"
 msgstr "IP-адрес / Цель"
@@ -14375,14 +15662,21 @@ msgstr ""
 "Примечание: если файл конфигурации содержит другие конфигурации или "
 "сертификаты, "
 
-msgid "DNS record linked and server_name updated: %{name}"
-msgstr "DNS-запись связана и server_name обновлен: %{name}"
+msgid "DNS record linked: %{names}"
+msgstr "DNS-запись связана: %{names}"
+
+msgid ""
+"DNS record linked. The configuration text was not changed. Add to "
+"server_name: %{names}"
+msgstr ""
+"DNS-запись связана. Текст конфигурации не изменён. Добавьте в server_name: %"
+"{names}"
+
+msgid "DNS record linked. Added to server_name: %{names}"
+msgstr "DNS-запись связана. Добавлено в server_name: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNS-запись успешно пересоздана"
-
-msgid "Site configuration updated with recreated DNS record"
-msgstr "Конфигурация сайта обновлена с пересозданной DNS-записью"
 
 msgid "Failed to recreate DNS record"
 msgstr "Не удалось воссоздать запись DNS"
@@ -15152,9 +16446,6 @@ msgstr "(заменяет %{version})"
 msgid "Capabilities"
 msgstr "Возможности"
 
-msgid "None"
-msgstr "Нет"
-
 msgid "Recommended memory"
 msgstr "Рекомендуемый объём памяти"
 
@@ -15235,9 +16526,6 @@ msgstr "Нет плагинов, соответствующих поиску"
 
 msgid "The catalog is empty"
 msgstr "Каталог пуст"
-
-msgid "Failed to load the plugin marketplace"
-msgstr "Не удалось загрузить маркетплейс плагинов"
 
 msgid "Reloading the catalog"
 msgstr "Перезагрузка каталога"
@@ -15498,9 +16786,6 @@ msgid ""
 msgstr ""
 "Одобряйте, только если доверяете автору. Одобрение записывается и "
 "запрашивается снова при каждом изменении запрашиваемых разрешений."
-
-msgid "Overview"
-msgstr "Обзор"
 
 msgid "In sync"
 msgstr "Синхронизирован"
@@ -16269,14 +17554,8 @@ msgstr ""
 "включать и выключать здесь. Блок внутри сайта можно преобразовать в общую "
 "группу, которую смогут использовать и другие сайты."
 
-msgid "30 days"
-msgstr "30 дней"
-
 msgid "All access logs"
 msgstr "Все журналы доступа"
-
-msgid "Requests"
-msgstr "Запросы"
 
 msgid "5xx Errors"
 msgstr "Ошибки 5xx"
@@ -16305,9 +17584,6 @@ msgstr "Открыть список журналов"
 
 msgid "Access log"
 msgstr "Журнал доступа"
-
-msgid "Time range"
-msgstr "Временной диапазон"
 
 msgid "Logs that do not record upstream servers: %{count}"
 msgstr "Журналы, в которых не записываются серверы upstream: %{count}"
@@ -16461,6 +17737,20 @@ msgstr "Одна панель"
 
 msgid "Split view"
 msgstr "Разделённый вид"
+
+#~ msgid "Server name is controlled by linked DNS record"
+#~ msgstr "Имя сервера контролируется связанной DNS-записью"
+
+#~ msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
+#~ msgstr ""
+#~ "Невозможно удалить server_name, пока DNS связан. Сначала разорвите связь "
+#~ "DNS."
+
+#~ msgid "DNS record linked and server_name updated: %{name}"
+#~ msgstr "DNS-запись связана и server_name обновлен: %{name}"
+
+#~ msgid "Site configuration updated with recreated DNS record"
+#~ msgstr "Конфигурация сайта обновлена с пересозданной DNS-записью"
 
 #~ msgid ""
 #~ "The certificate for the domain is checked every 30 minutes and renewed "

@@ -9,9 +9,17 @@ ordinary DNS records in DNS Domains and the site editor. It is independent of
 [`dns01`](./dns01.md): implementing record management alone does not provide
 ACME DNS-01 challenges.
 
+::: warning Requires Nginx UI v3.5.0
+Nginx UI v3.4.0 and earlier do not know this capability and reject the whole
+plugin with `unknown capability "dns.records"`. Set
+[`min_nginx_ui_version`](../versioning.md#the-minimum-nginx-ui-version) to
+`3.5.0`, so that the plugin states which release it needs.
+:::
+
 ## Declaring a Provider
 
 ```json [plugin.json]
+"min_nginx_ui_version": "3.5.0",
 "capabilities": ["dns.records"],
 "permissions": ["network"],
 "dns_records": {
@@ -52,9 +60,9 @@ A credential records its plugin owner; if a different plugin takes over the
 code, edit the credential and explicitly confirm the new owner before it can
 receive the stored values. Review the owner carefully: confirmation permits
 that plugin to use the credential. A credential without a recorded owner needs
-this confirmation too before a plugin can manage records with it. When a credential is switched to another
-provider, only the values named by the form of the new provider are kept, see
-[Switching the Provider](./dns01.md#switching-the-provider).
+this confirmation too before a plugin can manage records with it. When a
+credential is switched to another provider, only the values named by the form
+of the new provider are kept, see [Switching the Provider](./dns01.md#switching-the-provider).
 
 ## Methods
 

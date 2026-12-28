@@ -38,6 +38,7 @@ Nginx UI 啟動可執行檔，並透過進程的標準輸入和標準輸出與�
 | 能力 | 外掛做什麼 | 頁面 |
 | --- | --- | --- |
 | `dns01` | 透過 DNS 服務商發佈 ACME DNS-01 驗證所需的 TXT 記錄。 | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | 列出、建立、更新和刪除 DNS 服務商處的 DNS 記錄。需要 Nginx UI v3.5.0。 | [DNS 記錄管理](./capabilities/dns-records.md) |
 | `http` | 在 Nginx UI 的身分驗證之後提供 HTTP API 或頁面。 | [HTTP 介面](./http.md) |
 | `notify` | 透過聊天服務、推播閘道或告警系統傳送 Nginx UI 的通知。 | [通知通道](./capabilities/notify.md) |
 | `probe` | 加入網站健康檢查的類型。 | [健康檢查](./capabilities/probe.md) |

@@ -38,6 +38,7 @@ Nginx UI 启动可执行文件，并通过进程的标准输入和标准输出�
 | 能力 | 插件做什么 | 页面 |
 | --- | --- | --- |
 | `dns01` | 通过 DNS 服务商发布 ACME DNS-01 验证所需的 TXT 记录。 | [DNS-01](./capabilities/dns01.md) |
+| `dns.records` | 列出、创建、更新和删除 DNS 服务商处的 DNS 记录。需要 Nginx UI v3.5.0。 | [DNS 记录管理](./capabilities/dns-records.md) |
 | `http` | 在 Nginx UI 的身份验证之后提供 HTTP API 或页面。 | [HTTP 接口](./http.md) |
 | `notify` | 通过聊天服务、推送网关或告警系统发送 Nginx UI 的通知。 | [通知渠道](./capabilities/notify.md) |
 | `probe` | 添加网站健康检查的类型。 | [健康检查](./capabilities/probe.md) |

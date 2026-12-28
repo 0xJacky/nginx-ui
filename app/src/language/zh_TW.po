@@ -496,6 +496,12 @@ msgstr "沒有符合的檔案"
 msgid "Not used"
 msgstr "未使用"
 
+msgid "No compatible DNS plugins are available to install."
+msgstr "沒有可安裝的相容 DNS 外掛。"
+
+msgid "Failed to load the plugin marketplace"
+msgstr "載入外掛市集失敗"
+
 msgid "not installed"
 msgstr "尚未安裝"
 
@@ -555,20 +561,17 @@ msgstr "安裝 DNS-01 外掛"
 msgid "Install plugin"
 msgstr "安裝外掛"
 
-msgid "Select plugin"
-msgstr "選擇外掛"
-
-msgid "No compatible DNS plugins are available to install."
-msgstr "沒有可安裝的相容 DNS 外掛。"
-
-msgid "%{provider} supports DNS record management in DNS Domains but not ACME DNS-01 certificate challenges."
-msgstr "%{provider} 支援在 DNS 網域中管理記錄，但不支援 ACME DNS-01 憑證驗證。"
-
 msgid "Enable plugin"
 msgstr "啟用外掛"
 
 msgid "Go to System > Plugins"
 msgstr "前往「系統 > 外掛」"
+
+msgid "Select plugin"
+msgstr "選擇外掛"
+
+msgid "Continue"
+msgstr "繼續"
 
 msgid "Name cannot be empty"
 msgstr "名稱不能為空"
@@ -1153,14 +1156,8 @@ msgstr "指令"
 msgid "Saved successfully"
 msgstr "儲存成功"
 
-msgid "Server name is controlled by linked DNS record"
-msgstr "伺服器名稱由關聯的 DNS 記錄控制"
-
 msgid "Are you sure you want to remove this directive?"
 msgstr "您確定要刪除這條指令嗎？"
-
-msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
-msgstr "DNS 連結時無法刪除 server_name。請先清除 DNS 連結。"
 
 msgid "Comments"
 msgstr "備註"
@@ -1485,6 +1482,15 @@ msgid ""
 "{previous_path} to it"
 msgstr ""
 "憑證 %{name} 現已儲存在 %{path}，請將載入 %{previous_path} 的站點指向它"
+
+msgid "Old Certificate Not Revoked"
+msgstr "舊憑證未撤銷"
+
+msgid ""
+"The new certificate %{name} was issued, but the old one could not be revoked "
+"and may stay valid until it expires: %{error}"
+msgstr ""
+"新憑證 %{name} 已簽發，但舊憑證未能撤銷，在到期前可能仍然有效：%{error}"
 
 msgid "Sync Certificate Error"
 msgstr "同步憑證錯誤"
@@ -2154,9 +2160,6 @@ msgstr "MFA 設定已完成。請在繼續之前儲存您的復原代碼。"
 
 msgid "Download"
 msgstr "下載"
-
-msgid "Continue"
-msgstr "繼續"
 
 msgid "MFA session expired. Please sign in again."
 msgstr "MFA 會話已過期。請重新登入。"
@@ -3064,6 +3067,25 @@ msgid ""
 "steps after that, see the log of Nginx UI"
 msgstr "憑證已簽發並儲存，但內部錯誤中斷了後續步驟，請查看 Nginx UI 的日誌"
 
+msgid ""
+"The revocation stopped because of an internal error, see the log of Nginx "
+"UI; the certificate may still be valid"
+msgstr "撤銷因內部錯誤而中斷，請查看 Nginx UI 的日誌；憑證可能仍然有效"
+
+msgid ""
+"The database of Nginx UI holds no copy of the certificate, so it cannot be "
+"revoked"
+msgstr "Nginx UI 的資料庫中沒有該憑證的副本，因此無法撤銷"
+
+msgid ""
+"The renewal stopped because of an internal error, see the log of Nginx UI"
+msgstr "續簽因內部錯誤而中斷，請查看 Nginx UI 的日誌"
+
+msgid ""
+"Sending the certificate to the nodes stopped because of an internal error, "
+"see the log of Nginx UI"
+msgstr "向節點傳送憑證因內部錯誤而中斷，請查看 Nginx UI 的日誌"
+
 msgid "Path is not under the nginx conf dir"
 msgstr "路徑不在 Nginx 設定目錄下"
 
@@ -3409,6 +3431,41 @@ msgstr "憑證未就緒：{0}"
 msgid "Not implemented"
 msgstr "尚未實作"
 
+msgid "Not an address or network that can be blocked"
+msgstr "不是可以封鎖的位址或網段"
+
+msgid "The network contains your own address"
+msgstr "該網段包含你自己的位址"
+
+msgid "The network contains the loopback address"
+msgstr "該網段包含迴路位址"
+
+msgid "Not a two-letter country code"
+msgstr "不是兩個字母的國家代碼"
+
+msgid "Country blocks need the GeoLite database, download it first"
+msgstr "封鎖國家需要 GeoLite 資料庫，請先下載"
+
+msgid "The address or network is in the exceptions"
+msgstr "該位址或網段在例外中"
+
+msgid ""
+"Traffic inspection is not running, enable it in the inspect section of the "
+"settings"
+msgstr "流量檢測未執行，請在設定的 inspect 部分啟用"
+
+msgid "The event is not, or no longer, stored"
+msgstr "該事件未保存或已被清除"
+
+msgid "Invalid filter"
+msgstr "無效的篩選條件"
+
+msgid "Unknown dimension"
+msgstr "未知的維度"
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr "請求的路徑和 User-Agent 僅對管理員顯示"
+
 msgid "Code completion is not enabled"
 msgstr "程式碼補全未啟用"
 
@@ -3489,6 +3546,8 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"遠端節點上外掛的 HTTP 介面不接受服務權杖。請使用該節點自己的服務權杖直接呼叫"
+"該節點"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr "日誌解析器未初始化；使用前請呼叫 indexer.InitLogParser()"
@@ -3819,6 +3878,11 @@ msgstr "部署目標欄位 {0} 為必填"
 
 msgid "Plugin http redirect leaves its own http route"
 msgstr "外掛的 HTTP 重新導向超出了其自身的 HTTP 路由"
+
+msgid ""
+"DNS credential belongs to a different plugin; confirm the current provider "
+"in the credential editor"
+msgstr "DNS 認證屬於其他外掛；請在認證編輯器中確認目前的提供商"
 
 msgid "Plugin marketplace is disabled"
 msgstr "外掛市集已停用"
@@ -5112,6 +5176,18 @@ msgstr ""
 "%{name} 的憑證或私鑰檔案遺失或無法讀取；請在憑證管理中修復，或選擇其他憑證"
 
 msgid ""
+"The certificate was renewed or issued again after you asked to revoke it, so "
+"nothing was revoked or deleted. Check the certificate before you try again."
+msgstr ""
+"在你要求撤銷之後，該憑證已續簽或重新簽發，因此沒有撤銷或刪除任何內容。請先檢"
+"查憑證，然後再重試。"
+
+msgid ""
+"The certificate was revoked, but it is being issued again, so its record was "
+"kept"
+msgstr "憑證已撤銷，但正在重新簽發，因此保留了它的記錄"
+
+msgid ""
 "The domain has DNS address records, but the local addresses of this server "
 "could not be compared."
 msgstr "該網域存在 DNS 位址記錄，但無法與此伺服器的本機位址進行比對。"
@@ -5261,6 +5337,12 @@ msgstr "[Nginx UI] 正在設定 DNS01 驗證提供者"
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
 msgstr "[Nginx UI] 正在設定 HTTP01 驗證提供者"
+
+msgid ""
+"[Nginx UI] The new certificate was issued, but the old one could not be "
+"revoked and may stay valid until it expires: %{error}"
+msgstr ""
+"[Nginx UI] 新憑證已簽發，但舊憑證未能撤銷，在到期前可能仍然有效：%{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] 正在將證書私鑰寫入磁碟"
@@ -5703,6 +5785,30 @@ msgstr "找不到頁面"
 
 msgid "Ingresses"
 msgstr "Ingress"
+
+msgid "Intelligence"
+msgstr "流量情報"
+
+msgid "Overview"
+msgstr "概覽"
+
+msgid "Traffic"
+msgstr "流量"
+
+msgid "Events"
+msgstr "事件"
+
+msgid "Findings"
+msgstr "檢測結果"
+
+msgid "Clients"
+msgstr "用戶端"
+
+msgid "Coverage"
+msgstr "覆蓋率"
+
+msgid "Blocks"
+msgstr "封鎖"
 
 msgid "Namespaces"
 msgstr "命名空間"
@@ -8313,10 +8419,33 @@ msgstr ""
 msgid "You can also add a monitor for any other URL."
 msgstr "您也可以為任何其他 URL 新增監控。"
 
+msgid "the built-in provider"
+msgstr "內建提供商"
+
+msgid "Confirm DNS provider ownership change"
+msgstr "確認 DNS 提供商歸屬變更"
+
+msgid ""
+"The provider is now owned by %{owner}. Confirming allows it to use the "
+"credentials stored here."
+msgstr "此提供商現在歸 %{owner} 所有。確認後，它將可以使用此處儲存的認證。"
+
+msgid "Confirm DNS provider for the first time"
+msgstr "首次確認 DNS 提供商"
+
+msgid ""
+"Confirm %{owner} as the provider allowed to use the credentials stored here."
+msgstr "確認允許 %{owner} 使用此處儲存的認證。"
+
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
 "DNS Domains."
 msgstr "選擇 DNS 提供商後，將顯示其是否支援 DNS Domains 中的 DNS 記錄管理。"
+
+msgid ""
+"%{provider} supports DNS record management in DNS Domains but not ACME "
+"DNS-01 certificate challenges."
+msgstr "%{provider} 支援在 DNS 網域中管理記錄，但不支援 ACME DNS-01 憑證驗證。"
 
 msgid ""
 "%{provider} can be used for ACME DNS-01 certificate challenges and DNS "
@@ -8510,6 +8639,12 @@ msgstr "選取要更新的 A/AAAA 記錄"
 msgid "Interval (seconds)"
 msgstr "間隔（秒）"
 
+msgid "Failed to load DNS credential"
+msgstr "載入 DNS 認證失敗"
+
+msgid "Confirm"
+msgstr "確認"
+
 msgid "DNS Credentials"
 msgstr "DNS 認證"
 
@@ -8639,9 +8774,6 @@ msgstr "共享值"
 
 msgid "Names"
 msgstr "名稱"
-
-msgid "Coverage"
-msgstr "覆蓋率"
 
 msgid "Result"
 msgstr "結果"
@@ -9210,6 +9342,907 @@ msgstr "搜尋 Ingress"
 msgid "No ingress matches the filter"
 msgstr "沒有符合篩選條件的 Ingress"
 
+msgid "Only administrators can filter by path and user agent"
+msgstr "只有管理員可以按路徑和 User-Agent 篩選"
+
+msgid "Remove that filter above to see the traffic."
+msgstr "移除上方的該篩選條件即可檢視流量。"
+
+msgid "24 hours"
+msgstr "24 小時"
+
+msgid "30 days"
+msgstr "30 天"
+
+msgid "Until removed"
+msgstr "直到移除"
+
+msgid "Block"
+msgstr "封鎖"
+
+msgid "Address or network"
+msgstr "位址或網段"
+
+msgid "Country"
+msgstr "國家"
+
+msgid ""
+"Blocking countries needs the GeoLite database, which can be downloaded in "
+"the preferences."
+msgstr "封鎖國家需要 GeoLite 資料庫，可在偏好設定中下載。"
+
+msgid "Country code"
+msgstr "國家代碼"
+
+msgid "Two letters, such as DE or US."
+msgstr "兩個字母，例如 DE 或 US。"
+
+msgid "Duration"
+msgstr "時長"
+
+msgid "Time format"
+msgstr "時間格式"
+
+msgid "Date format"
+msgstr "日期格式"
+
+msgid "Columns"
+msgstr "欄"
+
+msgid "Move left"
+msgstr "左移"
+
+msgid "Move right"
+msgstr "右移"
+
+msgid "Drag a header edge to resize."
+msgstr "拖曳表頭邊緣可調整寬度。"
+
+msgid "Table settings"
+msgstr "表格設定"
+
+msgid "All (and)"
+msgstr "全部（且）"
+
+msgid "Any (or)"
+msgstr "任一（或）"
+
+msgid "Comma-separated values"
+msgstr "以逗號分隔的值"
+
+msgid "e.g. 404 or 4xx"
+msgstr "例如 404 或 4xx"
+
+msgid "A number"
+msgstr "一個數字"
+
+msgid "Filter conditions"
+msgstr "篩選條件"
+
+msgid "Match"
+msgstr "符合"
+
+msgid "of these groups"
+msgstr "以下條件群組"
+
+msgid "Group %{n}: match"
+msgstr "第 %{n} 組：符合"
+
+msgid "Remove group"
+msgstr "移除群組"
+
+msgid "Remove condition"
+msgstr "移除條件"
+
+msgid "Add condition"
+msgstr "新增條件"
+
+msgid "Add group"
+msgstr "新增群組"
+
+msgid "Clear conditions"
+msgstr "清除條件"
+
+msgid "Could not copy"
+msgstr "無法複製"
+
+msgid "Copy %{value}"
+msgstr "複製 %{value}"
+
+msgid "Transferring"
+msgstr "傳輸中"
+
+msgid "The bytes of each minute, a long download counted over the time it ran"
+msgstr "每分鐘的位元組數，長時間下載按其持續時間分攤統計"
+
+msgid "Completed"
+msgstr "已完成"
+
+msgid "The whole size of the requests that ended in each minute"
+msgstr "每分鐘內結束的請求的完整大小"
+
+msgid "Request"
+msgstr "請求"
+
+msgid "Copy as JSON"
+msgstr "複製為 JSON"
+
+msgid "This request is no longer stored"
+msgstr "此請求已不再保存"
+
+msgid ""
+"Requests are kept for the retention set in the preferences; their findings "
+"and summaries stay longer."
+msgstr "請求按偏好設定中的保留時間保存；其檢測結果和彙總資料保留更久。"
+
+msgid "This client"
+msgstr "此用戶端"
+
+msgid "This host"
+msgstr "此主機"
+
+msgid "Add this client to the exceptions, so that it is never blocked"
+msgstr "將此用戶端新增到例外，使其永不被封鎖"
+
+msgid "Never block"
+msgstr "永不封鎖"
+
+msgid "Block client"
+msgstr "封鎖用戶端"
+
+msgid "Session"
+msgstr "工作階段"
+
+msgid "Client"
+msgstr "用戶端"
+
+msgid "Proxy Protocol"
+msgstr "PROXY 協定"
+
+msgid "Used"
+msgstr "已使用"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Request Size"
+msgstr "請求大小"
+
+msgid "Referer"
+msgstr "來源"
+
+msgid "Authentication"
+msgstr "認證"
+
+msgid "Request ID"
+msgstr "請求 ID"
+
+msgid "Connection"
+msgstr "連線"
+
+msgid "request %{n}"
+msgstr "第 %{n} 個請求"
+
+msgid "Transport"
+msgstr "傳輸層協定"
+
+msgid "Received"
+msgstr "已接收"
+
+msgid "SNI (preread)"
+msgstr "SNI（預讀）"
+
+msgid "ALPN (preread)"
+msgstr "ALPN（預讀）"
+
+msgid "Cipher"
+msgstr "加密套件"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "Session Reused"
+msgstr "工作階段重用"
+
+msgid "Connect"
+msgstr "連線"
+
+msgid "First Header"
+msgstr "首個回應標頭"
+
+msgid "First Byte"
+msgstr "首位元組"
+
+msgid "Response"
+msgstr "回應"
+
+msgid "Request Headers"
+msgstr "請求標頭"
+
+msgid "Response Headers"
+msgstr "回應標頭"
+
+msgid "Cut to the maximum body size. Findings cover the part shown."
+msgstr "已截斷至請求本文大小上限。檢測結果只涵蓋顯示的部分。"
+
+msgid "Truncated"
+msgstr "已截斷"
+
+msgid ""
+"Credentials in headers, query strings and bodies are replaced before they "
+"are stored."
+msgstr "請求標頭、查詢字串和請求本文中的認證資訊會在保存前被取代。"
+
+msgid "Exception added, %{n} block inside it removed"
+msgid_plural "Exception added, %{n} blocks inside it removed"
+msgstr[0] "已新增例外，並移除其中的 %{n} 筆封鎖"
+
+msgid "Exception added"
+msgstr "已新增例外"
+
+msgid "Add exception"
+msgstr "新增例外"
+
+msgid ""
+"Never blocked, also inside a blocked network or country. Blocks inside it "
+"are removed."
+msgstr "永不封鎖，即使位於被封鎖的網段或國家內。其中的封鎖會被移除。"
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "TSV"
+msgstr "TSV"
+
+msgid "JSON"
+msgstr "JSON"
+
+msgid "NDJSON (one object a line)"
+msgstr "NDJSON（每行一個物件）"
+
+msgid "Up to %{n} rows"
+msgstr "最多 %{n} 列"
+
+msgid "The filters come first, then the rows."
+msgstr "篩選條件在前，隨後是各列資料。"
+
+msgid "The first line holds the filters."
+msgstr "第一行為篩選條件。"
+
+msgid "Choose JSON to keep the filters with the rows."
+msgstr "如需將篩選條件與資料一起保存，請選擇 JSON。"
+
+msgid "Could not export"
+msgstr "無法匯出"
+
+msgid "Format"
+msgstr "格式"
+
+msgid "Rows"
+msgstr "列數"
+
+msgid "The stored requests the filters match, in the order of the table."
+msgstr "符合篩選條件的已保存請求，按表格中的順序排列。"
+
+msgid "The stored rows the filters match, newest first."
+msgstr "符合篩選條件的已保存資料，從新到舊排列。"
+
+msgid "Export"
+msgstr "匯出"
+
+msgid "Any severity"
+msgstr "任意嚴重程度"
+
+msgid "Time range"
+msgstr "時間範圍"
+
+msgid "Field to search"
+msgstr "搜尋欄位"
+
+msgid "e.g. example.com, 5xx"
+msgstr "例如 example.com、5xx"
+
+msgid "e.g. example.com, 5xx, /admin"
+msgstr "例如 example.com、5xx、/admin"
+
+msgid "Search value"
+msgstr "搜尋值"
+
+msgid "Minimum Severity"
+msgstr "最低嚴重程度"
+
+msgid "With findings only"
+msgstr "僅含檢測結果"
+
+msgid "Reset filters"
+msgstr "重設篩選"
+
+msgid "Filtered by"
+msgstr "篩選條件"
+
+msgid "Traffic inspection is turned off"
+msgstr "流量檢測已關閉"
+
+msgid ""
+"Turn it on in the preferences. Nginx then sends every request of the sites "
+"you choose to Nginx UI, without writing log files."
+msgstr ""
+"請在偏好設定中開啟。之後 Nginx 會將所選站點的每個請求傳送給 Nginx UI，而不寫"
+"入日誌檔案。"
+
+msgid "Open preferences"
+msgstr "開啟偏好設定"
+
+msgid "Requests could not be stored"
+msgstr "部分請求未能保存"
+
+msgid "Traffic inspection is not running"
+msgstr "流量檢測未執行"
+
+msgid "No traffic received yet"
+msgstr "尚未收到流量"
+
+msgid ""
+"Choose the sites and streams to inspect. Their requests appear here as soon "
+"as nginx serves them."
+msgstr "請選擇要檢測的站點和串流。Nginx 處理其請求後，會立即顯示在此處。"
+
+msgid "Choose sites"
+msgstr "選擇站點"
+
+msgid "Some traffic was not counted"
+msgstr "部分流量未計入統計"
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+"Nginx 傳送資料的速度有時超過了 Nginx UI 的讀取速度：檢測啟動以來，有 %{n} 個"
+"請求未計入任何統計資料。你的站點沒有因此變慢。"
+
+msgid "Largest Requests"
+msgstr "最大的請求"
+
+msgid "Could not load"
+msgstr "無法載入"
+
+msgid "Show more"
+msgstr "顯示更多"
+
+msgid "No data in this range"
+msgstr "此時間範圍內沒有資料"
+
+msgid "Filter by %{value}"
+msgstr "按 %{value} 篩選"
+
+msgid "%{n} selected"
+msgid_plural "%{n} selected"
+msgstr[0] "已選擇 %{n} 項"
+
+msgid "(none)"
+msgstr "（無）"
+
+msgid "Other"
+msgstr "其他"
+
+msgid "Average"
+msgstr "平均值"
+
+msgid "95th percentile"
+msgstr "第 95 百分位"
+
+msgid "Sent"
+msgstr "已傳送"
+
+msgid "%{n} request"
+msgid_plural "%{n} requests"
+msgstr[0] "%{n} 個請求"
+
+msgid "5xx"
+msgstr "5xx"
+
+msgid "4xx"
+msgstr "4xx"
+
+msgid "Flagged"
+msgstr "已標記"
+
+msgid "avg"
+msgstr "平均"
+
+msgid "%{n} client"
+msgid_plural "%{n} clients"
+msgstr[0] "%{n} 個用戶端"
+
+msgid "Copied %{n} row"
+msgid_plural "Copied %{n} rows"
+msgstr[0] "已複製 %{n} 列"
+
+msgid "Time (%{example})"
+msgstr "時間（%{example}）"
+
+msgid "Date and time (%{example})"
+msgstr "日期和時間（%{example}）"
+
+msgid "12-hour (%{example})"
+msgstr "12 小時制（%{example}）"
+
+msgid "Relative (5 minutes ago)"
+msgstr "相對時間（5 分鐘前）"
+
+msgid "UTC (%{example})"
+msgstr "UTC（%{example}）"
+
+msgid ""
+"Traffic, errors, latency and findings over time, with the top hosts, paths, "
+"clients and countries. Click any value to drill in."
+msgstr ""
+"流量、錯誤、延遲和檢測結果隨時間的變化，以及排名靠前的主機、路徑、用戶端和國"
+"家。點擊任意值可深入檢視。"
+
+msgid ""
+"Traffic overall and per site, the busiest sites, clients and routes, and "
+"shares by status, method, country and TLS."
+msgstr ""
+"總體和各站點的流量，最繁忙的站點、用戶端和路由，以及按狀態、方法、國家和 TLS "
+"劃分的佔比。"
+
+msgid ""
+"Every inspected request with its headers, body, TLS and upstream timing, "
+"stored or live."
+msgstr ""
+"每個被檢測的請求及其請求標頭、請求本文、TLS 和上游耗時，可檢視已保存的或即時"
+"的請求。"
+
+msgid ""
+"Injection, traversal, probing, scanners, floods and the other detections, "
+"with their evidence."
+msgstr "注入、路徑穿越、探測、掃描器、洪泛及其他檢測結果，並附有證據。"
+
+msgid ""
+"Clients by risk score, what they triggered, and one click to block them."
+msgstr "按風險分數排列的用戶端、其觸發的規則，以及一鍵封鎖。"
+
+msgid "Choose the sites and streams to inspect, without log files or indexing."
+msgstr "選擇要檢測的站點和串流，無需日誌檔案或索引。"
+
+msgid ""
+"Addresses, networks and countries denied by nginx, by hand or automatically "
+"in the enforce mode."
+msgstr ""
+"被 Nginx 拒絕的位址、網段和國家，可手動新增，也可在執行模式下自動新增。"
+
+msgid "Traffic inspection blocks"
+msgstr "流量檢測封鎖"
+
+msgid "Block removed"
+msgstr "封鎖已移除"
+
+msgid "Origin"
+msgstr "來源"
+
+msgid "Since"
+msgstr "開始時間"
+
+msgid "Ends"
+msgstr "結束時間"
+
+msgid "Added"
+msgstr "新增時間"
+
+msgid "Exception removed"
+msgstr "例外已移除"
+
+msgid "Blocks are recorded but not enforced"
+msgstr "封鎖已記錄，但尚未執行"
+
+msgid ""
+"Nginx denies these clients once a blocklist source of traffic inspection "
+"blocks is applied to sites."
+msgstr "將流量檢測封鎖的封鎖清單來源套用到站點後，Nginx 才會拒絕這些用戶端。"
+
+msgid "The blocklist source of traffic inspection blocks is disabled."
+msgstr "流量檢測封鎖的封鎖清單來源已停用。"
+
+msgid ""
+"The blocklist source of traffic inspection blocks is not applied to any site "
+"yet."
+msgstr "流量檢測封鎖的封鎖清單來源尚未套用到任何站點。"
+
+msgid "Enforce on sites"
+msgstr "在站點上執行"
+
+msgid "Open blocklists"
+msgstr "開啟封鎖清單"
+
+msgid "Enforced on %{n} site"
+msgid_plural "Enforced on %{n} sites"
+msgstr[0] "已在 %{n} 個站點上執行"
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+"自動封鎖是實驗性功能，可能會誤封一般訪客。移除封鎖即可重新放行該用戶端；新增"
+"例外可避免其再次被封鎖。"
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr "執行模式：自動封鎖已開啟（實驗性）"
+
+msgid "Observe mode"
+msgstr "觀察模式"
+
+msgid "Search address, country or reason"
+msgstr "搜尋位址、國家或原因"
+
+msgid "Remove this block?"
+msgstr "移除此封鎖？"
+
+msgid "Exceptions"
+msgstr "例外"
+
+msgid ""
+"Clients that must always reach your sites, whatever they send. Nothing "
+"blocks them: not the enforce mode, not a block of a network or country "
+"around them."
+msgstr ""
+"無論傳送什麼內容都必須能存取你站點的用戶端。任何機制都不會封鎖它們：執行模式"
+"不會，包含它們的網段或國家封鎖也不會。"
+
+msgid "About exceptions"
+msgstr "關於例外"
+
+msgid "No exceptions"
+msgstr "沒有例外"
+
+msgid "Remove this exception?"
+msgstr "移除此例外？"
+
+msgid "Risk Score"
+msgstr "風險分數"
+
+msgid "Requests"
+msgstr "請求數"
+
+msgid "Errors"
+msgstr "錯誤"
+
+msgid "Recent Rules"
+msgstr "最近的規則"
+
+msgid "First Seen"
+msgstr "首次出現"
+
+msgid "Last Seen"
+msgstr "最近出現"
+
+msgid "Clients by Risk"
+msgstr "按風險排列的用戶端"
+
+msgid "Search address or rule"
+msgstr "搜尋位址或規則"
+
+msgid ""
+"Scores decay by half every hour. Clients are tracked since inspection "
+"started."
+msgstr "分數每小時減半。自檢測啟動後開始追蹤用戶端。"
+
+msgid "%{n} file updated"
+msgid_plural "%{n} files updated"
+msgstr[0] "已更新 %{n} 個檔案"
+
+msgid "%{n} file could not be changed"
+msgid_plural "%{n} files could not be changed"
+msgstr[0] "%{n} 個檔案無法變更"
+
+msgid "Inspected"
+msgstr "已檢測"
+
+msgid "Partly inspected"
+msgstr "部分檢測"
+
+msgid "Not inspected"
+msgstr "未檢測"
+
+msgid "Inspection"
+msgstr "檢測"
+
+msgid "Streams"
+msgstr "Stream"
+
+msgid ""
+"Turning inspection on adds a syslog access_log to every server block of the "
+"file; the log format is installed in nginx.conf the first time. Existing "
+"logs are kept. Nginx is tested before each change and the change is undone "
+"when the test fails."
+msgstr ""
+"開啟檢測會在檔案的每個 server 區塊中新增一條 syslog access_log；首次開啟時會"
+"在 nginx.conf 中安裝日誌格式。現有日誌會保留。每次變更前都會測試 Nginx 設定，"
+"測試失敗時會復原變更。"
+
+msgid "Search by name"
+msgstr "按名稱搜尋"
+
+msgid "%{n} of %{total} inspected"
+msgstr "已檢測 %{n}/%{total}"
+
+msgid "Inspect selected"
+msgstr "檢測所選項"
+
+msgid "Stop inspecting selected"
+msgstr "停止檢測所選項"
+
+msgid "Inspect %{name}"
+msgstr "檢測 %{name}"
+
+msgid "Configure nginx by hand"
+msgstr "手動設定 Nginx"
+
+msgid ""
+"For configuration Nginx UI does not manage, add the format to the http block "
+"of nginx.conf and the access_log to the server blocks:"
+msgstr ""
+"對於不由 Nginx UI 管理的設定，請將格式新增到 nginx.conf 的 http 區塊，並將 "
+"access_log 新增到各個 server 區塊："
+
+msgid "Server block"
+msgstr "Server 區塊"
+
+msgid "Streams take a format of their own in the stream block:"
+msgstr "串流使用單獨的格式，位於 stream 區塊中："
+
+msgid "Stream server block"
+msgstr "Stream server 區塊"
+
+msgid "Finding"
+msgstr "檢測結果"
+
+msgid ""
+"New requests appear at the top. Host, client and \"with findings only\" "
+"apply; other filters apply to stored requests."
+msgstr ""
+"新請求顯示在頂部。主機、用戶端和「僅含檢測結果」篩選有效，其他篩選僅適用於已"
+"保存的請求。"
+
+msgid "%{n} not shown to keep up."
+msgstr "為跟上速度，有 %{n} 筆未顯示。"
+
+msgid "Load more"
+msgstr "載入更多"
+
+msgid "Severity"
+msgstr "嚴重程度"
+
+msgid "Evidence"
+msgstr "證據"
+
+msgid "Show these requests"
+msgstr "顯示這些請求"
+
+msgid "2xx Rate"
+msgstr "2xx 佔比"
+
+msgid "Filter by 2xx"
+msgstr "按 2xx 篩選"
+
+msgid "4xx Rate"
+msgstr "4xx 佔比"
+
+msgid "Filter by 4xx"
+msgstr "按 4xx 篩選"
+
+msgid "5xx Rate"
+msgstr "5xx 佔比"
+
+msgid "Filter by 5xx"
+msgstr "按 5xx 篩選"
+
+msgid "Show the clients"
+msgstr "顯示這些用戶端"
+
+msgid "%{size} completed"
+msgstr "已完成 %{size}"
+
+msgid "Largest responses first"
+msgstr "回應最大的在前"
+
+msgid "Largest requests first, such as uploads"
+msgstr "請求最大的在前，例如上傳"
+
+msgid "p95 Latency"
+msgstr "p95 延遲"
+
+msgid "Slowest requests first"
+msgstr "最慢的請求在前"
+
+msgid "Show these findings"
+msgstr "顯示這些檢測結果"
+
+msgid ""
+"Counted from stored requests, which are sampled: the figures are lower than "
+"the traffic."
+msgstr "根據已保存的請求統計。這些請求經過取樣，因此數值低於實際流量。"
+
+msgid "Filter by severity"
+msgstr "按嚴重程度篩選"
+
+msgid "Nothing suspicious in this range."
+msgstr "此時間範圍內沒有可疑內容。"
+
+msgid "Requests by Status"
+msgstr "按狀態統計的請求"
+
+msgid "Latency"
+msgstr "延遲"
+
+msgid "Data Transferred"
+msgstr "傳輸的資料"
+
+msgid "Findings over Time"
+msgstr "檢測結果隨時間變化"
+
+msgid "Busiest Sites"
+msgstr "最繁忙的站點"
+
+msgid "Busiest Clients"
+msgstr "最繁忙的用戶端"
+
+msgid "Busiest Routes"
+msgstr "最繁忙的路由"
+
+msgid "Busiest Upstreams"
+msgstr "最繁忙的上游"
+
+msgid "Busiest Countries"
+msgstr "最繁忙的國家"
+
+msgid "Busiest User Agents"
+msgstr "最繁忙的使用者代理"
+
+msgid "Rank the busiest by"
+msgstr "排名依據"
+
+msgid ""
+"Lists and pies count stored requests, which are sampled; traffic over time "
+"and per site count every request."
+msgstr ""
+"清單和圓餅圖統計的是經過取樣的已保存請求；隨時間變化的流量和各站點流量統計所"
+"有請求。"
+
+msgid "Traffic per Site"
+msgstr "各站點流量"
+
+msgid "Requests per Site"
+msgstr "各站點請求數"
+
+msgid "Traffic by Site"
+msgstr "按站點統計的流量"
+
+msgid "Methods"
+msgstr "請求方法"
+
+msgid "Countries"
+msgstr "國家"
+
+msgid "TLS Protocols"
+msgstr "TLS 協定"
+
+msgid "Server Ports"
+msgstr "伺服器連接埠"
+
+msgid "Kind"
+msgstr "類型"
+
+msgid "Method"
+msgstr "方法"
+
+msgid "Path contains"
+msgstr "路徑包含"
+
+msgid "TLS Protocol"
+msgstr "TLS 協定"
+
+msgid "Server Port"
+msgstr "伺服器連接埠"
+
+msgid "Rule"
+msgstr "規則"
+
+msgid "Category"
+msgstr "類別"
+
+msgid "With Findings"
+msgstr "含檢測結果"
+
+msgid "Slower Than (ms)"
+msgstr "慢於（毫秒）"
+
+msgid "Larger Than"
+msgstr "大於"
+
+msgid "Critical"
+msgstr "嚴重"
+
+msgid "None"
+msgstr "無"
+
+msgid "Injection"
+msgstr "注入"
+
+msgid "Path Traversal"
+msgstr "路徑穿越"
+
+msgid "Cross-Site Scripting"
+msgstr "跨站腳本"
+
+msgid "Probing"
+msgstr "探測"
+
+msgid "Scanner"
+msgstr "掃描器"
+
+msgid "Abuse"
+msgstr "濫用"
+
+msgid "Availability"
+msgstr "可用性"
+
+msgid "Loopback"
+msgstr "迴路"
+
+msgid "Internal"
+msgstr "內網"
+
+msgid "VPN / CGNAT"
+msgstr "VPN / CGNAT"
+
+msgid "Link-local"
+msgstr "連結本機"
+
+msgid "Duration (ms)"
+msgstr "耗時（毫秒）"
+
+msgid "Sent (bytes)"
+msgstr "已傳送（位元組）"
+
+msgid "Received (bytes)"
+msgstr "已接收（位元組）"
+
+msgid "Severity (1 info – 5 critical)"
+msgstr "嚴重程度（1 資訊 – 5 嚴重）"
+
+msgid "is"
+msgstr "等於"
+
+msgid "is not"
+msgstr "不等於"
+
+msgid "contains"
+msgstr "包含"
+
+msgid "does not contain"
+msgstr "不包含"
+
+msgid "starts with"
+msgstr "開頭為"
+
+msgid "ends with"
+msgstr "結尾為"
+
+msgid "is one of"
+msgstr "屬於"
+
+msgid "is none of"
+msgstr "不屬於"
+
+msgid "or"
+msgstr "或"
+
+msgid "and"
+msgstr "且"
+
 msgid "Please input your E-mail!"
 msgstr "請輸入您的電子郵件！"
 
@@ -9620,9 +10653,6 @@ msgstr "平均每日 PV"
 msgid "Avg Daily UV"
 msgstr "日均 UV"
 
-msgid "URL"
-msgstr "URL"
-
 msgid "TOP 10 URLs"
 msgstr "前 10 個 URL"
 
@@ -9771,9 +10801,6 @@ msgstr "全文搜尋"
 msgid "Search, e.g. status:5xx ip:10.0.0.0/8 -bot"
 msgstr "搜尋，例如 status:5xx ip:10.0.0.0/8 -bot"
 
-msgid "Method"
-msgstr "方法"
-
 msgid "Any"
 msgstr "任意"
 
@@ -9798,9 +10825,6 @@ msgstr "裝置"
 msgid "Type or select device"
 msgstr "輸入或選擇裝置"
 
-msgid "Referer"
-msgstr "來源"
-
 msgid "https://..."
 msgstr "https://..."
 
@@ -9809,12 +10833,6 @@ msgstr "Mozilla/5.0..."
 
 msgid "Level"
 msgstr "等級"
-
-msgid "Client"
-msgstr "用戶端"
-
-msgid "Request"
-msgstr "請求"
 
 msgid "Searched as plain text: %{tokens}"
 msgstr "以純文字搜尋：%{tokens}"
@@ -9912,9 +10930,6 @@ msgid ""
 "The result set is too large to sum exactly, this value is extrapolated from "
 "a sample"
 msgstr "結果集過大，無法精確求和，該數值是基於樣本資料推算得出。"
-
-msgid "Traffic"
-msgstr "流量"
 
 msgid "Unique Pages"
 msgstr "獨立頁面"
@@ -10074,7 +11089,7 @@ msgstr "目標節點拒絕了驗證升級請求。重試前請檢查目標節點
 msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
-msgstr ""
+msgstr "目標節點會重新導向至其他位址。請檢查節點的 URL，儲存最終位址後再重試。"
 
 msgid "The target node returned an invalid pairing response."
 msgstr "目標節點傳回了無效的配對回應。"
@@ -10179,9 +11194,6 @@ msgstr "節點金鑰"
 msgid "Version"
 msgstr "版本"
 
-msgid "Authentication"
-msgstr "認證"
-
 msgid "Accept plugin sync"
 msgstr "接受外掛同步"
 
@@ -10196,9 +11208,6 @@ msgstr "同步已開始，完成後將顯示結果"
 
 msgid "The selected content will be pushed to: %{nodes}"
 msgstr "所選內容將推送到：%{nodes}"
-
-msgid "Streams"
-msgstr "Stream"
 
 msgid "Notification"
 msgstr "通知"
@@ -10638,6 +11647,52 @@ msgstr "接收 Nginx UI 通知的管道。"
 
 msgid "Terminal Start Command"
 msgstr "終端機啟動指令"
+
+msgid "Enable Traffic Inspection"
+msgstr "啟用流量檢測"
+
+msgid ""
+"Starts the receiver. Choose the sites to inspect under Intelligence, "
+"Coverage."
+msgstr "啟動接收器。請在「流量情報 > 覆蓋率」中選擇要檢測的站點。"
+
+msgid "Listen Address"
+msgstr "監聽位址"
+
+msgid "Database"
+msgstr "資料庫"
+
+msgid "Country Lookup"
+msgstr "國家查詢"
+
+msgid "Extra Request Headers"
+msgstr "額外的請求標頭"
+
+msgid "Maximum Body Size"
+msgstr "請求本文大小上限"
+
+msgid "Keep Requests"
+msgstr "保留請求"
+
+msgid "Keep Findings and Summaries"
+msgstr "保留檢測結果和彙總資料"
+
+msgid "Maximum Database Size"
+msgstr "資料庫大小上限"
+
+msgid "Stored Requests per Second"
+msgstr "每秒保存的請求數"
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr "觀察模式只記錄和評分；執行模式還會封鎖有風險的用戶端，屬於實驗性功能。"
+
+msgid "Block at Risk Score"
+msgstr "觸發封鎖的風險分數"
+
+msgid "Block For"
+msgstr "封鎖時長"
 
 msgid "Enable Logrotate"
 msgstr "啟用 Logrotate"
@@ -11981,11 +13036,14 @@ msgid "%{count} unsaved change"
 msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} 項未儲存"
 
-msgid "Discard"
-msgstr "放棄"
+msgid "Discard all unsaved changes?"
+msgstr "放棄所有未儲存的變更？"
 
 msgid "Keep editing"
 msgstr "繼續編輯"
+
+msgid "Discard"
+msgstr "放棄"
 
 msgid "Search settings"
 msgstr "搜尋設定項"
@@ -12143,6 +13201,14 @@ msgstr "網頁終端機啟動的 Shell。"
 
 msgid "Go to terminal"
 msgstr "前往終端機"
+
+msgid ""
+"Traffic inspection: what nginx sends, how long it is kept, and whether risky "
+"clients are blocked."
+msgstr "流量檢測：Nginx 傳送哪些內容、保留多久，以及是否封鎖有風險的用戶端。"
+
+msgid "Go to intelligence"
+msgstr "前往流量情報"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -12335,9 +13401,6 @@ msgstr "此通知已停用"
 msgid "Failed to send test message"
 msgstr "發送測試消息失敗"
 
-msgid "Database"
-msgstr "資料庫"
-
 msgid "Maps"
 msgstr "地圖"
 
@@ -12366,6 +13429,128 @@ msgstr "代理"
 msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "中國使用者：https://cloud.nginxui.com/"
 
+msgid "Observe"
+msgstr "觀察"
+
+msgid "Enforce (experimental)"
+msgstr "執行（實驗性）"
+
+msgid "Traffic Inspection"
+msgstr "流量檢測"
+
+msgid ""
+"Nginx sends each request of the inspected sites, and each session of the "
+"inspected streams, to Nginx UI over syslog. Nothing is written to log files "
+"and nothing is indexed. Requests are checked for attacks and kept in a "
+"database of their own that is pruned and vacuumed automatically."
+msgstr ""
+"Nginx 透過 syslog 將被檢測站點的每個請求和被檢測串流的每個工作階段傳送給 "
+"Nginx UI。不會寫入日誌檔案，也不會建立索引。請求會接受攻擊檢查，並保存在獨立"
+"的資料庫中，該資料庫會自動清理和重整。"
+
+msgid "The UDP address nginx sends to. It must be reachable from nginx only."
+msgstr "Nginx 傳送資料的 UDP 位址，必須只能由 Nginx 存取。"
+
+msgid "inspect.db next to app.ini"
+msgstr "與 app.ini 同目錄的 inspect.db"
+
+msgid ""
+"Adds the country of the client to every request, from the country database "
+"built into Nginx UI."
+msgstr "使用 Nginx UI 內建的國家資料庫，為每個請求加入用戶端所在的國家。"
+
+msgid "Capture"
+msgstr "記錄內容"
+
+msgid ""
+"What nginx sends besides the request line, the status, the timing and the "
+"TLS and upstream details. Known credentials are replaced before anything is "
+"stored."
+msgstr ""
+"除請求行、狀態、耗時以及 TLS 和上游詳情之外，Nginx 還會傳送的內容。已知的認證"
+"資訊會在保存前被取代。"
+
+msgid ""
+"Headers to record in addition to the common ones, such as X-Api-Version."
+msgstr "除常見請求標頭之外還要記錄的請求標頭，例如 X-Api-Version。"
+
+msgid "Header names"
+msgstr "請求標頭名稱"
+
+msgid ""
+"Off by default. Stores the body of uploads and form posts, never of "
+"responses."
+msgstr "預設關閉。保存上傳和表單提交的請求本文，從不保存回應內容。"
+
+msgid ""
+"Needs $request_body in the inspection log format: turn on Request Body "
+"above. A longer body is cut to this size, not skipped. Bodies over "
+"client_body_buffer_size arrive empty."
+msgstr ""
+"需要檢測日誌格式中包含 $request_body：請開啟上方的「請求體」。較長的請求本文"
+"會截斷到此大小，而不會被略過。超過 client_body_buffer_size 的請求本文為空。"
+
+msgid "Bytes"
+msgstr "位元組"
+
+msgid ""
+"The summaries count every request. Single requests are stored up to the rate "
+"below; requests with a finding or a server error are stored up to ten times "
+"that."
+msgstr ""
+"彙總資料統計每個請求。單一請求的保存數量不超過下方速率；含檢測結果或伺服器錯"
+"誤的請求最多可保存十倍於此的數量。"
+
+msgid "Hours"
+msgstr "小時"
+
+msgid "When the file grows past it, the oldest requests are removed first."
+msgstr "檔案超過此大小時，會先刪除最舊的請求。"
+
+msgid "Blocking"
+msgstr "封鎖"
+
+msgid ""
+"Observe only records and scores. Enforce also blocks a client whose risk "
+"score reaches the threshold. Blocks reach nginx through the blocklist source "
+"of traffic inspection blocks; local, private and whitelisted addresses are "
+"never blocked automatically."
+msgstr ""
+"觀察模式只記錄和評分。執行模式還會封鎖風險分數達到閾值的用戶端。封鎖透過流量"
+"檢測封鎖的封鎖清單來源傳遞給 Nginx；本機、私有和白名單中的位址永遠不會被自動"
+"封鎖。"
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr "一般訪客可能會被誤封"
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+"自動封鎖是實驗性功能。其他網站可以讓訪客的瀏覽器傳送看起來像攻擊的請求；使用"
+"同一位址的所有人會被一起封鎖。"
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+"要解除封鎖，請在「流量情報 > 封鎖」中移除對應的封鎖，並在該頁面新增例外，避免"
+"再次發生。切換回「觀察」後不會再產生新的封鎖；已有的封鎖會持續到到期或被移"
+"除。"
+
+msgid "Open blocks"
+msgstr "開啟封鎖頁面"
+
+msgid ""
+"A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
+"every hour."
+msgstr "嚴重的檢測結果加 20 分，高危加 10 分，中危加 5 分。分數每小時減半。"
+
+msgid "Minutes"
+msgstr "分鐘"
+
 msgid ""
 "Logrotate, by default, is enabled in most mainstream Linux distributions for "
 "users who install Nginx UI on the host machine, so you don't need to modify "
@@ -12378,12 +13563,6 @@ msgstr ""
 "已啟用，因此通常不需要修改本頁參數。對於使用 Docker 容器安裝 Nginx UI 的使用"
 "者，您可以手動啟用此選項。Nginx UI 的 crontab 排程器會按照您設定的分鐘間隔執"
 "行 logrotate 指令。"
-
-msgid "Minutes"
-msgstr "分鐘"
-
-msgid "Listen Address"
-msgstr "監聽位址"
 
 msgid "Enter a valid IPv4 address"
 msgstr "請輸入有效的 IPv4 位址"
@@ -12505,14 +13684,20 @@ msgstr "模型名稱僅能包含字母、Unicode 字元、數字、連字號、�
 msgid "Context window"
 msgstr "上下文視窗"
 
-msgid "tokens"
-msgstr "Token"
-
 msgid "Maximum output"
 msgstr "最大輸出"
 
+msgid "API input modalities"
+msgstr "API 輸入模態"
+
+msgid "Thinking modes"
+msgstr "思考模式"
+
 msgid "Pricing per million tokens"
 msgstr "每百萬 token 的價格"
+
+msgid "tokens"
+msgstr "Token"
 
 msgid "Global"
 msgstr "全球"
@@ -12525,6 +13710,15 @@ msgstr "一律開啟"
 
 msgid "Input"
 msgstr "輸入"
+
+msgid "Output"
+msgstr "輸出"
+
+msgid "Cache read"
+msgstr "快取讀取"
+
+msgid "Cache write"
+msgstr "快取寫入"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"
@@ -12560,9 +13754,6 @@ msgstr ""
 
 msgid "To use a local large model, deploy it with ollama, vllm or lmdeploy. "
 msgstr "要使用本地大模型，請使用 ollama 、 vllm 或 lmdeploy 部署。"
-
-msgid "Connection"
-msgstr "連線"
 
 msgid "Regional endpoints"
 msgstr "區域端點"
@@ -12971,6 +14162,9 @@ msgstr "記錄名稱"
 
 msgid "Automatically extracted from server_name"
 msgstr "從 server_name 自動提取"
+
+msgid "No name in server_name belongs to this domain"
+msgstr "server_name 中沒有屬於該網域的名稱"
 
 msgid "IP Address / Target"
 msgstr "IP 位址/目標"
@@ -13410,14 +14604,19 @@ msgid ""
 "certificates, "
 msgstr "注意，如果設定檔包含其他設定或憑證，"
 
-msgid "DNS record linked and server_name updated: %{name}"
-msgstr "DNS 記錄已連結且 server_name 已更新：%{name}"
+msgid "DNS record linked: %{names}"
+msgstr "已關聯 DNS 記錄：%{names}"
+
+msgid ""
+"DNS record linked. The configuration text was not changed. Add to "
+"server_name: %{names}"
+msgstr "已關聯 DNS 記錄。設定文字未變更。請加入 server_name：%{names}"
+
+msgid "DNS record linked. Added to server_name: %{names}"
+msgstr "已關聯 DNS 記錄。已加入 server_name：%{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNS 記錄已成功重新建立"
-
-msgid "Site configuration updated with recreated DNS record"
-msgstr "站點配置已更新並重新建立了 DNS 記錄"
 
 msgid "Failed to recreate DNS record"
 msgstr "重新建立 DNS 記錄失敗"
@@ -14121,9 +15320,6 @@ msgstr "（取代 %{version}）"
 msgid "Capabilities"
 msgstr "功能"
 
-msgid "None"
-msgstr "無"
-
 msgid "Recommended memory"
 msgstr "建議記憶體"
 
@@ -14198,9 +15394,6 @@ msgstr "找不到符合搜尋條件的外掛"
 
 msgid "The catalog is empty"
 msgstr "目錄為空"
-
-msgid "Failed to load the plugin marketplace"
-msgstr "載入外掛市集失敗"
 
 msgid "Reloading the catalog"
 msgstr "正在重新載入目錄"
@@ -14445,9 +15638,6 @@ msgid ""
 "again whenever the requested permissions change."
 msgstr ""
 "請僅在信任作者時核准。核准記錄會被保留，且當所要求的權限有變動時會再次詢問。"
-
-msgid "Overview"
-msgstr "概覽"
 
 msgid "In sync"
 msgstr "已同步"
@@ -15159,14 +16349,8 @@ msgstr ""
 "這些 upstream 區塊位於站點或其他設定檔內。請在各自的檔案中編輯其設定；伺服器"
 "可以在此處啟停。站點內的區塊可以轉換為共享組，供其他站點使用。"
 
-msgid "30 days"
-msgstr "30 天"
-
 msgid "All access logs"
 msgstr "所有存取日誌"
-
-msgid "Requests"
-msgstr "請求數"
 
 msgid "5xx Errors"
 msgstr "5xx 錯誤"
@@ -15193,9 +16377,6 @@ msgstr "開啟日誌列表"
 
 msgid "Access log"
 msgstr "存取日誌"
-
-msgid "Time range"
-msgstr "時間範圍"
 
 msgid "Logs that do not record upstream servers: %{count}"
 msgstr "未記錄上游伺服器的日誌：%{count}"
@@ -15338,907 +16519,17 @@ msgstr "單窗格"
 msgid "Split view"
 msgstr "分割檢視"
 
-msgid "Not an address or network that can be blocked"
-msgstr "不是可以封鎖的位址或網段"
+#~ msgid "Server name is controlled by linked DNS record"
+#~ msgstr "伺服器名稱由關聯的 DNS 記錄控制"
 
-msgid "The network contains your own address"
-msgstr "該網段包含你自己的位址"
+#~ msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
+#~ msgstr "DNS 連結時無法刪除 server_name。請先清除 DNS 連結。"
 
-msgid "The network contains the loopback address"
-msgstr "該網段包含迴路位址"
+#~ msgid "DNS record linked and server_name updated: %{name}"
+#~ msgstr "DNS 記錄已連結且 server_name 已更新：%{name}"
 
-msgid "Not a two-letter country code"
-msgstr "不是兩個字母的國家代碼"
-
-msgid "Country blocks need the GeoLite database, download it first"
-msgstr "封鎖國家需要 GeoLite 資料庫，請先下載"
-
-msgid "The address or network is in the exceptions"
-msgstr "該位址或網段在例外中"
-
-msgid "Traffic inspection is not running, enable it in the inspect section of the settings"
-msgstr "流量檢測未執行，請在設定的 inspect 部分啟用"
-
-msgid "The event is not, or no longer, stored"
-msgstr "該事件未保存或已被清除"
-
-msgid "Invalid filter"
-msgstr "無效的篩選條件"
-
-msgid "Unknown dimension"
-msgstr "未知的維度"
-
-msgid "Intelligence"
-msgstr "流量情報"
-
-msgid "Events"
-msgstr "事件"
-
-msgid "Findings"
-msgstr "檢測結果"
-
-msgid "Clients"
-msgstr "用戶端"
-
-msgid "Blocks"
-msgstr "封鎖"
-
-msgid "Traffic inspection blocks"
-msgstr "流量檢測封鎖"
-
-msgid "Block removed"
-msgstr "封鎖已移除"
-
-msgid "Origin"
-msgstr "來源"
-
-msgid "Since"
-msgstr "開始時間"
-
-msgid "Ends"
-msgstr "結束時間"
-
-msgid "Address or network"
-msgstr "位址或網段"
-
-msgid "Added"
-msgstr "新增時間"
-
-msgid "Exception removed"
-msgstr "例外已移除"
-
-msgid "Blocks are recorded but not enforced"
-msgstr "封鎖已記錄，但尚未執行"
-
-msgid "Nginx denies these clients once a blocklist source of traffic inspection blocks is applied to sites."
-msgstr "將流量檢測封鎖的封鎖清單來源套用到站點後，Nginx 才會拒絕這些用戶端。"
-
-msgid "The blocklist source of traffic inspection blocks is disabled."
-msgstr "流量檢測封鎖的封鎖清單來源已停用。"
-
-msgid "The blocklist source of traffic inspection blocks is not applied to any site yet."
-msgstr "流量檢測封鎖的封鎖清單來源尚未套用到任何站點。"
-
-msgid "Enforce on sites"
-msgstr "在站點上執行"
-
-msgid "Choose sites"
-msgstr "選擇站點"
-
-msgid "Open blocklists"
-msgstr "開啟封鎖清單"
-
-msgid "Enforced on %{n} site"
-msgid_plural "Enforced on %{n} sites"
-msgstr[0] "已在 %{n} 個站點上執行"
-
-msgid "Observe mode"
-msgstr "觀察模式"
-
-msgid "Block"
-msgstr "封鎖"
-
-msgid "Search address, country or reason"
-msgstr "搜尋位址、國家或原因"
-
-msgid "Until removed"
-msgstr "直到移除"
-
-msgid "Remove this block?"
-msgstr "移除此封鎖？"
-
-msgid "Exceptions"
-msgstr "例外"
-
-msgid "Clients that must always reach your sites, whatever they send. Nothing blocks them: not the enforce mode, not a block of a network or country around them."
-msgstr "無論傳送什麼內容都必須能存取你站點的用戶端。任何機制都不會封鎖它們：執行模式不會，包含它們的網段或國家封鎖也不會。"
-
-msgid "About exceptions"
-msgstr "關於例外"
-
-msgid "Add exception"
-msgstr "新增例外"
-
-msgid "No exceptions"
-msgstr "沒有例外"
-
-msgid "Remove this exception?"
-msgstr "移除此例外？"
-
-msgid "Risk Score"
-msgstr "風險分數"
-
-msgid "Errors"
-msgstr "錯誤"
-
-msgid "Sent"
-msgstr "已傳送"
-
-msgid "Received"
-msgstr "已接收"
-
-msgid "Recent Rules"
-msgstr "最近的規則"
-
-msgid "First Seen"
-msgstr "首次出現"
-
-msgid "Last Seen"
-msgstr "最近出現"
-
-msgid "Clients by Risk"
-msgstr "按風險排列的用戶端"
-
-msgid "Search address or rule"
-msgstr "搜尋位址或規則"
-
-msgid "Scores decay by half every hour. Clients are tracked since inspection started."
-msgstr "分數每小時減半。自檢測啟動後開始追蹤用戶端。"
-
-msgid "%{n} file updated"
-msgid_plural "%{n} files updated"
-msgstr[0] "已更新 %{n} 個檔案"
-
-msgid "%{n} file could not be changed"
-msgid_plural "%{n} files could not be changed"
-msgstr[0] "%{n} 個檔案無法變更"
-
-msgid "Inspected"
-msgstr "已檢測"
-
-msgid "Partly inspected"
-msgstr "部分檢測"
-
-msgid "Not inspected"
-msgstr "未檢測"
-
-msgid "Inspection"
-msgstr "檢測"
-
-msgid "Turning inspection on adds a syslog access_log to every server block of the file; the log format is installed in nginx.conf the first time. Existing logs are kept. Nginx is tested before each change and the change is undone when the test fails."
-msgstr "開啟檢測會在檔案的每個 server 區塊中新增一條 syslog access_log；首次開啟時會在 nginx.conf 中安裝日誌格式。現有日誌會保留。每次變更前都會測試 Nginx 設定，測試失敗時會復原變更。"
-
-msgid "Search by name"
-msgstr "按名稱搜尋"
-
-msgid "%{n} of %{total} inspected"
-msgstr "已檢測 %{n}/%{total}"
-
-msgid "Inspect selected"
-msgstr "檢測所選項"
-
-msgid "Stop inspecting selected"
-msgstr "停止檢測所選項"
-
-msgid "Inspect %{name}"
-msgstr "檢測 %{name}"
-
-msgid "Configure nginx by hand"
-msgstr "手動設定 Nginx"
-
-msgid "For configuration Nginx UI does not manage, add the format to the http block of nginx.conf and the access_log to the server blocks:"
-msgstr "對於不由 Nginx UI 管理的設定，請將格式新增到 nginx.conf 的 http 區塊，並將 access_log 新增到各個 server 區塊："
-
-msgid "Server block"
-msgstr "Server 區塊"
-
-msgid "Streams take a format of their own in the stream block:"
-msgstr "串流使用單獨的格式，位於 stream 區塊中："
-
-msgid "Stream server block"
-msgstr "Stream server 區塊"
-
-msgid "Country"
-msgstr "國家"
-
-msgid "Duration"
-msgstr "耗時"
-
-msgid "Finding"
-msgstr "檢測結果"
-
-msgid "New requests appear at the top. Host, client and \"with findings only\" apply; other filters apply to stored requests."
-msgstr "新請求顯示在頂部。主機、用戶端和「僅含檢測結果」篩選有效，其他篩選僅適用於已保存的請求。"
-
-msgid "%{n} not shown to keep up."
-msgstr "為跟上速度，有 %{n} 筆未顯示。"
-
-msgid "Filter by %{value}"
-msgstr "按 %{value} 篩選"
-
-msgid "Load more"
-msgstr "載入更多"
-
-msgid "Severity"
-msgstr "嚴重程度"
-
-msgid "Evidence"
-msgstr "證據"
-
-msgid "Show these requests"
-msgstr "顯示這些請求"
-
-msgid "2xx Rate"
-msgstr "2xx 佔比"
-
-msgid "Filter by 2xx"
-msgstr "按 2xx 篩選"
-
-msgid "4xx Rate"
-msgstr "4xx 佔比"
-
-msgid "Filter by 4xx"
-msgstr "按 4xx 篩選"
-
-msgid "5xx Rate"
-msgstr "5xx 佔比"
-
-msgid "Filter by 5xx"
-msgstr "按 5xx 篩選"
-
-msgid "Show the clients"
-msgstr "顯示這些用戶端"
-
-msgid "%{size} completed"
-msgstr "已完成 %{size}"
-
-msgid "Largest responses first"
-msgstr "回應最大的在前"
-
-msgid "Largest requests first, such as uploads"
-msgstr "請求最大的在前，例如上傳"
-
-msgid "p95 Latency"
-msgstr "p95 延遲"
-
-msgid "Slowest requests first"
-msgstr "最慢的請求在前"
-
-msgid "Show these findings"
-msgstr "顯示這些檢測結果"
-
-msgid "Counted from stored requests, which are sampled: the figures are lower than the traffic."
-msgstr "根據已保存的請求統計。這些請求經過取樣，因此數值低於實際流量。"
-
-msgid "Filter by severity"
-msgstr "按嚴重程度篩選"
-
-msgid "Nothing suspicious in this range."
-msgstr "此時間範圍內沒有可疑內容。"
-
-msgid "Requests by Status"
-msgstr "按狀態統計的請求"
-
-msgid "Latency"
-msgstr "延遲"
-
-msgid "Data Transferred"
-msgstr "傳輸的資料"
-
-msgid "Findings over Time"
-msgstr "檢測結果隨時間變化"
-
-msgid "Busiest Sites"
-msgstr "最繁忙的站點"
-
-msgid "Busiest Clients"
-msgstr "最繁忙的用戶端"
-
-msgid "Busiest Routes"
-msgstr "最繁忙的路由"
-
-msgid "Busiest Upstreams"
-msgstr "最繁忙的上游"
-
-msgid "Busiest Countries"
-msgstr "最繁忙的國家"
-
-msgid "Busiest User Agents"
-msgstr "最繁忙的使用者代理"
-
-msgid "Rank the busiest by"
-msgstr "排名依據"
-
-msgid "Lists and pies count stored requests, which are sampled; traffic over time and per site count every request."
-msgstr "清單和圓餅圖統計的是經過取樣的已保存請求；隨時間變化的流量和各站點流量統計所有請求。"
-
-msgid "Traffic per Site"
-msgstr "各站點流量"
-
-msgid "Requests per Site"
-msgstr "各站點請求數"
-
-msgid "Traffic by Site"
-msgstr "按站點統計的流量"
-
-msgid "Methods"
-msgstr "請求方法"
-
-msgid "Countries"
-msgstr "國家"
-
-msgid "TLS Protocols"
-msgstr "TLS 協定"
-
-msgid "Server Ports"
-msgstr "伺服器連接埠"
-
-msgid "24 hours"
-msgstr "24 小時"
-
-msgid "Blocking countries needs the GeoLite database, which can be downloaded in the preferences."
-msgstr "封鎖國家需要 GeoLite 資料庫，可在偏好設定中下載。"
-
-msgid "Country code"
-msgstr "國家代碼"
-
-msgid "Two letters, such as DE or US."
-msgstr "兩個字母，例如 DE 或 US。"
-
-msgid "Time format"
-msgstr "時間格式"
-
-msgid "Date format"
-msgstr "日期格式"
-
-msgid "Columns"
-msgstr "欄"
-
-msgid "Move left"
-msgstr "左移"
-
-msgid "Move right"
-msgstr "右移"
-
-msgid "Drag a header edge to resize."
-msgstr "拖曳表頭邊緣可調整寬度。"
-
-msgid "Table settings"
-msgstr "表格設定"
-
-msgid "All (and)"
-msgstr "全部（且）"
-
-msgid "Any (or)"
-msgstr "任一（或）"
-
-msgid "Comma-separated values"
-msgstr "以逗號分隔的值"
-
-msgid "e.g. 404 or 4xx"
-msgstr "例如 404 或 4xx"
-
-msgid "A number"
-msgstr "一個數字"
-
-msgid "Match"
-msgstr "符合"
-
-msgid "of these groups"
-msgstr "以下條件群組"
-
-msgid "Group %{n}: match"
-msgstr "第 %{n} 組：符合"
-
-msgid "Remove group"
-msgstr "移除群組"
-
-msgid "Remove condition"
-msgstr "移除條件"
-
-msgid "Add condition"
-msgstr "新增條件"
-
-msgid "Add group"
-msgstr "新增群組"
-
-msgid "Clear conditions"
-msgstr "清除條件"
-
-msgid "Could not copy"
-msgstr "無法複製"
-
-msgid "Copy %{value}"
-msgstr "複製 %{value}"
-
-msgid "Transferring"
-msgstr "傳輸中"
-
-msgid "The bytes of each minute, a long download counted over the time it ran"
-msgstr "每分鐘的位元組數，長時間下載按其持續時間分攤統計"
-
-msgid "Completed"
-msgstr "已完成"
-
-msgid "The whole size of the requests that ended in each minute"
-msgstr "每分鐘內結束的請求的完整大小"
-
-msgid "Copy as JSON"
-msgstr "複製為 JSON"
-
-msgid "This request is no longer stored"
-msgstr "此請求已不再保存"
-
-msgid "Requests are kept for the retention set in the preferences; their findings and summaries stay longer."
-msgstr "請求按偏好設定中的保留時間保存；其檢測結果和彙總資料保留更久。"
-
-msgid "This client"
-msgstr "此用戶端"
-
-msgid "This host"
-msgstr "此主機"
-
-msgid "Add this client to the exceptions, so that it is never blocked"
-msgstr "將此用戶端新增到例外，使其永不被封鎖"
-
-msgid "Never block"
-msgstr "永不封鎖"
-
-msgid "Block client"
-msgstr "封鎖用戶端"
-
-msgid "Session"
-msgstr "工作階段"
-
-msgid "Proxy Protocol"
-msgstr "PROXY 協定"
-
-msgid "Request Size"
-msgstr "請求大小"
-
-msgid "Request ID"
-msgstr "請求 ID"
-
-msgid "request %{n}"
-msgstr "第 %{n} 個請求"
-
-msgid "Transport"
-msgstr "傳輸層協定"
-
-msgid "SNI (preread)"
-msgstr "SNI（預讀）"
-
-msgid "ALPN (preread)"
-msgstr "ALPN（預讀）"
-
-msgid "Cipher"
-msgstr "加密套件"
-
-msgid "SNI"
-msgstr "SNI"
-
-msgid "Session Reused"
-msgstr "工作階段重用"
-
-msgid "Connect"
-msgstr "連線"
-
-msgid "First Header"
-msgstr "首個回應標頭"
-
-msgid "First Byte"
-msgstr "首位元組"
-
-msgid "Response"
-msgstr "回應"
-
-msgid "Request Headers"
-msgstr "請求標頭"
-
-msgid "Response Headers"
-msgstr "回應標頭"
-
-msgid "Cut to the maximum body size. Findings cover the part shown."
-msgstr "已截斷至請求本文大小上限。檢測結果只涵蓋顯示的部分。"
-
-msgid "Truncated"
-msgstr "已截斷"
-
-msgid "Credentials in headers, query strings and bodies are replaced before they are stored."
-msgstr "請求標頭、查詢字串和請求本文中的憑證會在保存前被取代。"
-
-msgid "Exception added, %{n} block inside it removed"
-msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] "已新增例外，並移除其中的 %{n} 筆封鎖"
-
-msgid "Exception added"
-msgstr "已新增例外"
-
-msgid "Never blocked, also inside a blocked network or country. Blocks inside it are removed."
-msgstr "永不封鎖，即使位於被封鎖的網段或國家內。其中的封鎖會被移除。"
-
-msgid "CSV"
-msgstr "CSV"
-
-msgid "TSV"
-msgstr "TSV"
-
-msgid "JSON"
-msgstr "JSON"
-
-msgid "NDJSON (one object a line)"
-msgstr "NDJSON（每行一個物件）"
-
-msgid "Up to %{n} rows"
-msgstr "最多 %{n} 列"
-
-msgid "The filters come first, then the rows."
-msgstr "篩選條件在前，隨後是各列資料。"
-
-msgid "The first line holds the filters."
-msgstr "第一行為篩選條件。"
-
-msgid "Choose JSON to keep the filters with the rows."
-msgstr "如需將篩選條件與資料一起保存，請選擇 JSON。"
-
-msgid "Could not export"
-msgstr "無法匯出"
-
-msgid "Format"
-msgstr "格式"
-
-msgid "Rows"
-msgstr "列數"
-
-msgid "The stored requests the filters match, in the order of the table."
-msgstr "符合篩選條件的已保存請求，按表格中的順序排列。"
-
-msgid "The stored rows the filters match, newest first."
-msgstr "符合篩選條件的已保存資料，從新到舊排列。"
-
-msgid "Export"
-msgstr "匯出"
-
-msgid "Any severity"
-msgstr "任意嚴重程度"
-
-msgid "Field to search"
-msgstr "搜尋欄位"
-
-msgid "e.g. example.com, 5xx, /admin"
-msgstr "例如 example.com、5xx、/admin"
-
-msgid "Search value"
-msgstr "搜尋值"
-
-msgid "Minimum Severity"
-msgstr "最低嚴重程度"
-
-msgid "With findings only"
-msgstr "僅含檢測結果"
-
-msgid "Reset filters"
-msgstr "重設篩選"
-
-msgid "Filtered by"
-msgstr "篩選條件"
-
-msgid "Traffic inspection is turned off"
-msgstr "流量檢測已關閉"
-
-msgid "Turn it on in the preferences. Nginx then sends every request of the sites you choose to Nginx UI, without writing log files."
-msgstr "請在偏好設定中開啟。之後 Nginx 會將所選站點的每個請求傳送給 Nginx UI，而不寫入日誌檔案。"
-
-msgid "Open preferences"
-msgstr "開啟偏好設定"
-
-msgid "Traffic inspection is not running"
-msgstr "流量檢測未執行"
-
-msgid "No traffic received yet"
-msgstr "尚未收到流量"
-
-msgid "Choose the sites and streams to inspect. Their requests appear here as soon as nginx serves them."
-msgstr "請選擇要檢測的站點和串流。Nginx 處理其請求後，會立即顯示在此處。"
-
-msgid "Largest Requests"
-msgstr "最大的請求"
-
-msgid "Could not load"
-msgstr "無法載入"
-
-msgid "Show more"
-msgstr "顯示更多"
-
-msgid "No data in this range"
-msgstr "此時間範圍內沒有資料"
-
-msgid "%{n} selected"
-msgid_plural "%{n} selected"
-msgstr[0] "已選擇 %{n} 項"
-
-msgid "(none)"
-msgstr "（無）"
-
-msgid "Other"
-msgstr "其他"
-
-msgid "Average"
-msgstr "平均值"
-
-msgid "95th percentile"
-msgstr "第 95 百分位"
-
-msgid "%{n} request"
-msgid_plural "%{n} requests"
-msgstr[0] "%{n} 個請求"
-
-msgid "5xx"
-msgstr "5xx"
-
-msgid "4xx"
-msgstr "4xx"
-
-msgid "Flagged"
-msgstr "已標記"
-
-msgid "avg"
-msgstr "平均"
-
-msgid "%{n} client"
-msgid_plural "%{n} clients"
-msgstr[0] "%{n} 個用戶端"
-
-msgid "Copied %{n} row"
-msgid_plural "Copied %{n} rows"
-msgstr[0] "已複製 %{n} 列"
-
-msgid "Time (%{example})"
-msgstr "時間（%{example}）"
-
-msgid "Date and time (%{example})"
-msgstr "日期和時間（%{example}）"
-
-msgid "12-hour (%{example})"
-msgstr "12 小時制（%{example}）"
-
-msgid "Relative (5 minutes ago)"
-msgstr "相對時間（5 分鐘前）"
-
-msgid "UTC (%{example})"
-msgstr "UTC（%{example}）"
-
-msgid "Traffic, errors, latency and findings over time, with the top hosts, paths, clients and countries. Click any value to drill in."
-msgstr "流量、錯誤、延遲和檢測結果隨時間的變化，以及排名靠前的主機、路徑、用戶端和國家。點擊任意值可深入檢視。"
-
-msgid "Traffic overall and per site, the busiest sites, clients and routes, and shares by status, method, country and TLS."
-msgstr "總體和各站點的流量，最繁忙的站點、用戶端和路由，以及按狀態、方法、國家和 TLS 劃分的佔比。"
-
-msgid "Every inspected request with its headers, body, TLS and upstream timing, stored or live."
-msgstr "每個被檢測的請求及其請求標頭、請求本文、TLS 和上游耗時，可檢視已保存的或即時的請求。"
-
-msgid "Injection, traversal, probing, scanners, floods and the other detections, with their evidence."
-msgstr "注入、路徑穿越、探測、掃描器、洪泛及其他檢測結果，並附有證據。"
-
-msgid "Clients by risk score, what they triggered, and one click to block them."
-msgstr "按風險分數排列的用戶端、其觸發的規則，以及一鍵封鎖。"
-
-msgid "Choose the sites and streams to inspect, without log files or indexing."
-msgstr "選擇要檢測的站點和串流，無需日誌檔案或索引。"
-
-msgid "Addresses, networks and countries denied by nginx, by hand or automatically in the enforce mode."
-msgstr "被 Nginx 拒絕的位址、網段和國家，可手動新增，也可在執行模式下自動新增。"
-
-msgid "Kind"
-msgstr "類型"
-
-msgid "Path contains"
-msgstr "路徑包含"
-
-msgid "TLS Protocol"
-msgstr "TLS 協定"
-
-msgid "Server Port"
-msgstr "伺服器連接埠"
-
-msgid "Rule"
-msgstr "規則"
-
-msgid "Category"
-msgstr "類別"
-
-msgid "With Findings"
-msgstr "含檢測結果"
-
-msgid "Slower Than (ms)"
-msgstr "慢於（毫秒）"
-
-msgid "Larger Than"
-msgstr "大於"
-
-msgid "Critical"
-msgstr "嚴重"
-
-msgid "Injection"
-msgstr "注入"
-
-msgid "Path Traversal"
-msgstr "路徑穿越"
-
-msgid "Cross-Site Scripting"
-msgstr "跨站腳本"
-
-msgid "Probing"
-msgstr "探測"
-
-msgid "Scanner"
-msgstr "掃描器"
-
-msgid "Abuse"
-msgstr "濫用"
-
-msgid "Availability"
-msgstr "可用性"
-
-msgid "Loopback"
-msgstr "迴路"
-
-msgid "Internal"
-msgstr "內網"
-
-msgid "VPN / CGNAT"
-msgstr "VPN / CGNAT"
-
-msgid "Link-local"
-msgstr "連結本機"
-
-msgid "Duration (ms)"
-msgstr "耗時（毫秒）"
-
-msgid "Sent (bytes)"
-msgstr "已傳送（位元組）"
-
-msgid "Received (bytes)"
-msgstr "已接收（位元組）"
-
-msgid "Severity (1 info – 5 critical)"
-msgstr "嚴重程度（1 資訊 – 5 嚴重）"
-
-msgid "is"
-msgstr "等於"
-
-msgid "is not"
-msgstr "不等於"
-
-msgid "contains"
-msgstr "包含"
-
-msgid "does not contain"
-msgstr "不包含"
-
-msgid "starts with"
-msgstr "開頭為"
-
-msgid "ends with"
-msgstr "結尾為"
-
-msgid "is one of"
-msgstr "屬於"
-
-msgid "is none of"
-msgstr "不屬於"
-
-msgid "or"
-msgstr "或"
-
-msgid "and"
-msgstr "且"
-
-msgid "Enable Traffic Inspection"
-msgstr "啟用流量檢測"
-
-msgid "Starts the receiver. Choose the sites to inspect under Intelligence, Coverage."
-msgstr "啟動接收器。請在「流量情報 > 覆蓋率」中選擇要檢測的站點。"
-
-msgid "Country Lookup"
-msgstr "國家查詢"
-
-msgid "Extra Request Headers"
-msgstr "額外的請求標頭"
-
-msgid "Maximum Body Size"
-msgstr "請求本文大小上限"
-
-msgid "Keep Requests"
-msgstr "保留請求"
-
-msgid "Keep Findings and Summaries"
-msgstr "保留檢測結果和彙總資料"
-
-msgid "Maximum Database Size"
-msgstr "資料庫大小上限"
-
-msgid "Stored Requests per Second"
-msgstr "每秒保存的請求數"
-
-msgid "Block at Risk Score"
-msgstr "觸發封鎖的風險分數"
-
-msgid "Block For"
-msgstr "封鎖時長"
-
-msgid "Traffic inspection: what nginx sends, how long it is kept, and whether risky clients are blocked."
-msgstr "流量檢測：Nginx 傳送哪些內容、保留多久，以及是否封鎖有風險的用戶端。"
-
-msgid "Go to intelligence"
-msgstr "前往流量情報"
-
-msgid "Observe"
-msgstr "觀察"
-
-msgid "Traffic Inspection"
-msgstr "流量檢測"
-
-msgid "Nginx sends each request of the inspected sites, and each session of the inspected streams, to Nginx UI over syslog. Nothing is written to log files and nothing is indexed. Requests are checked for attacks and kept in a database of their own that is pruned and vacuumed automatically."
-msgstr "Nginx 透過 syslog 將被檢測站點的每個請求和被檢測串流的每個工作階段傳送給 Nginx UI。不會寫入日誌檔案，也不會建立索引。請求會接受攻擊檢查，並保存在獨立的資料庫中，該資料庫會自動清理和壓縮。"
-
-msgid "The UDP address nginx sends to. It must be reachable from nginx only."
-msgstr "Nginx 傳送資料的 UDP 位址，必須只能由 Nginx 存取。"
-
-msgid "inspect.db next to app.ini"
-msgstr "與 app.ini 同目錄的 inspect.db"
-
-msgid "Adds the country of the client to every request, from the country database built into Nginx UI."
-msgstr "使用 Nginx UI 內建的國家資料庫，為每個請求加入用戶端所在的國家。"
-
-msgid "Capture"
-msgstr "記錄內容"
-
-msgid "What nginx sends besides the request line, the status, the timing and the TLS and upstream details. Known credentials are replaced before anything is stored."
-msgstr "除請求行、狀態、耗時以及 TLS 和上游詳情之外，Nginx 還會傳送的內容。已知的憑證會在保存前被取代。"
-
-msgid "Headers to record in addition to the common ones, such as X-Api-Version."
-msgstr "除常見請求標頭之外還要記錄的請求標頭，例如 X-Api-Version。"
-
-msgid "Header names"
-msgstr "請求標頭名稱"
-
-msgid "Off by default. Stores the body of uploads and form posts, never of responses."
-msgstr "預設關閉。保存上傳和表單提交的請求本文，從不保存回應內容。"
-
-msgid "Needs $request_body in the inspection log format: turn on Request Body above. A longer body is cut to this size, not skipped. Bodies over client_body_buffer_size arrive empty."
-msgstr "需要檢測日誌格式中包含 $request_body：請開啟上方的「請求體」。較長的請求本文會截斷到此大小，而不會被略過。超過 client_body_buffer_size 的請求本文為空。"
-
-msgid "Bytes"
-msgstr "位元組"
-
-msgid "The summaries count every request. Single requests are stored up to the rate below; requests with a finding or a server error are stored up to ten times that."
-msgstr "彙總資料統計每個請求。單一請求的保存數量不超過下方速率；含檢測結果或伺服器錯誤的請求最多可保存十倍於此的數量。"
-
-msgid "Hours"
-msgstr "小時"
-
-msgid "When the file grows past it, the oldest requests are removed first."
-msgstr "檔案超過此大小時，會先刪除最舊的請求。"
-
-msgid "Blocking"
-msgstr "封鎖"
-
-msgid "Observe only records and scores. Enforce also blocks a client whose risk score reaches the threshold. Blocks reach nginx through the blocklist source of traffic inspection blocks; local, private and whitelisted addresses are never blocked automatically."
-msgstr "觀察模式只記錄和評分。執行模式還會封鎖風險分數達到閾值的用戶端。封鎖透過流量檢測封鎖的封鎖清單來源傳遞給 Nginx；本機、私有和白名單中的位址永遠不會被自動封鎖。"
-
-msgid "A critical finding adds 20, a high one 10, a medium one 5. Scores halve every hour."
-msgstr "嚴重的檢測結果加 20 分，高危加 10 分，中危加 5 分。分數每小時減半。"
+#~ msgid "Site configuration updated with recreated DNS record"
+#~ msgstr "站點配置已更新並重新建立了 DNS 記錄"
 
 #~ msgid ""
 #~ "The certificate for the domain is checked every 30 minutes and renewed "
@@ -16787,77 +17078,3 @@ msgstr "嚴重的檢測結果加 20 分，高危加 10 分，中危加 5 分。�
 
 #~ msgid "2FA"
 #~ msgstr "雙因素驗證"
-
-msgid "Paths and user agents of requests are only shown to administrators"
-msgstr "請求的路徑和 User-Agent 僅對管理員顯示"
-
-msgid "Only administrators can filter by path and user agent"
-msgstr "只有管理員可以按路徑和 User-Agent 篩選"
-
-msgid "Remove that filter above to see the traffic."
-msgstr "移除上方的該篩選條件即可檢視流量。"
-
-msgid "e.g. example.com, 5xx"
-msgstr "例如 example.com、5xx"
-
-msgid "Some traffic was not counted"
-msgstr "部分流量未計入統計"
-
-msgid ""
-"Nginx sent more than Nginx UI could read at times: %{n} requests since "
-"inspection started are missing from every figure. Your sites were not slowed "
-"down."
-msgstr ""
-"Nginx 傳送資料的速度有時超過了 Nginx UI 的讀取速度：檢測啟動以來，有 %{n} 個"
-"請求未計入任何統計資料。你的站點沒有因此變慢。"
-
-msgid ""
-"Automatic blocking is experimental and can block ordinary visitors by "
-"mistake. Remove a block to let a client in again, and add an exception to "
-"keep it from being blocked."
-msgstr ""
-"自動封鎖是實驗性功能，可能會誤封一般訪客。移除封鎖即可重新放行該用戶端；新增"
-"例外可避免其再次被封鎖。"
-
-msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr "執行模式：自動封鎖已開啟（實驗性）"
-
-msgid ""
-"Observe only records and scores; enforce also blocks risky clients and is "
-"experimental."
-msgstr "觀察模式只記錄和評分；執行模式還會封鎖有風險的用戶端，屬於實驗性功能。"
-
-msgid "Enforce (experimental)"
-msgstr "執行（實驗性）"
-
-msgid "Ordinary visitors can be blocked by mistake"
-msgstr "一般訪客可能會被誤封"
-
-msgid ""
-"Automatic blocking is experimental. Another website can make the browser of "
-"a visitor send requests that look like attacks, and everybody behind a "
-"shared address is blocked together."
-msgstr ""
-"自動封鎖是實驗性功能。其他網站可以讓訪客的瀏覽器傳送看起來像攻擊的請求；使用"
-"同一位址的所有人會被一起封鎖。"
-
-msgid ""
-"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
-"exception there so that it does not happen again. Going back to Observe "
-"stops new blocks; the present ones last until they end or are removed."
-msgstr ""
-"要解除封鎖，請在「流量情報 > 封鎖」中移除對應的封鎖，並在該頁面新增例外，避免"
-"再次發生。切換回「觀察」後不會再產生新的封鎖；已有的封鎖會持續到到期或被移"
-"除。"
-
-msgid "Open blocks"
-msgstr "開啟封鎖頁面"
-
-msgid "Requests could not be stored"
-msgstr "部分請求未能保存"
-
-msgid "Used"
-msgstr "已使用"
-
-msgid "Filter conditions"
-msgstr "篩選條件"

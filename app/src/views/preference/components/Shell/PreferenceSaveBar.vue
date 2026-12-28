@@ -23,6 +23,9 @@ const countText = computed(() => $ngettext(
   },
 ))
 
+// Kept in the script: gettext:extract misses it in the template of this file.
+const discardQuestion = computed(() => $gettext('Discard all unsaved changes?'))
+
 // Chinese and Japanese separate list items with "、".
 const summary = computed(() => props.labels.join(/^(?:zh|ja)/.test(gettext.current)
   ? '、'
@@ -49,7 +52,7 @@ const summary = computed(() => props.labels.join(/^(?:zh|ja)/.test(gettext.curre
     </template>
     <ASpace>
       <APopconfirm
-        :title="$gettext('Discard all unsaved changes?')"
+        :title="discardQuestion"
         :ok-text="$gettext('Discard')"
         :cancel-text="$gettext('Keep editing')"
         placement="topRight"

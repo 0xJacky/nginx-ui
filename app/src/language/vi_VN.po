@@ -9,15 +9,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "Select plugin"
-msgstr "Chọn plugin"
-
-msgid "No compatible DNS plugins are available to install."
-msgstr "Không có plugin DNS tương thích nào để cài đặt."
-
-msgid "%{provider} supports DNS record management in DNS Domains but not ACME DNS-01 certificate challenges."
-msgstr "%{provider} hỗ trợ quản lý bản ghi DNS trong Tên miền DNS nhưng không hỗ trợ xác thực chứng chỉ ACME DNS-01."
-
 msgid "Public"
 msgstr "Công khai"
 
@@ -523,6 +514,12 @@ msgstr "Không có tệp nào khớp với tìm kiếm"
 msgid "Not used"
 msgstr "Chưa sử dụng"
 
+msgid "No compatible DNS plugins are available to install."
+msgstr "Không có plugin DNS tương thích nào để cài đặt."
+
+msgid "Failed to load the plugin marketplace"
+msgstr "Tải chợ plugin thất bại"
+
 msgid "not installed"
 msgstr "chưa được cài đặt"
 
@@ -588,6 +585,12 @@ msgstr "Bật plugin"
 
 msgid "Go to System > Plugins"
 msgstr "Đi tới Hệ thống > Plugin"
+
+msgid "Select plugin"
+msgstr "Chọn plugin"
+
+msgid "Continue"
+msgstr "Tiếp tục"
 
 msgid "Name cannot be empty"
 msgstr "Tên không được để trống"
@@ -1213,16 +1216,8 @@ msgstr "Directives"
 msgid "Saved successfully"
 msgstr "Lưu thành công"
 
-msgid "Server name is controlled by linked DNS record"
-msgstr "Tên máy chủ được kiểm soát bởi bản ghi DNS được liên kết"
-
 msgid "Are you sure you want to remove this directive?"
 msgstr "Bạn chắc chắn muốn xoá directive này ?"
-
-msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
-msgstr ""
-"Không thể xóa server_name khi DNS đang được liên kết. Hãy xóa liên kết DNS "
-"trước."
 
 msgid "Comments"
 msgstr "Bình luận"
@@ -1566,6 +1561,16 @@ msgid ""
 msgstr ""
 "Chứng chỉ %{name} hiện được lưu trong %{path}, hãy trỏ các trang web tải %"
 "{previous_path} đến nó"
+
+msgid "Old Certificate Not Revoked"
+msgstr "Chứng chỉ cũ chưa được thu hồi"
+
+msgid ""
+"The new certificate %{name} was issued, but the old one could not be revoked "
+"and may stay valid until it expires: %{error}"
+msgstr ""
+"Chứng chỉ mới %{name} đã được cấp, nhưng không thể thu hồi chứng chỉ cũ và "
+"nó có thể vẫn còn hiệu lực cho đến khi hết hạn: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "Lỗi đồng bộ chứng chỉ"
@@ -2279,9 +2284,6 @@ msgstr "Thiết lập MFA hoàn tất. Lưu mã khôi phục của bạn trướ
 
 msgid "Download"
 msgstr "Tải xuống"
-
-msgid "Continue"
-msgstr "Tiếp tục"
 
 msgid "MFA session expired. Please sign in again."
 msgstr "Phiên MFA đã hết hạn. Vui lòng đăng nhập lại."
@@ -3218,6 +3220,31 @@ msgstr ""
 "Chứng chỉ đã được cấp và lưu, nhưng một lỗi nội bộ đã làm dừng các bước sau "
 "đó, hãy xem nhật ký của Nginx UI"
 
+msgid ""
+"The revocation stopped because of an internal error, see the log of Nginx "
+"UI; the certificate may still be valid"
+msgstr ""
+"Việc thu hồi đã dừng do lỗi nội bộ, hãy xem nhật ký của Nginx UI; chứng chỉ "
+"có thể vẫn còn hiệu lực"
+
+msgid ""
+"The database of Nginx UI holds no copy of the certificate, so it cannot be "
+"revoked"
+msgstr ""
+"Cơ sở dữ liệu của Nginx UI không có bản sao của chứng chỉ nên không thể thu "
+"hồi"
+
+msgid ""
+"The renewal stopped because of an internal error, see the log of Nginx UI"
+msgstr "Việc gia hạn đã dừng do lỗi nội bộ, hãy xem nhật ký của Nginx UI"
+
+msgid ""
+"Sending the certificate to the nodes stopped because of an internal error, "
+"see the log of Nginx UI"
+msgstr ""
+"Việc gửi chứng chỉ đến các nút đã dừng do lỗi nội bộ, hãy xem nhật ký của "
+"Nginx UI"
+
 msgid "Path is not under the nginx conf dir"
 msgstr "Đường dẫn không nằm trong thư mục cấu hình Nginx"
 
@@ -3570,6 +3597,45 @@ msgstr "Chứng chỉ chưa sẵn sàng: {0}"
 msgid "Not implemented"
 msgstr "Chưa được triển khai"
 
+msgid "Not an address or network that can be blocked"
+msgstr "Không phải là địa chỉ hoặc mạng có thể chặn"
+
+msgid "The network contains your own address"
+msgstr "Mạng này chứa địa chỉ của chính bạn"
+
+msgid "The network contains the loopback address"
+msgstr "Mạng này chứa địa chỉ loopback"
+
+msgid "Not a two-letter country code"
+msgstr "Không phải là mã quốc gia gồm hai chữ cái"
+
+msgid "Country blocks need the GeoLite database, download it first"
+msgstr "Chặn theo quốc gia cần cơ sở dữ liệu GeoLite, hãy tải xuống trước"
+
+msgid "The address or network is in the exceptions"
+msgstr "Địa chỉ hoặc mạng nằm trong danh sách ngoại lệ"
+
+msgid ""
+"Traffic inspection is not running, enable it in the inspect section of the "
+"settings"
+msgstr ""
+"Tính năng kiểm tra lưu lượng không chạy, hãy bật trong phần inspect của cài "
+"đặt"
+
+msgid "The event is not, or no longer, stored"
+msgstr "Sự kiện không được lưu hoặc không còn được lưu"
+
+msgid "Invalid filter"
+msgstr "Bộ lọc không hợp lệ"
+
+msgid "Unknown dimension"
+msgstr "Chiều dữ liệu không xác định"
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr ""
+"Đường dẫn và trình duyệt người dùng (User-Agent) của yêu cầu chỉ hiển thị "
+"cho quản trị viên"
+
 msgid "Code completion is not enabled"
 msgstr "Hoàn thành mã không được bật"
 
@@ -3658,6 +3724,8 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"Token dịch vụ không được chấp nhận cho các điểm cuối HTTP của plugin trên "
+"nút từ xa. Hãy gọi trực tiếp nút đó bằng một token dịch vụ của chính nút đó"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4004,6 +4072,13 @@ msgstr "Trường {0} của đích triển khai là bắt buộc"
 msgid "Plugin http redirect leaves its own http route"
 msgstr ""
 "Chuyển hướng http của plugin đi ra ngoài tuyến http mà plugin đã khai báo"
+
+msgid ""
+"DNS credential belongs to a different plugin; confirm the current provider "
+"in the credential editor"
+msgstr ""
+"Thông tin xác thực DNS thuộc về một plugin khác; hãy xác nhận nhà cung cấp "
+"hiện tại trong trình chỉnh sửa thông tin xác thực"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Chợ plugin đã bị tắt"
@@ -5358,6 +5433,20 @@ msgstr ""
 "sửa trong trình quản lý chứng chỉ hoặc chọn chứng chỉ khác"
 
 msgid ""
+"The certificate was renewed or issued again after you asked to revoke it, so "
+"nothing was revoked or deleted. Check the certificate before you try again."
+msgstr ""
+"Chứng chỉ đã được gia hạn hoặc cấp lại sau khi bạn yêu cầu thu hồi, vì vậy "
+"không có gì bị thu hồi hoặc xóa. Hãy kiểm tra chứng chỉ trước khi thử lại."
+
+msgid ""
+"The certificate was revoked, but it is being issued again, so its record was "
+"kept"
+msgstr ""
+"Chứng chỉ đã được thu hồi, nhưng đang được cấp lại nên bản ghi của nó được "
+"giữ lại"
+
+msgid ""
 "The domain has DNS address records, but the local addresses of this server "
 "could not be compared."
 msgstr ""
@@ -5525,6 +5614,13 @@ msgstr "[Nginx UI] Đang thiết lập nhà cung cấp thử thách DNS01"
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
 msgstr "[Nginx UI] Đang thiết lập nhà cung cấp thử thách HTTP01"
+
+msgid ""
+"[Nginx UI] The new certificate was issued, but the old one could not be "
+"revoked and may stay valid until it expires: %{error}"
+msgstr ""
+"[Nginx UI] Chứng chỉ mới đã được cấp, nhưng không thể thu hồi chứng chỉ cũ "
+"và nó có thể vẫn còn hiệu lực cho đến khi hết hạn: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] Đang ghi khóa riêng của chứng chỉ vào ổ đĩa"
@@ -5990,6 +6086,30 @@ msgstr "Không tìm thấy"
 
 msgid "Ingresses"
 msgstr "Ingresses"
+
+msgid "Intelligence"
+msgstr "Thông tin lưu lượng"
+
+msgid "Overview"
+msgstr "Tổng quan"
+
+msgid "Traffic"
+msgstr "Lưu lượng"
+
+msgid "Events"
+msgstr "Sự kiện"
+
+msgid "Findings"
+msgstr "Phát hiện"
+
+msgid "Clients"
+msgstr "Máy khách"
+
+msgid "Coverage"
+msgstr "Phạm vi"
+
+msgid "Blocks"
+msgstr "Lệnh chặn"
 
 msgid "Namespaces"
 msgstr "Không gian tên"
@@ -8716,12 +8836,41 @@ msgstr ""
 msgid "You can also add a monitor for any other URL."
 msgstr "Bạn cũng có thể thêm mục giám sát cho bất kỳ URL nào khác."
 
+msgid "the built-in provider"
+msgstr "nhà cung cấp tích hợp sẵn"
+
+msgid "Confirm DNS provider ownership change"
+msgstr "Xác nhận thay đổi quyền sở hữu nhà cung cấp DNS"
+
+msgid ""
+"The provider is now owned by %{owner}. Confirming allows it to use the "
+"credentials stored here."
+msgstr ""
+"Nhà cung cấp này hiện thuộc về %{owner}. Nếu xác nhận, nhà cung cấp sẽ được "
+"phép sử dụng thông tin xác thực lưu tại đây."
+
+msgid "Confirm DNS provider for the first time"
+msgstr "Xác nhận nhà cung cấp DNS lần đầu"
+
+msgid ""
+"Confirm %{owner} as the provider allowed to use the credentials stored here."
+msgstr ""
+"Xác nhận %{owner} là nhà cung cấp được phép sử dụng thông tin xác thực lưu "
+"tại đây."
+
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
 "DNS Domains."
 msgstr ""
 "Chọn nhà cung cấp DNS để xem nhà cung cấp đó có hỗ trợ quản lý bản ghi DNS "
 "trong DNS Domains hay không."
+
+msgid ""
+"%{provider} supports DNS record management in DNS Domains but not ACME "
+"DNS-01 certificate challenges."
+msgstr ""
+"%{provider} hỗ trợ quản lý bản ghi DNS trong Tên miền DNS nhưng không hỗ trợ "
+"xác thực chứng chỉ ACME DNS-01."
 
 msgid ""
 "%{provider} can be used for ACME DNS-01 certificate challenges and DNS "
@@ -8923,6 +9072,12 @@ msgstr "Chọn các bản ghi A/AAAA để cập nhật"
 msgid "Interval (seconds)"
 msgstr "Khoảng thời gian (giây)"
 
+msgid "Failed to load DNS credential"
+msgstr "Không thể tải thông tin xác thực DNS"
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
 msgid "DNS Credentials"
 msgstr "Xác thực DNS"
 
@@ -9059,9 +9214,6 @@ msgstr "Giá trị chung"
 
 msgid "Names"
 msgstr "Tên"
-
-msgid "Coverage"
-msgstr "Phạm vi"
 
 msgid "Result"
 msgstr "Kết quả"
@@ -9651,6 +9803,942 @@ msgstr "Tìm kiếm Ingress"
 msgid "No ingress matches the filter"
 msgstr "Không có Ingress nào khớp với bộ lọc"
 
+msgid "Only administrators can filter by path and user agent"
+msgstr ""
+"Chỉ quản trị viên mới có thể lọc theo đường dẫn và trình duyệt người dùng "
+"(User-Agent)"
+
+msgid "Remove that filter above to see the traffic."
+msgstr "Hãy gỡ bộ lọc đó ở trên để xem lưu lượng."
+
+msgid "24 hours"
+msgstr "24 giờ"
+
+msgid "30 days"
+msgstr "30 ngày"
+
+msgid "Until removed"
+msgstr "Cho đến khi gỡ"
+
+msgid "Block"
+msgstr "Chặn"
+
+msgid "Address or network"
+msgstr "Địa chỉ hoặc mạng"
+
+msgid "Country"
+msgstr "Quốc gia"
+
+msgid ""
+"Blocking countries needs the GeoLite database, which can be downloaded in "
+"the preferences."
+msgstr ""
+"Chặn quốc gia cần cơ sở dữ liệu GeoLite, có thể tải xuống trong phần Cài đặt."
+
+msgid "Country code"
+msgstr "Mã quốc gia"
+
+msgid "Two letters, such as DE or US."
+msgstr "Hai chữ cái, chẳng hạn như DE hoặc US."
+
+msgid "Duration"
+msgstr "Thời lượng"
+
+msgid "Time format"
+msgstr "Định dạng giờ"
+
+msgid "Date format"
+msgstr "Định dạng ngày"
+
+msgid "Columns"
+msgstr "Cột"
+
+msgid "Move left"
+msgstr "Chuyển sang trái"
+
+msgid "Move right"
+msgstr "Chuyển sang phải"
+
+msgid "Drag a header edge to resize."
+msgstr "Kéo cạnh tiêu đề cột để đổi độ rộng."
+
+msgid "Table settings"
+msgstr "Cài đặt bảng"
+
+msgid "All (and)"
+msgstr "Tất cả (và)"
+
+msgid "Any (or)"
+msgstr "Bất kỳ (hoặc)"
+
+msgid "Comma-separated values"
+msgstr "Các giá trị cách nhau bằng dấu phẩy"
+
+msgid "e.g. 404 or 4xx"
+msgstr "vd: 404 hoặc 4xx"
+
+msgid "A number"
+msgstr "Một con số"
+
+msgid "Filter conditions"
+msgstr "Điều kiện lọc"
+
+msgid "Match"
+msgstr "Khớp"
+
+msgid "of these groups"
+msgstr "trong các nhóm này"
+
+msgid "Group %{n}: match"
+msgstr "Nhóm %{n}: khớp"
+
+msgid "Remove group"
+msgstr "Xóa nhóm"
+
+msgid "Remove condition"
+msgstr "Xóa điều kiện"
+
+msgid "Add condition"
+msgstr "Thêm điều kiện"
+
+msgid "Add group"
+msgstr "Thêm nhóm"
+
+msgid "Clear conditions"
+msgstr "Xóa hết điều kiện"
+
+msgid "Could not copy"
+msgstr "Không thể sao chép"
+
+msgid "Copy %{value}"
+msgstr "Sao chép %{value}"
+
+msgid "Transferring"
+msgstr "Đang truyền"
+
+msgid "The bytes of each minute, a long download counted over the time it ran"
+msgstr ""
+"Số byte của mỗi phút, một lượt tải xuống dài được tính trải đều theo thời "
+"gian diễn ra"
+
+msgid "Completed"
+msgstr "Đã hoàn tất"
+
+msgid "The whole size of the requests that ended in each minute"
+msgstr "Toàn bộ kích thước của các yêu cầu kết thúc trong mỗi phút"
+
+msgid "Request"
+msgstr "Yêu cầu"
+
+msgid "Copy as JSON"
+msgstr "Sao chép dạng JSON"
+
+msgid "This request is no longer stored"
+msgstr "Yêu cầu này không còn được lưu"
+
+msgid ""
+"Requests are kept for the retention set in the preferences; their findings "
+"and summaries stay longer."
+msgstr ""
+"Yêu cầu được giữ theo thời gian lưu giữ đặt trong phần Cài đặt; các phát "
+"hiện và số liệu tổng hợp của chúng được giữ lâu hơn."
+
+msgid "This client"
+msgstr "Máy khách này"
+
+msgid "This host"
+msgstr "Máy chủ này"
+
+msgid "Add this client to the exceptions, so that it is never blocked"
+msgstr "Thêm máy khách này vào danh sách ngoại lệ để không bao giờ bị chặn"
+
+msgid "Never block"
+msgstr "Không bao giờ chặn"
+
+msgid "Block client"
+msgstr "Chặn máy khách"
+
+msgid "Session"
+msgstr "Phiên"
+
+msgid "Client"
+msgstr "Máy khách"
+
+msgid "Proxy Protocol"
+msgstr "Proxy Protocol"
+
+msgid "Used"
+msgstr "Đã sử dụng"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Request Size"
+msgstr "Kích thước yêu cầu"
+
+msgid "Referer"
+msgstr "Người giới thiệu"
+
+msgid "Authentication"
+msgstr "Xác thực"
+
+msgid "Request ID"
+msgstr "ID yêu cầu"
+
+msgid "Connection"
+msgstr "Kết nối"
+
+msgid "request %{n}"
+msgstr "yêu cầu thứ %{n}"
+
+msgid "Transport"
+msgstr "Giao vận"
+
+msgid "Received"
+msgstr "Đã nhận"
+
+msgid "SNI (preread)"
+msgstr "SNI (preread)"
+
+msgid "ALPN (preread)"
+msgstr "ALPN (preread)"
+
+msgid "Cipher"
+msgstr "Bộ mã hóa"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "Session Reused"
+msgstr "Tái sử dụng phiên"
+
+msgid "Connect"
+msgstr "Kết nối"
+
+msgid "First Header"
+msgstr "Tiêu đề đầu tiên"
+
+msgid "First Byte"
+msgstr "Byte đầu tiên"
+
+msgid "Response"
+msgstr "Phản hồi"
+
+msgid "Request Headers"
+msgstr "Tiêu đề yêu cầu"
+
+msgid "Response Headers"
+msgstr "Tiêu đề phản hồi"
+
+msgid "Cut to the maximum body size. Findings cover the part shown."
+msgstr ""
+"Đã cắt theo kích thước nội dung tối đa. Các phát hiện chỉ bao gồm phần được "
+"hiển thị."
+
+msgid "Truncated"
+msgstr "Bị cắt bớt"
+
+msgid ""
+"Credentials in headers, query strings and bodies are replaced before they "
+"are stored."
+msgstr ""
+"Thông tin xác thực trong tiêu đề, chuỗi truy vấn và nội dung được thay thế "
+"trước khi lưu."
+
+msgid "Exception added, %{n} block inside it removed"
+msgid_plural "Exception added, %{n} blocks inside it removed"
+msgstr[0] "Đã thêm ngoại lệ, đã gỡ %{n} lệnh chặn nằm trong đó"
+
+msgid "Exception added"
+msgstr "Đã thêm ngoại lệ"
+
+msgid "Add exception"
+msgstr "Thêm ngoại lệ"
+
+msgid ""
+"Never blocked, also inside a blocked network or country. Blocks inside it "
+"are removed."
+msgstr ""
+"Không bao giờ bị chặn, kể cả khi nằm trong mạng hoặc quốc gia bị chặn. Các "
+"lệnh chặn nằm trong đó sẽ bị gỡ."
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "TSV"
+msgstr "TSV"
+
+msgid "JSON"
+msgstr "JSON"
+
+msgid "NDJSON (one object a line)"
+msgstr "NDJSON (mỗi dòng một đối tượng)"
+
+msgid "Up to %{n} rows"
+msgstr "Tối đa %{n} hàng"
+
+msgid "The filters come first, then the rows."
+msgstr "Bộ lọc đứng trước, sau đó đến các hàng."
+
+msgid "The first line holds the filters."
+msgstr "Dòng đầu tiên chứa các bộ lọc."
+
+msgid "Choose JSON to keep the filters with the rows."
+msgstr "Chọn JSON để giữ bộ lọc cùng với các hàng."
+
+msgid "Could not export"
+msgstr "Không thể xuất"
+
+msgid "Format"
+msgstr "Định dạng"
+
+msgid "Rows"
+msgstr "Số hàng"
+
+msgid "The stored requests the filters match, in the order of the table."
+msgstr "Các yêu cầu đã lưu khớp với bộ lọc, theo thứ tự của bảng."
+
+msgid "The stored rows the filters match, newest first."
+msgstr "Các hàng đã lưu khớp với bộ lọc, mới nhất trước."
+
+msgid "Export"
+msgstr "Xuất"
+
+msgid "Any severity"
+msgstr "Mọi mức độ nghiêm trọng"
+
+msgid "Time range"
+msgstr "Khoảng thời gian"
+
+msgid "Field to search"
+msgstr "Trường cần tìm"
+
+msgid "e.g. example.com, 5xx"
+msgstr "vd: example.com, 5xx"
+
+msgid "e.g. example.com, 5xx, /admin"
+msgstr "vd: example.com, 5xx, /admin"
+
+msgid "Search value"
+msgstr "Giá trị tìm kiếm"
+
+msgid "Minimum Severity"
+msgstr "Mức độ nghiêm trọng tối thiểu"
+
+msgid "With findings only"
+msgstr "Chỉ yêu cầu có phát hiện"
+
+msgid "Reset filters"
+msgstr "Đặt lại bộ lọc"
+
+msgid "Filtered by"
+msgstr "Lọc theo"
+
+msgid "Traffic inspection is turned off"
+msgstr "Tính năng kiểm tra lưu lượng đang tắt"
+
+msgid ""
+"Turn it on in the preferences. Nginx then sends every request of the sites "
+"you choose to Nginx UI, without writing log files."
+msgstr ""
+"Hãy bật trong phần Cài đặt. Sau đó Nginx sẽ gửi mọi yêu cầu của các trang "
+"web bạn chọn đến Nginx UI mà không ghi tệp nhật ký."
+
+msgid "Open preferences"
+msgstr "Mở Cài đặt"
+
+msgid "Requests could not be stored"
+msgstr "Không thể lưu các yêu cầu"
+
+msgid "Traffic inspection is not running"
+msgstr "Tính năng kiểm tra lưu lượng không chạy"
+
+msgid "No traffic received yet"
+msgstr "Chưa nhận được lưu lượng nào"
+
+msgid ""
+"Choose the sites and streams to inspect. Their requests appear here as soon "
+"as nginx serves them."
+msgstr ""
+"Chọn các trang web và luồng cần kiểm tra. Yêu cầu của chúng sẽ xuất hiện tại "
+"đây ngay khi nginx xử lý."
+
+msgid "Choose sites"
+msgstr "Chọn trang web"
+
+msgid "Some traffic was not counted"
+msgstr "Một phần lưu lượng chưa được tính"
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+"Có lúc Nginx gửi nhiều hơn mức Nginx UI có thể đọc: %{n} yêu cầu kể từ khi "
+"bắt đầu kiểm tra bị thiếu trong mọi số liệu. Các trang web của bạn không bị "
+"chậm đi."
+
+msgid "Largest Requests"
+msgstr "Yêu cầu lớn nhất"
+
+msgid "Could not load"
+msgstr "Không thể tải"
+
+msgid "Show more"
+msgstr "Xem thêm"
+
+msgid "No data in this range"
+msgstr "Không có dữ liệu trong khoảng này"
+
+msgid "Filter by %{value}"
+msgstr "Lọc theo %{value}"
+
+msgid "%{n} selected"
+msgid_plural "%{n} selected"
+msgstr[0] "Đã chọn %{n}"
+
+msgid "(none)"
+msgstr "(không có)"
+
+msgid "Other"
+msgstr "Khác"
+
+msgid "Average"
+msgstr "Trung bình"
+
+msgid "95th percentile"
+msgstr "Phân vị thứ 95"
+
+msgid "Sent"
+msgstr "Đã gửi"
+
+msgid "%{n} request"
+msgid_plural "%{n} requests"
+msgstr[0] "%{n} yêu cầu"
+
+msgid "5xx"
+msgstr "5xx"
+
+msgid "4xx"
+msgstr "4xx"
+
+msgid "Flagged"
+msgstr "Bị gắn cờ"
+
+msgid "avg"
+msgstr "TB"
+
+msgid "%{n} client"
+msgid_plural "%{n} clients"
+msgstr[0] "%{n} máy khách"
+
+msgid "Copied %{n} row"
+msgid_plural "Copied %{n} rows"
+msgstr[0] "Đã sao chép %{n} hàng"
+
+msgid "Time (%{example})"
+msgstr "Giờ (%{example})"
+
+msgid "Date and time (%{example})"
+msgstr "Ngày và giờ (%{example})"
+
+msgid "12-hour (%{example})"
+msgstr "Định dạng 12 giờ (%{example})"
+
+msgid "Relative (5 minutes ago)"
+msgstr "Tương đối (5 phút trước)"
+
+msgid "UTC (%{example})"
+msgstr "UTC (%{example})"
+
+msgid ""
+"Traffic, errors, latency and findings over time, with the top hosts, paths, "
+"clients and countries. Click any value to drill in."
+msgstr ""
+"Lưu lượng, lỗi, độ trễ và phát hiện theo thời gian, cùng các máy chủ, đường "
+"dẫn, máy khách và quốc gia hàng đầu. Nhấp vào giá trị bất kỳ để xem chi tiết."
+
+msgid ""
+"Traffic overall and per site, the busiest sites, clients and routes, and "
+"shares by status, method, country and TLS."
+msgstr ""
+"Lưu lượng tổng thể và theo từng trang web, các trang web, máy khách và tuyến "
+"đường bận rộn nhất, cùng tỷ lệ theo trạng thái, phương thức, quốc gia và TLS."
+
+msgid ""
+"Every inspected request with its headers, body, TLS and upstream timing, "
+"stored or live."
+msgstr ""
+"Mọi yêu cầu được kiểm tra cùng tiêu đề, nội dung, TLS và thời gian upstream, "
+"đã lưu hoặc trực tiếp."
+
+msgid ""
+"Injection, traversal, probing, scanners, floods and the other detections, "
+"with their evidence."
+msgstr ""
+"Chèn mã, duyệt thư mục trái phép, thăm dò, trình quét, tấn công làm ngập "
+"(flood) và các phát hiện khác, kèm bằng chứng."
+
+msgid ""
+"Clients by risk score, what they triggered, and one click to block them."
+msgstr ""
+"Máy khách theo điểm rủi ro, những quy tắc chúng đã kích hoạt, và một cú nhấp "
+"để chặn."
+
+msgid "Choose the sites and streams to inspect, without log files or indexing."
+msgstr ""
+"Chọn các trang web và luồng cần kiểm tra, không cần tệp nhật ký hay lập chỉ "
+"mục."
+
+msgid ""
+"Addresses, networks and countries denied by nginx, by hand or automatically "
+"in the enforce mode."
+msgstr ""
+"Các địa chỉ, mạng và quốc gia bị nginx từ chối, được thêm thủ công hoặc tự "
+"động trong chế độ thực thi."
+
+msgid "Traffic inspection blocks"
+msgstr "Lệnh chặn từ kiểm tra lưu lượng"
+
+msgid "Block removed"
+msgstr "Đã gỡ lệnh chặn"
+
+msgid "Origin"
+msgstr "Nguồn gốc"
+
+msgid "Since"
+msgstr "Bắt đầu"
+
+msgid "Ends"
+msgstr "Kết thúc"
+
+msgid "Added"
+msgstr "Ngày thêm"
+
+msgid "Exception removed"
+msgstr "Đã xóa ngoại lệ"
+
+msgid "Blocks are recorded but not enforced"
+msgstr "Các lệnh chặn được ghi lại nhưng chưa được thực thi"
+
+msgid ""
+"Nginx denies these clients once a blocklist source of traffic inspection "
+"blocks is applied to sites."
+msgstr ""
+"Nginx sẽ từ chối các máy khách này sau khi một nguồn danh sách chặn chứa "
+"lệnh chặn từ kiểm tra lưu lượng được áp dụng cho các trang web."
+
+msgid "The blocklist source of traffic inspection blocks is disabled."
+msgstr "Nguồn danh sách chặn chứa lệnh chặn từ kiểm tra lưu lượng đang bị tắt."
+
+msgid ""
+"The blocklist source of traffic inspection blocks is not applied to any site "
+"yet."
+msgstr ""
+"Nguồn danh sách chặn chứa lệnh chặn từ kiểm tra lưu lượng chưa được áp dụng "
+"cho trang web nào."
+
+msgid "Enforce on sites"
+msgstr "Thực thi trên trang web"
+
+msgid "Open blocklists"
+msgstr "Mở danh sách chặn"
+
+msgid "Enforced on %{n} site"
+msgid_plural "Enforced on %{n} sites"
+msgstr[0] "Đang thực thi trên %{n} trang web"
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+"Tính năng tự động chặn đang ở giai đoạn thử nghiệm và có thể chặn nhầm khách "
+"truy cập bình thường. Hãy gỡ lệnh chặn để cho máy khách truy cập lại, và "
+"thêm ngoại lệ để máy khách đó không bị chặn nữa."
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr "Chế độ thực thi: đang bật tự động chặn (thử nghiệm)"
+
+msgid "Observe mode"
+msgstr "Chế độ quan sát"
+
+msgid "Search address, country or reason"
+msgstr "Tìm địa chỉ, quốc gia hoặc lý do"
+
+msgid "Remove this block?"
+msgstr "Gỡ lệnh chặn này?"
+
+msgid "Exceptions"
+msgstr "Ngoại lệ"
+
+msgid ""
+"Clients that must always reach your sites, whatever they send. Nothing "
+"blocks them: not the enforce mode, not a block of a network or country "
+"around them."
+msgstr ""
+"Các máy khách phải luôn truy cập được trang web của bạn, bất kể chúng gửi "
+"gì. Không gì có thể chặn chúng: kể cả chế độ thực thi hay lệnh chặn đối với "
+"mạng hoặc quốc gia chứa chúng."
+
+msgid "About exceptions"
+msgstr "Giới thiệu về ngoại lệ"
+
+msgid "No exceptions"
+msgstr "Không có ngoại lệ"
+
+msgid "Remove this exception?"
+msgstr "Xóa ngoại lệ này?"
+
+msgid "Risk Score"
+msgstr "Điểm rủi ro"
+
+msgid "Requests"
+msgstr "Yêu cầu"
+
+msgid "Errors"
+msgstr "Lỗi"
+
+msgid "Recent Rules"
+msgstr "Quy tắc gần đây"
+
+msgid "First Seen"
+msgstr "Thấy lần đầu"
+
+msgid "Last Seen"
+msgstr "Thấy lần cuối"
+
+msgid "Clients by Risk"
+msgstr "Máy khách theo mức rủi ro"
+
+msgid "Search address or rule"
+msgstr "Tìm địa chỉ hoặc quy tắc"
+
+msgid ""
+"Scores decay by half every hour. Clients are tracked since inspection "
+"started."
+msgstr ""
+"Điểm giảm một nửa sau mỗi giờ. Máy khách được theo dõi kể từ khi bắt đầu "
+"kiểm tra."
+
+msgid "%{n} file updated"
+msgid_plural "%{n} files updated"
+msgstr[0] "Đã cập nhật %{n} tệp"
+
+msgid "%{n} file could not be changed"
+msgid_plural "%{n} files could not be changed"
+msgstr[0] "Không thể thay đổi %{n} tệp"
+
+msgid "Inspected"
+msgstr "Đang kiểm tra"
+
+msgid "Partly inspected"
+msgstr "Kiểm tra một phần"
+
+msgid "Not inspected"
+msgstr "Không kiểm tra"
+
+msgid "Inspection"
+msgstr "Kiểm tra"
+
+msgid "Streams"
+msgstr "Streams"
+
+msgid ""
+"Turning inspection on adds a syslog access_log to every server block of the "
+"file; the log format is installed in nginx.conf the first time. Existing "
+"logs are kept. Nginx is tested before each change and the change is undone "
+"when the test fails."
+msgstr ""
+"Bật kiểm tra sẽ thêm một access_log kiểu syslog vào mọi khối máy chủ của "
+"tệp; định dạng nhật ký được cài vào nginx.conf trong lần đầu tiên. Các nhật "
+"ký hiện có được giữ nguyên. Nginx được kiểm thử trước mỗi thay đổi và thay "
+"đổi sẽ được hoàn tác nếu kiểm thử thất bại."
+
+msgid "Search by name"
+msgstr "Tìm theo tên"
+
+msgid "%{n} of %{total} inspected"
+msgstr "Đang kiểm tra %{n}/%{total}"
+
+msgid "Inspect selected"
+msgstr "Kiểm tra mục đã chọn"
+
+msgid "Stop inspecting selected"
+msgstr "Ngừng kiểm tra mục đã chọn"
+
+msgid "Inspect %{name}"
+msgstr "Kiểm tra %{name}"
+
+msgid "Configure nginx by hand"
+msgstr "Cấu hình nginx thủ công"
+
+msgid ""
+"For configuration Nginx UI does not manage, add the format to the http block "
+"of nginx.conf and the access_log to the server blocks:"
+msgstr ""
+"Với cấu hình không do Nginx UI quản lý, hãy thêm định dạng vào khối http của "
+"nginx.conf và thêm access_log vào các khối máy chủ:"
+
+msgid "Server block"
+msgstr "Khối máy chủ"
+
+msgid "Streams take a format of their own in the stream block:"
+msgstr "Luồng dùng định dạng riêng trong khối stream:"
+
+msgid "Stream server block"
+msgstr "Khối máy chủ stream"
+
+msgid "Finding"
+msgstr "Phát hiện"
+
+msgid ""
+"New requests appear at the top. Host, client and \"with findings only\" "
+"apply; other filters apply to stored requests."
+msgstr ""
+"Yêu cầu mới xuất hiện ở trên cùng. Bộ lọc máy chủ, máy khách và \"chỉ yêu "
+"cầu có phát hiện\" có hiệu lực; các bộ lọc khác áp dụng cho các yêu cầu đã "
+"lưu."
+
+msgid "%{n} not shown to keep up."
+msgstr "%{n} yêu cầu không được hiển thị để theo kịp tốc độ."
+
+msgid "Load more"
+msgstr "Tải thêm"
+
+msgid "Severity"
+msgstr "Mức độ nghiêm trọng"
+
+msgid "Evidence"
+msgstr "Bằng chứng"
+
+msgid "Show these requests"
+msgstr "Hiện các yêu cầu này"
+
+msgid "2xx Rate"
+msgstr "Tỷ lệ 2xx"
+
+msgid "Filter by 2xx"
+msgstr "Lọc theo 2xx"
+
+msgid "4xx Rate"
+msgstr "Tỷ lệ 4xx"
+
+msgid "Filter by 4xx"
+msgstr "Lọc theo 4xx"
+
+msgid "5xx Rate"
+msgstr "Tỷ lệ 5xx"
+
+msgid "Filter by 5xx"
+msgstr "Lọc theo 5xx"
+
+msgid "Show the clients"
+msgstr "Hiện các máy khách"
+
+msgid "%{size} completed"
+msgstr "%{size} đã hoàn tất"
+
+msgid "Largest responses first"
+msgstr "Phản hồi lớn nhất trước"
+
+msgid "Largest requests first, such as uploads"
+msgstr "Yêu cầu lớn nhất trước, chẳng hạn như tải lên"
+
+msgid "p95 Latency"
+msgstr "Độ trễ p95"
+
+msgid "Slowest requests first"
+msgstr "Yêu cầu chậm nhất trước"
+
+msgid "Show these findings"
+msgstr "Hiện các phát hiện này"
+
+msgid ""
+"Counted from stored requests, which are sampled: the figures are lower than "
+"the traffic."
+msgstr ""
+"Được tính từ các yêu cầu đã lưu, vốn được lấy mẫu: số liệu thấp hơn lưu "
+"lượng thực tế."
+
+msgid "Filter by severity"
+msgstr "Lọc theo mức độ nghiêm trọng"
+
+msgid "Nothing suspicious in this range."
+msgstr "Không có gì đáng ngờ trong khoảng này."
+
+msgid "Requests by Status"
+msgstr "Yêu cầu theo trạng thái"
+
+msgid "Latency"
+msgstr "Độ trễ"
+
+msgid "Data Transferred"
+msgstr "Dữ liệu đã truyền"
+
+msgid "Findings over Time"
+msgstr "Phát hiện theo thời gian"
+
+msgid "Busiest Sites"
+msgstr "Trang web bận rộn nhất"
+
+msgid "Busiest Clients"
+msgstr "Máy khách bận rộn nhất"
+
+msgid "Busiest Routes"
+msgstr "Tuyến đường bận rộn nhất"
+
+msgid "Busiest Upstreams"
+msgstr "Upstream bận rộn nhất"
+
+msgid "Busiest Countries"
+msgstr "Quốc gia bận rộn nhất"
+
+msgid "Busiest User Agents"
+msgstr "Trình duyệt người dùng bận rộn nhất"
+
+msgid "Rank the busiest by"
+msgstr "Xếp hạng theo"
+
+msgid ""
+"Lists and pies count stored requests, which are sampled; traffic over time "
+"and per site count every request."
+msgstr ""
+"Danh sách và biểu đồ tròn tính các yêu cầu đã lưu, vốn được lấy mẫu; lưu "
+"lượng theo thời gian và theo từng trang web tính mọi yêu cầu."
+
+msgid "Traffic per Site"
+msgstr "Lưu lượng mỗi trang web"
+
+msgid "Requests per Site"
+msgstr "Yêu cầu mỗi trang web"
+
+msgid "Traffic by Site"
+msgstr "Lưu lượng theo trang web"
+
+msgid "Methods"
+msgstr "Phương thức"
+
+msgid "Countries"
+msgstr "Quốc gia"
+
+msgid "TLS Protocols"
+msgstr "Giao thức TLS"
+
+msgid "Server Ports"
+msgstr "Cổng máy chủ"
+
+msgid "Kind"
+msgstr "Loại"
+
+msgid "Method"
+msgstr "Phương pháp"
+
+msgid "Path contains"
+msgstr "Đường dẫn chứa"
+
+msgid "TLS Protocol"
+msgstr "Giao thức TLS"
+
+msgid "Server Port"
+msgstr "Cổng máy chủ"
+
+msgid "Rule"
+msgstr "Quy tắc"
+
+msgid "Category"
+msgstr "Danh mục"
+
+msgid "With Findings"
+msgstr "Có phát hiện"
+
+msgid "Slower Than (ms)"
+msgstr "Chậm hơn (ms)"
+
+msgid "Larger Than"
+msgstr "Lớn hơn"
+
+msgid "Critical"
+msgstr "Nghiêm trọng"
+
+msgid "None"
+msgstr "Không có"
+
+msgid "Injection"
+msgstr "Chèn mã"
+
+msgid "Path Traversal"
+msgstr "Duyệt thư mục trái phép"
+
+msgid "Cross-Site Scripting"
+msgstr "Cross-Site Scripting (XSS)"
+
+msgid "Probing"
+msgstr "Thăm dò"
+
+msgid "Scanner"
+msgstr "Trình quét"
+
+msgid "Abuse"
+msgstr "Lạm dụng"
+
+msgid "Availability"
+msgstr "Tính khả dụng"
+
+msgid "Loopback"
+msgstr "Loopback"
+
+msgid "Internal"
+msgstr "Mạng nội bộ"
+
+msgid "VPN / CGNAT"
+msgstr "VPN / CGNAT"
+
+msgid "Link-local"
+msgstr "Link-local"
+
+msgid "Duration (ms)"
+msgstr "Thời lượng (ms)"
+
+msgid "Sent (bytes)"
+msgstr "Đã gửi (byte)"
+
+msgid "Received (bytes)"
+msgstr "Đã nhận (byte)"
+
+msgid "Severity (1 info – 5 critical)"
+msgstr "Mức độ nghiêm trọng (1 thông tin – 5 nghiêm trọng)"
+
+msgid "is"
+msgstr "là"
+
+msgid "is not"
+msgstr "không phải là"
+
+msgid "contains"
+msgstr "chứa"
+
+msgid "does not contain"
+msgstr "không chứa"
+
+msgid "starts with"
+msgstr "bắt đầu bằng"
+
+msgid "ends with"
+msgstr "kết thúc bằng"
+
+msgid "is one of"
+msgstr "là một trong"
+
+msgid "is none of"
+msgstr "không nằm trong"
+
+msgid "or"
+msgstr "hoặc"
+
+msgid "and"
+msgstr "và"
+
 msgid "Please input your E-mail!"
 msgstr "Vui lòng nhập E-mail của bạn!"
 
@@ -10077,9 +11165,6 @@ msgstr "PV trung bình hàng ngày"
 msgid "Avg Daily UV"
 msgstr "UV trung bình hàng ngày"
 
-msgid "URL"
-msgstr "URL"
-
 msgid "TOP 10 URLs"
 msgstr "10 URL hàng đầu"
 
@@ -10234,9 +11319,6 @@ msgstr "Tìm kiếm toàn văn"
 msgid "Search, e.g. status:5xx ip:10.0.0.0/8 -bot"
 msgstr "Tìm kiếm, ví dụ status:5xx ip:10.0.0.0/8 -bot"
 
-msgid "Method"
-msgstr "Phương pháp"
-
 msgid "Any"
 msgstr "Bất kỳ"
 
@@ -10261,9 +11343,6 @@ msgstr "Thiết bị"
 msgid "Type or select device"
 msgstr "Nhập hoặc chọn thiết bị"
 
-msgid "Referer"
-msgstr "Người giới thiệu"
-
 msgid "https://..."
 msgstr "https://..."
 
@@ -10272,12 +11351,6 @@ msgstr "Mozilla/5.0..."
 
 msgid "Level"
 msgstr "Mức"
-
-msgid "Client"
-msgstr "Máy khách"
-
-msgid "Request"
-msgstr "Yêu cầu"
 
 msgid "Searched as plain text: %{tokens}"
 msgstr "Tìm kiếm dạng văn bản thuần: %{tokens}"
@@ -10383,9 +11456,6 @@ msgid ""
 msgstr ""
 "Tập kết quả quá lớn để tính tổng chính xác, giá trị này được ngoại suy từ "
 "một mẫu"
-
-msgid "Traffic"
-msgstr "Lưu lượng"
 
 msgid "Unique Pages"
 msgstr "Trang duy nhất"
@@ -10555,6 +11625,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"Nút đích chuyển hướng đến một địa chỉ khác. Hãy kiểm tra URL của nút và lưu "
+"địa chỉ cuối cùng của nó trước khi thử lại."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "Nút đích đã trả về phản hồi ghép cặp không hợp lệ."
@@ -10674,9 +11746,6 @@ msgstr "Bí mật nút"
 msgid "Version"
 msgstr "Phiên bản"
 
-msgid "Authentication"
-msgstr "Xác thực"
-
 msgid "Accept plugin sync"
 msgstr "Chấp nhận đồng bộ plugin"
 
@@ -10691,9 +11760,6 @@ msgstr "Đã bắt đầu đồng bộ, kết quả sẽ hiển thị khi hoàn 
 
 msgid "The selected content will be pushed to: %{nodes}"
 msgstr "Nội dung đã chọn sẽ được đẩy tới: %{nodes}"
-
-msgid "Streams"
-msgstr "Streams"
 
 msgid "Notification"
 msgstr "Thông báo"
@@ -11164,6 +12230,56 @@ msgstr "Các kênh nhận thông báo từ Nginx UI."
 
 msgid "Terminal Start Command"
 msgstr "Lệnh Khởi động Terminal"
+
+msgid "Enable Traffic Inspection"
+msgstr "Bật kiểm tra lưu lượng"
+
+msgid ""
+"Starts the receiver. Choose the sites to inspect under Intelligence, "
+"Coverage."
+msgstr ""
+"Khởi động bộ nhận. Chọn các trang web cần kiểm tra trong Thông tin lưu lượng "
+"> Phạm vi."
+
+msgid "Listen Address"
+msgstr "Địa chỉ lắng nghe"
+
+msgid "Database"
+msgstr "Cơ sở dữ liệu"
+
+msgid "Country Lookup"
+msgstr "Tra cứu quốc gia"
+
+msgid "Extra Request Headers"
+msgstr "Tiêu đề yêu cầu bổ sung"
+
+msgid "Maximum Body Size"
+msgstr "Kích thước nội dung tối đa"
+
+msgid "Keep Requests"
+msgstr "Thời gian giữ yêu cầu"
+
+msgid "Keep Findings and Summaries"
+msgstr "Thời gian giữ phát hiện và số liệu tổng hợp"
+
+msgid "Maximum Database Size"
+msgstr "Kích thước cơ sở dữ liệu tối đa"
+
+msgid "Stored Requests per Second"
+msgstr "Số yêu cầu được lưu mỗi giây"
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr ""
+"Quan sát chỉ ghi lại và chấm điểm; Thực thi còn chặn các máy khách có rủi ro "
+"và đang ở giai đoạn thử nghiệm."
+
+msgid "Block at Risk Score"
+msgstr "Điểm rủi ro để chặn"
+
+msgid "Block For"
+msgstr "Thời gian chặn"
 
 msgid "Enable Logrotate"
 msgstr "Bật Logrotate"
@@ -12593,11 +13709,14 @@ msgid "%{count} unsaved change"
 msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} thay đổi chưa lưu"
 
-msgid "Discard"
-msgstr "Hủy bỏ"
+msgid "Discard all unsaved changes?"
+msgstr "Hủy bỏ tất cả thay đổi chưa lưu?"
 
 msgid "Keep editing"
 msgstr "Tiếp tục chỉnh sửa"
+
+msgid "Discard"
+msgstr "Hủy bỏ"
 
 msgid "Search settings"
 msgstr "Tìm kiếm cài đặt"
@@ -12763,6 +13882,16 @@ msgstr "Shell được terminal web khởi chạy."
 
 msgid "Go to terminal"
 msgstr "Đi tới terminal"
+
+msgid ""
+"Traffic inspection: what nginx sends, how long it is kept, and whether risky "
+"clients are blocked."
+msgstr ""
+"Kiểm tra lưu lượng: nginx gửi những gì, dữ liệu được giữ trong bao lâu, và "
+"có chặn các máy khách có rủi ro hay không."
+
+msgid "Go to intelligence"
+msgstr "Đi tới Thông tin lưu lượng"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -12969,9 +14098,6 @@ msgstr "Thông báo này đã bị vô hiệu hóa"
 msgid "Failed to send test message"
 msgstr "Gửi tin nhắn kiểm tra thất bại"
 
-msgid "Database"
-msgstr "Cơ sở dữ liệu"
-
 msgid "Maps"
 msgstr "Bản đồ"
 
@@ -13003,6 +14129,145 @@ msgstr "Proxy"
 msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "Dành cho người dùng Trung Quốc: https://cloud.nginxui.com/"
 
+msgid "Observe"
+msgstr "Quan sát"
+
+msgid "Enforce (experimental)"
+msgstr "Thực thi (thử nghiệm)"
+
+msgid "Traffic Inspection"
+msgstr "Kiểm tra lưu lượng"
+
+msgid ""
+"Nginx sends each request of the inspected sites, and each session of the "
+"inspected streams, to Nginx UI over syslog. Nothing is written to log files "
+"and nothing is indexed. Requests are checked for attacks and kept in a "
+"database of their own that is pruned and vacuumed automatically."
+msgstr ""
+"Nginx gửi từng yêu cầu của các trang web được kiểm tra và từng phiên của các "
+"luồng được kiểm tra đến Nginx UI qua syslog. Không có gì được ghi vào tệp "
+"nhật ký và không có gì được lập chỉ mục. Các yêu cầu được kiểm tra để phát "
+"hiện tấn công và được giữ trong một cơ sở dữ liệu riêng, tự động được dọn "
+"dẹp và thu gọn."
+
+msgid "The UDP address nginx sends to. It must be reachable from nginx only."
+msgstr ""
+"Địa chỉ UDP mà nginx gửi đến. Chỉ nginx mới được phép truy cập địa chỉ này."
+
+msgid "inspect.db next to app.ini"
+msgstr "inspect.db nằm cạnh app.ini"
+
+msgid ""
+"Adds the country of the client to every request, from the country database "
+"built into Nginx UI."
+msgstr ""
+"Thêm quốc gia của máy khách vào mọi yêu cầu, từ cơ sở dữ liệu quốc gia tích "
+"hợp sẵn trong Nginx UI."
+
+msgid "Capture"
+msgstr "Nội dung ghi lại"
+
+msgid ""
+"What nginx sends besides the request line, the status, the timing and the "
+"TLS and upstream details. Known credentials are replaced before anything is "
+"stored."
+msgstr ""
+"Những gì nginx gửi ngoài dòng yêu cầu, trạng thái, thời gian và các chi tiết "
+"TLS và upstream. Thông tin xác thực đã biết được thay thế trước khi lưu bất "
+"cứ thứ gì."
+
+msgid ""
+"Headers to record in addition to the common ones, such as X-Api-Version."
+msgstr ""
+"Các tiêu đề cần ghi lại ngoài những tiêu đề thông dụng, chẳng hạn như X-Api-"
+"Version."
+
+msgid "Header names"
+msgstr "Tên tiêu đề"
+
+msgid ""
+"Off by default. Stores the body of uploads and form posts, never of "
+"responses."
+msgstr ""
+"Mặc định là tắt. Lưu nội dung của các lượt tải lên và gửi biểu mẫu, không "
+"bao giờ lưu nội dung phản hồi."
+
+msgid ""
+"Needs $request_body in the inspection log format: turn on Request Body "
+"above. A longer body is cut to this size, not skipped. Bodies over "
+"client_body_buffer_size arrive empty."
+msgstr ""
+"Cần có $request_body trong định dạng nhật ký kiểm tra: hãy bật Nội dung Yêu "
+"cầu ở trên. Nội dung dài hơn sẽ bị cắt theo kích thước này chứ không bị bỏ "
+"qua. Nội dung vượt quá client_body_buffer_size sẽ đến ở dạng trống."
+
+msgid "Bytes"
+msgstr "Byte"
+
+msgid ""
+"The summaries count every request. Single requests are stored up to the rate "
+"below; requests with a finding or a server error are stored up to ten times "
+"that."
+msgstr ""
+"Số liệu tổng hợp tính mọi yêu cầu. Từng yêu cầu riêng lẻ được lưu tối đa "
+"theo tốc độ bên dưới; các yêu cầu có phát hiện hoặc lỗi máy chủ được lưu tối "
+"đa gấp mười lần mức đó."
+
+msgid "Hours"
+msgstr "Giờ"
+
+msgid "When the file grows past it, the oldest requests are removed first."
+msgstr "Khi tệp vượt quá kích thước này, các yêu cầu cũ nhất sẽ bị xóa trước."
+
+msgid "Blocking"
+msgstr "Chặn"
+
+msgid ""
+"Observe only records and scores. Enforce also blocks a client whose risk "
+"score reaches the threshold. Blocks reach nginx through the blocklist source "
+"of traffic inspection blocks; local, private and whitelisted addresses are "
+"never blocked automatically."
+msgstr ""
+"Quan sát chỉ ghi lại và chấm điểm. Thực thi còn chặn máy khách có điểm rủi "
+"ro đạt ngưỡng. Lệnh chặn đến nginx thông qua nguồn danh sách chặn chứa lệnh "
+"chặn từ kiểm tra lưu lượng; các địa chỉ cục bộ, riêng tư và trong danh sách "
+"trắng không bao giờ bị chặn tự động."
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr "Khách truy cập bình thường có thể bị chặn nhầm"
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+"Tính năng tự động chặn đang ở giai đoạn thử nghiệm. Một trang web khác có "
+"thể khiến trình duyệt của khách truy cập gửi các yêu cầu trông giống như tấn "
+"công, và tất cả những người dùng chung một địa chỉ sẽ bị chặn cùng nhau."
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+"Để bỏ chặn ai đó, hãy gỡ lệnh chặn trong Thông tin lưu lượng > Lệnh chặn, và "
+"thêm ngoại lệ tại đó để việc này không tái diễn. Quay lại Quan sát sẽ ngừng "
+"tạo lệnh chặn mới; các lệnh chặn hiện có vẫn kéo dài cho đến khi kết thúc "
+"hoặc bị gỡ."
+
+msgid "Open blocks"
+msgstr "Mở trang Lệnh chặn"
+
+msgid ""
+"A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
+"every hour."
+msgstr ""
+"Một phát hiện nghiêm trọng cộng 20 điểm, mức cao cộng 10, mức trung bình "
+"cộng 5. Điểm giảm một nửa sau mỗi giờ."
+
+msgid "Minutes"
+msgstr "Phút"
+
 msgid ""
 "Logrotate, by default, is enabled in most mainstream Linux distributions for "
 "users who install Nginx UI on the host machine, so you don't need to modify "
@@ -13017,12 +14282,6 @@ msgstr ""
 "đặt Nginx UI bằng container Docker, bạn có thể kích hoạt thủ công tùy chọn "
 "này. Bộ lập lịch tác vụ crontab của Nginx UI sẽ thực thi lệnh logrotate theo "
 "khoảng thời gian bạn đặt (tính bằng phút)."
-
-msgid "Minutes"
-msgstr "Phút"
-
-msgid "Listen Address"
-msgstr "Địa chỉ lắng nghe"
 
 msgid "Enter a valid IPv4 address"
 msgstr "Nhập địa chỉ IPv4 hợp lệ"
@@ -13158,14 +14417,20 @@ msgstr ""
 msgid "Context window"
 msgstr "cửa sổ ngữ cảnh"
 
-msgid "tokens"
-msgstr "token"
-
 msgid "Maximum output"
 msgstr "đầu ra tối đa"
 
+msgid "API input modalities"
+msgstr "loại đầu vào của API"
+
+msgid "Thinking modes"
+msgstr "chế độ suy luận"
+
 msgid "Pricing per million tokens"
 msgstr "Giá cho mỗi triệu token"
+
+msgid "tokens"
+msgstr "token"
 
 msgid "Global"
 msgstr "Toàn cầu"
@@ -13178,6 +14443,15 @@ msgstr "Luôn bật"
 
 msgid "Input"
 msgstr "Đầu vào"
+
+msgid "Output"
+msgstr "Đầu ra"
+
+msgid "Cache read"
+msgstr "Đọc bộ nhớ đệm"
+
+msgid "Cache write"
+msgstr "Ghi bộ nhớ đệm"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"
@@ -13219,9 +14493,6 @@ msgid "To use a local large model, deploy it with ollama, vllm or lmdeploy. "
 msgstr ""
 "Để sử dụng mô hình lớn cục bộ, hãy triển khai nó với ollama, vllm hoặc "
 "lmdeploy."
-
-msgid "Connection"
-msgstr "Kết nối"
 
 msgid "Regional endpoints"
 msgstr "Điểm cuối khu vực"
@@ -13653,6 +14924,9 @@ msgstr "Tên bản ghi"
 
 msgid "Automatically extracted from server_name"
 msgstr "Được tự động trích xuất từ server_name"
+
+msgid "No name in server_name belongs to this domain"
+msgstr "Không có tên nào trong server_name thuộc tên miền này"
 
 msgid "IP Address / Target"
 msgstr "Địa chỉ IP / Mục tiêu"
@@ -14133,14 +15407,21 @@ msgid ""
 "certificates, "
 msgstr "Lưu ý: Nếu tệp cấu hình bao gồm các cấu hình hoặc chứng chỉ khác, "
 
-msgid "DNS record linked and server_name updated: %{name}"
-msgstr "Bản ghi DNS đã được liên kết và server_name đã cập nhật: %{name}"
+msgid "DNS record linked: %{names}"
+msgstr "Đã liên kết bản ghi DNS: %{names}"
+
+msgid ""
+"DNS record linked. The configuration text was not changed. Add to "
+"server_name: %{names}"
+msgstr ""
+"Đã liên kết bản ghi DNS. Văn bản cấu hình không bị thay đổi. Hãy thêm vào "
+"server_name: %{names}"
+
+msgid "DNS record linked. Added to server_name: %{names}"
+msgstr "Đã liên kết bản ghi DNS. Đã thêm vào server_name: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "Đã tạo lại bản ghi DNS thành công"
-
-msgid "Site configuration updated with recreated DNS record"
-msgstr "Cấu hình trang web đã được cập nhật với bản ghi DNS được tạo lại"
 
 msgid "Failed to recreate DNS record"
 msgstr "Không thể tạo lại bản ghi DNS"
@@ -14891,9 +16172,6 @@ msgstr "(thay thế %{version})"
 msgid "Capabilities"
 msgstr "Khả năng"
 
-msgid "None"
-msgstr "Không có"
-
 msgid "Recommended memory"
 msgstr "Bộ nhớ khuyến nghị"
 
@@ -14973,9 +16251,6 @@ msgstr "Không có plugin nào khớp tìm kiếm"
 
 msgid "The catalog is empty"
 msgstr "Danh mục trống"
-
-msgid "Failed to load the plugin marketplace"
-msgstr "Tải chợ plugin thất bại"
 
 msgid "Reloading the catalog"
 msgstr "Đang tải lại danh mục"
@@ -15232,9 +16507,6 @@ msgid ""
 msgstr ""
 "Chỉ phê duyệt nếu bạn tin tưởng tác giả. Phê duyệt được ghi lại và sẽ được "
 "hỏi lại mỗi khi các quyền yêu cầu thay đổi."
-
-msgid "Overview"
-msgstr "Tổng quan"
 
 msgid "In sync"
 msgstr "Đã đồng bộ"
@@ -15979,14 +17251,8 @@ msgstr ""
 "chủ tại đây. Một khối bên trong trang web có thể được chuyển thành nhóm chia "
 "sẻ mà các trang web khác cũng có thể sử dụng."
 
-msgid "30 days"
-msgstr "30 ngày"
-
 msgid "All access logs"
 msgstr "Tất cả nhật ký truy cập"
-
-msgid "Requests"
-msgstr "Yêu cầu"
 
 msgid "5xx Errors"
 msgstr "Lỗi 5xx"
@@ -16015,9 +17281,6 @@ msgstr "Mở danh sách nhật ký"
 
 msgid "Access log"
 msgstr "Nhật ký truy cập"
-
-msgid "Time range"
-msgstr "Khoảng thời gian"
 
 msgid "Logs that do not record upstream servers: %{count}"
 msgstr "Số nhật ký không ghi lại máy chủ upstream: %{count}"
@@ -16174,6 +17437,20 @@ msgstr "Một ô đơn"
 
 msgid "Split view"
 msgstr "Chia đôi màn hình"
+
+#~ msgid "Server name is controlled by linked DNS record"
+#~ msgstr "Tên máy chủ được kiểm soát bởi bản ghi DNS được liên kết"
+
+#~ msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
+#~ msgstr ""
+#~ "Không thể xóa server_name khi DNS đang được liên kết. Hãy xóa liên kết "
+#~ "DNS trước."
+
+#~ msgid "DNS record linked and server_name updated: %{name}"
+#~ msgstr "Bản ghi DNS đã được liên kết và server_name đã cập nhật: %{name}"
+
+#~ msgid "Site configuration updated with recreated DNS record"
+#~ msgstr "Cấu hình trang web đã được cập nhật với bản ghi DNS được tạo lại"
 
 #~ msgid ""
 #~ "The certificate for the domain is checked every 30 minutes and renewed "

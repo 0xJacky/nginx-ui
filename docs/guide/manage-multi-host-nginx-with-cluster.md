@@ -34,7 +34,7 @@ Use the same deployment type on every node when possible. For a native Linux ins
 bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 ```
 
-Docker deployments are also supported. See [Install Script](install-script-linux.md) and [Getting Started](getting-started.md#docker) for the available installation methods.
+Docker deployments are also supported. See [Install Script](install-script-linux.md) and [Getting Started](getting-started.md#install-with-docker) for the available installation methods.
 
 ### 2. Generate a Node Secret on each peer
 
