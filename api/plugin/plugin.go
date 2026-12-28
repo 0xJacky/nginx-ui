@@ -382,10 +382,17 @@ func GetPluginLogs(c *gin.Context) {
 	c.JSON(http.StatusOK, logsResponse{Lines: lines})
 }
 
+// outbound returns the context for work that sends requests. gin reuses c for
+// another request once the handler returns, while the connection pool of
+// net/http can still be dialing with the context it was given.
+func outbound(c *gin.Context) context.Context {
+	return cosy.RequestContext(c)
+}
+
 // detach keeps a mutation running after the client disconnects, so files and
 // database rows are never left half applied. Request values stay reachable.
 func detach(c *gin.Context) context.Context {
-	return context.WithoutCancel(c)
+	return context.WithoutCancel(outbound(c))
 }
 
 // pluginID reads and validates the :id route parameter.

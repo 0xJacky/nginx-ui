@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -131,4 +133,31 @@ func TestSaveSnippetSyncKeepsDisabledNode(t *testing.T) {
 	var stored syncPayload
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &stored))
 	assert.Equal(t, syncPayload{SyncNodeIds: []uint64{disabled.ID}, SyncOverwrite: true}, stored)
+}
+
+// The push to the nodes gets the context of the HTTP request, not the gin
+// context, which is reused while a connection may still be dialing. A client
+// trace is only visible through the former.
+func TestSaveSnippetSyncPushesWithTheRequestContext(t *testing.T) {
+	router, confDir, token := serviceTokenSnippetAPI(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(confDir, "snippets"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(confDir, "snippets", "cache.conf"), []byte("expires 1d;"), 0o644))
+	node := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(node.Close)
+	enabled := &model.Node{Name: "edge", URL: node.URL, Enabled: true}
+	require.NoError(t, model.UseDB().Create(enabled).Error)
+	secret, err := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(enabled.ID), []byte("node-secret"))
+	require.NoError(t, err)
+	require.NoError(t, model.UseDB().Model(enabled).Update("encrypted_legacy_secret", secret).Error)
+
+	payload, err := json.Marshal(gin.H{"sync_node_ids": []uint64{enabled.ID}, "sync_overwrite": true})
+	require.NoError(t, err)
+	var connections atomic.Int32
+	request := httptest.NewRequest(http.MethodPost, "/snippet_sync", bytes.NewReader(payload))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Bearer "+token)
+	router.ServeHTTP(httptest.NewRecorder(), request.WithContext(httptrace.WithClientTrace(request.Context(), &httptrace.ClientTrace{
+		GetConn: func(string) { connections.Add(1) },
+	})))
+	assert.Positive(t, connections.Load())
 }

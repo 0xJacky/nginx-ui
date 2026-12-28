@@ -30,7 +30,7 @@ func InitSyncRouter(r *gin.RouterGroup) {
 
 // GetPluginMatrix reports every installed plugin against every enabled node.
 func GetPluginMatrix(c *gin.Context) {
-	matrix, err := plugin.GetManager().Syncer().Matrix(c)
+	matrix, err := plugin.GetManager().Syncer().Matrix(outbound(c))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

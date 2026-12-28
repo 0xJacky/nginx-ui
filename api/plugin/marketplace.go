@@ -122,8 +122,9 @@ func requestedSource(c *gin.Context) string {
 // GetMarketplaceList returns the merged catalog, filtered by the query.
 func GetMarketplaceList(c *gin.Context) {
 	marketplace := plugin.GetManager().Marketplace()
+	ctx := outbound(c)
 
-	entries, err := marketplace.Search(c, plugin.CatalogFilter{
+	entries, err := marketplace.Search(ctx, plugin.CatalogFilter{
 		Keyword:  c.Query("keyword"),
 		Category: c.Query("category"),
 		Source:   requestedSource(c),
@@ -134,7 +135,7 @@ func GetMarketplaceList(c *gin.Context) {
 		return
 	}
 
-	delisted, err := marketplace.DelistedNotices(c)
+	delisted, err := marketplace.DelistedNotices(ctx)
 	if err != nil {
 		delisted = nil
 	}
@@ -153,7 +154,7 @@ func GetMarketplacePlugin(c *gin.Context) {
 		return
 	}
 
-	entry, readme, err := plugin.GetManager().Marketplace().Detail(c, id, requestedSource(c))
+	entry, readme, err := plugin.GetManager().Marketplace().Detail(outbound(c), id, requestedSource(c))
 	if err != nil {
 		respondCatalogError(c, err)
 		return
@@ -199,7 +200,7 @@ func InstallFromMarketplace(c *gin.Context) {
 
 // GetPluginUpdates lists the installed plugins with a newer catalog release.
 func GetPluginUpdates(c *gin.Context) {
-	updates, err := plugin.GetManager().Marketplace().Updates(c)
+	updates, err := plugin.GetManager().Marketplace().Updates(outbound(c))
 	if err != nil {
 		respondCatalogError(c, err)
 		return
@@ -281,7 +282,7 @@ func ProbeMarketplaceSource(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, plugin.GetManager().Marketplace().Probe(c, rawURL))
+	c.JSON(http.StatusOK, plugin.GetManager().Marketplace().Probe(outbound(c), rawURL))
 }
 
 // SaveMarketplaceSources replaces the catalog list and drops the cache. The
