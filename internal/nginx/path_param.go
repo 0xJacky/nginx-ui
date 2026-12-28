@@ -71,6 +71,11 @@ func PathParam(path string) string {
 	return pathParamFor(targetGOOS(), path)
 }
 
+// PathParamFor is PathParam for a target running goos. See pathParamFor.
+func PathParamFor(goos, path string) string {
+	return pathParamFor(goos, path)
+}
+
 // pathParamFor writes path as one nginx parameter for a target running goos.
 // The path is either one the OS spells, such as the result of filepath.Join,
 // or a parameter as the configuration has it.

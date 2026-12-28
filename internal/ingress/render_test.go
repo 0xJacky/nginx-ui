@@ -224,6 +224,89 @@ func TestRenderRejectsUnsafeCertificatePath(t *testing.T) {
 	requireCode(t, err, ErrCertNotReady)
 }
 
+// The paths are the ones the certificate manager stores, spelled by the OS that
+// runs nginx.
+func TestRenderCertificatePathByTargetOS(t *testing.T) {
+	tests := []struct {
+		name string
+		goos string
+		path string
+		// want is the directive parameter; empty when the path is refused.
+		want string
+	}{
+		{"windows drive path", "windows", `C:\nginx\conf\ssl\example.com_2048\file.pem`, `C:/nginx/conf/ssl/example.com_2048/file.pem`},
+		{"windows drive path with spaces", "windows", `C:\Program Files (x86)\nginx\conf\file.pem`, `"C:/Program Files (x86)/nginx/conf/file.pem"`},
+		{"windows forward slashes", "windows", `C:/nginx/conf/file.pem`, `C:/nginx/conf/file.pem`},
+		{"windows UNC path", "windows", `\\server\share\file.pem`, `//server/share/file.pem`},
+		{"windows relative path", "windows", `ssl/file.pem`, `ssl/file.pem`},
+		{"windows non-ASCII path", "windows", `D:\证书\file.pem`, `D:/证书/file.pem`},
+		{"windows empty", "windows", ``, ``},
+		{"windows semicolon", "windows", `C:\ssl\a;b.pem`, ``},
+		{"windows opening brace", "windows", `C:\ssl\{a.pem`, ``},
+		{"windows closing brace", "windows", `C:\ssl\}a.pem`, ``},
+		{"windows double quote", "windows", `C:\ssl\"a.pem`, ``},
+		{"windows quoted path", "windows", `"C:\ssl\a.pem"`, ``},
+		{"windows single quote", "windows", `C:\ssl\'a.pem`, ``},
+		{"windows trailing escaped quote", "windows", `C:\ssl\a\"`, ``},
+		{"windows comment", "windows", `C:\ssl\a #b.pem`, ``},
+		{"windows variable", "windows", `C:\ssl\$host.pem`, ``},
+		{"windows braced variable", "windows", `C:\ssl\${host}.pem`, ``},
+		{"windows newline", "windows", "C:\\ssl\\a\nb.pem", ``},
+		{"windows carriage return", "windows", "C:\\ssl\\a\rb.pem", ``},
+		{"windows tab", "windows", "C:\\ssl\\a\tb.pem", ``},
+		{"windows NUL", "windows", "C:\\ssl\\a\x00b.pem", ``},
+		{"windows delete character", "windows", "C:\\ssl\\a\x7fb.pem", ``},
+		{"windows surrounding space", "windows", ` C:\ssl\a.pem`, ``},
+		{"windows two paths", "windows", `C:\a.pem C:\b.pem`, ``},
+		{"windows wildcard", "windows", `C:\ssl\*.pem`, ``},
+		{"windows alternate data stream", "windows", `C:\ssl\a.pem:key`, ``},
+		{"windows drive-relative path", "windows", `C:a.pem`, ``},
+		{"windows inline PEM", "windows", `data:abc`, ``},
+		{"windows engine key", "windows", `engine:pkcs11:id`, ``},
+		{"windows device path", "windows", `\\.\pipe\a`, ``},
+		{"windows device path with forward slashes", "windows", `//./pipe/a`, ``},
+		{"windows verbatim path", "windows", `\\?\C:\ssl\a.pem`, ``},
+		{"windows path nginx resolves elsewhere", "windows", `.\ssl\a.pem`, ``},
+		{"windows root-relative path", "windows", `\ssl\a.pem`, ``},
+		{"linux path", "linux", `/etc/nginx/ssl/file.pem`, `/etc/nginx/ssl/file.pem`},
+		{"linux drive path", "linux", `C:\nginx\conf\file.pem`, ``},
+		{"linux backslash", "linux", `/etc/nginx/ssl/a\b.pem`, ``},
+		{"linux space", "linux", `/etc/nginx/ssl/a b.pem`, ``},
+		{"linux semicolon", "linux", `/etc/nginx/ssl/a;b.pem`, ``},
+		{"linux quote", "linux", `/etc/nginx/ssl/a"b.pem`, ``},
+		{"linux newline", "linux", "/etc/nginx/ssl/a\nb.pem", ``},
+		{"darwin path", "darwin", `/opt/homebrew/etc/nginx/file.pem`, `/opt/homebrew/etc/nginx/file.pem`},
+		{"darwin backslash", "darwin", `/opt/homebrew/etc/nginx/a\b.pem`, ``},
+		{"darwin space", "darwin", `/opt/homebrew/etc/nginx/a b.pem`, ``},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupRender(t, true)
+			original := renderTargetGOOS
+			renderTargetGOOS = func() string { return tt.goos }
+			t.Cleanup(func() { renderTargetGOOS = original })
+
+			ing := &model.Ingress{Name: "paths", Spec: basicSpec("paths.example.com")}
+			ing.Spec.TLS = model.IngressTLS{Mode: model.IngressTLSModeCert, CertID: 1}
+
+			// The path under test is checked in both directives.
+			for directive, cert := range map[string]CertState{
+				"ssl_certificate":     {Ready: true, CertPath: tt.path, KeyPath: "ssl/other.pem"},
+				"ssl_certificate_key": {Ready: true, CertPath: "ssl/other.pem", KeyPath: tt.path},
+			} {
+				rendered, err := Render(ing, RenderOptions{Cert: cert})
+				if tt.want == "" {
+					requireCode(t, err, ErrCertNotReady)
+					continue
+				}
+				require.NoError(t, err)
+				assert.Contains(t, rendered.SiteContent, "    "+directive+" "+tt.want+";\n")
+			}
+		})
+	}
+}
+
 func TestRenderNoneModeIgnoresCertificate(t *testing.T) {
 	setupRender(t, true)
 	ing := &model.Ingress{Name: "plain", Spec: basicSpec("plain.example.com")}

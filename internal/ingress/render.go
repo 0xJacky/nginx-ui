@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -34,6 +35,11 @@ var supportsHTTP2Directive = func() bool {
 	atLeast, ok := nginx.CoreVersionAtLeast(1, 25, 1)
 	return ok && atLeast
 }
+
+// renderTargetGOOS returns the operating system whose nginx reads the rendered
+// files. Ingresses are rendered and applied on the node that manages that
+// nginx. It is a variable so tests can render for another system.
+var renderTargetGOOS = nginx.TargetGOOS
 
 // challengeLocation returns the ACME HTTP-01 location. The template uses a
 // regex location, which a `^~` route prefix such as `/` would shadow, so the
@@ -183,15 +189,42 @@ func tlsActive(spec *model.IngressSpec, cert CertState) bool {
 	return spec.TLS.Mode != model.IngressTLSModeNone && cert.Ready
 }
 
+// reWindowsPath matches an ordinary Windows file path: an optional drive, then
+// no control or format characters, none of the characters Windows refuses in
+// file names, and none that nginx reads as syntax.
+var reWindowsPath = regexp.MustCompile(`^(?:[A-Za-z]:[\\/])?[^\pC<>:"|?*;{}'#$]+$`)
+
+// certificatePathParam writes a certificate or key path as one nginx parameter
+// for a target running goos. It returns false for a path that cannot be
+// written safely.
+func certificatePathParam(goos, path string) (string, bool) {
+	if goos != "windows" {
+		return path, internalTemplate.IsSafeNginxToken(path) && !strings.ContainsAny(path, `"'#\`)
+	}
+	if !internalTemplate.IsSafeNginxValue(path) || !reWindowsPath.MatchString(path) {
+		return "", false
+	}
+	param := nginx.PathParamFor(goos, path)
+	// A backslash left means the path has no spelling nginx resolves to the
+	// same file, and "//./" starts a device name.
+	if strings.Contains(param, `\`) || strings.HasPrefix(strings.TrimPrefix(param, `"`), "//./") {
+		return "", false
+	}
+	return param, true
+}
+
 func buildSite(ing *model.Ingress, hosts []string, opts RenderOptions) (*nginx.NgxConfig, error) {
 	spec := &ing.Spec
 	serverName := strings.Join(hosts, " ")
 	tls := tlsActive(spec, opts.Cert)
 	if tls {
-		for _, path := range []string{opts.Cert.CertPath, opts.Cert.KeyPath} {
-			if !internalTemplate.IsSafeNginxToken(path) || strings.ContainsAny(path, `"'#\`) {
-				return nil, cosy.WrapErrorWithParams(ErrCertNotReady, "certificate path "+strconv.Quote(path)+" cannot be used in nginx")
+		goos := renderTargetGOOS()
+		for _, path := range []*string{&opts.Cert.CertPath, &opts.Cert.KeyPath} {
+			param, ok := certificatePathParam(goos, *path)
+			if !ok {
+				return nil, cosy.WrapErrorWithParams(ErrCertNotReady, "certificate path "+strconv.Quote(*path)+" cannot be used in nginx")
 			}
+			*path = param
 		}
 	}
 
