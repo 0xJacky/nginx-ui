@@ -19,6 +19,8 @@ import { formatCount, formatMs, formatPercent, SEVERITIES } from './labels'
 const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
 
 const router = useRouter()
+/** Read-only users see the sums, not single requests or findings. */
+const { isReadOnly } = useReadOnly()
 
 const status = ref<InspectStatus | null>(null)
 const overview = ref<InspectOverview | null>(null)
@@ -259,7 +261,7 @@ const severityCounts = computed(() => SEVERITIES
         @refresh="reload"
       />
       <AFlex wrap gap="small" align="center" class="text-sm">
-        <RouterLink :to="{ path: '/intelligence/events', query }">
+        <RouterLink v-if="!isReadOnly" :to="{ path: '/intelligence/events', query }">
           <AButton size="small">
             <template #icon>
               <UnorderedListOutlined />
@@ -267,7 +269,7 @@ const severityCounts = computed(() => SEVERITIES
             {{ $gettext('Show these requests') }}
           </AButton>
         </RouterLink>
-        <RouterLink :to="{ path: '/intelligence/findings', query }">
+        <RouterLink v-if="!isReadOnly" :to="{ path: '/intelligence/findings', query }">
           <AButton size="small">
             {{ $gettext('Show these findings') }}
           </AButton>
@@ -331,7 +333,7 @@ const severityCounts = computed(() => SEVERITIES
         <ACol v-for="dimension in PANELS" :key="dimension" :xs="24" :md="12" :xl="8">
           <TopTable :dimension="dimension" :filter="filter" :reload-key="reloadKey" @drill="onDrill" />
         </ACol>
-        <ACol :xs="24" :md="12" :xl="8">
+        <ACol v-if="!isReadOnly" :xs="24" :md="12" :xl="8">
           <LargestRequests :filter="filter" :query="query" :reload-key="reloadKey" @open="openEvent" />
         </ACol>
       </ARow>

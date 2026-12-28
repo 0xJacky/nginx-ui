@@ -4,6 +4,7 @@ import { DownloadOutlined } from '@antdv-next/icons'
 import { useStorage } from '@vueuse/core'
 import { message } from 'antdv-next'
 import inspect, { INSPECT_EXPORT_MAX_ROWS } from '@/api/inspect'
+import { exportFileName, exportFormatOf } from '../exportFile'
 
 const props = withDefaults(defineProps<{
   kind: 'events' | 'findings'
@@ -14,14 +15,9 @@ const props = withDefaults(defineProps<{
   sort: null,
 })
 
-const FORMATS: InspectExportFormat[] = ['csv', 'tsv', 'json', 'ndjson']
-
 const stored = useStorage<string>('inspect_export_format', 'csv')
-/** The stored format, csv for one no longer offered, such as Excel. */
 const format = computed<InspectExportFormat>({
-  get: () => FORMATS.includes(stored.value as InspectExportFormat)
-    ? stored.value as InspectExportFormat
-    : 'csv',
+  get: () => exportFormatOf(stored.value),
   set: value => {
     stored.value = value
   },
@@ -96,10 +92,7 @@ async function download() {
         ? props.sort
         : null,
     })
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
-    save(blob, `nginx-ui-${props.kind === 'events'
-      ? 'requests'
-      : 'findings'}-${stamp}.${wanted}`)
+    save(blob, exportFileName(props.kind, wanted, new Date()))
     isOpen.value = false
   }
   catch {

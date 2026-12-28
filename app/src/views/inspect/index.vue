@@ -3,7 +3,12 @@ import type { EntryItem } from '@/components/EntryGrid/types'
 import { BarChartOutlined, DashboardOutlined, DeploymentUnitOutlined, ProfileOutlined, SafetyOutlined, StopOutlined, TeamOutlined } from '@antdv-next/icons'
 import EntryGrid from '@/components/EntryGrid/EntryGrid.vue'
 
-const entries = computed<EntryItem[]>(() => [
+const { isReadOnly } = useReadOnly()
+
+/** The pages with single requests, which read-only users may not open. */
+const ADMIN_PATHS = ['/intelligence/events', '/intelligence/findings']
+
+const allEntries = computed<EntryItem[]>(() => [
   {
     title: $gettext('Overview'),
     description: $gettext('Traffic, errors, latency and findings over time, with the top hosts, paths, clients and countries. Click any value to drill in.'),
@@ -47,6 +52,9 @@ const entries = computed<EntryItem[]>(() => [
     icon: StopOutlined,
   },
 ])
+
+const entries = computed(() => allEntries.value
+  .filter(entry => !isReadOnly.value || !ADMIN_PATHS.includes(entry.path as string)))
 </script>
 
 <template>

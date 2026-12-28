@@ -41,6 +41,8 @@ export const inspectRoutes: RouteRecordRaw[] = [
         name: 'Intelligence Events',
         component: () => import('@/views/inspect/InspectEvents.vue'),
         meta: {
+          // Single requests need the write scope, as older log lines do.
+          adminOnly: true,
           name: () => $gettext('Events'),
         },
       },
@@ -49,6 +51,7 @@ export const inspectRoutes: RouteRecordRaw[] = [
         name: 'Intelligence Findings',
         component: () => import('@/views/inspect/InspectFindings.vue'),
         meta: {
+          adminOnly: true,
           name: () => $gettext('Findings'),
         },
       },

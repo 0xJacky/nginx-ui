@@ -55,7 +55,7 @@ const modeOptions = computed(() => [
 
     <SettingPanel
       :title="$gettext('Capture')"
-      :description="$gettext('What nginx sends besides the request line, the status, the timing and the TLS and upstream details. Credentials are always replaced before anything is stored.')"
+      :description="$gettext('What nginx sends besides the request line, the status, the timing and the TLS and upstream details. Known credentials are replaced before anything is stored.')"
     >
       <SettingRow
         :title="$gettext('Extra Request Headers')"

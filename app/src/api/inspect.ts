@@ -486,6 +486,24 @@ export function compactFilter(filter: InspectFilter): Record<string, string | nu
   return out
 }
 
+/** The query of a download: the filter, then what to write and how. */
+export function exportParams(filter: InspectFilter, options: InspectExportOptions): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = {
+    ...compactFilter(filter),
+    // Not "kind", which is the filter on the kind of request.
+    table: options.kind,
+    format: options.format,
+    limit: options.limit,
+  }
+  if (options.sort) {
+    params.sort = options.sort.column
+    params.order = options.sort.desc
+      ? 'desc'
+      : 'asc'
+  }
+  return params
+}
+
 const inspect = {
   getStatus(): Promise<InspectStatus> {
     return http.get('/inspect/status')
@@ -564,19 +582,7 @@ const inspect = {
   exportRows(filter: InspectFilter, options: InspectExportOptions): Promise<Blob> {
     return http.get('/inspect/export', {
       responseType: 'blob',
-      params: {
-        ...compactFilter(filter),
-        // Not "kind", which is the filter on the kind of request.
-        table: options.kind,
-        format: options.format,
-        limit: options.limit,
-        sort: options.sort?.column,
-        order: options.sort
-          ? (options.sort.desc
-              ? 'desc'
-              : 'asc')
-          : undefined,
-      },
+      params: exportParams(filter, options),
     })
   },
   getEvent(id: number): Promise<InspectEventDetail> {
