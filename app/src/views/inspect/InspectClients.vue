@@ -2,6 +2,7 @@
 import type { InspectColumn } from './composables/useInspectTable'
 import type { InspectBlock, InspectClient, InspectStatus } from '@/api/inspect'
 import { ReloadOutlined, StopOutlined, UnorderedListOutlined } from '@antdv-next/icons'
+import { breakpointsAntDesign, useBreakpoints } from '@vueuse/core'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
 import { useReadOnly } from '@/composables/useReadOnly'
@@ -59,6 +60,8 @@ const visible = computed(() => {
 const maxScore = computed(() => Math.max(1, ...clients.value.map(c => c.score)))
 
 const { formatTime, fullTime } = useTimeFormat()
+
+const isNarrow = useBreakpoints(breakpointsAntDesign).smaller('sm')
 
 const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
@@ -130,7 +133,8 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
     title: $gettext('Actions'),
     key: 'actions',
     width: 260,
-    pin: 'right',
+    // Pinned, it would cover most of a phone screen.
+    pin: isNarrow.value ? undefined : 'right',
     fixed: true,
   },
 ])

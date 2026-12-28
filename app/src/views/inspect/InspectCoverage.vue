@@ -202,6 +202,7 @@ const tabItems = computed(() => [
         :loading="isLoading"
         :row-selection="rowSelection"
         :pagination="{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }"
+        :scroll="{ x: 480 }"
         row-key="name"
       >
         <template #bodyCell="{ column, record }">
