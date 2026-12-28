@@ -133,6 +133,11 @@ func buildDirective(d *NgxDirective) string {
 	}
 	// Not trimmed: the last argument may end in an escaped space.
 	text := d.Orig()
+	if isPathDirective(d.Directive) {
+		// A path such as the one of a certificate is written as the OS of
+		// nginx spells it, which nginx for Windows cannot read as it is.
+		text = d.Directive + " " + PathParam(d.Params)
+	}
 	if strings.TrimSpace(text) == "" {
 		return ""
 	}

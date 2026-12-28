@@ -244,20 +244,6 @@ func respondSite(c *gin.Context, applyState config.ApplyState) {
 		return
 	}
 
-	certInfoMap := make(map[int][]*cert.Info)
-	for serverIdx, server := range nginxConfig.Servers {
-		for _, directive := range server.Directives {
-			if directive.Directive == "ssl_certificate" {
-				pubKey, err := cert.GetCertInfo(directive.Params)
-				if err != nil {
-					logger.Error("Failed to get certificate information", err)
-					continue
-				}
-				certInfoMap[serverIdx] = append(certInfoMap[serverIdx], pubKey)
-			}
-		}
-	}
-
 	c.JSON(http.StatusOK, site.Site{
 		Site:         siteModel,
 		ModifiedAt:   file.ModTime(),
@@ -265,12 +251,33 @@ func respondSite(c *gin.Context, applyState config.ApplyState) {
 		Config:       nginxConfig.FmtCode(),
 		Tokenized:    nginxConfig,
 		AutoCert:     certModel.AutoCert == model.AutoCertEnabled,
-		CertInfo:     certInfoMap,
+		CertInfo:     serverCertificateInfo(nginxConfig.Servers),
 		Filepath:     path,
 		Status:       site.GetSiteStatus(name),
 		ProxyTargets: buildProxyTargets(name),
 		ApplyState:   applyState,
 	})
+}
+
+// serverCertificateInfo returns the information of the certificates each server
+// loads, keyed by the index of the server.
+func serverCertificateInfo(servers []*nginx.NgxServer) map[int][]*cert.Info {
+	certInfoMap := make(map[int][]*cert.Info)
+	for serverIdx, server := range servers {
+		for _, directive := range server.Directives {
+			if directive.Directive != "ssl_certificate" {
+				continue
+			}
+			// The parameter is quoted when the path holds a space.
+			info, err := cert.GetCertInfo(nginx.ParamPath(directive.Params))
+			if err != nil {
+				logger.Error("Failed to get certificate information", err)
+				continue
+			}
+			certInfoMap[serverIdx] = append(certInfoMap[serverIdx], info)
+		}
+	}
+	return certInfoMap
 }
 
 func SaveSite(c *gin.Context) {
