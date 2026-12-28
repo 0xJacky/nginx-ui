@@ -54,6 +54,7 @@ export default {
   55217: () => $gettext('Changing the target kind requires entering every value of the new kind'),
   55218: () => $gettext('Deploy target field {0} is required'),
   55219: () => $gettext('Plugin http redirect leaves its own http route'),
+  55220: () => $gettext('DNS credential belongs to a different plugin; confirm the current provider in the credential editor'),
   55101: () => $gettext('Plugin marketplace is disabled'),
   55102: () => $gettext('Plugin marketplace source is unavailable: {0}'),
   55103: () => $gettext('Plugin release not found'),
