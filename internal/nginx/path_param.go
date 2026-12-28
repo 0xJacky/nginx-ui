@@ -141,8 +141,13 @@ func isPlainPath(value string) bool {
 // slashPath writes the backslashes of a Windows path, escaped or not, as
 // forward slashes. It returns false for a path that starts with backslashes
 // but is not certainly a UNC path: "\\nginx\\a.cer" may be the escaped form
-// of "\nginx\a.cer".
+// of "\nginx\a.cer". It also returns false for a relative path such as
+// ".\a.cer": nginx for Windows takes a name whose second character is "/" as
+// absolute, so "./a.cer" would no longer be looked up below conf.
 func slashPath(value string) (string, bool) {
+	if len(value) > 1 && value[0] != '\\' && value[1] == '\\' {
+		return "", false
+	}
 	rest := strings.TrimLeft(value, `\`)
 	prefix := ""
 	switch leading := len(value) - len(rest); {
