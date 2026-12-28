@@ -114,6 +114,21 @@ func renderCases() []renderCase {
 			}},
 		},
 		{
+			name: "websocket_keepalive_per_backend",
+			ing: &model.Ingress{Name: "live", Spec: model.IngressSpec{
+				Hosts: []string{"live.example.com"},
+				Backends: []model.IngressBackend{
+					{Name: "kept", Keepalive: 4, Servers: []model.IngressServer{{Address: "127.0.0.1:24001"}}},
+					{Name: "plain", Servers: []model.IngressServer{{Address: "127.0.0.1:24002"}}},
+				},
+				Routes: []model.IngressRoute{
+					{PathPrefix: "/", Backend: "kept", WebSocket: true},
+					{PathPrefix: "/plain", Backend: "plain", WebSocket: true},
+				},
+				TLS: model.IngressTLS{Mode: model.IngressTLSModeNone},
+			}},
+		},
+		{
 			name: "cidrs_rate_limit_headers",
 			ing: &model.Ingress{Name: "guarded", Spec: model.IngressSpec{
 				Hosts:    []string{"guarded.example.com"},
