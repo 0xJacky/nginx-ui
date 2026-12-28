@@ -54,6 +54,10 @@ var nonFilePrefixes = []string{"data:", "engine:", "store:"}
 // unquoted parameter.
 var bracedVariable = regexp.MustCompile(`\$\{\w+\}`)
 
+// nextToken matches the start of a quoted parameter or a comment. Inside a word
+// nginx reads both characters as they are, as in "C:\Users\O'Brien\c#".
+var nextToken = regexp.MustCompile(`(^|\s)['#]`)
+
 // isPathDirective reports whether the only parameter of directive is a
 // file-system path.
 func isPathDirective(directive string) bool {
@@ -97,9 +101,9 @@ func pathParamFor(goos, path string) string {
 		if strings.Contains(value, quote) {
 			return path
 		}
-	} else if strings.ContainsAny(bracedVariable.ReplaceAllString(value, ""), "\"'#;{}\r\n") || hasEscapedWhitespace(path) {
-		// Quotes inside, or syntax such as a trailing comment, mean this is
-		// not a single plain path. A backslash before whitespace is an escaped
+	} else if strings.ContainsAny(bracedVariable.ReplaceAllString(value, ""), "\";{}\r\n") ||
+		nextToken.MatchString(value) || hasEscapedWhitespace(path) {
+		// Not a single plain path. A backslash before whitespace is an escaped
 		// space that nginx already keeps in the parameter.
 		return path
 	}
