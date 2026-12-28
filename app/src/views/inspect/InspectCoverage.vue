@@ -133,7 +133,7 @@ const columns = computed(() => [
   {
     title: $gettext('On'),
     key: 'toggle',
-    width: 80,
+    width: 120,
   },
 ])
 

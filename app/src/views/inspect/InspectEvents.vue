@@ -315,7 +315,7 @@ const columnDefs = computed<InspectColumn<Row>[]>(() => [
   {
     title: $gettext('Status'),
     key: 'status',
-    width: 90,
+    width: 110,
   },
   {
     title: $gettext('Description'),
@@ -326,19 +326,19 @@ const columnDefs = computed<InspectColumn<Row>[]>(() => [
   {
     title: $gettext('Duration'),
     key: 'durationMs',
-    width: 100,
+    width: 150,
     align: 'right',
   },
   {
     title: $gettext('Sent'),
     key: 'bytes',
-    width: 100,
+    width: 130,
     align: 'right',
   },
   {
     title: $gettext('Received'),
     key: 'received',
-    width: 100,
+    width: 130,
     align: 'right',
   },
   {
@@ -358,7 +358,7 @@ const columnDefs = computed<InspectColumn<Row>[]>(() => [
   {
     title: $gettext('Finding'),
     key: 'severity',
-    width: 130,
+    width: 160,
   },
 ].map(c => ({
   ...c,

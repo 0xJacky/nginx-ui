@@ -76,7 +76,7 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Requests'),
     key: 'requests',
-    width: 110,
+    width: 140,
     align: 'right',
     compare: (a, b) => a.requests - b.requests,
   },
@@ -90,21 +90,21 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Sent'),
     key: 'bytes_sent',
-    width: 110,
+    width: 130,
     align: 'right',
     compare: (a, b) => (a.bytes_sent ?? 0) - (b.bytes_sent ?? 0),
   },
   {
     title: $gettext('Received'),
     key: 'bytes_received',
-    width: 110,
+    width: 130,
     align: 'right',
     compare: (a, b) => (a.bytes_received ?? 0) - (b.bytes_received ?? 0),
   },
   {
     title: $gettext('Findings'),
     key: 'findings',
-    width: 100,
+    width: 160,
     align: 'right',
     compare: (a, b) => a.findings - b.findings,
   },
@@ -129,7 +129,7 @@ const columnDefs = computed<InspectColumn<InspectClient>[]>(() => [
   {
     title: $gettext('Actions'),
     key: 'actions',
-    width: 210,
+    width: 260,
     pin: 'right',
     fixed: true,
   },

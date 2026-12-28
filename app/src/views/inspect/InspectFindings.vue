@@ -86,7 +86,7 @@ const columnDefs = computed<InspectColumn<InspectFindingRow>[]>(() => [
   {
     title: $gettext('Severity'),
     key: 'severity',
-    width: 120,
+    width: 170,
     compare: (a, b) => a.severity - b.severity,
   },
   {
