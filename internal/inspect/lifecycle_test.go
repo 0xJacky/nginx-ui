@@ -88,6 +88,7 @@ func TestHandoverOfTheSocket(t *testing.T) {
 		lifecycle.Lock()
 		lifecycle.root = nil
 		lifecycle.Unlock()
+		following.Wait()
 		retryDelay, listStates = delay, oldList
 	})
 	retryDelay = 20 * time.Millisecond
@@ -114,6 +115,25 @@ func TestHandoverOfTheSocket(t *testing.T) {
 		return svc != nil && svc.running.Load()
 	}, 5*time.Second, 10*time.Millisecond)
 
+	// A socket that breaks is opened again, and the live views end.
+	svc := Current()
+	live, stop := svc.Subscribe()
+	defer stop()
+	lifecycle.Lock()
+	broken := lifecycle.socket
+	lifecycle.Unlock()
+	require.NoError(t, broken.Close())
+	require.Eventually(t, func() bool {
+		next := Current()
+		return next != nil && next != svc && next.running.Load()
+	}, 5*time.Second, 10*time.Millisecond)
+	for range live {
+		continue
+	}
+	late, _ := svc.Subscribe()
+	_, open := <-late
+	assert.False(t, open, "a service that ended has no live view")
+
 	// The end of the program gives up the socket although the process stays.
 	cancel()
 	require.Eventually(t, func() bool {
@@ -125,4 +145,9 @@ func TestHandoverOfTheSocket(t *testing.T) {
 		return true
 	}, 5*time.Second, 10*time.Millisecond)
 	assert.Nil(t, Current())
+
+	// What a retry started still writes next to the database.
+	lifecycle.Lock()
+	lifecycle.Unlock() //nolint:staticcheck // waits for a retry that holds it
+	following.Wait()
 }

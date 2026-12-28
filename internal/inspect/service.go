@@ -116,6 +116,8 @@ type Service struct {
 
 	subMu sync.Mutex
 	subs  map[chan Live]struct{}
+	// ended is set once the service publishes nothing more.
+	ended bool
 }
 
 // Live is an event as the live view shows it, with what the detector found.
@@ -164,6 +166,15 @@ func Start(ctx context.Context) {
 	// one that replaced it, so the socket is given up here.
 	context.AfterFunc(ctx, func() { release(ctx) })
 
+	follow(ctx)
+}
+
+// following counts the calls of follow that a retry started, for the tests.
+var following sync.WaitGroup
+
+// follow brings the nginx configuration in line with the settings, after a
+// start or once a failed start succeeded.
+func follow(ctx context.Context) {
 	enabled := settings.InspectSettings.Enabled
 	if !enabled && !installed() {
 		// Inspection was never used: spare the start reading every site.
@@ -257,19 +268,7 @@ func restart() {
 			logger.Error("inspect: cannot start, trying again every", retryDelay, ":", err)
 		}
 		lifecycle.failure = msg
-		failed := &Service{address: cfg.GetListenAddress()}
-		failed.lastErr.Store(&msg)
-		current.Store(failed)
-		var timer *time.Timer
-		timer = time.AfterFunc(retryDelay, func() {
-			lifecycle.Lock()
-			defer lifecycle.Unlock()
-			// Another restart may have come first.
-			if lifecycle.retry == timer {
-				restart()
-			}
-		})
-		lifecycle.retry = timer
+		fail(cfg, msg)
 		return
 	}
 	lifecycle.failure = ""
@@ -279,9 +278,55 @@ func restart() {
 	lifecycle.stop, lifecycle.done = cancel, done
 	go func() {
 		defer close(done)
-		defer current.CompareAndSwap(svc, nil)
 		svc.run(ctx)
+		current.CompareAndSwap(svc, nil)
+		if ctx.Err() == nil {
+			// The socket broke. The lock is taken once done is closed, since
+			// a restart holds it while it waits for that.
+			go recoverFrom(svc, done)
+		}
 	}()
+}
+
+// fail shows why inspection does not run and starts it again in a moment. The
+// caller holds the lifecycle lock.
+func fail(cfg *settings.Inspect, msg string) {
+	failed := &Service{address: cfg.GetListenAddress()}
+	failed.lastErr.Store(&msg)
+	current.Store(failed)
+	root := lifecycle.root
+	var timer *time.Timer
+	timer = time.AfterFunc(retryDelay, func() {
+		lifecycle.Lock()
+		defer lifecycle.Unlock()
+		// Another restart may have come first.
+		if lifecycle.retry != timer {
+			return
+		}
+		restart()
+		if lifecycle.stop != nil {
+			following.Go(func() { follow(root) })
+		}
+	})
+	lifecycle.retry = timer
+}
+
+// recoverFrom starts inspection again after the receiver of svc stopped on
+// its own.
+func recoverFrom(svc *Service, done chan struct{}) {
+	<-done
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	if lifecycle.done != done {
+		return
+	}
+	halt()
+	closeSocket()
+	msg := "the receiver stopped"
+	if last := svc.lastErr.Load(); last != nil {
+		msg = *last
+	}
+	fail(svc.cfg, msg)
 }
 
 // keptReceiver reads from the socket of the previous service, or opens one.
@@ -340,6 +385,7 @@ func (s *Service) run(ctx context.Context) {
 	s.running.Store(true)
 	defer s.running.Store(false)
 	defer s.Store.Close()
+	defer s.closeSubscribers()
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -386,6 +432,8 @@ func (s *Service) run(ctx context.Context) {
 	defer wg.Wait()
 
 	s.consume(ctx, s.receiver.Events(), s.cfg.GetMaxEventsPerSecond)
+	// The receiver can stop on an error; the others end with ctx.
+	cancel()
 }
 
 // consume runs the events through the detector and writes them in batches
@@ -434,7 +482,9 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 				ev.Country = s.countries.Country(ev.RemoteAddr)
 			}
 			res := s.Detector.Inspect(ev)
-			s.blocker.consider(s.cfg, ev.RemoteAddr, res, time.Now())
+			if clientProven(ev) {
+				s.blocker.consider(s.cfg, ev.RemoteAddr, res, time.Now())
+			}
 			Redact(ev)
 			store, why := storePolicy(ev, res, &sampled, perSecond())
 			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why, RollupHost: hosts.rollupHost(ev)})
@@ -454,16 +504,31 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 func (s *Service) Subscribe() (<-chan Live, func()) {
 	ch := make(chan Live, subscriberBuffer)
 	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	if s.ended {
+		close(ch)
+		return ch, func() {}
+	}
 	s.subs[ch] = struct{}{}
-	s.subMu.Unlock()
-	var once sync.Once
 	return ch, func() {
-		once.Do(func() {
-			s.subMu.Lock()
+		s.subMu.Lock()
+		defer s.subMu.Unlock()
+		if _, ok := s.subs[ch]; ok {
 			delete(s.subs, ch)
-			s.subMu.Unlock()
 			close(ch)
-		})
+		}
+	}
+}
+
+// closeSubscribers ends the live views when the service ends, so that they
+// connect again to the next one.
+func (s *Service) closeSubscribers() {
+	s.subMu.Lock()
+	defer s.subMu.Unlock()
+	s.ended = true
+	for ch := range s.subs {
+		delete(s.subs, ch)
+		close(ch)
 	}
 }
 

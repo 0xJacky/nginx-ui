@@ -289,6 +289,10 @@ func TestRedactURLs(t *testing.T) {
 		}
 	}
 
+	if got := redactURL("/cb?token=SECRET"); got != "/cb?token="+Redacted {
+		t.Errorf("a query that was encoded into the path = %q", got)
+	}
+
 	ev := &Event{
 		URI:     "/app;jsessionid=SECRET/page",
 		Referer: "https://a.example/?token=SECRET",
@@ -351,10 +355,31 @@ func TestRedactBodies(t *testing.T) {
 			"--x\r\nContent-Disposition: form-data; name=\"password\"\r\nContent-Type: text/plain\r\n\r\nSECR",
 			"--x\r\nContent-Disposition: form-data; name=\"password\"\r\nContent-Type: text/plain\r\n\r\n" + Redacted,
 		},
+		{"json in json", "application/json", `{"data":"{\"password\":\"SECRET\"}"}`, `{"data":"` + Redacted + `"}`},
+		{"json in json cut off", "application/json", `{"data":"{\"password\":\"SECR`, `{"data":"` + Redacted + `"`},
+		{"json escaped url", "application/json", `{"next":"/cb?a=1\u0026code=SECRET"}`, `{"next":"` + Redacted + `"}`},
+		{"json escaped slashes", "application/json", `{"db":"mysql:\/\/root:SECRET@db\/app"}`, `{"db":"` + Redacted + `"}`},
+		{"json behind a number", "text/plain", `42["login",{"password":"SECRET"}]`, `42["login",{"password":"` + Redacted + `"}]`},
+		{"json as multipart", multipart, `{"password":"SECRET"}`, `{"password":"` + Redacted + `"}`},
+		{"xml in cdata", "text/xml", `<arg0><![CDATA[<password>SECRET</password>]]></arg0>`, `<arg0><![CDATA[<password>` + Redacted + `</password>]]></arg0>`},
+		{"xml children", "text/xml", `<password><value>SECRET</value></password><b>1</b>`, `<password>` + Redacted + `</password><b>1</b>`},
+		{"xml-rpc", "text/xml", `<methodCall><params><param><value>SECRET</value></param></params></methodCall>`, `<methodCall><params><param><value>` + Redacted + `</value></param></params></methodCall>`},
+		{"form cut in an escape", form, `next=%2Fcb%3Ftoken%3DSECRET%2`, `next=` + Redacted},
+		{"form nested name", form, `user[pass]=SECRET&country_code=DE`, `user[pass]=` + Redacted + `&country_code=DE`},
 		{"plain text", "text/plain", "hello, world", "hello, world"},
 	} {
 		if got := redactBody(c.body, c.contentType); got != c.want {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
 		}
+	}
+}
+
+// Attackers choose every byte, so the cost must not grow with the depth.
+func TestRedactDeepJSONInLinearTime(t *testing.T) {
+	depth := 200_000
+	start := time.Now()
+	redactBody(strings.Repeat(`{"a":`, depth), "application/json")
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("took %v", took)
 	}
 }

@@ -2,7 +2,6 @@ package inspect
 
 import (
 	"encoding/json"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -17,13 +16,20 @@ var (
 	sensitiveNames = map[string]bool{
 		"auth": true, "code": true, "key": true, "pass": true, "pwd": true,
 		"sid": true, "sig": true, "jwt": true, "otp": true, "pin": true,
-		"ticket": true, "x-auth": true, "code_verifier": true,
+		"ticket": true, "code_verifier": true, "oauth_verifier": true,
+		"device_code": true, "pass1": true, "pass2": true,
+	}
+	// sensitiveWords make a name sensitive as one of its words, such as
+	// user[pass] or x-auth. The other names are too common for that:
+	// country_code and sort_key are no credentials.
+	sensitiveWords = map[string]bool{
+		"auth": true, "pass": true, "pwd": true, "sid": true, "otp": true, "jwt": true,
 	}
 	sensitiveMarkers = []string{
 		"password", "passwd", "passphrase", "passcode", "secret", "token",
 		"apikey", "api_key", "api-key", "authkey", "auth_key", "auth-key",
 		"session", "signature", "credential", "private", "authorization",
-		"access_key", "access-key", "jwt-assertion", "client_assertion",
+		"access_key", "access-key", "subscription-key", "assertion", "sessid",
 		"samlresponse", "samlrequest", "csrf", "xsrf",
 	}
 )
@@ -39,6 +45,13 @@ func IsSensitive(name string) bool {
 			return true
 		}
 	}
+	for _, word := range strings.FieldsFunc(name, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
+	}) {
+		if sensitiveWords[word] {
+			return true
+		}
+	}
 	return false
 }
 
@@ -51,7 +64,8 @@ func Redact(ev *Event) {
 	if ev.Body != "" {
 		ev.Body = redactBody(ev.Body, ev.RequestHeaders["content-type"])
 	}
-	ev.URI = redactPathParams(ev.URI)
+	// The path is decoded, so an encoded question mark reads as a query.
+	ev.URI = redactURL(ev.URI)
 	ev.Query = RedactQuery(ev.Query)
 	ev.Referer = redactURL(ev.Referer)
 	for name, v := range ev.RequestHeaders {
@@ -99,10 +113,7 @@ func RedactQuery(query string) string {
 			b.WriteByte('&')
 		}
 		key, v, hasValue := strings.Cut(pair, "=")
-		name, err := url.QueryUnescape(key)
-		if err != nil {
-			name = key
-		}
+		name := unescape(strings.ReplaceAll(key, "+", " "))
 		if hasValue && (IsSensitive(name) || nestedCredential(v)) {
 			b.WriteString(key)
 			b.WriteString("=")
@@ -129,7 +140,7 @@ var (
 // such as the page to return to after a login, or a JSON document.
 func nestedCredential(v string) bool {
 	v = decode(v)
-	if jsonStart.MatchString(v) && redactJSON(v) != v {
+	if jsonMember.MatchString(v) && redactJSON(v) != v {
 		return true
 	}
 	for _, m := range nestedParameter.FindAllStringSubmatch(v, -1) {
@@ -274,8 +285,11 @@ var (
 	// jsonStart matches a body that is JSON whatever its content type says:
 	// many clients send JSON as a form or name no type at all.
 	jsonStart = regexp.MustCompile(`^\s*(?:\{\s*["}]|\[\s*["\[{\]])`)
-	// xmlElement matches an element with text, xmlAttribute an attribute.
-	xmlElement   = regexp.MustCompile(`(?s)<([\w:.\-]{1,128})((?:\s[^<>]*)?)>((?:<!\[CDATA\[.*?(?:\]\]>|$)|[^<])+)`)
+	// jsonMember matches the name of a member anywhere, as in a message of a
+	// protocol that puts something in front of the JSON.
+	jsonMember = regexp.MustCompile(`"\s*:\s*["{\[\-0-9]`)
+	// xmlTag matches the start of an element, xmlAttribute an attribute.
+	xmlTag       = regexp.MustCompile(`<([\w:.\-]{1,128})(?:\s[^<>]*)?>`)
 	xmlAttribute = regexp.MustCompile(`([\w:.\-]{1,128})(\s*=\s*)("[^"]*"?|'[^']*'?)`)
 	// multipartField matches a named part of a multipart form: its headers
 	// and its value, up to the next boundary or the end of a body cut off.
@@ -283,16 +297,16 @@ var (
 )
 
 // redactBody redacts a request body. The content type only tells a multipart
-// form; every other format is told by how the body starts, since clients
-// declare the wrong type or none.
+// form; every other format is told by the body itself, since clients declare
+// the wrong type or none.
 func redactBody(body, contentType string) string {
-	if strings.Contains(strings.ToLower(contentType), "multipart/") {
+	if strings.Contains(strings.ToLower(contentType), "multipart/") && multipartField.MatchString(body) {
 		return multipartField.ReplaceAllStringFunc(body, func(m string) string {
 			parts := multipartField.FindStringSubmatch(m)
 			switch {
 			case IsSensitive(parts[2]):
 				return parts[1] + Redacted + parts[4]
-			case jsonStart.MatchString(parts[3]):
+			case jsonMember.MatchString(parts[3]):
 				return parts[1] + redactJSON(parts[3]) + parts[4]
 			}
 			return m
@@ -303,19 +317,41 @@ func redactBody(body, contentType string) string {
 		return redactJSON(body)
 	case strings.HasPrefix(strings.TrimSpace(body), "<"):
 		return redactXML(body)
+	case jsonMember.MatchString(body):
+		body = redactJSON(body)
 	}
 	return RedactQuery(body)
 }
 
+// redactXML redacts the sensitive elements of an XML document up to their end
+// tag, and the sensitive attributes. In an XML-RPC call the values have no
+// name of their own, so all of them go.
 func redactXML(body string) string {
-	body = xmlElement.ReplaceAllStringFunc(body, func(m string) string {
-		parts := xmlElement.FindStringSubmatch(m)
-		if !IsSensitive(parts[1]) || strings.TrimSpace(parts[3]) == "" {
-			return m
+	call := strings.Contains(body, "<methodCall")
+	var b strings.Builder
+	copied := 0
+	for copied < len(body) {
+		loc := xmlTag.FindStringSubmatchIndex(body[copied:])
+		if loc == nil {
+			break
 		}
-		return "<" + parts[1] + parts[2] + ">" + Redacted
-	})
-	return xmlAttribute.ReplaceAllStringFunc(body, func(m string) string {
+		name, end := body[copied+loc[2]:copied+loc[3]], copied+loc[1]
+		b.WriteString(body[copied:end])
+		copied = end
+		if body[end-2] == '/' || !IsSensitive(name) && !(call && name == "value") {
+			continue
+		}
+		stop := len(body)
+		if n := strings.Index(body[end:], "</"+name); n >= 0 {
+			stop = end + n
+		}
+		if strings.TrimSpace(body[end:stop]) != "" {
+			b.WriteString(Redacted)
+		}
+		copied = stop
+	}
+	b.WriteString(body[copied:])
+	return xmlAttribute.ReplaceAllStringFunc(b.String(), func(m string) string {
 		parts := xmlAttribute.FindStringSubmatch(m)
 		if !IsSensitive(parts[1]) {
 			return m
@@ -346,34 +382,37 @@ func redactJSON(body string) string {
 		if start >= len(body) {
 			break
 		}
-		stop := jsonValueEnd(body, start)
-		value := body[start:stop]
-		isString := body[start] == '"'
-		switch {
-		case value == "null" || value == "true" || value == "false",
-			!IsSensitive(jsonName(body[i:end])) && !(isString && nestedCredential(value)):
+		sensitive := IsSensitive(jsonText(body[i:end]))
+		if !sensitive && body[start] != '"' {
 			// The members of an object are looked at one by one.
 			i = start
-			if isString {
-				i = stop
-			}
-		default:
-			b.WriteString(body[copied:start])
-			b.WriteString(`"` + Redacted + `"`)
-			copied, i = stop, stop
+			continue
 		}
+		stop := jsonValueEnd(body, start)
+		value := body[start:stop]
+		i = stop
+		if value == "null" || value == "true" || value == "false" ||
+			!sensitive && !nestedCredential(jsonText(value)) {
+			continue
+		}
+		b.WriteString(body[copied:start])
+		b.WriteString(`"` + Redacted + `"`)
+		copied = stop
 	}
 	b.WriteString(body[copied:])
 	return b.String()
 }
 
-// jsonName decodes the quoted name of a member, which can be escaped.
-func jsonName(quoted string) string {
-	var name string
-	if json.Unmarshal([]byte(quoted), &name) != nil {
-		return quoted
+// jsonEscapes undoes the escapes that matter in a string that is cut off.
+var jsonEscapes = strings.NewReplacer(`\\`, `\`, `\"`, `"`, `\/`, `/`, `\u0026`, `&`, `\u003d`, `=`, `\u003D`, `=`)
+
+// jsonText decodes a quoted string.
+func jsonText(quoted string) string {
+	var text string
+	if json.Unmarshal([]byte(quoted), &text) != nil {
+		return jsonEscapes.Replace(strings.Trim(quoted, `"`))
 	}
-	return name
+	return text
 }
 
 func skipJSONSpace(s string, i int) int {

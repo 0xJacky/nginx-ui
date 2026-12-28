@@ -142,3 +142,11 @@ func TestRememberIsBounded(t *testing.T) {
 	}
 	assert.LessOrEqual(t, len(b.until), maxRemembered)
 }
+
+func TestClientProven(t *testing.T) {
+	for peer, want := range map[string]bool{"": true, "127.0.0.1": true, "10.0.0.3": true, "unix:": true, "198.51.100.9": false, "junk": false} {
+		if got := clientProven(&Event{RemoteAddr: "203.0.113.7", PeerAddr: peer}); got != want {
+			t.Errorf("peer %q: %v", peer, got)
+		}
+	}
+}

@@ -97,33 +97,35 @@ func TestApplyNeedsAServer(t *testing.T) {
 	}
 }
 
-// A change of the listen address moves the sites that are inspected already.
-func TestApplyMovesToANewAddress(t *testing.T) {
-	inherited := []string{"access_log /var/log/nginx/access.log main;"}
-	in := "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 81;\n    server_name b.example;\n}\n"
-	old, _, err := ApplyToContent(in, AccessLogDirective("127.0.0.1:5000", HTTPFormatName), inherited, true)
+// A change of the listen address moves the logs that send to the old one.
+func TestRetargetContent(t *testing.T) {
+	oldTarget, target := SyslogTarget("127.0.0.1:5000"), SyslogTarget("127.0.0.1:51400")
+	in := "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 81;\n    server_name b.example;\n}\n\nserver {\n    listen 82;\n}\n"
+	old, _, err := ApplyToContent(in, AccessLogDirective("127.0.0.1:5000", HTTPFormatName), nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A parameter a person added stays.
+	// A parameter a person added stays, and so does another target.
 	old = strings.Replace(old, HTTPFormatName+";", HTTPFormatName+" if=$loggable;", 1)
-	target := SyslogTarget("127.0.0.1:51400")
-	if !sendsElsewhere(old, target) {
-		t.Fatal("the old address is not noticed")
+	last := strings.LastIndex(old, "127.0.0.1:5000")
+	old = old[:last] + "nginx-ui:51400" + old[last+len("127.0.0.1:5000"):]
+	if got := inspectTargets(old); len(got) != 3 || got[0] != oldTarget {
+		t.Fatalf("targets = %v", got)
 	}
 
-	moved, changed, err := ApplyToContent(old, testDirective, inherited, true)
+	moved, changed, err := retarget(old, oldTarget, target)
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
 	}
-	if strings.Contains(moved, ":5000") || strings.Count(moved, target) != 2 || !strings.Contains(moved, " if=$loggable;") {
+	if strings.Contains(moved, ":5000") || strings.Count(moved, target) != 2 ||
+		!strings.Contains(moved, " if=$loggable;") || !strings.Contains(moved, "server=nginx-ui:51400") {
 		t.Fatalf("moved:\n%s", moved)
 	}
-	if strings.Count(moved, markerInherited) != 1 || strings.Count(moved, markerOff) != 1 || sendsElsewhere(moved, target) {
-		t.Fatalf("moved:\n%s", moved)
-	}
-	restored, _, err := ApplyToContent(moved, testDirective, inherited, false)
+	restored, _, err := ApplyToContent(moved, testDirective, nil, false)
 	if err != nil || restored != in {
 		t.Fatalf("restored, %v:\n%s", err, restored)
+	}
+	if _, changed, err := retarget(moved, oldTarget, target); err != nil || changed {
+		t.Fatalf("moved twice: %v", err)
 	}
 }

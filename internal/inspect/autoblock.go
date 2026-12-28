@@ -87,6 +87,20 @@ func (b *autoBlocker) consider(cfg *settings.Inspect, remote string, res Result,
 	}
 }
 
+// clientProven reports whether the client of an event is who it says. An
+// address from the PROXY protocol is as good as the peer that sent it: anybody
+// who reaches such a port directly can name somebody else.
+func clientProven(ev *Event) bool {
+	if ev.PeerAddr == "" {
+		return true
+	}
+	if ev.PeerAddr == "unix:" {
+		return true
+	}
+	peer, err := netip.ParseAddr(ev.PeerAddr)
+	return err == nil && exempt(peer.Unmap())
+}
+
 // worstRule is the rule of the most severe finding.
 func worstRule(findings []Finding) string {
 	rule, rank := "", -1

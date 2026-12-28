@@ -233,7 +233,7 @@ type Page struct {
 // Events lists events, newest first. before is the cursor of a previous page.
 func (s *Store) Events(ctx context.Context, f Filter, before uint64, limit int, now time.Time) (*Page, error) {
 	limit = min(max(limit, 1), 500)
-	q, err := f.events(s.db.WithContext(ctx), now)
+	q, err := f.events(s.read.WithContext(ctx), now)
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +276,7 @@ func (s *Store) SortedEvents(ctx context.Context, f Filter, sortBy string, desc 
 	}
 	limit = min(max(limit, 1), 500)
 	offset = max(offset, 0)
-	q, err := f.events(s.db.WithContext(ctx), now)
+	q, err := f.events(s.read.WithContext(ctx), now)
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +305,7 @@ type FindingPage struct {
 // Findings lists findings, newest first.
 func (s *Store) Findings(ctx context.Context, f Filter, before uint64, limit int, now time.Time) (*FindingPage, error) {
 	limit = min(max(limit, 1), 500)
-	q, err := f.findings(s.db.WithContext(ctx), now)
+	q, err := f.findings(s.read.WithContext(ctx), now)
 	if err != nil {
 		return nil, err
 	}
@@ -360,7 +360,7 @@ type Overview struct {
 // rollupTotals sums the rollups of a filter.
 func (s *Store) rollupTotals(ctx context.Context, f Filter, from, to time.Time) (RollupRow, error) {
 	var r RollupRow
-	q := s.db.WithContext(ctx).Model(&RollupRow{}).
+	q := s.read.WithContext(ctx).Model(&RollupRow{}).
 		Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
 	if f.Kind != "" {
 		q = q.Where("kind = ?", f.Kind)
@@ -426,6 +426,77 @@ func percentile(r *RollupRow, p float64) float64 {
 	return float64(r.DurationMaxMs)
 }
 
+// eventSums selects from the stored events what rollupSums selects from the
+// rollups, but the bytes of the requests spreadLong looks at one by one.
+var eventSums = func() string {
+	var b strings.Builder
+	b.WriteString(`COUNT(*) requests, COUNT(*) stored,
+		COALESCE(SUM(bytes_sent),0) completed_sent, COALESCE(SUM(bytes_received),0) completed_received,
+		COALESCE(SUM(duration_ms),0) duration_sum_ms, COALESCE(MAX(duration_ms),0) duration_max_ms,
+		COALESCE(SUM(severity > 0),0) findings`)
+	for _, column := range []string{"bytes_sent", "bytes_received"} {
+		fmt.Fprintf(&b, ", COALESCE(SUM(CASE WHEN duration_ms < %d THEN %s ELSE 0 END),0) %s", spreadMinMs, column, column)
+	}
+	for class := 1; class <= 5; class++ {
+		upper := fmt.Sprintf(" AND status < %d", (class+1)*100)
+		if class == 5 {
+			upper = ""
+		}
+		fmt.Fprintf(&b, ", COALESCE(SUM(status >= %d%s),0) status_%dxx", class*100, upper, class)
+	}
+	for i := range len(LatencyBuckets) + 1 {
+		var bounds []string
+		if i > 0 {
+			bounds = append(bounds, fmt.Sprintf("duration_ms >= %d", LatencyBuckets[i-1]))
+		}
+		if i < len(LatencyBuckets) {
+			bounds = append(bounds, fmt.Sprintf("duration_ms < %d", LatencyBuckets[i]))
+		}
+		fmt.Fprintf(&b, ", COALESCE(SUM(%s),0) lat%d", strings.Join(bounds, " AND "), i)
+	}
+	return b.String()
+}()
+
+// eventTotals sums the stored events f selects in groups by the expression
+// start, which becomes the minute of the row.
+func (s *Store) eventTotals(ctx context.Context, f Filter, now time.Time, start string) ([]RollupRow, error) {
+	q, err := f.events(s.read.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	var rows []RollupRow
+	// The name is no column of the events, so GROUP BY takes the expression.
+	err = q.Select(start + " AS minute, " + eventSums).Group("minute").Scan(&rows).Error
+	return rows, err
+}
+
+// maxLongEvents bounds the events that are spread one by one.
+const maxLongEvents = 200_000
+
+// spreadLong shares the bytes of the stored events f selects that lasted a
+// second or more among the minutes they ran.
+func (s *Store) spreadLong(ctx context.Context, f Filter, now time.Time, add func(minute, sent, received int64)) error {
+	q, err := f.events(s.read.WithContext(ctx), now)
+	if err != nil {
+		return err
+	}
+	var rows []struct {
+		Ts         int64
+		DurationMs int64
+		BytesSent  int64
+		BytesRecv  int64
+	}
+	err = q.Where("duration_ms >= ?", spreadMinMs).Order("ts DESC").Limit(maxLongEvents).
+		Select("ts, duration_ms, bytes_sent, bytes_received AS bytes_recv").Scan(&rows).Error
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, add)
+	}
+	return nil
+}
+
 // Overview sums up the traffic f selects. A filter on time, kind and host
 // reads the rollups and counts every request; any other filter reads the
 // stored events, which are a sample when traffic exceeded the storage rate.
@@ -441,35 +512,24 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 		o.Source = "rollups"
 		o.Sampled = r.Stored < r.Requests
 	} else {
-		q, err := f.events(s.db.WithContext(ctx), now)
+		rows, err := s.eventTotals(ctx, f, now, "(ts * 0)")
 		if err != nil {
 			return nil, err
 		}
-		var rows []struct {
-			Ts         int64
-			Status     int
-			DurationMs int64
-			BytesSent  int64
-			BytesRecv  int64
+		if len(rows) > 0 {
+			r = rows[0]
 		}
-		// The histogram is built in Go so that percentiles come out the
-		// same way for both sources.
-		if err := q.Select("ts, status, duration_ms, bytes_sent, bytes_received AS bytes_recv").Limit(200_000).Scan(&rows).Error; err != nil {
-			return nil, err
-		}
+		// Like the rollups, count only what was transferring in the range;
+		// the completed sizes stay whole.
 		first, end := from.Unix()/60*60, to.Unix()
-		for _, row := range rows {
-			r.add(&Event{Status: row.Status, Duration: float64(row.DurationMs) / 1000, BytesSent: row.BytesSent, RequestLength: row.BytesRecv, Kind: KindHTTP}, true, 0)
-			// Like the rollups, count only what was transferring in the
-			// range; the completed sizes stay whole.
-			r.BytesSent -= row.BytesSent
-			r.BytesReceived -= row.BytesRecv
-			spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, func(minute, sent, received int64) {
-				if minute >= first && minute < end {
-					r.BytesSent += sent
-					r.BytesReceived += received
-				}
-			})
+		err = s.spreadLong(ctx, f, now, func(minute, sent, received int64) {
+			if minute >= first && minute < end {
+				r.BytesSent += sent
+				r.BytesReceived += received
+			}
+		})
+		if err != nil {
+			return nil, err
 		}
 		o.Source = "events"
 		rt, err := s.rollupTotals(ctx, Filter{Kind: f.Kind, Host: f.Host}, from, to)
@@ -487,10 +547,10 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 	}
 	o.P50Ms, o.P95Ms, o.P99Ms = percentile(&r, 0.5), percentile(&r, 0.95), percentile(&r, 0.99)
 
-	if q, err := f.events(s.db.WithContext(ctx), now); err == nil {
+	if q, err := f.events(s.read.WithContext(ctx), now); err == nil {
 		q.Distinct("client").Count(&o.Clients)
 	}
-	fq, err := f.findings(s.db.WithContext(ctx), now)
+	fq, err := f.findings(s.read.WithContext(ctx), now)
 	if err != nil {
 		return nil, err
 	}
@@ -572,7 +632,7 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 		// The database adds up the minutes of a bucket: a month of many
 		// hosts is millions of rows.
 		start := fmt.Sprintf("(minute / %d) * %d", bucket, bucket)
-		q := s.db.WithContext(ctx).Model(&RollupRow{}).
+		q := s.read.WithContext(ctx).Model(&RollupRow{}).
 			Select(start+" AS minute, "+rollupSums).
 			Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix()).
 			Group(start)
@@ -604,36 +664,21 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 			}
 		}
 	} else {
-		q, err := f.events(s.db.WithContext(ctx), now)
+		rows, err := s.eventTotals(ctx, f, now, fmt.Sprintf("(ts / 1000 / %d) * %d", bucket, bucket))
 		if err != nil {
 			return nil, bucket, err
 		}
-		var rows []struct {
-			Ts         int64
-			Status     int
-			DurationMs int64
-			BytesSent  int64
-			BytesRecv  int64
-			Severity   int
+		for i := range rows {
+			*get(rows[i].Minute) = rows[i]
 		}
-		if err := q.Select("ts, status, duration_ms, bytes_sent, bytes_received AS bytes_recv, severity").Limit(200_000).Scan(&rows).Error; err != nil {
+		// The bytes go to the minutes the request was transferring.
+		err = s.spreadLong(ctx, f, now, func(minute, sent, received int64) {
+			r := get(minute)
+			r.BytesSent += sent
+			r.BytesReceived += received
+		})
+		if err != nil {
 			return nil, bucket, err
-		}
-		for _, row := range rows {
-			findings := 0
-			if row.Severity > 0 {
-				findings = 1
-			}
-			end := get(row.Ts / 1000)
-			end.add(&Event{Kind: KindHTTP, Status: row.Status, Duration: float64(row.DurationMs) / 1000}, true, findings)
-			end.CompletedSent += row.BytesSent
-			end.CompletedReceived += row.BytesRecv
-			// The bytes go to the minutes the request was transferring.
-			spreadBytes(time.UnixMilli(row.Ts), time.Duration(row.DurationMs)*time.Millisecond, row.BytesSent, row.BytesRecv, func(minute, sent, received int64) {
-				r := get(minute)
-				r.BytesSent += sent
-				r.BytesReceived += received
-			})
 		}
 	}
 
@@ -737,7 +782,7 @@ func (s *Store) TopBy(ctx context.Context, f Filter, dimension, by string, limit
 	limit = min(max(limit, 1), 100)
 	rows := []TopRow{}
 	if d.findOnly {
-		q, err := f.findings(s.db.WithContext(ctx), now)
+		q, err := f.findings(s.read.WithContext(ctx), now)
 		if err != nil {
 			return nil, err
 		}
@@ -746,7 +791,7 @@ func (s *Store) TopBy(ctx context.Context, f Filter, dimension, by string, limit
 			Group(d.column).Order("requests DESC").Limit(limit).Scan(&rows).Error
 		return rows, err
 	}
-	q, err := f.events(s.db.WithContext(ctx), now)
+	q, err := f.events(s.read.WithContext(ctx), now)
 	if err != nil {
 		return nil, err
 	}
@@ -773,7 +818,7 @@ type TopTotal struct {
 // ranks for any dimension but a findings one.
 func (s *Store) TopTotals(ctx context.Context, f Filter, now time.Time) (TopTotal, error) {
 	var total TopTotal
-	q, err := f.events(s.db.WithContext(ctx), now)
+	q, err := f.events(s.read.WithContext(ctx), now)
 	if err != nil {
 		return total, err
 	}
@@ -834,7 +879,7 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 		B int64
 	}
 	if dimension == "host" && f.rollupOnly() {
-		q := s.db.WithContext(ctx).Model(&RollupRow{}).Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
+		q := s.read.WithContext(ctx).Model(&RollupRow{}).Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
 		if f.Kind != "" {
 			q = q.Where("kind = ?", f.Kind)
 		}
@@ -844,7 +889,7 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 		err = q.Select("(minute / ?) * ? AS t, host AS v, SUM(requests) AS r, SUM(bytes_sent + bytes_received) AS b", bucket, bucket).
 			Group("t, v").Scan(&rows).Error
 	} else {
-		q, qErr := f.events(s.db.WithContext(ctx), now)
+		q, qErr := f.events(s.read.WithContext(ctx), now)
 		if qErr != nil {
 			return nil, qErr
 		}
@@ -856,7 +901,7 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 		err = q.Select("(ts / 1000 / ?) * ? AS t, CAST("+d.column+" AS TEXT) AS v, COUNT(*) AS r, COALESCE(SUM(bytes_sent + bytes_received),0) AS b", bucket, bucket).
 			Group("t, v").Limit(500_000).Scan(&rows).Error
 		if err == nil && metric == "bytes" {
-			long, lErr := f.events(s.db.WithContext(ctx), now)
+			long, lErr := f.events(s.read.WithContext(ctx), now)
 			if lErr != nil {
 				return nil, lErr
 			}

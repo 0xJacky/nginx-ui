@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -597,5 +598,94 @@ func TestTimeseriesAddsUpMinutes(t *testing.T) {
 	points, _, err = s.Timeseries(ctx, f, 300, t0.Add(time.Hour))
 	if err != nil || len(points) != 2 || points[0].Requests != 5 {
 		t.Fatalf("one host = %+v, %v", points, err)
+	}
+}
+
+// Any filter beyond host and kind reads the events, and must count them all
+// the way the rollups do.
+func TestFilteredFiguresMatchTheRollups(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	var b Batch
+	for i, status := range []int{101, 200, 204, 302, 404, 500, 599} {
+		ev := request(func(e *Event) {
+			e.Status, e.BytesSent, e.RequestLength = status, 1000, 100
+			e.Time = t0.Add(time.Duration(i) * time.Minute)
+			e.Duration = []float64{0.001, 0.01, 0.3, 1.5, 90, 4, 0.02}[i]
+		})
+		b.Add(Record{Event: ev, Store: true})
+	}
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	now := t0.Add(time.Hour)
+	want, err := s.Overview(ctx, span, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := span
+	f.Client = "203.0.113.9"
+	got, err := s.Overview(ctx, f, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want.Source != "rollups" || got.Source != "events" {
+		t.Fatalf("sources %s and %s", want.Source, got.Source)
+	}
+	got.Source = want.Source
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("filtered %+v\nwant %+v", got, want)
+	}
+	wantPoints, _, err := s.Timeseries(ctx, span, 300, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotPoints, _, err := s.Timeseries(ctx, f, 300, now)
+	if err != nil || !reflect.DeepEqual(gotPoints, wantPoints) {
+		t.Fatalf("filtered %+v\nwant %+v, %v", gotPoints, wantPoints, err)
+	}
+}
+
+func TestMaintenanceShrinksTheFile(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	var b Batch
+	for i := range 3000 {
+		ev := request(func(e *Event) { e.URI = fmt.Sprintf("/%d/%s", i, strings.Repeat("x", 500)) })
+		b.Add(Record{Event: ev, Store: true})
+	}
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	before := s.pragma(ctx, "page_count")
+	r := s.Maintain(ctx, Policy{EventRetention: time.Hour}, t0.Add(48*time.Hour))
+	after := s.pragma(ctx, "page_count")
+	if r.Error != "" || r.FreedPages < 100 || before-after < r.FreedPages {
+		t.Fatalf("%d pages before, %d after, %+v", before, after, r)
+	}
+}
+
+// Rollups live for weeks: they must not push out every stored request.
+func TestRollupsKeepToTheirShare(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	for minute := range 40 {
+		var b Batch
+		for i := range 300 {
+			ev := request(func(e *Event) {
+				e.Host = fmt.Sprintf("h%d-%d.invalid", minute, i)
+				e.Time = t0.Add(time.Duration(minute) * time.Minute)
+			})
+			b.Add(Record{Event: ev, Store: i < 10})
+		}
+		if err := s.Write(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := s.Usage(ctx)
+	r := s.Maintain(ctx, Policy{MaxBytes: before.UsedBytes * 9 / 10}, t0.Add(time.Hour))
+	after := s.Usage(ctx)
+	if r.EvictedRollups == 0 || after.Events != before.Events {
+		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
 	}
 }

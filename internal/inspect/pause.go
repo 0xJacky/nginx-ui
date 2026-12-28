@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -64,21 +65,43 @@ func namesOf(dir string, want func(FileState) bool) []string {
 	return names
 }
 
+// addressPath is the file next to the inspection database that holds the
+// address the inspected files were last made to send to.
+func addressPath() string {
+	return filepath.Join(filepath.Dir(settings.InspectSettings.GetDatabasePath()), "inspect-address")
+}
+
 // Retarget points the inspected sites and streams to the address the receiver
 // listens on now. ListenAddress can only be changed in app.ini, so this runs
-// on start: they would send to the old address for good otherwise.
+// on start: they would send to the old address for good otherwise. Only logs
+// that send to the address before the change are moved, since a person can
+// have pointed others elsewhere, such as to the name of a container.
 func Retarget(ctx context.Context) error {
 	switching.Lock()
 	defer switching.Unlock()
-	stale := func(st FileState) bool { return st.stale }
-	var errs []error
-	for _, name := range namesOf("sites-available", stale) {
-		errs = append(errs, applySite(ctx, name, true))
+	now := SendAddress()
+	raw, err := os.ReadFile(addressPath())
+	last := strings.TrimSpace(string(raw))
+	if err == nil && last == now {
+		return nil
 	}
-	for _, name := range namesOf("streams-available", stale) {
-		errs = append(errs, applyStream(ctx, name, true))
+	if err == nil && last != "" {
+		from := SyslogTarget(last)
+		stale := func(st FileState) bool { return slices.Contains(st.targets, from) }
+		moving := context.WithValue(ctx, movedFrom{}, from)
+		var errs []error
+		for _, name := range namesOf("sites-available", stale) {
+			errs = append(errs, applySite(moving, name, true))
+		}
+		for _, name := range namesOf("streams-available", stale) {
+			errs = append(errs, applyStream(moving, name, true))
+		}
+		if err := errors.Join(errs...); err != nil {
+			// The next start tries again.
+			return err
+		}
 	}
-	return errors.Join(errs...)
+	return os.WriteFile(addressPath(), []byte(now+"\n"), 0o600)
 }
 
 // Pause takes the inspection log out of every site and stream, because
@@ -110,6 +133,7 @@ func pause(ctx context.Context) error {
 	// already. One that can not be taken out stays on it, which does no harm:
 	// Resume leaves a site alone that is still inspected.
 	if err := writePaused(list); err != nil {
+		logger.Errorf("inspect: these are not remembered, turn their inspection on by hand later: sites %q, streams %q", sites, streams)
 		errs = append(errs, err)
 	}
 	for _, name := range sites {

@@ -19,6 +19,9 @@ import (
 
 // Apply errors.
 var (
+	// ErrNotListening refuses to inspect a file while nothing receives what
+	// nginx would send.
+	ErrNotListening   = errors.New("inspect: traffic inspection is not running, see its status")
 	ErrNoStreamModule = errors.New("inspect: nginx has no stream module")
 	// ErrSynced refuses files that are pushed to other nodes: their nginx
 	// would need the log formats and a receiver of its own.
@@ -110,6 +113,16 @@ func RefreshFormats() error {
 	return errors.Join(errs...)
 }
 
+// listening reports whether the receiver runs.
+var listening = func() bool {
+	svc := Current()
+	return svc != nil && svc.Store != nil
+}
+
+// movedFrom is the context key of the syslog target an inspected file is moved
+// away from, see Retarget.
+type movedFrom struct{}
+
 // installed reports whether a log format was ever written. Without one no site
 // or stream can be inspected, since nginx refuses a log that names an unknown
 // format.
@@ -146,10 +159,13 @@ func inheritedLogs(block string) ([]string, error) {
 }
 
 // transform reads a file and returns it with inspection turned on or off.
-func transform(path, block, format string, enable bool) (string, bool, error) {
+func transform(ctx context.Context, path, block, format string, enable bool) (string, bool, error) {
 	raw, err := nginx.ReadFile(path)
 	if err != nil {
 		return "", false, err
+	}
+	if from, ok := ctx.Value(movedFrom{}).(string); ok {
+		return retarget(string(raw), from, SyslogTarget(SendAddress()))
 	}
 	var inherited []string
 	if enable {
@@ -171,6 +187,9 @@ func synced(ns *model.Namespace, nodes []uint64) bool {
 func ApplySite(ctx context.Context, name string, enable bool) error {
 	if enable && !settings.InspectSettings.Enabled {
 		return ErrDisabled
+	}
+	if enable && !listening() {
+		return ErrNotListening
 	}
 	path, err := site.ResolveAvailablePath(name)
 	if err != nil {
@@ -199,7 +218,7 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 	// write keeps a concurrent save from being overwritten.
 	release := config.LockApply()
 	defer release()
-	updated, changed, err := transform(path, "http", HTTPFormatName, enable)
+	updated, changed, err := transform(ctx, path, "http", HTTPFormatName, enable)
 	if err != nil || !changed {
 		return err
 	}
@@ -212,6 +231,9 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 func ApplyStream(ctx context.Context, name string, enable bool) error {
 	if enable && !settings.InspectSettings.Enabled {
 		return ErrDisabled
+	}
+	if enable && !listening() {
+		return ErrNotListening
 	}
 	path, err := stream.ResolveAvailablePath(name)
 	if err != nil {
@@ -232,7 +254,7 @@ func ApplyStream(ctx context.Context, name string, enable bool) error {
 			return err
 		}
 	}
-	updated, changed, err := transform(path, "stream", StreamFormatName, enable)
+	updated, changed, err := transform(ctx, path, "stream", StreamFormatName, enable)
 	if err != nil || !changed {
 		return err
 	}
@@ -245,9 +267,8 @@ type FileState struct {
 	// Inspected is "all", "some" or "none" of its server blocks.
 	Inspected string `json:"inspected"`
 	Error     string `json:"error,omitempty"`
-	// stale is true when a server sends to another address than the receiver
-	// listens on.
-	stale bool
+	// targets are where the inspection logs of its servers send to.
+	targets []string
 }
 
 // States lists the files of sites-available or streams-available.
@@ -257,7 +278,6 @@ func States(dir string) ([]FileState, error) {
 	if err != nil {
 		return nil, err
 	}
-	target := SyslogTarget(SendAddress())
 	states := []FileState{}
 	for _, entry := range entries {
 		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
@@ -274,7 +294,9 @@ func States(dir string) ([]FileState, error) {
 			case any:
 				state.Inspected = "some"
 			}
-			state.stale = any && sendsElsewhere(string(raw), target)
+			if any {
+				state.targets = inspectTargets(string(raw))
+			}
 		}
 		if err != nil {
 			state.Error = err.Error()

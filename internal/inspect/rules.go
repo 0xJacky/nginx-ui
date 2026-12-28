@@ -2,8 +2,8 @@ package inspect
 
 import (
 	"maps"
-	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -39,7 +39,13 @@ func (s Severity) Weight() float64 {
 // add nothing, and low ones only when the server refused or did not have
 // what the request asked for, as it does for a probe. Payloads, from medium
 // up, always count.
+//
+// Anybody can send UDP datagrams in the name of somebody else, so nothing
+// they do counts.
 func scoreOf(f Finding, ev *Event) float64 {
+	if strings.EqualFold(ev.Transport, "UDP") {
+		return 0
+	}
 	switch f.Severity {
 	case SeverityInfo:
 		return 0
@@ -120,7 +126,9 @@ var Signatures = []signature{
 	{
 		id: "command_injection", category: CategoryInjection, severity: SeverityCritical, title: "Command injection attempt",
 		fields: []string{fieldQuery, fieldBody, fieldHeaders, fieldUA},
-		re:     regexp.MustCompile(`(?i)([;|&]\s*(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\b[^a-z]|\$\((cat|id|whoami|wget|curl|uname)\b|` + "`" + `\s*(id|whoami|uname)\s*` + "`" + `|/bin/(ba)?sh\b|\bnc\s+-e\b|\bcmd\.exe\b)`),
+		// A single & separates parameters, and "; id=" cookies: a command
+		// needs an argument, or to stand alone right after the separator.
+		re: regexp.MustCompile(`(?i)((?:[;|]|&&)\s*(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\s+(?:[-/.~$*\d]|https?:|\w+[./])|(?:[;|]|&&)(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\s*(?:[;|&]|$)|\$\((cat|id|whoami|wget|curl|uname)\b|` + "`" + `\s*(id|whoami|uname)\s*` + "`" + `|/bin/(ba)?sh\b|\bnc\s+-e\b|\bcmd\.exe\b)`),
 	},
 	{
 		id: "jndi", category: CategoryInjection, severity: SeverityCritical, title: "JNDI lookup (Log4Shell) attempt",
@@ -184,18 +192,28 @@ func targets(ev *Event, field string) []string {
 	return nil
 }
 
-func decode(s string) string {
-	for range 2 {
-		if !strings.Contains(s, "%") {
-			break
-		}
-		d, err := url.PathUnescape(s)
-		if err != nil {
-			break
-		}
-		s = d
+// decode undoes the URL encoding of a value, twice.
+func decode(s string) string { return unescape(unescape(s)) }
+
+// unescape decodes the valid escapes of a value and keeps the others, so that
+// one broken escape hides nothing.
+func unescape(s string) string {
+	if !strings.Contains(s, "%") {
+		return s
 	}
-	return s
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] == '%' && i+2 < len(s) {
+			if n, err := strconv.ParseUint(s[i+1:i+3], 16, 8); err == nil {
+				b.WriteByte(byte(n))
+				i += 2
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 // maxEvidence bounds the excerpt a finding keeps.

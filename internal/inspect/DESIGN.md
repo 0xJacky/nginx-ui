@@ -36,7 +36,7 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
   over, after an upgrade, the old one gives up the socket although it lives
   on as the connection proxy, and the new one tries again every 5 seconds
   until it has it. A changed listen address reaches the inspected files on
-  the next start.
+  the next start; `inspect-address` next to the database holds the last one.
 - **Bounded memory.** The queue holds 8192 events, the detector a fixed
   number of client profiles (least recently seen out first), every live
   subscriber 256 events.
@@ -106,7 +106,11 @@ the redacted event, so it never shows more than what is stored.
 - **Server insights**: bursts of 5xx per host and slow requests. They do not
   count against the client.
 
-A client's risk score is the sum of its finding weights, halved every hour.
+A client's risk score is the sum over its requests of the weight of the worst
+finding, halved every hour. UDP sessions add nothing, since their source can
+be forged, and an address from the PROXY protocol is only blocked
+automatically when its peer is local, private or a trusted proxy. A 401 to a
+request without credentials and a 403 of nginx itself are no failed logins.
 Ordinary clients cause info and low findings too: a WebDAV client sends
 PROPFIND, an editor opens `/wp-admin/`, a script sends no User-Agent. So info
 findings add nothing to the score, and low ones only when the server answered
@@ -164,15 +168,16 @@ keeps rollups for at most 500 hosts per kind, and further hosts count under
 
 **Maintenance** runs at start and every 10 minutes: expire by age in chunks
 of 5000 rows, evict down to 80% of `max_database_mb` when the data exceeds
-it (the oldest events first, then the oldest rollups, and the oldest findings
-last, so that traffic which only adds rollups cannot push the findings out),
+it (rollups beyond 40% of the budget first, then the oldest events, the oldest
+rollups, and the oldest findings last, so that traffic which only adds rollups cannot push the findings out),
 `PRAGMA incremental_vacuum` (the file is created with
 `auto_vacuum=INCREMENTAL`, so no full VACUUM copy is needed),
 `wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`. It also deletes the blocks
 that expired more than a day ago from the main database.
 
 The writer and maintenance share one connection, since SQLite writes one at a
-time. Exports read on connections of their own (two at most, query only): a
+time. The dashboards read on up to four of their own, for 30 seconds at most.
+Exports read on connections of their own (two at most, query only): a
 download lasts as long as its client takes to receive it, and in WAL mode a
 reader does not hold up the writer, whose batches would otherwise time out.
 The log can not be truncated while one reads, so a download ends after 10

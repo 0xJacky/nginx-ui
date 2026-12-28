@@ -203,7 +203,7 @@ func (d *Detector) Inspect(ev *Event) Result {
 		switch {
 		case ev.Status == 404:
 			w.notFound++
-		case ev.Status == 401 || ev.Status == 403:
+		case failedLogin(ev):
 			w.authFailures++
 		}
 		if w.requests >= Thresholds.Flood && once(p.fired, "request_flood", minute) {
@@ -231,16 +231,34 @@ func (d *Detector) Inspect(ev *Event) Result {
 
 	p.decay(now)
 	clientFindings := 0
+	worst := 0.0
 	for _, f := range findings {
 		if f.Category == CategoryAvailability || f.Category == CategoryPerformance {
 			continue // about the server, not the client
 		}
 		clientFindings++
-		p.Score += scoreOf(f, ev)
+		worst = max(worst, scoreOf(f, ev))
 		p.LastRules = appendRecent(p.LastRules, f.Rule)
 	}
+	// One request counts once, however many rules it matches: a link on
+	// another site could otherwise get whoever follows it blocked at once.
+	p.Score += worst
 	p.Findings += int64(clientFindings)
 	return Result{Findings: findings, Score: p.Score}
+}
+
+// failedLogin reports whether an answer says that credentials were refused. A
+// 401 to a request that brought none asks for them, as WebDAV and registry
+// clients see it all the time. A 403 without an upstream is nginx itself, such
+// as a deny list: counting it would keep a blocked client blocked for good.
+func failedLogin(ev *Event) bool {
+	switch ev.Status {
+	case 401:
+		return ev.AuthScheme != "" || ev.Method == "POST" || ev.Method == "PUT" || ev.Method == "PATCH"
+	case 403:
+		return ev.UpstreamAddr != ""
+	}
+	return false
 }
 
 // hostInsights notices hosts whose upstream fails.

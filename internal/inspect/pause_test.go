@@ -183,28 +183,66 @@ func TestPauseRemembersBeforeItTakesOut(t *testing.T) {
 	}
 }
 
-func TestRetargetMovesOnlyStaleFiles(t *testing.T) {
+func TestRetargetFollowsTheListenAddress(t *testing.T) {
+	previous := *settings.InspectSettings
 	oldSite, oldStream, oldList := applySite, applyStream, listStates
-	t.Cleanup(func() { applySite, applyStream, listStates = oldSite, oldStream, oldList })
+	t.Cleanup(func() {
+		*settings.InspectSettings = previous
+		applySite, applyStream, listStates = oldSite, oldStream, oldList
+	})
+	cfg := settings.InspectSettings
+	cfg.DatabasePath = filepath.Join(t.TempDir(), "inspect.db")
+	cfg.ListenAddress = "127.0.0.1:5000"
 	listStates = func(dir string) ([]FileState, error) {
 		return []FileState{
-			{Name: dir + "/old", Inspected: "all", stale: true},
-			{Name: dir + "/new", Inspected: "all"},
-			{Name: dir + "/none", Inspected: "none"},
+			{Name: dir + "/old", targets: []string{SyslogTarget("127.0.0.1:5000")}},
+			{Name: dir + "/by-hand", targets: []string{SyslogTarget("nginx-ui:5000")}},
+			{Name: dir + "/none"},
 		}, nil
 	}
 	var moved []string
-	record := func(_ context.Context, name string, enable bool) error {
-		if enable {
-			moved = append(moved, name)
+	var failure error
+	record := func(ctx context.Context, name string, _ bool) error {
+		if ctx.Value(movedFrom{}) != SyslogTarget("127.0.0.1:5000") {
+			t.Errorf("%s is moved from %v", name, ctx.Value(movedFrom{}))
 		}
-		return nil
+		moved = append(moved, name)
+		return failure
 	}
 	applySite, applyStream = record, record
-	if err := Retarget(context.Background()); err != nil {
-		t.Fatal(err)
+	run := func() []string {
+		moved = nil
+		_ = Retarget(context.Background())
+		return moved
 	}
-	if !slices.Equal(moved, []string{"sites-available/old", "streams-available/old"}) {
-		t.Fatalf("moved = %v", moved)
+
+	if got := run(); len(got) != 0 {
+		t.Fatalf("the first start moved %v", got)
+	}
+	cfg.ListenAddress = "127.0.0.1:51400"
+	want := []string{"sites-available/old", "streams-available/old"}
+	failure = errors.New("nginx -t failed")
+	if got := run(); !slices.Equal(got, want) {
+		t.Fatalf("moved = %v", got)
+	}
+	failure = nil
+	if got := run(); !slices.Equal(got, want) {
+		t.Fatalf("a failure is not tried again: %v", got)
+	}
+	if got := run(); len(got) != 0 {
+		t.Fatalf("moved again: %v", got)
+	}
+}
+
+func TestApplyNeedsTheReceiver(t *testing.T) {
+	previous, old := *settings.InspectSettings, listening
+	t.Cleanup(func() { *settings.InspectSettings, listening = previous, old })
+	settings.InspectSettings.Enabled = true
+	listening = func() bool { return false }
+	if err := ApplySite(context.Background(), "a.conf", true); err != ErrNotListening {
+		t.Fatalf("site: %v", err)
+	}
+	if err := ApplyStream(context.Background(), "s.conf", true); err != ErrNotListening {
+		t.Fatalf("stream: %v", err)
 	}
 }

@@ -32,15 +32,17 @@ var (
 // InitRouter registers the inspection routes.
 func InitRouter(r *gin.RouterGroup) {
 	g := r.Group("inspect")
+	// Queries over the stored requests can scan the whole database.
+	reads := g.Group("", limitQueryTime)
 	g.GET("status", GetStatus)
 	g.GET("snippets", GetSnippets)
 	g.GET("dimensions", GetDimensions)
-	g.GET("overview", GetOverview)
-	g.GET("timeseries", GetTimeseries)
-	g.GET("top", GetTop)
-	g.GET("series", GetSeries)
-	g.GET("events", GetEvents)
-	g.GET("findings", GetFindings)
+	reads.GET("overview", GetOverview)
+	reads.GET("timeseries", GetTimeseries)
+	reads.GET("top", GetTop)
+	reads.GET("series", GetSeries)
+	reads.GET("events", GetEvents)
+	reads.GET("findings", GetFindings)
 	g.GET("export", GetExport)
 	g.GET("clients", GetClients)
 	g.GET("clients/:addr", GetClient)
@@ -66,6 +68,16 @@ func InitRouter(r *gin.RouterGroup) {
 	// Addresses and networks that are never blocked.
 	apply.POST("exceptions", AddException)
 	apply.DELETE("exceptions/:id", RemoveException)
+}
+
+// queryTimeout is how long a query may take.
+const queryTimeout = 30 * time.Second
+
+func limitQueryTime(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), queryTimeout)
+	defer cancel()
+	c.Request = c.Request.WithContext(ctx)
+	c.Next()
 }
 
 // service returns the running service or answers that there is none.
@@ -381,13 +393,16 @@ func GetFindings(c *gin.Context) {
 	c.JSON(http.StatusOK, page)
 }
 
+// maxClients bounds the profiles one request returns.
+const maxClients = 500
+
 // GetClients returns the clients with the highest risk score now.
 func GetClients(c *gin.Context) {
 	svc := service(c)
 	if svc == nil {
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"clients": svc.Detector.TopClients(cast.ToInt(c.DefaultQuery("limit", "50")), time.Now())})
+	c.JSON(http.StatusOK, gin.H{"clients": svc.Detector.TopClients(min(max(cast.ToInt(c.DefaultQuery("limit", "50")), 1), maxClients), time.Now())})
 }
 
 // GetClient returns the profile of one client address.

@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -105,12 +106,16 @@ func filterSummary(f Filter, now time.Time) map[string]any {
 	return summary
 }
 
+var hiddenFormula = regexp.MustCompile(`;([=+\-@])`)
+
 // spreadsheetSafe keeps a spreadsheet from reading a text cell as a formula.
 // Clients choose their user agent, path and headers, so a value such as
 // =HYPERLINK(...) could run when a CSV export is opened. A text that starts
 // like a formula gets a leading quote, as OWASP advises; numbers stay as
 // they are.
 func spreadsheetSafe(v string) string {
+	// Where the list separator is a semicolon, one inside a cell starts another.
+	v = hiddenFormula.ReplaceAllString(v, ";'$1")
 	if v == "" || !strings.ContainsRune("=+-@\t\r", rune(v[0])) {
 		return v
 	}

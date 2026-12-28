@@ -218,7 +218,10 @@ type Store struct {
 	// up the writer, whose batches would time out and be lost. A reader of
 	// a database in WAL mode does not block the writer.
 	export *gorm.DB
-	path   string
+	// read answers the dashboards, which send many queries at once: on the
+	// connection of db they would hold up the writer in the same way.
+	read *gorm.DB
+	path string
 
 	enc *zstd.Encoder
 	dec *zstd.Decoder
@@ -242,7 +245,7 @@ func OpenStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db: db, export: db, path: path}
+	s := &Store{db: db, export: db, read: db, path: path}
 	opened := false
 	defer func() {
 		if !opened {
@@ -250,7 +253,7 @@ func OpenStore(path string) (*Store, error) {
 		}
 	}()
 	// SQLite writes one at a time; one connection avoids lock contention
-	// between the writer and maintenance, and reads are short.
+	// between the writer and maintenance.
 	sqlDB.SetMaxOpenConns(1)
 
 	// A file created by another program, or before the pragma applied,
@@ -290,6 +293,12 @@ func OpenStore(path string) (*Store, error) {
 		}
 		exportDB.SetMaxOpenConns(maxExports)
 		s.export = export
+		read, readDB, err := openPool(dsn + "&_query_only=1")
+		if err != nil {
+			return nil, err
+		}
+		readDB.SetMaxOpenConns(maxReads)
+		s.read = read
 	}
 	opened = true
 	return s, nil
@@ -318,14 +327,20 @@ func openPool(dsn string) (*gorm.DB, *sql.DB, error) {
 // one of them to finish.
 const maxExports = 2
 
+// maxReads bounds the queries that run at the same time.
+const maxReads = 4
+
 // Close closes the database.
 func (s *Store) Close() error {
 	if s.dec != nil {
 		s.dec.Close()
 	}
-	if s.export != s.db {
-		if exportDB, err := s.export.DB(); err == nil {
-			_ = exportDB.Close()
+	for _, pool := range []*gorm.DB{s.export, s.read} {
+		if pool == s.db {
+			continue
+		}
+		if poolDB, err := pool.DB(); err == nil {
+			_ = poolDB.Close()
 		}
 	}
 	sqlDB, err := s.db.DB()
@@ -558,7 +573,7 @@ type EventDetail struct {
 // Event returns the stored event id.
 func (s *Store) Event(ctx context.Context, id uint64) (*EventDetail, error) {
 	var row EventRow
-	err := s.db.WithContext(ctx).First(&row, id).Error
+	err := s.read.WithContext(ctx).First(&row, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, ErrNotFound
 	}
@@ -574,7 +589,7 @@ func (s *Store) Event(ctx context.Context, id uint64) (*EventDetail, error) {
 		return nil, err
 	}
 	detail := &EventDetail{Row: row, Event: ev, Findings: []FindingRow{}}
-	err = s.db.WithContext(ctx).Where("event_id = ?", id).Order("severity DESC").Find(&detail.Findings).Error
+	err = s.read.WithContext(ctx).Where("event_id = ?", id).Order("severity DESC").Find(&detail.Findings).Error
 	return detail, err
 }
 

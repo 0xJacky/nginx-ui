@@ -3,6 +3,7 @@ package inspect
 import (
 	"context"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -91,7 +92,7 @@ func (s *Store) Usage(ctx context.Context) Usage {
 			u.FileBytes += info.Size()
 		}
 	}
-	db := s.db.WithContext(ctx)
+	db := s.read.WithContext(ctx)
 	db.Model(&EventRow{}).Count(&u.Events)
 	db.Model(&FindingRow{}).Count(&u.Findings)
 	db.Model(&RollupRow{}).Count(&u.Rollups)
@@ -115,14 +116,70 @@ func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
 		return removed, nil
 	}
 	target := budget * 8 / 10
+	// The rollups may take their share only: they live for weeks, and once
+	// they filled the budget every stored request would have to go for them.
+	trimmed, err := s.trimRollups(ctx, budget*4/10/rollupBytes)
+	if err != nil {
+		return removed, err
+	}
+	removed[1] = trimmed
+	if s.usedBytes(ctx) <= target {
+		return removed, nil
+	}
 	for i, t := range evictOrder {
 		n, err := s.evictTable(ctx, t.table, t.column, target)
-		removed[i] = n
+		removed[i] += n
 		if err != nil || s.usedBytes(ctx) <= target {
 			return removed, err
 		}
 	}
 	return removed, nil
+}
+
+// rollupBytes is about what a rollup takes in the file with its index.
+const rollupBytes = 150
+
+// trimRollups removes the oldest rollups until at most keep are left.
+func (s *Store) trimRollups(ctx context.Context, keep int64) (int64, error) {
+	db := s.db.WithContext(ctx)
+	var count int64
+	if err := db.Model(&RollupRow{}).Count(&count).Error; err != nil || count <= keep {
+		return 0, err
+	}
+	var cutoff int64
+	err := db.Model(&RollupRow{}).Select("minute").Order("minute").Offset(int(count - keep - 1)).Limit(1).Scan(&cutoff).Error
+	if err != nil {
+		return 0, err
+	}
+	return s.deleteBefore(ctx, "rollups", "minute", cutoff+1)
+}
+
+// vacuumPages is how many pages one step of returnSpace frees, so the writer
+// gets its turn in between.
+const vacuumPages = 2000
+
+// returnSpace gives the free pages back to the file system and returns how
+// many. SQLite frees one page for each row it is asked for, so the rows have
+// to be read to the end.
+func (s *Store) returnSpace(ctx context.Context) (int64, error) {
+	before := s.pragma(ctx, "freelist_count")
+	for left := before; left > 0; {
+		rows, err := s.db.WithContext(ctx).Raw("PRAGMA incremental_vacuum(" + strconv.Itoa(vacuumPages) + ")").Rows()
+		if err != nil {
+			return before - left, err
+		}
+		for rows.Next() {
+			continue
+		}
+		err = rows.Err()
+		_ = rows.Close()
+		now := s.pragma(ctx, "freelist_count")
+		if err != nil || now >= left {
+			return before - now, err
+		}
+		left = now
+	}
+	return before, nil
 }
 
 // evictTable removes the oldest rows of a table until the data fits in
@@ -184,8 +241,8 @@ func (s *Store) Maintain(ctx context.Context, p Policy, now time.Time) Maintenan
 		r.EvictedEvents, r.EvictedRollups, r.EvictedFindings = removed[0], removed[1], removed[2]
 		note(err)
 	}
-	r.FreedPages = s.pragma(ctx, "freelist_count")
-	note(s.db.WithContext(ctx).Exec("PRAGMA incremental_vacuum").Error)
+	r.FreedPages, err = s.returnSpace(ctx)
+	note(err)
 	note(s.db.WithContext(ctx).Exec("PRAGMA wal_checkpoint(TRUNCATE)").Error)
 	note(s.db.WithContext(ctx).Exec("PRAGMA optimize").Error)
 	if len(errs) > 0 {
