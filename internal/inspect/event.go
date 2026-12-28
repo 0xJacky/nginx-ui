@@ -158,12 +158,17 @@ func intValue(raw map[string]string, key string) int64 {
 	return n
 }
 
+// maxSeconds bounds a duration, about 30 years, so that its milliseconds and
+// the sums of many of them fit in an integer.
+const maxSeconds = 1e9
+
 // seconds reads a duration in seconds. For a list of upstream values it sums
 // the servers that were tried; "-" entries count as 0.
 func seconds(raw map[string]string, key string) float64 {
 	var total float64
 	for _, part := range splitList(value(raw, key)) {
-		if f, err := strconv.ParseFloat(part, 64); err == nil {
+		// ParseFloat reads "NaN" and "Inf" too, which nginx never writes.
+		if f, err := strconv.ParseFloat(part, 64); err == nil && f >= 0 && f <= maxSeconds {
 			total += f
 		}
 	}

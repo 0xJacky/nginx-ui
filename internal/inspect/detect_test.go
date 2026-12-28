@@ -69,6 +69,10 @@ func TestSignaturesIgnoreOrdinaryTraffic(t *testing.T) {
 	d := NewDetector(0)
 	for _, mod := range []func(*Event){
 		func(e *Event) { e.URI = "/blog/select-from-the-menu"; e.Query = "page=2&sort=desc" },
+		func(e *Event) { e.URI = "/article/etc/hosts-file-explained" },
+		func(e *Event) { e.Query = "q=javascript:+the+good+parts" },
+		func(e *Event) { e.Query = "q=select+the+best+from+our+menu+where+possible&page=2" },
+		func(e *Event) { e.Body = `{"note":"select an item from the list where it says new","id":5}` },
 		func(e *Event) { e.URI = "/api/users/42"; e.Method = "DELETE" },
 		func(e *Event) { e.Query = "q=union+station+to+airport" },
 		func(e *Event) { e.Query = "redirect=https://example.com/home" },
@@ -304,5 +308,42 @@ func TestOrdinaryTrafficDoesNotScore(t *testing.T) {
 	attack := request(func(e *Event) { e.RemoteAddr, e.URI = "203.0.113.11", "/static/../../etc/passwd" })
 	if res := d.Inspect(attack); res.Score != SeverityHigh.Weight() {
 		t.Fatalf("a payload scores %v", res.Score)
+	}
+}
+
+func TestTightenedRulesStillMatch(t *testing.T) {
+	for query, rule := range map[string]string{
+		"id=select+name+from+users+where+id=1":           "sqli",
+		"id=select+a+from+b+c+where+(1)":                 "sqli",
+		"id=select+a+from+b+where+name+like+'x'":         "sqli",
+		"id=select+a+from+b+join+c+on+b.x=c.x+where+1<2": "sqli",
+		"u=javascript:alert(1)":                          "xss",
+		"u=javascript:(function(){})()":                  "xss",
+		"u=javascript:document.location=x":               "xss",
+		"u=javascript://%250aalert(1)":                   "xss",
+		"f=/etc/hosts":                                   "path_traversal",
+		"f=/etc/passwd%2500.png":                         "path_traversal",
+	} {
+		res := NewDetector(0).Inspect(request(func(e *Event) { e.Query = query }))
+		if !strings.Contains(","+rules(res.Findings)+",", ","+rule+",") {
+			t.Errorf("%s: %s not found, got %q", query, rule, rules(res.Findings))
+		}
+	}
+}
+
+// Requests arrive a little out of order. One of the minute before must not
+// start the minute over, which would lift the limit on what it adds.
+func TestLateRequestsKeepTheMinuteLimit(t *testing.T) {
+	d := NewDetector(0)
+	var res Result
+	for i := range 40 {
+		at := t0.Truncate(time.Minute).Add(time.Minute)
+		if i%2 == 1 {
+			at = at.Add(-time.Second)
+		}
+		res = d.Inspect(request(func(e *Event) { e.Query = "l=${jndi:ldap://x}"; e.Time = at }))
+	}
+	if res.Score > maxMinuteScore {
+		t.Fatalf("score %v within a minute", res.Score)
 	}
 }

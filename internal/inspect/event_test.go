@@ -384,3 +384,13 @@ func TestRedactDeepJSONInLinearTime(t *testing.T) {
 		t.Fatalf("took %v", took)
 	}
 }
+
+func TestSecondsIgnoresWhatNginxNeverWrites(t *testing.T) {
+	for in, want := range map[string]float64{
+		"0.010, 0.020": 0.03, "-": 0, "NaN": 0, "Inf": 0, "-Inf": 0, "-1": 0, "1e300": 0, "NaN, 1.5": 1.5,
+	} {
+		if got := seconds(map[string]string{"rt": in}, "rt"); got < want-1e-9 || got > want+1e-9 {
+			t.Errorf("%q: %v, want %v", in, got, want)
+		}
+	}
+}

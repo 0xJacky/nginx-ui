@@ -83,3 +83,18 @@ func TestServiceConsumesRedactsAndPublishes(t *testing.T) {
 		t.Fatalf("stored query = %q, %v", detail.Event.Query, err)
 	}
 }
+
+// An event from the future would hold the minute windows until its time comes.
+func TestEventsFromTheFutureAreDatedNow(t *testing.T) {
+	now := t0
+	for ahead, moved := range map[time.Duration]bool{-time.Hour: false, 0: false, 30 * time.Second: false, 2 * time.Minute: true, 24 * 365 * time.Hour: true} {
+		ev := &Event{Time: now.Add(ahead)}
+		notAhead(ev, now)
+		if got := !ev.Time.Equal(now.Add(ahead)); got != moved {
+			t.Errorf("%v ahead: moved=%v", ahead, got)
+		}
+		if moved && !ev.Time.Equal(now) {
+			t.Errorf("%v ahead: dated %v", ahead, ev.Time)
+		}
+	}
+}

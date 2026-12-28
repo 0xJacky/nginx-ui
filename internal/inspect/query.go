@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -75,8 +76,8 @@ func statusRange(s string) (int, int, error) {
 		lo := int(s[0]-'0') * 100
 		return lo, lo + 99, nil
 	}
-	var n int
-	if _, err := fmt.Sscanf(s, "%d", &n); err != nil || n < 100 || n > 599 {
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 100 || n > 599 {
 		return 0, 0, ErrBadFilter
 	}
 	return n, n, nil
@@ -547,8 +548,12 @@ func (s *Store) Overview(ctx context.Context, f Filter, now time.Time) (*Overvie
 	}
 	o.P50Ms, o.P95Ms, o.P99Ms = percentile(&r, 0.5), percentile(&r, 0.95), percentile(&r, 0.99)
 
-	if q, err := f.events(s.read.WithContext(ctx), now); err == nil {
-		q.Distinct("client").Count(&o.Clients)
+	q, err := f.events(s.read.WithContext(ctx), now)
+	if err != nil {
+		return nil, err
+	}
+	if err := q.Distinct("client").Count(&o.Clients).Error; err != nil {
+		return nil, err
 	}
 	fq, err := f.findings(s.read.WithContext(ctx), now)
 	if err != nil {
@@ -913,7 +918,7 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 			}
 			err = long.Where("duration_ms >= ?", spreadMinMs).
 				Select("ts, duration_ms, CAST(" + d.column + " AS TEXT) AS v, bytes_sent + bytes_received AS b").
-				Limit(100_000).Scan(&events).Error
+				Order("ts DESC").Limit(100_000).Scan(&events).Error
 			for _, ev := range events {
 				spreadBytes(time.UnixMilli(ev.Ts), time.Duration(ev.DurationMs)*time.Millisecond, ev.B, 0, func(minute, sent, _ int64) {
 					rows = append(rows, struct {

@@ -19,8 +19,9 @@ const maxDatagram = 64 << 10
 type ReceiverStats struct {
 	Received  uint64 `json:"received"`
 	Malformed uint64 `json:"malformed"`
-	// Dropped are events the pipeline had no room for. Nginx is never slowed
-	// down: when Nginx UI falls behind, events are dropped and counted here.
+	// Dropped are events there was no room for, in the queue of the pipeline
+	// or, on Linux, in the buffer of the socket. Nginx is never slowed down:
+	// when Nginx UI falls behind, events are dropped and counted here.
 	Dropped uint64 `json:"dropped"`
 }
 
@@ -36,6 +37,8 @@ type Receiver struct {
 	received  atomic.Uint64
 	malformed atomic.Uint64
 	dropped   atomic.Uint64
+	// lost is what the socket had dropped before this receiver.
+	lost uint64
 }
 
 // Listen opens the UDP socket. queue bounds the decoded events waiting for the
@@ -52,7 +55,7 @@ func Listen(address string, queue int, maxBody func() int) (*Receiver, error) {
 }
 
 func newReceiver(conn net.PacketConn, queue int, maxBody func() int, keep bool) *Receiver {
-	return &Receiver{conn: conn, events: make(chan *Event, queue), maxBody: maxBody, keep: keep}
+	return &Receiver{conn: conn, events: make(chan *Event, queue), maxBody: maxBody, keep: keep, lost: socketDrops(conn)}
 }
 
 // Addr is the address the receiver listens on.
@@ -66,8 +69,17 @@ func (r *Receiver) Stats() ReceiverStats {
 	return ReceiverStats{
 		Received:  r.received.Load(),
 		Malformed: r.malformed.Load(),
-		Dropped:   r.dropped.Load(),
+		Dropped:   r.dropped.Load() + r.lostNow(),
 	}
+}
+
+// lostNow is what the socket dropped since this receiver started. The count
+// of a closed socket is gone and reads as 0.
+func (r *Receiver) lostNow() uint64 {
+	if n := socketDrops(r.conn); n > r.lost {
+		return n - r.lost
+	}
+	return 0
 }
 
 // Run reads until ctx ends or the socket fails.

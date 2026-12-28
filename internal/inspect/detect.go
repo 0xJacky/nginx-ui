@@ -85,11 +85,12 @@ type ClientProfile struct {
 
 // decay brings the score to now.
 func (p *ClientProfile) decay(now time.Time) {
+	elapsed := now.Sub(p.scoredAt)
+	if !p.scoredAt.IsZero() && elapsed <= 0 {
+		return
+	}
 	if !p.scoredAt.IsZero() && p.Score > 0 {
-		elapsed := now.Sub(p.scoredAt)
-		if elapsed > 0 {
-			p.Score *= math.Pow(0.5, float64(elapsed)/float64(scoreHalfLife))
-		}
+		p.Score *= math.Pow(0.5, float64(elapsed)/float64(scoreHalfLife))
 	}
 	p.scoredAt = now
 }
@@ -173,10 +174,13 @@ func (d *Detector) Inspect(ev *Event) Result {
 	if now.After(p.LastSeen) {
 		p.LastSeen = now
 	}
-	if p.win.minute != minute {
+	// Requests arrive a little out of order: one of the minute before counts
+	// in the current one, or it would start the minute and its score limit over.
+	if minute > p.win.minute {
 		p.win.reset(minute)
 	}
 	w := &p.win
+	minute = w.minute
 	host := ev.Host
 	if ev.Kind == KindStream {
 		host = ev.PrereadSNI
@@ -286,14 +290,14 @@ func (d *Detector) hostInsights(ev *Event, minute int64) []Finding {
 		h = &hostWindow{fired: map[string]int64{}}
 		d.hosts[ev.Host] = h
 	}
-	if h.minute != minute {
+	if minute > h.minute {
 		h.minute, h.requests, h.serverErrors = minute, 0, 0
 	}
 	h.requests++
 	if ev.Status >= 500 {
 		h.serverErrors++
 	}
-	if h.serverErrors >= Thresholds.ServerErrors && float64(h.serverErrors) >= Thresholds.ServerErrorRatio*float64(h.requests) && once(h.fired, "server_errors", minute) {
+	if h.serverErrors >= Thresholds.ServerErrors && float64(h.serverErrors) >= Thresholds.ServerErrorRatio*float64(h.requests) && once(h.fired, "server_errors", h.minute) {
 		return []Finding{{Rule: "server_errors", Category: CategoryAvailability, Severity: SeverityMedium, Title: "Burst of server errors", Field: "host", Evidence: ev.Host}}
 	}
 	return nil

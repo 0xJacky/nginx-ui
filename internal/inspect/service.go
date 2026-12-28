@@ -437,6 +437,17 @@ func (s *Service) run(ctx context.Context) {
 	cancel()
 }
 
+// maxAhead is how far the clock of nginx may be ahead.
+const maxAhead = time.Minute
+
+// notAhead dates an event from the future now. The minute windows only move
+// forward, so one such event would hold them until its time comes.
+func notAhead(ev *Event, now time.Time) {
+	if ev.Time.Sub(now) > maxAhead {
+		ev.Time = now
+	}
+}
+
 // consume runs the events through the detector and writes them in batches
 // until in is closed.
 func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func() int) {
@@ -479,6 +490,7 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 			if !ok {
 				return
 			}
+			notAhead(ev, time.Now())
 			if s.countries != nil {
 				ev.Country = s.countries.Country(ev.RemoteAddr)
 			}

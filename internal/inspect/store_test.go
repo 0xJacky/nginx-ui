@@ -690,3 +690,53 @@ func TestRollupsKeepToTheirShare(t *testing.T) {
 		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
 	}
 }
+
+// A script without a User-Agent leaves a finding a request, which are kept for
+// weeks: they must not push out every stored request, nor the attacks.
+func TestFindingsKeepToTheirShare(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	d := NewDetector(0)
+	for batch := range 20 {
+		var b Batch
+		for i := range 1000 {
+			ev := request(func(e *Event) {
+				e.UserAgent = ""
+				e.Time = t0.Add(time.Duration(batch*1000+i) * 10 * time.Millisecond)
+				if batch == 0 && i < 5 {
+					e.URI = "/static/../../etc/passwd"
+				}
+			})
+			b.Add(Record{Event: ev, Result: d.Inspect(ev), Store: true})
+		}
+		if err := s.Write(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The events of earlier runs are gone already.
+	s.db.Exec("DELETE FROM events WHERE ts < ?", t0.Add(190*time.Second).UnixMilli())
+	before := s.Usage(ctx)
+	r := s.Maintain(ctx, Policy{MaxBytes: before.UsedBytes * 9 / 10}, t0.Add(time.Hour))
+	after := s.Usage(ctx)
+	if r.EvictedFindings == 0 || after.Events != before.Events || after.Findings == 0 {
+		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
+	}
+	var attacks int64
+	s.db.Model(&FindingRow{}).Where("rule = ?", "path_traversal").Count(&attacks)
+	if attacks != 5 {
+		t.Fatalf("%d of 5 attacks left, though older findings of less severity were enough", attacks)
+	}
+}
+
+func TestStatusRange(t *testing.T) {
+	for in, want := range map[string][2]int{"404": {404, 404}, "4xx": {400, 499}, " 5XX ": {500, 599}} {
+		if lo, hi, err := statusRange(in); err != nil || lo != want[0] || hi != want[1] {
+			t.Errorf("%q: %d-%d, %v", in, lo, hi, err)
+		}
+	}
+	for _, in := range []string{"404abc", "4x", "99", "600", "", "40 4"} {
+		if _, _, err := statusRange(in); err == nil {
+			t.Errorf("%q is accepted", in)
+		}
+	}
+}

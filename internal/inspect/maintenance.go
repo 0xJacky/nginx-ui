@@ -14,8 +14,9 @@ type Policy struct {
 	// FindingRetention is how long findings and rollups are kept.
 	FindingRetention time.Duration
 	// MaxBytes is the size budget of the database. Above it the oldest
-	// rows are removed until the data fits in 80% of it: the events first,
-	// then the rollups, and the findings last, see evictOrder.
+	// rows are removed until the data fits in 80% of it: rollups and findings
+	// beyond 30% each, then the events, the rollups, and the findings last,
+	// see evict.
 	MaxBytes int64
 }
 
@@ -118,11 +119,15 @@ func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
 	target := budget * 8 / 10
 	// The rollups may take their share only: they live for weeks, and once
 	// they filled the budget every stored request would have to go for them.
-	trimmed, err := s.trimRollups(ctx, budget*4/10/rollupBytes)
+	trimmed, err := s.trimRollups(ctx, budget*3/10/rollupBytes)
 	if err != nil {
 		return removed, err
 	}
 	removed[1] = trimmed
+	// So do the findings: a script without a User-Agent leaves one a request.
+	if removed[2], err = s.trimFindings(ctx, budget*3/10/findingBytes); err != nil {
+		return removed, err
+	}
 	if s.usedBytes(ctx) <= target {
 		return removed, nil
 	}
@@ -152,6 +157,35 @@ func (s *Store) trimRollups(ctx context.Context, keep int64) (int64, error) {
 		return 0, err
 	}
 	return s.deleteBefore(ctx, "rollups", "minute", cutoff+1)
+}
+
+// findingBytes is about what a finding takes in the file with its indexes.
+const findingBytes = 250
+
+// trimFindings removes findings until at most keep are left: those of the
+// least severity first, and of one severity the oldest.
+func (s *Store) trimFindings(ctx context.Context, keep int64) (int64, error) {
+	db := s.db.WithContext(ctx)
+	var left int64
+	if err := db.Model(&FindingRow{}).Count(&left).Error; err != nil {
+		return 0, err
+	}
+	var total int64
+	for severity := severityRank(SeverityInfo); severity <= severityRank(SeverityCritical); severity++ {
+		for left > keep {
+			res := db.Exec("DELETE FROM findings WHERE id IN (SELECT id FROM findings WHERE severity = ? ORDER BY ts LIMIT ?)",
+				severity, min(left-keep, deleteChunk))
+			if res.Error != nil {
+				return total, res.Error
+			}
+			if res.RowsAffected == 0 {
+				break
+			}
+			total += res.RowsAffected
+			left -= res.RowsAffected
+		}
+	}
+	return total, nil
 }
 
 // vacuumPages is how many pages one step of returnSpace frees, so the writer
