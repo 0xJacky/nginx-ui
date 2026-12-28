@@ -216,6 +216,27 @@ func TestRenderGolden(t *testing.T) {
 	}
 }
 
+// nginx rejects variable names that do not fit variables_hash_bucket_size, so
+// adding keepalive to a backend must not need a longer name.
+func TestConnectionVariableKeepaliveIsNotLonger(t *testing.T) {
+	for _, name := range []string{"a", strings.Repeat("a", 32), strings.Repeat("a", 40)} {
+		assert.LessOrEqual(t, len(connectionVariable(name, true)), len(connectionVariable(name, false)), name)
+	}
+}
+
+// The variables are global in nginx: two ingresses must never define the same
+// one, or the map loaded last wins for both.
+func TestConnectionVariableIsUniquePerIngress(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range []string{"a", "a-keepalive", "a-connection", "a-keepalive-connection", "a-connection-keepalive"} {
+		for _, keepalive := range []bool{false, true} {
+			variable := connectionVariable(name, keepalive)
+			assert.NotContains(t, seen, variable, "ingress %s shares it with %s", name, seen[variable])
+			seen[variable] = name
+		}
+	}
+}
+
 func TestRenderHashChangesWithUpstreams(t *testing.T) {
 	setupRender(t, true)
 	ing := &model.Ingress{Name: "hash", Spec: basicSpec("hash.example.com")}

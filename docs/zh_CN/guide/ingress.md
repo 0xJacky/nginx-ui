@@ -103,6 +103,7 @@
 | `hosts` | 至少一个；DNS 名称（允许 IDN，按原样存储并渲染为 punycode）；`*.` 通配符仅在 `tls.mode` 为 `cert` 或 `none`，或使用 `dns01` 质询时允许；一个主机只能属于一个 Ingress |
 | `backends[].name` | 1–16 个字符，`[a-z0-9-]`；在 Ingress 内唯一 |
 | `backends[].lb` | `round_robin`（默认）、`least_conn`、`ip_hash` |
+| `backends[].keepalive` | 每个 nginx worker 与该 backend 保持的空闲连接数；`0`（默认）沿用 nginx 的默认值。websocket 路由的普通请求也会复用这些连接 |
 | `backends[].servers[].address` | `host:port`，其中 IP 主机必须位于 `[ingress] AllowedBackends` 范围内（默认 `127.0.0.1/32`、`::1/128`），端口不限；每个 backend 至少一个 server |
 | `routes[].path_prefix` | 以 `/` 开头，不含空格、`;`、`{`、`}`、引号、控制字符或 `#`；在 Ingress 内唯一；最长前缀优先 |
 | `routes[].backend` | 必须是该 Ingress 中某个 backend 的名称 |
@@ -138,9 +139,9 @@
 # Managed by Nginx UI ingress tm-prod-insure-ocr
 # Generated from the ingress spec; manual changes are overwritten.
 # Upstreams: ig-tm-prod-insure-ocr-app
-map $http_upgrade $ig_tm_prod_insure_ocr_connection {   # any websocket route
+map $http_upgrade $<zone>_keepalive {   # websocket routes to a backend with keepalive
     default upgrade;
-    '' close;
+    '' '';
 }
 limit_req_zone $binary_remote_addr zone=ig_tm_prod_insure_ocr:10m rate=20r/s;   # policy.rate_limit
 server {
@@ -169,12 +170,14 @@ server {                                                    # only when the cert
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Upgrade $http_upgrade;             # websocket
-        proxy_set_header Connection $ig_tm_prod_insure_ocr_connection;   # websocket; "" otherwise
+        proxy_set_header Connection $<zone>_keepalive;   # websocket; "" otherwise
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
     }
 }
 ```
+
+指向未设置 `keepalive` 的 backend 的 websocket 路由使用另一个 map `$<zone>_connection`，它对普通请求发送 `close`。
 
 ## 端点
 
