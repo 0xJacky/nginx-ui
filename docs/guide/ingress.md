@@ -113,7 +113,7 @@ or while the checker is off).
 | `hosts` | at least one; DNS names (IDN allowed, stored as given and rendered as punycode); `*.` wildcards only with `tls.mode` `cert` or `none` or a `dns01` challenge; a host may belong to one ingress only |
 | `backends[].name` | 1–16 chars, `[a-z0-9-]`; unique in the ingress |
 | `backends[].lb` | `round_robin` (default), `least_conn`, `ip_hash` |
-| `backends[].keepalive` | idle connections each nginx worker keeps to the backend; `0` (default) keeps none. Websocket routes reuse them for plain requests too |
+| `backends[].keepalive` | idle connections each nginx worker keeps to the backend; `0` (default) leaves the nginx default. Websocket routes reuse them for plain requests too |
 | `backends[].servers[].address` | `host:port` with an IP host inside `[ingress] AllowedBackends` (default `127.0.0.1/32`, `::1/128`) (any port); at least one server per backend |
 | `routes[].path_prefix` | starts with `/`, no spaces, `;`, `{`, `}`, quotes, control characters or `#`; unique in the ingress; longest prefix wins |
 | `routes[].backend` | names a backend of the ingress |
@@ -158,7 +158,7 @@ with `-` replaced by `_`, here `ig_tm_prod_insure_ocr`):
 # Managed by Nginx UI ingress tm-prod-insure-ocr
 # Generated from the ingress spec; manual changes are overwritten.
 # Upstreams: ig-tm-prod-insure-ocr-app
-map $http_upgrade $<zone>_keepalive_connection {   # websocket routes to a backend with keepalive
+map $http_upgrade $<zone>_keepalive {   # websocket routes to a backend with keepalive
     default upgrade;
     '' '';
 }
@@ -189,7 +189,7 @@ server {                                                    # only when the cert
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Upgrade $http_upgrade;             # websocket
-        proxy_set_header Connection $<zone>_keepalive_connection;   # websocket; "" otherwise
+        proxy_set_header Connection $<zone>_keepalive;   # websocket; "" otherwise
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
     }

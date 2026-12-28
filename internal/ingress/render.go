@@ -350,10 +350,13 @@ func backendKeepsAlive(spec *model.IngressSpec, name string) bool {
 }
 
 // connectionVariable names the variable that holds the Connection header of a
-// websocket route.
+// websocket route. nginx refuses a configuration whose variable names do not
+// fit variables_hash_bucket_size, so the keepalive suffix is no longer than the
+// other one. It does not end in "_connection" either: the ingresses "a" and
+// "a-keepalive" would then share a variable.
 func connectionVariable(name string, keepalive bool) string {
 	if keepalive {
-		return zoneName(name) + "_keepalive_connection"
+		return zoneName(name) + "_keepalive"
 	}
 	return zoneName(name) + "_connection"
 }
