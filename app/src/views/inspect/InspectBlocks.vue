@@ -252,22 +252,6 @@ async function removeException(exception: InspectException) {
     <ACard size="small" :title="$gettext('Blocks')">
       <template #extra>
         <ASpace>
-          <template v-if="enforcement === 'active'">
-            <span class="text-xs text-gray-500 dark:text-gray-400">
-              {{ $ngettext('Enforced on %{n} site', 'Enforced on %{n} sites', usedBy.length, { n: String(usedBy.length) }) }}
-            </span>
-            <AButton v-if="!isReadOnly" size="small" @click="isApplyOpen = true">
-              {{ $gettext('Choose sites') }}
-            </AButton>
-          </template>
-          <ATooltip v-if="status?.mode === 'enforce'" :title="$gettext('Automatic blocking is experimental and can block ordinary visitors by mistake. Remove a block to let a client in again, and add an exception to keep it from being blocked.')">
-            <ATag color="error" tabindex="0">
-              {{ $gettext('Enforce mode: automatic blocks on (experimental)') }}
-            </ATag>
-          </ATooltip>
-          <ATag v-else>
-            {{ $gettext('Observe mode') }}
-          </ATag>
           <AButton :loading="isLoading" :aria-label="$gettext('Reload')" @click="load">
             <template #icon>
               <ReloadOutlined />
@@ -281,6 +265,25 @@ async function removeException(exception: InspectException) {
           </AButton>
         </ASpace>
       </template>
+
+      <AFlex wrap gap="small" align="center" class="mb-4">
+        <template v-if="enforcement === 'active'">
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            {{ $ngettext('Enforced on %{n} site', 'Enforced on %{n} sites', usedBy.length, { n: String(usedBy.length) }) }}
+          </span>
+          <AButton v-if="!isReadOnly" size="small" @click="isApplyOpen = true">
+            {{ $gettext('Choose sites') }}
+          </AButton>
+        </template>
+        <ATooltip v-if="status?.mode === 'enforce'" :title="$gettext('Automatic blocking is experimental and can block ordinary visitors by mistake. Remove a block to let a client in again, and add an exception to keep it from being blocked.')">
+          <ATag color="error" tabindex="0">
+            {{ $gettext('Enforce mode: automatic blocks on (experimental)') }}
+          </ATag>
+        </ATooltip>
+        <ATag v-else>
+          {{ $gettext('Observe mode') }}
+        </ATag>
+      </AFlex>
 
       <AFlex wrap gap="small" align="center" class="mb-4">
         <AInputSearch v-model:value="search" class="w-full md:w-72" allow-clear :placeholder="$gettext('Search address, country or reason')" />
@@ -384,6 +387,7 @@ async function removeException(exception: InspectException) {
         :loading="isLoading"
         :pagination="{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }"
         :locale="{ emptyText: $gettext('No exceptions') }"
+        :scroll="{ x: 760 }"
         row-key="id"
       >
         <template #bodyCell="{ column, record }">

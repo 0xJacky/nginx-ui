@@ -30,7 +30,9 @@ const notice = computed(() => {
   if (status.error) {
     return {
       type: 'error' as const,
-      title: $gettext('Traffic inspection is not running'),
+      title: status.running
+        ? $gettext('Requests could not be stored')
+        : $gettext('Traffic inspection is not running'),
       description: status.error,
       action: {
         label: $gettext('Open preferences'),
@@ -41,7 +43,8 @@ const notice = computed(() => {
       },
     }
   }
-  if (status.running && status.receiver.received === 0) {
+  // After a restart nothing was received yet, but there is data to show.
+  if (status.running && status.receiver.received === 0 && !status.usage?.rollups) {
     return {
       type: 'info' as const,
       title: $gettext('No traffic received yet'),

@@ -65,6 +65,7 @@ const modeOptions = computed(() => [
         <ASelect
           v-model:value="data.inspect.capture_headers"
           mode="tags"
+          :open="false"
           class="w-full md:w-100"
           :token-separators="[',', ' ']"
           :placeholder="$gettext('Header names')"

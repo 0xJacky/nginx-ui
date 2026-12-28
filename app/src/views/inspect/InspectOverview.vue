@@ -258,7 +258,7 @@ const severityCounts = computed(() => SEVERITIES
 </script>
 
 <template>
-  <div>
+  <div class="overflow-x-clip">
     <InspectStatusAlert :status="status" show-losses />
 
     <ACard size="small" class="mb-4">

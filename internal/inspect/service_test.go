@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"strings"
 	"testing"
 	"time"
@@ -96,5 +97,27 @@ func TestEventsFromTheFutureAreDatedNow(t *testing.T) {
 		if moved && !ev.Time.Equal(now) {
 			t.Errorf("%v ahead: dated %v", ahead, ev.Time)
 		}
+	}
+}
+
+// A write that failed is shown until one works again.
+func TestStatusForgetsAWriteErrorOnceWritesWork(t *testing.T) {
+	store := openTestStore(t)
+	svc := &Service{Store: store, Detector: NewDetector(0), subs: map[chan Live]struct{}{}, cfg: &settings.Inspect{}}
+	consume := func() {
+		in := make(chan *Event, 1)
+		in <- request(func(*Event) {})
+		close(in)
+		svc.consume(context.Background(), in, func() int { return 1 })
+	}
+	store.db.Exec("ALTER TABLE rollups RENAME TO away")
+	consume()
+	if svc.Status().Error == "" {
+		t.Fatal("a failed write is not shown")
+	}
+	store.db.Exec("ALTER TABLE away RENAME TO rollups")
+	consume()
+	if msg := svc.Status().Error; msg != "" {
+		t.Fatalf("still shows %q", msg)
 	}
 }

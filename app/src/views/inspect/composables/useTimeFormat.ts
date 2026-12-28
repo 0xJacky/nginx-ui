@@ -55,6 +55,13 @@ export function formatTimeAs(value: number | string | undefined, format: TimeFor
   return time.format(pattern(format, date))
 }
 
+/** A time alone only tells today: another day, such as the end of a block, needs its date. */
+export function formatFor(value: number | string | undefined, format: TimeFormat, now: number = Date.now()): TimeFormat {
+  return format === 'time' && value && !dayjs(value).isSame(now, 'day')
+    ? 'datetime'
+    : format
+}
+
 // One setting for every page and table, kept in the browser.
 const timeFormat = useStorage<TimeFormat>('inspect_time_format', 'time')
 const dateFormat = useStorage<DateFormat>('inspect_date_format', 'iso')
@@ -100,7 +107,7 @@ export function useTimeFormat() {
   })))
 
   function formatTime(value: number | string | undefined): string {
-    return formatTimeAs(value, timeFormat.value, dateFormat.value)
+    return formatTimeAs(value, formatFor(value, timeFormat.value), dateFormat.value)
   }
 
   function fullTime(value: number | string | undefined): string {

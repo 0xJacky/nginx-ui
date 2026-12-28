@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { compactFilter } from '@/api/inspect'
 import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, transfersQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
-import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
+import { formatFor, formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusDescription, statusLabel } from '@/views/inspect/labels'
 import { compactWhere, conditionCount, needsAdmin, offeredFields, whereSummary } from '@/views/inspect/where'
 
@@ -337,5 +337,15 @@ describe('what read-only users can query', () => {
     expect(needsAdmin({
       where: where('client'),
     })).toBe(false)
+  })
+})
+
+describe('times of another day', () => {
+  test('show their date', () => {
+    const now = new Date(2026, 11, 28, 17, 0, 0).getTime()
+    expect(formatFor(now - 3600_000, 'time', now)).toBe('time')
+    expect(formatFor(now + 24 * 3600_000, 'time', now)).toBe('datetime')
+    expect(formatFor(now + 24 * 3600_000, 'relative', now)).toBe('relative')
+    expect(formatFor(undefined, 'time', now)).toBe('time')
   })
 })

@@ -146,7 +146,7 @@ function rowProps(row: InspectFindingRow) {
 </script>
 
 <template>
-  <div>
+  <div class="overflow-x-clip">
     <InspectStatusAlert :status="status" />
     <ACard size="small" class="mb-4">
       <InspectFilterBar

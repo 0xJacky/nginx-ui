@@ -478,6 +478,8 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 			s.lastErr.Store(&msg)
 			logger.Warn("inspect: write:", err)
 		} else {
+			// A write works again, for example since the disk has space.
+			s.lastErr.Store(nil)
 			s.stored.Add(uint64(n))
 			s.lastPut.Store(time.Now().UnixMilli())
 		}
