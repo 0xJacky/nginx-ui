@@ -2,12 +2,14 @@
 
 Traffic inspection, the **Intelligence** menu, checks the requests of chosen sites and the sessions of chosen streams for
 attacks, and keeps them in a database of its own, `inspect.db`. Nginx sends them to Nginx UI over syslog, so no access
-log file is read or written. Turn inspection on for a site or a stream on its page, or for many at once in
-**Intelligence > Coverage**.
+log file is read or written. Choose the sites and streams to inspect in **Intelligence > Coverage**.
 
 Turning inspection off in the settings takes the syslog `access_log` out of every inspected site and stream, and turning
 it on puts it back, so that nginx never sends to a port nobody listens on. While Nginx UI itself restarts, nginx can log
 a few `send() failed (111: Connection refused)` lines; they stop once it is running again.
+
+Turn inspection off before you uninstall Nginx UI or go back to a version without it: nothing else removes the
+`access_log` lines, and Nginx would log such an error for every request.
 
 ```ini
 [inspect]
@@ -44,7 +46,8 @@ send to it can add requests that never happened. When nginx runs on another host
 address only that network reaches and keep the port closed to everything else. This also applies when Nginx UI runs in a
 container and manages the Nginx of the host: `127.0.0.1` is then the host for Nginx and the container for Nginx UI.
 
-After a change of the address in `app.ini`, the next start of Nginx UI points the inspected sites and streams to it.
+After a change of the address in `app.ini`, the next start of Nginx UI points the inspected sites and streams to it. Lines
+you pointed to another address by hand, such as the name of a container, stay as they are.
 
 ## DatabasePath
 
@@ -129,7 +132,8 @@ Adds the country of the client to every request, from the country database Nginx
 `AutoBlockMinutes`. Blocks reach nginx through a blocklist source of the inspection kind, which sites apply like any
 other blocklist source.
 
-Each finding adds to the risk score of its client, and the score halves every hour:
+Each request with findings adds to the risk score of its client, by its most severe finding, and the score halves every
+hour:
 
 | Finding | Adds |
 |---|---|
@@ -141,8 +145,10 @@ Each finding adds to the risk score of its client, and the score halves every ho
 | Info, such as a missing user agent | 0 |
 
 So editors in `/wp-admin/` and scripts without a user agent are not blocked for their ordinary requests, nor are WebDAV
-clients for their methods, whatever the answer. Many 401, 403 or 404 answers within a minute still count as a brute force
-attack or a path scan, for a WebDAV client too. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
+clients for their methods, whatever the answer. A 401 to a request that brought no credentials and a 403 of Nginx itself
+are no failed logins. Many 404 answers within a minute still count as a path scan, for a WebDAV client too. UDP sessions
+add nothing, since their source address can be forged. An address from the PROXY protocol is only blocked when the peer
+that sent it is a local or private address or one of the `TrustedProxies`. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
 and the exceptions of **Intelligence > Blocks** are never blocked automatically. Blocks that expired more than a day ago
 are deleted.
 
