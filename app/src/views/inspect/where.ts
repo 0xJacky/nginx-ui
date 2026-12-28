@@ -1,4 +1,4 @@
-import type { InspectDimension, InspectFilter } from '@/api/inspect'
+import type { InspectFilter } from '@/api/inspect'
 
 /** A condition tree of the filter, as the server reads it from `where`. */
 export interface WhereCondition {
@@ -156,16 +156,22 @@ export function parseWhere(raw: string | undefined): Where | null {
 }
 
 /**
- * Whether a query relates chosen clients to what they asked for, which the
- * server refuses read-only users: see ReadOnlyTop in internal/inspect.
+ * The fields, dimensions and conditions that tell what a request asked for,
+ * which only administrators see: see ReadOnlyQuery in internal/inspect.
  */
-export function relatesClients(filter: InspectFilter, dimension?: InspectDimension): boolean {
-  const names = new Set<string>(parseWhere(filter.where)?.groups.flatMap(g => g.conditions.map(c => c.field)) ?? [])
-  if (dimension)
-    names.add(dimension)
-  const byClient = !!filter.client || names.has('client')
-  const byRequest = !!filter.path || !!filter.path_like || !!filter.user_agent || names.has('path') || names.has('user_agent')
-  return byClient && byRequest
+const ADMIN_FIELDS: string[] = ['path', 'path_like', 'user_agent']
+
+/** Drops the fields a read-only user can not query. */
+export function offeredFields<T extends string>(fields: T[], isReadOnly: boolean): T[] {
+  return isReadOnly
+    ? fields.filter(field => !ADMIN_FIELDS.includes(field))
+    : fields
+}
+
+/** Whether a filter names what a request asked for, which the server refuses read-only users. */
+export function needsAdmin(filter: InspectFilter): boolean {
+  const conditions = parseWhere(filter.where)?.groups.flatMap(g => g.conditions.map(c => c.field)) ?? []
+  return !!filter.path || !!filter.path_like || !!filter.user_agent || conditions.some(field => ADMIN_FIELDS.includes(field))
 }
 
 /** Drops empty conditions and groups; null when nothing is left. */

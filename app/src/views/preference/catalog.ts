@@ -553,7 +553,7 @@ export function buildSettingCatalog(): SettingCatalogEntry[] {
       path: 'inspect.mode',
       section: 'inspect',
       title: $gettext('Mode'),
-      description: $gettext('Observe only records and scores; enforce also blocks risky clients.'),
+      description: $gettext('Observe only records and scores; enforce also blocks risky clients and is experimental.'),
     },
     {
       path: 'inspect.auto_block_score',

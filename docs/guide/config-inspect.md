@@ -4,12 +4,17 @@ Traffic inspection, the **Intelligence** menu, checks the requests of chosen sit
 attacks, and keeps them in a database of its own, `inspect.db`. Nginx sends them to Nginx UI over syslog, so no access
 log file is read or written. Choose the sites and streams to inspect in **Intelligence > Coverage**.
 
-Turning inspection off in the settings takes the syslog `access_log` out of every inspected site and stream, and turning
-it on puts it back, so that nginx never sends to a port nobody listens on. While Nginx UI itself restarts, nginx can log
+Turning inspection off in the settings takes the syslog `access_log` out of every inspected site and stream, and the log
+formats out of `nginx.conf`. Turning it on puts them back, so that nginx never sends to a port nobody listens on. An
+access log format you use in a file of your own stays. While Nginx UI itself restarts, nginx can log
 a few `send() failed (111: Connection refused)` lines; they stop once it is running again.
 
 Turn inspection off before you uninstall Nginx UI or go back to a version without it: nothing else removes the
 `access_log` lines, and Nginx would log such an error for every request.
+
+[Read-only users](./user-roles) and access tokens without a write scope see totals, trends, clients, blocks and the rankings
+of hosts, countries, status codes and the like. Single requests, findings, exports, and everything about paths and user
+agents, as a ranking or as a filter, are for administrators only.
 
 ```ini
 [inspect]
@@ -78,8 +83,10 @@ How long findings and the per-minute summaries behind the charts are kept. They 
 - Minimum: `16`
 
 The size budget of `inspect.db`. When the data exceeds it, the oldest rows are removed until it uses 80% of the budget:
-the requests first, then the per-minute summaries, and the findings last. The summaries keep at most 500 hosts per minute;
-further hosts, such as random `Host` headers sent to a catch-all server, count as `(other)`.
+the requests first, then the per-minute summaries, and the findings last. Before that, summaries and findings are cut to
+30% of the budget each, findings of the least severity first, so that they cannot push out every request. The summaries
+keep at most 500 hosts per minute; further hosts, such as random `Host` headers sent to a catch-all server, count as
+`(other)`.
 
 ## MaxEventsPerSecond
 
@@ -88,6 +95,9 @@ further hosts, such as random `Host` headers sent to a catch-all server, count a
 
 How many ordinary requests a second are stored. Requests above it are still checked and still count in the charts.
 Requests with a finding above info or a 5xx status are stored up to ten times that rate.
+
+Nginx never waits for Nginx UI. At a very high rate, such as during a flood, Nginx UI cannot read everything nginx sends.
+On Linux the pages of the menu then say how many requests are missing from the figures.
 
 ## CaptureHeaders
 
@@ -128,6 +138,22 @@ Adds the country of the client to every request, from the country database Nginx
 - Type: `string`, `observe` or `enforce`
 - Default: `observe`
 
+::: warning `enforce` is experimental
+Ordinary visitors can be blocked by mistake:
+
+- Another website can make the browser of a visitor send requests to your site that look like attacks, for example with
+  hidden images. The limit of 30 points a minute slows this down, but does not prevent it.
+- Everybody behind the same address, such as an office, a mobile network or a proxy, is blocked together.
+- A search or a form can contain text that looks like an attack.
+
+To unblock somebody, open **Intelligence > Blocks** and remove the block. Nginx lets the client in again within seconds.
+The risk score stays, so a later finding can block the client again: add its address to the **Exceptions** on the same
+page to keep that from happening. Going back to `observe` stops new blocks; the present ones last until they end or you
+remove them. Without a blocklist source of the inspection kind on a site, nobody is denied there.
+
+Run `observe` for a while first, and look at **Intelligence > Clients** to see who would have been blocked.
+:::
+
 `observe` records and scores clients. `enforce` also blocks a client whose risk score reaches `AutoBlockScore`, for
 `AutoBlockMinutes`. Blocks reach nginx through a blocklist source of the inspection kind, which sites apply like any
 other blocklist source.
@@ -149,8 +175,7 @@ clients for their methods, whatever the answer. A 401 to a request that brought 
 are no failed logins. Many 404 answers within a minute still count as a path scan, for a WebDAV client too. UDP sessions
 add nothing, since their source address can be forged. An address from the PROXY protocol is only blocked when the peer
 that sent it is a local or private address or one of the `TrustedProxies`. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
-and the exceptions of **Intelligence > Blocks** are never blocked automatically. Blocks that expired more than a day ago
-are deleted.
+and the exceptions of **Intelligence > Blocks** are never blocked automatically. A block that ends can stay in nginx for up to a minute. Blocks that expired more than a day ago are deleted.
 
 ::: warning Behind a CDN or a load balancer
 Inspection sees the address nginx puts in `$remote_addr`. Behind a CDN, such as Cloudflare, or a load balancer, that is
@@ -172,7 +197,7 @@ ranges of the CDN to the exceptions, and stay in `observe` until the **Clients**
 - Type: `int`
 - Default: `60`
 
-The risk score at which the enforce mode blocks a client.
+The risk score at which the experimental `enforce` mode blocks a client.
 
 ## AutoBlockMinutes
 

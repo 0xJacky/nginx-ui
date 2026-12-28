@@ -6,6 +6,7 @@ import { UnorderedListOutlined } from '@antdv-next/icons'
 import inspect from '@/api/inspect'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { bytesToSize } from '@/lib/helper'
+import AdminFilterAlert from './components/AdminFilterAlert.vue'
 import DataChart from './components/DataChart.vue'
 import EventDrawer from './components/EventDrawer.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
@@ -16,7 +17,7 @@ import TimeChart from './components/TimeChart.vue'
 import TopTable from './components/TopTable.vue'
 import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { formatCount, formatMs, formatPercent, SEVERITIES } from './labels'
-import { relatesClients } from './where'
+import { needsAdmin, offeredFields } from './where'
 
 const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
 
@@ -49,14 +50,16 @@ const PANELS: InspectDimension[] = [
   'server_port',
 ]
 
-/** The panels the server answers for this user and filter. */
-const panels = computed(() => PANELS.filter(d => !isReadOnly.value || !relatesClients(filter.value, d)))
+/** The panels the server answers for this user. */
+const panels = computed(() => offeredFields(PANELS, isReadOnly.value))
+/** A link an administrator shared can hold a filter a read-only user may not use. */
+const isRefused = computed(() => isReadOnly.value && needsAdmin(filter.value))
 
 async function load() {
   isLoading.value = true
   try {
     status.value = await inspect.getStatus()
-    if (!status.value.running)
+    if (!status.value.running || isRefused.value)
       return
     const [o, t] = await Promise.all([
       inspect.getOverview(filter.value),
@@ -291,7 +294,9 @@ const severityCounts = computed(() => SEVERITIES
       </AFlex>
     </ACard>
 
-    <template v-if="status?.running">
+    <AdminFilterAlert v-if="isRefused" />
+
+    <template v-else-if="status?.running">
       <ARow :gutter="[16, 16]" class="mb-4">
         <ACol v-for="tile in tiles" :key="tile.key" :xs="12" :sm="8" :lg="6" :xxl="3">
           <ATooltip :title="tile.hint">

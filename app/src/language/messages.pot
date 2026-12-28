@@ -14927,12 +14927,6 @@ msgstr ""
 msgid "Unknown dimension"
 msgstr ""
 
-msgid "What single clients requested needs the write scope"
-msgstr ""
-
-msgid "What single clients requested needs a token with write scope"
-msgstr ""
-
 msgid "Intelligence"
 msgstr ""
 
@@ -14997,9 +14991,6 @@ msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
 msgstr[0] ""
 msgstr[1] ""
-
-msgid "Enforce mode: automatic blocks on"
-msgstr ""
 
 msgid "Observe mode"
 msgstr ""
@@ -15747,9 +15738,6 @@ msgstr ""
 msgid "Stored Requests per Second"
 msgstr ""
 
-msgid "Observe only records and scores; enforce also blocks risky clients."
-msgstr ""
-
 msgid "Block at Risk Score"
 msgstr ""
 
@@ -15763,9 +15751,6 @@ msgid "Go to intelligence"
 msgstr ""
 
 msgid "Observe"
-msgstr ""
-
-msgid "Enforce"
 msgstr ""
 
 msgid "Traffic Inspection"
@@ -15820,4 +15805,60 @@ msgid "Observe only records and scores. Enforce also blocks a client whose risk 
 msgstr ""
 
 msgid "A critical finding adds 20, a high one 10, a medium one 5. Scores halve every hour."
+msgstr ""
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr ""
+
+msgid "Only administrators can filter by path and user agent"
+msgstr ""
+
+msgid "Remove that filter above to see the traffic."
+msgstr ""
+
+msgid "e.g. example.com, 5xx"
+msgstr ""
+
+msgid "Some traffic was not counted"
+msgstr ""
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr ""
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr ""
+
+msgid "Enforce (experimental)"
+msgstr ""
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr ""
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+
+msgid "Open blocks"
 msgstr ""

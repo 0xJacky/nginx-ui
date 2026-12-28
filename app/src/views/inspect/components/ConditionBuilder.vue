@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Where, WhereField } from '../where'
 import { DeleteOutlined, PlusOutlined } from '@antdv-next/icons'
-import { compactWhere, emptyCondition, emptyGroup, NUMERIC_FIELDS, operatorLabel, operatorsOf, parseWhere, WHERE_FIELDS, whereFieldLabel } from '../where'
+import { useReadOnly } from '@/composables/useReadOnly'
+import { compactWhere, emptyCondition, emptyGroup, NUMERIC_FIELDS, offeredFields, operatorLabel, operatorsOf, parseWhere, WHERE_FIELDS, whereFieldLabel } from '../where'
 
 const props = defineProps<{
   /** The current `where` of the filter, as JSON. */
@@ -12,6 +13,8 @@ const emit = defineEmits<{
   /** The new `where` as JSON, or undefined to clear it. */
   apply: [value: string | undefined]
 }>()
+
+const { isReadOnly } = useReadOnly()
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -48,7 +51,7 @@ const joinOptions = computed(() => [
   },
 ])
 
-const fieldOptions = computed(() => WHERE_FIELDS.map(f => ({
+const fieldOptions = computed(() => offeredFields(WHERE_FIELDS, isReadOnly.value).map(f => ({
   label: whereFieldLabel(f),
   value: f,
 })))

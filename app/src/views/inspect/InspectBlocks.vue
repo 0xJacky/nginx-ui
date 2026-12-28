@@ -260,8 +260,13 @@ async function removeException(exception: InspectException) {
               {{ $gettext('Choose sites') }}
             </AButton>
           </template>
-          <ATag :color="status?.mode === 'enforce' ? 'error' : 'default'">
-            {{ status?.mode === 'enforce' ? $gettext('Enforce mode: automatic blocks on') : $gettext('Observe mode') }}
+          <ATooltip v-if="status?.mode === 'enforce'" :title="$gettext('Automatic blocking is experimental and can block ordinary visitors by mistake. Remove a block to let a client in again, and add an exception to keep it from being blocked.')">
+            <ATag color="error" tabindex="0">
+              {{ $gettext('Enforce mode: automatic blocks on (experimental)') }}
+            </ATag>
+          </ATooltip>
+          <ATag v-else>
+            {{ $gettext('Observe mode') }}
           </ATag>
           <AButton :loading="isLoading" :aria-label="$gettext('Reload')" @click="load">
             <template #icon>

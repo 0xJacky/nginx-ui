@@ -9,5 +9,5 @@ export default {
   40402: () => $gettext('The event is not, or no longer, stored'),
   40001: () => $gettext('Invalid filter'),
   40002: () => $gettext('Unknown dimension'),
-  40301: () => $gettext('What single clients requested needs the write scope'),
+  40301: () => $gettext('Paths and user agents of requests are only shown to administrators'),
 }

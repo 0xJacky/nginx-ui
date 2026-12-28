@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { InspectStatus } from '@/api/inspect'
+import { formatCount } from '../labels'
 
 const props = defineProps<{
   status: InspectStatus | null
@@ -49,6 +50,16 @@ const notice = computed(() => {
       },
     }
   }
+  if (status.receiver?.dropped) {
+    return {
+      type: 'warning' as const,
+      title: $gettext('Some traffic was not counted'),
+      description: $gettext('Nginx sent more than Nginx UI could read at times: %{n} requests since inspection started are missing from every figure. Your sites were not slowed down.', {
+        n: formatCount(status.receiver.dropped),
+      }),
+      action: null,
+    }
+  }
   return null
 })
 </script>
@@ -62,7 +73,7 @@ const notice = computed(() => {
     :title="notice.title"
     :description="notice.description"
   >
-    <template #action>
+    <template v-if="notice.action" #action>
       <RouterLink :to="notice.action.to">
         <AButton size="small">
           {{ notice.action.label }}

@@ -9,7 +9,7 @@
 |---|---|---|
 | `inspect_status` | `mcp:read` | 检测是否正在运行、接收和丢弃的数量、数据库大小、模式，以及哪些站点和 Stream 已开启检测。 |
 | `inspect_overview` | `mcp:read` | 汇总筛选出的流量：请求数、状态码类别、字节数、延迟百分位和检测结果。`series: true` 会附加随时间变化的流量。 |
-| `inspect_top` | `mcp:read` | 某个 `dimension`（如 `client`、`host`、`path`、`country` 或 `rule`）中排名最前的值，通过 `by` 指定按请求数或字节数排序。 |
+| `inspect_top` | `mcp:read` | 某个 `dimension`（如 `client`、`host`、`country` 或 `rule`）中排名最前的值，通过 `by` 指定按请求数或字节数排序。`path` 和 `user_agent` 需要 `mcp:write`。 |
 | `inspect_events` | `mcp:write` | 已保存的请求和 Stream 会话，默认从新到旧，也可以按 `duration_ms` 或 `bytes_received` 等列排序。 |
 | `inspect_event` | `mcp:write` | 单个已保存的请求，包含请求头、请求体（如已记录）、TLS、上游尝试和检测结果。 |
 | `inspect_findings` | `mcp:write` | 检测结果：规则、客户端、字段和摘录，以及所属的请求。 |
@@ -21,9 +21,8 @@
 | `inspect_exception_remove` | `mcp:write` | 按 `id` 移除例外。 |
 
 返回单个请求和检测结果的工具需要 `mcp:write`，与对应 REST 路由需要 `api:write` 一致，因为请求中包含路径、User-Agent 和其他个人数据。
-只读用户及其创建的令牌无法调用这些工具。出于同样的原因，只读调用方不能将客户端与其请求内容关联起来：`inspect_overview` 和
-`inspect_top` 会拒绝同时按客户端和路径（或 User-Agent）筛选；`inspect_top` 也会拒绝对指定客户端按 `path` 或 `user_agent` 分组，或对指定
-路径或 User-Agent 按 `client` 分组。
+只读用户及其创建的令牌无法调用这些工具。出于同样的原因，在所有工具中使用 `path` 和 `user_agent` 维度，或使用 `path`、`path_like` 和
+`user_agent` 筛选条件（包括写在 `where` 中的），都需要 `mcp:write`。其他总量、趋势和排行仍可通过 `mcp:read` 查看。
 
 ## 筛选条件
 
@@ -45,6 +44,9 @@
 列表每次最多返回 200 行；下一页从 `next`（对应 `before`）或 `next_offset`（对应 `offset`）继续。
 
 ## 由代理执行封锁
+
+自动封锁客户端的 `enforce` 模式是[实验性功能](./config-inspect#mode)：`inspect_blocks` 返回的这类封锁，其来源（origin）为 `auto`；如果误封了普通访客，
+可以用 `inspect_block_remove` 解除。
 
 在 **inspect** 类型的封锁列表来源应用到站点之前，封锁不会拦截任何请求。`inspect_blocks` 会返回这些来源；如果列表为空，则封锁只会被记录。
 

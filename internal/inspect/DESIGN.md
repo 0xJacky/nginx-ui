@@ -24,10 +24,12 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
 
 - **No disk on the nginx side.** The formats only ever go to syslog.
 - **Nginx is never slowed down.** UDP sends do not wait for the receiver.
-  When Nginx UI falls behind, the queue drops events and counts them.
+  When Nginx UI falls behind, the queue drops events and counts them, and so
+  does the kernel when the buffer of the socket is full (counted on Linux).
 - **Nothing sends to a closed port.** Nginx logs an error for every request
   it cannot send. Turning inspection off takes the inspection log out of
-  every site and stream and remembers them, turning it on again puts it
+  every site and stream and remembers them, and the log formats out of
+  nginx.conf unless a file of a person still names them. Turning it on again puts it
   back, and sites cannot be inspected while it is off. A site that fails to
   come back stays on the list, and every start of Nginx UI pauses or resumes
   by the settings, since app.ini can change them without the page. A restart of the
@@ -168,8 +170,9 @@ keeps rollups for at most 500 hosts per kind, and further hosts count under
 
 **Maintenance** runs at start and every 10 minutes: expire by age in chunks
 of 5000 rows, evict down to 80% of `max_database_mb` when the data exceeds
-it (rollups beyond 40% of the budget first, then the oldest events, the oldest
-rollups, and the oldest findings last, so that traffic which only adds rollups cannot push the findings out),
+it (rollups and findings beyond 30% of the budget each first, findings of the
+least severity before others, then the oldest events, the oldest rollups, and
+the oldest findings last, so that neither pushes out the others),
 `PRAGMA incremental_vacuum` (the file is created with
 `auto_vacuum=INCREMENTAL`, so no full VACUUM copy is needed),
 `wal_checkpoint(TRUNCATE)` and `PRAGMA optimize`. It also deletes the blocks
@@ -208,9 +211,11 @@ a UTF-8 byte order mark, so that Excel opens it with non-ASCII text intact.
 The stored requests, the findings and their exports need `api:write`, as do
 the MCP tools that return them (`mcp:write`): requests carry paths, user
 agents and other personal data. The summaries stay readable with `api:read`,
-but a read-only caller cannot relate the two: a filter on a client together
-with one on a path or user agent is refused, as is grouping the paths or user
-agents of chosen clients and the reverse, since a count tells the same.
+but not by path or user agent: a ranking of paths in a narrow time range,
+next to the last request of a client, tells what that client asked for. A
+filter on them is refused too, since the counts of guessed prefixes add up to
+the ranking (`readonly.go`). The REST handlers, the MCP tools and the node
+proxy, which refuses before it relays, use the same check.
 
 ## Blocking
 
@@ -223,7 +228,9 @@ come back when it ends, so it leaves the deny file on time.
 - Manual blocks (`POST /api/inspect/blocks`) take an address or a network and
   an optional duration. A network that contains the loopback address or the
   address of the person adding it is refused.
-- In the `enforce` mode a client whose risk score reaches `AutoBlockScore` is
+- The `enforce` mode is experimental and says so where it is turned on: other
+  websites can make a browser send what looks like an attack, so ordinary
+  visitors can be blocked. In it a client whose risk score reaches `AutoBlockScore` is
   blocked for `AutoBlockMinutes`. The pipeline only offers the client to a
   worker of its own, which writes the block and gathers the blocks of a burst
   into one refresh of the sources, so one reload of nginx. Loopback, private

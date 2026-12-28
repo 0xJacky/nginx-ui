@@ -12,17 +12,17 @@ import (
 // child authenticates the controller's node principal, not the token. Each
 // entry mirrors the refusal of its local handler.
 var readOnlyServiceTokenRefusedRequests = map[string]func(*http.Request) error{
-	// Relating chosen clients to paths or user agents tells what the stored
-	// requests hold, which needs the write scope.
-	"/api/inspect/overview":   refuseInspectClientDetail,
-	"/api/inspect/series":     refuseInspectClientDetail,
-	"/api/inspect/timeseries": refuseInspectClientDetail,
-	"/api/inspect/top":        refuseInspectClientDetail,
+	// Paths and user agents tell what the stored requests hold, which needs
+	// the write scope.
+	"/api/inspect/overview":   refuseInspectRequestDetail,
+	"/api/inspect/series":     refuseInspectRequestDetail,
+	"/api/inspect/timeseries": refuseInspectRequestDetail,
+	"/api/inspect/top":        refuseInspectRequestDetail,
 }
 
-func refuseInspectClientDetail(request *http.Request) error {
+func refuseInspectRequestDetail(request *http.Request) error {
 	query := request.URL.Query()
-	return inspect.ReadOnlyTop(inspect.Filter{
+	return inspect.ReadOnlyQuery(inspect.Filter{
 		Client:    query.Get("client"),
 		Path:      query.Get("path"),
 		PathLike:  query.Get("path_like"),
@@ -39,6 +39,6 @@ func refuseReadOnlyProxyRequest(c *gin.Context, route string) bool {
 		return false
 	}
 	// A refusal with an error scope keeps the session of the web UI.
-	c.AbortWithStatusJSON(http.StatusForbidden, ErrProxyReadOnlyClientDetail)
+	c.AbortWithStatusJSON(http.StatusForbidden, ErrProxyReadOnlyRequestDetail)
 	return true
 }

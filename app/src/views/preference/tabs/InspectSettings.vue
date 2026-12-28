@@ -12,7 +12,7 @@ const modeOptions = computed(() => [
     value: 'observe',
   },
   {
-    label: $gettext('Enforce'),
+    label: $gettext('Enforce (experimental)'),
     value: 'enforce',
   },
 ])
@@ -143,6 +143,25 @@ const modeOptions = computed(() => [
       >
         <ASegmented v-model:value="data.inspect.mode" :options="modeOptions" />
       </SettingRow>
+      <AAlert
+        v-if="data.inspect.mode === 'enforce'"
+        class="my-4"
+        show-icon
+        type="warning"
+        :title="$gettext('Ordinary visitors can be blocked by mistake')"
+      >
+        <template #description>
+          <p class="mb-2">
+            {{ $gettext('Automatic blocking is experimental. Another website can make the browser of a visitor send requests that look like attacks, and everybody behind a shared address is blocked together.') }}
+          </p>
+          <p class="mb-0">
+            {{ $gettext('To unblock somebody, remove the block under Intelligence, Blocks, and add an exception there so that it does not happen again. Going back to Observe stops new blocks; the present ones last until they end or are removed.') }}
+            <RouterLink to="/intelligence/blocks">
+              {{ $gettext('Open blocks') }}
+            </RouterLink>
+          </p>
+        </template>
+      </AAlert>
       <SettingRow
         :title="$gettext('Block at Risk Score')"
         :description="$gettext('A critical finding adds 20, a high one 10, a medium one 5. Scores halve every hour.')"

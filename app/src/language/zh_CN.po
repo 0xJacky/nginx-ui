@@ -15370,12 +15370,6 @@ msgstr "无效的筛选条件"
 msgid "Unknown dimension"
 msgstr "未知的维度"
 
-msgid "What single clients requested needs the write scope"
-msgstr "查看单个客户端的请求内容需要写入权限范围"
-
-msgid "What single clients requested needs a token with write scope"
-msgstr "查看单个客户端的请求内容需要具有写入权限范围的令牌"
-
 msgid "Intelligence"
 msgstr "流量情报"
 
@@ -15439,9 +15433,6 @@ msgstr "打开封锁列表"
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
 msgstr[0] "已在 %{n} 个站点上执行"
-
-msgid "Enforce mode: automatic blocks on"
-msgstr "执行模式：自动封锁已开启"
 
 msgid "Observe mode"
 msgstr "观察模式"
@@ -16182,9 +16173,6 @@ msgstr "数据库大小上限"
 msgid "Stored Requests per Second"
 msgstr "每秒保存的请求数"
 
-msgid "Observe only records and scores; enforce also blocks risky clients."
-msgstr "观察模式只记录和评分；执行模式还会封锁有风险的客户端。"
-
 msgid "Block at Risk Score"
 msgstr "触发封锁的风险分数"
 
@@ -16199,9 +16187,6 @@ msgstr "前往流量情报"
 
 msgid "Observe"
 msgstr "观察"
-
-msgid "Enforce"
-msgstr "执行"
 
 msgid "Traffic Inspection"
 msgstr "流量检测"
@@ -16804,3 +16789,67 @@ msgstr "严重的检测结果加 20 分，高危加 10 分，中危加 5 分。�
 
 #~ msgid "2FA"
 #~ msgstr "2FA"
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr "请求的路径和 User-Agent 仅对管理员显示"
+
+msgid "Only administrators can filter by path and user agent"
+msgstr "只有管理员可以按路径和 User-Agent 筛选"
+
+msgid "Remove that filter above to see the traffic."
+msgstr "移除上方的该筛选条件即可查看流量。"
+
+msgid "e.g. example.com, 5xx"
+msgstr "例如 example.com、5xx"
+
+msgid "Some traffic was not counted"
+msgstr "部分流量未计入统计"
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+"Nginx 发送数据的速度有时超过了 Nginx UI 的读取速度：检测启动以来，有 %{n} 个"
+"请求未计入任何统计数据。你的站点没有因此变慢。"
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+"自动封锁是实验性功能，可能会误封普通访客。移除封锁即可重新放行该客户端；添加"
+"例外可避免其再次被封锁。"
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr "执行模式：自动封锁已开启（实验性）"
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr "观察模式只记录和评分；执行模式还会封锁有风险的客户端，属于实验性功能。"
+
+msgid "Enforce (experimental)"
+msgstr "执行（实验性）"
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr "普通访客可能会被误封"
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+"自动封锁是实验性功能。其他网站可以让访客的浏览器发送看起来像攻击的请求；使用"
+"同一地址的所有人会被一起封锁。"
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+"要解除封锁，请在“流量情报 > 封锁”中移除对应的封锁，并在该页面添加例外，避免再"
+"次发生。切换回“观察”后不会再产生新的封锁；已有的封锁会持续到到期或被移除。"
+
+msgid "Open blocks"
+msgstr "打开封锁页面"

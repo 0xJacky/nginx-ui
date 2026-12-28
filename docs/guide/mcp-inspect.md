@@ -10,7 +10,7 @@ while inspection runs and for the sites and streams it is turned on for.
 |---|---|---|
 | `inspect_status` | `mcp:read` | Whether inspection runs, what it received and dropped, the database size, the mode, and which sites and streams are inspected. |
 | `inspect_overview` | `mcp:read` | Totals of the traffic a filter selects: requests, status classes, bytes, latency percentiles, findings. `series: true` adds the traffic over time. |
-| `inspect_top` | `mcp:read` | The top values of a `dimension`, such as `client`, `host`, `path`, `country` or `rule`, ranked `by` requests or bytes. |
+| `inspect_top` | `mcp:read` | The top values of a `dimension`, such as `client`, `host`, `country` or `rule`, ranked `by` requests or bytes. `path` and `user_agent` need `mcp:write`. |
 | `inspect_events` | `mcp:write` | Stored requests and stream sessions, newest first or sorted by a column such as `duration_ms` or `bytes_received`. |
 | `inspect_event` | `mcp:write` | One stored request with its headers, body when captured, TLS, upstream attempts and findings. |
 | `inspect_findings` | `mcp:write` | What detection found: the rule, client, field and excerpt, and the request it belongs to. |
@@ -23,9 +23,8 @@ while inspection runs and for the sites and streams it is turned on for.
 
 The tools that return single requests and findings need `mcp:write`, as their REST routes need `api:write`: requests
 carry paths, user agents and other personal data. Read-only users and the tokens they created can not call them. For the
-same reason, a read-only caller can not relate clients to what they asked for: `inspect_overview` and `inspect_top` refuse
-a filter on a client together with one on a path or a user agent, and `inspect_top` also refuses to group the `path` or
-`user_agent` of chosen clients, or the `client` of chosen paths or user agents.
+same reason, the dimensions `path` and `user_agent` and the filters `path`, `path_like` and `user_agent`, also inside
+`where`, need `mcp:write` in every tool. The other totals, trends and rankings stay available with `mcp:read`.
 
 ## Filters
 
@@ -47,6 +46,9 @@ returns, such as a host, a client or a rule, can narrow the next call.
 Lists return at most 200 rows a call; the next page continues from `next` (`before`) or `next_offset` (`offset`).
 
 ## Blocking from an agent
+
+The `enforce` mode, which blocks clients automatically, is [experimental](./config-inspect#mode): `inspect_blocks` shows
+such blocks with the origin `auto`, and `inspect_block_remove` lifts one that hit an ordinary visitor.
 
 Blocks deny nothing until a blocklist source of the kind **inspect** is applied to sites. `inspect_blocks` returns
 the sources; when the list is empty, blocks are only recorded.

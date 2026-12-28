@@ -26,7 +26,7 @@ var (
 	ErrBadFilter     = e.New(40001, "invalid filter")
 	ErrBadDimension  = e.New(40002, "unknown dimension")
 	// A refusal with an error scope keeps the session of the web UI.
-	ErrClientDetail = cosy.WithHTTPStatus(e.New(40301, "what single clients requested needs the write scope"), http.StatusForbidden)
+	ErrRequestDetail = cosy.WithHTTPStatus(e.New(40301, "paths and user agents of requests are only shown to administrators"), http.StatusForbidden)
 )
 
 // InitRouter registers the inspection routes.
@@ -49,7 +49,7 @@ func InitRouter(r *gin.RouterGroup) {
 	// A single event holds the request as it came in, headers and body,
 	// like older log lines do.
 	reads.GET("events/:id", GetEvent)
-	g.POST("maintenance", middleware.RequireSecureSession(), RunMaintenance)
+	g.POST("maintenance", middleware.RequireSecureSession(), middleware.RejectInDemo(), RunMaintenance)
 	g.DELETE("data", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo(), PurgeData)
 
 	// Whether each site and stream is inspected, and turning it on and off.
@@ -99,15 +99,15 @@ func bindFilter(c *gin.Context) (inspect.Filter, bool) {
 	return f, true
 }
 
-// readOnlyAllows refuses a caller without the write scope a query that shows
-// what single clients requested, see inspect.ReadOnlyTop; dimension is empty
-// for one that groups by nothing. Read-only users carry the principal of such
+// readOnlyAllows refuses a caller without the write scope a query over the
+// paths or user agents of requests, see inspect.ReadOnlyQuery; dimension is
+// empty for one that groups by nothing. Read-only users carry the principal of such
 // a token.
 func readOnlyAllows(c *gin.Context, f inspect.Filter, dimension string) bool {
 	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
 		return true
 	}
-	if err := inspect.ReadOnlyTop(f, dimension); err != nil {
+	if err := inspect.ReadOnlyQuery(f, dimension); err != nil {
 		queryError(c, err)
 		return false
 	}
@@ -118,8 +118,8 @@ func queryError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, inspect.ErrBadFilter):
 		cosy.ErrHandler(c, ErrBadFilter)
-	case errors.Is(err, inspect.ErrClientDetail):
-		cosy.ErrHandler(c, ErrClientDetail)
+	case errors.Is(err, inspect.ErrRequestDetail):
+		cosy.ErrHandler(c, ErrRequestDetail)
 	case errors.Is(err, inspect.ErrNotFound):
 		cosy.ErrHandler(c, ErrEventNotFound)
 	default:
@@ -160,7 +160,11 @@ func GetSnippets(c *gin.Context) {
 
 // GetDimensions lists what /inspect/top can group by.
 func GetDimensions(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"dimensions": inspect.Dimensions()})
+	dimensions := inspect.Dimensions()
+	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		dimensions = inspect.ReadOnlyDimensions()
+	}
+	c.JSON(http.StatusOK, gin.H{"dimensions": dimensions})
 }
 
 // GetOverview sums up the traffic a filter selects.

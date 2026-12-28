@@ -7,6 +7,7 @@ import inspect from '@/api/inspect'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { useSettingsStore } from '@/pinia'
 import { statusClassColors } from './chartOptions'
+import AdminFilterAlert from './components/AdminFilterAlert.vue'
 import DataChart from './components/DataChart.vue'
 import InspectFilterBar from './components/InspectFilterBar.vue'
 import InspectStatusAlert from './components/InspectStatusAlert.vue'
@@ -16,7 +17,7 @@ import TopPie from './components/TopPie.vue'
 import TopTable from './components/TopTable.vue'
 import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { countryLabel } from './labels'
-import { relatesClients } from './where'
+import { needsAdmin, offeredFields } from './where'
 
 const router = useRouter()
 /** Read-only users see the sums, not single requests. */
@@ -34,11 +35,14 @@ const reloadKey = ref(0)
 const rankBy = ref<InspectTopBy>('requests')
 const siteMetric = ref<'requests' | 'bytes'>('bytes')
 
+/** A link an administrator shared can hold a filter a read-only user may not use. */
+const isRefused = computed(() => isReadOnly.value && needsAdmin(filter.value))
+
 async function load() {
   isLoading.value = true
   try {
     status.value = await inspect.getStatus()
-    if (!status.value.running)
+    if (!status.value.running || isRefused.value)
       return
     const [o, t] = await Promise.all([
       inspect.getOverview(filter.value),
@@ -134,8 +138,11 @@ const statusSlices = computed<PieSlice[]>(() => {
   ].filter(s => s.value > 0)
 })
 
-/** The lists the server answers for this user and filter. */
-const busiest = computed(() => BUSIEST.filter(item => !isReadOnly.value || !relatesClients(filter.value, item.dimension)))
+/** The lists the server answers for this user. */
+const busiest = computed(() => {
+  const offered = offeredFields(BUSIEST.map(item => item.dimension), isReadOnly.value)
+  return BUSIEST.filter(item => offered.includes(item.dimension))
+})
 
 function onBandwidthSelect(time: number, series: string, mode: DataMode) {
   if (isReadOnly.value)
@@ -188,7 +195,9 @@ function onSiteSelect(time: number, host: string, seconds: number) {
       </AFlex>
     </ACard>
 
-    <template v-if="status?.running">
+    <AdminFilterAlert v-if="isRefused" />
+
+    <template v-else-if="status?.running">
       <ARow :gutter="[16, 16]" class="mb-4">
         <ACol :xs="24" :xl="12">
           <DataChart :title="$gettext('Traffic')" :points="points" :loading="isLoading" @select="onBandwidthSelect" />

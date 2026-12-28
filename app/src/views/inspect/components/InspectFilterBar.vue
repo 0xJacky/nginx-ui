@@ -3,11 +3,12 @@ import type { RangePreset, TimeWindow } from '../composables/useInspectFilter'
 import type { FilterField } from '../labels'
 import type { InspectFilter, Severity } from '@/api/inspect'
 import { ApartmentOutlined, ClearOutlined, ReloadOutlined } from '@antdv-next/icons'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { bytesToSize } from '@/lib/helper'
 import { RANGE_PRESETS } from '../composables/useInspectFilter'
 import { formatTimeAs, useTimeFormat } from '../composables/useTimeFormat'
 import { fieldLabel, SEARCH_FIELDS, SEVERITIES, severityLabel } from '../labels'
-import { conditionCount, whereSummary } from '../where'
+import { conditionCount, offeredFields, whereSummary } from '../where'
 import ConditionBuilder from './ConditionBuilder.vue'
 
 const props = withDefaults(defineProps<{
@@ -43,11 +44,12 @@ function windowTime(seconds: number) {
   return formatTimeAs(seconds * 1000, format, dateFormat.value)
 }
 
+const { isReadOnly } = useReadOnly()
 const searchField = ref<FilterField>('host')
 const searchValue = ref('')
 
 const rangeOptions = computed(() => Object.keys(RANGE_PRESETS).map(value => ({ label: value, value })))
-const fieldOptions = computed(() => SEARCH_FIELDS.map(value => ({
+const fieldOptions = computed(() => offeredFields(SEARCH_FIELDS, isReadOnly.value).map(value => ({
   label: fieldLabel(value),
   value,
 })))
@@ -102,7 +104,7 @@ function chipLabel(key: keyof InspectFilter, value: string) {
         <AInputSearch
           v-model:value="searchValue"
           class="min-w-0 flex-1"
-          :placeholder="$gettext('e.g. example.com, 5xx, /admin')"
+          :placeholder="isReadOnly ? $gettext('e.g. example.com, 5xx') : $gettext('e.g. example.com, 5xx, /admin')"
           :aria-label="$gettext('Search value')"
           :enter-button="$gettext('Add')"
           @search="applySearch"

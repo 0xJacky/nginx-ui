@@ -238,10 +238,23 @@ func TestReadOnlyUsersSeeNoRequests(t *testing.T) {
 	out := call(t, handleTop, ctx, map[string]any{"dimension": "host", "from": t0.Add(-time.Minute).Format(time.RFC3339)})
 	assert.Len(t, out["rows"], 2)
 
-	// Not whether a chosen client asked for a path.
-	ctx = mcp.WithReadOnlyServiceToken(ctx)
-	probe := map[string]any{"client": "203.0.113.9", "path_like": "item", "dimension": "host"}
-	assert.ErrorIs(t, callErr(handleOverview, ctx, probe), inspect.ErrClientDetail)
-	assert.ErrorIs(t, callErr(handleTop, ctx, probe), inspect.ErrClientDetail)
-	assert.NoError(t, callErr(handleOverview, ctx, map[string]any{"client": "203.0.113.9"}))
+	// Paths and user agents are not, as a ranking or as a filter, for a
+	// read-only user and for a token with the mcp:read scope alone.
+	for _, ctx := range []context.Context{ctx, mcp.WithReadOnlyServiceToken(context.Background())} {
+		for _, args := range []map[string]any{
+			{"dimension": "path"}, {"dimension": "user_agent"},
+			{"dimension": "host", "path_like": "item"}, {"dimension": "host", "path": "/item"},
+			{"dimension": "client", "user_agent": "curl"},
+			{"dimension": "host", "where": `{"groups":[{"conditions":[{"field":"path","operator":"prefix","value":"/i"}]}]}`},
+		} {
+			assert.ErrorIs(t, callErr(handleTop, ctx, args), inspect.ErrRequestDetail, args)
+			if args["dimension"] != "path" && args["dimension"] != "user_agent" {
+				assert.ErrorIs(t, callErr(handleOverview, ctx, args), inspect.ErrRequestDetail, args)
+			}
+		}
+		assert.NoError(t, callErr(handleOverview, ctx, map[string]any{"client": "203.0.113.9", "series": true}))
+		assert.NoError(t, callErr(handleTop, ctx, map[string]any{"dimension": "client"}))
+	}
+	// An administrator, or a token with the mcp:write scope, sees them.
+	assert.NoError(t, callErr(handleTop, context.Background(), map[string]any{"dimension": "path", "path_like": "item"}))
 }

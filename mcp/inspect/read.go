@@ -53,6 +53,12 @@ func result(v any) (*mcpgo.CallToolResult, error) {
 	return mcpgo.NewToolResultText(string(content)), nil
 }
 
+// readOnly reports whether the caller may not see paths and user agents: a
+// token without mcp:write, or a read-only user.
+func readOnly(ctx context.Context) bool {
+	return mcp.IsReadOnlyServiceTokenContext(ctx) || mcp.CallerOf(ctx).ReadOnlyUser
+}
+
 func rowsLimit(args map[string]any, fallback int) int {
 	n := cast.ToInt(args["limit"])
 	if n <= 0 {
@@ -67,7 +73,7 @@ func withFilter(name string, options ...mcpgo.ToolOption) mcpgo.Tool {
 
 var statusTool = mcpgo.NewTool(
 	"inspect_status",
-	mcpgo.WithDescription("Show whether traffic inspection runs, what it received and dropped, the size of its database, the mode (observe or enforce), and which sites and streams send their traffic to it. Call it first: the other inspect tools only have data for inspected sites and streams."),
+	mcpgo.WithDescription("Show whether traffic inspection runs, what it received and dropped, the size of its database, the mode (observe, or enforce, which blocks clients automatically and is experimental), and which sites and streams send their traffic to it. Call it first: the other inspect tools only have data for inspected sites and streams."),
 	mcpgo.WithReadOnlyHintAnnotation(true),
 )
 
@@ -113,8 +119,8 @@ func handleOverview(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.
 	if err != nil {
 		return nil, err
 	}
-	if mcp.IsReadOnlyServiceTokenContext(ctx) {
-		if err := inspect.ReadOnlyTop(f, ""); err != nil {
+	if readOnly(ctx) {
+		if err := inspect.ReadOnlyQuery(f, ""); err != nil {
 			return nil, err
 		}
 	}
@@ -136,7 +142,7 @@ func handleOverview(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.
 
 var topTool = withFilter(
 	"inspect_top",
-	mcpgo.WithDescription("Rank the values of one dimension in the traffic a filter selects: the busiest clients, hosts, paths, upstreams, user agents, countries, or the rules that fired most. Every value can narrow the next call through the filter parameter of the same name."),
+	mcpgo.WithDescription("Rank the values of one dimension in the traffic a filter selects: the busiest clients, hosts, paths, upstreams, user agents, countries, or the rules that fired most. Every value can narrow the next call through the filter parameter of the same name. Paths and user agents, as dimension or as filter, need the mcp:write scope."),
 	mcpgo.WithString("dimension", mcpgo.Required(), mcpgo.Enum(inspect.Dimensions()...), mcpgo.Description("What to group by")),
 	mcpgo.WithString("by", mcpgo.Enum("requests", "bytes", "bytes_sent", "bytes_received"), mcpgo.Description("What to rank by. Defaults to requests")),
 	mcpgo.WithNumber("limit", mcpgo.Description("How many values, 10 by default")),
@@ -157,8 +163,8 @@ func handleTop(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallT
 	if !slices.Contains(inspect.Dimensions(), dimension) {
 		return nil, errBadDimension
 	}
-	if mcp.IsReadOnlyServiceTokenContext(ctx) {
-		if err := inspect.ReadOnlyTop(f, dimension); err != nil {
+	if readOnly(ctx) {
+		if err := inspect.ReadOnlyQuery(f, dimension); err != nil {
 			return nil, err
 		}
 	}

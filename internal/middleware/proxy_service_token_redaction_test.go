@@ -205,6 +205,7 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"dns.GetDomain":                    {routes: []string{"GET /api/dns/domains/:id"}},
 	"dns.ListDomains":                  {routes: []string{"GET /api/dns/domains"}},
 	"event.Bus":                        {routes: []string{"GET /api/events"}},
+	"inspect.GetDimensions":            {exempt: "lists the names of the dimensions, no traffic; readOnlyAllows guards the rankings"},
 	"inspect.readOnlyAllows": {routes: []string{
 		"GET /api/inspect/overview", "GET /api/inspect/series", "GET /api/inspect/timeseries", "GET /api/inspect/top",
 	}},

@@ -5,7 +5,7 @@ import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, transfersQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusDescription, statusLabel } from '@/views/inspect/labels'
-import { compactWhere, conditionCount, relatesClients, whereSummary } from '@/views/inspect/where'
+import { compactWhere, conditionCount, needsAdmin, offeredFields, whereSummary } from '@/views/inspect/where'
 
 Object.assign(globalThis, {
   $gettext: (text: string, params: Record<string, string> = {}) =>
@@ -298,13 +298,44 @@ describe('completed data', () => {
   })
 })
 
-describe('relatesClients', () => {
-  test('finds a client together with what it asked for', () => {
-    const where = '{"op":"and","groups":[{"op":"and","conditions":[{"field":"path","operator":"eq","value":"/a"}]}]}'
-    expect(relatesClients({ client: '203.0.113.9' })).toBe(false)
-    expect(relatesClients({ client: '203.0.113.9' }, 'path')).toBe(true)
-    expect(relatesClients({ client: '203.0.113.9' }, 'country')).toBe(false)
-    expect(relatesClients({ path_like: 'admin' }, 'client')).toBe(true)
-    expect(relatesClients({ client: '203.0.113.9', where })).toBe(true)
+describe('what read-only users can query', () => {
+  test('paths and user agents are not offered', () => {
+    expect(offeredFields([
+      'host',
+      'path',
+      'path_like',
+      'user_agent',
+      'client',
+    ], true)).toEqual(['host', 'client'])
+    expect(offeredFields(['host', 'path'], false)).toEqual(['host', 'path'])
+  })
+
+  test('a filter on one is recognized, also among the conditions', () => {
+    const where = (field: string) => JSON.stringify({
+      op: 'or',
+      groups: [
+        {
+          op: 'and',
+          conditions: [
+            { field: 'host', operator: 'eq', value: 'a' },
+            { field, operator: 'prefix', value: '/a' },
+          ],
+        },
+      ],
+    })
+    expect(needsAdmin({})).toBe(false)
+    expect(needsAdmin({ client: '203.0.113.9', status: '4xx' })).toBe(false)
+    expect(needsAdmin({ path: '/login' })).toBe(true)
+    expect(needsAdmin({ path_like: 'admin' })).toBe(true)
+    expect(needsAdmin({ user_agent: 'curl/8' })).toBe(true)
+    expect(needsAdmin({
+      where: where('path'),
+    })).toBe(true)
+    expect(needsAdmin({
+      where: where('user_agent'),
+    })).toBe(true)
+    expect(needsAdmin({
+      where: where('client'),
+    })).toBe(false)
   })
 })

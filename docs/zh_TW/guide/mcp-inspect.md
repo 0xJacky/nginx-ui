@@ -9,7 +9,7 @@
 |---|---|---|
 | `inspect_status` | `mcp:read` | 檢測是否正在執行、接收和丟棄的數量、資料庫大小、模式，以及哪些站點和 Stream 已開啟檢測。 |
 | `inspect_overview` | `mcp:read` | 彙總篩選出的流量：請求數、狀態碼類別、位元組數、延遲百分位和檢測結果。`series: true` 會附加隨時間變化的流量。 |
-| `inspect_top` | `mcp:read` | 某個 `dimension`（如 `client`、`host`、`path`、`country` 或 `rule`）中排名最前的值，透過 `by` 指定按請求數或位元組數排序。 |
+| `inspect_top` | `mcp:read` | 某個 `dimension`（如 `client`、`host`、`country` 或 `rule`）中排名最前的值，透過 `by` 指定按請求數或位元組數排序。`path` 和 `user_agent` 需要 `mcp:write`。 |
 | `inspect_events` | `mcp:write` | 已保存的請求和 Stream 工作階段，預設從新到舊，也可以按 `duration_ms` 或 `bytes_received` 等欄位排序。 |
 | `inspect_event` | `mcp:write` | 單一已保存的請求，包含請求標頭、請求本文（如已記錄）、TLS、上游嘗試和檢測結果。 |
 | `inspect_findings` | `mcp:write` | 檢測結果：規則、用戶端、欄位和摘錄，以及所屬的請求。 |
@@ -21,9 +21,8 @@
 | `inspect_exception_remove` | `mcp:write` | 按 `id` 移除例外。 |
 
 回傳單一請求和檢測結果的工具需要 `mcp:write`，與對應 REST 路由需要 `api:write` 一致，因為請求中包含路徑、User-Agent 和其他個人資料。
-唯讀使用者及其建立的權杖無法呼叫這些工具。出於同樣的原因，唯讀呼叫方不能將用戶端與其請求內容關聯起來：`inspect_overview` 和
-`inspect_top` 會拒絕同時按用戶端和路徑（或 User-Agent）篩選；`inspect_top` 也會拒絕對指定用戶端按 `path` 或 `user_agent` 分組，或對指定
-路徑或 User-Agent 按 `client` 分組。
+唯讀使用者及其建立的權杖無法呼叫這些工具。出於同樣的原因，在所有工具中使用 `path` 和 `user_agent` 維度，或使用 `path`、`path_like` 和
+`user_agent` 篩選條件（包括寫在 `where` 中的），都需要 `mcp:write`。其他總量、趨勢和排行仍可透過 `mcp:read` 檢視。
 
 ## 篩選條件
 
@@ -45,6 +44,9 @@
 清單每次最多回傳 200 列；下一頁從 `next`（對應 `before`）或 `next_offset`（對應 `offset`）繼續。
 
 ## 由代理執行封鎖
+
+自動封鎖用戶端的 `enforce` 模式是[實驗性功能](./config-inspect#mode)：`inspect_blocks` 回傳的這類封鎖，其來源（origin）為 `auto`；如果誤封了一般訪客，
+可以用 `inspect_block_remove` 解除。
 
 在 **inspect** 類型的封鎖清單來源套用到站點之前，封鎖不會攔截任何請求。`inspect_blocks` 會回傳這些來源；如果清單為空，則封鎖只會被記錄。
 
