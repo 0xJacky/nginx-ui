@@ -51,7 +51,10 @@ Built-in DNS record providers take precedence over plugins for their codes.
 A credential records its plugin owner; if a different plugin takes over the
 code, edit the credential and explicitly confirm the new owner before it can
 receive the stored values. Review the owner carefully: confirmation permits
-that plugin to use the credential.
+that plugin to use the credential. A credential without a recorded owner needs
+this confirmation too before a plugin can manage records with it. When a credential is switched to another
+provider, only the values named by the form of the new provider are kept, see
+[Switching the Provider](./dns01.md#switching-the-provider).
 
 ## Methods
 

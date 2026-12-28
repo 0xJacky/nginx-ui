@@ -9,6 +9,7 @@ import {
   methodNeedsNoInput,
   ownershipConfirmation,
   settingFields,
+  switchProvider,
   visibleCredentialFields,
 } from '@/views/dns/components/credentialForm'
 
@@ -417,5 +418,56 @@ describe('changedSettingsCount', () => {
     values.CF_TTL = '300'
     values.CF_BASE_URL = ' '
     expect(changedSettingsCount(fields, f => values[f.key])).toBe(1)
+  })
+})
+
+describe('switchProvider', () => {
+  test('drops the values of the previous provider and restores them on return', () => {
+    const configuration = {
+      credentials: { CF_DNS_API_TOKEN: 'secret' } as Record<string, string>,
+      additional: { CF_TTL: '60' } as Record<string, string>,
+    }
+    const drafts = new Map()
+
+    switchProvider(configuration, 'cloudflare', 'route53', drafts)
+    expect(configuration).toEqual({ credentials: {}, additional: {} })
+
+    configuration.credentials.AWS_PROFILE = 'typed'
+    switchProvider(configuration, 'route53', 'cloudflare', drafts)
+    expect(configuration).toEqual({
+      credentials: { CF_DNS_API_TOKEN: 'secret' },
+      additional: { CF_TTL: '60' },
+    })
+
+    switchProvider(configuration, 'cloudflare', 'route53', drafts)
+    expect(configuration).toEqual({
+      credentials: { AWS_PROFILE: 'typed' },
+      additional: {},
+    })
+  })
+
+  test('brings back the value of a method that was not selected', () => {
+    const configuration = {
+      credentials: { CF_DNS_API_TOKEN: 'secret' } as Record<string, string>,
+      additional: {},
+    }
+    const drafts = new Map()
+    const stash = {}
+    applyMethod(configuration.credentials, cloudflareForm(), 'Global API key', stash)
+    switchProvider(configuration, 'cloudflare', 'route53', drafts, stash)
+    expect(configuration.credentials).toEqual({})
+
+    switchProvider(configuration, 'route53', 'cloudflare', drafts)
+    expect(configuration.credentials).toEqual({ CF_DNS_API_TOKEN: 'secret' })
+  })
+
+  test('keeps the values while the provider stays the same or is chosen first', () => {
+    const configuration = {
+      credentials: { TOKEN: 'secret' },
+      additional: {},
+    }
+    switchProvider(configuration, 'cloudflare', 'cloudflare', new Map())
+    switchProvider(configuration, undefined, 'cloudflare', new Map())
+    expect(configuration.credentials).toEqual({ TOKEN: 'secret' })
   })
 })

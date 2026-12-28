@@ -68,6 +68,16 @@ func (p builtinProvider) form() *Form {
 	return form
 }
 
+// builtinForm returns the built-in form of code, nil when there is none.
+func builtinForm(code string) *Form {
+	for _, p := range builtinProviders {
+		if p.code == code {
+			return p.form()
+		}
+	}
+	return nil
+}
+
 var builtinProviders = []builtinProvider{
 	{
 		name: "Alibaba Cloud DNS",

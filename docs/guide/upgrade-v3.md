@@ -14,7 +14,7 @@ Nothing has to be done. When a node has DNS-01 certificates, Nginx UI installs a
 
 Certificates that waited for the plugin are renewed as soon as it is installed. If it cannot be installed, Nginx UI shows a notification, and DNS-01 certificates are not renewed until the plugin is there.
 
-Your DNS credentials are kept. A value of [RecursiveNameservers](./config-cert.md#recursivenameservers) is copied into the plugin settings when the plugin is first installed.
+Your DNS credentials are kept, and certificates that use them renew without a confirmation. A value of [RecursiveNameservers](./config-cert.md#recursivenameservers) is copied into the plugin settings when the plugin is first installed.
 
 ### Nodes without internet access
 
