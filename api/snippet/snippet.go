@@ -253,7 +253,8 @@ func SaveSnippetSync(c *gin.Context) {
 			return
 		}
 		var err error
-		summary, err = clustersync.SyncDirectory(c, dir, json.SyncNodeIds, json.SyncOverwrite)
+		// gin reuses c after the handler, when a connection may still be dialing.
+		summary, err = clustersync.SyncDirectory(cosy.RequestContext(c), dir, json.SyncNodeIds, json.SyncOverwrite)
 		// Nodes that are disabled or deleted get nothing now and stay targets,
 		// also when no enabled one is left.
 		if err != nil && !errors.Is(err, clustersync.ErrNoTargetNode) {
