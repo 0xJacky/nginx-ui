@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -135,9 +136,12 @@ func init() {
 			}
 		}
 
+		// In HTML mode Telegram rejects the whole message if it contains a
+		// stray "<".
+		text := html.EscapeString(msg.GetTitle(n.Language) + "\n" + msg.GetContent(n.Language))
 		params := url.Values{
 			"chat_id":    {strconv.FormatInt(chatIDInt, 10)},
-			"text":       {msg.GetTitle(n.Language) + "\n" + msg.GetContent(n.Language)},
+			"text":       {text},
 			"parse_mode": {telegramParseModeHTML},
 		}
 		if messageThreadID > 0 {
