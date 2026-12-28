@@ -344,13 +344,14 @@ func keptReceiver(cfg *settings.Inspect) (*Receiver, error) {
 }
 
 func newService(cfg *settings.Inspect) (*Service, error) {
-	store, err := OpenStore(cfg.GetDatabasePath())
+	// The socket comes first and stays open when the database fails: sites
+	// that are inspected already would fill the error log of nginx.
+	receiver, err := keptReceiver(cfg)
 	if err != nil {
 		return nil, err
 	}
-	receiver, err := keptReceiver(cfg)
+	store, err := OpenStore(cfg.GetDatabasePath())
 	if err != nil {
-		_ = store.Close()
 		return nil, err
 	}
 	svc := &Service{

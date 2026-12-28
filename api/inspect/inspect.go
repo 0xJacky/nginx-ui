@@ -34,7 +34,7 @@ func InitRouter(r *gin.RouterGroup) {
 	g := r.Group("inspect")
 	// Queries over the stored requests can scan the whole database.
 	reads := g.Group("", limitQueryTime)
-	g.GET("status", GetStatus)
+	reads.GET("status", GetStatus)
 	g.GET("snippets", GetSnippets)
 	g.GET("dimensions", GetDimensions)
 	reads.GET("overview", GetOverview)
@@ -48,7 +48,7 @@ func InitRouter(r *gin.RouterGroup) {
 	g.GET("clients/:addr", GetClient)
 	// A single event holds the request as it came in, headers and body,
 	// like older log lines do.
-	g.GET("events/:id", GetEvent)
+	reads.GET("events/:id", GetEvent)
 	g.POST("maintenance", middleware.RequireSecureSession(), RunMaintenance)
 	g.DELETE("data", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), middleware.RejectInDemo(), PurgeData)
 

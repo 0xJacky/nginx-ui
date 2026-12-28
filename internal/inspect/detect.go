@@ -37,6 +37,9 @@ var Thresholds = struct {
 // scoreHalfLife is how fast the risk score of a client fades.
 const scoreHalfLife = time.Hour
 
+// maxMinuteScore is the most a client's risk score can rise within a minute.
+const maxMinuteScore = 30
+
 // defaultMaxClients bounds the client profiles kept in memory.
 const defaultMaxClients = 50_000
 
@@ -50,6 +53,8 @@ type window struct {
 	sessions      int
 	emptySessions int
 	hosts         map[string]struct{}
+	// points is what the minute added to the risk score.
+	points float64
 }
 
 func (w *window) reset(minute int64) {
@@ -240,8 +245,11 @@ func (d *Detector) Inspect(ev *Event) Result {
 		worst = max(worst, scoreOf(f, ev))
 		p.LastRules = appendRecent(p.LastRules, f.Rule)
 	}
-	// One request counts once, however many rules it matches: a link on
-	// another site could otherwise get whoever follows it blocked at once.
+	// One request counts once, however many rules it matches, and a minute
+	// adds a limited amount: the images of a page on another site could
+	// otherwise get whoever opens it blocked at once.
+	worst = min(worst, maxMinuteScore-w.points)
+	w.points += worst
 	p.Score += worst
 	p.Findings += int64(clientFindings)
 	return Result{Findings: findings, Score: p.Score}
@@ -256,10 +264,14 @@ func failedLogin(ev *Event) bool {
 	case 401:
 		return ev.AuthScheme != "" || ev.Method == "POST" || ev.Method == "PUT" || ev.Method == "PATCH"
 	case 403:
-		return ev.UpstreamAddr != ""
+		return !deniedByNginx(ev)
 	}
 	return false
 }
+
+// deniedByNginx reports whether nginx refused a request itself, as it does
+// every request of a client that is blocked.
+func deniedByNginx(ev *Event) bool { return ev.Status == 403 && ev.UpstreamAddr == "" }
 
 // hostInsights notices hosts whose upstream fails.
 func (d *Detector) hostInsights(ev *Event, minute int64) []Finding {

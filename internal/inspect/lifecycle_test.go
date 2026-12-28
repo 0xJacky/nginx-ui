@@ -3,7 +3,9 @@ package inspect
 import (
 	"context"
 	"net"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -150,4 +152,34 @@ func TestHandoverOfTheSocket(t *testing.T) {
 	lifecycle.Lock()
 	lifecycle.Unlock() //nolint:staticcheck // waits for a retry that holds it
 	following.Wait()
+}
+
+// Sites that are inspected already keep sending when the database fails, so
+// the socket is open all the same.
+func TestSocketStaysOpenWithoutADatabase(t *testing.T) {
+	previous, root := *settings.InspectSettings, lifecycle.root
+	t.Cleanup(func() {
+		*settings.InspectSettings = previous
+		lifecycle.Lock()
+		defer lifecycle.Unlock()
+		halt()
+		current.Store(nil)
+		closeSocket()
+		lifecycle.root = root
+	})
+	path := filepath.Join(t.TempDir(), "inspect.db")
+	require.NoError(t, os.WriteFile(path, []byte(strings.Repeat("no database ", 1000)), 0o600))
+	cfg := settings.InspectSettings
+	cfg.Enabled, cfg.ListenAddress, cfg.DatabasePath = true, "127.0.0.1:0", path
+	lifecycle.Lock()
+	lifecycle.root = context.Background()
+	lifecycle.Unlock()
+
+	Restart()
+	require.NotNil(t, Current())
+	assert.NotEmpty(t, Current().Status().Error)
+	assert.False(t, listening())
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	assert.NotNil(t, lifecycle.socket)
 }

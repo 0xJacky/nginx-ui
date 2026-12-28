@@ -76,6 +76,8 @@ func TestSignaturesIgnoreOrdinaryTraffic(t *testing.T) {
 		func(e *Event) { e.Body = `{"name":"O'Brien","note":"and 1 more"}` },
 		func(e *Event) { e.RequestHeaders["cookie"] = "session=YWJjZA==; lang=en" },
 		func(e *Event) { e.Query = "page=1&id=5" },
+		func(e *Event) { e.Query = "fields=name|id|title" },
+		func(e *Event) { e.Query = "fields=name|id&page=2" },
 		func(e *Event) { e.Query = "s=x&cat=3&id=" },
 		func(e *Event) { e.RequestHeaders["cookie"] = "lang=en; id=123; cat=7" },
 		func(e *Event) { e.UserAgent = "Mozilla/5.0 (Linux; U; Android 8.1.0; id-ID; CPH1803)" },
@@ -272,6 +274,24 @@ func TestOrdinaryTrafficDoesNotScore(t *testing.T) {
 	})
 	if res := d.Inspect(many); len(res.Findings) < 3 || res.Score != SeverityCritical.Weight() {
 		t.Fatalf("one request scores %v with %q", res.Score, rules(res.Findings))
+	}
+	// A blocked editor keeps a page open that asks again and again, and a page
+	// on another site makes its visitor send payloads.
+	denied := request(func(e *Event) { e.RemoteAddr, e.URI, e.Status = "203.0.113.16", "/wp-admin/admin-ajax.php", 403 })
+	if res := d.Inspect(denied); res.Score != 0 {
+		t.Fatalf("a request nginx denied scores %v", res.Score)
+	}
+	var burst Result
+	for range 10 {
+		burst = d.Inspect(request(func(e *Event) { e.RemoteAddr, e.Query = "203.0.113.17", "a=${jndi:x}" }))
+	}
+	if burst.Score != maxMinuteScore {
+		t.Fatalf("a burst within a minute scores %v", burst.Score)
+	}
+	// Whoever reaches a PROXY protocol port can name another client.
+	forged := request(func(e *Event) { e.RemoteAddr, e.PeerAddr, e.Query = "203.0.113.18", "198.51.100.9", "a=${jndi:x}" })
+	if res := d.Inspect(forged); res.Score != 0 {
+		t.Fatalf("a forged address scores %v", res.Score)
 	}
 	trace := request(func(e *Event) { e.RemoteAddr, e.Method, e.Status = "203.0.113.13", "TRACE", 405 })
 	if res := d.Inspect(trace); res.Score != SeverityLow.Weight() {

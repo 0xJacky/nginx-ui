@@ -65,43 +65,78 @@ func namesOf(dir string, want func(FileState) bool) []string {
 	return names
 }
 
-// addressPath is the file next to the inspection database that holds the
-// address the inspected files were last made to send to.
+// addressPath is the file next to the inspection database that lists the
+// addresses inspected files were made to send to.
 func addressPath() string {
 	return filepath.Join(filepath.Dir(settings.InspectSettings.GetDatabasePath()), "inspect-address")
+}
+
+var addressMu sync.Mutex
+
+func readAddresses() []string {
+	raw, err := os.ReadFile(addressPath())
+	if err != nil {
+		return nil
+	}
+	return strings.Fields(string(raw))
+}
+
+// rememberAddress notes that a file was made to send to address.
+func rememberAddress(address string) {
+	addressMu.Lock()
+	defer addressMu.Unlock()
+	known := readAddresses()
+	if slices.Contains(known, address) {
+		return
+	}
+	if err := writeAddresses(append(known, address)); err != nil {
+		logger.Warn("inspect: remember the listen address:", err)
+	}
+}
+
+func writeAddresses(addresses []string) error {
+	return os.WriteFile(addressPath(), []byte(strings.Join(addresses, "\n")+"\n"), 0o600)
 }
 
 // Retarget points the inspected sites and streams to the address the receiver
 // listens on now. ListenAddress can only be changed in app.ini, so this runs
 // on start: they would send to the old address for good otherwise. Only logs
-// that send to the address before the change are moved, since a person can
-// have pointed others elsewhere, such as to the name of a container.
+// that send to an address Nginx UI wrote are moved, since a person can have
+// pointed others elsewhere, such as to the name of a container.
 func Retarget(ctx context.Context) error {
 	switching.Lock()
 	defer switching.Unlock()
 	now := SendAddress()
-	raw, err := os.ReadFile(addressPath())
-	last := strings.TrimSpace(string(raw))
-	if err == nil && last == now {
+	addressMu.Lock()
+	known := readAddresses()
+	addressMu.Unlock()
+	var from []string
+	for _, address := range known {
+		if address != now {
+			from = append(from, SyslogTarget(address))
+		}
+	}
+	if len(from) == 0 {
 		return nil
 	}
-	if err == nil && last != "" {
-		from := SyslogTarget(last)
-		stale := func(st FileState) bool { return slices.Contains(st.targets, from) }
-		moving := context.WithValue(ctx, movedFrom{}, from)
-		var errs []error
-		for _, name := range namesOf("sites-available", stale) {
-			errs = append(errs, applySite(moving, name, true))
-		}
-		for _, name := range namesOf("streams-available", stale) {
-			errs = append(errs, applyStream(moving, name, true))
-		}
-		if err := errors.Join(errs...); err != nil {
-			// The next start tries again.
-			return err
-		}
+	stale := func(st FileState) bool {
+		return slices.ContainsFunc(st.targets, func(target string) bool { return slices.Contains(from, target) })
 	}
-	return os.WriteFile(addressPath(), []byte(now+"\n"), 0o600)
+	moving := context.WithValue(ctx, movedFrom{}, from)
+	var errs []error
+	for _, name := range namesOf("sites-available", stale) {
+		errs = append(errs, applySite(moving, name, true))
+	}
+	for _, name := range namesOf("streams-available", stale) {
+		errs = append(errs, applyStream(moving, name, true))
+	}
+	if err := errors.Join(errs...); err != nil {
+		// The old addresses stay known, so the next start tries again.
+		return err
+	}
+	addressMu.Lock()
+	defer addressMu.Unlock()
+	return writeAddresses([]string{now})
 }
 
 // Pause takes the inspection log out of every site and stream, because

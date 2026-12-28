@@ -36,7 +36,7 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
   over, after an upgrade, the old one gives up the socket although it lives
   on as the connection proxy, and the new one tries again every 5 seconds
   until it has it. A changed listen address reaches the inspected files on
-  the next start; `inspect-address` next to the database holds the last one.
+  the next start; `inspect-address` next to the database lists the ones written.
 - **Bounded memory.** The queue holds 8192 events, the detector a fixed
   number of client profiles (least recently seen out first), every live
   subscriber 256 events.
@@ -107,7 +107,7 @@ the redacted event, so it never shows more than what is stored.
   count against the client.
 
 A client's risk score is the sum over its requests of the weight of the worst
-finding, halved every hour. UDP sessions add nothing, since their source can
+finding, at most 30 points a minute, halved every hour. UDP sessions add nothing, since their source can
 be forged, and an address from the PROXY protocol is only blocked
 automatically when its peer is local, private or a trusted proxy. A 401 to a
 request without credentials and a 403 of nginx itself are no failed logins.

@@ -113,7 +113,7 @@ func TestRetargetContent(t *testing.T) {
 		t.Fatalf("targets = %v", got)
 	}
 
-	moved, changed, err := retarget(old, oldTarget, target)
+	moved, changed, err := retarget(old, []string{SyslogTarget("127.0.0.1:4000"), oldTarget}, target)
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
 	}
@@ -125,7 +125,7 @@ func TestRetargetContent(t *testing.T) {
 	if err != nil || restored != in {
 		t.Fatalf("restored, %v:\n%s", err, restored)
 	}
-	if _, changed, err := retarget(moved, oldTarget, target); err != nil || changed {
+	if _, changed, err := retarget(moved, []string{oldTarget}, target); err != nil || changed {
 		t.Fatalf("moved twice: %v", err)
 	}
 }

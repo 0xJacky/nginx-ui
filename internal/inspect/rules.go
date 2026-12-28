@@ -40,17 +40,17 @@ func (s Severity) Weight() float64 {
 // what the request asked for, as it does for a probe. Payloads, from medium
 // up, always count.
 //
-// Anybody can send UDP datagrams in the name of somebody else, so nothing
-// they do counts.
+// Anybody can send UDP datagrams, or a PROXY protocol header to a port that is
+// open to all, in the name of somebody else, so nothing they do counts.
 func scoreOf(f Finding, ev *Event) float64 {
-	if strings.EqualFold(ev.Transport, "UDP") {
+	if strings.EqualFold(ev.Transport, "UDP") || !clientProven(ev) {
 		return 0
 	}
 	switch f.Severity {
 	case SeverityInfo:
 		return 0
 	case SeverityLow:
-		if ev.Status != 0 && ev.Status < 400 {
+		if ev.Status != 0 && ev.Status < 400 || deniedByNginx(ev) {
 			return 0
 		}
 	}
@@ -127,8 +127,9 @@ var Signatures = []signature{
 		id: "command_injection", category: CategoryInjection, severity: SeverityCritical, title: "Command injection attempt",
 		fields: []string{fieldQuery, fieldBody, fieldHeaders, fieldUA},
 		// A single & separates parameters, and "; id=" cookies: a command
-		// needs an argument, or to stand alone right after the separator.
-		re: regexp.MustCompile(`(?i)((?:[;|]|&&)\s*(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\s+(?:[-/.~$*\d]|https?:|\w+[./])|(?:[;|]|&&)(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\s*(?:[;|&]|$)|\$\((cat|id|whoami|wget|curl|uname)\b|` + "`" + `\s*(id|whoami|uname)\s*` + "`" + `|/bin/(ba)?sh\b|\bnc\s+-e\b|\bcmd\.exe\b)`),
+		// needs an argument, or to stand alone right after the separator. A
+		// short one after a bar is more likely a list, such as name|id|title.
+		re: regexp.MustCompile(`(?i)((?:[;|]|&&)\s*(cat|id|whoami|uname|wget|curl|nc|bash|sh|powershell)\s+(?:[-/.~$*\d]|https?:|\w+[./])|(?:;|&&)(cat|id|nc|bash|sh)\s*(?:[;|&]|$)|(?:[;|]|&&)(whoami|uname|wget|curl|powershell)\s*(?:[;|&]|$)|\$\((cat|id|whoami|wget|curl|uname)\b|` + "`" + `\s*(id|whoami|uname)\s*` + "`" + `|/bin/(ba)?sh\b|\bnc\s+-e\b|\bcmd\.exe\b)`),
 	},
 	{
 		id: "jndi", category: CategoryInjection, severity: SeverityCritical, title: "JNDI lookup (Log4Shell) attempt",

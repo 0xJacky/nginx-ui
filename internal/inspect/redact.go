@@ -342,7 +342,7 @@ func redactXML(body string) string {
 			continue
 		}
 		stop := len(body)
-		if n := strings.Index(body[end:], "</"+name); n >= 0 {
+		if n := xmlEnd(body[end:], name); n >= 0 {
 			stop = end + n
 		}
 		if strings.TrimSpace(body[end:stop]) != "" {
@@ -358,6 +358,24 @@ func redactXML(body string) string {
 		}
 		return parts[1] + parts[2] + `"` + Redacted + `"`
 	})
+}
+
+// xmlEnd returns where the end tag of an element starts, -1 without one. The
+// end tag of an element whose name only starts the same is another one.
+func xmlEnd(s, name string) int {
+	tag := "</" + name
+	for from := 0; ; {
+		n := strings.Index(s[from:], tag)
+		if n < 0 {
+			return -1
+		}
+		from += n
+		after := from + len(tag)
+		if after == len(s) || strings.IndexByte("> \t\r\n", s[after]) >= 0 {
+			return from
+		}
+		from = after
+	}
 }
 
 // redactJSON replaces the values of the sensitive members of a JSON document,

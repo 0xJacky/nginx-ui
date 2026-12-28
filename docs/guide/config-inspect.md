@@ -132,8 +132,8 @@ Adds the country of the client to every request, from the country database Nginx
 `AutoBlockMinutes`. Blocks reach nginx through a blocklist source of the inspection kind, which sites apply like any
 other blocklist source.
 
-Each request with findings adds to the risk score of its client, by its most severe finding, and the score halves every
-hour:
+Each request with findings adds to the risk score of its client, by its most severe finding, up to 30
+points a minute. The score halves every hour:
 
 | Finding | Adds |
 |---|---|

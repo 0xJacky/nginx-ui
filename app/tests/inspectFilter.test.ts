@@ -300,7 +300,7 @@ describe('completed data', () => {
 
 describe('relatesClients', () => {
   test('finds a client together with what it asked for', () => {
-    const where = JSON.stringify({ op: 'and', groups: [{ op: 'and', conditions: [{ field: 'path', operator: 'eq', value: '/a' }] }] })
+    const where = '{"op":"and","groups":[{"op":"and","conditions":[{"field":"path","operator":"eq","value":"/a"}]}]}'
     expect(relatesClients({ client: '203.0.113.9' })).toBe(false)
     expect(relatesClients({ client: '203.0.113.9' }, 'path')).toBe(true)
     expect(relatesClients({ client: '203.0.113.9' }, 'country')).toBe(false)

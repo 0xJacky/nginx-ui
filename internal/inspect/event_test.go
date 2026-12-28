@@ -363,6 +363,7 @@ func TestRedactBodies(t *testing.T) {
 		{"json as multipart", multipart, `{"password":"SECRET"}`, `{"password":"` + Redacted + `"}`},
 		{"xml in cdata", "text/xml", `<arg0><![CDATA[<password>SECRET</password>]]></arg0>`, `<arg0><![CDATA[<password>` + Redacted + `</password>]]></arg0>`},
 		{"xml children", "text/xml", `<password><value>SECRET</value></password><b>1</b>`, `<password>` + Redacted + `</password><b>1</b>`},
+		{"xml name prefix", "text/xml", `<token><tokenId>1</tokenId><value>SECRET</value></token>`, `<token>` + Redacted + `</token>`},
 		{"xml-rpc", "text/xml", `<methodCall><params><param><value>SECRET</value></param></params></methodCall>`, `<methodCall><params><param><value>` + Redacted + `</value></param></params></methodCall>`},
 		{"form cut in an escape", form, `next=%2Fcb%3Ftoken%3DSECRET%2`, `next=` + Redacted},
 		{"form nested name", form, `user[pass]=SECRET&country_code=DE`, `user[pass]=` + Redacted + `&country_code=DE`},

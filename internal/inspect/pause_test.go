@@ -203,8 +203,8 @@ func TestRetargetFollowsTheListenAddress(t *testing.T) {
 	var moved []string
 	var failure error
 	record := func(ctx context.Context, name string, _ bool) error {
-		if ctx.Value(movedFrom{}) != SyslogTarget("127.0.0.1:5000") {
-			t.Errorf("%s is moved from %v", name, ctx.Value(movedFrom{}))
+		if from, _ := ctx.Value(movedFrom{}).([]string); !slices.Contains(from, SyslogTarget("127.0.0.1:5000")) {
+			t.Errorf("%s is moved from %v", name, from)
 		}
 		moved = append(moved, name)
 		return failure
@@ -216,9 +216,13 @@ func TestRetargetFollowsTheListenAddress(t *testing.T) {
 		return moved
 	}
 
+	// Turning a site on writes the address, with no start in between.
+	rememberAddress(SendAddress())
 	if got := run(); len(got) != 0 {
-		t.Fatalf("the first start moved %v", got)
+		t.Fatalf("moved without a change: %v", got)
 	}
+	// A change that could not reach every file is followed by another.
+	rememberAddress("127.0.0.1:6000")
 	cfg.ListenAddress = "127.0.0.1:51400"
 	want := []string{"sites-available/old", "streams-available/old"}
 	failure = errors.New("nginx -t failed")

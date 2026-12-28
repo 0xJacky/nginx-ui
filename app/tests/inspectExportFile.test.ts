@@ -58,7 +58,8 @@ describe('exportParams', () => {
   })
 
   test('keeps the kind of request apart from the table', () => {
-    expect(exportParams({ kind: 'stream' }, { ...options, kind: 'findings', sort: null })).toEqual({
+    const findings: InspectExportOptions = { ...options, kind: 'findings', sort: null }
+    expect(exportParams({ kind: 'stream' }, findings)).toEqual({
       kind: 'stream',
       table: 'findings',
       format: 'json',
@@ -67,7 +68,11 @@ describe('exportParams', () => {
   })
 
   test('sorts ascending', () => {
-    expect(exportParams({}, { ...options, sort: { column: 'ts', desc: false } })).toMatchObject({
+    const ascending: InspectExportOptions = {
+      ...options,
+      sort: { column: 'ts', desc: false },
+    }
+    expect(exportParams({}, ascending)).toMatchObject({
       sort: 'ts',
       order: 'asc',
     })

@@ -119,7 +119,7 @@ var listening = func() bool {
 	return svc != nil && svc.Store != nil
 }
 
-// movedFrom is the context key of the syslog target an inspected file is moved
+// movedFrom is the context key of the syslog targets an inspected file is moved
 // away from, see Retarget.
 type movedFrom struct{}
 
@@ -164,7 +164,7 @@ func transform(ctx context.Context, path, block, format string, enable bool) (st
 	if err != nil {
 		return "", false, err
 	}
-	if from, ok := ctx.Value(movedFrom{}).(string); ok {
+	if from, ok := ctx.Value(movedFrom{}).([]string); ok {
 		return retarget(string(raw), from, SyslogTarget(SendAddress()))
 	}
 	var inherited []string
@@ -222,6 +222,10 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 	if err != nil || !changed {
 		return err
 	}
+	if enable {
+		// Before the write, so no file sends to an address nobody knows.
+		rememberAddress(SendAddress())
+	}
 	return site.SaveLocked(ctx, name, updated, true, record.NamespaceID, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
 }
 
@@ -257,6 +261,10 @@ func ApplyStream(ctx context.Context, name string, enable bool) error {
 	updated, changed, err := transform(ctx, path, "stream", StreamFormatName, enable)
 	if err != nil || !changed {
 		return err
+	}
+	if enable {
+		// Before the write, so no file sends to an address nobody knows.
+		rememberAddress(SendAddress())
 	}
 	return stream.Save(ctx, name, updated, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
 }

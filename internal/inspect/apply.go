@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
@@ -49,9 +50,9 @@ func inspectTargets(content string) []string {
 	return targets
 }
 
-// retarget makes the inspection logs that send to from send to target instead.
+// retarget makes the inspection logs that send to one of from send to target.
 // Their other parameters, and logs a person pointed elsewhere, stay.
-func retarget(content, from, target string) (string, bool, error) {
+func retarget(content string, from []string, target string) (string, bool, error) {
 	roots, err := textedit.Parse(content)
 	if err != nil {
 		return "", false, err
@@ -64,7 +65,7 @@ func retarget(content, from, target string) (string, bool, error) {
 		children := servers[i].Children
 		for j := len(children) - 1; j >= 0; j-- {
 			st := children[j]
-			if !isInspectLog(st) || st.Args[0] != from {
+			if !isInspectLog(st) || !slices.Contains(from, st.Args[0]) {
 				continue
 			}
 			args := append([]string{target}, st.RawArgs[1:]...)
