@@ -2,11 +2,12 @@
 import type { CatalogEntry } from '@/api/plugin_marketplace'
 import type { Dns01PluginState } from '@/composables/useDns01Plugin'
 import { catalogEntryName, getMarketplaceList } from '@/api/plugin_marketplace'
-import { useDns01Plugin } from '@/composables/useDns01Plugin'
+import { DNS01_PLUGIN_ID, useDns01Plugin } from '@/composables/useDns01Plugin'
 import { useMarketplaceConsent } from '@/composables/useMarketplaceConsent'
 import gettext from '@/gettext'
 import { getErrorMessage } from '@/lib/http'
 import InstallConfirmModal from '@/views/system/plugins/marketplace/InstallConfirmModal.vue'
+import { preferredDnsPluginId } from './selection'
 
 const props = withDefaults(defineProps<{
   /**
@@ -60,7 +61,7 @@ async function installProviderPlugin() {
       return
     }
 
-    selectedId.value = offers.value[0].id
+    selectedId.value = preferredDnsPluginId(offers.value, DNS01_PLUGIN_ID)
     if (offers.value.length === 1) {
       confirmSelection()
       return

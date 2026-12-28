@@ -70,6 +70,10 @@ use `@` for the zone apex, not a fully qualified name. Responses include the
 provider-assigned `id`. `line` is the vendor's own line code; listing available
 lines is not part of this capability yet.
 
+The host converts internationalized labels in the list `name` filter and in
+create and update record names to lowercase ASCII (punycode) before sending
+them to the plugin. Plugins should return relative names in the same form.
+
 The `name` list filter matches the complete relative name exactly. An empty
 filter matches all names. Plugins must fetch every vendor page and return an
 error rather than a successful partial result if fetching any page fails.

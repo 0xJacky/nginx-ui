@@ -7,9 +7,30 @@ import {
   formMethods,
   initialMethod,
   methodNeedsNoInput,
+  ownershipConfirmation,
   settingFields,
   visibleCredentialFields,
 } from '@/views/dns/components/credentialForm'
+
+Object.assign(globalThis, {
+  $gettext: (text: string, params: Record<string, string> = {}) =>
+    text.replace(/%\{(\w+)\}/g, (_, key) => params[key] ?? ''),
+})
+
+describe('ownershipConfirmation', () => {
+  test('asks for first-time confirmation of an unbound credential', () => {
+    const confirmation = ownershipConfirmation('', 'com.example.dns')
+    expect(confirmation.title).toBe('Confirm DNS provider for the first time')
+    expect(confirmation.content).toContain('com.example.dns')
+    expect(confirmation.content).not.toContain('now owned')
+  })
+
+  test('describes a changed owner, including the built-in provider', () => {
+    const confirmation = ownershipConfirmation('com.example.old', '')
+    expect(confirmation.title).toBe('Confirm DNS provider ownership change')
+    expect(confirmation.content).toContain('now owned by the built-in provider')
+  })
+})
 
 function cloudflareForm(): DNSProviderForm {
   return {

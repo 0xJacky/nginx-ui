@@ -8,6 +8,7 @@ import dns_credential from '@/api/dns_credential'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { normalizeProviderCode } from '@/constants/dns_providers'
 import { translatePluginText } from '@/plugin/text'
+import { ownershipConfirmation } from './components/credentialForm'
 import DNSChallenge from './components/DNSChallenge.vue'
 import DnsCredentialForm from './components/DnsCredentialForm.vue'
 
@@ -85,10 +86,7 @@ async function saveEditorModal() {
       const currentPluginID = provider?.plugin_id ?? ''
       if (provider && currentPluginID !== originalPluginID.value) {
         modal.confirm({
-          title: $gettext('Confirm DNS provider ownership change'),
-          content: $gettext('The provider is now owned by %{owner}. Confirming allows it to use the credentials stored here.', {
-            owner: currentPluginID || $gettext('the built-in provider'),
-          }),
+          ...ownershipConfirmation(originalPluginID.value, currentPluginID),
           okText: $gettext('Confirm'),
           cancelText: $gettext('Cancel'),
           async onOk() {

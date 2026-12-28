@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -149,6 +150,9 @@ func TestDNS01RejectsDifferentCredentialOwner(t *testing.T) {
 	release()
 	if !errors.Is(err, ErrDNS01CredentialOwner) {
 		t.Fatalf("error = %v, want credential owner error", err)
+	}
+	if !strings.Contains(err.Error(), "confirm the current provider in the credential editor") {
+		t.Fatalf("error lacks recovery instructions: %v", err)
 	}
 	if len(caller.recorded()) != 0 {
 		t.Fatal("sent credential data to the wrong plugin")

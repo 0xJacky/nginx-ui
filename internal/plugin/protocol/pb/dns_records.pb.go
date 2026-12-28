@@ -23,6 +23,7 @@ const (
 
 // DNSRecord is a record as returned by the vendor. Names are relative to the
 // requested domain, using "@" for the zone apex, never fully qualified names.
+// Return internationalized labels as lowercase ASCII (punycode).
 type DNSRecord struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -142,7 +143,8 @@ func (x *DNSRecord) GetComment() string {
 }
 
 // DNSRecordInput is the desired record. Names are relative to the requested
-// domain, using "@" for the zone apex, never fully qualified names.
+// domain, using "@" for the zone apex, never fully qualified names. The host
+// converts internationalized labels to lowercase ASCII (punycode).
 //
 // On update, an unset optional field clears its current value, including line.
 // Present optional values, including 0 or false, are applied. On creation,
@@ -265,7 +267,8 @@ type DNSRecordsListRequest struct {
 	Domain   string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
 	Type     string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
 	// Exact match against the relative record name; an empty filter matches
-	// every name. The apex is represented as "@".
+	// every name. The apex is represented as "@". The host converts
+	// internationalized labels to lowercase ASCII (punycode).
 	Name          string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

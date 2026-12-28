@@ -2,7 +2,6 @@ package capability
 
 import (
 	"context"
-	"errors"
 	"maps"
 
 	certdns "github.com/0xJacky/Nginx-UI/internal/cert/dns"
@@ -13,8 +12,6 @@ import (
 	"github.com/go-acme/lego/v5/challenge"
 	"github.com/go-acme/lego/v5/challenge/dns01"
 )
-
-var ErrDNSRecordsCredentialOwner = errors.New("DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
 
 type DNSRecordsHost interface {
 	OwnerOf(capability, code string) (string, bool)
@@ -71,7 +68,7 @@ func (s *dnsRecordsSource) NewProvider(code string, credential *recorddns.Creden
 		return nil, recorddns.ErrProviderNotRegistered
 	}
 	if credential == nil || credential.PluginID != owner {
-		return nil, ErrDNSRecordsCredentialOwner
+		return nil, plugin.ErrDNSRecordsCredentialOwner
 	}
 	config := maps.Clone(credential.Values)
 	if config == nil {
@@ -105,7 +102,7 @@ func (p *dnsRecordsProvider) call(ctx context.Context, method string, params, re
 func (p *dnsRecordsProvider) ListRecords(ctx context.Context, domain string, filter recorddns.RecordFilter) ([]recorddns.Record, error) {
 	var result protocol.DNSRecordsListResult
 	err := p.call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
-		Provider: p.code, Config: p.config, Domain: domain, Type: filter.Type, Name: filter.Name,
+		Provider: p.code, Config: p.config, Domain: domain, Type: filter.Type, Name: recorddns.ToASCIIName(filter.Name),
 	}, &result)
 	if err != nil {
 		return nil, err
@@ -119,6 +116,7 @@ func (p *dnsRecordsProvider) ListRecords(ctx context.Context, domain string, fil
 
 func (p *dnsRecordsProvider) CreateRecord(ctx context.Context, domain string, input recorddns.RecordInput) (recorddns.Record, error) {
 	var result protocol.DNSRecordsResult
+	input.Name = recorddns.ToASCIIName(input.Name)
 	err := p.call(ctx, protocol.MethodDNSRecordsCreate, protocol.DNSRecordsCreateParams{
 		Provider: p.code, Config: p.config, Domain: domain, Record: protocol.DNSRecordInput(input),
 	}, &result)
@@ -127,6 +125,7 @@ func (p *dnsRecordsProvider) CreateRecord(ctx context.Context, domain string, in
 
 func (p *dnsRecordsProvider) UpdateRecord(ctx context.Context, domain, id string, input recorddns.RecordInput) (recorddns.Record, error) {
 	var result protocol.DNSRecordsResult
+	input.Name = recorddns.ToASCIIName(input.Name)
 	err := p.call(ctx, protocol.MethodDNSRecordsUpdate, protocol.DNSRecordsUpdateParams{
 		Provider: p.code, Config: p.config, Domain: domain, ID: id, Record: protocol.DNSRecordInput(input),
 	}, &result)

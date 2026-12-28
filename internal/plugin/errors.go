@@ -68,6 +68,7 @@ var (
 	ErrDeployKindNeedsValues     = e.New(55217, "changing the target kind requires entering every value of the new kind")
 	ErrDeployFieldRequired       = e.New(55218, "deploy target field {0} is required")
 	ErrHTTPRedirectOutside       = e.New(55219, "plugin http redirect leaves its own http route")
+	ErrDNSRecordsCredentialOwner = e.New(55220, "DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
 )
 
 // rpcError carries both the cosy error the API layer reports and the original

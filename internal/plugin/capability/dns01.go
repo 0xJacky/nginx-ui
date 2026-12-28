@@ -25,7 +25,7 @@ import (
 	"github.com/spf13/cast"
 )
 
-var ErrDNS01CredentialOwner = errors.New("DNS credential belongs to a different plugin")
+var ErrDNS01CredentialOwner = errors.New("DNS credential belongs to a different plugin; confirm the current provider in the credential editor")
 
 const (
 	// dns01MetadataTimeout bounds the metadata calls, which never touch the
