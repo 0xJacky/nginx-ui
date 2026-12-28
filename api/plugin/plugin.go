@@ -33,7 +33,7 @@ type logsResponse struct {
 
 // GetPluginList returns every plugin this node knows about.
 func GetPluginList(c *gin.Context) {
-	c.JSON(http.StatusOK, plugin.GetManager().List())
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), plugin.GetManager().List()))
 }
 
 // GetSpec advertises the plugin protocol this node implements.

@@ -30,30 +30,41 @@ var errProxyRedactionShape = errors.New("response shape is invalid")
 // handler applies, keeping the response shape and replacing values with the
 // shared placeholder.
 var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
-	"/api/acme_users":      redactJSONListItems(redactJSONURLs("proxy", "ca_dir")),
-	"/api/acme_users/:id":  redactJSONURLs("proxy", "ca_dir"),
-	"/api/auto_backup":     redactJSONListItems(redactJSONBackupEndpoint),
-	"/api/auto_backup/:id": redactJSONBackupEndpoint,
+	"/api/acme_users":            redactJSONListItems(redactJSONURLs("proxy", "ca_dir")),
+	"/api/acme_users/:id":        redactJSONURLs("proxy", "ca_dir"),
+	"/api/auto_backup":           redactJSONListItems(redactJSONBackupEndpoint),
+	"/api/auto_backup/:id":       redactJSONBackupEndpoint,
+	"/api/blocklist_sources":     redactJSONStatusTexts,
+	"/api/blocklist_sources/:id": redactJSONStatusTexts,
 	"/api/cert_advisories": func(payload map[string]any) error {
 		internalmcp.RedactAdvisories(payload["findings"])
 		return nil
 	},
+	"/api/cert_deploy_targets/:id/deployments": redactJSONStatusTexts,
 	"/api/certs":                            redactJSONListItems(redactJSONCertRecord),
 	"/api/certs/:id":                        redactJSONCertificate,
+	"/api/certs/:id/deploy_targets":         redactJSONStatusTexts,
+	"/api/cluster/sync_tasks/:id":           redactJSONStatusTexts,
 	"/api/config":                           refuseJSONPrivateKeyFile,
 	"/api/config_histories":                 redactJSONListItems(redactJSONPrivateKeyBackup),
-	"/api/dns/domains":                      redactJSONListItems(redactJSONDomainCredential),
-	"/api/dns/domains/:id":                  redactJSONDomainCredential,
+	"/api/dns/ddns":                         redactJSONStatusTexts,
+	"/api/dns/domains":                      redactJSONListItems(redactJSONDomain),
+	"/api/dns/domains/:id":                  redactJSONDomain,
+	"/api/dns/domains/:id/ddns":             redactJSONStatusTexts,
 	"/api/external_notifies":                redactJSONListItems(redactJSONValues("config")),
 	"/api/external_notifies/:id":            redactJSONValues("config"),
 	"/api/ingresses":                        redactJSONListItems(redactJSONIngress),
 	"/api/ingresses/:name":                  redactJSONIngress,
+	"/api/nodes":                            redactJSONStatusTexts,
+	"/api/nodes/:id":                        redactJSONStatusTexts,
 	"/api/notifications":                    redactJSONListItems(redactJSONNotification),
 	"/api/notifications/:id":                redactJSONNotification,
+	pluginListProxyRoute:                    redactJSONStatusTexts,
 	marketplaceProxyRoute:                   redactJSONCatalog,
 	marketplacePluginProxyRoute:             redactJSONCatalog,
 	"/api/plugins/marketplace/consent":      redactJSONCatalog,
 	"/api/plugins/marketplace/sources":      redactJSONCatalog,
+	"/api/plugins/matrix":                   redactJSONStatusTexts,
 	pluginUpdatesProxyRoute:                 redactJSONListItems(redactJSONCatalog),
 	"/api/settings":                         redactJSONSettings,
 	"/api/site_navigation":                  redactJSONListItems(redactJSONHealthCheck),
@@ -64,6 +75,10 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/streams/:name":                    refuseJSONSecretConfig,
 	templateBlockProxyRoute:                 onlySnippetTemplates(refuseJSONPrivateKey),
 	"/api/templates/blocks":                 redactJSONListItems(onlySnippetTemplates(redactJSONSecretSnippetHeader)),
+	"/api/upstream/availability":            redactJSONStatusTexts,
+	"/api/upstream/sockets":                 redactJSONStatusTexts,
+	"/api/upstream_discoveries":             redactJSONStatusTexts,
+	"/api/upstream_discoveries/:id":         redactJSONStatusTexts,
 }
 
 // A file can be secret on a child node only because the child's own
@@ -235,7 +250,10 @@ var readOnlyServiceTokenRefusedProxyWebSockets = map[string]struct{}{
 // messages that are decoded and redacted for read-only tokens, see
 // wsProxy.relayRedacted. Each redactor gets the whole message.
 var readOnlyServiceTokenRedactedProxyWebSockets = map[string]func(message map[string]any){
-	"/api/events": func(message map[string]any) { internalmcp.RedactEvent(message["data"]) },
+	"/api/analytic/intro":           redactStatusTextMessage,
+	"/api/analytic/nodes":           redactStatusTextMessage,
+	"/api/events":                   func(message map[string]any) { internalmcp.RedactEvent(message["data"]) },
+	"/api/upstream/availability_ws": redactStatusTextMessage,
 }
 
 func redactJSONListItems(redact proxyJSONRedactor) proxyJSONRedactor {
@@ -333,6 +351,17 @@ func redactJSONChallengeConfig(payload map[string]any) error {
 	}
 	payload["challenge_config"] = cert.MaskChallengeConfig(options)
 	return nil
+}
+
+// redactJSONDomain masks the provider credential of a domain and shortens the
+// addresses in its last DDNS error.
+func redactJSONDomain(payload map[string]any) error {
+	ddns, err := jsonObjectAt(payload, "ddns_config")
+	if err != nil {
+		return err
+	}
+	redactJSONTexts(ddns, "last_error")
+	return redactJSONDomainCredential(payload)
 }
 
 func redactJSONDomainCredential(payload map[string]any) error {
@@ -527,6 +556,15 @@ func redactJSONTexts(payload map[string]any, fields ...string) {
 		}
 	}
 }
+
+// redactJSONStatusTexts hides the credentials of the URLs in the status texts of
+// an answer, such as the last message of a blocklist source.
+func redactJSONStatusTexts(payload map[string]any) error {
+	internalmcp.RedactStatusTexts(payload)
+	return nil
+}
+
+func redactStatusTextMessage(message map[string]any) { internalmcp.RedactStatusTexts(message) }
 
 func redactJSONBackupEndpoint(payload map[string]any) error {
 	endpoint, _ := payload["s3_endpoint"].(string)

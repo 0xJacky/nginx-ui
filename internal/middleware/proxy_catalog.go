@@ -15,9 +15,15 @@ import (
 const (
 	marketplaceProxyRoute       = "/api/plugins/marketplace"
 	marketplacePluginProxyRoute = "/api/plugins/marketplace/:id"
-	// pluginUpdatesProxyRoute answers a bare list.
-	pluginUpdatesProxyRoute = "/api/plugins/updates"
+	pluginListProxyRoute        = "/api/plugins"
+	pluginUpdatesProxyRoute     = "/api/plugins/updates"
 )
+
+// answersBareList reports whether the answer of a route is a list instead of an
+// object that holds one.
+func answersBareList(route string) bool {
+	return route == pluginListProxyRoute || route == pluginUpdatesProxyRoute
+}
 
 type proxyCatalogSourceKey struct{}
 

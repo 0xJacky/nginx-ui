@@ -3,6 +3,7 @@ package plugin
 import (
 	"net/http"
 
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	plugin "github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -35,7 +36,7 @@ func GetPluginMatrix(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, matrix)
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), matrix))
 }
 
 // SyncPluginToNodes pushes one plugin to the given nodes. An empty node list

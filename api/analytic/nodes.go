@@ -6,6 +6,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/version"
 	"github.com/gin-gonic/gin"
@@ -30,6 +31,8 @@ func GetNodeStat(c *gin.Context) {
 	keepalive := helper.StartWebSocketKeepaliveReader(ws)
 	defer keepalive.Stop()
 	peerGone := keepalive.Done()
+
+	readOnly := internalmcp.IsReadOnlyServiceTokenRequest(c)
 
 	// Counter to track iterations for periodic full info update
 	counter := 0
@@ -75,7 +78,7 @@ func GetNodeStat(c *gin.Context) {
 
 		// write
 		_ = ws.SetWriteDeadline(time.Now().Add(helper.WebSocketWriteWait))
-		err = ws.WriteJSON(data)
+		err = ws.WriteJSON(internalmcp.StatusTextsFor(readOnly, data))
 		if err != nil {
 			if helper.IsUnexpectedWebsocketError(err) {
 				logger.Error(err)
@@ -114,11 +117,13 @@ func GetNodesAnalytic(c *gin.Context) {
 	defer keepalive.Stop()
 	peerGone := keepalive.Done()
 
+	readOnly := internalmcp.IsReadOnlyServiceTokenRequest(c)
+
 	for {
 		// Send snapshot of NodeMap data to client to avoid concurrent access
 		nodeSnapshot := analytic.SnapshotNodeMap()
 		_ = ws.SetWriteDeadline(time.Now().Add(helper.WebSocketWriteWait))
-		err = ws.WriteJSON(nodeSnapshot)
+		err = ws.WriteJSON(internalmcp.StatusTextsFor(readOnly, nodeSnapshot))
 		if err != nil {
 			if helper.IsUnexpectedWebsocketError(err) {
 				logger.Error(err)

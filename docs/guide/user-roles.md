@@ -13,7 +13,7 @@ Set the role in **Manage Users**. Users that existed before roles were introduce
 
 A read-only user sees what an [access token](./cli) with the `api:read` scope sees:
 
-- sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden, also the password in the address of a proxy or a plugin catalog, of which only the scheme, host and port are shown;
+- sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden, also the password in the address of a proxy or a plugin catalog, or in one that a message of a plugin or a synchronization quotes, of which only the scheme, host and port are shown;
 - the dashboards, new lines of the Nginx logs as they are written, with the values of credential parameters such as `token`, and of the `code` and `state` of a single sign-on login, replaced, notifications and the list of users;
 - the totals, trends, clients, blocks and rankings of traffic inspection, but not single requests, findings or exports, and nothing about paths and user agents: only administrators can rank them or filter by them;
 - the same on the other nodes of a cluster, within the limits of a read-only token there.

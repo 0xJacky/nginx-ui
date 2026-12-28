@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/gin-gonic/gin"
@@ -25,7 +26,7 @@ func GetAvailability(c *gin.Context) {
 		"target_count":     service.GetTargetCount(),
 	}
 
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), result))
 }
 
 // GetUpstreamDefinitions returns all upstream definitions for debugging
@@ -70,7 +71,8 @@ func AvailabilityWebSocket(c *gin.Context) {
 
 	// Send initial results immediately
 	service := upstream.GetUpstreamService()
-	if !writeAvailability(ws, service.GetAvailabilityMap()) {
+	readOnly := internalmcp.IsReadOnlyServiceTokenRequest(c)
+	if !writeAvailability(ws, internalmcp.StatusTextsFor(readOnly, service.GetAvailabilityMap())) {
 		return
 	}
 
@@ -84,7 +86,7 @@ func AvailabilityWebSocket(c *gin.Context) {
 			return
 
 		case <-ticker.C:
-			if !writeAvailability(ws, service.GetAvailabilityMap()) {
+			if !writeAvailability(ws, internalmcp.StatusTextsFor(readOnly, service.GetAvailabilityMap())) {
 				return
 			}
 
@@ -98,7 +100,7 @@ func AvailabilityWebSocket(c *gin.Context) {
 // writeAvailability pushes one availability snapshot and reports whether the
 // handler should keep pushing. A failed or timed-out write leaves the
 // connection unusable, so every error ends the session.
-func writeAvailability(ws *websocket.Conn, results map[string]*upstream.Status) bool {
+func writeAvailability(ws *websocket.Conn, results any) bool {
 	_ = ws.SetWriteDeadline(time.Now().Add(helper.WebSocketWriteWait))
 	if err := ws.WriteJSON(results); err != nil {
 		if helper.IsUnexpectedWebsocketError(err) {
