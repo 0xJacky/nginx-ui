@@ -1,0 +1,23 @@
+{
+  "id": "com.example.dns-fixture",
+  "name": "DNS records fixture",
+  "version": "0.1.0",
+  "api_version": 1,
+  "server": {
+    "executables": { "TEST_PLATFORM": "fixture.exe" },
+    "lifecycle": "on_demand"
+  },
+  "capabilities": ["dns.records"],
+  "dns_records": {
+    "providers": [{
+      "name": "DNS records fixture",
+      "code": "example-dns-demo",
+      "form": {
+        "fields": [
+          { "key": "DEMO_API_URL", "label": "API URL", "group": "credential" },
+          { "key": "DEMO_BASIC_USER", "label": "User", "group": "credential" }
+        ]
+      }
+    }]
+  }
+}

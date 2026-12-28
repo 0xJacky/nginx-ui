@@ -167,7 +167,8 @@ func SyncConfigDirectory(c *gin.Context) {
 		return
 	}
 
-	summary, err := clustersync.SyncDirectory(c, dir, json.SyncNodeIds, json.SyncOverwrite)
+	// gin reuses c after the handler, when a connection may still be dialing.
+	summary, err := clustersync.SyncDirectory(cosy.RequestContext(c), dir, json.SyncNodeIds, json.SyncOverwrite)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

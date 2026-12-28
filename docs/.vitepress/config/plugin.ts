@@ -58,6 +58,7 @@ const groups: Group[] = [
     text: { en: 'Capabilities', zh_CN: '能力', zh_TW: '能力' },
     items: [
       { link: 'capabilities/dns01', text: { en: 'DNS-01', zh_CN: 'DNS-01', zh_TW: 'DNS-01' } },
+      { link: 'capabilities/dns-records', text: { en: 'DNS Record Management', zh_CN: 'DNS 记录管理', zh_TW: 'DNS 記錄管理' } },
       { link: 'capabilities/notify', text: { en: 'Notification Channels', zh_CN: '通知渠道', zh_TW: '通知通道' } },
       { link: 'capabilities/probe', text: { en: 'Health Checks', zh_CN: '健康检查', zh_TW: '健康檢查' } },
       { link: 'capabilities/mcp', text: { en: 'MCP Tools', zh_CN: 'MCP 工具', zh_TW: 'MCP 工具' } },

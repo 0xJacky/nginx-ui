@@ -55,6 +55,7 @@ type Credential struct {
 	Name       string
 	Provider   string
 	Code       string
+	PluginID   string
 	Values     map[string]string
 	Additional map[string]string
 }
@@ -78,10 +79,31 @@ type Factory func(*Credential) (Provider, error)
 var (
 	registryMu sync.RWMutex
 	registry   = map[string]Factory{}
+	sources    []ProviderSource
 
 	// ErrProviderNotRegistered indicates that the requested provider is not available.
 	ErrProviderNotRegistered = errors.New("dns provider not registered")
 )
+
+// ProviderSource resolves dynamically available providers.
+type ProviderSource interface {
+	NewProvider(code string, credential *Credential) (Provider, error)
+}
+
+// RegisterSource registers a dynamic provider source.
+func RegisterSource(source ProviderSource) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	sources = append(sources, source)
+}
+
+// HasBuiltinProvider reports whether a provider code has a registered factory.
+func HasBuiltinProvider(code string) bool {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	_, ok := registry[strings.ToLower(code)]
+	return ok
+}
 
 // RegisterProvider registers a provider factory for a given provider code.
 func RegisterProvider(code string, factory Factory) {
@@ -96,11 +118,20 @@ func RegisterProvider(code string, factory Factory) {
 func NewProvider(code string, credential *Credential) (Provider, error) {
 	registryMu.RLock()
 	factory, ok := registry[strings.ToLower(code)]
+	registeredSources := append([]ProviderSource(nil), sources...)
 	registryMu.RUnlock()
 
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrProviderNotRegistered, code)
+	if ok {
+		return factory(credential)
 	}
-
-	return factory(credential)
+	for _, source := range registeredSources {
+		provider, err := source.NewProvider(code, credential)
+		if err == nil {
+			return provider, nil
+		}
+		if !errors.Is(err, ErrProviderNotRegistered) {
+			return nil, err
+		}
+	}
+	return nil, fmt.Errorf("%w: %s", ErrProviderNotRegistered, code)
 }

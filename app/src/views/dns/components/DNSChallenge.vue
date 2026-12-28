@@ -97,6 +97,12 @@ const dnsProviderHint = computed(() => {
   }
 
   if (isDnsRecordManagementSupported.value) {
+    if (current.value?.dns01 === false) {
+      return $gettext(
+        '%{provider} supports DNS record management in DNS Domains but not ACME DNS-01 certificate challenges.',
+        { provider: selectedProviderName.value },
+      )
+    }
     return $gettext(
       '%{provider} can be used for ACME DNS-01 certificate challenges and DNS record management in DNS Domains.',
       { provider: selectedProviderName.value },
@@ -231,6 +237,7 @@ function fieldLabel(field: DNSProviderField) {
         class="mt-2"
         variant="providers"
         :provider-count="providers.length"
+        @installed="loadProviders"
       />
       <AAlert
         class="mt-2"

@@ -290,6 +290,7 @@ export interface PluginManifest {
   /** Why the plugin asks for each permission, in its own words. */
   permission_reasons?: Record<string, string>
   dns01?: PluginManifestDNS01
+  dns_records?: PluginManifestDNS01
   http?: PluginManifestHTTP
   settings_schema?: SettingsSchema | null
   notify?: PluginManifestNotify

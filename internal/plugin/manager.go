@@ -1094,14 +1094,14 @@ func layerSettings(manifest *protocol.Manifest, values map[string]any) map[strin
 	return merged
 }
 
-// OwnerOf resolves which enabled plugin serves a capability code: a dns01
-// provider, a notify channel, a probe kind, a storage backend, a deploy
-// target kind, a blocklist source kind or a discovery provider. When several
-// plugins declare the same code the lowest plugin id wins, except that the
-// official plugin always wins a dns01 code.
+// OwnerOf resolves which enabled plugin serves a capability code. When
+// several plugins declare the same code the lowest plugin id wins, except
+// that the official plugin always wins a dns01 code. For dns.records, an
+// enabled dns01 owner takes precedence if it also declares dns.records; if it
+// does not, no other plugin may serve that code for dns.records.
 func (m *Manager) OwnerOf(capability, code string) (string, bool) {
 	switch capability {
-	case protocol.CapabilityDNS01, protocol.CapabilityNotify, protocol.CapabilityProbe,
+	case protocol.CapabilityDNS01, protocol.CapabilityDNSRecords, protocol.CapabilityNotify, protocol.CapabilityProbe,
 		protocol.CapabilityStorage, protocol.CapabilityCertDeploy,
 		protocol.CapabilitySecurityBlocklist, protocol.CapabilityUpstreamDiscovery:
 	default:
@@ -1110,6 +1110,31 @@ func (m *Manager) OwnerOf(capability, code string) (string, bool) {
 
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+
+	if capability == protocol.CapabilityDNSRecords {
+		dns01Owner := ""
+		for _, item := range m.entries {
+			if !enabledWithCapabilityLocked(item, protocol.CapabilityDNS01) ||
+				!slices.Contains(declaredCodes(item.manifest, protocol.CapabilityDNS01), code) {
+				continue
+			}
+			if item.id == OfficialDNS01PluginID {
+				dns01Owner = item.id
+				break
+			}
+			if dns01Owner == "" || item.id < dns01Owner {
+				dns01Owner = item.id
+			}
+		}
+		if dns01Owner != "" {
+			item := m.entries[dns01Owner]
+			if enabledWithCapabilityLocked(item, protocol.CapabilityDNSRecords) &&
+				slices.Contains(declaredCodes(item.manifest, protocol.CapabilityDNSRecords), code) {
+				return dns01Owner, true
+			}
+			return "", false
+		}
+	}
 
 	owner := ""
 	for _, item := range m.entries {
@@ -1155,6 +1180,29 @@ func (m *Manager) DNS01Providers() []DNS01ProviderEntry {
 			continue
 		}
 		for _, provider := range item.manifest.DNS01.Providers {
+			providers = append(providers, DNS01ProviderEntry{PluginID: item.id, Provider: provider})
+		}
+	}
+	sort.Slice(providers, func(i, j int) bool {
+		if providers[i].PluginID == providers[j].PluginID {
+			return providers[i].Provider.Code < providers[j].Provider.Code
+		}
+		return providers[i].PluginID < providers[j].PluginID
+	})
+	return providers
+}
+
+// DNSRecordProviders lists every provider offered by an enabled dns.records plugin.
+func (m *Manager) DNSRecordProviders() []DNS01ProviderEntry {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	var providers []DNS01ProviderEntry
+	for _, item := range m.entries {
+		if !enabledWithCapabilityLocked(item, protocol.CapabilityDNSRecords) || item.manifest.DNSRecords == nil {
+			continue
+		}
+		for _, provider := range item.manifest.DNSRecords.Providers {
 			providers = append(providers, DNS01ProviderEntry{PluginID: item.id, Provider: provider})
 		}
 	}

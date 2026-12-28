@@ -11,6 +11,7 @@ package dns
 type Configuration struct {
 	Credentials map[string]string `json:"credentials"`
 	Additional  map[string]string `json:"additional"`
+	PluginID    string            `json:"-"`
 }
 
 // Links points at the vendor documentation.
@@ -25,6 +26,7 @@ type Links struct {
 type Config struct {
 	Name          string         `json:"name"`
 	Code          string         `json:"code"`
+	PluginID      string         `json:"plugin_id,omitempty"`
 	Configuration *Configuration `json:"configuration,omitempty"`
 	Links         *Links         `json:"links,omitempty"`
 }
