@@ -84,22 +84,12 @@ func GetConfigList(relativePath string, filter func(file os.FileInfo) bool) ([]C
 				continue
 			}
 		case mode&os.ModeSymlink != 0: // is a symbol
-			var targetPath string
-			targetPath, err = nginx.Readlink(filepath.Join(resolvedPath, file.Name()))
+			// Stat follows the link itself, so a relative target resolves from the
+			// link's real directory, even when resolvedPath is reached through a symlink.
+			linkPath := filepath.Join(resolvedPath, file.Name())
+			targetInfo, err := nginx.Stat(linkPath)
 			if err != nil {
-				logger.Error("Read Symlink Error", targetPath, err)
-				continue
-			}
-			// a relative target (sites-enabled/foo.conf -> ../sites-available/foo.conf)
-			// is relative to the symlink's directory, not to the working directory
-			if !filepath.IsAbs(targetPath) {
-				targetPath = filepath.Join(resolvedPath, targetPath)
-			}
-
-			var targetInfo os.FileInfo
-			targetInfo, err = nginx.Stat(targetPath)
-			if err != nil {
-				logger.Error("Stat Error", targetPath, err)
+				logger.Error("Stat Error", linkPath, err)
 				continue
 			}
 			// hide the file if it's target file is a directory
