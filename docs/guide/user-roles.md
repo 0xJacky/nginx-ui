@@ -15,6 +15,7 @@ A read-only user sees what an [access token](./cli) with the `api:read` scope se
 
 - sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden, also the password in the address of a proxy or a plugin catalog, of which only the scheme, host and port are shown;
 - the dashboards, new lines of the Nginx logs as they are written, with the values of credential parameters such as `token`, and of the `code` and `state` of a single sign-on login, replaced, notifications and the list of users;
+- the sums, rankings, clients and blocks of traffic inspection, but not single requests or findings, nor what a chosen client asked for;
 - the same on the other nodes of a cluster, within the limits of a read-only token there.
 
 They manage their own password, two-factor methods, passkeys, language and access tokens. They cannot change their username.

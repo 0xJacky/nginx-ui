@@ -41,7 +41,10 @@ Starts the syslog receiver and the detection. Nothing is recorded while it is `f
 
 The UDP address the receiver listens on. Nginx sends to it, so nginx must reach it and nobody else should: anyone who can
 send to it can add requests that never happened. When nginx runs on another host or in another container, listen on an
-address only that network reaches and keep the port closed to everything else.
+address only that network reaches and keep the port closed to everything else. This also applies when Nginx UI runs in a
+container and manages the Nginx of the host: `127.0.0.1` is then the host for Nginx and the container for Nginx UI.
+
+After a change of the address in `app.ini`, the next start of Nginx UI points the inspected sites and streams to it.
 
 ## DatabasePath
 
@@ -80,8 +83,8 @@ further hosts, such as random `Host` headers sent to a catch-all server, count a
 - Type: `int`
 - Default: `50`
 
-How many ordinary requests a second are stored. Requests above it are still checked and still count in the charts. A
-request with a finding or a 5xx status is always stored.
+How many ordinary requests a second are stored. Requests above it are still checked and still count in the charts.
+Requests with a finding above info or a 5xx status are stored up to ten times that rate.
 
 ## CaptureHeaders
 
@@ -89,9 +92,10 @@ request with a finding or a 5xx status is always stored.
 
 Request headers to record in addition to the ones every request carries: `Host`, `User-Agent`, `Referer`,
 `Content-Length`, `Authorization`, and common ones such as `Accept`, `Content-Type`, `Cookie`, `Origin`, the `Sec-Fetch`
-headers and the `X-Forwarded` headers. Credentials are never stored: the values of
-`Authorization`, `Cookie`, API key and token headers, and of credential parameters in URLs and bodies, are replaced
-before a request is written.
+headers and the `X-Forwarded` headers. Known credentials are not stored: the values of `Authorization`, `Cookie`, API key
+and token headers, and of credential parameters in URLs and bodies, are replaced before a request is written. They are
+recognized by the name of the header or parameter, so a secret under a name that does not tell, or in the path itself,
+is stored as sent.
 
 ## CaptureRequestBody
 
@@ -99,8 +103,8 @@ before a request is written.
 - Default: `false`
 
 Records the request body. Nginx only has the body of requests it reads into memory, such as proxied requests up to
-`client_body_buffer_size`. Form and JSON bodies have their password and token fields redacted, but other personal data in
-a body is stored as sent: turn this on only where you may keep it.
+`client_body_buffer_size`. Form, JSON and XML bodies have their password and token fields redacted, but other personal
+data in a body is stored as sent: turn this on only where you may keep it.
 
 ## MaxBodyBytes
 
@@ -136,8 +140,9 @@ Each finding adds to the risk score of its client, and the score halves every ho
 | Low, when the server answered the request | 0 |
 | Info, such as a missing user agent | 0 |
 
-So WebDAV clients, editors in `/wp-admin/` and scripts without a user agent are not blocked for their ordinary
-requests. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
+So editors in `/wp-admin/` and scripts without a user agent are not blocked for their ordinary requests, nor are WebDAV
+clients for their methods, whatever the answer. Many 401, 403 or 404 answers within a minute still count as a brute force
+attack or a path scan, for a WebDAV client too. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
 and the exceptions of **Intelligence > Blocks** are never blocked automatically. Blocks that expired more than a day ago
 are deleted.
 

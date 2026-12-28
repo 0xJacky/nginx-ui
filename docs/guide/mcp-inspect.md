@@ -23,8 +23,9 @@ while inspection runs and for the sites and streams it is turned on for.
 
 The tools that return single requests and findings need `mcp:write`, as their REST routes need `api:write`: requests
 carry paths, user agents and other personal data. Read-only users and the tokens they created can not call them. For the
-same reason, a read-only caller can not use `inspect_top` to group the `path` or `user_agent` of chosen clients, nor the
-`client` of chosen paths or user agents.
+same reason, a read-only caller can not relate clients to what they asked for: `inspect_overview` and `inspect_top` refuse
+a filter on a client together with one on a path or a user agent, and `inspect_top` also refuses to group the `path` or
+`user_agent` of chosen clients, or the `client` of chosen paths or user agents.
 
 ## Filters
 
