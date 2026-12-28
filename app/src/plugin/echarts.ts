@@ -5,14 +5,14 @@
  * plus the chart, component and renderer entry points) and `vue-echarts`, and
  * loads that code only when a page with a chart opens. Plugins get the same
  * module instances, limited to the charts and components the host registers
- * itself plus PieChart (see `echartsModules.ts`), so they never ship a second
+ * itself (see `echartsModules.ts`), so they never ship a second
  * copy, and the code still loads only when a plugin asks for it.
  */
 
 export interface SharedEcharts {
   /** `echarts/core`: `use`, `init`, `registerMap`, `registerTheme`, `graphic`, ... */
   core: typeof import('echarts/core')
-  /** The chart types the host uses, plus PieChart for plugins, to pass to `core.use`. */
+  /** The chart types the host uses, to pass to `core.use`. */
   charts: typeof import('./echartsModules').charts
   /** The components the host uses, to pass to `core.use`. */
   components: typeof import('./echartsModules').components

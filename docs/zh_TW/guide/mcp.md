@@ -6,10 +6,11 @@ MCP（Model Context Protocol）是 Nginx UI 提供的一個特殊介面，允許
 
 ## 功能概覽
 
-MCP 模組主要分為兩大部分功能：
+MCP 模組主要分為以下幾部分功能：
 
 - [配置文件管理](./mcp-config.md) - 管理 Nginx 配置文件的各種操作
 - [Nginx 服務管理](./mcp-nginx.md) - 控制和監控 Nginx 服務狀態
+- [流量檢測](./mcp-inspect.md) - 分析請求、攻擊和用戶端，並封鎖用戶端
 
 ## 介面
 

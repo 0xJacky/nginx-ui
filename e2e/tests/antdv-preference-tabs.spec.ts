@@ -16,6 +16,7 @@ const preferenceSections = [
   { key: 'openai', label: 'LLM' },
   { key: 'health_check', label: 'Health Check' },
   { key: 'external_notify', label: 'External Notify' },
+  { key: 'inspect', label: 'Intelligence' },
   { key: 'logrotate', label: 'Logrotate' },
   { key: 'geolite', label: 'GeoLite' },
 ]
@@ -152,6 +153,17 @@ test('preference sections render every migrated panel and their controls', async
       // The API type select lives in the collapsed Advanced section.
       await panel.getByRole('button', { name: 'Advanced' }).click()
       await expect(panel.locator('.ant-select:visible')).toHaveCount(6)
+    }
+
+    if (key === 'inspect') {
+      // The only select takes header names, which have no suggestions.
+      const warning = panel.getByText('Ordinary visitors can be blocked by mistake')
+      await expect(warning).toHaveCount(0)
+      await panel.getByText('Enforce (experimental)').click()
+      await expect(warning).toBeVisible()
+      await panel.getByText('Observe', { exact: true }).click()
+      await expect(warning).toHaveCount(0)
+      continue
     }
 
     await assertSelectOptions(page, panel, `preference section ${key}`)

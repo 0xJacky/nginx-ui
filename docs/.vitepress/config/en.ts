@@ -63,6 +63,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'Nginx Service Management', link: '/guide/mcp-nginx' },
             { text: 'Certificate Management', link: '/guide/mcp-certificate' },
             { text: 'Upstream Status', link: '/guide/mcp-upstream' },
+            { text: 'Traffic Inspection', link: '/guide/mcp-inspect' },
           ]
         },
         {
@@ -93,6 +94,7 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'Crypto', link: '/guide/config-crypto' },
             { text: 'Database', link: '/guide/config-database' },
             { text: 'Http', link: '/guide/config-http' },
+            { text: 'Inspect', link: '/guide/config-inspect' },
             { text: 'Logrotate', link: '/guide/config-logrotate' },
             { text: 'Nginx', link: '/guide/config-nginx' },
             { text: 'Nginx Log', link: '/guide/config-nginx-log' },

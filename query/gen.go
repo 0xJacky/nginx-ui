@@ -36,6 +36,8 @@ var (
 	DnsDomain                *dnsDomain
 	ExternalNotify           *externalNotify
 	Ingress                  *ingress
+	InspectBlock             *inspectBlock
+	InspectException         *inspectException
 	LLMModel                 *lLMModel
 	LLMSession               *lLMSession
 	MCPServiceToken          *mCPServiceToken
@@ -78,6 +80,8 @@ func SetDefault(db *gorm.DB, opts ...gen.DOOption) {
 	DnsDomain = &Q.DnsDomain
 	ExternalNotify = &Q.ExternalNotify
 	Ingress = &Q.Ingress
+	InspectBlock = &Q.InspectBlock
+	InspectException = &Q.InspectException
 	LLMModel = &Q.LLMModel
 	LLMSession = &Q.LLMSession
 	MCPServiceToken = &Q.MCPServiceToken
@@ -121,6 +125,8 @@ func Use(db *gorm.DB, opts ...gen.DOOption) *Query {
 		DnsDomain:                newDnsDomain(db, opts...),
 		ExternalNotify:           newExternalNotify(db, opts...),
 		Ingress:                  newIngress(db, opts...),
+		InspectBlock:             newInspectBlock(db, opts...),
+		InspectException:         newInspectException(db, opts...),
 		LLMModel:                 newLLMModel(db, opts...),
 		LLMSession:               newLLMSession(db, opts...),
 		MCPServiceToken:          newMCPServiceToken(db, opts...),
@@ -165,6 +171,8 @@ type Query struct {
 	DnsDomain                dnsDomain
 	ExternalNotify           externalNotify
 	Ingress                  ingress
+	InspectBlock             inspectBlock
+	InspectException         inspectException
 	LLMModel                 lLMModel
 	LLMSession               lLMSession
 	MCPServiceToken          mCPServiceToken
@@ -212,6 +220,8 @@ func (q *Query) clone(db *gorm.DB) *Query {
 		DnsDomain:                q.DnsDomain.clone(db),
 		ExternalNotify:           q.ExternalNotify.clone(db),
 		Ingress:                  q.Ingress.clone(db),
+		InspectBlock:             q.InspectBlock.clone(db),
+		InspectException:         q.InspectException.clone(db),
 		LLMModel:                 q.LLMModel.clone(db),
 		LLMSession:               q.LLMSession.clone(db),
 		MCPServiceToken:          q.MCPServiceToken.clone(db),
@@ -264,6 +274,8 @@ func (q *Query) ReplaceDB(db *gorm.DB) *Query {
 		DnsDomain:                q.DnsDomain.replaceDB(db),
 		ExternalNotify:           q.ExternalNotify.replaceDB(db),
 		Ingress:                  q.Ingress.replaceDB(db),
+		InspectBlock:             q.InspectBlock.replaceDB(db),
+		InspectException:         q.InspectException.replaceDB(db),
 		LLMModel:                 q.LLMModel.replaceDB(db),
 		LLMSession:               q.LLMSession.replaceDB(db),
 		MCPServiceToken:          q.MCPServiceToken.replaceDB(db),
@@ -306,6 +318,8 @@ type queryCtx struct {
 	DnsDomain                *dnsDomainDo
 	ExternalNotify           *externalNotifyDo
 	Ingress                  *ingressDo
+	InspectBlock             *inspectBlockDo
+	InspectException         *inspectExceptionDo
 	LLMModel                 *lLMModelDo
 	LLMSession               *lLMSessionDo
 	MCPServiceToken          *mCPServiceTokenDo
@@ -348,6 +362,8 @@ func (q *Query) WithContext(ctx context.Context) *queryCtx {
 		DnsDomain:                q.DnsDomain.WithContext(ctx),
 		ExternalNotify:           q.ExternalNotify.WithContext(ctx),
 		Ingress:                  q.Ingress.WithContext(ctx),
+		InspectBlock:             q.InspectBlock.WithContext(ctx),
+		InspectException:         q.InspectException.WithContext(ctx),
 		LLMModel:                 q.LLMModel.WithContext(ctx),
 		LLMSession:               q.LLMSession.WithContext(ctx),
 		MCPServiceToken:          q.MCPServiceToken.WithContext(ctx),

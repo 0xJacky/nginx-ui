@@ -64,7 +64,37 @@ func (w GeneratedWriter) reload() error {
 func (w GeneratedWriter) Apply(path string, content []byte) (changed bool, err error) {
 	release := LockApply()
 	defer release()
+	return w.applyLocked(path, content, true)
+}
 
+// Edit changes a file of a person, such as nginx.conf, the way Apply writes a
+// generated one, and keeps the previous content in the history once nginx took
+// the new one. change gets the content read under the lock, so that a save at
+// the same time is not overwritten.
+func (w GeneratedWriter) Edit(path string, change func(current string) (string, error)) (changed bool, err error) {
+	release := LockApply()
+	defer release()
+
+	raw, err := nginx.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	updated, err := change(string(raw))
+	if err != nil {
+		return false, err
+	}
+	// In place: the file can be a symlink or mounted on its own.
+	changed, err = w.applyLocked(path, []byte(updated), false)
+	if err != nil || !changed {
+		return false, err
+	}
+	return true, saveHistory(path, string(raw))
+}
+
+// saveHistory is a seam for tests, which have no database.
+var saveHistory = createHistory
+
+func (w GeneratedWriter) applyLocked(path string, content []byte, replace bool) (changed bool, err error) {
 	current, err := nginx.ReadFile(path)
 	switch {
 	case err == nil && bytes.Equal(current, content):
@@ -80,7 +110,13 @@ func (w GeneratedWriter) Apply(path string, content []byte) (changed bool, err e
 	if err = nginx.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return false, err
 	}
-	if err = replaceAtomically(path, content); err != nil {
+	if replace {
+		err = replaceAtomically(path, content)
+	} else if err = WriteFile(path, content, snapshot.mode); err != nil {
+		// A write that stopped halfway leaves half a file.
+		err = RollbackError(err, func() error { return snapshot.Restore(path) })
+	}
+	if err != nil {
 		return false, err
 	}
 	if err = w.testAndReload(path, snapshot); err != nil {

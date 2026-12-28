@@ -100,6 +100,27 @@
 | InsecureSkipVerify | NGINX_UI_HTTP_INSECURE_SKIP_VERIFY |
 | WebSocketTrustedOrigins | NGINX_UI_HTTP_WEBSOCKET_TRUSTED_ORIGINS |
 
+## Inspect
+
+| 配置 | 环境变量 |
+|---|---|
+| [Enabled](./config-inspect.md#enabled) | NGINX_UI_INSPECT_ENABLED |
+| [ListenAddress](./config-inspect.md#listenaddress) | NGINX_UI_INSPECT_LISTEN_ADDRESS |
+| [DatabasePath](./config-inspect.md#databasepath) | NGINX_UI_INSPECT_DATABASE_PATH |
+| [RetentionHours](./config-inspect.md#retentionhours) | NGINX_UI_INSPECT_RETENTION_HOURS |
+| [FindingRetentionDays](./config-inspect.md#findingretentiondays) | NGINX_UI_INSPECT_FINDING_RETENTION_DAYS |
+| [MaxDatabaseMB](./config-inspect.md#maxdatabasemb) | NGINX_UI_INSPECT_MAX_DATABASE_MB |
+| [MaxEventsPerSecond](./config-inspect.md#maxeventspersecond) | NGINX_UI_INSPECT_MAX_EVENTS_PER_SECOND |
+| [CaptureHeaders](./config-inspect.md#captureheaders) | NGINX_UI_INSPECT_CAPTURE_HEADERS |
+| [CaptureRequestBody](./config-inspect.md#capturerequestbody) | NGINX_UI_INSPECT_CAPTURE_REQUEST_BODY |
+| [MaxBodyBytes](./config-inspect.md#maxbodybytes) | NGINX_UI_INSPECT_MAX_BODY_BYTES |
+| [CountryLookup](./config-inspect.md#countrylookup) | NGINX_UI_INSPECT_COUNTRY_LOOKUP |
+| [Mode](./config-inspect.md#mode) | NGINX_UI_INSPECT_MODE |
+| [AutoBlockScore](./config-inspect.md#autoblockscore) | NGINX_UI_INSPECT_AUTO_BLOCK_SCORE |
+| [AutoBlockMinutes](./config-inspect.md#autoblockminutes) | NGINX_UI_INSPECT_AUTO_BLOCK_MINUTES |
+
+`NGINX_UI_INSPECT_CAPTURE_HEADERS` 中的多个请求头以逗号分隔。
+
 ## Logrotate
 
 | 配置       | 环境变量                        |

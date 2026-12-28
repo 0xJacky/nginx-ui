@@ -1,15 +1,12 @@
 /**
  * The ECharts modules loadEcharts hands out: the ones the host draws its own
- * charts with, plus PieChart for plugins.
+ * charts with.
  *
  * Every page with a chart imports `echarts/charts` and `echarts/components`.
  * Those entry points re-export the whole library, so a module the host itself
  * uses costs nothing extra here. A module only plugins use is a different
  * matter: the bundler puts the code it shares with the host charts into the
- * chunks of those host pages. PieChart adds about 0.7 KiB gzip to them and
- * about 6 KiB gzip to the chunk loadEcharts imports, which is worth it because
- * plugin dashboards lean on pie and donut charts; add anything else only after
- * measuring the same way.
+ * chunks of those host pages, so measure what it adds before sharing one.
  * `tests/plugin-shared-echarts.test.ts` checks this list against the imports
  * in `src` plus the plugin-only additions, so a chart the host starts or stops
  * using is shared or dropped together with it.

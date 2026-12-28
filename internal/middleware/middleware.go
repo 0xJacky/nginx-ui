@@ -77,6 +77,13 @@ var serviceTokenWriteGETPaths = map[string]struct{}{
 	"/api/sites/:name/https":           {},
 	// Creates the conversation of a file that has none.
 	"/api/llm_messages": {},
+	// Change nothing, but return requests as they came in, like older log
+	// lines.
+	"/api/inspect/events":     {},
+	"/api/inspect/export":     {},
+	"/api/inspect/events/:id": {},
+	"/api/inspect/findings":   {},
+	"/api/inspect/live":       {},
 	// Changes nothing, but returns older log lines. The other routes that do
 	// are POST requests and need the same scope.
 	"/api/nginx_log/entries": {},

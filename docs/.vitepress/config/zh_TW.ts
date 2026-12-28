@@ -61,6 +61,7 @@ export const zhTWConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: '概述', link: '/zh_TW/guide/mcp' },
             { text: '配置文件管理', link: '/zh_TW/guide/mcp-config' },
             { text: 'Nginx 服務管理', link: '/zh_TW/guide/mcp-nginx' },
+            { text: '流量檢測', link: '/zh_TW/guide/mcp-inspect' },
           ]
         },
         {
@@ -85,6 +86,7 @@ export const zhTWConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
             { text: 'Crypto', link: '/zh_TW/guide/config-crypto' },
             { text: 'Database', link: '/zh_TW/guide/config-database' },
             { text: 'Http', link: '/zh_TW/guide/config-http' },
+            { text: 'Inspect', link: '/zh_TW/guide/config-inspect' },
             { text: 'Logrotate', link: '/zh_TW/guide/config-logrotate' },
             { text: 'Nginx', link: '/zh_TW/guide/config-nginx' },
             { text: 'Nginx Log', link: '/zh_TW/guide/config-nginx-log' },

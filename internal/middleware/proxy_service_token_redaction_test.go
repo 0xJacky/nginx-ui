@@ -205,9 +205,13 @@ var serviceTokenAwareHandlers = map[string]serviceTokenAwareHandler{
 	"dns.GetDomain":                    {routes: []string{"GET /api/dns/domains/:id"}},
 	"dns.ListDomains":                  {routes: []string{"GET /api/dns/domains"}},
 	"event.Bus":                        {routes: []string{"GET /api/events"}},
-	"ingress.respondIngress":           {routes: []string{"GET /api/ingresses", "GET /api/ingresses/:name"}},
-	"plugin.requestedSource":           {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id"}},
-	"plugin.respondCatalogError":       {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/updates"}},
+	"inspect.GetDimensions":            {exempt: "lists the names of the dimensions, no traffic; readOnlyAllows guards the rankings"},
+	"inspect.readOnlyAllows": {routes: []string{
+		"GET /api/inspect/overview", "GET /api/inspect/series", "GET /api/inspect/timeseries", "GET /api/inspect/top",
+	}},
+	"ingress.respondIngress":     {routes: []string{"GET /api/ingresses", "GET /api/ingresses/:name"}},
+	"plugin.requestedSource":     {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id"}},
+	"plugin.respondCatalogError": {routes: []string{"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/updates"}},
 	"plugin.respondCatalog": {routes: []string{
 		"GET /api/plugins/marketplace", "GET /api/plugins/marketplace/:id", "GET /api/plugins/marketplace/consent",
 		"GET /api/plugins/marketplace/sources", "GET /api/plugins/updates",

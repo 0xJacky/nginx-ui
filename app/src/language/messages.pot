@@ -14896,3 +14896,978 @@ msgstr ""
 
 msgid "Split view"
 msgstr ""
+
+msgid "Not an address or network that can be blocked"
+msgstr ""
+
+msgid "The network contains your own address"
+msgstr ""
+
+msgid "The network contains the loopback address"
+msgstr ""
+
+msgid "Not a two-letter country code"
+msgstr ""
+
+msgid "Country blocks need the GeoLite database, download it first"
+msgstr ""
+
+msgid "The address or network is in the exceptions"
+msgstr ""
+
+msgid "Traffic inspection is not running, enable it in the inspect section of the settings"
+msgstr ""
+
+msgid "The event is not, or no longer, stored"
+msgstr ""
+
+msgid "Invalid filter"
+msgstr ""
+
+msgid "Unknown dimension"
+msgstr ""
+
+msgid "Intelligence"
+msgstr ""
+
+msgid "Events"
+msgstr ""
+
+msgid "Findings"
+msgstr ""
+
+msgid "Clients"
+msgstr ""
+
+msgid "Blocks"
+msgstr ""
+
+msgid "Traffic inspection blocks"
+msgstr ""
+
+msgid "Block removed"
+msgstr ""
+
+msgid "Origin"
+msgstr ""
+
+msgid "Since"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Address or network"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+msgid "Exception removed"
+msgstr ""
+
+msgid "Blocks are recorded but not enforced"
+msgstr ""
+
+msgid "Nginx denies these clients once a blocklist source of traffic inspection blocks is applied to sites."
+msgstr ""
+
+msgid "The blocklist source of traffic inspection blocks is disabled."
+msgstr ""
+
+msgid "The blocklist source of traffic inspection blocks is not applied to any site yet."
+msgstr ""
+
+msgid "Enforce on sites"
+msgstr ""
+
+msgid "Choose sites"
+msgstr ""
+
+msgid "Open blocklists"
+msgstr ""
+
+msgid "Enforced on %{n} site"
+msgid_plural "Enforced on %{n} sites"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Observe mode"
+msgstr ""
+
+msgid "Block"
+msgstr ""
+
+msgid "Search address, country or reason"
+msgstr ""
+
+msgid "Until removed"
+msgstr ""
+
+msgid "Remove this block?"
+msgstr ""
+
+msgid "Exceptions"
+msgstr ""
+
+msgid "Clients that must always reach your sites, whatever they send. Nothing blocks them: not the enforce mode, not a block of a network or country around them."
+msgstr ""
+
+msgid "About exceptions"
+msgstr ""
+
+msgid "Add exception"
+msgstr ""
+
+msgid "No exceptions"
+msgstr ""
+
+msgid "Remove this exception?"
+msgstr ""
+
+msgid "Risk Score"
+msgstr ""
+
+msgid "Errors"
+msgstr ""
+
+msgid "Sent"
+msgstr ""
+
+msgid "Received"
+msgstr ""
+
+msgid "Recent Rules"
+msgstr ""
+
+msgid "First Seen"
+msgstr ""
+
+msgid "Last Seen"
+msgstr ""
+
+msgid "Clients by Risk"
+msgstr ""
+
+msgid "Search address or rule"
+msgstr ""
+
+msgid "Scores decay by half every hour. Clients are tracked since inspection started."
+msgstr ""
+
+msgid "%{n} file updated"
+msgid_plural "%{n} files updated"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{n} file could not be changed"
+msgid_plural "%{n} files could not be changed"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Inspected"
+msgstr ""
+
+msgid "Partly inspected"
+msgstr ""
+
+msgid "Not inspected"
+msgstr ""
+
+msgid "Inspection"
+msgstr ""
+
+msgid "Turning inspection on adds a syslog access_log to every server block of the file; the log format is installed in nginx.conf the first time. Existing logs are kept. Nginx is tested before each change and the change is undone when the test fails."
+msgstr ""
+
+msgid "Search by name"
+msgstr ""
+
+msgid "%{n} of %{total} inspected"
+msgstr ""
+
+msgid "Inspect selected"
+msgstr ""
+
+msgid "Stop inspecting selected"
+msgstr ""
+
+msgid "Inspect %{name}"
+msgstr ""
+
+msgid "Configure nginx by hand"
+msgstr ""
+
+msgid "For configuration Nginx UI does not manage, add the format to the http block of nginx.conf and the access_log to the server blocks:"
+msgstr ""
+
+msgid "Server block"
+msgstr ""
+
+msgid "Streams take a format of their own in the stream block:"
+msgstr ""
+
+msgid "Stream server block"
+msgstr ""
+
+msgid "Country"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "Finding"
+msgstr ""
+
+msgid "New requests appear at the top. Host, client and \"with findings only\" apply; other filters apply to stored requests."
+msgstr ""
+
+msgid "%{n} not shown to keep up."
+msgstr ""
+
+msgid "Filter by %{value}"
+msgstr ""
+
+msgid "Load more"
+msgstr ""
+
+msgid "Severity"
+msgstr ""
+
+msgid "Evidence"
+msgstr ""
+
+msgid "Show these requests"
+msgstr ""
+
+msgid "2xx Rate"
+msgstr ""
+
+msgid "Filter by 2xx"
+msgstr ""
+
+msgid "4xx Rate"
+msgstr ""
+
+msgid "Filter by 4xx"
+msgstr ""
+
+msgid "5xx Rate"
+msgstr ""
+
+msgid "Filter by 5xx"
+msgstr ""
+
+msgid "Show the clients"
+msgstr ""
+
+msgid "%{size} completed"
+msgstr ""
+
+msgid "Largest responses first"
+msgstr ""
+
+msgid "Largest requests first, such as uploads"
+msgstr ""
+
+msgid "p95 Latency"
+msgstr ""
+
+msgid "Slowest requests first"
+msgstr ""
+
+msgid "Show these findings"
+msgstr ""
+
+msgid "Counted from stored requests, which are sampled: the figures are lower than the traffic."
+msgstr ""
+
+msgid "Filter by severity"
+msgstr ""
+
+msgid "Nothing suspicious in this range."
+msgstr ""
+
+msgid "Requests by Status"
+msgstr ""
+
+msgid "Latency"
+msgstr ""
+
+msgid "Data Transferred"
+msgstr ""
+
+msgid "Findings over Time"
+msgstr ""
+
+msgid "Busiest Sites"
+msgstr ""
+
+msgid "Busiest Clients"
+msgstr ""
+
+msgid "Busiest Routes"
+msgstr ""
+
+msgid "Busiest Upstreams"
+msgstr ""
+
+msgid "Busiest Countries"
+msgstr ""
+
+msgid "Busiest User Agents"
+msgstr ""
+
+msgid "Rank the busiest by"
+msgstr ""
+
+msgid "Lists and pies count stored requests, which are sampled; traffic over time and per site count every request."
+msgstr ""
+
+msgid "Traffic per Site"
+msgstr ""
+
+msgid "Requests per Site"
+msgstr ""
+
+msgid "Traffic by Site"
+msgstr ""
+
+msgid "Methods"
+msgstr ""
+
+msgid "Countries"
+msgstr ""
+
+msgid "TLS Protocols"
+msgstr ""
+
+msgid "Server Ports"
+msgstr ""
+
+msgid "24 hours"
+msgstr ""
+
+msgid "Blocking countries needs the GeoLite database, which can be downloaded in the preferences."
+msgstr ""
+
+msgid "Country code"
+msgstr ""
+
+msgid "Two letters, such as DE or US."
+msgstr ""
+
+msgid "Time format"
+msgstr ""
+
+msgid "Date format"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Move left"
+msgstr ""
+
+msgid "Move right"
+msgstr ""
+
+msgid "Drag a header edge to resize."
+msgstr ""
+
+msgid "Table settings"
+msgstr ""
+
+msgid "All (and)"
+msgstr ""
+
+msgid "Any (or)"
+msgstr ""
+
+msgid "Comma-separated values"
+msgstr ""
+
+msgid "e.g. 404 or 4xx"
+msgstr ""
+
+msgid "A number"
+msgstr ""
+
+msgid "Match"
+msgstr ""
+
+msgid "of these groups"
+msgstr ""
+
+msgid "Group %{n}: match"
+msgstr ""
+
+msgid "Remove group"
+msgstr ""
+
+msgid "Remove condition"
+msgstr ""
+
+msgid "Add condition"
+msgstr ""
+
+msgid "Add group"
+msgstr ""
+
+msgid "Clear conditions"
+msgstr ""
+
+msgid "Could not copy"
+msgstr ""
+
+msgid "Copy %{value}"
+msgstr ""
+
+msgid "Transferring"
+msgstr ""
+
+msgid "The bytes of each minute, a long download counted over the time it ran"
+msgstr ""
+
+msgid "Completed"
+msgstr ""
+
+msgid "The whole size of the requests that ended in each minute"
+msgstr ""
+
+msgid "Copy as JSON"
+msgstr ""
+
+msgid "This request is no longer stored"
+msgstr ""
+
+msgid "Requests are kept for the retention set in the preferences; their findings and summaries stay longer."
+msgstr ""
+
+msgid "This client"
+msgstr ""
+
+msgid "This host"
+msgstr ""
+
+msgid "Add this client to the exceptions, so that it is never blocked"
+msgstr ""
+
+msgid "Never block"
+msgstr ""
+
+msgid "Block client"
+msgstr ""
+
+msgid "Session"
+msgstr ""
+
+msgid "Proxy Protocol"
+msgstr ""
+
+msgid "Request Size"
+msgstr ""
+
+msgid "Request ID"
+msgstr ""
+
+msgid "request %{n}"
+msgstr ""
+
+msgid "Transport"
+msgstr ""
+
+msgid "SNI (preread)"
+msgstr ""
+
+msgid "ALPN (preread)"
+msgstr ""
+
+msgid "Cipher"
+msgstr ""
+
+msgid "SNI"
+msgstr ""
+
+msgid "Session Reused"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "First Header"
+msgstr ""
+
+msgid "First Byte"
+msgstr ""
+
+msgid "Response"
+msgstr ""
+
+msgid "Request Headers"
+msgstr ""
+
+msgid "Response Headers"
+msgstr ""
+
+msgid "Cut to the maximum body size. Findings cover the part shown."
+msgstr ""
+
+msgid "Truncated"
+msgstr ""
+
+msgid "Credentials in headers, query strings and bodies are replaced before they are stored."
+msgstr ""
+
+msgid "Exception added, %{n} block inside it removed"
+msgid_plural "Exception added, %{n} blocks inside it removed"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Exception added"
+msgstr ""
+
+msgid "Never blocked, also inside a blocked network or country. Blocks inside it are removed."
+msgstr ""
+
+msgid "CSV"
+msgstr ""
+
+msgid "TSV"
+msgstr ""
+
+msgid "JSON"
+msgstr ""
+
+msgid "NDJSON (one object a line)"
+msgstr ""
+
+msgid "Up to %{n} rows"
+msgstr ""
+
+msgid "The filters come first, then the rows."
+msgstr ""
+
+msgid "The first line holds the filters."
+msgstr ""
+
+msgid "Choose JSON to keep the filters with the rows."
+msgstr ""
+
+msgid "Could not export"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Rows"
+msgstr ""
+
+msgid "The stored requests the filters match, in the order of the table."
+msgstr ""
+
+msgid "The stored rows the filters match, newest first."
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Any severity"
+msgstr ""
+
+msgid "Field to search"
+msgstr ""
+
+msgid "e.g. example.com, 5xx, /admin"
+msgstr ""
+
+msgid "Search value"
+msgstr ""
+
+msgid "Minimum Severity"
+msgstr ""
+
+msgid "With findings only"
+msgstr ""
+
+msgid "Reset filters"
+msgstr ""
+
+msgid "Filtered by"
+msgstr ""
+
+msgid "Traffic inspection is turned off"
+msgstr ""
+
+msgid "Turn it on in the preferences. Nginx then sends every request of the sites you choose to Nginx UI, without writing log files."
+msgstr ""
+
+msgid "Open preferences"
+msgstr ""
+
+msgid "Traffic inspection is not running"
+msgstr ""
+
+msgid "No traffic received yet"
+msgstr ""
+
+msgid "Choose the sites and streams to inspect. Their requests appear here as soon as nginx serves them."
+msgstr ""
+
+msgid "Largest Requests"
+msgstr ""
+
+msgid "Could not load"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "No data in this range"
+msgstr ""
+
+msgid "%{n} selected"
+msgid_plural "%{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "(none)"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Average"
+msgstr ""
+
+msgid "95th percentile"
+msgstr ""
+
+msgid "%{n} request"
+msgid_plural "%{n} requests"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "5xx"
+msgstr ""
+
+msgid "4xx"
+msgstr ""
+
+msgid "Flagged"
+msgstr ""
+
+msgid "avg"
+msgstr ""
+
+msgid "%{n} client"
+msgid_plural "%{n} clients"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Copied %{n} row"
+msgid_plural "Copied %{n} rows"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Time (%{example})"
+msgstr ""
+
+msgid "Date and time (%{example})"
+msgstr ""
+
+msgid "12-hour (%{example})"
+msgstr ""
+
+msgid "Relative (5 minutes ago)"
+msgstr ""
+
+msgid "UTC (%{example})"
+msgstr ""
+
+msgid "Traffic, errors, latency and findings over time, with the top hosts, paths, clients and countries. Click any value to drill in."
+msgstr ""
+
+msgid "Traffic overall and per site, the busiest sites, clients and routes, and shares by status, method, country and TLS."
+msgstr ""
+
+msgid "Every inspected request with its headers, body, TLS and upstream timing, stored or live."
+msgstr ""
+
+msgid "Injection, traversal, probing, scanners, floods and the other detections, with their evidence."
+msgstr ""
+
+msgid "Clients by risk score, what they triggered, and one click to block them."
+msgstr ""
+
+msgid "Choose the sites and streams to inspect, without log files or indexing."
+msgstr ""
+
+msgid "Addresses, networks and countries denied by nginx, by hand or automatically in the enforce mode."
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Path contains"
+msgstr ""
+
+msgid "TLS Protocol"
+msgstr ""
+
+msgid "Server Port"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "With Findings"
+msgstr ""
+
+msgid "Slower Than (ms)"
+msgstr ""
+
+msgid "Larger Than"
+msgstr ""
+
+msgid "Critical"
+msgstr ""
+
+msgid "Injection"
+msgstr ""
+
+msgid "Path Traversal"
+msgstr ""
+
+msgid "Cross-Site Scripting"
+msgstr ""
+
+msgid "Probing"
+msgstr ""
+
+msgid "Scanner"
+msgstr ""
+
+msgid "Abuse"
+msgstr ""
+
+msgid "Availability"
+msgstr ""
+
+msgid "Loopback"
+msgstr ""
+
+msgid "Internal"
+msgstr ""
+
+msgid "VPN / CGNAT"
+msgstr ""
+
+msgid "Link-local"
+msgstr ""
+
+msgid "Duration (ms)"
+msgstr ""
+
+msgid "Sent (bytes)"
+msgstr ""
+
+msgid "Received (bytes)"
+msgstr ""
+
+msgid "Severity (1 info – 5 critical)"
+msgstr ""
+
+msgid "is"
+msgstr ""
+
+msgid "is not"
+msgstr ""
+
+msgid "contains"
+msgstr ""
+
+msgid "does not contain"
+msgstr ""
+
+msgid "starts with"
+msgstr ""
+
+msgid "ends with"
+msgstr ""
+
+msgid "is one of"
+msgstr ""
+
+msgid "is none of"
+msgstr ""
+
+msgid "or"
+msgstr ""
+
+msgid "and"
+msgstr ""
+
+msgid "Enable Traffic Inspection"
+msgstr ""
+
+msgid "Starts the receiver. Choose the sites to inspect under Intelligence, Coverage."
+msgstr ""
+
+msgid "Country Lookup"
+msgstr ""
+
+msgid "Extra Request Headers"
+msgstr ""
+
+msgid "Maximum Body Size"
+msgstr ""
+
+msgid "Keep Requests"
+msgstr ""
+
+msgid "Keep Findings and Summaries"
+msgstr ""
+
+msgid "Maximum Database Size"
+msgstr ""
+
+msgid "Stored Requests per Second"
+msgstr ""
+
+msgid "Block at Risk Score"
+msgstr ""
+
+msgid "Block For"
+msgstr ""
+
+msgid "Traffic inspection: what nginx sends, how long it is kept, and whether risky clients are blocked."
+msgstr ""
+
+msgid "Go to intelligence"
+msgstr ""
+
+msgid "Observe"
+msgstr ""
+
+msgid "Traffic Inspection"
+msgstr ""
+
+msgid "Nginx sends each request of the inspected sites, and each session of the inspected streams, to Nginx UI over syslog. Nothing is written to log files and nothing is indexed. Requests are checked for attacks and kept in a database of their own that is pruned and vacuumed automatically."
+msgstr ""
+
+msgid "The UDP address nginx sends to. It must be reachable from nginx only."
+msgstr ""
+
+msgid "inspect.db next to app.ini"
+msgstr ""
+
+msgid "Adds the country of the client to every request, from the country database built into Nginx UI."
+msgstr ""
+
+msgid "Capture"
+msgstr ""
+
+msgid "What nginx sends besides the request line, the status, the timing and the TLS and upstream details. Known credentials are replaced before anything is stored."
+msgstr ""
+
+msgid "Headers to record in addition to the common ones, such as X-Api-Version."
+msgstr ""
+
+msgid "Header names"
+msgstr ""
+
+msgid "Off by default. Stores the body of uploads and form posts, never of responses."
+msgstr ""
+
+msgid "Needs $request_body in the inspection log format: turn on Request Body above. A longer body is cut to this size, not skipped. Bodies over client_body_buffer_size arrive empty."
+msgstr ""
+
+msgid "Bytes"
+msgstr ""
+
+msgid "The summaries count every request. Single requests are stored up to the rate below; requests with a finding or a server error are stored up to ten times that."
+msgstr ""
+
+msgid "Hours"
+msgstr ""
+
+msgid "When the file grows past it, the oldest requests are removed first."
+msgstr ""
+
+msgid "Blocking"
+msgstr ""
+
+msgid "Observe only records and scores. Enforce also blocks a client whose risk score reaches the threshold. Blocks reach nginx through the blocklist source of traffic inspection blocks; local, private and whitelisted addresses are never blocked automatically."
+msgstr ""
+
+msgid "A critical finding adds 20, a high one 10, a medium one 5. Scores halve every hour."
+msgstr ""
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr ""
+
+msgid "Only administrators can filter by path and user agent"
+msgstr ""
+
+msgid "Remove that filter above to see the traffic."
+msgstr ""
+
+msgid "e.g. example.com, 5xx"
+msgstr ""
+
+msgid "Some traffic was not counted"
+msgstr ""
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr ""
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr ""
+
+msgid "Enforce (experimental)"
+msgstr ""
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr ""
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+
+msgid "Open blocks"
+msgstr ""
+
+msgid "Requests could not be stored"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Filter conditions"
+msgstr ""
