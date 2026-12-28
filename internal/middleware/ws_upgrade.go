@@ -33,7 +33,8 @@ func ForWebSocketUpgrade(upgrade, regular gin.HandlerFunc) gin.HandlerFunc {
 // RequireWebSocketOrigin rejects an upgrade from an origin the host does not
 // trust, the check the host's own WebSocket handlers run when they upgrade.
 // Routes that proxy the upgrade elsewhere never upgrade themselves, so they
-// need it as a middleware.
+// need it as a middleware, after the authentication and before the proxy: an
+// authenticated node may send any origin, since it relays the one of a browser.
 func RequireWebSocketOrigin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !CheckWebSocketOrigin(c.Request) {

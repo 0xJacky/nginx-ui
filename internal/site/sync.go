@@ -14,7 +14,7 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
-// getSyncData returns the nodes and namespace metadata that need to be synchronized by site name.
+// getSyncData returns the enabled nodes and namespace metadata that need to be synchronized by site name.
 // A change that another node replicated here has no targets: the node where
 // it was made already fanned it out, and forwarding it again would loop.
 func getSyncData(ctx context.Context, name string) (nodes []*model.Node, postSyncAction, namespaceName string) {
@@ -47,10 +47,14 @@ func getSyncData(ctx context.Context, name string) (nodes []*model.Node, postSyn
 	syncNodeIds = lo.Uniq(syncNodeIds)
 
 	n := query.Node
-	nodes, err = n.Where(n.ID.In(syncNodeIds...)).Find()
+	nodes, err = n.Where(n.ID.In(syncNodeIds...), n.Enabled.Is(true)).Find()
 	if err != nil {
 		logger.Error(err)
 		return
+	}
+	if len(nodes) < len(syncNodeIds) {
+		logger.Infof("Skipping disabled or removed nodes in a site sync: site=%q sync_nodes=%v enabled=%d",
+			name, syncNodeIds, len(nodes))
 	}
 	return
 }
@@ -61,7 +65,7 @@ func getSyncNodes(ctx context.Context, name string) (nodes []*model.Node) {
 	return
 }
 
-// GetSyncNodes returns the nodes configured for a site and its namespace.
+// GetSyncNodes returns the enabled nodes configured for a site and its namespace.
 // Callers use this to synchronize metadata that belongs to the logical site
 // but is stored outside the Nginx configuration file.
 func GetSyncNodes(name string) []*model.Node {

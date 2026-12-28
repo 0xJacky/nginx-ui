@@ -2,7 +2,6 @@ package stream
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 
@@ -87,10 +86,7 @@ func dispatchSyncDelete(ctx context.Context, name string) {
 					logger.Errorf("%s\n%s", err, buf)
 				}
 			}()
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				Delete(fmt.Sprintf("/api/streams/%s", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodDelete, "streams", name, "", nil)
 			if err != nil {
 				notification.Error("Delete Remote Stream Error", err.Error(), nil)
 				return

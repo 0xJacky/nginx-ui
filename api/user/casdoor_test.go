@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -80,7 +81,10 @@ func TestGetCasdoorUriSetsRandomStateCookie(t *testing.T) {
 	assert.True(t, strings.HasPrefix(state, "nginx-ui-casdoor_"))
 
 	cookie := findResponseCookie(t, recorder, casdoorStateCookie)
-	assert.Equal(t, state, cookie.Value)
+	login := sso.ResumeLogin(sso.CasdoorStatePrefix, cookie.Value)
+	assert.True(t, login.StateMatches(state))
+	assert.True(t, login.NonceMatches(parsedURI.Query().Get("nonce")))
+	assert.NotContains(t, response.URI, cookie.Value)
 	assert.Equal(t, casdoorStateMaxAge, cookie.MaxAge)
 	assert.True(t, cookie.HttpOnly)
 	assert.True(t, cookie.Secure)
@@ -114,9 +118,10 @@ func TestValidateCasdoorStateClearsCookieOnMatch(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/api/user/casdoor_callback", nil)
-	c.Request.AddCookie(&http.Cookie{Name: casdoorStateCookie, Value: "matching-state"})
+	c.Request.AddCookie(&http.Cookie{Name: casdoorStateCookie, Value: casdoorTestLogin.Secret()})
 
-	require.True(t, validateCasdoorState(c, "matching-state"))
+	_, ok := resumeCasdoorLogin(c, casdoorTestLogin.State())
+	require.True(t, ok)
 
 	cookie := findResponseCookie(t, recorder, casdoorStateCookie)
 	assert.Empty(t, cookie.Value)

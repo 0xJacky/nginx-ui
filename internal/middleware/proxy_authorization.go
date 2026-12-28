@@ -168,6 +168,16 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		return false
 	}
 	_, isServiceToken := c.Get(internalmcp.ServiceTokenPrincipalKey)
+	// The rules for service tokens below and the scope of a token depend on
+	// the route. No path may gain a dot segment when it is decoded again, and
+	// one with a plugin, a settings section or an ID may not gain a separator
+	// or a dot there either. Names may, unless the token is read-only and the
+	// name reads as another route.
+	if isServiceToken && (nodeauth.HasDotSegment(c.Request.URL.EscapedPath()) || mayNameAnotherRoute(c)) ||
+		internalmcp.IsReadOnlyServiceTokenRequest(c) && readsAsAnotherRoute(c) {
+		c.AbortWithStatusJSON(http.StatusBadRequest, ErrProxyPathNotCanonical)
+		return false
+	}
 	if isServiceToken && policy&proxyInteractiveUserOrNode != 0 {
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"message": "This operation requires an interactive administrator",
@@ -175,6 +185,12 @@ func authorizeProxyRequest(c *gin.Context) bool {
 		return false
 	}
 	if policy&proxyWriteAccess != 0 && !verifyWriteAccess(c) {
+		return false
+	}
+	// The HTTP endpoints of a plugin accept a service token only from the node
+	// that issued it, so a token is not relayed to them.
+	if isServiceToken && c.FullPath() == pluginHTTPRoutePath {
+		c.AbortWithStatusJSON(http.StatusForbidden, ErrProxyPluginServiceToken)
 		return false
 	}
 	if isServiceToken && changesPluginSettings(c) {
@@ -267,7 +283,7 @@ func changesPluginSettings(c *gin.Context) bool {
 	sectionRoute := false
 	switch c.FullPath() {
 	case "/api/settings/:section":
-		fields, guarded := lookupFold(installTrustSettings, c.Param("section"))
+		fields, guarded := installTrustFields(c.Param("section"))
 		if !guarded {
 			return false
 		}
@@ -300,6 +316,18 @@ func changesPluginSettings(c *gin.Context) bool {
 	// Whatever follows the first value is refused rather than reasoned about.
 	_, err = decoder.Token()
 	return err != io.EOF
+}
+
+// installTrustFields looks up the section of a settings route however often
+// its name is escaped, since a proxy in front of the child may decode it again.
+func installTrustFields(section string) ([]string, bool) {
+	readings, _ := nodeauth.PathReadings(section)
+	for _, reading := range readings {
+		if fields, guarded := lookupFold(installTrustSettings, reading); guarded {
+			return fields, true
+		}
+	}
+	return nil, false
 }
 
 // settingsNameTrustFields reads a combined settings document and reports

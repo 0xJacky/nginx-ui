@@ -242,11 +242,11 @@ msgstr ""
 "olmalıdır. Birden fazla alan adı desteklenmektedir."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
-"Alan adının sertifikası her 30 dakikada bir kontrol edilir ve kalan "
-"geçerlilik süresi ayarlarda yapılandırılan eşiğe ulaştığında yenilenir."
+"Alan adının sertifikası her 30 dakikada bir denetlenir ve sertifika "
+"ayarlarına göre yenilenir."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1409,6 +1409,9 @@ msgstr "Bu sitede henüz location yok."
 msgid "Done"
 msgstr "Tamamlandı"
 
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
 msgid "Unknown"
 msgstr "Bilinmeyen"
 
@@ -1658,6 +1661,16 @@ msgid ""
 msgstr ""
 "%{days} günlük yenileme aralığı, Let's Encrypt'in %{date} tarihinden "
 "itibaren verdiği %{validity} günlük sertifikalar için çok uzun"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "Sertifikalar çok sık yenileniyor"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"Sertifikalar verildikten %{days} gün sonra yenileniyor; bu, Let's Encrypt "
+"hız sınırlarına ulaşabilir"
 
 msgid "Sync Password File Success"
 msgstr "Şifre Dosyası Senkronize Edildi"
@@ -2991,6 +3004,63 @@ msgstr "Sertifikada {0} uyarısı yok"
 msgid "Database is not initialized"
 msgstr "Veritabanı ilklendirilmedi"
 
+msgid "Select at least one certificate to replace"
+msgstr "Değiştirmek için en az bir sertifika seçin"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Geçersiz veya yinelenen site ya da akış: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} için seçilen bir sertifika değiştirilemez"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} içinde sunucu bloğu başına yalnızca bir sertifika seçin"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Önizlemeden sonra şunlar değiştiği için hiçbir şey değiştirilmedi: {0}; "
+"yeniden kontrol edin"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Hiçbir şey değiştirilmedi: sertifika şu sunucu adları için onaylanmadı: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Sertifika başka bir düğüm için düzenlendi ve burada kullanılamaz"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Sertifika kullanılamıyor: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Sertifikanın süresi dolmuş veya henüz geçerli değil"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Hiçbir şey değiştirilmedi: {0} yapılandırması reddedildi: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Hiçbir şey değiştirilmedi: {0} yedeklenemedi: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "{0} yazılamadı, tüm dosyalar geri yüklendi: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr ""
+"Nginx yapılandırma testi başarısız oldu, tüm dosyalar geri yüklendi: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx yeniden yüklenemedi, tüm dosyalar geri yüklendi: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Değişiklik başarısız oldu ve her şey geri yüklenemedi, yapılandırmayı "
+"kontrol edin: {0}"
+
 msgid "Filename is empty"
 msgstr "Dosya adı boş"
 
@@ -3645,6 +3715,11 @@ msgid ""
 msgstr ""
 "Düğüm yükseltilene kadar bu uzak düğümdeki yapılandırma dosyaları salt "
 "okunur hizmet belirteçlerinden gizlenir"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6737,6 +6812,9 @@ msgstr "DNS-01 doğrulaması kullanılamıyor"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "Yenileme eşiği, kısalan geçerlilik süreleri için çok uzun"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "Sertifikalar verildikten sonra çok erken yenileniyor"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6806,6 +6884,22 @@ msgstr ""
 "süresinin yarısını aşan bir yenileme eşiği, sertifikaları gerekenden çok "
 "daha erken yeniler."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"Sertifikalar verildikten %{days} gün sonra yenileniyor. Let's Encrypt aynı "
+"alan adları için 7 günde en fazla 5 sertifika verir, bu nedenle bu kadar sık "
+"yenilemeler reddedilebilir."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt aynı alan adları için 7 günde en fazla 5 sertifika verir, bu "
+"nedenle çok sık yenilemeler reddedilebilir."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "OCSP Must Staple'ı kapatın ve sertifikayı yeniden alın."
 
@@ -6847,6 +6941,13 @@ msgstr ""
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "Tercihler'deki sertifika yenileme eşiğini düşürün."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"Tercihler'de Verildikten Sonra Yenileme değerini %{days} gün veya daha fazla "
+"olarak ayarlayın ya da kapatmak için 0 yapın."
 
 msgid "Takes effect on %{date}"
 msgstr "%{date} tarihinde yürürlüğe girer"
@@ -6989,6 +7090,9 @@ msgstr "Yenileme başarısız oldu"
 
 msgid "Needs action"
 msgstr "İşlem gerekiyor"
+
+msgid "Replace on sites/streams"
+msgstr "Sitelerde/akışlarda değiştir"
 
 msgid "Failed to scan certificates"
 msgstr "Sertifikalar taranamadı"
@@ -7150,6 +7254,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Yenileme eşiği %{threshold} gündür. %{count} Let's Encrypt sertifikası için "
 "geçerlidir."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "%{count} Let's Encrypt sertifikası için geçerlidir."
+msgstr[1] "%{count} Let's Encrypt sertifikası için geçerlidir."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -7620,6 +7729,109 @@ msgstr "Sertifikayı Yenile"
 
 msgid "Renew"
 msgstr "Yenile"
+
+msgid "Site or stream"
+msgstr "Site veya akış"
+
+msgid "Certificate in use"
+msgstr "Kullanılan sertifika"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Sertifika %{count} site veya akışta değiştirildi"
+msgstr[1] "Sertifika %{count} site ve akışta değiştirildi"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Seçilen siteler ve akışlar bu sertifikayı yükleyecek:"
+
+msgid "The certificates were not replaced"
+msgstr "Sertifikalar değiştirilmedi"
+
+msgid "No site or stream loads a certificate"
+msgstr "Hiçbir site veya akış sertifika yüklemiyor"
+
+msgid "Already uses this certificate"
+msgstr "Zaten bu sertifikayı kullanıyor"
+
+msgid "Not valid for: %{names}"
+msgstr "Şunlar için geçerli değil: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Sertifika şunlar için geçerli değil: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "Yine de değiştir; tarayıcılar bu adlar için uyarı gösterecek"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Tüm dosyalar birlikte değiştirilir. Nginx yapılandırma testi veya yeniden "
+"yükleme başarısız olursa her dosya önceki içeriğine döner."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"Bazı dosyalar bu düğümün Nginx'i tarafından yüklenmiyor, bu yüzden test "
+"edilemiyor."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Senkronizasyon düğümleri olan dosyalar ardından bu düğümlere gönderilir. Her "
+"düğüm kendi kopyasını kendisi test eder ve oradaki bir hata buradaki "
+"değişikliği geri almaz."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Sertifikayla karşılaştırılamıyor: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Değişiklikleri incele (%{count})"
+
+msgid "Replace"
+msgstr "Değiştir"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Başka dosyaların da paylaşabileceği, dahil edilen bir dosyada ayarlanmış. "
+"Orada değiştirin."
+
+msgid "The path contains a variable"
+msgstr "Yol bir değişken içeriyor"
+
+msgid "The value is not a file path"
+msgstr "Değer bir dosya yolu değil"
+
+msgid "The server block has no key for this certificate"
+msgstr "Sunucu bloğunda bu sertifikanın anahtarı yok"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Sunucu bloğunun dışında ayarlandığı için diğer siteler için de geçerli"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir sertifika "
+"kalıyor. Nginx her anahtar türü için yalnızca birini kullanır."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "Sunucu bloğunda anahtar türü okunamayan başka bir sertifika kalıyor"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Site bakım modunda. Önce bakım modunu kapatın."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Bu siteyi bir Ingress oluşturuyor. Bunun yerine Ingress'i değiştirin."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx bu dosyaya bağlantı yerine dosyanın bir kopyasını yüklüyor"
+
+msgid "The file cannot be read or parsed"
+msgstr "Dosya okunamıyor veya ayrıştırılamıyor"
 
 msgid "Retry"
 msgstr "Yeniden dene"
@@ -10467,6 +10679,11 @@ msgstr ""
 "Hedef düğüm, kimlik doğrulama yükseltme isteğini reddetti. Yeniden denemeden "
 "önce hedef düğüm günlüklerini kontrol edin."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Hedef düğüm geçersiz bir eşleştirme yanıtı döndürdü."
 
@@ -10800,6 +11017,18 @@ msgid ""
 msgstr ""
 "Kalan geçerlilik süresi bu değere eşit veya daha az olduğunda sertifikaları "
 "yenileyin."
+
+msgid "Renew After Issuance"
+msgstr "Verildikten Sonra Yenileme"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"Eşiğe henüz ulaşılmamış olsa bile sertifikaları verildikten bu kadar gün "
+"sonra da yeniler. 0 bunu kapatır. 7 günden az olduğunda yenilemeler "
+"sertifika otoritesinin hız sınırlarına ulaşabilir."
 
 msgid "Plugin System"
 msgstr "Eklenti Sistemi"
@@ -12902,6 +13131,9 @@ msgstr "Yenileme"
 msgid "Days"
 msgstr "Günler"
 
+msgid "Enter a number of days between 0 and 365"
+msgstr "0 ile 365 arasında bir gün sayısı girin"
+
 msgid "This notification is disabled"
 msgstr "Bu bildirim devre dışı bırakıldı"
 
@@ -14057,9 +14289,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Değiştir ve kaydet"
 
-msgid "Replace"
-msgstr "Değiştir"
-
 msgid "Configuration regenerated"
 msgstr "Yapılandırma yeniden oluşturuldu"
 
@@ -15104,9 +15333,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} eklenti"
 msgstr[1] "%{count} eklenti"
 
-msgid "Unavailable"
-msgstr "Kullanılamıyor"
-
 msgid "Invalid address"
 msgstr "Geçersiz adres"
 
@@ -15227,9 +15453,6 @@ msgstr "Eklenti"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Eklenti matrisi yüklenemedi"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Eklenti %{count} düğümle senkronize edildi"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Eklenti senkronize edilemedi"
@@ -15466,8 +15689,18 @@ msgstr "Ayar testi başarılı"
 msgid "Settings test failed"
 msgstr "Ayar testi başarısız"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Seçilen düğümlerin hiçbiri etkin değil. Birini etkinleştirin veya başka bir "
+"düğüm seçin."
+
 msgid "Sync %{name} to nodes"
 msgstr "%{name} eklentisini düğümlerle senkronize et"
+
+msgid "Disabled nodes are skipped."
+msgstr "Devre dışı düğümler atlanır."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "Tüm alt düğümlerle senkronize etmek için hiçbir düğümü işaretlemeyin."
@@ -15499,6 +15732,15 @@ msgstr "Eklenti ayarlarını da senkronize et"
 
 msgid "Nodes: %{target}"
 msgstr "Düğümler: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Eklenti hiçbir düğümle senkronize edilmedi"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Eklenti %{count} düğümle senkronize edildi"
+
+msgid "Skipped: node disabled"
+msgstr "Atlandı: düğüm devre dışı"
 
 msgctxt "list separator"
 msgid ", "
@@ -16132,6 +16374,30 @@ msgstr "Tek bölme"
 
 msgid "Split view"
 msgstr "Bölünmüş görünüm"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "Alan adının sertifikası her 30 dakikada bir kontrol edilir ve kalan "
+#~ "geçerlilik süresi ayarlarda yapılandırılan eşiğe ulaştığında yenilenir."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Etkin olmayan siteler ve akışlar da değiştirilir, ancak Nginx bunları "
+#~ "test edemez."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "Sunucu bloğunda yeni sertifikayla aynı anahtar türünde başka bir "
+#~ "sertifika var. Onun yerine onu değiştirin."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Dosya ayrıştırılamıyor"
 
 #~ msgid "Required Settings"
 #~ msgstr "Gerekli Ayarlar"

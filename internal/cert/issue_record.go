@@ -259,19 +259,26 @@ func IssueWithRecord(name string, payload *ConfigPayload, log *Logger) (*model.C
 
 	log.SetCertModel(certModel)
 
+	payload.recordFailure = func(err error) {
+		if errors.Is(err, ErrIssueInterruptedAfterWrite) {
+			markCertInterruptedAfterWrite(certModel.ID, payload, err)
+			return
+		}
+		MarkCertFailure(certModel.ID, ShortError(err))
+	}
+	defer func() { payload.recordFailure = nil }()
+
 	if err := IssueCert(payload, log); err != nil {
 		log.Error(err)
 		if errors.Is(err, ErrIssueInterruptedAfterWrite) {
-			markCertInterruptedAfterWrite(certModel.ID, payload, err)
 			notifyCertificateRelocated(getAutoRenewTargetName(certModel), certModel.SSLCertificatePath, payload.GetCertificatePath())
-			return certModel, err
 		}
-		MarkCertFailure(certModel.ID, ShortError(err))
 		return certModel, err
 	}
 
 	MarkCertSuccess(certModel.ID, payload.GetCertificatePath(), payload.GetCertificateKeyPath(), payload.Resource, payload.Profile)
 	notifyCertificateRelocated(getAutoRenewTargetName(certModel), certModel.SSLCertificatePath, payload.GetCertificatePath())
+	notifyOldCertificateNotRevoked(getAutoRenewTargetName(certModel), payload)
 	event.PublishCertIssued(certModel.ID, certModel.Name, payload.ServerName, false)
 	return certModel, nil
 }
@@ -281,25 +288,16 @@ func IssueWithRecord(name string, payload *ConfigPayload, log *Logger) (*model.C
 // (persisting the log on the cert record) and waits until every buffered
 // message has reached sink.
 func NewStreamLogger(sink func(message *translation.Container)) (*Logger, func()) {
-	l := &Logger{
-		msgCh: make(chan []byte, 100),
-		done:  make(chan struct{}),
-	}
-	drained := make(chan struct{})
-	go func() {
-		defer close(drained)
-		for msg := range l.msgCh {
-			var container translation.Container
-			if err := json.Unmarshal(msg, &container); err != nil {
-				continue
-			}
-			if sink != nil {
-				sink(&container)
-			}
+	l := newLogger()
+	l.deliver = func(msg []byte) {
+		var container translation.Container
+		if err := json.Unmarshal(msg, &container); err != nil {
+			return
 		}
-	}()
-	return l, func() {
-		l.Close()
-		<-drained
+		if sink != nil {
+			sink(&container)
+		}
 	}
+	go l.deliverMessages()
+	return l, l.Close
 }

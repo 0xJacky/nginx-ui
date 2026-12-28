@@ -122,7 +122,7 @@ func (pt *panicTest) record(t *testing.T, id uint64) *model.Cert {
 
 func (pt *panicTest) state(record *model.Cert) State {
 	info, _ := GetCertInfo(record.SSLCertificatePath)
-	return BuildOverview(record, info, time.Now(), 30).State
+	return BuildOverview(record, info, time.Now(), RenewalPolicy{ThresholdDays: 30}).State
 }
 
 // passCooldown moves the last renewal attempt out of the retry cooldown.

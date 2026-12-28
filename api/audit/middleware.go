@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -273,15 +274,27 @@ func sanitizeAuditLog(snapshot *requestSnapshot, logMap map[string]string) {
 	redactHeaders(responseHeaders, "Set-Cookie", backupSecurityHeaderName)
 	headers := snapshot.requestHeader.Clone()
 	redactHeaders(headers, "Authorization", "Proxy-Authorization", "X-Node-Secret", "Cookie", "X-MFA-Pre-Auth-ID", "X-Secure-Session-ID", "X-Passkey-Pre-Auth-ID", "X-Passkey-Session-ID", "X-Current-Password", installSecretHeaderName)
+	// The login page is still at the address the identity provider returned to
+	// when it sends its first requests.
+	if referer := headers.Get("Referer"); referer != "" {
+		headers.Set("Referer", RedactLogLine(referer))
+	}
 	if encodedHeaders, err := json.Marshal(headers); err == nil {
 		logMap["req_header"] = string(encodedHeaders)
 	}
 
 	requestURL := snapshot.url
 	query := requestURL.Query()
-	for name := range query {
-		if isCredentialQueryParam(requestURL.Path, name) {
+	loginReturn := isLoginReturn(requestURL.Path, requestURL.RawQuery)
+	for name, values := range query {
+		if slices.ContainsFunc(values, func(value string) bool {
+			return isCredentialQueryParam(loginReturn, name, value)
+		}) {
 			query.Set(name, redactedValue)
+			continue
+		}
+		for i, value := range values {
+			values[i] = RedactLogLine(value)
 		}
 	}
 	requestURL.RawQuery = query.Encode()

@@ -2,7 +2,6 @@ package stream
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -82,10 +81,7 @@ func syncDisable(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				Post(fmt.Sprintf("/api/streams/%s/disable", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "disable", nil)
 			if err != nil {
 				notification.Error("Disable Remote Stream Error", err.Error(), nil)
 				return

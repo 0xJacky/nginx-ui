@@ -72,6 +72,10 @@ var (
 	// The text marks records that automatic renewal has to finish, see
 	// IsRecordInterruptedAfterWrite. Do not change it.
 	ErrIssueInterruptedAfterWrite = e.New(50076, "the certificate was issued and saved, but an internal error stopped the steps after that, see the log of Nginx UI")
+	ErrRevokeInterrupted          = e.New(50077, "the revocation stopped because of an internal error, see the log of Nginx UI; the certificate may still be valid")
+	ErrNoCertificateToRevoke      = e.New(50078, "the database of Nginx UI holds no copy of the certificate, so it cannot be revoked")
+	ErrRenewalInterrupted         = e.New(50079, "the renewal stopped because of an internal error, see the log of Nginx UI")
+	ErrCertificateSyncInterrupted = e.New(50080, "sending the certificate to the nodes stopped because of an internal error, see the log of Nginx UI")
 )
 
 func NewInvalidKeyTypeError(keyType string) error {

@@ -231,11 +231,9 @@ msgstr ""
 "을 지원합니다."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
-msgstr ""
-"도메인의 인증서는 30분마다 확인되며 남은 유효 기간이 설정에서 구성된 임계값"
-"에 도달하면 갱신됩니다."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
+msgstr "도메인의 인증서는 30분마다 확인되며 인증서 설정에 따라 갱신됩니다."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1356,6 +1354,9 @@ msgstr "이 사이트에는 아직 location이 없습니다."
 msgid "Done"
 msgstr "완료"
 
+msgid "Unavailable"
+msgstr "사용 불가"
+
 msgid "Unknown"
 msgstr "알 수 없음"
 
@@ -1603,6 +1604,16 @@ msgid ""
 msgstr ""
 "갱신 간격 %{days}일은 Let's Encrypt가 %{date}부터 발급하는 %{validity}일 인증"
 "서에 비해 너무 깁니다"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "인증서 갱신이 너무 잦음"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"인증서가 발급 후 %{days}일 만에 갱신되어 Let's Encrypt의 요청 한도에 도달할 "
+"수 있습니다"
 
 msgid "Sync Password File Success"
 msgstr "비밀번호 파일 동기화 성공"
@@ -2903,6 +2914,61 @@ msgstr "이 인증서에는 {0} 권고가 없습니다"
 msgid "Database is not initialized"
 msgstr "데이터베이스가 초기화되지 않았습니다"
 
+msgid "Select at least one certificate to replace"
+msgstr "교체할 인증서를 하나 이상 선택하세요"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "사이트 또는 스트림이 잘못되었거나 중복되었습니다: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "{0} 에서 선택한 인증서는 교체할 수 없습니다"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "{0} 에서는 서버 블록마다 인증서를 하나만 선택하세요"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"미리보기 이후 다음 항목이 변경되어 아무것도 변경하지 않았습니다: {0}. 다시 확"
+"인하세요"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"아무것도 변경하지 않았습니다. 다음 서버 이름에 대한 인증서 사용이 확인되지 않"
+"았습니다: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "이 인증서는 다른 노드용으로 발급되어 여기에서 사용할 수 없습니다"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "인증서를 사용할 수 없습니다: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "인증서가 만료되었거나 아직 유효하지 않습니다"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "아무것도 변경하지 않았습니다. {0} 의 구성이 거부되었습니다: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "아무것도 변경하지 않았습니다. {0} 백업 실패: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "{0} 쓰기에 실패하여 모든 파일을 복원했습니다: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Nginx 구성 테스트에 실패하여 모든 파일을 복원했습니다: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Nginx 재로드에 실패하여 모든 파일을 복원했습니다: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr "변경에 실패했으며 일부를 복원하지 못했습니다. 구성을 확인하세요: {0}"
+
 msgid "Filename is empty"
 msgstr "파일 이름이 비어 있습니다"
 
@@ -3550,6 +3616,11 @@ msgid ""
 msgstr ""
 "이 원격 노드가 업그레이드될 때까지 읽기 전용 서비스 토큰에는 구성 파일이 숨겨"
 "집니다"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6574,6 +6645,9 @@ msgstr "DNS-01 검증을 사용할 수 없습니다"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "갱신 임계값이 단축된 유효 기간에 비해 너무 깁니다"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "인증서가 발급 후 너무 일찍 갱신됩니다"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6638,6 +6712,22 @@ msgstr ""
 "Let's Encrypt가 인증서 유효 기간을 단축하고 있습니다. 갱신 임계값이 유효 기간"
 "의 절반을 넘으면 인증서가 필요 이상으로 훨씬 일찍 갱신됩니다."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"인증서가 발급 후 %{days}일 만에 갱신됩니다. Let's Encrypt는 동일한 도메인 조"
+"합에 대해 7일 동안 최대 5개의 인증서를 발급하므로, 이렇게 잦은 갱신은 거부될 "
+"수 있습니다."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt는 동일한 도메인 조합에 대해 7일 동안 최대 5개의 인증서를 발급하"
+"므로, 지나치게 잦은 갱신은 거부될 수 있습니다."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "OCSP Must Staple을 끄고 인증서를 다시 발급하세요."
 
@@ -6674,6 +6764,13 @@ msgstr "환경설정에서 인증서 갱신 임계값을 %{days}일 이하로 �
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "환경설정에서 인증서 갱신 임계값을 낮추세요."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"환경설정에서 '발급 후 갱신'을 %{days}일 이상으로 설정하거나, 0으로 설정하여 "
+"끄세요."
 
 msgid "Takes effect on %{date}"
 msgstr "%{date}부터 적용"
@@ -6816,6 +6913,9 @@ msgstr "갱신 실패"
 
 msgid "Needs action"
 msgstr "조치 필요"
+
+msgid "Replace on sites/streams"
+msgstr "사이트/스트림에서 교체"
 
 msgid "Failed to scan certificates"
 msgstr "인증서 스캔에 실패했습니다"
@@ -6972,6 +7072,10 @@ msgid_plural ""
 msgstr[0] ""
 "갱신 임계값은 %{threshold}일입니다. %{count}개의 Let's Encrypt 인증서에 적용"
 "됩니다."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "%{count}개의 Let's Encrypt 인증서에 적용됩니다."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -7438,6 +7542,105 @@ msgstr "인증서 갱신"
 
 msgid "Renew"
 msgstr "갱신"
+
+msgid "Site or stream"
+msgstr "사이트 또는 스트림"
+
+msgid "Certificate in use"
+msgstr "사용 중인 인증서"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "사이트와 스트림 %{count}개에서 인증서를 교체했습니다"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "선택한 사이트와 스트림은 이 인증서를 로드합니다:"
+
+msgid "The certificates were not replaced"
+msgstr "인증서가 교체되지 않았습니다"
+
+msgid "No site or stream loads a certificate"
+msgstr "인증서를 로드하는 사이트나 스트림이 없습니다"
+
+msgid "Already uses this certificate"
+msgstr "이미 이 인증서를 사용 중입니다"
+
+msgid "Not valid for: %{names}"
+msgstr "유효하지 않은 이름: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "인증서가 다음 이름에 유효하지 않습니다: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "그래도 교체합니다. 이 이름에서는 브라우저에 경고가 표시됩니다"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"모든 파일이 함께 변경됩니다. Nginx 구성 테스트나 재로드에 실패하면 모든 파일"
+"이 이전 내용으로 돌아갑니다."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr "일부 파일은 이 노드의 Nginx가 로드하지 않으므로 테스트할 수 없습니다."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"동기화 노드가 있는 파일은 이후 해당 노드로 전송됩니다. 각 노드는 자체 사본을 "
+"직접 테스트하며, 그곳에서 실패해도 여기의 변경은 취소되지 않습니다."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "인증서와 비교할 수 없습니다: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "변경 사항 검토 (%{count})"
+
+msgid "Replace"
+msgstr "교체"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"다른 파일이 공유할 수 있는 포함된 파일에 설정되어 있습니다. 그 파일에서 변경"
+"하세요."
+
+msgid "The path contains a variable"
+msgstr "경로에 변수가 포함되어 있습니다"
+
+msgid "The value is not a file path"
+msgstr "값이 파일 경로가 아닙니다"
+
+msgid "The server block has no key for this certificate"
+msgstr "서버 블록에 이 인증서의 키가 없습니다"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "서버 블록 밖에 설정되어 있어 다른 사이트에도 적용됩니다"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"서버 블록에 새 인증서와 키 유형이 같은 다른 인증서가 남습니다. Nginx는 키 유"
+"형마다 하나만 사용합니다."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr "서버 블록에 키 유형을 읽을 수 없는 다른 인증서가 남습니다"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "사이트가 점검 모드입니다. 먼저 해제하세요."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "이 사이트는 Ingress가 생성합니다. Ingress를 변경하세요."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx가 이 파일의 링크가 아닌 복사본을 로드합니다"
+
+msgid "The file cannot be read or parsed"
+msgstr "파일을 읽거나 구문 분석할 수 없습니다"
 
 msgid "Retry"
 msgstr "다시 시도"
@@ -10212,6 +10415,11 @@ msgstr ""
 "대상 노드가 인증 업그레이드 요청을 거부했습니다. 다시 시도하기 전에 대상 노드"
 "의 로그를 확인하세요."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "대상 노드가 잘못된 페어링 응답을 반환했습니다."
 
@@ -10530,6 +10738,18 @@ msgid ""
 "Renew certificates when their remaining validity is less than or equal to "
 "this value."
 msgstr "남은 유효 기간이 이 값 이하이면 인증서를 갱신합니다."
+
+msgid "Renew After Issuance"
+msgstr "발급 후 갱신"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"임계값에 도달하지 않았더라도 발급 후 이 일수가 지나면 인증서를 갱신합니다. 0"
+"이면 꺼집니다. 7일 미만이면 갱신 시 인증 기관의 요청 한도에 도달할 수 있습니"
+"다."
 
 msgid "Plugin System"
 msgstr "플러그인 시스템"
@@ -12552,6 +12772,9 @@ msgstr "갱신"
 msgid "Days"
 msgstr "일"
 
+msgid "Enter a number of days between 0 and 365"
+msgstr "0에서 365 사이의 일수를 입력하세요"
+
 msgid "This notification is disabled"
 msgstr "이 알림은 비활성화되어 있습니다"
 
@@ -13669,9 +13892,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "교체 후 저장"
 
-msgid "Replace"
-msgstr "교체"
-
 msgid "Configuration regenerated"
 msgstr "설정이 다시 생성되었습니다"
 
@@ -14681,9 +14901,6 @@ msgid "%{count} plugin"
 msgid_plural "%{count} plugins"
 msgstr[0] "플러그인 %{count}개"
 
-msgid "Unavailable"
-msgstr "사용 불가"
-
 msgid "Invalid address"
 msgstr "잘못된 주소"
 
@@ -14803,9 +15020,6 @@ msgstr "플러그인"
 
 msgid "Failed to load the plugin matrix"
 msgstr "플러그인 매트릭스를 불러오지 못했습니다"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "플러그인이 노드 %{count}개에 동기화되었습니다"
 
 msgid "Failed to synchronize the plugin"
 msgstr "플러그인을 동기화하지 못했습니다"
@@ -15040,8 +15254,18 @@ msgstr "설정 테스트 통과"
 msgid "Settings test failed"
 msgstr "설정 테스트 실패"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"선택한 노드 중 활성화된 노드가 없습니다. 그중 하나를 활성화하거나 다른 노드"
+"를 선택하세요."
+
 msgid "Sync %{name} to nodes"
 msgstr "%{name}을(를) 노드로 동기화"
+
+msgid "Disabled nodes are skipped."
+msgstr "비활성화된 노드는 건너뜁니다."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr "모든 하위 노드로 동기화하려면 모든 노드의 선택을 해제한 상태로 두세요."
@@ -15072,6 +15296,15 @@ msgstr "플러그인 설정도 함께 동기화"
 
 msgid "Nodes: %{target}"
 msgstr "노드: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "플러그인이 어떤 노드에도 동기화되지 않았습니다"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "플러그인이 노드 %{count}개에 동기화되었습니다"
+
+msgid "Skipped: node disabled"
+msgstr "건너뜀: 노드가 비활성화됨"
 
 msgctxt "list separator"
 msgid ", "
@@ -15683,6 +15916,29 @@ msgstr "단일 창"
 
 msgid "Split view"
 msgstr "분할 보기"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "도메인의 인증서는 30분마다 확인되며 남은 유효 기간이 설정에서 구성된 임계"
+#~ "값에 도달하면 갱신됩니다."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "활성화되지 않은 사이트와 스트림도 변경되지만 Nginx가 테스트할 수 없습니다."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "서버 블록에 새 인증서와 키 유형이 같은 다른 인증서가 있습니다. 그 인증서"
+#~ "를 교체하세요."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "파일을 구문 분석할 수 없습니다"
 
 #~ msgid "Required Settings"
 #~ msgstr "필수 설정"

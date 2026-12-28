@@ -80,13 +80,14 @@ name contains a comma can only be set in `app.ini`, see
 [AllowedGroups](./config-oidc#allowedgroups).
 
 ## Cert
-| Configuration Setting | Environment Variable                |
-|-----------------------|-------------------------------------|
-| Email                 | NGINX_UI_CERT_EMAIL                 |
-| CADir                 | NGINX_UI_CERT_CA_DIR                |
-| RenewalInterval       | NGINX_UI_CERT_RENEWAL_INTERVAL      |
-| RecursiveNameservers  | NGINX_UI_CERT_RECURSIVE_NAMESERVERS |
-| HTTPChallengePort     | NGINX_UI_CERT_HTTP_CHALLENGE_PORT   |
+| Configuration Setting  | Environment Variable                    |
+|------------------------|-----------------------------------------|
+| Email                  | NGINX_UI_CERT_EMAIL                     |
+| CADir                  | NGINX_UI_CERT_CA_DIR                    |
+| RenewalInterval        | NGINX_UI_CERT_RENEWAL_INTERVAL          |
+| RenewAfterIssuanceDays | NGINX_UI_CERT_RENEW_AFTER_ISSUANCE_DAYS |
+| RecursiveNameservers   | NGINX_UI_CERT_RECURSIVE_NAMESERVERS     |
+| HTTPChallengePort      | NGINX_UI_CERT_HTTP_CHALLENGE_PORT       |
 
 ## Cluster
 | Configuration Setting | Environment Variable  |

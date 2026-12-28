@@ -16,6 +16,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/basic_auth"
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -115,10 +116,16 @@ func (s *passwordNodeServer) batchCount() int {
 
 func usePasswordNode(t *testing.T) (*passwordNodeServer, *model.Node, *model.BasicAuthFile) {
 	t.Helper()
+	return usePasswordNodeWithDatabase(t, "")
+}
+
+// usePasswordNodeWithDatabase is usePasswordNode with parameters for the DSN.
+func usePasswordNodeWithDatabase(t *testing.T, parameters string) (*passwordNodeServer, *model.Node, *model.BasicAuthFile) {
+	t.Helper()
 	withConfDir(t, map[string]string{"nginx.conf": "events {}\n"})
 	// Pushes and retries use the database while a test changes it, so it is a
 	// file like in production: see testdb.DSN.
-	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "password-queue.db")), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "password-queue.db")+parameters), &gorm.Config{})
 	require.NoError(t, err)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
@@ -216,6 +223,68 @@ func TestFailedPasswordPushIsReportedAndRetried(t *testing.T) {
 	list = notifications(t)
 	require.Len(t, list, 2)
 	assert.Equal(t, model.NotificationSuccess, list[1].Type)
+}
+
+// lockDatabase makes every other write fail until release is called.
+func lockDatabase(t *testing.T) (release func()) {
+	t.Helper()
+	tx := model.UseDB().Begin()
+	require.NoError(t, tx.Error)
+	require.NoError(t, tx.Exec("DELETE FROM external_notifies").Error)
+	release = sync.OnceFunc(func() { assert.NoError(t, tx.Rollback().Error) })
+	t.Cleanup(release)
+	return release
+}
+
+func TestFailureIsReportedOnceTheDatabaseIsFree(t *testing.T) {
+	server, node, _ := usePasswordNodeWithDatabase(t, "?_busy_timeout=20")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	notification.Init(ctx)
+
+	server.setDown(true)
+	release := lockDatabase(t)
+	require.Error(t, pushStaff(node))
+	// The next failure does not add a second notification to the waiting one.
+	passwordPushes.retry(node.ID)
+	assert.Empty(t, notifications(t))
+	passwordPushes.mu.Lock()
+	pending := *passwordPushes.nodes[node.ID].pending["staff"]
+	passwordPushes.mu.Unlock()
+	assert.Equal(t, pendingPassword{isReporting: true}, pending, "a waiting notification is not a report yet")
+
+	release()
+	isReported := func() bool {
+		passwordPushes.mu.Lock()
+		defer passwordPushes.mu.Unlock()
+		return passwordPushes.nodes[node.ID].pending["staff"].isReported
+	}
+	require.Eventually(t, isReported, 10*time.Second, 5*time.Millisecond)
+	passwordPushes.retry(node.ID)
+	list := notifications(t)
+	require.Len(t, list, 1)
+	assert.Equal(t, model.NotificationError, list[0].Type)
+
+	server.setDown(false)
+	passwordPushes.retry(node.ID)
+	// The queue may still be finishing the first notification.
+	require.Eventually(t, func() bool { return len(notifications(t)) == 2 }, 10*time.Second, 5*time.Millisecond)
+	assert.Equal(t, model.NotificationSuccess, notifications(t)[1].Type)
+}
+
+func TestFailureWhoseNotificationIsLostIsReportedAgain(t *testing.T) {
+	server, node, _ := usePasswordNodeWithDatabase(t, "?_busy_timeout=20")
+	server.setDown(true)
+	// The notification package does not retry here, as after a shutdown.
+	release := lockDatabase(t)
+	require.Error(t, pushStaff(node))
+	release()
+	assert.Empty(t, notifications(t))
+
+	passwordPushes.retry(node.ID)
+	assert.Len(t, notifications(t), 1)
+	passwordPushes.retry(node.ID)
+	assert.Len(t, notifications(t), 1)
 }
 
 func TestPasswordRetriesEnd(t *testing.T) {

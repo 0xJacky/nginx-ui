@@ -228,10 +228,10 @@ func TestShouldRenewACMECertificateRenewsShortLifetimeAtMidpoint(t *testing.T) {
 		NotAfter:  notBefore.Add(160 * time.Hour),
 	}
 
-	if shouldRenewACMECertificate(info, notBefore.Add(79*time.Hour), 7) {
+	if shouldRenewACMECertificate(nil, info, notBefore.Add(79*time.Hour), RenewalPolicy{ThresholdDays: 7}) {
 		t.Fatal("certificate renewed before half of its lifetime elapsed")
 	}
-	if !shouldRenewACMECertificate(info, notBefore.Add(80*time.Hour), 7) {
+	if !shouldRenewACMECertificate(nil, info, notBefore.Add(80*time.Hour), RenewalPolicy{ThresholdDays: 7}) {
 		t.Fatal("certificate not renewed at half of its lifetime")
 	}
 }
@@ -243,10 +243,10 @@ func TestShouldRenewACMECertificateUsesRemainingValidityThreshold(t *testing.T) 
 		NotAfter:  notBefore.Add(90 * 24 * time.Hour),
 	}
 
-	if shouldRenewACMECertificate(info, info.NotAfter.Add(-31*24*time.Hour), 30) {
+	if shouldRenewACMECertificate(nil, info, info.NotAfter.Add(-31*24*time.Hour), RenewalPolicy{ThresholdDays: 30}) {
 		t.Fatal("normal certificate renewed with more than the configured validity remaining")
 	}
-	if !shouldRenewACMECertificate(info, info.NotAfter.Add(-30*24*time.Hour), 30) {
+	if !shouldRenewACMECertificate(nil, info, info.NotAfter.Add(-30*24*time.Hour), RenewalPolicy{ThresholdDays: 30}) {
 		t.Fatal("normal certificate not renewed at the remaining-validity threshold")
 	}
 }

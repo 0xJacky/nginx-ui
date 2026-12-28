@@ -4,8 +4,8 @@ package middleware
 // responses the node proxies rewrite or refuse for service tokens: those
 // redacted for every service token, those redacted or refused for read-only
 // tokens, including the searched lists refused from a child that cannot
-// withhold its secret files, and the WebSocket feeds refused to read-only
-// tokens.
+// withhold its secret files, and the WebSocket feeds refused to or redacted
+// for read-only tokens.
 func ProxyServiceTokenRedactedRoutes() (allTokens, readOnly, refusedFeeds map[string]bool) {
 	allTokens, readOnly, refusedFeeds = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for route := range serviceTokenRedactedResponseFields {
@@ -20,6 +20,9 @@ func ProxyServiceTokenRedactedRoutes() (allTokens, readOnly, refusedFeeds map[st
 	for route := range readOnlyServiceTokenSearchedLists {
 		readOnly[route] = true
 	}
+	for route := range readOnlyServiceTokenRedactedProxyWebSockets {
+		refusedFeeds[route] = true
+	}
 	for route := range readOnlyServiceTokenRefusedProxyWebSockets {
 		refusedFeeds[route] = true
 	}
@@ -33,3 +36,6 @@ const ProxyReadOnlyServiceTokenQuery = proxyReadOnlyServiceTokenQuery
 // SecretFilesWithheldHeader lets tests stand in for a child node that confirms,
 // or does not confirm, that it withheld its secret files.
 const SecretFilesWithheldHeader = secretFilesWithheldHeader
+
+// ResetRegisteredRoutes forgets the routes of UseRegisteredRoutes.
+func ResetRegisteredRoutes() { registeredRoutes.Store(nil) }

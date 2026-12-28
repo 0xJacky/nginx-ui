@@ -9,6 +9,7 @@ export type CertAdvisoryRuleId
     | 'client_auth_eku_removed'
     | 'validation_unavailable'
     | 'renewal_interval_too_long'
+    | 'renew_after_issuance_too_short'
 
 /** Rule id of an ignore that covers every advisory of one certificate. */
 export const CERT_ADVISORY_RULE_ALL = '*'
@@ -71,6 +72,10 @@ export interface CertAdvisoryDetails {
   max_threshold_days?: number
   validity_days?: number
   stage_date?: string
+  /** renew_after_issuance_too_short */
+  renew_after_days?: number
+  min_renew_after_days?: number
+  /** Rules about the node: the certificates it concerns. */
   cert_ids?: number[]
 }
 

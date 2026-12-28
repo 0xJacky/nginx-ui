@@ -25,8 +25,8 @@ func restoreOIDCSettings(t *testing.T) {
 }
 
 // issueOIDCCallbackJSON posts an auth-code callback payload as JSON with a
-// matching oidc_state cookie and returns the recorder, mirroring the browser
-// path the issue reproduces.
+// oidc_state cookie of oidcTestLogin and returns the recorder, mirroring the
+// browser path the issue reproduces.
 func issueOIDCCallbackJSON(t *testing.T, code, state string) *httptest.ResponseRecorder {
 	t.Helper()
 
@@ -36,7 +36,7 @@ func issueOIDCCallbackJSON(t *testing.T, code, state string) *httptest.ResponseR
 	body := bytes.NewBufferString(fmt.Sprintf(`{"code":%q,"state":%q}`, code, state))
 	req := httptest.NewRequest(http.MethodPost, "/api/oidc_callback", body)
 	req.Header.Set("Content-Type", "application/json")
-	req.AddCookie(&http.Cookie{Name: "oidc_state", Value: state})
+	req.AddCookie(&http.Cookie{Name: "oidc_state", Value: oidcTestLogin.Secret()})
 
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
@@ -58,10 +58,9 @@ func TestOIDCCallbackAcceptsLongAuthorizationCode(t *testing.T) {
 	*settings.OIDCSettings = settings.OIDC{}
 	gin.SetMode(gin.TestMode)
 
-	const state = "nginx-ui-oidc_test123"
 	longCode := strings.Repeat("a", 1300)
 
-	recorder := issueOIDCCallbackJSON(t, longCode, state)
+	recorder := issueOIDCCallbackJSON(t, longCode, oidcTestState)
 
 	require.Equal(t, http.StatusInternalServerError, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "OIDC is not configured")
@@ -76,7 +75,7 @@ func TestOIDCCallbackStillReportsMissingCode(t *testing.T) {
 	*settings.OIDCSettings = settings.OIDC{}
 	gin.SetMode(gin.TestMode)
 
-	recorder := issueOIDCCallbackJSON(t, "", "nginx-ui-oidc_test123")
+	recorder := issueOIDCCallbackJSON(t, "", oidcTestState)
 
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 	assert.Contains(t, recorder.Body.String(), "Missing code or state")

@@ -2,7 +2,6 @@ package stream
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -113,10 +112,7 @@ func syncEnable(ctx context.Context, name string) {
 // after that same node accepts the configuration, avoiding an N-by-N broadcast.
 func syncEnableOnNode(name string, node *model.Node) {
 	logger.Infof("Enabling stream on remote node: stream=%q node=%q", name, node.Name)
-	client := nodeauth.NewRestyClient(node)
-	client.SetBaseURL(node.URL)
-	resp, err := client.R().
-		Post(fmt.Sprintf("/api/streams/%s/enable", name))
+	resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "enable", nil)
 	if err != nil {
 		logger.Errorf("Remote stream enable request failed: stream=%q node=%q error=%v", name, node.Name, err)
 		notification.Error("Enable Remote Stream Error", err.Error(), nil)

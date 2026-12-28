@@ -1,10 +1,6 @@
 package user
 
 import (
-	"crypto/rand"
-	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +8,7 @@ import (
 	"os"
 
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 	"github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/casdoor/casdoor-go-sdk/casdoorsdk"
@@ -40,7 +37,8 @@ func CasdoorCallback(c *gin.Context) {
 		return
 	}
 
-	if !validateCasdoorState(c, loginUser.State) {
+	login, ok := resumeCasdoorLogin(c, loginUser.State)
+	if !ok {
 		return
 	}
 
@@ -75,6 +73,16 @@ func CasdoorCallback(c *gin.Context) {
 	claims, err := casdoorsdk.ParseJwtToken(token.AccessToken)
 	if err != nil {
 		cosy.ErrHandler(c, err)
+		return
+	}
+
+	// Casdoor copies the nonce of the authorization request into the access token
+	// in every token format. The SDK has no PKCE, and Casdoor would accept a
+	// verifier for a code that was requested without a challenge.
+	if !login.NonceMatches(claims.Nonce) {
+		c.JSON(http.StatusForbidden, gin.H{
+			"message": ssoNonceError(claims.Nonce),
+		})
 		return
 	}
 
@@ -203,30 +211,27 @@ func casdoorTokenUsername(accessToken string, claims *casdoorsdk.Claims) (userna
 	return claims.Name, "name", ""
 }
 
-func validateCasdoorState(c *gin.Context, loginState string) bool {
-	state, err := c.Cookie(casdoorStateCookie)
+// resumeCasdoorLogin returns the login that the browser started, or answers the
+// request when the state is not from it.
+func resumeCasdoorLogin(c *gin.Context, state string) (login sso.Login, ok bool) {
+	secret, err := c.Cookie(casdoorStateCookie)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": "State cookie not found",
 		})
-		return false
+		return login, false
 	}
 
-	if !constantTimeStateEqual(state, loginState) {
+	login = sso.ResumeLogin(sso.CasdoorStatePrefix, secret)
+	if !login.StateMatches(state) {
 		c.JSON(http.StatusForbidden, gin.H{
 			"message": "State mismatch",
 		})
-		return false
+		return login, false
 	}
 
 	setCasdoorStateCookie(c, "", -1)
-	return true
-}
-
-func constantTimeStateEqual(expected, actual string) bool {
-	expectedHash := sha256.Sum256([]byte(expected))
-	actualHash := sha256.Sum256([]byte(actual))
-	return subtle.ConstantTimeCompare(expectedHash[:], actualHash[:]) == 1
+	return login, true
 }
 
 func setCasdoorStateCookie(c *gin.Context, value string, maxAge int) {
@@ -252,21 +257,14 @@ func GetCasdoorUri(c *gin.Context) {
 		return
 	}
 
-	b := make([]byte, 16)
-	_, err := rand.Read(b)
-	if err != nil {
-		cosy.ErrHandler(c, err)
-		return
-	}
-
-	state := "nginx-ui-casdoor_" + hex.EncodeToString(b)
-	setCasdoorStateCookie(c, state, casdoorStateMaxAge)
+	login := sso.NewLogin(sso.CasdoorStatePrefix)
+	setCasdoorStateCookie(c, login.Secret(), casdoorStateMaxAge)
 
 	encodedRedirectUri := url.QueryEscape(redirectUri)
 
 	c.JSON(http.StatusOK, gin.H{
 		"uri": fmt.Sprintf(
-			"%s/login/oauth/authorize?client_id=%s&response_type=code&redirect_uri=%s&state=%s&scope=read",
-			endpoint, clientId, encodedRedirectUri, state),
+			"%s/login/oauth/authorize?client_id=%s&response_type=code&redirect_uri=%s&state=%s&nonce=%s&scope=read",
+			endpoint, clientId, encodedRedirectUri, login.State(), login.Nonce()),
 	})
 }

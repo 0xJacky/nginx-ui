@@ -66,7 +66,7 @@ Gracias a [JetBrains](https://www.jetbrains.com/?from=nginx-ui) por apoyarnos co
 
 [![Stargazers over time](https://cloud.nginxui.com/stars/0xJacky/nginx-ui.svg)](https://cloud.nginxui.com/stars/0xJacky/nginx-ui.svg)
 
-[English](../../README.md) | Español | [简体中文](README-zh_CN.md) | [繁體中文](README-zh_TW.md) | [Tiếng Việt](README-vi_VN.md) | [日本語](README-ja_JP.md)
+[English](../../README.md) | Español | [简体中文](README-zh_CN.md) | [繁體中文](README-zh_TW.md) | [Tiếng Việt](README-vi_VN.md) | [日本語](README-ja_JP.md) | [العربية](README-ar.md)
 
 <details>
   <summary>Tabla de contenidos</summary>
@@ -202,12 +202,12 @@ Pulse `Control+C` en la terminal para salir de Nginx UI.
 **Ejecutar Nginx UI en segundo plano**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 Detenga Nginx UI con el siguiente comando:
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### Con Systemd

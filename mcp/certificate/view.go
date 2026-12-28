@@ -6,7 +6,6 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/settings"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -40,7 +39,7 @@ type certificateView struct {
 
 func newCertificateView(record *model.Cert) certificateView {
 	info, _ := cert.GetCertInfo(record.SSLCertificatePath)
-	overview := cert.BuildOverview(record, info, time.Now(), settings.CertSettings.GetCertRenewalInterval())
+	overview := cert.BuildOverview(record, info, time.Now(), cert.CurrentRenewalPolicy())
 
 	name := record.Filename
 	if name == "" {

@@ -106,16 +106,12 @@ describe('site editor store', () => {
     release(pendingSites, 'a.conf', siteResponse('a.conf', true))
     await first
 
-    store.dnsLinked = true
-    store.linkedDNSName = 'a.example.com'
     expect(store.advanceMode).toBe(true)
     expect(store.configText).toBe('# a.conf')
 
     const second = store.init('b.conf')
     // The switch must take effect synchronously, before the response lands.
     expect(store.advanceMode).toBe(false)
-    expect(store.dnsLinked).toBe(false)
-    expect(store.linkedDNSName).toBe('')
     expect(store.configText).toBe('')
     expect(store.data.name).toBeUndefined()
     expect(store.filepath).toBe('')

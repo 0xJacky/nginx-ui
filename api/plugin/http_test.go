@@ -12,6 +12,7 @@ import (
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -108,4 +109,32 @@ func TestPluginHTTPRouteRejectsUpgradesFromForeignOrigins(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, pluginHTTPRequestFrom(router, route+"?token="+queryJWT, "", true, ""))
 	// Plain requests are not upgrades and keep working without an Origin.
 	assert.Equal(t, http.StatusNotFound, pluginHTTPRequestFrom(router, route, "Bearer "+jwt, false, ""))
+}
+
+// A controller relays the upgrade of a browser with the browser's origin, so
+// the origin counts only for a caller that is not an authenticated node.
+func TestPluginHTTPRouteAcceptsUpgradesRelayedByNodes(t *testing.T) {
+	router, jwt, _ := setupHTTPRouteAuth(t)
+	previousSecret := settings.NodeSettings.Secret
+	settings.NodeSettings.Secret = "plugin-http-route-node-secret"
+	t.Cleanup(func() { settings.NodeSettings.Secret = previousSecret })
+
+	relay := func(nodeSecret, authorization string) int {
+		request := httptest.NewRequest(http.MethodGet, "/api/plugins/com.example.demo/http/events", nil)
+		request.Header.Set("Origin", "https://controller.example")
+		request.Header.Set("Connection", "Upgrade")
+		request.Header.Set("Upgrade", "websocket")
+		request.Header.Set("X-Node-Secret", nodeSecret)
+		if authorization != "" {
+			request.Header.Set("Authorization", authorization)
+		}
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		return response.Code
+	}
+
+	assert.Equal(t, http.StatusNotFound, relay(settings.NodeSettings.Secret, ""))
+	assert.Equal(t, http.StatusForbidden, relay("wrong", ""))
+	assert.Equal(t, http.StatusForbidden, relay("wrong", "Bearer "+jwt))
+	assert.Equal(t, http.StatusForbidden, relay("", "Bearer "+jwt))
 }

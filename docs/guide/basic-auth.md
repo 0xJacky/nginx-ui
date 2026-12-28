@@ -121,6 +121,8 @@ old passwords may still work there**. Nginx UI tries again after 30 seconds and
 then at growing intervals for about 80 minutes, and starts over when the node
 comes back online. A disabled node is updated after it is enabled again, without
 a notification before that. Another notification tells you when the node is up to date.
+A notification that cannot be stored because the database of Nginx UI is locked
+follows once the database is free again. Nginx UI gives up after about an hour.
 
 The retries end when Nginx UI is restarted. Synchronize the site to the node, or
 change a user of the file, to send it again.

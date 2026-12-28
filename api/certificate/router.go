@@ -32,6 +32,9 @@ func InitCertificateRouter(r *gin.RouterGroup) {
 		o.POST("certs/:id", ModifyCert)
 		o.DELETE("certs/:id", RemoveCert)
 		o.POST("certs/:id/auto_renewal", SetCertAutoRenewal)
+		// The listing prepares the change, so it needs what the change needs.
+		o.GET("certs/:id/replace_targets", GetReplaceTargets)
+		o.POST("certs/:id/replace", ReplaceOnTargets)
 		o.POST("certs/:id/advisories/:rule_id/fix", FixCertAdvisory)
 		o.POST("cert_advisories/ignores", AddCertAdvisoryIgnore)
 		o.DELETE("cert_advisories/ignores/:id", RemoveCertAdvisoryIgnore)

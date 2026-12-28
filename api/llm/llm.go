@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/llm"
+	"github.com/0xJacky/Nginx-UI/internal/transport"
 	"github.com/gin-gonic/gin"
 	"github.com/sashabaranov/go-openai"
 	"github.com/uozi-tech/cosy"
@@ -91,7 +92,7 @@ func MakeChatCompletionRequest(c *gin.Context) {
 		c.Stream(func(w io.Writer) bool {
 			c.SSEvent("message", gin.H{
 				"type":    "error",
-				"content": err.Error(),
+				"content": transport.ProxyErrorDetail(err),
 			})
 			return false
 		})

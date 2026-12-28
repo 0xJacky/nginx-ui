@@ -5,7 +5,7 @@ description="Nginx UI - Yet another WebUI for Nginx"
 supervisor=supervise-daemon
 pidfile="/run/${RC_SVCNAME}.pid"
 command="/usr/local/bin/nginx-ui"
-command_args="serve --config /usr/local/etc/nginx-ui/app.ini --pidfile ${pidfile}"
+command_args="serve --config /usr/local/etc/nginx-ui/app.ini"
 command_user="root:root"
 
 extra_commands="status"

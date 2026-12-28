@@ -9,6 +9,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -23,10 +24,12 @@ type WebSocketMessage struct {
 
 // Client represents a WebSocket client connection
 type Client struct {
-	conn   *websocket.Conn
-	send   chan WebSocketMessage
-	ctx    context.Context
-	cancel context.CancelFunc
+	conn *websocket.Conn
+	// readOnly marks a client that must not get stored secrets.
+	readOnly bool
+	send     chan WebSocketMessage
+	ctx      context.Context
+	cancel   context.CancelFunc
 }
 
 // Hub maintains the set of active clients and broadcasts messages to them
@@ -151,10 +154,11 @@ func Bus(c *gin.Context) {
 	defer cancel()
 
 	client := &Client{
-		conn:   ws,
-		send:   make(chan WebSocketMessage, 1024), // Increased buffer size
-		ctx:    ctx,
-		cancel: cancel,
+		conn:     ws,
+		readOnly: internalmcp.IsReadOnlyServiceTokenRequest(c),
+		send:     make(chan WebSocketMessage, 1024), // Increased buffer size
+		ctx:      ctx,
+		cancel:   cancel,
 	}
 
 	hub := GetHub()
@@ -201,6 +205,14 @@ func (c *Client) writePump() {
 				return
 			}
 
+			if c.readOnly {
+				data, err := internalmcp.RedactedJSON(message.Data, internalmcp.RedactEvent)
+				if err != nil {
+					logger.Error("Failed to redact message:", err)
+					continue
+				}
+				message.Data = data
+			}
 			if err := c.conn.WriteJSON(message); err != nil {
 				logger.Error("Failed to write message:", err)
 				if helper.IsUnexpectedWebsocketError(err) {

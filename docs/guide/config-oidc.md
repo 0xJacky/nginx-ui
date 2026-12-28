@@ -6,6 +6,13 @@ Login is done through the IdP's authorization code flow. Nginx UI opens your bro
 
 To use accounts from LDAP or Active Directory, see [LDAP and Active Directory](./ldap-through-oidc).
 
+A login must be finished in the browser that started it, within five minutes of opening the login page. Nginx UI keeps a secret in a cookie of that browser and sends the provider values derived from it:
+
+- a `nonce`, which the provider must return in the ID token. OpenID Connect requires this of every provider. A login without it, or with the one of another login, is refused.
+- a PKCE challenge (`S256`), when the provider lists `S256` under `code_challenge_methods_supported` in its `/.well-known/openid-configuration`. Other providers work without PKCE; there the `nonce` alone ties the login to the browser.
+
+Nothing has to be configured for this. A login that was in progress while Nginx UI was upgraded is refused once; start it again from the login page.
+
 ## Endpoint
 - Type: `string`
 
@@ -28,7 +35,9 @@ The application (client) secret. Keep it secret.
 The URL the provider redirects to after login, for example `https://nginx-ui.example.com/`.
 It must match one of the redirect URIs registered on the provider side.
 
-Point it at the Nginx UI root, not at `/api/oidc_callback`: the provider sends the browser back to the UI, and the login page then posts the code and state to `/api/oidc_callback` itself. Using the API path as the redirect URI returns 404.
+Point it at the Nginx UI root: the provider sends the browser back to the UI, and the login page then posts the code and state to `/api/oidc_callback` itself.
+
+The API path works too, for example `https://nginx-ui.example.com/api/oidc_callback`, written without a trailing slash. Nginx UI then finishes the login first and sends the browser on to the login page.
 
 ## Scopes
 - Type: `string`

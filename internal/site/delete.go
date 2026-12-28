@@ -2,7 +2,6 @@ package site
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 
@@ -111,10 +110,7 @@ func dispatchSyncDelete(ctx context.Context, name string) {
 					logger.Errorf("%s\n%s", err, buf)
 				}
 			}()
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				Delete(fmt.Sprintf("/api/sites/%s", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodDelete, "sites", name, "", nil)
 			if err != nil {
 				notification.Error("Delete Remote Site Error", err.Error(), nil)
 				return

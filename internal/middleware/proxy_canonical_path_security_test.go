@@ -338,7 +338,7 @@ func TestProxyForwardsCanonicalPaths(t *testing.T) {
 	for _, node := range nodes {
 		for _, tc := range passthrough {
 			t.Run(node.name+" "+tc.method+" "+tc.target, func(t *testing.T) {
-				res := f.send(t, tc.method, tc.target, f.writeToken, "", node.id, tc.body)
+				res := f.send(t, tc.method, tc.target, f.jwt, "", node.id, tc.body)
 				require.Equal(t, http.StatusOK, res.Code, res.Body.String())
 				var seen childRequest
 				require.NoError(t, json.Unmarshal(res.Body.Bytes(), &seen))
@@ -357,7 +357,7 @@ func TestProxyForwardsCanonicalPaths(t *testing.T) {
 		}
 
 		t.Run(node.name+" websocket", func(t *testing.T) {
-			conn, res, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed%20one?topic=a%2Fb", f.writeToken, node.id)
+			conn, res, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed%20one?topic=a%2Fb", f.jwt, node.id)
 			require.NoError(t, err)
 			defer conn.Close()
 			require.Equal(t, http.StatusSwitchingProtocols, res.StatusCode)
@@ -415,14 +415,16 @@ func TestProxyCanonicalPathRule(t *testing.T) {
 		{"/x/", false},
 		{"/a%20b", false},
 		{"/a%25b", false},
+		{"/a/%252e%252e/b", false},
 		{"/caf%C3%A9", false},
 		{"/a+b;c=d,e", false},
 	} {
 		t.Run(tc.suffix, func(t *testing.T) {
 			f.resetChild()
-			res := f.send(t, http.MethodGet, prefix+tc.suffix, f.writeToken, "", f.pairedNodeID, "")
+			res := f.send(t, http.MethodGet, prefix+tc.suffix, f.jwt, "", f.pairedNodeID, "")
 			if tc.refused {
 				requireProxyPathRefused(t, res)
+				requireProxyPathRefused(t, f.send(t, http.MethodGet, prefix+tc.suffix, f.writeToken, "", f.pairedNodeID, ""))
 				require.Empty(t, f.childSeen(), "the request reached the child node")
 				return
 			}

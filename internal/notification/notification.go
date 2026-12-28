@@ -7,12 +7,22 @@ import (
 	"github.com/0xJacky/Nginx-UI/model"
 )
 
+// The functions below keep a reference to details, since a notification may be
+// stored later. Callers must not change details after the call.
+
 func Info(title string, content string, details any) {
 	push(model.NotificationInfo, title, content, details)
 }
 
 func Error(title string, content string, details any) {
 	push(model.NotificationError, title, content, details)
+}
+
+// ErrorWithResult is Error for callers that must know whether the notification
+// was stored. report is called once, possibly much later and from another
+// goroutine: a locked database delays the write.
+func ErrorWithResult(title string, content string, details any, report func(isStored bool)) {
+	pushWithExternalTargets(model.NotificationError, title, content, details, nil, false, report)
 }
 
 func Warning(title string, content string, details any) {

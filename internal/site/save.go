@@ -2,7 +2,6 @@ package site
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -224,6 +223,28 @@ func WaitForSync() {
 	pendingSyncs.Wait()
 }
 
+// SyncSaved replicates the site file as it is on disk now to its sync nodes,
+// as Save does after a successful save, and returns when every node answered.
+// It is for a caller that wrote the file itself. The file is read under the
+// apply lock, so the nodes never get content a running save may still take
+// back. The caller must not hold the lock.
+func SyncSaved(ctx context.Context, name string) error {
+	path, err := ResolveAvailablePath(name)
+	if err != nil {
+		return err
+	}
+	content, err := func() ([]byte, error) {
+		release := config.LockApply()
+		defer release()
+		return nginx.ReadFile(path)
+	}()
+	if err != nil {
+		return err
+	}
+	syncSave(ctx, name, string(content))
+	return nil
+}
+
 func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
@@ -246,16 +267,12 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving site to remote node: site=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				SetBody(map[string]interface{}{
-					"content":     content,
-					"overwrite":   true,
-					"post_action": postSyncAction,
-					"namespace":   namespaceName,
-				}).
-				Post(fmt.Sprintf("/api/sites/%s", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "", map[string]interface{}{
+				"content":     content,
+				"overwrite":   true,
+				"post_action": postSyncAction,
+				"namespace":   namespaceName,
+			})
 			if err != nil {
 				logger.Errorf("Remote site save request failed: site=%q node=%q error=%v", name, node.Name, err)
 				notification.Error("Save Remote Site Error", err.Error(), nil)

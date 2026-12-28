@@ -66,7 +66,7 @@ Cảm ơn [JetBrains](https://www.jetbrains.com/?from=nginx-ui) đã hỗ trợ 
 
 [![Stargazers over time](https://cloud.nginxui.com/stars/0xJacky/nginx-ui.svg)](https://cloud.nginxui.com/stars/0xJacky/nginx-ui.svg)
 
-[English](../../README.md) | [Español](README-es.md) | [简体中文](README-zh_CN.md) | [繁體中文](README-zh_TW.md) | Tiếng Việt | [日本語](README-ja_JP.md)
+[English](../../README.md) | [Español](README-es.md) | [简体中文](README-zh_CN.md) | [繁體中文](README-zh_TW.md) | Tiếng Việt | [日本語](README-ja_JP.md) | [العربية](README-ar.md)
 
 <details>
   <summary>Mục lục</summary>
@@ -202,12 +202,12 @@ Nhấn `Control+C` trong terminal để thoát Nginx UI.
 **Chạy nền (Background)**
 
 ```shell
-nohup ./nginx-ui -config app.ini &
+nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 ```
 Dừng Nginx UI bằng lệnh sau:
 
 ```shell
-kill -9 $(ps -aux | grep nginx-ui | grep -v grep | awk '{print $2}')
+kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 #### Chạy với Systemd

@@ -244,12 +244,11 @@ msgstr ""
 "потрібно отримати сертифікат. Підтримується кілька доменів."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
-"Сертифікат домену перевіряється кожні 30 хвилин і оновлюється, коли його "
-"залишковий термін дії досягає порогового значення, налаштованого в "
-"параметрах."
+"Сертифікат домену перевіряється кожні 30 хвилин і оновлюється відповідно до "
+"налаштувань сертифікатів."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1411,6 +1410,9 @@ msgstr "На цьому сайті ще немає locations."
 msgid "Done"
 msgstr "Готово"
 
+msgid "Unavailable"
+msgstr "Недоступно"
+
 msgid "Unknown"
 msgstr "Невідомо"
 
@@ -1666,6 +1668,16 @@ msgid ""
 msgstr ""
 "Інтервал оновлення %{days} дн. завеликий для сертифікатів із терміном дії %"
 "{validity} дн., які Let's Encrypt видає з %{date}"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "Надто часте оновлення сертифікатів"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"Сертифікати оновлюються через %{days} дн. після випуску, через що можна "
+"досягти лімітів частоти запитів Let's Encrypt"
 
 msgid "Sync Password File Success"
 msgstr "Файл паролів синхронізовано"
@@ -2985,6 +2997,60 @@ msgstr "Сертифікат не має попередження {0}"
 msgid "Database is not initialized"
 msgstr "База даних не ініціалізована"
 
+msgid "Select at least one certificate to replace"
+msgstr "Виберіть принаймні один сертифікат для заміни"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Неприпустимий або повторний сайт чи потік: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Вибраний сертифікат у {0} не можна замінити"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Виберіть лише один сертифікат на блок сервера в {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"Нічого не змінено, бо після перегляду змінилося таке: {0}; перевірте ще раз"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"Нічого не змінено: сертифікат не підтверджено для цих імен серверів: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "Сертифікат видано для іншого вузла, тут його використати не можна"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "Сертифікат не можна використати: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "Термін дії сертифіката минув або ще не почався"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "Нічого не змінено: конфігурацію {0} відхилено: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "Нічого не змінено: не вдалося створити резервну копію {0}: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "Не вдалося записати {0}, усі файли відновлено: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr "Перевірка конфігурації Nginx не пройшла, усі файли відновлено: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "Не вдалося перезавантажити Nginx, усі файли відновлено: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"Зміна не вдалася, і не все вдалося відновити, перевірте конфігурацію: {0}"
+
 msgid "Filename is empty"
 msgstr "Назва файлу порожня"
 
@@ -3640,6 +3706,11 @@ msgid ""
 msgstr ""
 "Файли конфігурації на цьому віддаленому вузлі приховано від токенів служби "
 "лише для читання, доки вузол не буде оновлено"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6720,6 +6791,9 @@ msgstr "Перевірка DNS-01 недоступна"
 msgid "Renewal threshold is too long for shorter lifetimes"
 msgstr "Поріг оновлення завеликий для скорочених термінів дії"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "Сертифікати оновлюються надто рано після випуску"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6788,6 +6862,22 @@ msgstr ""
 "більшого за половину терміну дії, сертифікати оновлюються значно раніше, ніж "
 "потрібно."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"Сертифікати оновлюються через %{days} дн. після випуску. Let's Encrypt "
+"випускає не більше 5 сертифікатів для одного набору доменів за 7 днів, тому "
+"за такої частоти в оновленні може бути відмовлено."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt випускає не більше 5 сертифікатів для одного набору доменів за "
+"7 днів, тому за надто частих оновлень може бути відмовлено."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "Вимкніть OCSP Must Staple і видайте сертифікат заново."
 
@@ -6828,6 +6918,13 @@ msgstr ""
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "Зменште поріг оновлення сертифікатів у налаштуваннях."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"Встановіть у налаштуваннях для параметра «Оновлення після випуску» "
+"щонайменше %{days} дн. або 0, щоб вимкнути його."
 
 msgid "Takes effect on %{date}"
 msgstr "Набуває чинності %{date}"
@@ -6970,6 +7067,9 @@ msgstr "Не вдалося оновити"
 
 msgid "Needs action"
 msgstr "Потребує дій"
+
+msgid "Replace on sites/streams"
+msgstr "Замінити на сайтах/потоках"
 
 msgid "Failed to scan certificates"
 msgstr "Не вдалося просканувати сертифікати"
@@ -7136,6 +7236,12 @@ msgstr[1] ""
 msgstr[2] ""
 "Поріг оновлення — %{threshold} дн. Він діє для %{count} сертифікатів Let's "
 "Encrypt."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "Діє для %{count} сертифіката Let's Encrypt."
+msgstr[1] "Діє для %{count} сертифікатів Let's Encrypt."
+msgstr[2] "Діє для %{count} сертифікатів Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -7610,6 +7716,111 @@ msgstr "Оновити сертифікат"
 
 msgid "Renew"
 msgstr "Оновити"
+
+msgid "Site or stream"
+msgstr "Сайт або потік"
+
+msgid "Certificate in use"
+msgstr "Сертифікат, що використовується"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Сертифікат замінено на %{count} сайті або потоці"
+msgstr[1] "Сертифікат замінено на %{count} сайтах і потоках"
+msgstr[2] "Сертифікат замінено на %{count} сайтах і потоках"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Вибрані сайти й потоки завантажуватимуть цей сертифікат:"
+
+msgid "The certificates were not replaced"
+msgstr "Сертифікати не замінено"
+
+msgid "No site or stream loads a certificate"
+msgstr "Жоден сайт або потік не завантажує сертифікат"
+
+msgid "Already uses this certificate"
+msgstr "Уже використовує цей сертифікат"
+
+msgid "Not valid for: %{names}"
+msgstr "Не дійсний для: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "Сертифікат не дійсний для: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr "Усе одно замінити; браузери показуватимуть попередження для цих імен"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Усі файли змінюються разом. Якщо перевірка конфігурації або перезавантаження "
+"Nginx не вдасться, кожному файлу буде повернуто попередній вміст."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"Деякі файли не завантажуються Nginx цього вузла, тому він не може їх "
+"перевірити."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Файли з вузлами синхронізації потім надсилаються на ці вузли. Кожен вузол "
+"сам перевіряє свою копію, і помилка там не скасовує зміну тут."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "Не можна порівняти із сертифікатом: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Переглянути зміни (%{count})"
+
+msgid "Replace"
+msgstr "Замінити"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Задано у включеному файлі, який можуть використовувати інші файли. Змініть "
+"там."
+
+msgid "The path contains a variable"
+msgstr "Шлях містить змінну"
+
+msgid "The value is not a file path"
+msgstr "Значення не є шляхом до файлу"
+
+msgid "The server block has no key for this certificate"
+msgstr "У блоці сервера немає ключа для цього сертифіката"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr "Задано поза блоком сервера, тому діє й для інших сайтів"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"У блоці сервера залишається інший сертифікат із тим самим типом ключа, що й "
+"у нового. Nginx використовує лише один на кожен тип ключа."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr ""
+"У блоці сервера залишається інший сертифікат, тип ключа якого не вдається "
+"прочитати"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "Сайт у режимі технічного обслуговування. Спочатку вимкніть його."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Цей сайт створює Ingress. Змініть Ingress."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx завантажує копію цього файлу, а не посилання на нього"
+
+msgid "The file cannot be read or parsed"
+msgstr "Не вдалося прочитати або розібрати файл"
 
 msgid "Retry"
 msgstr "Повторити"
@@ -10465,6 +10676,11 @@ msgstr ""
 "Цільовий вузол відхилив запит на оновлення автентифікації. Перевірте журнали "
 "цільового вузла перед повторною спробою."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "Цільовий вузол повернув недійсну відповідь сполучення."
 
@@ -10795,6 +11011,18 @@ msgid ""
 msgstr ""
 "Оновлювати сертифікати, коли залишковий термін їх дії менший або дорівнює "
 "цьому значенню."
+
+msgid "Renew After Issuance"
+msgstr "Оновлення після випуску"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"Оновлювати сертифікати також через вказану кількість днів після випуску, "
+"навіть якщо поріг ще не досягнуто. 0 вимикає цю функцію. За значення менше 7 "
+"днів оновлення можуть досягти лімітів частоти запитів центру сертифікації."
 
 msgid "Plugin System"
 msgstr "Система плагінів"
@@ -12899,6 +13127,9 @@ msgstr "Оновлення"
 msgid "Days"
 msgstr "Дні"
 
+msgid "Enter a number of days between 0 and 365"
+msgstr "Введіть кількість днів від 0 до 365"
+
 msgid "This notification is disabled"
 msgstr "Це сповіщення вимкнено"
 
@@ -14063,9 +14294,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Замінити і зберегти"
 
-msgid "Replace"
-msgstr "Замінити"
-
 msgid "Configuration regenerated"
 msgstr "Конфігурацію перегенеровано"
 
@@ -15119,9 +15347,6 @@ msgstr[0] "%{count} плагін"
 msgstr[1] "%{count} плагіни"
 msgstr[2] "%{count} плагінів"
 
-msgid "Unavailable"
-msgstr "Недоступно"
-
 msgid "Invalid address"
 msgstr "Недійсна адреса"
 
@@ -15242,9 +15467,6 @@ msgstr "Плагін"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Не вдалося завантажити матрицю плагінів"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Плагін синхронізовано з вузлами: %{count}"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Не вдалося синхронізувати плагін"
@@ -15487,8 +15709,18 @@ msgstr "Перевірку налаштувань пройдено"
 msgid "Settings test failed"
 msgstr "Перевірку налаштувань не пройдено"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Жоден із вибраних вузлів не ввімкнено. Увімкніть один із них або виберіть "
+"інший вузол."
+
 msgid "Sync %{name} to nodes"
 msgstr "Синхронізувати %{name} з вузлами"
+
+msgid "Disabled nodes are skipped."
+msgstr "Вимкнені вузли пропускаються."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15523,6 +15755,15 @@ msgstr "Також синхронізувати налаштування пла�
 
 msgid "Nodes: %{target}"
 msgstr "Вузли: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "Плагін не синхронізовано з жодним вузлом"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Плагін синхронізовано з вузлами: %{count}"
+
+msgid "Skipped: node disabled"
+msgstr "Пропущено: вузол вимкнено"
 
 msgctxt "list separator"
 msgid ", "
@@ -16161,6 +16402,30 @@ msgstr "Одна панель"
 
 msgid "Split view"
 msgstr "Розділений вигляд"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "Сертифікат домену перевіряється кожні 30 хвилин і оновлюється, коли його "
+#~ "залишковий термін дії досягає порогового значення, налаштованого в "
+#~ "параметрах."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Вимкнені сайти й потоки теж змінюються, але Nginx не може їх перевірити."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "У блоці сервера є інший сертифікат із тим самим типом ключа, що й у "
+#~ "нового. Замініть його."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "Не вдалося розібрати файл"
 
 #~ msgid "Required Settings"
 #~ msgstr "Обов'язкові налаштування"

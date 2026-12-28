@@ -46,7 +46,7 @@ func TestBuildOverviewStates(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := BuildOverview(test.cert, test.info, now, 30)
+			got := BuildOverview(test.cert, test.info, now, RenewalPolicy{ThresholdDays: 30})
 			if got.State != test.state {
 				t.Fatalf("state = %q, want %q", got.State, test.state)
 			}
@@ -58,7 +58,7 @@ func TestBuildOverviewDaysAndRenewAt(t *testing.T) {
 	now := time.Date(2026, time.September, 29, 12, 0, 0, 0, time.UTC)
 	info := &Info{NotBefore: now.Add(-28 * 24 * time.Hour), NotAfter: now.Add(62*24*time.Hour + time.Hour)}
 
-	got := BuildOverview(&model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01}, info, now, 30)
+	got := BuildOverview(&model.Cert{AutoCert: model.AutoCertEnabled, ChallengeMethod: HTTP01}, info, now, RenewalPolicy{ThresholdDays: 30})
 	if got.DaysLeft == nil || *got.DaysLeft != 62 {
 		t.Fatalf("days left = %v, want 62", got.DaysLeft)
 	}
@@ -69,7 +69,7 @@ func TestBuildOverviewDaysAndRenewAt(t *testing.T) {
 		t.Fatalf("renewal method = %q", got.RenewalMethod)
 	}
 
-	manual := BuildOverview(&model.Cert{AutoCert: model.AutoCertDisabled}, info, now, 30)
+	manual := BuildOverview(&model.Cert{AutoCert: model.AutoCertDisabled}, info, now, RenewalPolicy{ThresholdDays: 30})
 	if manual.RenewAt != nil {
 		t.Fatal("a certificate without automatic renewal has no renewal date")
 	}
@@ -77,7 +77,7 @@ func TestBuildOverviewDaysAndRenewAt(t *testing.T) {
 		t.Fatalf("renewal method = %q, want upload", manual.RenewalMethod)
 	}
 
-	expired := BuildOverview(&model.Cert{}, &Info{NotAfter: now.Add(-36 * time.Hour)}, now, 30)
+	expired := BuildOverview(&model.Cert{}, &Info{NotAfter: now.Add(-36 * time.Hour)}, now, RenewalPolicy{ThresholdDays: 30})
 	if expired.DaysLeft == nil || *expired.DaysLeft != -2 {
 		t.Fatalf("days left = %v, want -2", expired.DaysLeft)
 	}
@@ -86,7 +86,7 @@ func TestBuildOverviewDaysAndRenewAt(t *testing.T) {
 func TestOverviewMatchesFilter(t *testing.T) {
 	now := time.Date(2026, time.September, 29, 12, 0, 0, 0, time.UTC)
 	expiredInfo := &Info{NotAfter: now.Add(-time.Hour)}
-	failed := BuildOverview(&model.Cert{Status: model.CertStatusFailure, LastAttemptAt: &now}, expiredInfo, now, 30)
+	failed := BuildOverview(&model.Cert{Status: model.CertStatusFailure, LastAttemptAt: &now}, expiredInfo, now, RenewalPolicy{ThresholdDays: 30})
 
 	if !failed.MatchesFilter(FilterFailed, expiredInfo, now) || !failed.MatchesFilter(FilterExpired, expiredInfo, now) {
 		t.Fatal("an expired certificate whose renewal failed belongs to both filters")
@@ -95,7 +95,7 @@ func TestOverviewMatchesFilter(t *testing.T) {
 		t.Fatal("an expired certificate is not expiring")
 	}
 
-	notIssued := BuildOverview(&model.Cert{AutoCert: model.AutoCertEnabled}, nil, now, 30)
+	notIssued := BuildOverview(&model.Cert{AutoCert: model.AutoCertEnabled}, nil, now, RenewalPolicy{ThresholdDays: 30})
 	for _, filter := range []ListFilter{FilterExpiring, FilterFailed, FilterExpired} {
 		if notIssued.MatchesFilter(filter, nil, now) {
 			t.Fatalf("a certificate that was never issued matched %q", filter)

@@ -251,11 +251,11 @@ msgstr ""
 "el que necesita obtener el certificado; se admiten múltiples dominios."
 
 msgid ""
-"The certificate for the domain is checked every 30 minutes and renewed when "
-"its remaining validity reaches the threshold configured in settings."
+"The certificate for the domain is checked every 30 minutes and renewed as "
+"configured in the certificate settings."
 msgstr ""
-"El certificado del dominio se verifica cada 30 minutos y se renueva cuando "
-"su validez restante alcanza el umbral configurado en los ajustes."
+"El certificado del dominio se verifica cada 30 minutos y se renueva según "
+"los ajustes de certificados."
 
 msgid ""
 "Make sure you have configured a reverse proxy for .well-known directory to "
@@ -1428,6 +1428,9 @@ msgstr "Este sitio aún no tiene locations."
 msgid "Done"
 msgstr "Listo"
 
+msgid "Unavailable"
+msgstr "No disponible"
+
 msgid "Unknown"
 msgstr "Desconocido"
 
@@ -1684,6 +1687,16 @@ msgid ""
 msgstr ""
 "El intervalo de renovación de %{days} días es demasiado largo para los "
 "certificados de %{validity} días que Let's Encrypt emite desde el %{date}"
+
+msgid "Certificate Renewal Too Frequent"
+msgstr "Renovación de certificados demasiado frecuente"
+
+msgid ""
+"Certificates renew %{days} days after they were issued, which can run into "
+"the Let's Encrypt rate limits"
+msgstr ""
+"Los certificados se renuevan %{days} días después de su emisión, lo que "
+"puede alcanzar los límites de tasa de Let's Encrypt"
 
 msgid "Sync Password File Success"
 msgstr "Archivo de contraseñas sincronizado"
@@ -3030,6 +3043,64 @@ msgstr "El certificado no tiene ningún aviso {0}"
 msgid "Database is not initialized"
 msgstr "Base de datos no inicializada"
 
+msgid "Select at least one certificate to replace"
+msgstr "Seleccione al menos un certificado para reemplazar"
+
+msgid "Invalid or repeated site or stream: {0}"
+msgstr "Sitio o stream no válido o repetido: {0}"
+
+msgid "A selected certificate of {0} cannot be replaced"
+msgstr "Un certificado seleccionado de {0} no se puede reemplazar"
+
+msgid "Select only one certificate per server block in {0}"
+msgstr "Seleccione solo un certificado por bloque de servidor en {0}"
+
+msgid ""
+"Nothing was changed, because these changed since the preview: {0}; check "
+"them again"
+msgstr ""
+"No se cambió nada porque lo siguiente cambió desde la vista previa: {0}; "
+"vuelva a comprobarlo"
+
+msgid ""
+"Nothing was changed: the certificate is not confirmed for these server "
+"names: {0}"
+msgstr ""
+"No se cambió nada: el certificado no está confirmado para estos nombres de "
+"servidor: {0}"
+
+msgid "The certificate was issued for another node and cannot be used here"
+msgstr "El certificado se emitió para otro nodo y no se puede usar aquí"
+
+msgid "The certificate cannot be used: {0}"
+msgstr "No se puede usar el certificado: {0}"
+
+msgid "The certificate is expired or not valid yet"
+msgstr "El certificado ha caducado o aún no es válido"
+
+msgid "Nothing was changed: the configuration of {0} was rejected: {1}"
+msgstr "No se cambió nada: la configuración de {0} fue rechazada: {1}"
+
+msgid "Nothing was changed: backing up {0} failed: {1}"
+msgstr "No se cambió nada: la copia de seguridad de {0} falló: {1}"
+
+msgid "Writing {0} failed, every file was restored: {1}"
+msgstr "Error al escribir {0}, se restauraron todos los archivos: {1}"
+
+msgid "The Nginx configuration test failed, every file was restored: {0}"
+msgstr ""
+"La prueba de configuración de Nginx falló, se restauraron todos los "
+"archivos: {0}"
+
+msgid "The Nginx reload failed, every file was restored: {0}"
+msgstr "La recarga de Nginx falló, se restauraron todos los archivos: {0}"
+
+msgid ""
+"The change failed and not everything could be restored, check the "
+"configuration: {0}"
+msgstr ""
+"El cambio falló y no se pudo restaurar todo, compruebe la configuración: {0}"
+
 msgid "Filename is empty"
 msgstr "El nombre del archivo está vacío"
 
@@ -3707,6 +3778,11 @@ msgid ""
 msgstr ""
 "Los archivos de configuración de este nodo remoto están ocultos para los "
 "tokens de servicio de solo lectura hasta que se actualice el nodo"
+
+msgid ""
+"Service tokens are not accepted for the HTTP endpoints of a plugin on a "
+"remote node. Call that node directly with one of its own service tokens"
+msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6850,6 +6926,9 @@ msgstr ""
 "El umbral de renovación es demasiado largo para períodos de validez más "
 "cortos"
 
+msgid "Certificates renew too soon after they were issued"
+msgstr "Los certificados se renuevan demasiado pronto tras su emisión"
+
 msgid ""
 "Let's Encrypt has rejected certificate requests that ask for OCSP Must "
 "Staple since %{date}, so renewing such a certificate fails."
@@ -6918,6 +6997,22 @@ msgstr ""
 "umbral de renovación superior a la mitad de ese período renueva los "
 "certificados mucho antes de lo necesario."
 
+msgid ""
+"Certificates renew %{days} days after they were issued. Let's Encrypt issues "
+"at most 5 certificates for the same domains in 7 days, so renewals this "
+"frequent can be refused."
+msgstr ""
+"Los certificados se renuevan %{days} días después de su emisión. Let's "
+"Encrypt emite como máximo 5 certificados para los mismos dominios en 7 días, "
+"por lo que renovaciones tan frecuentes pueden ser rechazadas."
+
+msgid ""
+"Let's Encrypt issues at most 5 certificates for the same domains in 7 days, "
+"so very frequent renewals can be refused."
+msgstr ""
+"Let's Encrypt emite como máximo 5 certificados para los mismos dominios en 7 "
+"días, por lo que las renovaciones muy frecuentes pueden ser rechazadas."
+
 msgid "Turn off OCSP Must Staple and issue the certificate again."
 msgstr "Desactive OCSP Must Staple y emita de nuevo el certificado."
 
@@ -6959,6 +7054,13 @@ msgstr ""
 
 msgid "Lower the certificate renewal threshold in Preferences."
 msgstr "Reduzca el umbral de renovación de certificados en Configuración."
+
+msgid ""
+"Set Renew After Issuance in Preferences to %{days} days or more, or to 0 to "
+"turn it off."
+msgstr ""
+"Establezca «Renovación tras la emisión» en Configuración en %{days} días o "
+"más, o en 0 para desactivarla."
 
 msgid "Takes effect on %{date}"
 msgstr "Entra en vigor el %{date}"
@@ -7101,6 +7203,9 @@ msgstr "Falló la renovación"
 
 msgid "Needs action"
 msgstr "Requiere acción"
+
+msgid "Replace on sites/streams"
+msgstr "Reemplazar en sitios/streams"
 
 msgid "Failed to scan certificates"
 msgstr "No se pudieron escanear los certificados"
@@ -7262,6 +7367,11 @@ msgstr[0] ""
 msgstr[1] ""
 "El umbral de renovación es de %{threshold} días. Se aplica a %{count} "
 "certificados de Let's Encrypt."
+
+msgid "It applies to %{count} Let's Encrypt certificate."
+msgid_plural "It applies to %{count} Let's Encrypt certificates."
+msgstr[0] "Se aplica a %{count} certificado de Let's Encrypt."
+msgstr[1] "Se aplica a %{count} certificados de Let's Encrypt."
 
 msgid ""
 "The current certificate still includes client authentication; renewed ones "
@@ -7736,6 +7846,114 @@ msgstr "Renovar Certificado"
 
 msgid "Renew"
 msgstr "Renovar"
+
+msgid "Site or stream"
+msgstr "Sitio o stream"
+
+msgid "Certificate in use"
+msgstr "Certificado en uso"
+
+msgid "Certificate replaced in %{count} site or stream"
+msgid_plural "Certificate replaced in %{count} sites and streams"
+msgstr[0] "Certificado reemplazado en %{count} sitio o stream"
+msgstr[1] "Certificado reemplazado en %{count} sitios y streams"
+
+msgid "The selected sites and streams will load this certificate:"
+msgstr "Los sitios y streams seleccionados cargarán este certificado:"
+
+msgid "The certificates were not replaced"
+msgstr "Los certificados no se reemplazaron"
+
+msgid "No site or stream loads a certificate"
+msgstr "Ningún sitio o stream carga un certificado"
+
+msgid "Already uses this certificate"
+msgstr "Ya usa este certificado"
+
+msgid "Not valid for: %{names}"
+msgstr "No válido para: %{names}"
+
+msgid "The certificate is not valid for: %{names}"
+msgstr "El certificado no es válido para: %{names}"
+
+msgid "Replace anyway; browsers will show a warning for these names"
+msgstr ""
+"Reemplazar de todos modos; los navegadores mostrarán una advertencia para "
+"estos nombres"
+
+msgid ""
+"All files are changed together. If the Nginx configuration test or the "
+"reload fails, every file gets its previous content back."
+msgstr ""
+"Todos los archivos se cambian a la vez. Si la prueba de configuración o la "
+"recarga de Nginx falla, cada archivo recupera su contenido anterior."
+
+msgid ""
+"Some of the files are not loaded by the Nginx of this node, so it cannot "
+"test them."
+msgstr ""
+"El Nginx de este nodo no carga algunos de los archivos, por lo que no puede "
+"probarlos."
+
+msgid ""
+"Files with sync nodes are sent to those nodes afterwards. Each node tests "
+"its copy itself, and a failure there does not undo the change here."
+msgstr ""
+"Los archivos con nodos de sincronización se envían después a esos nodos. "
+"Cada nodo prueba su propia copia, y un fallo allí no deshace el cambio aquí."
+
+msgid "Cannot be compared with the certificate: %{names}"
+msgstr "No se puede comparar con el certificado: %{names}"
+
+msgid "Review changes (%{count})"
+msgstr "Revisar cambios (%{count})"
+
+msgid "Replace"
+msgstr "Reemplazar"
+
+msgid "Set in an included file that other files may share. Change it there."
+msgstr ""
+"Definido en un archivo incluido que otros archivos pueden compartir. "
+"Cámbielo allí."
+
+msgid "The path contains a variable"
+msgstr "La ruta contiene una variable"
+
+msgid "The value is not a file path"
+msgstr "El valor no es una ruta de archivo"
+
+msgid "The server block has no key for this certificate"
+msgstr "El bloque de servidor no tiene clave para este certificado"
+
+msgid "Set outside a server block, so it also applies to other sites"
+msgstr ""
+"Definido fuera de un bloque de servidor, por lo que también se aplica a "
+"otros sitios"
+
+msgid ""
+"The server block keeps another certificate with the key type of the new one. "
+"Nginx serves only one per key type."
+msgstr ""
+"El bloque de servidor conserva otro certificado con el tipo de clave del "
+"nuevo. Nginx solo usa uno por tipo de clave."
+
+msgid ""
+"The server block keeps another certificate whose key type cannot be read"
+msgstr ""
+"El bloque de servidor conserva otro certificado cuyo tipo de clave no se "
+"puede leer"
+
+msgid "The site is in maintenance mode. Turn it off first."
+msgstr "El sitio está en modo de mantenimiento. Desactívelo primero."
+
+msgid "An ingress generates this site. Change the ingress instead."
+msgstr "Un Ingress genera este sitio. Cambie el Ingress en su lugar."
+
+msgid "Nginx loads a copy of this file instead of a link to it"
+msgstr "Nginx carga una copia de este archivo en lugar de un enlace a él"
+
+msgid "The file cannot be read or parsed"
+msgstr "No se puede leer o analizar el archivo"
 
 msgid "Retry"
 msgstr "Reintentar"
@@ -10620,6 +10838,11 @@ msgstr ""
 "El nodo de destino rechazó la solicitud de actualización de autenticación. "
 "Compruebe los registros del nodo de destino antes de reintentar."
 
+msgid ""
+"The target node redirects to another address. Check the URL of the node and "
+"save its final address before retrying."
+msgstr ""
+
 msgid "The target node returned an invalid pairing response."
 msgstr "El nodo de destino devolvió una respuesta de emparejamiento no válida."
 
@@ -10960,6 +11183,19 @@ msgid ""
 msgstr ""
 "Renovar los certificados cuando su validez restante sea menor o igual a este "
 "valor."
+
+msgid "Renew After Issuance"
+msgstr "Renovación tras la emisión"
+
+msgid ""
+"Also renew certificates this many days after they were issued, even if the "
+"threshold is not reached yet. 0 turns this off. With less than 7 days, "
+"renewals can run into the rate limits of the certificate authority."
+msgstr ""
+"Renovar también los certificados este número de días después de su emisión, "
+"aunque aún no se haya alcanzado el umbral. 0 lo desactiva. Con menos de 7 "
+"días, las renovaciones pueden alcanzar los límites de tasa de la autoridad "
+"de certificación."
 
 msgid "Plugin System"
 msgstr "Sistema de plugins"
@@ -13105,6 +13341,9 @@ msgstr "Renovación"
 msgid "Days"
 msgstr "Días"
 
+msgid "Enter a number of days between 0 and 365"
+msgstr "Introduzca un número de días entre 0 y 365"
+
 msgid "This notification is disabled"
 msgstr "Esta notificación está deshabilitada"
 
@@ -14274,9 +14513,6 @@ msgstr ""
 msgid "Replace and save"
 msgstr "Reemplazar y guardar"
 
-msgid "Replace"
-msgstr "Reemplazar"
-
 msgid "Configuration regenerated"
 msgstr "Configuración regenerada"
 
@@ -15334,9 +15570,6 @@ msgid_plural "%{count} plugins"
 msgstr[0] "%{count} plugin"
 msgstr[1] "%{count} plugins"
 
-msgid "Unavailable"
-msgstr "No disponible"
-
 msgid "Invalid address"
 msgstr "Dirección no válida"
 
@@ -15458,9 +15691,6 @@ msgstr "Plugin"
 
 msgid "Failed to load the plugin matrix"
 msgstr "Error al cargar la matriz de plugins"
-
-msgid "Plugin synchronized to %{count} node(s)"
-msgstr "Plugin sincronizado con %{count} nodo(s)"
 
 msgid "Failed to synchronize the plugin"
 msgstr "Error al sincronizar el plugin"
@@ -15702,8 +15932,18 @@ msgstr "Prueba de ajustes superada"
 msgid "Settings test failed"
 msgstr "La prueba de ajustes falló"
 
+msgid ""
+"None of the selected nodes is enabled. Enable one of them or select another "
+"node."
+msgstr ""
+"Ninguno de los nodos seleccionados está activado. Active uno de ellos o "
+"seleccione otro nodo."
+
 msgid "Sync %{name} to nodes"
 msgstr "Sincronizar %{name} con los nodos"
+
+msgid "Disabled nodes are skipped."
+msgstr "Los nodos desactivados se omiten."
 
 msgid "Leave every node unchecked to sync to all child nodes."
 msgstr ""
@@ -15737,6 +15977,15 @@ msgstr "Sincronizar también los ajustes del plugin"
 
 msgid "Nodes: %{target}"
 msgstr "Nodos: %{target}"
+
+msgid "The plugin was not synchronized to any node"
+msgstr "El plugin no se sincronizó con ningún nodo"
+
+msgid "Plugin synchronized to %{count} node(s)"
+msgstr "Plugin sincronizado con %{count} nodo(s)"
+
+msgid "Skipped: node disabled"
+msgstr "Omitido: nodo desactivado"
 
 msgctxt "list separator"
 msgid ", "
@@ -16375,6 +16624,30 @@ msgstr "Panel único"
 
 msgid "Split view"
 msgstr "Vista dividida"
+
+#~ msgid ""
+#~ "The certificate for the domain is checked every 30 minutes and renewed "
+#~ "when its remaining validity reaches the threshold configured in settings."
+#~ msgstr ""
+#~ "El certificado del dominio se verifica cada 30 minutos y se renueva "
+#~ "cuando su validez restante alcanza el umbral configurado en los ajustes."
+
+#~ msgid ""
+#~ "Sites and streams that are not enabled are changed too, but Nginx cannot "
+#~ "test them."
+#~ msgstr ""
+#~ "Los sitios y streams no habilitados también se cambian, pero Nginx no "
+#~ "puede probarlos."
+
+#~ msgid ""
+#~ "The server block has another certificate with the key type of the new "
+#~ "one. Replace that one instead."
+#~ msgstr ""
+#~ "El bloque de servidor tiene otro certificado con el tipo de clave del "
+#~ "nuevo. Reemplace ese en su lugar."
+
+#~ msgid "The file cannot be parsed"
+#~ msgstr "No se puede analizar el archivo"
 
 #~ msgid "Required Settings"
 #~ msgstr "Configuración requerida"

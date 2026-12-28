@@ -112,6 +112,8 @@ func IssueCert(c *gin.Context) {
 	defer log.Close()
 
 	certModel, err := issueCertificate(c.Request.Context(), name, payload, log)
+	// The outcome is the last message, after the whole log.
+	log.Close()
 	if certModel == nil && err != nil {
 		logger.Error(err)
 		_ = wsWriter.WriteJSON(issueErrorResponse(err, nil))

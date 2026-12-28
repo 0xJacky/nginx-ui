@@ -185,12 +185,6 @@ async function handleSSOResponse(response: AuthResponse) {
     await completeMFA(response)
 }
 
-function cancelMFA() {
-  mfaPreAuthId.value = ''
-  modelRef.password = ''
-  void router.replace('/login')
-}
-
 async function onSubmit() {
   if (loading.value)
     return
@@ -278,24 +272,24 @@ watch(() => gettext.current, () => {
 const has_casdoor = ref(false)
 const casdoor_uri = ref('')
 
-auth.get_casdoor_uri()
-  .then(r => {
-    if (r?.uri) {
-      has_casdoor.value = true
-      casdoor_uri.value = r.uri
-    }
-  })
+async function loadCasdoorURI() {
+  const r = await auth.get_casdoor_uri()
+  if (r?.uri) {
+    has_casdoor.value = true
+    casdoor_uri.value = r.uri
+  }
+}
 
 const has_oidc = ref(false)
 const oidc_uri = ref('')
 
-auth.get_oidc_uri()
-  .then(r => {
-    if (r?.uri) {
-      has_oidc.value = true
-      oidc_uri.value = r.uri
-    }
-  })
+async function loadOIDCURI() {
+  const r = await auth.get_oidc_uri()
+  if (r?.uri) {
+    has_oidc.value = true
+    oidc_uri.value = r.uri
+  }
+}
 
 function loginWithCasdoor() {
   window.location.href = casdoor_uri.value
@@ -303,6 +297,18 @@ function loginWithCasdoor() {
 
 function loginWithOIDC() {
   window.location.href = oidc_uri.value
+}
+
+function cancelMFA() {
+  mfaPreAuthId.value = ''
+  modelRef.password = ''
+  // The cookies of the login addresses may be gone: the SSO login that led here
+  // cleared its own, and they expire sooner than the second factor does.
+  has_casdoor.value = false
+  has_oidc.value = false
+  loadCasdoorURI()
+  loadOIDCURI()
+  void router.replace('/login')
 }
 
 const searchParams = new URLSearchParams(window.location.search)
@@ -321,6 +327,32 @@ if (ssoError) {
   }
 }
 
+const isSSOCallback = !mfaTicket && !oidcToken && !!code && !!state
+const isOIDCCallback = isSSOCallback && state.startsWith('nginx-ui-oidc_')
+const isCasdoorCallback = isSSOCallback && !isOIDCCallback
+
+// The answer to a finished login clears the cookie that a login address needs.
+// The provider of that login therefore gets its address, and its button, only
+// once the login was refused or its second factor was cancelled.
+if (!isCasdoorCallback)
+  loadCasdoorURI()
+if (!isOIDCCallback)
+  loadOIDCURI()
+
+async function finishSSOLogin(request: Promise<AuthResponse>, loadURI: () => Promise<void>) {
+  loading.value = true
+  try {
+    await handleSSOResponse(await request)
+  }
+  catch (e) {
+    console.error(e)
+    loadURI()
+  }
+  finally {
+    loading.value = false
+  }
+}
+
 if (mfaTicket) {
   beginMFA(mfaTicket)
 }
@@ -330,18 +362,11 @@ else if (oidcToken) {
     loading.value = false
   })
 }
-else if (code && state) {
-  loading.value = true
-  if (state.startsWith('nginx-ui-oidc_')) {
-    auth.oidc_login(code, state).then(handleSSOResponse).finally(() => {
-      loading.value = false
-    })
-  }
-  else {
-    auth.casdoor_login(code, state).then(handleSSOResponse).finally(() => {
-      loading.value = false
-    })
-  }
+else if (isOIDCCallback) {
+  finishSSOLogin(auth.oidc_login(code, state), loadOIDCURI)
+}
+else if (isCasdoorCallback) {
+  finishSSOLogin(auth.casdoor_login(code, state), loadCasdoorURI)
 }
 
 function handleOTPSubmit(code: string, recovery: string) {

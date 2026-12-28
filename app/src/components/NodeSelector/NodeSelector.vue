@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import type { AnalyticNode } from '@/api/node'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 
 const props = defineProps<{
   hiddenLocal?: boolean
+  /**
+   * Set it where the nodes are acted on right away instead of being stored as
+   * sync targets: a selected node that is disabled is then not listed.
+   */
+  enabledOnly?: boolean
 }>()
 
 const target = defineModel<number[]>('target')
@@ -11,37 +15,52 @@ const map = defineModel<Record<number, string>>('map')
 
 const nodeStore = useNodeAvailabilityStore()
 
-// Computed data based on store
-const data = computed(() => nodeStore.getAllNodes())
-const data_map = computed(() => {
-  const nodes = nodeStore.getAllNodes()
-  return nodes.reduce((acc, node) => {
-    if (node.id)
-      acc[node.id] = node
-    return acc
-  }, {} as Record<number, Partial<AnalyticNode>>)
+// The checkbox group drops every value it has no checkbox for, so a selected
+// node missing from the enabled ones needs a row to survive the next change.
+const unlistedIds = computed(() => {
+  if (props.enabledOnly)
+    return []
+  return [
+    ...new Set(target.value),
+  ].filter(id => id !== 0 && !nodeStore.getNodeStatus(id))
 })
+
+watch(() => unlistedIds.value.join(), () => {
+  if (unlistedIds.value.length > 0)
+    nodeStore.lookUpNodes(unlistedIds.value)
+}, { immediate: true })
+
+const rows = computed(() => [
+  ...nodeStore.getAllNodes(),
+  ...unlistedIds.value.map(id => ({
+    ...nodeStore.findNode(id),
+    id,
+    name: nodeName(id),
+  })),
+])
+
+function nodeName(id: number) {
+  return nodeStore.findNode(id)?.name ?? `Node ${id}`
+}
 
 const value = computed({
   get() {
     return target.value
   },
   set(v: number[]) {
+    const ids = v.filter(id => id !== 0)
     if (typeof map.value === 'object') {
-      const _map = {}
-
-      v?.filter(id => id !== 0).forEach(id => {
-        _map[id] = data_map.value[id].name
-      })
-
-      map.value = _map
+      map.value = Object.fromEntries(ids.map(id => [
+        id,
+        nodeName(id),
+      ]))
     }
-    target.value = v.filter(id => id !== 0)
+    target.value = ids
   },
 })
 
 const noData = computed(() => {
-  return props.hiddenLocal && !data?.value?.length
+  return props.hiddenLocal && !rows.value.length
 })
 </script>
 
@@ -66,23 +85,34 @@ const noData = computed(() => {
         </ATag>
       </ACol>
       <ACol
-        v-for="(node, index) in data"
-        :key="index"
+        v-for="node in rows"
+        :key="node.id"
       >
         <ACheckbox :value="node.id">
           {{ node.name }}
         </ACheckbox>
-        <ATag
-          v-if="node.status"
-          color="green"
-        >
-          {{ $gettext('Online') }}
-        </ATag>
-        <ATag
-          v-else
-          color="error"
-        >
-          {{ $gettext('Offline') }}
+        <template v-if="nodeStore.findNode(node.id!)">
+          <ATag
+            v-if="node.enabled === false"
+            color="orange"
+          >
+            {{ $gettext('Disabled') }}
+          </ATag>
+          <ATag
+            v-else-if="node.status"
+            color="green"
+          >
+            {{ $gettext('Online') }}
+          </ATag>
+          <ATag
+            v-else
+            color="error"
+          >
+            {{ $gettext('Offline') }}
+          </ATag>
+        </template>
+        <ATag v-else-if="nodeStore.hasLookedUpNodes">
+          {{ $gettext('Unavailable') }}
         </ATag>
       </ACol>
     </ARow>

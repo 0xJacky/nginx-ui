@@ -84,7 +84,8 @@ async function handleConfirm() {
         handleRemoved()
       }
       else if (response.status === 'warning') {
-        // Revocation failed, but the record was deleted as requested
+        // Either the record was deleted although the revocation failed, or it
+        // was kept because the certificate is being issued again
         message.warning($gettext(response.message, response.args), 10)
         handleRemoved()
       }

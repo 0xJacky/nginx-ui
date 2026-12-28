@@ -61,10 +61,6 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
     title: () => $gettext('DNS-01 plugin unavailable'),
     content: (args: any) => $gettext('Certificate %{name} cannot be renewed because no enabled plugin provides the DNS-01 challenge', args),
   },
-  'Renew Certificate Success_1': {
-    title: () => $gettext('Renew Certificate Success'),
-    content: (args: any) => $gettext('Certificate %{name} renewed successfully', args),
-  },
   'Certificate Expired': {
     title: () => $gettext('Certificate Expired'),
     content: (args: any) => $gettext('Certificate %{name} has expired', args),
@@ -92,6 +88,10 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
   'Certificate Relocated': {
     title: () => $gettext('Certificate Relocated'),
     content: (args: any) => $gettext('Certificate %{name} is now stored in %{path}, point the sites that load %{previous_path} to it', args),
+  },
+  'Old Certificate Not Revoked': {
+    title: () => $gettext('Old Certificate Not Revoked'),
+    content: (args: any) => $gettext('The new certificate %{name} was issued, but the old one could not be revoked and may stay valid until it expires: %{error}', args),
   },
   'Sync Certificate Error': {
     title: () => $gettext('Sync Certificate Error'),
@@ -128,6 +128,10 @@ const notifications: Record<string, { title: () => string, content: (args: any) 
   'Certificate Renewal Interval Too Long': {
     title: () => $gettext('Certificate Renewal Interval Too Long'),
     content: (args: any) => $gettext('The renewal interval of %{days} days is too long for the %{validity} day certificates Let\'s Encrypt issues from %{date}', args),
+  },
+  'Certificate Renewal Too Frequent': {
+    title: () => $gettext('Certificate Renewal Too Frequent'),
+    content: (args: any) => $gettext('Certificates renew %{days} days after they were issued, which can run into the Let\'s Encrypt rate limits', args),
   },
   'Sync Password File Success': {
     title: () => $gettext('Sync Password File Success'),

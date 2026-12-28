@@ -3,6 +3,8 @@ package audit
 import (
 	"slices"
 	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/sso"
 )
 
 // maxLogEncodingDepth bounds how many layers of encoding are looked through. A
@@ -23,11 +25,13 @@ type logByte struct {
 // the query alone, a URL inside another parameter, or the member of a JSON log.
 // Percent encoding and the escapes Nginx and JSON use in a log are looked
 // through. A value that is cut off by the end of the line counts as one, so a
-// truncated line is covered too. A value that a log format writes without its
-// name cannot be told from other text. The rest of the line stays as it is.
+// truncated line is covered too. The code and state of a login are replaced at
+// any path the identity provider returns to, see isLoginReturnLine. A value that
+// a log format writes without its name cannot be told from other text. The rest
+// of the line stays as it is.
 func RedactLogLine(line string) string {
 	decoded := decodeLogLine(line)
-	callback := isCallbackLogLine(decoded)
+	loginReturn := isLoginReturnLine(decoded)
 
 	var redacted strings.Builder
 	written := 0
@@ -48,8 +52,21 @@ func RedactLogLine(line string) string {
 		default:
 			continue
 		}
-		if !isCredentialLogName(name, callback) {
-			continue
+		if !isCredentialLogName(name) {
+			param := loginReturnLogParam(name)
+			if param == "" {
+				continue
+			}
+			// The beginning of the value is enough to decide. Looking for its end
+			// each time would make the work grow with the square of the line.
+			beginning := decoded[:min(len(decoded), i+1+maxLoginReturnPrefix)]
+			if !loginReturn && opensNestedLogValue(beginning, i) {
+				continue
+			}
+			start, end := findValue(beginning, i, quoted)
+			if !isLoginReturnCredential(loginReturn, param, logText(beginning[start:end])) {
+				continue
+			}
 		}
 		start, end := findValue(decoded, i, quoted)
 		if start == end {
@@ -75,16 +92,34 @@ func RedactLogLine(line string) string {
 // isCredentialLogName reports whether name is that of a credential. A log format
 // can put text in front of the parameters that looks like a part of the name, as
 // in [$args] or $uri-$args, so it is enough that the name ends with one.
-func isCredentialLogName(name string, callback bool) bool {
+func isCredentialLogName(name string) bool {
 	if name == "" {
 		return false
 	}
-	return isCredentialParamName(name) || slices.ContainsFunc(credentialQueryParams, func(param string) bool {
+	endsWith := func(param string) bool {
 		return endsWithLogName(name, param, "[]$._-")
-	}) || callback && slices.ContainsFunc(callbackQueryParams, func(param string) bool {
-		// Not status_code or upstream_state.
-		return endsWithLogName(name, param, "[]$.-")
-	})
+	}
+	return isCredentialParamName(name) || slices.ContainsFunc(credentialQueryParams, endsWith) ||
+		slices.ContainsFunc(loginCookieNames, endsWith)
+}
+
+// loginCookieNames are the cookies that hold the secret of a login, which a log
+// format with $http_cookie writes.
+var loginCookieNames = []string{sso.OIDCCookieName, sso.CasdoorCookieName}
+
+// maxLoginReturnPrefix is how much of a value decides whether it is a credential
+// of a login.
+const maxLoginReturnPrefix = 256
+
+// loginReturnLogParam returns which of loginReturnParams name stands for, or
+// nothing. status_code and upstream_state stand for none.
+func loginReturnLogParam(name string) string {
+	for _, param := range loginReturnParams {
+		if endsWithLogName(name, param, "[]$.-") {
+			return param
+		}
+	}
+	return ""
 }
 
 // endsWithLogName reports whether text ends with name, in any letter case, and
@@ -95,15 +130,26 @@ func endsWithLogName(text, name, separators string) bool {
 		(start == 0 || strings.IndexByte(separators, text[start-1]) >= 0)
 }
 
-// isCallbackLogLine reports whether a line is about a login callback, whose
-// code and state are credentials.
-func isCallbackLogLine(decoded []logByte) bool {
-	text := make([]byte, len(decoded))
-	for i, char := range decoded {
-		text[i] = char.value
+// isLoginReturnLine reports whether a line is about the end of a login at Nginx
+// UI, whose code and state are credentials: it names the callback or, as the
+// identity provider can return to any path, holds the state of such a login.
+func isLoginReturnLine(decoded []logByte) bool {
+	text := strings.ToLower(logText(decoded))
+	return strings.Contains(text, "oidc_callback") || strings.Contains(text, "casdoor_callback") || hasLoginState(text)
+}
+
+// opensNestedLogValue reports whether the value after separator is a JSON list
+// or object, which is no code or state.
+func opensNestedLogValue(text []logByte, separator int) bool {
+	if text[separator].value != ':' {
+		return false
 	}
-	lower := strings.ToLower(string(text))
-	return strings.Contains(lower, "oidc_callback") || strings.Contains(lower, "casdoor_callback")
+	for _, char := range text[separator+1:] {
+		if !isLogSpace(char.value) {
+			return char.value == '[' || char.value == '{'
+		}
+	}
+	return false
 }
 
 // decodeLogLine undoes the encoding of a line layer by layer.

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { SelectProps } from 'antdv-next'
 import type { DNSDomain, DNSRecord } from '@/api/dns'
-import type { NgxDirective, NgxServer } from '@/api/ngx'
 import type { SiteDNSRecord } from '@/api/site'
 import { Tag } from 'antdv-next'
 import { Fragment, h } from 'vue'
@@ -9,7 +8,8 @@ import auto_cert from '@/api/auto_cert'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { isAllowedDnsDomain } from '@/constants/dns_providers'
 import { useDnsStore } from '@/pinia/moudule/dns'
-import { findMatchingDNSRecordIds } from '@/utils/dnsRecordMatching'
+import { findMatchingDNSRecordIds, getRecordDnsName } from '@/utils/dnsRecordMatching'
+import { addServerNames, findHostDirective, findRecordName, findServerNameDirectives, missingServerNames, serverNamesInText, serverNamesOf } from '@/utils/serverName'
 import { useSiteEditorStore } from '../SiteEditor/store'
 
 const { isReadOnly } = useReadOnly()
@@ -17,7 +17,7 @@ const { isReadOnly } = useReadOnly()
 const { message } = useGlobalApp()
 const dnsStore = useDnsStore()
 const editorStore = useSiteEditorStore()
-const { ngxConfig, dnsLinked, linkedDNSName, data } = storeToRefs(editorStore)
+const { ngxConfig, configText, advanceMode, data } = storeToRefs(editorStore)
 
 interface LinkedDNSRecord {
   record: DNSRecord
@@ -131,54 +131,21 @@ const recordOptions = computed<SelectProps['options']>(() => selectableRecords.v
 const existingLinkedRecords = computed(() => linkedRecords.value.filter(record => record.exists))
 const missingLinkedRecords = computed(() => linkedRecords.value.filter(record => !record.exists))
 
-// Get server_name value from config
-const serverNameValue = computed(() => {
-  const servers = ngxConfig.value.servers
+// Advance Mode edits and saves the text and does not keep the structured
+// configuration in step with it.
+const serverNames = computed(() => advanceMode.value
+  ? serverNamesInText(configText.value)
+  : serverNamesOf(findServerNameDirectives(ngxConfig.value.servers)))
 
-  for (const server of Object.values(servers) as NgxServer[]) {
-    if (!server.directives)
-      continue
+// server_name "" is valid and matches requests without a Host header.
+const serverNameValue = computed(() => serverNames.value.find(Boolean) ?? '')
 
-    for (const directive of Object.values(server.directives) as NgxDirective[]) {
-      if (directive.directive === 'server_name' && directive.params.trim() !== '') {
-        // Return first domain from server_name
-        const names = directive.params.trim().split(/\s+/)
-        return names[0] || ''
-      }
-    }
-  }
+const hasServerName = computed(() => serverNames.value.length > 0)
 
-  return ''
+const newRecordName = computed(() => {
+  const domain = availableDomains.value.find(d => d.id === selectedDomainId.value)
+  return domain && findRecordName(serverNames.value, domain.domain)
 })
-
-const hasServerName = computed(() => serverNameValue.value !== '')
-
-// Get full DNS name from linked record
-function getFullDNSName(record: DNSRecord, domain: DNSDomain): string {
-  if (record.name === '@') {
-    return domain.domain
-  }
-  return `${record.name}.${domain.domain}`
-}
-
-// Update server_name directive with DNS name
-function updateServerNameDirective(dnsNames: string[]) {
-  // Find and update server_name directive in the first server
-  const servers = ngxConfig.value.servers
-  if (servers && servers.length > 0) {
-    const directives = servers[0].directives
-    if (directives) {
-      // Find server_name directive
-      const serverNameDirective = Object.values(directives).find(
-        (d): d is NgxDirective => (d as NgxDirective).directive === 'server_name',
-      ) as NgxDirective | undefined
-
-      if (serverNameDirective) {
-        serverNameDirective.params = dnsNames.join(' ')
-      }
-    }
-  }
-}
 
 // Extract domain from server_name (e.g., "example.com" or "www.example.com")
 function extractDomain(serverName: string): string | null {
@@ -201,23 +168,6 @@ function extractDomain(serverName: string): string | null {
   }
 
   return firstDomain
-}
-
-// Extract subdomain from server_name
-function extractSubdomain(serverName: string, baseDomain: string): string {
-  const cleaned = serverName.replace(/^\*\./, '').trim()
-  const domains = cleaned.split(/\s+/)
-  if (domains.length === 0)
-    return '@'
-
-  const firstDomain = domains[0]
-
-  if (firstDomain === baseDomain)
-    return '@'
-
-  // Remove base domain to get subdomain
-  const subdomain = firstDomain.replace(`.${baseDomain}`, '')
-  return subdomain || '@'
 }
 
 // Load available DNS domains
@@ -311,8 +261,6 @@ function saveDNSLinks(domain: DNSDomain, records: LinkedDNSRecord[]) {
 function clearDNSLinks() {
   selectedRecordIds.value = []
   linkedRecords.value = []
-  dnsLinked.value = false
-  linkedDNSName.value = ''
   data.value.dns_domain_id = null
   data.value.dns_records = []
   data.value.dns_record_id = null
@@ -321,15 +269,43 @@ function clearDNSLinks() {
   data.value.dns_record_exists = null
 }
 
-function applyLinkedRecords(records: LinkedDNSRecord[], domain: DNSDomain, shouldUpdateServerName: boolean) {
+/**
+ * Links the records and makes sure the site serves the names of the new ones.
+ * A link never removes a name, and names of records that were linked before are
+ * left to the user, who may have changed server_name since.
+ */
+function linkRecords(records: LinkedDNSRecord[], domain: DNSDomain, newRecords: LinkedDNSRecord[]) {
   linkedRecords.value = records
-  const dnsNames = records.map(({ record }) => getFullDNSName(record, domain))
-  dnsLinked.value = records.length > 0
-  linkedDNSName.value = dnsNames.join(' ')
   saveDNSLinks(domain, records)
-  if (shouldUpdateServerName) {
-    updateServerNameDirective(dnsNames)
+  if (!newRecords.length)
+    return
+
+  const names = [
+    ...new Set(newRecords.map(({ record }) => getRecordDnsName(record.name, domain.domain))),
+  ]
+  const missingNames = missingServerNames(serverNames.value, names)
+  if (!missingNames.length) {
+    message.success($gettext('DNS record linked: %{names}', {
+      names: names.join(', '),
+    }))
+    return
   }
+
+  if (advanceMode.value) {
+    // The user has to read the names and type them, so it stays longer.
+    message.warning($gettext('DNS record linked. The configuration text was not changed. Add to server_name: %{names}', {
+      names: missingNames.join(' '),
+    }), 10)
+    return
+  }
+
+  const directive = findHostDirective(findServerNameDirectives(ngxConfig.value.servers))
+  if (!directive)
+    return
+  addServerNames(directive, missingNames)
+  message.success($gettext('DNS record linked. Added to server_name: %{names}', {
+    names: missingNames.join(', '),
+  }))
 }
 
 // Load available DNS domains on mount
@@ -347,7 +323,8 @@ onMounted(async () => {
       if (domain) {
         const records = storedRecords.map(record => toLinkedRecord(record, domain))
         selectedRecordIds.value = records.map(({ record }) => record.id)
-        applyLinkedRecords(records, domain, false)
+        linkedRecords.value = records
+        saveDNSLinks(domain, records)
       }
     }
     else {
@@ -418,9 +395,8 @@ function onRecordSelect(value: unknown) {
 } satisfies LinkedDNSRecord,
         ]
       })
-      applyLinkedRecords(records, domain, true)
-      const dnsNames = records.map(({ record }) => getFullDNSName(record, domain)).join(', ')
-      message.success($gettext('DNS record linked and server_name updated: %{name}').replace('%{name}', dnsNames))
+      const linkedIds = new Set(linkedRecords.value.map(({ record }) => record.id))
+      linkRecords(records, domain, records.filter(({ record }) => !linkedIds.has(record.id)))
     }
   }
   else {
@@ -448,7 +424,8 @@ function onCreateNewToggle(e: { target: { checked: boolean } }) {
 
 // Create new DNS record
 async function createRecord() {
-  if (!selectedDomainId.value || !newRecordForm.content) {
+  const recordName = newRecordName.value
+  if (!selectedDomainId.value || !recordName || !newRecordForm.content) {
     message.error($gettext('Please fill in all required fields'))
     return
   }
@@ -459,11 +436,9 @@ async function createRecord() {
     if (!domain)
       return
 
-    const subdomain = extractSubdomain(serverNameValue.value, domain.domain)
-
     const record = await dnsStore.createRecord(selectedDomainId.value, {
       type: newRecordForm.type,
-      name: subdomain,
+      name: recordName,
       content: newRecordForm.content,
       ttl: newRecordForm.ttl,
       proxied: newRecordForm.proxied,
@@ -478,7 +453,7 @@ async function createRecord() {
       recreateTTL: 600,
       recreateProxied: false,
     }
-    applyLinkedRecords([linkedRecord], domain, true)
+    linkRecords([linkedRecord], domain, [linkedRecord])
 
     // Reload records
     await loadRecordsForDomain(selectedDomainId.value)
@@ -521,25 +496,26 @@ async function recreateRecord(linkedRecord: LinkedDNSRecord) {
 
     message.success($gettext('DNS record recreated successfully'))
 
+    const recreatedRecord: LinkedDNSRecord = {
+      record: newRecord,
+      domain,
+      exists: true,
+      recreateContent: '',
+      recreateTTL: 600,
+      recreateProxied: false,
+    }
     const updatedRecords = linkedRecords.value.map(item => item.record.id === record.id
-      ? {
-          record: newRecord,
-          domain,
-          exists: true,
-          recreateContent: '',
-          recreateTTL: 600,
-          recreateProxied: false,
-        }
+      ? recreatedRecord
       : item)
     selectedRecordIds.value = updatedRecords.map(item => item.record.id)
-    applyLinkedRecords(updatedRecords, domain, true)
+    linkRecords(updatedRecords, domain, [recreatedRecord])
 
     // Reload records
     await loadRecordsForDomain(selectedDomainId.value)
 
-    // Automatically save the site configuration with the updated DNS link
+    // Save the site right away, so the link does not point to the lost record
     await editorStore.save()
-    message.success($gettext('Site configuration updated with recreated DNS record'))
+    message.success($gettext('Saved successfully'))
   }
   catch (error) {
     message.error($gettext('Failed to recreate DNS record'))
@@ -709,11 +685,13 @@ async function recreateRecord(linkedRecord: LinkedDNSRecord) {
 
           <AFormItem :label="$gettext('Record Name')">
             <AInput
-              :value="extractSubdomain(serverNameValue, availableDomains.find(d => d.id === selectedDomainId)?.domain || '')"
+              :value="newRecordName"
               disabled
             />
             <div class="text-gray-500 text-xs mt-1">
-              {{ $gettext('Automatically extracted from server_name') }}
+              {{ newRecordName
+                ? $gettext('Automatically extracted from server_name')
+                : $gettext('No name in server_name belongs to this domain') }}
             </div>
           </AFormItem>
 
@@ -745,6 +723,7 @@ async function recreateRecord(linkedRecord: LinkedDNSRecord) {
           <AButton
             type="primary"
             :loading="loading"
+            :disabled="!newRecordName"
             @click="createRecord"
           >
             {{ $gettext('Create DNS Record') }}

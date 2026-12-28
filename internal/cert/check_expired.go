@@ -8,7 +8,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -80,15 +79,24 @@ func buildExpiryNotification(certModel *model.Cert, info *Info, now time.Time) *
 	} else {
 		stage = standardExpiryStage(remaining)
 		if certModel.AutoCert == model.AutoCertEnabled {
-			renewAt := certificateRenewalTime(info, settings.CertSettings.GetCertRenewalInterval())
+			policy := CurrentRenewalPolicy()
+			renewAt := policy.renewalTime(certModel, info, now)
 			if !renewAt.IsZero() {
+				thresholdAt := certificateRenewalTime(info, policy.ThresholdDays)
+				if renewAt.Before(thresholdAt) {
+					// Give the renewal job time to pick the certificate up.
+					renewAt = renewAt.Add(expiringRenewalGrace)
+				}
 				// The fixed thresholds would announce an expiry that the renewal
-				// job is about to prevent. Stay quiet until less validity is left
-				// than the renewal threshold, then report it right away.
+				// job is about to prevent. Stay quiet until that job is due, and
+				// report the expiry right away once less validity is left than the
+				// renewal threshold. A renewal that is due earlier because of the
+				// time since issuance is no expiry problem by itself, so until
+				// then only the fixed thresholds apply.
 				if !now.After(renewAt) {
 					return nil
 				}
-				if stage == "" {
+				if stage == "" && now.After(thresholdAt) {
 					stage = expiryStageNotice
 				}
 			}

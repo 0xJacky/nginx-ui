@@ -4,12 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"runtime/debug"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
-	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -34,25 +33,25 @@ func RenewSelfSignedCerts() {
 	db.Where("auto_cert = ?", model.AutoCertSelfSigned).Find(&certs)
 
 	now := time.Now()
-	renewalThresholdDays := settings.CertSettings.GetCertRenewalInterval()
+	policy := CurrentRenewalPolicy()
 	for _, certModel := range certs {
-		renewSelfSignedCert(certModel, now, renewalThresholdDays)
+		runRenewalStep(certModel, func() { renewSelfSignedCert(certModel, now, policy) })
 	}
 	logger.Info("RenewSelfSignedCerts Worker End")
 }
 
 // renewSelfSignedCert renews a single self-signed certificate when it is due.
-func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdDays int) {
+func renewSelfSignedCert(certModel *model.Cert, now time.Time, policy RenewalPolicy) {
 	targetName := getAutoRenewTargetName(certModel)
 
 	if shouldSkipAutoRenew(certModel, now) {
 		logger.Infof("Skip auto renew for %s until %s after previous failure", targetName,
-			certModel.LastAutoRenewAt.Add(autoRenewFailureRetryCooldown).Format(time.DateTime))
+			autoRenewRetryAt(certModel).Format(time.DateTime))
 		return
 	}
 
-	due, err := selfSignedRenewalDue(certModel, now, renewalThresholdDays)
-	if err == nil && !due {
+	due, err := selfSignedRenewalDue(certModel, now, policy)
+	if err == nil && !due && !wasInterruptedAfterWrite(certModel) {
 		return
 	}
 
@@ -63,42 +62,74 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, renewalThresholdD
 	log.SetCertModel(certModel)
 	defer log.Close()
 
+	if err == nil {
+		err = writeSelfSignedRenewal(certModel, due)
+	} else if wasInterruptedAfterWrite(certModel) && !errors.Is(err, ErrIssueInterruptedAfterWrite) {
+		// Keep the reason in front, so the next try still loads the files.
+		err = fmt.Errorf("%w (%w)", ErrIssueInterruptedAfterWrite, err)
+	}
 	if err != nil {
 		handleAutoRenewFailure(certModel, log, targetName, err)
 		return
 	}
 
-	certPEM, keyPEM, err := RegenerateSelfSigned(certModel)
-	if err != nil {
-		handleAutoRenewFailure(certModel, log, targetName, err)
-		return
-	}
+	runRenewalStep(certModel, func() { updateAutoRenewStatus(certModel, now, "") })
+	runRenewalStep(certModel, func() { notifyRenewed(targetName) })
+	runRenewalStep(certModel, func() { syncRenewedCertificate(certModel) })
+}
 
-	content := &Content{
-		SSLCertificatePath:    certModel.SSLCertificatePath,
-		SSLCertificateKeyPath: certModel.SSLCertificateKeyPath,
-		SSLCertificate:        string(certPEM),
-		SSLCertificateKey:     string(keyPEM),
-	}
-	if err = content.WriteFile(); err != nil {
-		handleAutoRenewFailure(certModel, log, targetName, err)
-		return
+// Seams for tests.
+var (
+	regenerateSelfSigned = RegenerateSelfSigned
+	selfSignedCertInfo   = GetCertInfo
+)
+
+// writeSelfSignedRenewal writes a new certificate when certModel is due and
+// makes nginx load the files. A certificate that is not due only needs the
+// latter, because a panic stopped its last renewal after the write.
+func writeSelfSignedRenewal(certModel *model.Cert, due bool) (err error) {
+	written := !due
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("Renewing certificate %d panicked: %v\n%s", certModel.ID, r, debug.Stack())
+			err = interruptedRenewalError(certModel)
+			if written {
+				err = ErrIssueInterruptedAfterWrite
+			}
+		}
+	}()
+
+	if due {
+		certPEM, keyPEM, err := regenerateSelfSigned(certModel)
+		if err != nil {
+			return err
+		}
+		content := &Content{
+			SSLCertificatePath:    certModel.SSLCertificatePath,
+			SSLCertificateKeyPath: certModel.SSLCertificateKeyPath,
+			SSLCertificate:        string(certPEM),
+			SSLCertificateKey:     string(keyPEM),
+		}
+		if err = content.WriteFile(); err != nil {
+			return err
+		}
+		written = true
 	}
 
 	nginx.Reload()
-
-	updateAutoRenewStatus(certModel, now, "")
-	notification.Success("Renew Certificate Success",
-		"Certificate %{name} renewed successfully", map[string]any{"name": targetName})
-
-	if err = SyncToRemoteServer(certModel); err != nil {
-		notification.Error("Sync Certificate Error", err.Error(), nil)
-	}
+	return nil
 }
 
 // selfSignedRenewalDue reports whether a self-signed certificate is due for
 // renewal. It returns an error when the certificate cannot be inspected.
-func selfSignedRenewalDue(certModel *model.Cert, now time.Time, renewalThresholdDays int) (bool, error) {
+func selfSignedRenewalDue(certModel *model.Cert, now time.Time, policy RenewalPolicy) (due bool, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("Checking certificate %d panicked: %v\n%s", certModel.ID, r, debug.Stack())
+			due, err = false, interruptedRenewalError(certModel)
+		}
+	}()
+
 	if certModel.SelfSignedConfig == nil {
 		return false, errors.New("self-signed certificate config is empty")
 	}
@@ -107,17 +138,17 @@ func selfSignedRenewalDue(certModel *model.Cert, now time.Time, renewalThreshold
 		return false, errors.New("ssl certificate path is empty for self-signed certificate")
 	}
 
-	info, err := GetCertInfo(certModel.SSLCertificatePath)
+	info, err := selfSignedCertInfo(certModel.SSLCertificatePath)
 	if err != nil {
 		return false, fmt.Errorf("get self-signed certificate info error: %w", err)
 	}
 
-	return shouldRenewSelfSignedCert(info, now, renewalThresholdDays), nil
+	return shouldRenewSelfSignedCert(certModel, info, now, policy), nil
 }
 
 // shouldRenewSelfSignedCert reports whether a self-signed certificate with the
-// given info should be renewed now. It mirrors the renewal-threshold logic of
-// the ACME auto-renewal job.
-func shouldRenewSelfSignedCert(info *Info, now time.Time, renewalThresholdDays int) bool {
-	return shouldRenewCertificate(info, now, renewalThresholdDays)
+// given info should be renewed now. It mirrors the renewal logic of the ACME
+// auto-renewal job.
+func shouldRenewSelfSignedCert(certModel *model.Cert, info *Info, now time.Time, policy RenewalPolicy) bool {
+	return shouldRenewCertificate(certModel, info, now, policy)
 }

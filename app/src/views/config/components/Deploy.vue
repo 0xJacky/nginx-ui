@@ -70,6 +70,7 @@ function ok() {
     <NodeSelector
       v-model:target="syncNodeIds"
       hidden-local
+      enabled-only
     />
     <div class="flex items-center justify-end mt-3">
       <ACheckbox v-model:checked="syncOverwrite">

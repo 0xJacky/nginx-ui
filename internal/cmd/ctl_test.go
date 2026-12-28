@@ -147,3 +147,39 @@ func TestUserCreationRejectsServiceTokenLocally(t *testing.T) {
 	require.ErrorContains(t, requireInteractiveAdministratorToken("nui_pat_public.secret"), "service tokens cannot manage users")
 	require.NoError(t, requireInteractiveAdministratorToken("interactive-user-jwt"))
 }
+
+func TestCtlHTTPErrorShowsTheAPIMessage(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{
+			"error with a code",
+			`{"scope":"middleware","code":40306,"message":"call that node directly"}`,
+			"Nginx UI API returned HTTP 403: call that node directly (middleware error 40306)",
+		},
+		{
+			"error with parameters",
+			`{"scope":"nginx","code":50000,"message":"reload failed: {0}","params":["exit 1"]}`,
+			"Nginx UI API returned HTTP 403: reload failed: exit 1 (nginx error 50000)",
+		},
+		{
+			"parameter the message does not show",
+			`{"scope":"plugin","code":55007,"message":"plugin package is invalid","params":["form field x is too large"]}`,
+			`Nginx UI API returned HTTP 403: {"scope":"plugin","code":55007,"message":"plugin package is invalid","params":["form field x is too large"]}`,
+		},
+		{"parameter shown twice", `{"code":1,"message":"{0} is not {1} but {0}","params":["{1}","b"]}`, "Nginx UI API returned HTTP 403: {1} is not b but {1} (error 1)"},
+		{"control characters", `{"message":"a\u001b[2J"}`, `Nginx UI API returned HTTP 403: {"message":"a\u001b[2J"}`},
+		{"trailing data", `{"message":"a"}]`, `Nginx UI API returned HTTP 403: {"message":"a"}]`},
+		{"code without a scope", `{"code":40402,"message":"record not found"}`, "Nginx UI API returned HTTP 403: record not found (error 40402)"},
+		{"message only", `{"message":"Authorization failed"}`, "Nginx UI API returned HTTP 403: Authorization failed"},
+		{
+			"more than a message",
+			`{"message":"invalid","errors":{"name":"required"}}`,
+			`Nginx UI API returned HTTP 403: {"message":"invalid","errors":{"name":"required"}}`,
+		},
+		{"not JSON", "<html>denied</html>", "Nginx UI API returned HTTP 403: <html>denied</html>"},
+		{"empty", "", "Nginx UI API returned HTTP 403"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.EqualError(t, &ctlHTTPError{StatusCode: http.StatusForbidden, Body: tc.body}, tc.want)
+		})
+	}
+}

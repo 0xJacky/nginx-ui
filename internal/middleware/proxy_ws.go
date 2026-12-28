@@ -29,8 +29,9 @@ func ProxyWs() gin.HandlerFunc {
 			return
 		}
 
+		hidesStoredSecrets := internalmcp.IsReadOnlyServiceTokenRequest(c)
 		if _, carriesSecrets := readOnlyServiceTokenRefusedProxyWebSockets[c.FullPath()]; carriesSecrets &&
-			internalmcp.IsReadOnlyServiceTokenRequest(c) {
+			hidesStoredSecrets {
 			// Only a read-only service token gets here, never the web UI's
 			// login token, so this 403 cannot sign the web UI out.
 			c.AbortWithStatusJSON(http.StatusForbidden, ErrRemoteFeedHasSecrets)
@@ -91,6 +92,10 @@ func ProxyWs() gin.HandlerFunc {
 			return
 		}
 
+		if redact := readOnlyServiceTokenRedactedProxyWebSockets[c.FullPath()]; redact != nil && hidesStoredSecrets {
+			wp.relayRedacted(c.Writer, c.Request, redact)
+			return
+		}
 		wp.Proxy(c.Writer, c.Request)
 	}
 }

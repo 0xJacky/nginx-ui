@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
@@ -110,7 +111,22 @@ func ListIngresses(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": items})
+	respondIngress(c, gin.H{"data": items})
+}
+
+// respondIngress answers with stored ingresses. A read-only caller does not get
+// the credentials of a URL a certificate error quotes.
+func respondIngress(c *gin.Context, response any) {
+	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		c.JSON(http.StatusOK, response)
+		return
+	}
+	redacted, err := internalmcp.RedactedJSON(response, internalmcp.RedactIngress)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, redacted)
 }
 
 // GetIngress handles GET /ingresses/:name.
@@ -120,7 +136,7 @@ func GetIngress(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, ing)
+	respondIngress(c, ing)
 }
 
 // SyncIngresses handles PUT /ingresses?owner=&prune=.

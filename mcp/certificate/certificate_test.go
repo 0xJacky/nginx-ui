@@ -12,11 +12,13 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	"github.com/0xJacky/Nginx-UI/internal/cert/dns"
+	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -157,6 +159,28 @@ func TestCertificateToolsNeverReturnSecrets(t *testing.T) {
 	assert.Equal(t, cert.StateValid, view.State)
 	assert.Equal(t, record.SSLCertificateKeyPath, view.CertificateKeyPath)
 	assert.InDelta(t, 364, *view.DaysLeft, 1)
+}
+
+// The last error can quote the address of the CA.
+func TestCertificateToolsHideURLCredentialsFromReadOnlyClients(t *testing.T) {
+	setupCertificates(t)
+	record := &model.Cert{Name: "failed.example.com", Status: model.CertStatusFailure,
+		LastError: "get directory at 'https://u:MARK@ca.example/dir': EOF"}
+	require.NoError(t, model.UseDB().Create(record).Error)
+	request := mcpgo.CallToolRequest{Params: mcpgo.CallToolParams{Arguments: map[string]any{"id": float64(record.ID)}}}
+
+	for _, handler := range []func(context.Context, mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error){handleCertificateList, handleCertificateGet} {
+		for ctx, hidden := range map[context.Context]bool{
+			context.Background(): false,
+			mcp.WithReadOnlyServiceToken(context.Background()): true,
+		} {
+			result, err := handler(ctx, request)
+			require.NoError(t, err)
+			text := result.Content[0].(mcpgo.TextContent).Text
+			assert.Contains(t, text, "ca.example")
+			assert.Equal(t, !hidden, strings.Contains(text, "MARK"))
+		}
+	}
 }
 
 func TestCertificateListFiltersByDomain(t *testing.T) {

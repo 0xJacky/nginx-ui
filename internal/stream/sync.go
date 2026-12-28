@@ -10,10 +10,11 @@ import (
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
 	"github.com/go-resty/resty/v2"
+	"github.com/samber/lo"
 	"github.com/uozi-tech/cosy/logger"
 )
 
-// getSyncData returns the nodes and namespace metadata that need to be synchronized by stream name.
+// getSyncData returns the enabled nodes and namespace metadata that need to be synchronized by stream name.
 // A change that another node replicated here has no targets: the node where
 // it was made already fanned it out, and forwarding it again would loop.
 func getSyncData(ctx context.Context, name string) (nodes []*model.Node, postSyncAction, namespaceName string) {
@@ -43,12 +44,17 @@ func getSyncData(ctx context.Context, name string) (nodes []*model.Node, postSyn
 		postSyncAction = stream.Namespace.PostSyncAction
 		namespaceName = stream.Namespace.Name
 	}
+	syncNodeIds = lo.Uniq(syncNodeIds)
 
 	n := query.Node
-	nodes, err = n.Where(n.ID.In(syncNodeIds...)).Find()
+	nodes, err = n.Where(n.ID.In(syncNodeIds...), n.Enabled.Is(true)).Find()
 	if err != nil {
 		logger.Error(err)
 		return
+	}
+	if len(nodes) < len(syncNodeIds) {
+		logger.Infof("Skipping disabled or removed nodes in a stream sync: stream=%q sync_nodes=%v enabled=%d",
+			name, syncNodeIds, len(nodes))
 	}
 	return
 }
@@ -93,7 +99,7 @@ func (s *SyncResult) SetNewName(name string) *SyncResult {
 	return s
 }
 
-// GetSyncNodes returns the nodes a stream is replicated to.
+// GetSyncNodes returns the enabled nodes a stream is replicated to.
 func GetSyncNodes(name string) []*model.Node {
 	return getSyncNodes(context.Background(), name)
 }

@@ -18,4 +18,6 @@ var (
 	// The remote node predates the exchange that lets it withhold the files
 	// its own configuration marks as secret.
 	ErrProxyNodeCannotWithholdSecretFiles = e.New(40304, "configuration files on this remote node are hidden from read-only service tokens until the node is upgraded")
+	// A service token calls a plugin only on the node that issued the token.
+	ErrProxyPluginServiceToken = e.New(40306, "service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens")
 )

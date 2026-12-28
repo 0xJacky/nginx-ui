@@ -1,55 +1,139 @@
 package cert
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
-	"runtime"
+	"runtime/debug"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/0xJacky/Nginx-UI/internal/transport"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/go-acme/lego/v5/acme"
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/lego"
-	legolog "github.com/go-acme/lego/v5/log"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
 )
 
-// RevokeCert revokes a certificate and provides log messages through channels
-func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string, errChan chan error) {
+// RevokeOptions controls what RevokeAndRemove deletes.
+type RevokeOptions struct {
+	// DeleteOnFailure removes the record even if the certificate could not be
+	// revoked.
+	DeleteOnFailure bool
+	// RemoveRemote also deletes the files of a certificate issued for a node
+	// from that node.
+	RemoveRemote bool
+}
+
+// RevokeResult tells what RevokeAndRemove did. Without any of its fields set,
+// the certificate is revoked and its record deleted.
+type RevokeResult struct {
+	// LoadErr means that the record could not be read. Nothing was done.
+	LoadErr error
+	// IsReplaced means that the record holds another certificate than the one
+	// the user asked to revoke, or is about to. Nothing was done.
+	IsReplaced bool
+	// RevokeErr means that the certificate was not revoked. The record is
+	// deleted nevertheless with DeleteOnFailure.
+	RevokeErr error
+	// IsReissued means that an issuance of the certificate started during the
+	// revocation. The record is kept for it.
+	IsReissued bool
+	// RemoveErr means that the record could not be deleted.
+	RemoveErr error
+}
+
+// RevokeAndRemove revokes the certificate of asked, the record as it was when
+// the user asked for it, and deletes the record. An issuance or a renewal can
+// finish while this waits for the certificate lock, so what happens is decided
+// on the record as it is then, and the lock is held until the record is gone.
+//
+// What lego logs is sent to logChan, which is closed at the end. The caller must
+// read it until then. A panic of the revocation is logged and becomes
+// ErrRevokeInterrupted.
+func RevokeAndRemove(ctx context.Context, asked *model.Cert, options RevokeOptions, certLogger *Logger,
+	logChan chan<- string) (result RevokeResult) {
 	lock()
 	defer unlock()
+	lines := &lineChannel{ch: logChan}
+	defer lines.close()
+
+	current, err := query.Cert.FirstByID(asked.ID)
+	if err != nil {
+		result.LoadErr = err
+		return result
+	}
+	if isReplacedSince(asked, current) {
+		result.IsReplaced = true
+		return result
+	}
+
+	result.RevokeErr = revokeWithLog(&ConfigPayload{
+		CertID:          current.ID,
+		ServerName:      current.Domains,
+		ChallengeMethod: current.ChallengeMethod,
+		DNSCredentialID: current.DnsCredentialID,
+		ACMEUserID:      current.ACMEUserID,
+		KeyType:         current.KeyType,
+		Resource:        current.Resource,
+	}, certLogger, lines)
+	if result.RevokeErr != nil && !options.DeleteOnFailure {
+		return result
+	}
+
+	// The CA can take long to answer. An issuance that started meanwhile waits
+	// for the certificate lock and needs the record. A record that cannot be
+	// read fails to be deleted below.
+	if latest, err := query.Cert.FirstByID(current.ID); err == nil && isReplacedSince(current, latest) {
+		result.IsReissued = true
+		return result
+	}
+
+	// A certificate issued for a node keeps its files there unless asked.
+	if current.IsDelegated() {
+		result.RemoveErr = RemoveDelegated(ctx, current, options.RemoveRemote)
+	} else {
+		result.RemoveErr = current.Remove()
+	}
+	return result
+}
+
+// isReplacedSince reports whether current holds another certificate than asked,
+// an earlier state of the same record, or whether an issuance started since then
+// that waits for the certificate lock.
+func isReplacedSince(asked, current *model.Cert) bool {
+	if holdsOtherCertificate(asked, current) {
+		return true
+	}
+	return current.Status == model.CertStatusPending && current.LastAttemptAt != nil &&
+		(asked.LastAttemptAt == nil || !current.LastAttemptAt.Equal(*asked.LastAttemptAt))
+}
+
+func holdsOtherCertificate(before, current *model.Cert) bool {
+	return before.Fingerprint != current.Fingerprint ||
+		!bytes.Equal(storedCertificate(before), storedCertificate(current))
+}
+
+func storedCertificate(c *model.Cert) []byte {
+	if c.Resource == nil {
+		return nil
+	}
+	return c.Resource.Certificate
+}
+
+func revokeWithLog(payload *ConfigPayload, certLogger *Logger, lines *lineChannel) (err error) {
 	defer func() {
-		if err := recover(); err != nil {
-			buf := make([]byte, 1024)
-			runtime.Stack(buf, false)
-			logger.Errorf("%s\n%s", err, buf)
+		if r := recover(); r != nil {
+			logger.Errorf("Revoking a certificate panicked: %v\n%s", r, debug.Stack())
+			err = ErrRevokeInterrupted
 		}
 	}()
-
-	// Initialize a channel writer to receive logs
-	cw := NewChannelWriter()
-	defer close(errChan)
-	defer close(cw.Ch)
-
-	// Hijack the logger of lego
-	oldLogger := legolog.Default()
-	legolog.SetDefault(slog.New(slog.NewTextHandler(cw, nil)))
-	// Restore the original logger
-	defer func() {
-		legolog.SetDefault(oldLogger)
-	}()
-
-	// Start a goroutine to fetch and process logs from channel
-	go func() {
-		for msg := range cw.Ch {
-			logChan <- string(msg)
-		}
-	}()
+	defer captureLegoLog(lines.send)()
 
 	// Create client for communication with CA server
 	certLogger.Info(translation.C("[Nginx UI] Preparing for certificate revocation"))
@@ -58,15 +142,15 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	// nothing left to revoke and no reason to contact the CA.
 	if certificateExpired(payload) {
 		certLogger.Info(translation.C("[Nginx UI] Certificate has already expired, no revocation needed"))
-		// Wait for logs to be written
-		time.Sleep(2 * time.Second)
-		return
+		return nil
+	}
+	if payload.Resource == nil || len(payload.Resource.Certificate) == 0 {
+		return ErrNoCertificateToRevoke
 	}
 
 	user, err := payload.GetACMEUser()
 	if err != nil {
-		errChan <- fmt.Errorf("get ACME user error: %w", err)
-		return
+		return fmt.Errorf("get ACME user error: %w", err)
 	}
 
 	config := lego.NewConfig(user)
@@ -76,8 +160,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	if config.HTTPClient != nil {
 		t, err := transport.NewACMETransport(user.Proxy)
 		if err != nil {
-			errChan <- fmt.Errorf("create transport error: %w", err)
-			return
+			return fmt.Errorf("create transport error: %w", err)
 		}
 		config.HTTPClient.Transport = t
 	}
@@ -85,14 +168,11 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	// Create the client
 	client, err := lego.NewClient(config)
 	if err != nil {
-		errChan <- fmt.Errorf("create client error: %w", err)
-		return
+		return fmt.Errorf("create client error: %w", err)
 	}
 
-	err = revoke(payload, client, certLogger)
-	if err != nil {
-		errChan <- err
-		return
+	if err = revoke(payload, client, certLogger); err != nil {
+		return err
 	}
 
 	// If the revoked certificate was used for the server itself, reload server TLS certificate
@@ -103,9 +183,7 @@ func RevokeCert(payload *ConfigPayload, certLogger *Logger, logChan chan string,
 	}
 
 	certLogger.Info(translation.C("[Nginx UI] Revocation completed"))
-
-	// Wait for logs to be written
-	time.Sleep(2 * time.Second)
+	return nil
 }
 
 // revoke implements the internal certificate revocation logic

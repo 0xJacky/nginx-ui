@@ -8,7 +8,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
 	cosyModel "github.com/uozi-tech/cosy/model"
 	"gorm.io/gorm"
@@ -45,7 +44,7 @@ type certListSummary struct {
 var overviewNow = time.Now
 
 func buildOverview(m *model.Cert, info *cert.Info) cert.Overview {
-	return cert.BuildOverview(m, info, overviewNow(), settings.CertSettings.GetCertRenewalInterval())
+	return cert.BuildOverview(m, info, overviewNow(), cert.CurrentRenewalPolicy())
 }
 
 // applyCertKeyword matches the keyword against the name and the domains.

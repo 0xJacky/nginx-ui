@@ -6,6 +6,7 @@ import { getMatrix, syncPlugin } from '@/api/plugin_sync'
 import gettext from '@/gettext'
 import { getErrorMessage } from '@/lib/http'
 import { usePluginInventory } from './inventory'
+import { summarizeSync } from './syncResult'
 
 const { message } = useGlobalApp()
 const inventory = usePluginInventory()
@@ -165,13 +166,12 @@ async function sync(pluginId: string, nodeIds: number[], key: string) {
   try {
     const { results } = await syncPlugin(pluginId, nodeIds)
     const failed = results.filter(result => !result.success)
-    if (failed.length === 0) {
-      message.success($gettext('Plugin synchronized to %{count} node(s)', {
-        count: String(results.length),
-      }))
+    if (failed.length > 0) {
+      message.warning(failed.map(result => `${result.node}: ${result.error}`).join('\n'))
     }
     else {
-      message.warning(failed.map(result => `${result.node}: ${result.error}`).join('\n'))
+      const { type, text } = summarizeSync(results)
+      message[type](text)
     }
 
     await load(false)

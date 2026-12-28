@@ -17,6 +17,11 @@ type Cert struct {
 	Email           string `json:"email" protected:"true"`
 	CADir           string `json:"ca_dir" binding:"omitempty,url"`
 	RenewalInterval int    `json:"renewal_interval" binding:"min=1,max=90"`
+	// RenewAfterIssuanceDays also renews a certificate this many days after
+	// it was issued, 0 turns it off. One day is the shortest: it outlasts the
+	// 12 hours a failed renewal waits and the hour or so by which CAs usually
+	// backdate a certificate. Read it through GetRenewAfterIssuanceDays.
+	RenewAfterIssuanceDays int `json:"renew_after_issuance_days" binding:"min=0,max=365"`
 	// RecursiveNameservers is deprecated: the DNS-01 propagation check moved
 	// into the dns01 plugin, which has a setting of its own. The value is kept
 	// so it can be migrated into the plugin settings on its first install, and
@@ -51,6 +56,17 @@ func (s *Cert) GetCertRenewalInterval() int {
 		return 90
 	}
 	return s.RenewalInterval
+}
+
+// MaxRenewAfterIssuanceDays is the longest time after issuance that can be
+// set. It covers certificates of a private CA and self-signed ones, which are
+// often valid for a year or longer.
+const MaxRenewAfterIssuanceDays = 365
+
+// GetRenewAfterIssuanceDays returns after how many days since its issuance a
+// certificate is renewed, 0 when only the remaining validity decides.
+func (s *Cert) GetRenewAfterIssuanceDays() int {
+	return min(max(s.RenewAfterIssuanceDays, 0), MaxRenewAfterIssuanceDays)
 }
 
 // NormalizeHTTPChallengePort returns raw as a decimal TCP port between 1 and

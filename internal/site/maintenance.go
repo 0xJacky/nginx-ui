@@ -929,11 +929,7 @@ func syncEnableMaintenance(ctx context.Context, name string, payload Maintenance
 			}()
 			defer wg.Done()
 
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				SetBody(payload).
-				Post(fmt.Sprintf("/api/sites/%s/maintenance", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "maintenance", payload)
 			if err != nil {
 				notification.Error("Enable Remote Site Maintenance Error", err.Error(), nil)
 				return
@@ -967,10 +963,7 @@ func syncDisableMaintenance(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				Post(fmt.Sprintf("/api/sites/%s/enable", name))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "enable", nil)
 			if err != nil {
 				notification.Error("Disable Remote Site Maintenance Error", err.Error(), nil)
 				return

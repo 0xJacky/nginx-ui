@@ -86,6 +86,7 @@ function ok() {
         <NodeSelector
           v-model:target="data.sync_node_ids"
           hidden-local
+          enabled-only
         />
       </AFormItem>
     </AForm>

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/0xJacky/Nginx-UI/internal/certadvisory"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
@@ -28,9 +29,13 @@ func GetCertAdvisories(c *gin.Context) {
 		return
 	}
 
+	findings := result.Visible(cast.ToBool(c.Query("include_ignored")))
+	if internalmcp.IsReadOnlyServiceTokenRequest(c) {
+		findings = hideAdvisorySecrets(findings)
+	}
 	c.JSON(http.StatusOK, CertAdvisoriesResponse{
 		Rules:    certadvisory.Rules(),
-		Findings: result.Visible(cast.ToBool(c.Query("include_ignored"))),
+		Findings: findings,
 		Ignores:  result.Ignores,
 		Counts:   result.Counts(),
 	})

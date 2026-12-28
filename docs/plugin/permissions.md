@@ -226,8 +226,8 @@ An endpoint of the plugin that uses a stored secret, such as one of its
 destination its caller supplies. The caller could name a server of their own
 and read the secret from the request that arrives there, although Nginx UI
 never shows it to them. Nginx UI forwards a request to a plugin's HTTP
-endpoints for every authenticated caller, service tokens included, and asks
-for no second factor there.
+endpoints for every administrator and for service tokens that call the node
+directly, and asks for no second factor there.
 
 The usual case is a "Test connection" button in a
 [settings panel](./webapp.md#settings-panel). It sends the form to the plugin

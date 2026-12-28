@@ -15,7 +15,7 @@ The API scopes are:
 
 | Scope | Access |
 | --- | --- |
-| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests, with stored secrets hidden |
+| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests except [those that act on something](#get-requests-that-act-on-something), with stored secrets hidden |
 | `api:write` | Mutating management API requests and API read access, including stored secrets except plugin form values |
 
 `api:read` is a read-only role and never receives stored secrets. Responses
@@ -24,7 +24,19 @@ keep their shape and every non-secret field, but secret values are replaced by
 check header values, request bodies, the user information and query values of
 monitor, probe and click URLs and of the request path, also where a check error,
 a title or a notification quotes such a URL, DNS provider credentials attached to DNS domains, and
-the private key in certificate details. The certificate in those details holds
+the private key in certificate details. A stored address that holds a password,
+a token, a query or a fragment is shown only as scheme, host and port, for
+example `http://proxy.example:3128`, and as `__NGINX_UI_REDACTED__` when the host
+cannot be told for sure, such as for an address without a scheme or a password
+with an unescaped `/`, `?` or `#`. Other addresses are shown in full,
+unless an `@` in the path leaves a doubt. A secret in the path itself is not
+recognized. This applies to the proxies, mirrors and endpoints in the settings, the proxy and CA
+address of an ACME account, the S3 endpoint of an automatic backup, and plugin
+catalogs, also where an error or a notification quotes one. An error about an
+address that is not a valid URL says only that. A plugin catalog with a hidden
+part ends in a short mark, such as `#1f0c9ab24d7e`, that tells it apart from a
+similar one. Send the address back as you received it in the `source` parameter
+of the plugin marketplace. The mark changes when Nginx UI restarts. The certificate in the certificate details holds
 only the certificates of its file, without a private key or other content kept
 in the same file. Of the challenge options of a certificate
 (`challenge_config`), only `credential_id` and boolean values are shown. The
@@ -63,7 +75,7 @@ stream list, is refused with `403` and error code `40304` until the node is
 upgraded; its snippet and template lists show every snippet under its file name,
 without the details from its header. The site navigation
 WebSocket feed of a remote node (`X-Node-ID`) is refused with `403` and error
-code `40301`, because the controller cannot redact relayed frames. Use
+code `40301`, because the controller does not redact this feed. Use
 `GET /api/site_navigation` instead. Reading assistant conversations
 (`GET /api/llm_sessions`, `GET /api/llm_sessions/:session_id` and
 `GET /api/llm_messages`) is refused with `403`, because a conversation is free
@@ -74,6 +86,31 @@ text that may quote configuration and credentials. Older log lines
 leaves out the rest of a line whose beginning it did not read. An older version on
 a remote node does not replace them for an `api:write` token. Use an `api:write` token
 when automation needs to export keys or read the other stored credentials.
+
+### GET requests that act on something
+
+Some endpoints act on something although they are `GET` requests, most of them
+because they open a WebSocket. They need an `api:write` token and answer an
+`api:read` token with `403`, also through `X-Node-ID`:
+
+| Endpoint | What it does |
+| --- | --- |
+| `/api/domain/:name/cert`, `/api/nodes/:id/domain/:name/cert` | Issues a certificate, for this node or for another one |
+| `/api/certs/:id/revoke` | Revokes a certificate |
+| `/api/sites/:name/https` | Issues a certificate and enables HTTPS for a site |
+| `/api/backup` | Creates a backup |
+| `/api/llm_messages` | Opens the assistant conversation of a file and creates it when there is none |
+| `/api/geolite/download` | Replaces the GeoLite database |
+| `/api/system/restart`, `/api/upgrade/perform` | Restarts or upgrades Nginx UI |
+
+An `api:read` request to a remote node (`X-Node-ID`) is refused with `400` and
+error code `40003` when a server on the way could read its path as another
+endpoint, by decoding it again, cutting it at a `?` or `#` in a name, or taking
+a backslash for a slash. Examples are `/api/sites/a%252fhttps` and
+`/api/sites/a%3Fb/logs`. Names with control characters and paths over 8 KB with
+escaped characters are refused too. Other names are relayed.
+
+### Other limits
 
 MCP scopes are independent of API scopes. Granting `mcp:write` does not grant
 management API access, and granting `api:write` does not grant MCP access.
@@ -108,7 +145,13 @@ catalogs and packages hosted on GitHub. Through `X-Node-ID`, a token cannot
 install, update, enable or sync plugins on a remote node, change its marketplace
 sources, answer its marketplace requests question or dismiss its notice, or save
 its plugin settings or GitHub proxy; disabling, uninstalling
-and the other plugin routes are still relayed.
+and the other plugin management routes are still relayed.
+
+Requests to the [HTTP endpoints of a plugin](/plugin/http)
+(`/api/plugins/<plugin id>/http/`) are not relayed for a service token. With
+`X-Node-ID` or `--node-id`, a request the scope of the token allows is refused
+with `403` and error code `40306`. Call that node directly instead, with a
+service token created on it.
 
 ## Configure the client
 
@@ -206,6 +249,21 @@ nginx-ui ctl --token-file /run/secrets/nginx-ui-token api \
 Paths are resolved below `/api`. Query strings are preserved, but absolute URLs
 are rejected so credentials cannot be redirected to another host. Request and
 response bodies are limited to 16 MiB.
+
+## Errors
+
+When the API refuses a request, `ctl` writes the HTTP status and the message of
+the error to standard error and exits with status `1`. An error with a code
+ends with its scope and code:
+
+```text
+Nginx UI API returned HTTP 403: service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens (middleware error 40306)
+```
+
+The line starts with the date and time. When the response holds more than a
+message, such as the fields that failed validation, or is not JSON, `ctl`
+prints it unchanged. Scripts should look for the scope and code rather than the
+wording of the message.
 
 ## Token lifecycle
 

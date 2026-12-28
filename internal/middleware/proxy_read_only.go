@@ -30,7 +30,15 @@ var errProxyRedactionShape = errors.New("response shape is invalid")
 // handler applies, keeping the response shape and replacing values with the
 // shared placeholder.
 var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
-	"/api/certs":                            redactJSONListItems(redactJSONChallengeConfig),
+	"/api/acme_users":      redactJSONListItems(redactJSONURLs("proxy", "ca_dir")),
+	"/api/acme_users/:id":  redactJSONURLs("proxy", "ca_dir"),
+	"/api/auto_backup":     redactJSONListItems(redactJSONBackupEndpoint),
+	"/api/auto_backup/:id": redactJSONBackupEndpoint,
+	"/api/cert_advisories": func(payload map[string]any) error {
+		internalmcp.RedactAdvisories(payload["findings"])
+		return nil
+	},
+	"/api/certs":                            redactJSONListItems(redactJSONCertRecord),
 	"/api/certs/:id":                        redactJSONCertificate,
 	"/api/config":                           refuseJSONPrivateKeyFile,
 	"/api/config_histories":                 redactJSONListItems(redactJSONPrivateKeyBackup),
@@ -38,8 +46,16 @@ var readOnlyServiceTokenProxyRedactions = map[string]proxyJSONRedactor{
 	"/api/dns/domains/:id":                  redactJSONDomainCredential,
 	"/api/external_notifies":                redactJSONListItems(redactJSONValues("config")),
 	"/api/external_notifies/:id":            redactJSONValues("config"),
+	"/api/ingresses":                        redactJSONListItems(redactJSONIngress),
+	"/api/ingresses/:name":                  redactJSONIngress,
 	"/api/notifications":                    redactJSONListItems(redactJSONNotification),
 	"/api/notifications/:id":                redactJSONNotification,
+	marketplaceProxyRoute:                   redactJSONCatalog,
+	marketplacePluginProxyRoute:             redactJSONCatalog,
+	"/api/plugins/marketplace/consent":      redactJSONCatalog,
+	"/api/plugins/marketplace/sources":      redactJSONCatalog,
+	pluginUpdatesProxyRoute:                 redactJSONListItems(redactJSONCatalog),
+	"/api/settings":                         redactJSONSettings,
 	"/api/site_navigation":                  redactJSONListItems(redactJSONHealthCheck),
 	"/api/site_navigation/health_check/:id": redactJSONHealthCheck,
 	"/api/sites/:name":                      refuseJSONSecretConfig,
@@ -205,7 +221,7 @@ func relayChildSecretFileRefusal(response *http.Response, route string, upstream
 // stream stored secrets. WebSocket frames are relayed without being decoded,
 // so the controller cannot redact them and refuses to relay them for read-only
 // tokens. The controller's own feeds redact in their handlers and stay
-// available.
+// available, and so do those in readOnlyServiceTokenRedactedProxyWebSockets.
 //
 // The log feed follows a file the caller names. Only the child can tell which
 // of its files are secret, and a child that predates the rule follows any of
@@ -213,6 +229,13 @@ func relayChildSecretFileRefusal(response *http.Response, route string, upstream
 var readOnlyServiceTokenRefusedProxyWebSockets = map[string]struct{}{
 	"/api/nginx_log":          {},
 	"/api/site_navigation_ws": {},
+}
+
+// readOnlyServiceTokenRedactedProxyWebSockets lists child node feeds of JSON
+// messages that are decoded and redacted for read-only tokens, see
+// wsProxy.relayRedacted. Each redactor gets the whole message.
+var readOnlyServiceTokenRedactedProxyWebSockets = map[string]func(message map[string]any){
+	"/api/events": func(message map[string]any) { internalmcp.RedactEvent(message["data"]) },
 }
 
 func redactJSONListItems(redact proxyJSONRedactor) proxyJSONRedactor {
@@ -286,10 +309,21 @@ func redactJSONCertificate(payload map[string]any) error {
 	if value := payload["ssl_certificate_key"]; value != nil && value != "" {
 		payload["ssl_certificate_key"] = settings.RedactedSensitiveValue
 	}
-	if err := redactJSONChallengeConfig(payload); err != nil {
+	if err := redactJSONCertRecord(payload); err != nil {
 		return err
 	}
 	return refuseJSONPrivateKey(payload)
+}
+
+// redactJSONCertRecord masks the challenge options of a certificate and the
+// credentials of the URLs an issuance error quotes.
+func redactJSONCertRecord(payload map[string]any) error {
+	redactJSONTexts(payload, "last_error", "last_renewal_error")
+	if log, ok := payload["log"].(string); ok {
+		payload["log"] = internalmcp.RedactCertificateLog(log)
+	}
+	internalmcp.RedactAdvisories(payload["advisories"])
+	return redactJSONChallengeConfig(payload)
 }
 
 func redactJSONChallengeConfig(payload map[string]any) error {
@@ -470,5 +504,53 @@ func redactJSONBackupContent(payload map[string]any) error {
 	if _, ok := payload["content"]; ok {
 		payload["content"] = settings.RedactedSensitiveValue
 	}
+	return nil
+}
+
+// redactJSONURLs hides the credentials of the URLs in fields.
+func redactJSONURLs(fields ...string) proxyJSONRedactor {
+	return func(payload map[string]any) error {
+		for _, field := range fields {
+			if rawURL, ok := payload[field].(string); ok {
+				payload[field] = internalmcp.RedactAddress(rawURL)
+			}
+		}
+		return nil
+	}
+}
+
+// redactJSONTexts hides the credentials of the URLs the text in fields quotes.
+func redactJSONTexts(payload map[string]any, fields ...string) {
+	for _, field := range fields {
+		if text, ok := payload[field].(string); ok {
+			payload[field] = internalmcp.RedactAddressesInText(text)
+		}
+	}
+}
+
+func redactJSONBackupEndpoint(payload map[string]any) error {
+	endpoint, _ := payload["s3_endpoint"].(string)
+	lastError, _ := payload["last_backup_error"].(string)
+	endpoint, lastError = internalmcp.RedactBackupEndpoint(endpoint, lastError)
+	for field, text := range map[string]string{"s3_endpoint": endpoint, "last_backup_error": lastError} {
+		if _, ok := payload[field]; ok {
+			payload[field] = text
+		}
+	}
+	return nil
+}
+
+func redactJSONIngress(payload map[string]any) error {
+	internalmcp.RedactIngress(payload)
+	return nil
+}
+
+func redactJSONSettings(payload map[string]any) error {
+	internalmcp.RedactSettings(payload)
+	return nil
+}
+
+func redactJSONCatalog(payload map[string]any) error {
+	internalmcp.RedactCatalog(payload)
 	return nil
 }

@@ -32,7 +32,7 @@ var certificateGetTool = mcpgo.NewTool(
 	mcpgo.WithNumber("id", mcpgo.Required(), mcpgo.Description("The id from certificate_list or certificate_issue")),
 )
 
-func handleCertificateList(_ context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
+func handleCertificateList(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
 	filter := strings.ToLower(strings.TrimSpace(mcp.GetString(request.GetArguments(), "filter_by_domain")))
 
 	c := query.Cert
@@ -43,7 +43,7 @@ func handleCertificateList(_ context.Context, request mcpgo.CallToolRequest) (*m
 
 	views := make([]certificateView, 0, len(records))
 	for _, record := range records {
-		view := newCertificateView(record)
+		view := certificateViewFor(ctx, record)
 		if filter == "" || strings.Contains(strings.ToLower(view.Name+"\n"+strings.Join(view.Domains, "\n")), filter) {
 			views = append(views, view)
 		}
@@ -51,12 +51,22 @@ func handleCertificateList(_ context.Context, request mcpgo.CallToolRequest) (*m
 	return jsonResult(map[string]any{"certificates": views})
 }
 
-func handleCertificateGet(_ context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
+func handleCertificateGet(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
 	record, err := certificateByID(cast.ToUint64(request.GetArguments()["id"]))
 	if err != nil {
 		return nil, err
 	}
-	return jsonResult(newCertificateView(record))
+	return jsonResult(certificateViewFor(ctx, record))
+}
+
+// certificateViewFor is newCertificateView for the caller of ctx. A read-only
+// client does not get the credentials of a URL the last error quotes.
+func certificateViewFor(ctx context.Context, record *model.Cert) certificateView {
+	view := newCertificateView(record)
+	if mcp.IsReadOnlyServiceTokenContext(ctx) {
+		view.LastError = mcp.RedactAddressesInText(view.LastError)
+	}
+	return view
 }
 
 func certificateByID(id uint64) (*model.Cert, error) {

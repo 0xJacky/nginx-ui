@@ -109,14 +109,14 @@ func TestProxyRefusesDisabledNodes(t *testing.T) {
 		t.Run(node.name+" enabled", func(t *testing.T) {
 			f.setNode(t, node.id, true, childURL)
 
-			res := f.send(t, http.MethodPost, "/api/plugins/demo/http/actions/run", f.writeToken, "", node.id, `{"ok":true}`)
+			res := f.send(t, http.MethodPost, "/api/plugins/demo/http/actions/run", f.jwt, "", node.id, `{"ok":true}`)
 			require.Equal(t, http.StatusOK, res.Code, res.Body.String())
 			require.Contains(t, res.Body.String(), `{\"ok\":true}`)
 
 			res = f.send(t, http.MethodGet, "/api/sites/example.com.conf", f.jwt, "", node.id, "")
 			require.NotContains(t, res.Body.String(), proxyNodeDisabledCode)
 
-			conn, wsRes, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed", f.writeToken, node.id)
+			conn, wsRes, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed", f.jwt, node.id)
 			require.NoError(t, err)
 			defer conn.Close()
 			require.Equal(t, http.StatusSwitchingProtocols, wsRes.StatusCode)
@@ -131,7 +131,7 @@ func TestProxyRefusesDisabledNodes(t *testing.T) {
 			t.Cleanup(func() { f.setNode(t, node.id, true, childURL) })
 
 			body := &trackedBody{reader: strings.NewReader(`{"ok":true}`)}
-			res := f.sendWithBody(t, http.MethodPost, "/api/plugins/demo/http/actions/run", f.writeToken, node.id, body)
+			res := f.sendWithBody(t, http.MethodPost, "/api/plugins/demo/http/actions/run", f.jwt, node.id, body)
 			requireProxyNodeDisabled(t, res.Code, res.Body.String())
 			require.False(t, body.read.Load(), "the request body was read")
 
@@ -139,7 +139,10 @@ func TestProxyRefusesDisabledNodes(t *testing.T) {
 			res = f.send(t, http.MethodGet, "/api/sites/example.com.conf", f.jwt, "", node.id, "")
 			requireProxyNodeDisabled(t, res.Code, res.Body.String())
 
-			conn, wsRes, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed", f.writeToken, node.id)
+			res = f.send(t, http.MethodGet, "/api/sites/example.com.conf", f.writeToken, "", node.id, "")
+			requireProxyNodeDisabled(t, res.Code, res.Body.String())
+
+			conn, wsRes, err := f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed", f.jwt, node.id)
 			if conn != nil {
 				conn.Close()
 				t.Fatal("the upgrade was relayed to the disabled node")
@@ -149,6 +152,16 @@ func TestProxyRefusesDisabledNodes(t *testing.T) {
 			wsBody, _ := io.ReadAll(wsRes.Body)
 			wsRes.Body.Close()
 			requireProxyNodeDisabled(t, wsRes.StatusCode, string(wsBody))
+
+			conn, wsRes, err = f.dialWebSocket(t, "/api/plugins/demo/http/ws/feed", f.writeToken, node.id)
+			if conn != nil {
+				conn.Close()
+				t.Fatal("the upgrade was relayed to the disabled node")
+			}
+			require.Error(t, err)
+			wsBody, _ = io.ReadAll(wsRes.Body)
+			wsRes.Body.Close()
+			requirePluginServiceTokenRefused(t, wsRes.StatusCode, wsBody)
 
 			target.requireUntouched(t)
 		})

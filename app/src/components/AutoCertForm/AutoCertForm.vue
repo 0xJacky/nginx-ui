@@ -221,7 +221,7 @@ defineExpose({
           {{ $gettext('The server_name in the current configuration must be the domain name you need to get the certificate, support multiple domains.') }}
         </p>
         <p>
-          {{ $gettext('The certificate for the domain is checked every 30 minutes and renewed when its remaining validity reaches the threshold configured in settings.') }}
+          {{ $gettext('The certificate for the domain is checked every 30 minutes and renewed as configured in the certificate settings.') }}
         </p>
         <p v-if="data.challenge_method === 'http01'">
           {{ $gettext('Make sure you have configured a reverse proxy for .well-known directory to HTTPChallengePort before obtaining the certificate.') }}

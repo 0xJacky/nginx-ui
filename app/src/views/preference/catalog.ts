@@ -205,6 +205,12 @@ export function buildSettingCatalog(): SettingCatalogEntry[] {
       title: $gettext('Certificate Renewal Threshold'),
       description: $gettext('Renew certificates when their remaining validity is less than or equal to this value.'),
     },
+    {
+      path: 'cert.renew_after_issuance_days',
+      section: 'cert',
+      title: $gettext('Renew After Issuance'),
+      description: $gettext('Also renew certificates this many days after they were issued, even if the threshold is not reached yet. 0 turns this off. With less than 7 days, renewals can run into the rate limits of the certificate authority.'),
+    },
 
     // Plugin
     {

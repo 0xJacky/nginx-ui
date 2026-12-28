@@ -703,3 +703,121 @@ func TestSyncPluginRejectsAnUnknownPlugin(t *testing.T) {
 	_, err := syncer.SyncPlugin(context.Background(), "official.ghost", nil)
 	assert.ErrorIs(t, err, ErrPluginNotFound)
 }
+
+// A disabled node is never pushed to, and a selection that holds only disabled
+// nodes does not turn into every node.
+func TestSyncPluginSkipsDisabledNodes(t *testing.T) {
+	// The node set each case names, on a cluster of nodes a and b, enabled,
+	// and node off, disabled.
+	const nodeA, nodeOff = "a", "off"
+	cases := []struct {
+		name      string
+		policy    []string
+		requested []string
+		want      []string
+	}{
+		{name: "empty policy", want: []string{"a", "b"}},
+		{name: "disabled policy", policy: []string{nodeOff}},
+		{name: "mixed policy", policy: []string{nodeA, nodeOff}, want: []string{"a"}},
+		{name: "disabled request", requested: []string{nodeOff}},
+		{name: "mixed request", requested: []string{nodeA, nodeOff}, want: []string{"a"}},
+		{name: "disabled request beats the policy", policy: []string{nodeA}, requested: []string{nodeOff}},
+	}
+
+	for _, tc := range cases {
+		for _, automatic := range []bool{false, true} {
+			// The engine never names nodes, it follows the policy.
+			if automatic && tc.requested != nil {
+				continue
+			}
+			name := tc.name + ", manual"
+			if automatic {
+				name = tc.name + ", automatic"
+			}
+			t.Run(name, func(t *testing.T) {
+				m, syncer := newSyncTestManager(t)
+				require.NoError(t, model.UseDB().AutoMigrate(&model.Notification{}, &model.ExternalNotify{}))
+				installSyncTestPlugin(t, m, "official.alpha", "1.0.0", true)
+
+				fakes := map[string]*fakeSyncNode{}
+				ids := map[string]uint64{}
+				online := map[uint64]bool{}
+				for _, name := range []string{"a", "b", nodeOff} {
+					fakes[name] = newFakeSyncNode(t)
+					node := addSyncTestNode(t, name, fakes[name].server.URL, true)
+					ids[name] = node.ID
+					online[node.ID] = true
+				}
+				require.NoError(t, model.UseDB().Model(&model.Node{}).
+					Where("id = ?", ids[nodeOff]).Update("enabled", false).Error)
+				useFakeSyncCluster(t, online)
+
+				idsOf := func(names []string) (list []uint64) {
+					for _, name := range names {
+						list = append(list, ids[name])
+					}
+					return list
+				}
+				require.NoError(t, m.setSyncPolicy(context.Background(), "official.alpha",
+					model.PluginSyncPolicyAuto, idsOf(tc.policy), false))
+
+				if automatic {
+					syncer.process(context.Background(), syncJob{pluginID: "official.alpha"})
+				} else {
+					results, err := syncer.SyncPlugin(context.Background(), "official.alpha", idsOf(tc.requested))
+					require.NoError(t, err)
+					var synced []string
+					for _, result := range results {
+						assert.True(t, result.Success)
+						synced = append(synced, result.Node)
+					}
+					assert.Equal(t, tc.want, synced)
+				}
+
+				var pushed []string
+				for _, name := range []string{"a", "b", nodeOff} {
+					fakes[name].mu.Lock()
+					if fakes[name].uploadCalls > 0 {
+						pushed = append(pushed, name)
+					}
+					fakes[name].mu.Unlock()
+				}
+				assert.Equal(t, tc.want, pushed)
+
+				var notices []model.Notification
+				require.NoError(t, model.UseDB().Find(&notices).Error)
+				if len(tc.want) == 0 {
+					assert.Empty(t, notices, "nothing was synced, so nothing is in sync")
+					return
+				}
+				require.Len(t, notices, 1)
+				assert.Equal(t, model.NotificationInfo, notices[0].Type)
+				assert.EqualValues(t, len(tc.want), notices[0].Details.(map[string]any)["total"])
+			})
+		}
+	}
+}
+
+// A node that opted out is reported, but it is not one the plugin is in sync on.
+func TestSyncPluginDoesNotCountAnOptedOutNodeAsSynced(t *testing.T) {
+	m, syncer := newSyncTestManager(t)
+	require.NoError(t, model.UseDB().AutoMigrate(&model.Notification{}, &model.ExternalNotify{}))
+	installSyncTestPlugin(t, m, "official.alpha", "1.0.0", true)
+
+	fake := newFakeSyncNode(t)
+	addSyncTestNode(t, "opted-out", fake.server.URL, false)
+	useFakeSyncCluster(t, map[uint64]bool{})
+
+	_, err := syncer.SyncPlugin(context.Background(), "official.alpha", nil)
+	require.NoError(t, err)
+	var count int64
+	require.NoError(t, model.UseDB().Model(&model.Notification{}).Count(&count).Error)
+	assert.Zero(t, count)
+
+	addSyncTestNode(t, "node-a", fake.server.URL, true)
+	_, err = syncer.SyncPlugin(context.Background(), "official.alpha", nil)
+	require.NoError(t, err)
+	var notice model.Notification
+	require.NoError(t, model.UseDB().First(&notice).Error)
+	assert.EqualValues(t, 1, notice.Details.(map[string]any)["total"])
+}

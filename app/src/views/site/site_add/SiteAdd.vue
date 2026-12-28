@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { WizardMode } from './wizardSteps'
 import type { DNSDomain, DNSRecord } from '@/api/dns'
-import type { NgxConfig, NgxDirective, NgxServer } from '@/api/ngx'
+import type { NgxConfig } from '@/api/ngx'
 import { StdSelector } from '@uozi-admin/curd'
 import namespace from '@/api/namespace'
 import ngx from '@/api/ngx'
 import site from '@/api/site'
 import NgxConfigEditor, { DirectiveEditor, LocationEditor, useNgxConfigStore } from '@/components/NgxConfigEditor'
 import { ConfigStatus } from '@/constants'
+import { getRecordDnsName } from '@/utils/dnsRecordMatching'
+import { addServerNames, findServerNameDirectives, missingServerNames, serverNamesOf } from '@/utils/serverName'
 import namespaceColumns from '@/views/namespace/columns'
 import QuickSetupForm from '../components/QuickSetup/QuickSetupForm.vue'
 import { useQuickConfig } from '../components/QuickSetup/useQuickConfig'
@@ -33,7 +35,7 @@ const selectedDNSRecordNames = computed(() => {
   if (!selectedDNSRecords.value)
     return ''
   return selectedDNSRecords.value.records
-    .map(record => getFullDNSName(record, selectedDNSRecords.value!.domain))
+    .map(record => getRecordDnsName(record.name, selectedDNSRecords.value!.domain.domain))
     .join(', ')
 })
 
@@ -330,72 +332,25 @@ function createAnother() {
   router.go(0)
 }
 
-const hasServerName = computed(() => {
-  const servers = ngxConfig.value.servers
+const serverNames = computed(() => serverNamesOf(findServerNameDirectives(ngxConfig.value.servers)))
+const hasServerName = computed(() => serverNames.value.length > 0)
 
-  for (const server of Object.values(servers) as NgxServer[]) {
-    if (!server.directives)
-      continue
-
-    for (const directive of Object.values(server.directives) as NgxDirective[]) {
-      if (directive.directive === 'server_name' && directive.params.trim() !== '')
-        return true
-    }
+// The wizard builds every server block for the same site, so each one gets the
+// names that are missing.
+function addMissingServerNames(names: string[]) {
+  const missingNames = missingServerNames(serverNames.value, names)
+  for (const server of ngxConfig.value.servers) {
+    const [directive] = findServerNameDirectives([server])
+    if (directive)
+      addServerNames(directive, missingNames)
   }
-
-  return false
-})
-
-// Get server_name value for DNS integration
-const serverNameValue = computed(() => {
-  const servers = ngxConfig.value.servers
-
-  for (const server of Object.values(servers) as NgxServer[]) {
-    if (!server.directives)
-      continue
-
-    for (const directive of Object.values(server.directives) as NgxDirective[]) {
-      if (directive.directive === 'server_name' && directive.params.trim() !== '') {
-        // Return first domain from server_name
-        const names = directive.params.trim().split(/\s+/)
-        return names[0] || ''
-      }
-    }
-  }
-
-  return ''
-})
-
-// Update server_name directive with DNS name
-function updateServerNameWithDNS(dnsNames: string[]) {
-  const servers = ngxConfig.value.servers
-
-  for (const server of Object.values(servers) as NgxServer[]) {
-    if (!server.directives)
-      continue
-
-    for (const directive of Object.values(server.directives) as NgxDirective[]) {
-      if (directive.directive === 'server_name') {
-        directive.params = dnsNames.join(' ')
-        break
-      }
-    }
-  }
-}
-
-// Get full DNS name (record.domain)
-function getFullDNSName(record: DNSRecord, domain: DNSDomain): string {
-  if (record.name === '@' || record.name === domain.domain) {
-    return domain.domain
-  }
-  return `${record.name}.${domain.domain}`
 }
 
 // Handle DNS record selection
 function onDNSRecordsSelected(records: DNSRecord[], domain: DNSDomain) {
   selectedDNSRecords.value = { records, domain }
-  const fullDNSNames = records.map(record => getFullDNSName(record, domain))
-  updateServerNameWithDNS(fullDNSNames)
+  const fullDNSNames = records.map(record => getRecordDnsName(record.name, domain.domain))
+  addMissingServerNames(fullDNSNames)
   message.info($gettext('DNS record selected: %{name}').replace('%{name}', fullDNSNames.join(', ')))
 }
 
@@ -405,8 +360,9 @@ function onDNSRecordCreated(record: DNSRecord, domain: DNSDomain) {
     records: [record],
     domain,
   }
-  const fullDNSName = getFullDNSName(record, domain)
-  updateServerNameWithDNS([fullDNSName])
+  addMissingServerNames([
+    getRecordDnsName(record.name, domain.domain),
+  ])
   message.success($gettext('DNS record created and linked successfully'))
 }
 
@@ -518,7 +474,7 @@ function onDNSRecordCleared() {
       <div v-else-if="currentStep === 1" class="mb-6">
         <DNSRecordIntegration
           v-if="hasServerName"
-          :server-name="serverNameValue"
+          :server-names="serverNames"
           @record-created="onDNSRecordCreated"
           @records-selected="onDNSRecordsSelected"
           @cleared="onDNSRecordCleared"

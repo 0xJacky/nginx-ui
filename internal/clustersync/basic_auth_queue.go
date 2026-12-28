@@ -30,7 +30,10 @@ var passwordRetryDelays = []time.Duration{
 // Every change creates a new one, so a push that read an earlier content cannot
 // settle a later change.
 type pendingPassword struct {
-	isReported bool
+	// isReporting is set while the notification about the failure is not stored
+	// yet, which takes until the database is free.
+	isReporting bool
+	isReported  bool
 }
 
 type passwordNode struct {
@@ -207,7 +210,8 @@ func (q *passwordQueue) pending(id uint64, slugs []string) map[string]*pendingPa
 }
 
 // settle records the outcome of a push that carried batch. The first failure of
-// a change is reported, and so is the push that succeeds after it.
+// a change is reported, and so is the push that succeeds after it. A failure
+// whose notification could not be stored is reported again by the next one.
 func (q *passwordQueue) settle(id uint64, name string, batch map[string]*pendingPassword, err error) {
 	var reported []string
 	q.mu.Lock()
@@ -219,11 +223,11 @@ func (q *passwordQueue) settle(id uint64, name string, batch map[string]*pending
 		}
 		if err == nil {
 			delete(n.pending, slug)
-			if p.isReported {
+			if p.isReporting || p.isReported {
 				reported = append(reported, slug)
 			}
-		} else if !p.isReported {
-			p.isReported = true
+		} else if !p.isReporting && !p.isReported {
+			p.isReporting = true
 			reported = append(reported, slug)
 		}
 	}
@@ -247,10 +251,15 @@ func (q *passwordQueue) settle(id uint64, name string, batch map[string]*pending
 			})
 			continue
 		}
-		notification.Error("Sync Password File Error", "Password file %{file} could not be updated on %{node}. Removed users and old passwords may still work there until a retry succeeds: %{error}", map[string]any{
+		p := batch[slug]
+		notification.ErrorWithResult("Sync Password File Error", "Password file %{file} could not be updated on %{node}. Removed users and old passwords may still work there until a retry succeeds: %{error}", map[string]any{
 			"file":  basic_auth.DirectivePath(slug),
 			"node":  name,
 			"error": err.Error(),
+		}, func(isStored bool) {
+			q.mu.Lock()
+			defer q.mu.Unlock()
+			p.isReporting, p.isReported = false, isStored
 		})
 	}
 }

@@ -118,6 +118,8 @@ const upgradeErrorMessage = computed(() => {
       return $gettext('The target node rejected the saved Node Secret. Check and save the correct secret before retrying.')
     case 'target_rejected':
       return $gettext('The target node rejected the authentication upgrade request. Check the target node logs before retrying.')
+    case 'target_redirected':
+      return $gettext('The target node redirects to another address. Check the URL of the node and save its final address before retrying.')
     case 'invalid_response':
       return $gettext('The target node returned an invalid pairing response.')
     case 'invalid_confirmation':

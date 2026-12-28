@@ -1,7 +1,7 @@
 <script setup lang="tsx">
 import type { Cert, CertListCounts, CertListFilter, DiscoveredCertificatePair } from '@/api/cert'
 import type { CertAdvisoryCounts, CertAdvisorySeverity } from '@/api/cert_advisory'
-import { ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
+import { EllipsisOutlined, ReloadOutlined, SafetyCertificateOutlined, SearchOutlined } from '@antdv-next/icons'
 import { useMediaQuery, watchDebounced } from '@vueuse/core'
 import { message, Tag } from 'antdv-next'
 import cert from '@/api/cert'
@@ -12,6 +12,8 @@ import { worstSeverity } from '../certAdvisory'
 import { isAcmeCert } from '../certState'
 import CertAdvisoryGuide from '../components/advisory/CertAdvisoryGuide.vue'
 import WildcardCertificate from '../components/DNSIssueCertificate.vue'
+import ReplaceOnTargets from '../components/replace/ReplaceOnTargets.vue'
+import { canReplaceOnTargets } from '../components/replace/replaceTargets'
 import RetryCert from '../components/RetryCert.vue'
 import { certListColumns, certListNarrowColumns } from './listColumns'
 
@@ -161,6 +163,24 @@ const pagination = computed(() => ({
 
 function editCert(record: Cert) {
   router.push(`/certificates/${record.id}`)
+}
+
+const replaceOpen = ref(false)
+const replaceCertId = ref<number>()
+
+function moreMenu(record: Cert) {
+  return {
+    items: [
+      {
+        key: 'replace',
+        label: $gettext('Replace on sites/streams'),
+      },
+    ],
+    onClick: () => {
+      replaceCertId.value = record.id
+      replaceOpen.value = true
+    },
+  }
 }
 
 const isNarrow = useMediaQuery('(max-width: 575px)')
@@ -366,12 +386,29 @@ async function importSelectedDiscoveredCerts() {
           <AButton type="link" size="small" @click="editCert(record as Cert)">
             {{ $gettext('Edit') }}
           </AButton>
+          <ADropdown
+            v-if="!isReadOnly && canReplaceOnTargets(record as Cert)"
+            :menu="moreMenu(record as Cert)"
+            :trigger="['click']"
+            placement="bottomRight"
+          >
+            <AButton type="text" size="small" :aria-label="$gettext('More actions')">
+              <template #icon>
+                <EllipsisOutlined />
+              </template>
+            </AButton>
+          </ADropdown>
         </AFlex>
       </template>
     </ATable>
     <WildcardCertificate
       ref="refWildcard"
       @issued="refresh"
+    />
+    <ReplaceOnTargets
+      v-model:open="replaceOpen"
+      :cert-id="replaceCertId"
+      @replaced="refresh"
     />
     <CertAdvisoryGuide
       v-model:open="guideOpen"

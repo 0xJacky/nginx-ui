@@ -3,7 +3,6 @@ package cert
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -20,10 +19,10 @@ import (
 	"github.com/go-acme/lego/v5/certcrypto"
 	"github.com/go-acme/lego/v5/challenge/http01"
 	"github.com/go-acme/lego/v5/lego"
-	legolog "github.com/go-acme/lego/v5/log"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 	cSettings "github.com/uozi-tech/cosy/settings"
+	"gorm.io/gorm"
 )
 
 const (
@@ -68,10 +67,19 @@ func InitChallengeEnv() {
 
 // IssueCert issues or renews the certificate described by payload and writes
 // its files. A panic is logged and returned as ErrIssueInterrupted, or as
-// ErrIssueInterruptedAfterWrite when the new files are already in place.
+// ErrIssueInterruptedAfterWrite when the new files are already in place. An old
+// certificate that could not be revoked is no failure, the caller reports it
+// with notifyOldCertificateNotRevoked.
 func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 	lock()
 	defer unlock()
+	// Recorded before the lock is released, so that a renewal which waits for
+	// it sees the failure.
+	defer func() {
+		if err != nil && payload != nil && payload.recordFailure != nil {
+			payload.recordFailure(err)
+		}
+	}()
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Errorf("Issuing a certificate panicked: %v\n%s", r, debug.Stack())
@@ -81,8 +89,43 @@ func IssueCert(payload *ConfigPayload, certLogger *Logger) (err error) {
 			}
 		}
 	}()
+	if isRenewalObsolete(payload.renewalOf) {
+		return errRenewalObsolete
+	}
 	payload.filesWritten = false
-	return runIssue(payload, certLogger)
+	payload.revokeOldErr = nil
+	err = runIssue(payload, certLogger)
+	if err == nil && payload.renewalOf != nil {
+		// A failure recorded since the renewal was decided on has made it
+		// obsolete, so this is the one it was decided on.
+		clearCertFailure(payload.renewalOf)
+	}
+	return err
+}
+
+// errRenewalObsolete ends an automatic renewal without an order: since it was
+// decided on, the certificate was issued again or deleted, or an issuance of it
+// failed.
+var errRenewalObsolete = errors.New("the certificate was issued again or deleted, or an issuance of it failed")
+
+// isRenewalObsolete reports whether, since decidedOn was loaded, the record is
+// gone, holds another certificate, or an issuance of it failed, after which
+// renewal waits for the cooldown. An issuance that only waits for its turn does
+// not count: it may succeed or fail.
+func isRenewalObsolete(decidedOn *model.Cert) bool {
+	db := model.UseDB()
+	if decidedOn == nil || decidedOn.ID == 0 || db == nil {
+		return false
+	}
+	var current model.Cert
+	if err := db.First(&current, decidedOn.ID).Error; err != nil {
+		return errors.Is(err, gorm.ErrRecordNotFound)
+	}
+	if holdsOtherCertificate(decidedOn, &current) {
+		return true
+	}
+	return current.Status == model.CertStatusFailure && current.LastAttemptAt != nil &&
+		(decidedOn.LastAttemptAt == nil || !current.LastAttemptAt.Equal(*decidedOn.LastAttemptAt))
 }
 
 // isIssueInterrupted reports whether err stands for a panic in IssueCert.
@@ -105,17 +148,11 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 		}
 	}
 
-	// initial a channelWriter to receive logs
-	cw := NewChannelWriter()
-	defer close(cw.Ch)
-
-	// Hijack the (logger) of lego
-	oldLogger := legolog.Default()
-	legolog.SetDefault(slog.New(slog.NewTextHandler(cw, nil)))
-	// Restore the original logger, fix #876
-	defer func() {
-		legolog.SetDefault(oldLogger)
-	}()
+	// The issuance log includes what lego logs. Restore the original logger
+	// afterwards, fix #876.
+	defer captureLegoLog(func(line string) {
+		certLogger.Info(translation.C(line))
+	})()
 
 	certLogger.Info(translation.C("[Nginx UI] Preparing lego configurations"))
 	user, err := payload.GetACMEUser()
@@ -128,13 +165,6 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 		"email": user.Email,
 		"caDir": user.CADir,
 	}))
-
-	// Start a goroutine to fetch and process logs from channel
-	go func() {
-		for msg := range cw.Ch {
-			certLogger.Info(translation.C(string(msg)))
-		}
-	}()
 
 	config := lego.NewConfig(user)
 
@@ -237,32 +267,36 @@ func issue(payload *ConfigPayload, certLogger *Logger) error {
 
 	certLogger.Info(translation.C("[Nginx UI] Finished"))
 
-	// Revoke old certificate if requested and we have a backup
-	if payload.RevokeOld && oldResource != nil && len(oldResource.Certificate) > 0 {
-		certLogger.Info(translation.C("[Nginx UI] Revoking old certificate"))
-
-		// Create a payload for revocation using old certificate
-		revokePayload := &ConfigPayload{
-			CertID:          payload.CertID,
-			ServerName:      payload.ServerName,
-			ChallengeMethod: payload.ChallengeMethod,
-			DNSCredentialID: payload.DNSCredentialID,
-			ACMEUserID:      payload.ACMEUserID,
-			KeyType:         payload.KeyType,
-			Resource:        oldResource,
-		}
-
-		// Revoke the old certificate
-		err = revoke(revokePayload, client, certLogger)
-		if err != nil {
-			return err
-		}
+	// The new certificate is in place by now, so a failure below is no failure of
+	// the issuance. See notifyOldCertificateNotRevoked.
+	if oldResource != nil && len(oldResource.Certificate) > 0 {
+		payload.revokeOldErr = revokeOld(oldResource, client, certLogger)
 	}
 
-	// Wait log to be written
-	time.Sleep(2 * time.Second)
-
 	return nil
+}
+
+// revokeOld revokes the certificate that an issuance has replaced.
+func revokeOld(old *model.CertificateResource, client *lego.Client, certLogger *Logger) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.Errorf("Revoking the old certificate panicked: %v\n%s", r, debug.Stack())
+			err = ErrRevokeInterrupted
+		}
+		if err != nil {
+			certLogger.Info(translation.C("[Nginx UI] The new certificate was issued, but the old one could not be revoked and may stay valid until it expires: %{error}", map[string]any{
+				"error": err.Error(),
+			}))
+		}
+	}()
+
+	certLogger.Info(translation.C("[Nginx UI] Revoking old certificate"))
+	payload := &ConfigPayload{Resource: old}
+	if certificateExpired(payload) {
+		certLogger.Info(translation.C("[Nginx UI] Certificate has already expired, no revocation needed"))
+		return nil
+	}
+	return revoke(payload, client, certLogger)
 }
 
 // isHTTP01ChallengeMethod reports whether method selects HTTP-01, which is

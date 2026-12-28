@@ -200,6 +200,11 @@ func classifyAuthUpgradeFailure(err error) authUpgradeFailure {
 		failure.Message = "The target node rejected the authentication upgrade request."
 		return failure
 	}
+	if errors.Is(err, errNodeRedirect) {
+		failure.Code = model.NodeAuthUpgradeErrorTargetRedirected
+		failure.Message = "The target node redirects to another address. Check the URL of the node."
+		return failure
+	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		failure.Code = model.NodeAuthUpgradeErrorTimeout
 		failure.Message = "The target node did not respond before the upgrade timed out."

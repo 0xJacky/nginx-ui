@@ -64,8 +64,9 @@ func TestServiceTokenConnectionEndsWithToken(t *testing.T) {
 			require.ErrorAs(t, err, &timeout)
 			require.True(t, timeout.Timeout())
 
-			change(t, record.PublicID, creator)
+			// Set the deadline first: a pipe that is already closed refuses it.
 			require.NoError(t, client.SetReadDeadline(time.Now().Add(10*time.Second)))
+			change(t, record.PublicID, creator)
 			_, err = client.Read(make([]byte, 1))
 			require.Error(t, err)
 			require.False(t, isTimeout(err), "the connection stayed open")

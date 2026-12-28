@@ -2,7 +2,6 @@ package stream
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -128,6 +127,11 @@ func Rename(ctx context.Context, oldName string, newName string) (err error) {
 
 func syncRename(ctx context.Context, oldName, newName string) {
 	nodes := getSyncNodes(ctx, newName)
+	if err := nodeauth.CheckResourceName(newName); err != nil && len(nodes) > 0 {
+		// No later sync could address the stream under this name.
+		notification.Error("Rename Remote Stream Error", err.Error(), nil)
+		return
+	}
 
 	wg := &sync.WaitGroup{}
 	wg.Add(len(nodes))
@@ -143,13 +147,9 @@ func syncRename(ctx context.Context, oldName, newName string) {
 			}()
 			defer wg.Done()
 
-			client := nodeauth.NewRestyClient(node)
-			client.SetBaseURL(node.URL)
-			resp, err := client.R().
-				SetBody(map[string]string{
-					"new_name": newName,
-				}).
-				Post(fmt.Sprintf("/api/streams/%s/rename", oldName))
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", oldName, "rename", map[string]string{
+				"new_name": newName,
+			})
 			if err != nil {
 				notification.Error("Rename Remote Stream Error", err.Error(), nil)
 				return

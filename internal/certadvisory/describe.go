@@ -48,6 +48,11 @@ var descriptions = map[string]Description{
 		Summary: "The renewal threshold is more than half of the shorter Let's Encrypt lifetime, so certificates renew before half of it has passed.",
 		Action:  "Lower the certificate renewal threshold (RenewalInterval) to at most half of the new lifetime.",
 	},
+	RuleRenewAfterIssuanceTooShort: {
+		Title:   "Certificates renew too soon after they were issued",
+		Summary: "Certificates renew so soon after they were issued that they can run into the Let's Encrypt rate limits.",
+		Action:  "Raise the days until a certificate renews after issuance (RenewAfterIssuanceDays) to at least 7, or set it to 0 to turn it off.",
+	},
 }
 
 // Describe returns the English text of a rule.

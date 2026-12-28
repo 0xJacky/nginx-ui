@@ -10,12 +10,12 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
-	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/upstream/managed"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/gin-gonic/gin"
 	"github.com/go-resty/resty/v2"
+	"github.com/samber/lo"
 	"github.com/uozi-tech/cosy/logger"
 )
 
@@ -51,15 +51,33 @@ func newSyncResult(node string, req Request, resp *resty.Response) *SyncResult {
 	return result
 }
 
-// siteSyncNodes returns the nodes the site is replicated to. A site without a
-// database record has none.
-func siteSyncNodes(p *plan) []*model.Node {
+// siteSyncNodes returns the enabled nodes the site is replicated to, and the
+// IDs of all its nodes, including the disabled ones. A site without a database
+// record has none.
+func siteSyncNodes(p *plan) (enabled []*model.Node, nodeIDs []uint64) {
 	s := query.Site
-	found, err := s.Where(s.Path.Eq(p.sitePath)).Limit(1).Find()
+	found, err := s.Where(s.Path.Eq(p.sitePath)).Preload(s.Namespace).Limit(1).Find()
 	if err != nil || len(found) == 0 {
-		return nil
+		return nil, nil
 	}
-	return site.GetSyncNodes(p.siteName)
+	syncNodeIDs := found[0].SyncNodeIDs
+	if found[0].Namespace != nil {
+		syncNodeIDs = lo.Union(syncNodeIDs, found[0].Namespace.SyncNodeIds)
+	}
+
+	n := query.Node
+	nodes, err := n.Where(n.ID.In(syncNodeIDs...)).Find()
+	if err != nil {
+		logger.Error(err)
+		return nil, nil
+	}
+	for _, node := range nodes {
+		nodeIDs = append(nodeIDs, node.ID)
+		if node.Enabled {
+			enabled = append(enabled, node)
+		}
+	}
+	return enabled, nodeIDs
 }
 
 // startSync mirrors the conversion. Nodes that receive the site run the same
@@ -69,7 +87,8 @@ func siteSyncNodes(p *plan) []*model.Node {
 // managed upstream save would send it.
 //
 // The nodes of the site also become sync targets of the group, so later changes
-// to it reach the nodes that got it here.
+// to it reach the nodes that got it here. A disabled node becomes one as well,
+// so it receives the group when it is saved after the node is enabled again.
 //
 // A conversion another node replicated here is not mirrored again: that node
 // already reached every target, and mirroring it back would loop.
@@ -79,11 +98,7 @@ func startSync(ctx context.Context, p *plan, cfg *model.Config, userName string)
 		return
 	}
 
-	nodes := siteSyncNodes(p)
-	nodeIDs := make([]uint64, 0, len(nodes))
-	for _, node := range nodes {
-		nodeIDs = append(nodeIDs, node.ID)
-	}
+	nodes, nodeIDs := siteSyncNodes(p)
 
 	if err := managed.AddSyncTargets(cfg, nodeIDs); err != nil {
 		logger.Error(err)

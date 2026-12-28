@@ -164,6 +164,10 @@ func notificationFor(finding Finding) *model.Notification {
 		details["validity"] = finding.Details["validity_days"]
 		return notification.Define("Certificate Renewal Interval Too Long",
 			"The renewal interval of %{days} days is too long for the %{validity} day certificates Let's Encrypt issues from %{date}", details)
+	case RuleRenewAfterIssuanceTooShort:
+		details["days"] = finding.Details["renew_after_days"]
+		return notification.Define("Certificate Renewal Too Frequent",
+			"Certificates renew %{days} days after they were issued, which can run into the Let's Encrypt rate limits", details)
 	default:
 		return nil
 	}
