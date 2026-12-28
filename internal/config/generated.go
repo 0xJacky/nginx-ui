@@ -64,7 +64,7 @@ func (w GeneratedWriter) reload() error {
 func (w GeneratedWriter) Apply(path string, content []byte) (changed bool, err error) {
 	release := LockApply()
 	defer release()
-	return w.applyLocked(path, content)
+	return w.applyLocked(path, content, true)
 }
 
 // Edit changes a file of a person, such as nginx.conf, the way Apply writes a
@@ -83,7 +83,8 @@ func (w GeneratedWriter) Edit(path string, change func(current string) (string, 
 	if err != nil {
 		return false, err
 	}
-	changed, err = w.applyLocked(path, []byte(updated))
+	// In place: the file can be a symlink or mounted on its own.
+	changed, err = w.applyLocked(path, []byte(updated), false)
 	if err != nil || !changed {
 		return false, err
 	}
@@ -93,7 +94,7 @@ func (w GeneratedWriter) Edit(path string, change func(current string) (string, 
 // saveHistory is a seam for tests, which have no database.
 var saveHistory = createHistory
 
-func (w GeneratedWriter) applyLocked(path string, content []byte) (changed bool, err error) {
+func (w GeneratedWriter) applyLocked(path string, content []byte, replace bool) (changed bool, err error) {
 	current, err := nginx.ReadFile(path)
 	switch {
 	case err == nil && bytes.Equal(current, content):
@@ -109,7 +110,13 @@ func (w GeneratedWriter) applyLocked(path string, content []byte) (changed bool,
 	if err = nginx.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return false, err
 	}
-	if err = replaceAtomically(path, content); err != nil {
+	if replace {
+		err = replaceAtomically(path, content)
+	} else if err = WriteFile(path, content, snapshot.mode); err != nil {
+		// A write that stopped halfway leaves half a file.
+		err = RollbackError(err, func() error { return snapshot.Restore(path) })
+	}
+	if err != nil {
 		return false, err
 	}
 	if err = w.testAndReload(path, snapshot); err != nil {

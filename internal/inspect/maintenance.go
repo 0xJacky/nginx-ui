@@ -144,25 +144,36 @@ func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
 // tableShare is a table that may take a part of the budget only.
 type tableShare struct {
 	table string
-	// size estimates the bytes of a row with its indexes. Clients choose the
-	// host and the path, so a row can take many times what an ordinary one does.
-	size string
+	// row and index estimate the bytes of a row and of its index entries.
+	// Clients choose the host and the path, so a row can take many times what
+	// an ordinary one does.
+	row, index string
 	// order is what goes first.
 	order string
 }
 
 var (
 	rollupShare = tableShare{
-		table: "rollups", size: "120 + 2 * LENGTH(CAST(host AS BLOB))", order: "minute",
+		table: "rollups", row: "90 + LENGTH(CAST(host AS BLOB))", order: "minute",
+		// Hosts come in no order, which leaves the pages of their index
+		// partly empty.
+		index: "(30 + LENGTH(CAST(host AS BLOB))) * 3 / 2",
 	}
 	// The findings of the least severity go first, and of one the oldest.
 	findingShare = tableShare{
 		table: "findings",
-		size: "150 + 2 * LENGTH(client) + 2 * LENGTH(rule) + LENGTH(title) + LENGTH(CAST(host AS BLOB))" +
+		row: "70 + LENGTH(client) + LENGTH(rule) + LENGTH(title) + LENGTH(CAST(host AS BLOB))" +
 			" + LENGTH(CAST(path AS BLOB)) + LENGTH(CAST(evidence AS BLOB))",
+		index: "80 + LENGTH(client) + LENGTH(rule)",
 		order: "severity, ts",
 	}
 )
+
+// size is the estimate of a row with its share of the page: a page of 4096 bytes
+// holds whole rows, so one of 2100 bytes takes a page of its own.
+func (t tableShare) size() string {
+	return "4096 / MAX(1, 4050 / (" + t.row + ")) + " + t.index
+}
 
 // trim removes rows of a table until it takes at most limit bytes, and returns
 // how many.
@@ -170,7 +181,7 @@ func (s *Store) trim(ctx context.Context, t tableShare, limit int64) (int64, err
 	var total int64
 	for range 10 {
 		var is struct{ Rows, Bytes int64 }
-		err := s.db.WithContext(ctx).Raw("SELECT COUNT(*) AS rows, COALESCE(SUM(" + t.size + "), 0) AS bytes FROM " + t.table).Scan(&is).Error
+		err := s.db.WithContext(ctx).Raw("SELECT COUNT(*) AS rows, COALESCE(SUM(" + t.size() + "), 0) AS bytes FROM " + t.table).Scan(&is).Error
 		if err != nil || is.Bytes <= limit {
 			return total, err
 		}

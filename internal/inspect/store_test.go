@@ -757,9 +757,16 @@ func TestLongPathsAndHostsKeepToTheirShare(t *testing.T) {
 	if after.Events != before.Events || r.EvictedFindings == 0 || after.Findings == 0 || after.Rollups == 0 {
 		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
 	}
-	// What is left takes about its share: the estimate of a row holds.
-	if after.UsedBytes > before.UsedBytes*8/10 {
-		t.Fatalf("%d of %d bytes left", after.UsedBytes, before.UsedBytes)
+	// Each table takes no more than its share, give or take the estimate.
+	budget := before.UsedBytes * 9 / 10
+	for _, table := range []string{"findings", "rollups"} {
+		used := s.usedBytes(ctx)
+		if err := s.db.Exec("DELETE FROM " + table).Error; err != nil {
+			t.Fatal(err)
+		}
+		if took := used - s.usedBytes(ctx); took > budget*35/100 || table == "findings" && took < budget*20/100 {
+			t.Errorf("%s take %d%% of the budget", table, took*100/budget)
+		}
 	}
 }
 

@@ -73,6 +73,9 @@ func TestSignaturesIgnoreOrdinaryTraffic(t *testing.T) {
 		func(e *Event) { e.Query = "q=javascript:+the+good+parts" },
 		func(e *Event) { e.Query = "q=select+the+best+from+our+menu+where+possible&page=2" },
 		func(e *Event) { e.Query = "q=lang:javascript:&page=2" },
+		func(e *Event) { e.Body = "text=<strong>JavaScript:</strong> an introduction" },
+		func(e *Event) { e.Body = "text=**JavaScript:** notes, JavaScript: new features" },
+		func(e *Event) { e.Query = "q=javascript:%E6%95%99%E7%A8%8B" },
 		func(e *Event) { e.Query = "q=learn+javascript:+(part+1)" },
 		func(e *Event) { e.Body = "text=<p>select a dish from the menu where possible</p>&x=1" },
 		func(e *Event) { e.Body = "text=select a town from the map where people like tea" },
@@ -329,6 +332,12 @@ func TestTightenedRulesStillMatch(t *testing.T) {
 		"id=select+a+from+b+where+not+id=1":                                 "sqli",
 		"id=select+a+from+b+where+c+is+not+null":                            "sqli",
 		"id=select+a+from+b+where+c+>+5":                                    "sqli",
+		"id=select+a+from+b+where+(ascii(substr(password,+1,+1)))>64":       "sqli",
+		"id=select+a+from+b+where+name+like+char(37)":                       "sqli",
+		"id=select+a+from+b+where+name>char(97)":                            "sqli",
+		"u=javascript:new+Function('alert(1)')()":                           "xss",
+		"u=javascript:var+a=alert(1)":                                       "xss",
+		"u=javascript:throw+alert(1)":                                       "xss",
 		"u=javascript:[alert(1)]":                                           "xss",
 		"u=javascript:%2Balert(1)":                                          "xss",
 		"u=javascript:\\u0061lert(1)":                                       "xss",
@@ -392,5 +401,16 @@ func TestAClockSetBackStartsOver(t *testing.T) {
 	}
 	if at(t0, 9999) != "" {
 		t.Fatal("the hosts of a minute are held")
+	}
+}
+
+// Clients choose the text, so the rules have to stay fast on the worst of it.
+func BenchmarkSignaturesOnHostileBody(b *testing.B) {
+	ev := request(func(e *Event) {
+		e.Body = strings.Repeat("select a from b where /* ", 170) + strings.Repeat("javascript: a", 20)
+	})
+	b.SetBytes(int64(len(ev.Body)))
+	for b.Loop() {
+		matchSignatures(ev)
 	}
 }

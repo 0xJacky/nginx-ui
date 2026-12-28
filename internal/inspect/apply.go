@@ -16,6 +16,10 @@ const (
 	// A server inherits the access_log directives of the http or stream
 	// block only while it has none of its own, so adding the inspection
 	// log alone would stop the logging it had.
+	// What follows markerCopy is that directive, so that one a person
+	// changed or put there instead stays.
+	markerCopy = "# nginx-ui inspect: inherited, removed with inspection: "
+	// markerInherited is what earlier builds wrote.
 	markerInherited = "# nginx-ui inspect: inherited access_log, removed with inspection"
 	// markerOff precedes an inspection log that replaced "access_log off",
 	// which would cancel every access_log of the block, the inspection log
@@ -202,7 +206,7 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 		default:
 			lines := make([]string, 0, 2*len(inherited)+1)
 			for _, log := range inherited {
-				lines = append(lines, markerInherited, log)
+				lines = append(lines, markerCopy+log, log)
 			}
 			lines = append(lines, directive)
 			updated = textedit.InsertLines(updated, server, false, anchorOf(server), lines)
@@ -287,9 +291,14 @@ func removeFromServer(content string, server *textedit.Statement) string {
 		marker := textedit.Span{Start: server.BodyStart + m[2], End: server.BodyStart + m[3]}
 		text := content[marker.Start:marker.End]
 		switch {
-		case text == markerInherited:
+		case text == markerInherited || strings.HasPrefix(text, markerCopy):
 			removed = append(removed, marker)
-			if log := logBelow(content, marker, logs); log != nil {
+			log := logBelow(content, marker, logs)
+			if log == nil {
+				continue
+			}
+			copied, known := strings.CutPrefix(text, markerCopy)
+			if known && copied == "access_log "+strings.Join(log.RawArgs, " ")+";" || !known && directlyBelow(content, marker, log) {
 				gone[log] = true
 			}
 		case strings.HasPrefix(text, markerReplaces):
@@ -313,7 +322,7 @@ func removeFromServer(content string, server *textedit.Statement) string {
 		}
 		span := marker
 		if log := logBelow(content, marker, logs); log != nil && isInspectLog(log) &&
-			strings.TrimSpace(content[marker.End:log.Start]) == "" && strings.Count(content[marker.End:log.Start], "\n") == 1 {
+			directlyBelow(content, marker, log) {
 			// Up to the end of the log, so that what follows it on its line
 			// follows the directive again.
 			span.End = log.End
@@ -337,6 +346,12 @@ func removeFromServer(content string, server *textedit.Statement) string {
 		}
 	}
 	return textedit.RemoveSpans(content, removed)
+}
+
+// directlyBelow reports whether a log is on the line after its marker.
+func directlyBelow(content string, marker textedit.Span, log *textedit.Statement) bool {
+	between := content[marker.End:log.Start]
+	return strings.TrimSpace(between) == "" && strings.Count(between, "\n") == 1
 }
 
 // logBelow returns the access_log a marker is about: the next one, with at most

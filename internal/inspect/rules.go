@@ -109,16 +109,17 @@ var payloadFields = []string{fieldPath, fieldQuery, fieldBody, fieldReferer, fie
 // a match is a reason to look, not proof.
 var Signatures = []signature{
 	// "select … from … where" is English too: a condition has to follow.
+	// {{s}} is space the way SQL takes it, comments included.
 	{
 		id: "sqli", category: CategoryInjection, severity: SeverityHigh, title: "SQL injection attempt",
 		fields: []string{fieldPath, fieldQuery, fieldBody, fieldHeaders, fieldUA},
-		re:     regexp.MustCompile(`(?i)(\bunion\b[\s(/*]+(all\s+)?select\b|\bselect\b.{1,100}\bfrom\b.{1,100}\bwhere(\s|/\*.{0,60}?\*/)*(not\b(\s|/\*.{0,60}?\*/)*)?(exists\b|\w+\(|\(\s*\d|[^\s&=]{1,64}?(\s|/\*.{0,60}?\*/)*(=|[<>]=?(\s|/\*.{0,60}?\*/)*['"\d(]|(like|in|between|regexp|rlike)(\s|/\*.{0,60}?\*/)*['"(\d%]|is(\s|/\*.{0,60}?\*/)*(not(\s|/\*.{0,60}?\*/)*)?null))|'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d|\b(or|and)\s+\d+\s*=\s*\d+\s*(--|#|/\*)|\bsleep\s*\(\s*\d+\s*\)|\bbenchmark\s*\(\s*\d|\bwaitfor\s+delay\b|\binformation_schema\b|\b(extractvalue|updatexml)\s*\(|;\s*(drop|truncate|alter)\s+table\b|\bpg_sleep\s*\()`),
+		re:     regexp.MustCompile(strings.ReplaceAll(`(?i)(\bunion\b[\s(/*]+(all\s+)?select\b|\bselect\b.{1,100}\bfrom\b.{1,100}\bwhere{{s}}(not\b{{s}})?(exists\b|\(*\s*\w+\(|\(\s*\d|[^\s&=]{1,64}?{{s}}(=|[<>]=?{{s}}(['"\d(]|\w+\()|(like|in|between|regexp|rlike){{s}}(['"(\d%]|\w+\()|is{{s}}(not{{s}})?null))|'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d|\b(or|and)\s+\d+\s*=\s*\d+\s*(--|#|/\*)|\bsleep\s*\(\s*\d+\s*\)|\bbenchmark\s*\(\s*\d|\bwaitfor\s+delay\b|\binformation_schema\b|\b(extractvalue|updatexml)\s*\(|;\s*(drop|truncate|alter)\s+table\b|\bpg_sleep\s*\()`, "{{s}}", `(\s|/\*.{0,60}?\*/)*`)),
 	},
 	// "javascript: the good parts" is a title, no code follows it.
 	{
 		id: "xss", category: CategoryXSS, severity: SeverityMedium, title: "Cross-site scripting attempt",
 		fields: []string{fieldPath, fieldQuery, fieldBody, fieldReferer, fieldHeaders},
-		re:     regexp.MustCompile(`(?i)(<\s*script\b|<\s*(img|svg|body|iframe|details|video)\b[^>]*\bon[a-z]+\s*=|\bjavascript\s*:([^\s\w&,;."]|\s*[\w$.]+[(=\[` + "`" + `]|\s*[+!~\[{\\/]|\s*\([^)\s]*\)\s*\()|\bdocument\s*\.\s*(cookie|domain)\b|<\s*iframe\b|\bon(error|load)\s*=\s*\S)`),
+		re:     regexp.MustCompile(`(?i)(<\s*script\b|<\s*(img|svg|body|iframe|details|video)\b[^>]*\bon[a-z]+\s*=|\bjavascript\s*:(['(+!~\[{\\/` + "`" + `]|\s*[\w$.]+[(=\[` + "`" + `]|\s*\([^)\s]*\)\s*\(|(new|var|let|const|throw|void)\s)|\bdocument\s*\.\s*(cookie|domain)\b|<\s*iframe\b|\bon(error|load)\s*=\s*\S)`),
 	},
 	{
 		id: "path_traversal", category: CategoryTraversal, severity: SeverityHigh, title: "Path traversal attempt",

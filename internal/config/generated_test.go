@@ -170,3 +170,29 @@ func TestGeneratedWriterEdit(t *testing.T) {
 	assert.False(t, changed)
 	assert.Len(t, kept, 1)
 }
+
+// nginx.conf can be a link into a managed directory, with a mode of its own.
+func TestGeneratedWriterEditKeepsLinkAndMode(t *testing.T) {
+	previous := saveHistory
+	saveHistory = func(string, string) error { return nil }
+	t.Cleanup(func() { saveHistory = previous })
+	dir := t.TempDir()
+	target, link := filepath.Join(dir, "managed.conf"), filepath.Join(dir, "nginx.conf")
+	require.NoError(t, os.WriteFile(target, []byte("old\n"), 0o600))
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	nginx := &fakeNginx{path: link}
+	changed, err := nginx.writer().Edit(link, func(string) (string, error) { return "new\n", nil })
+	require.NoError(t, err)
+	assert.True(t, changed)
+	info, err := os.Lstat(link)
+	require.NoError(t, err)
+	assert.NotZero(t, info.Mode()&os.ModeSymlink, "the link stays")
+	content, err := os.ReadFile(target)
+	require.NoError(t, err)
+	assert.Equal(t, "new\n", string(content))
+	info, err = os.Stat(target)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+}

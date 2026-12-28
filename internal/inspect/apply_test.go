@@ -22,7 +22,7 @@ func TestApplyRoundTrips(t *testing.T) {
 		},
 		"inherits": {
 			in:   "server {\n    listen 80;\n    server_name b.example;\n    location / {\n        proxy_pass http://app;\n    }\n}\n",
-			want: []string{"server_name b.example;", markerInherited, inherited[0], testDirective, "location /"},
+			want: []string{"server_name b.example;", markerCopy + inherited[0], inherited[0], testDirective, "location /"},
 		},
 		"off": {
 			in:   "server {\n    listen 80;\n    access_log off;\n    return 204;\n}\n",
@@ -39,7 +39,7 @@ func TestApplyRoundTrips(t *testing.T) {
 		},
 		"two servers": {
 			in:   "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 443 ssl;\n    server_name c.example;\n}\n",
-			want: []string{markerOff, testDirective, "listen 443 ssl;", markerInherited, testDirective},
+			want: []string{markerOff, testDirective, "listen 443 ssl;", markerCopy, testDirective},
 		},
 		"crlf": {
 			in:   "server {\r\n    listen 80;\r\n    server_name d.example;\r\n}\r\n",
@@ -92,7 +92,7 @@ func TestApplyKeepsLoggingOffAtTheHTTPLevel(t *testing.T) {
 	// With "access_log off" in the http block nothing is inherited.
 	in := "server {\n    listen 80;\n}\n"
 	out, _, err := ApplyToContent(in, testDirective, nil, true)
-	if err != nil || strings.Contains(out, markerInherited) || !strings.Contains(out, testDirective) {
+	if err != nil || strings.Contains(out, "inherited") || !strings.Contains(out, testDirective) {
 		t.Fatalf("err=%v\n%s", err, out)
 	}
 }
@@ -149,12 +149,24 @@ func TestRemoveAfterEditsByHand(t *testing.T) {
 			server(marker, testDirective, "access_log off;"),
 			server("access_log off;"),
 		},
+		"inherited copy changed": {
+			server(markerCopy+inherited[0], "access_log /var/log/nginx/site.log;", testDirective),
+			server("access_log /var/log/nginx/site.log;"),
+		},
+		"own log further down": {
+			server(markerCopy+inherited[0], "", "access_log /var/log/nginx/site.log;", testDirective),
+			server("", "access_log /var/log/nginx/site.log;"),
+		},
+		"plain inherited marker": {
+			server(markerInherited, inherited[0], testDirective, "return 204;"),
+			server("return 204;"),
+		},
 		"comment on an inherited copy": {
-			server(markerInherited, "# keep for the audit", inherited[0], testDirective, "return 204;"),
+			server(markerCopy+inherited[0], "# keep for the audit", inherited[0], testDirective, "return 204;"),
 			server("# keep for the audit", "return 204;"),
 		},
 		"blank line below an inherited marker": {
-			server(markerInherited, "", inherited[0], testDirective, "return 204;"),
+			server(markerCopy+inherited[0], "", inherited[0], testDirective, "return 204;"),
 			server("", "return 204;"),
 		},
 		"inherited copy deleted": {
