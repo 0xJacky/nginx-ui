@@ -7,6 +7,7 @@ export interface DnsCredential extends ModelBase {
   config?: DNSProvider
   provider: string
   provider_code?: string
+  plugin_id?: string
   code: string
   configuration: DNSCredentialConfiguration
 }

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { preferredDnsPluginId } from '../src/components/Dns01PluginNotice/selection'
 import { findTrustedOffer } from '../src/views/system/plugins/marketplace/trust'
 import { changedSettingKeys, cloneSettings } from '../src/views/system/plugins/settingsForm'
 import { fallbackCatalogEntry, findSingleUpdate, findSingleUpdateEntry } from '../src/views/system/plugins/updates'
@@ -11,6 +12,23 @@ function fakeGettext(text: string, params: Record<string, string> = {}) {
 Object.assign(globalThis, {
   $gettext: fakeGettext,
   $pgettext: (_context: string, text: string) => text,
+})
+
+describe('preferredDnsPluginId', () => {
+  test('prefers the official DNS-01 offer over an earlier community offer', () => {
+    const offers = [
+      { id: 'com.example.community' },
+      { id: 'com.nginxui.dns01' },
+    ]
+    expect(preferredDnsPluginId(offers, 'com.nginxui.dns01')).toBe('com.nginxui.dns01')
+  })
+
+  test('falls back to the first offer or no selection', () => {
+    expect(preferredDnsPluginId([
+      { id: 'com.example.community' },
+    ], 'com.nginxui.dns01')).toBe('com.example.community')
+    expect(preferredDnsPluginId([], 'com.nginxui.dns01')).toBeUndefined()
+  })
 })
 
 function usage(names: string[], total = names.length) {

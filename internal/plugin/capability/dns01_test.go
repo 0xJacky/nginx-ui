@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -139,6 +140,24 @@ func (h *fakeHost) releaseCount() int {
 }
 
 const testPluginID = "com.example.dns"
+
+func TestDNS01RejectsDifferentCredentialOwner(t *testing.T) {
+	caller := newFakeCaller()
+	source := NewDNS01Source(testHost(caller))
+	_, _, release, err := source.NewChallengeProvider(context.Background(), "cloudflare", dns.Configuration{
+		PluginID: "com.example.other",
+	}, nil)
+	release()
+	if !errors.Is(err, ErrDNS01CredentialOwner) {
+		t.Fatalf("error = %v, want credential owner error", err)
+	}
+	if !strings.Contains(err.Error(), "confirm the current provider in the credential editor") {
+		t.Fatalf("error lacks recovery instructions: %v", err)
+	}
+	if len(caller.recorded()) != 0 {
+		t.Fatal("sent credential data to the wrong plugin")
+	}
+}
 
 func testHost(caller *fakeCaller) *fakeHost {
 	provider := protocol.DNS01Provider{

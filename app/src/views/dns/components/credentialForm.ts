@@ -6,6 +6,19 @@ export type ConfigurationTarget = 'credentials' | 'additional'
 /** Values of credential keys held back while another method is selected. */
 export type MethodStash = Record<string, string>
 
+export function ownershipConfirmation(originalPluginID: string, currentPluginID: string) {
+  const owner = currentPluginID || $gettext('the built-in provider')
+  return originalPluginID
+    ? {
+        title: $gettext('Confirm DNS provider ownership change'),
+        content: $gettext('The provider is now owned by %{owner}. Confirming allows it to use the credentials stored here.', { owner }),
+      }
+    : {
+        title: $gettext('Confirm DNS provider for the first time'),
+        content: $gettext('Confirm %{owner} as the provider allowed to use the credentials stored here.', { owner }),
+      }
+}
+
 function hasValue(value: string | undefined | null): boolean {
   return value !== undefined && value !== null && String(value).trim() !== ''
 }

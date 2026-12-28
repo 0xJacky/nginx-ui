@@ -22,6 +22,14 @@ const (
 	MethodDNS01Validate = "dns01.validate"
 )
 
+// Capability dns.records methods (host -> plugin).
+const (
+	MethodDNSRecordsList   = "dns.records.list"
+	MethodDNSRecordsCreate = "dns.records.create"
+	MethodDNSRecordsUpdate = "dns.records.update"
+	MethodDNSRecordsDelete = "dns.records.delete"
+)
+
 // Capability http methods (host -> plugin).
 const (
 	MethodHTTPHandle = "http.handle"
@@ -107,11 +115,12 @@ const (
 
 // Capability names a plugin may declare in its manifest.
 const (
-	CapabilityDNS01  = "dns01"
-	CapabilityHTTP   = "http"
-	CapabilityNotify = "notify"
-	CapabilityProbe  = "probe"
-	CapabilityMCP    = "mcp"
+	CapabilityDNS01      = "dns01"
+	CapabilityDNSRecords = "dns.records"
+	CapabilityHTTP       = "http"
+	CapabilityNotify     = "notify"
+	CapabilityProbe      = "probe"
+	CapabilityMCP        = "mcp"
 	// CapabilityStorage keeps host files in the backends of the manifest.
 	CapabilityStorage = "storage"
 	// CapabilityCertDeploy pushes certificates to external targets.

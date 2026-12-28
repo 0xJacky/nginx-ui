@@ -84,6 +84,15 @@ mock.module('@/lib/http/error', () => ({
 }))
 mock.module('@/components/CodeEditor', () => ({ default: 'CodeEditor' }))
 mock.module('@/api/config', () => ({ default: {} }))
+mock.module('@/api/auto_cert', () => ({
+  default: {
+    get_dns_providers: async () => [
+      { code: 'cloudflare', record_management: true },
+      { code: 'custom', record_management: true },
+      { code: 'unsupported', record_management: false },
+    ],
+  },
+}))
 mock.module('@/api/ngx', () => ({
   default: {
     build_config: async () => ({ content: 'built' }),
@@ -111,6 +120,26 @@ mock.module('@/pinia/moudule/dns', () => {
           name: 'test',
           provider: 'cloudflare',
           provider_code: 'cloudflare',
+        },
+      },
+      {
+        id: 2,
+        domain: 'plugin.example',
+        dns_credential: {
+          id: 2,
+          name: 'plugin',
+          provider: 'custom',
+          provider_code: 'custom',
+        },
+      },
+      {
+        id: 3,
+        domain: 'unsupported.example',
+        dns_credential: {
+          id: 3,
+          name: 'unsupported',
+          provider: 'unsupported',
+          provider_code: 'unsupported',
         },
       },
     ],
@@ -356,6 +385,23 @@ beforeEach(() => {
 })
 
 afterEach(() => unmount())
+
+test.each([
+  [
+    'site editor',
+    async () => (await openBasic('example.com')).root,
+  ],
+  [
+    'Add Site wizard',
+    async () => mount(DNSRecordIntegration, {
+      serverNames: ['example.com'],
+    }),
+  ],
+])('%s offers plugin domains only when record management is supported', async (_name, open) => {
+  const root = await open()
+  const options = findAll(field(root, 'DNS Domain'), 'ASelect')[0].props.options as { value: number }[]
+  expect(options.map(option => option.value)).toEqual([1, 2])
+})
 
 describe('names of a linked record in server_name', () => {
   test('selecting a record keeps the names that are there', async () => {
