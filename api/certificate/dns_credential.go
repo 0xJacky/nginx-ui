@@ -89,10 +89,10 @@ func AddDnsCredential(c *gin.Context) {
 	providerCode := resolveProviderCode(json)
 	json.Config.Code = providerCode
 	json.Config.Name = json.Provider
-	json.Config.PluginID = ""
-	if provider, ok := dns.GetProvider(providerCode); ok {
-		json.Config.PluginID = provider.PluginID
-	}
+	// A provider nothing offers right now has no owner either. A plugin that
+	// offers it later has to be confirmed first.
+	provider, _ := dns.GetProvider(providerCode)
+	json.Config.RecordOwner(provider.PluginID)
 	dnsCredential := model.DnsCredential{
 		Name:         json.Name,
 		Config:       &json.Config,
@@ -129,16 +129,15 @@ func EditDnsCredential(c *gin.Context) {
 
 	json.Config.Name = json.Provider
 	json.Config.Code = resolveProviderCode(json)
-	oldCode := normalizeProviderCode(dnsCredential.ProviderCode)
-	if oldCode == "" && dnsCredential.Config != nil {
-		oldCode = normalizeProviderCode(dnsCredential.Config.Code)
+	stored := dnsCredential.Config
+	if stored == nil {
+		stored = &dns.Config{}
 	}
-	json.Config.PluginID = ""
-	if dnsCredential.Config != nil {
-		json.Config.PluginID = dnsCredential.Config.PluginID
-	}
-	if json.Config.Code != oldCode || json.ConfirmedPluginID != nil {
-		provider, ok := dns.GetProvider(json.Config.Code)
+	json.Config.PluginID = stored.PluginID
+	json.Config.OwnerRecorded = stored.OwnerRecorded
+	provider, ok := dns.GetProvider(json.Config.Code)
+	isSwitch := !isStoredProvider(dnsCredential, json.Config.Code, provider.Name)
+	if isSwitch || json.ConfirmedPluginID != nil {
 		if !ok {
 			c.JSON(http.StatusConflict, gin.H{"message": "DNS provider is no longer available"})
 			return
@@ -147,7 +146,16 @@ func EditDnsCredential(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"message": "DNS provider ownership changed; review and confirm again"})
 			return
 		}
-		json.Config.PluginID = provider.PluginID
+		// The values of another provider stay behind, and so do those a plugin
+		// taking over the provider does not declare. Rows without a recorded
+		// owner keep everything: an older version may have stored values the
+		// plugin reads but does not declare.
+		isRecorded := stored.OwnerRecorded || stored.PluginID != ""
+		isHandover := isRecorded && provider.PluginID != "" && stored.PluginID != provider.PluginID
+		if isSwitch || isHandover {
+			json.Config.Configuration.KeepDeclared(provider, stored.Configuration)
+		}
+		json.Config.RecordOwner(provider.PluginID)
 	}
 	_, err = d.Where(d.ID.Eq(dnsCredential.ID)).Updates(&model.DnsCredential{
 		Name:         json.Name,
@@ -173,6 +181,23 @@ func DeleteDnsCredential(c *gin.Context) {
 // recovering it makes those references resolve again.
 func RecoverDnsCredential(c *gin.Context) {
 	cosy.Core[model.DnsCredential](c).Recover()
+}
+
+// isStoredProvider reports whether code still names the provider the
+// credential was saved for. Rows of older versions may hold the code only in
+// their configuration, or nothing but the provider's code or name in provider.
+// A changed display name alone is no other provider.
+func isStoredProvider(credential *model.DnsCredential, code, name string) bool {
+	column := normalizeProviderCode(credential.ProviderCode)
+	configured := ""
+	if credential.Config != nil {
+		configured = normalizeProviderCode(credential.Config.Code)
+	}
+	if column != "" || configured != "" {
+		return code == column || code == configured
+	}
+	provider := normalizeProviderCode(credential.Provider)
+	return provider != "" && (provider == code || provider == normalizeProviderCode(name))
 }
 
 func resolveProviderCode(payload DnsCredentialManageJson) string {

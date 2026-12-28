@@ -1,10 +1,13 @@
-import type { DNSProviderField, DNSProviderForm, DNSProviderMethod } from '@/api/auto_cert'
+import type { DNSCredentialConfiguration, DNSProviderField, DNSProviderForm, DNSProviderMethod } from '@/api/auto_cert'
 
 /** Configuration map a field value is stored in. */
 export type ConfigurationTarget = 'credentials' | 'additional'
 
 /** Values of credential keys held back while another method is selected. */
 export type MethodStash = Record<string, string>
+
+/** Unsaved values of the providers left while editing one credential, by code. */
+export type ProviderDrafts = Map<string, DNSCredentialConfiguration>
 
 export function ownershipConfirmation(originalPluginID: string, currentPluginID: string) {
   const owner = currentPluginID || $gettext('the built-in provider')
@@ -168,6 +171,36 @@ export function applyMethod(
     }
   }
   Object.assign(credentials, ownValues)
+}
+
+/**
+ * Replaces the values when another provider is chosen, so a save never carries
+ * those of the previous one. They wait in the drafts and come back when the
+ * user returns to that provider before saving, including those stashed for
+ * another sign-in method.
+ */
+export function switchProvider(
+  configuration: DNSCredentialConfiguration,
+  previousCode: string | undefined,
+  code: string | undefined,
+  drafts: ProviderDrafts,
+  stash: MethodStash = {},
+): void {
+  if (!previousCode || previousCode === code)
+    return
+
+  drafts.set(previousCode, {
+    credentials: {
+      ...configuration.credentials,
+      ...stash,
+    },
+    additional: configuration.additional,
+  })
+  const draft = code
+    ? drafts.get(code)
+    : undefined
+  configuration.credentials = draft?.credentials ?? {}
+  configuration.additional = draft?.additional ?? {}
 }
 
 /** Map a field value is stored in, decided by its group. */

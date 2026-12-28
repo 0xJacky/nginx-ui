@@ -180,6 +180,21 @@ see `credential_id` and boolean values; every other value is masked for them.
 `options` may be empty, for example for a certificate issued before a plugin
 had a form. Use sensible defaults then rather than failing.
 
+## Credential Owner
+
+A credential records the plugin that provided its `code` when it was saved, and
+only that plugin receives its values for a challenge. Issuing or renewing a certificate fails
+with an explanation in these cases, until the user saves the credential in the
+credential editor and confirms the plugin shown there:
+
+- another plugin provides the `code` now;
+- the credential was saved while no plugin provided the `code`, or was
+  confirmed for the built-in provider.
+
+Credentials saved by a version of Nginx UI that recorded no owner are exempt:
+the plugin that provides the `code` may use them, so certificates keep renewing
+after an upgrade. They become bound to a plugin when the user confirms it.
+
 ## Credential Form
 
 `form` describes every value a provider takes. Nginx UI builds the credential
@@ -245,6 +260,16 @@ least two entries:
 When a saved credential is edited, Nginx UI preselects the method whose
 `values` match and whose fields hold values, otherwise the recommended one,
 otherwise the first.
+
+### Switching the Provider
+
+When a saved credential is switched to another provider, Nginx UI stores only
+the values the form of the new provider names, as a field or in `values` of a
+method. Everything else the previous provider used is removed, credentials and
+settings alike. For a provider Nginx UI also manages records for on its own,
+the values of its built-in form stay too. A changed display name is no switch. When another plugin takes
+over the same `code`, the values its form does not name are removed as soon as
+the user confirms the new plugin, unless the credential recorded no owner.
 
 ### Translations
 

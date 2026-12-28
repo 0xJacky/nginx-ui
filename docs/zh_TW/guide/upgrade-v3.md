@@ -14,7 +14,7 @@ DNS-01 憑證使用的 DNS 服務商已從 Nginx UI 中移出，改由官方外�
 
 外掛安裝完成後，先前等待該外掛的憑證會立即續期。如果無法安裝，Nginx UI 會發出通知，在外掛安裝之前 DNS-01 憑證不會續期。
 
-DNS 憑據會保留。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值會在外掛首次安裝時複製到外掛設定中。
+DNS 憑據會保留，使用它們的憑證無需確認即可繼續續期。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值會在外掛首次安裝時複製到外掛設定中。
 
 ### 無法連上網際網路的節點
 
