@@ -64,7 +64,36 @@ func (w GeneratedWriter) reload() error {
 func (w GeneratedWriter) Apply(path string, content []byte) (changed bool, err error) {
 	release := LockApply()
 	defer release()
+	return w.applyLocked(path, content)
+}
 
+// Edit changes a file of a person, such as nginx.conf, the way Apply writes a
+// generated one, and keeps the previous content in the history once nginx took
+// the new one. change gets the content read under the lock, so that a save at
+// the same time is not overwritten.
+func (w GeneratedWriter) Edit(path string, change func(current string) (string, error)) (changed bool, err error) {
+	release := LockApply()
+	defer release()
+
+	raw, err := nginx.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	updated, err := change(string(raw))
+	if err != nil {
+		return false, err
+	}
+	changed, err = w.applyLocked(path, []byte(updated))
+	if err != nil || !changed {
+		return false, err
+	}
+	return true, saveHistory(path, string(raw))
+}
+
+// saveHistory is a seam for tests, which have no database.
+var saveHistory = createHistory
+
+func (w GeneratedWriter) applyLocked(path string, content []byte) (changed bool, err error) {
 	current, err := nginx.ReadFile(path)
 	switch {
 	case err == nil && bytes.Equal(current, content):

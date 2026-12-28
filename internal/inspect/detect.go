@@ -57,6 +57,16 @@ type window struct {
 	points float64
 }
 
+// maxLate is how many minutes a request can arrive late. One that is older
+// means that the clock was set back.
+const maxLate = 2
+
+// startsMinute reports whether an event of minute starts a new window after the
+// one of current.
+func startsMinute(minute, current int64) bool {
+	return minute > current || minute < current-maxLate
+}
+
 func (w *window) reset(minute int64) {
 	*w = window{minute: minute}
 }
@@ -86,10 +96,10 @@ type ClientProfile struct {
 // decay brings the score to now.
 func (p *ClientProfile) decay(now time.Time) {
 	elapsed := now.Sub(p.scoredAt)
-	if !p.scoredAt.IsZero() && elapsed <= 0 {
+	if !p.scoredAt.IsZero() && elapsed <= 0 && elapsed > -maxLate*time.Minute {
 		return
 	}
-	if !p.scoredAt.IsZero() && p.Score > 0 {
+	if !p.scoredAt.IsZero() && p.Score > 0 && elapsed > 0 {
 		p.Score *= math.Pow(0.5, float64(elapsed)/float64(scoreHalfLife))
 	}
 	p.scoredAt = now
@@ -176,7 +186,7 @@ func (d *Detector) Inspect(ev *Event) Result {
 	}
 	// Requests arrive a little out of order: one of the minute before counts
 	// in the current one, or it would start the minute and its score limit over.
-	if minute > p.win.minute {
+	if startsMinute(minute, p.win.minute) {
 		p.win.reset(minute)
 	}
 	w := &p.win
@@ -290,7 +300,7 @@ func (d *Detector) hostInsights(ev *Event, minute int64) []Finding {
 		h = &hostWindow{fired: map[string]int64{}}
 		d.hosts[ev.Host] = h
 	}
-	if minute > h.minute {
+	if startsMinute(minute, h.minute) {
 		h.minute, h.requests, h.serverErrors = minute, 0, 0
 	}
 	h.requests++

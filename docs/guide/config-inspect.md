@@ -147,8 +147,8 @@ Ordinary visitors can be blocked by mistake:
 - A search or a form can contain text that looks like an attack.
 
 To unblock somebody, open **Intelligence > Blocks** and remove the block. Nginx lets the client in again within seconds.
-The risk score stays, so a later finding can block the client again: add its address to the **Exceptions** on the same
-page to keep that from happening. Going back to `observe` stops new blocks; the present ones last until they end or you
+The risk score stays, and once the removed block would have ended, a further finding can block the client again: add its
+address to the **Exceptions** on the same page to keep that from happening. Going back to `observe` stops new blocks; the present ones last until they end or you
 remove them. Without a blocklist source of the inspection kind on a site, nobody is denied there.
 
 Run `observe` for a while first, and look at **Intelligence > Clients** to see who would have been blocked.
@@ -175,7 +175,7 @@ clients for their methods, whatever the answer. A 401 to a request that brought 
 are no failed logins. Many 404 answers within a minute still count as a path scan, for a WebDAV client too. UDP sessions
 add nothing, since their source address can be forged. An address from the PROXY protocol is only blocked when the peer
 that sent it is a local or private address or one of the `TrustedProxies`. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
-and the exceptions of **Intelligence > Blocks** are never blocked automatically. A block that ends can stay in nginx for up to a minute. Blocks that expired more than a day ago are deleted.
+and the exceptions of **Intelligence > Blocks** are never blocked automatically. A block that ends can stay in nginx for up to two minutes. Blocks that expired more than a day ago are deleted.
 
 ::: warning Behind a CDN or a load balancer
 Inspection sees the address nginx puts in `$remote_addr`. Behind a CDN, such as Cloudflare, or a load balancer, that is

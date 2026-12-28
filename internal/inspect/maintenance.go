@@ -119,13 +119,13 @@ func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
 	target := budget * 8 / 10
 	// The rollups may take their share only: they live for weeks, and once
 	// they filled the budget every stored request would have to go for them.
-	trimmed, err := s.trimRollups(ctx, budget*3/10/rollupBytes)
+	trimmed, err := s.trim(ctx, rollupShare, budget*3/10)
 	if err != nil {
 		return removed, err
 	}
 	removed[1] = trimmed
 	// So do the findings: a script without a User-Agent leaves one a request.
-	if removed[2], err = s.trimFindings(ctx, budget*3/10/findingBytes); err != nil {
+	if removed[2], err = s.trim(ctx, findingShare, budget*3/10); err != nil {
 		return removed, err
 	}
 	if s.usedBytes(ctx) <= target {
@@ -141,48 +141,51 @@ func (s *Store) evict(ctx context.Context, budget int64) ([]int64, error) {
 	return removed, nil
 }
 
-// rollupBytes is about what a rollup takes in the file with its index.
-const rollupBytes = 150
-
-// trimRollups removes the oldest rollups until at most keep are left.
-func (s *Store) trimRollups(ctx context.Context, keep int64) (int64, error) {
-	db := s.db.WithContext(ctx)
-	var count int64
-	if err := db.Model(&RollupRow{}).Count(&count).Error; err != nil || count <= keep {
-		return 0, err
-	}
-	var cutoff int64
-	err := db.Model(&RollupRow{}).Select("minute").Order("minute").Offset(int(count - keep - 1)).Limit(1).Scan(&cutoff).Error
-	if err != nil {
-		return 0, err
-	}
-	return s.deleteBefore(ctx, "rollups", "minute", cutoff+1)
+// tableShare is a table that may take a part of the budget only.
+type tableShare struct {
+	table string
+	// size estimates the bytes of a row with its indexes. Clients choose the
+	// host and the path, so a row can take many times what an ordinary one does.
+	size string
+	// order is what goes first.
+	order string
 }
 
-// findingBytes is about what a finding takes in the file with its indexes.
-const findingBytes = 250
-
-// trimFindings removes findings until at most keep are left: those of the
-// least severity first, and of one severity the oldest.
-func (s *Store) trimFindings(ctx context.Context, keep int64) (int64, error) {
-	db := s.db.WithContext(ctx)
-	var left int64
-	if err := db.Model(&FindingRow{}).Count(&left).Error; err != nil {
-		return 0, err
+var (
+	rollupShare = tableShare{
+		table: "rollups", size: "120 + 2 * LENGTH(CAST(host AS BLOB))", order: "minute",
 	}
+	// The findings of the least severity go first, and of one the oldest.
+	findingShare = tableShare{
+		table: "findings",
+		size: "150 + 2 * LENGTH(client) + 2 * LENGTH(rule) + LENGTH(title) + LENGTH(CAST(host AS BLOB))" +
+			" + LENGTH(CAST(path AS BLOB)) + LENGTH(CAST(evidence AS BLOB))",
+		order: "severity, ts",
+	}
+)
+
+// trim removes rows of a table until it takes at most limit bytes, and returns
+// how many.
+func (s *Store) trim(ctx context.Context, t tableShare, limit int64) (int64, error) {
 	var total int64
-	for severity := severityRank(SeverityInfo); severity <= severityRank(SeverityCritical); severity++ {
-		for left > keep {
-			res := db.Exec("DELETE FROM findings WHERE id IN (SELECT id FROM findings WHERE severity = ? ORDER BY ts LIMIT ?)",
-				severity, min(left-keep, deleteChunk))
+	for range 10 {
+		var is struct{ Rows, Bytes int64 }
+		err := s.db.WithContext(ctx).Raw("SELECT COUNT(*) AS rows, COALESCE(SUM(" + t.size + "), 0) AS bytes FROM " + t.table).Scan(&is).Error
+		if err != nil || is.Bytes <= limit {
+			return total, err
+		}
+		// The share to remove is estimated from the average row, then checked
+		// again.
+		for left := is.Rows*(is.Bytes-limit)/is.Bytes + 1; left > 0; left -= deleteChunk {
+			res := s.db.WithContext(ctx).Exec("DELETE FROM "+t.table+" WHERE rowid IN (SELECT rowid FROM "+t.table+
+				" ORDER BY "+t.order+" LIMIT ?)", min(left, deleteChunk))
 			if res.Error != nil {
 				return total, res.Error
 			}
-			if res.RowsAffected == 0 {
-				break
-			}
 			total += res.RowsAffected
-			left -= res.RowsAffected
+			if res.RowsAffected == 0 {
+				return total, nil
+			}
 		}
 	}
 	return total, nil

@@ -259,7 +259,7 @@ const severityCounts = computed(() => SEVERITIES
 
 <template>
   <div>
-    <InspectStatusAlert :status="status" />
+    <InspectStatusAlert :status="status" show-losses />
 
     <ACard size="small" class="mb-4">
       <InspectFilterBar

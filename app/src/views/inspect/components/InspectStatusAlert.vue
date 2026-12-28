@@ -4,6 +4,8 @@ import { formatCount } from '../labels'
 
 const props = defineProps<{
   status: InspectStatus | null
+  /** Tells about lost requests, for the pages that show sums. */
+  showLosses?: boolean
 }>()
 
 /** The one condition worth telling, most blocking first. */
@@ -50,7 +52,7 @@ const notice = computed(() => {
       },
     }
   }
-  if (status.receiver?.dropped) {
+  if (props.showLosses && status.receiver?.dropped) {
     return {
       type: 'warning' as const,
       title: $gettext('Some traffic was not counted'),

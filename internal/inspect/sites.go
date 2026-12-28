@@ -76,19 +76,10 @@ func EnsureInstalled(block string) error {
 	if _, err := w.Apply(filepath.Join(nginx.GetConfPath(), file), formatContent(format)); err != nil {
 		return err
 	}
-	entry := nginx.GetConfEntryPath()
-	raw, err := nginx.ReadFile(entry)
-	if err != nil {
-		return err
-	}
-	updated, changed, err := InstallIncludes(string(raw), block, file)
-	if err != nil || !changed {
-		return err
-	}
-	if err := config.CheckAndCreateHistory(entry, updated); err != nil {
-		return err
-	}
-	_, err = w.Apply(entry, []byte(updated))
+	_, err = w.Edit(nginx.GetConfEntryPath(), func(current string) (string, error) {
+		updated, _, err := InstallIncludes(current, block, file)
+		return updated, err
+	})
 	return err
 }
 
@@ -101,33 +92,24 @@ func uninstall() error {
 		return nil
 	}
 	var w config.GeneratedWriter
+	// Not errors.As: when putting the file back failed as well, that is joined to
+	// the refusal and has to be reported.
 	inUse := func(err error) bool {
-		var refused *config.TestError
-		if !errors.As(err, &refused) {
+		if _, refused := err.(*config.TestError); !refused {
 			return false
 		}
 		logger.Info("inspect: the log formats stay in the nginx configuration:", err)
 		return true
 	}
-	entry := nginx.GetConfEntryPath()
-	raw, err := nginx.ReadFile(entry)
+	_, err := w.Edit(nginx.GetConfEntryPath(), func(current string) (string, error) {
+		updated, _, err := RemoveIncludes(current)
+		return updated, err
+	})
 	if err != nil {
-		return err
-	}
-	updated, changed, err := RemoveIncludes(string(raw))
-	if err != nil {
-		return err
-	}
-	if changed {
-		if err := config.CheckAndCreateHistory(entry, updated); err != nil {
-			return err
+		if inUse(err) {
+			return nil
 		}
-		if _, err := w.Apply(entry, []byte(updated)); err != nil {
-			if inUse(err) {
-				return nil
-			}
-			return err
-		}
+		return err
 	}
 	for _, file := range []string{HTTPFormatFile, StreamFile} {
 		if _, err := w.Remove(filepath.Join(nginx.GetConfPath(), file)); err != nil && !inUse(err) {

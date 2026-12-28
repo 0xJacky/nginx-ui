@@ -132,3 +132,41 @@ func TestGeneratedWriterRemove(t *testing.T) {
 	assert.NoFileExists(t, path)
 	assert.Equal(t, 1, nginx.reloads)
 }
+
+func TestGeneratedWriterEdit(t *testing.T) {
+	var kept []string
+	previous := saveHistory
+	saveHistory = func(_, content string) error { kept = append(kept, content); return nil }
+	t.Cleanup(func() { saveHistory = previous })
+	path := filepath.Join(t.TempDir(), "nginx.conf")
+	require.NoError(t, os.WriteFile(path, []byte("old\n"), 0o644))
+	nginx := &fakeNginx{path: path}
+	writer := nginx.writer()
+
+	// The content is read once the lock is free, so a save that holds it is
+	// seen and not overwritten.
+	release := LockApply()
+	done := make(chan error)
+	go func() {
+		_, err := writer.Edit(path, func(current string) (string, error) { return current + "more\n", nil })
+		done <- err
+	}()
+	require.NoError(t, os.WriteFile(path, []byte("saved\n"), 0o644))
+	release()
+	require.NoError(t, <-done)
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "saved\nmore\n", string(content))
+	assert.Equal(t, []string{"saved\n"}, kept)
+
+	// Neither a refused change nor none at all leaves a history entry.
+	nginx.failTest = true
+	_, err = writer.Edit(path, func(string) (string, error) { return "broken\n", nil })
+	_, pure := err.(*TestError)
+	assert.True(t, pure, "%v", err)
+	nginx.failTest = false
+	changed, err := writer.Edit(path, func(current string) (string, error) { return current, nil })
+	require.NoError(t, err)
+	assert.False(t, changed)
+	assert.Len(t, kept, 1)
+}

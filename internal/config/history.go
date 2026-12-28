@@ -30,17 +30,20 @@ func CheckAndCreateHistory(path string, content string) error {
 		return nil
 	}
 
-	// Contents are different, create a history record (config backup)
+	return createHistory(path, string(currentContent))
+}
+
+// createHistory keeps a content the file at path had.
+func createHistory(path, content string) error {
 	backup := &model.ConfigBackup{
 		Name:     filepath.Base(path),
 		FilePath: path,
-		Content:  string(currentContent),
+		Content:  content,
 	}
 
 	// Save the backup to the database
 	cb := query.ConfigBackup
-	err = cb.Create(backup)
-	if err != nil {
+	if err := cb.Create(backup); err != nil {
 		logger.Error("Failed to create config backup:", err)
 		return err
 	}

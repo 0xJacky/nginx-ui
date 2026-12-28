@@ -27,7 +27,7 @@ type hostLimiter struct {
 // OtherHost when the event brings a new host to a minute that is full, else
 // an empty string for its own.
 func (l *hostLimiter) rollupHost(ev *Event) string {
-	if minute := ev.Time.Unix() / 60 * 60; minute > l.minute || l.seen == nil {
+	if minute := ev.Time.Unix() / 60 * 60; startsMinute(minute/60, l.minute/60) || l.seen == nil {
 		l.minute, l.seen, l.count = minute, map[hostKey]struct{}{}, map[Kind]int{}
 	}
 	key := hostKey{ev.Kind, hostOf(ev)}

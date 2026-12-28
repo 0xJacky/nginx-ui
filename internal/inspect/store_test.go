@@ -728,6 +728,41 @@ func TestFindingsKeepToTheirShare(t *testing.T) {
 	}
 }
 
+// Clients choose the path and the host, so a few long ones take the space of
+// many: the shares are measured in bytes.
+func TestLongPathsAndHostsKeepToTheirShare(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	long := strings.Repeat("p", 2000)
+	d := NewDetector(0)
+	for batch := range 10 {
+		var b Batch
+		for i := range 300 {
+			ev := request(func(e *Event) {
+				e.UserAgent = ""
+				e.URI = fmt.Sprintf("/%d/%d/%s", batch, i, long)
+				e.Host = fmt.Sprintf("%d-%d-%s", batch, i, strings.Repeat("h", 230))
+				e.Time = t0.Add(time.Duration(batch) * time.Minute)
+			})
+			b.Add(Record{Event: ev, Result: d.Inspect(ev), Store: true})
+		}
+		if err := s.Write(ctx, &b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.db.Exec("DELETE FROM events WHERE id % 10 <> 0")
+	before := s.Usage(ctx)
+	r := s.Maintain(ctx, Policy{MaxBytes: before.UsedBytes * 9 / 10}, t0.Add(time.Hour))
+	after := s.Usage(ctx)
+	if after.Events != before.Events || r.EvictedFindings == 0 || after.Findings == 0 || after.Rollups == 0 {
+		t.Fatalf("report %+v, before %+v, after %+v", r, before, after)
+	}
+	// What is left takes about its share: the estimate of a row holds.
+	if after.UsedBytes > before.UsedBytes*8/10 {
+		t.Fatalf("%d of %d bytes left", after.UsedBytes, before.UsedBytes)
+	}
+}
+
 func TestStatusRange(t *testing.T) {
 	for in, want := range map[string][2]int{"404": {404, 404}, "4xx": {400, 499}, " 5XX ": {500, 599}} {
 		if lo, hi, err := statusRange(in); err != nil || lo != want[0] || hi != want[1] {

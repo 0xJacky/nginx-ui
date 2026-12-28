@@ -112,18 +112,18 @@ var Signatures = []signature{
 	{
 		id: "sqli", category: CategoryInjection, severity: SeverityHigh, title: "SQL injection attempt",
 		fields: []string{fieldPath, fieldQuery, fieldBody, fieldHeaders, fieldUA},
-		re:     regexp.MustCompile(`(?i)(\bunion\b[\s(/*]+(all\s+)?select\b|\bselect\b.{1,100}\bfrom\b.{1,100}\bwhere\s+(not\s+|exists\b|\(|[^\s&=]{1,64}\s*(=|<|>|!=|(not\s+)?(like|in|between|regexp)\b|is\s+(not\s+)?null))|'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d|\b(or|and)\s+\d+\s*=\s*\d+\s*(--|#|/\*)|\bsleep\s*\(\s*\d+\s*\)|\bbenchmark\s*\(\s*\d|\bwaitfor\s+delay\b|\binformation_schema\b|\b(extractvalue|updatexml)\s*\(|;\s*(drop|truncate|alter)\s+table\b|\bpg_sleep\s*\()`),
+		re:     regexp.MustCompile(`(?i)(\bunion\b[\s(/*]+(all\s+)?select\b|\bselect\b.{1,100}\bfrom\b.{1,100}\bwhere(\s|/\*.{0,60}?\*/)*(not\b(\s|/\*.{0,60}?\*/)*)?(exists\b|\w+\(|\(\s*\d|[^\s&=]{1,64}?(\s|/\*.{0,60}?\*/)*(=|[<>]=?(\s|/\*.{0,60}?\*/)*['"\d(]|(like|in|between|regexp|rlike)(\s|/\*.{0,60}?\*/)*['"(\d%]|is(\s|/\*.{0,60}?\*/)*(not(\s|/\*.{0,60}?\*/)*)?null))|'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d|\b(or|and)\s+\d+\s*=\s*\d+\s*(--|#|/\*)|\bsleep\s*\(\s*\d+\s*\)|\bbenchmark\s*\(\s*\d|\bwaitfor\s+delay\b|\binformation_schema\b|\b(extractvalue|updatexml)\s*\(|;\s*(drop|truncate|alter)\s+table\b|\bpg_sleep\s*\()`),
 	},
 	// "javascript: the good parts" is a title, no code follows it.
 	{
 		id: "xss", category: CategoryXSS, severity: SeverityMedium, title: "Cross-site scripting attempt",
 		fields: []string{fieldPath, fieldQuery, fieldBody, fieldReferer, fieldHeaders},
-		re:     regexp.MustCompile(`(?i)(<\s*script\b|<\s*(img|svg|body|iframe|details|video)\b[^>]*\bon[a-z]+\s*=|\bjavascript\s*:(\(|\s*([\w$.]+[(=\[` + "`" + `]|[/'"]))|\bdocument\s*\.\s*(cookie|domain)\b|<\s*iframe\b|\bon(error|load)\s*=\s*\S)`),
+		re:     regexp.MustCompile(`(?i)(<\s*script\b|<\s*(img|svg|body|iframe|details|video)\b[^>]*\bon[a-z]+\s*=|\bjavascript\s*:([^\s\w&,;."]|\s*[\w$.]+[(=\[` + "`" + `]|\s*[+!~\[{\\/]|\s*\([^)\s]*\)\s*\()|\bdocument\s*\.\s*(cookie|domain)\b|<\s*iframe\b|\bon(error|load)\s*=\s*\S)`),
 	},
 	{
 		id: "path_traversal", category: CategoryTraversal, severity: SeverityHigh, title: "Path traversal attempt",
 		fields: []string{fieldPath, fieldQuery, fieldBody, fieldHeaders},
-		re:     regexp.MustCompile(`(?i)(\.\.[/\\]|/etc/(passwd|shadow|hosts)([^\w.-]|$)|/proc/self/(environ|cmdline)|\b(c:)?\\windows\\(win\.ini|system32)|\bboot\.ini\b)`),
+		re:     regexp.MustCompile(`(?i)(\.\.[/\\]|/etc/((passwd|shadow)\b|hosts([^\w.-]|$))|/proc/self/(environ|cmdline)|\b(c:)?\\windows\\(win\.ini|system32)|\bboot\.ini\b)`),
 	},
 	{
 		id: "command_injection", category: CategoryInjection, severity: SeverityCritical, title: "Command injection attempt",

@@ -1,6 +1,7 @@
 package inspect
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -120,6 +121,67 @@ func TestRemoveKeepsACommentInBetween(t *testing.T) {
 	out, _, err := ApplyToContent(in, testDirective, nil, false)
 	if want := "server {\n    listen 80;\n    access_log off;\n    # mine\n}\n"; err != nil || out != want {
 		t.Fatalf("err=%v\n%s", err, out)
+	}
+}
+
+// Whatever a person did to the lines meanwhile, turning inspection off leaves
+// their text and the logging they want.
+func TestRemoveAfterEditsByHand(t *testing.T) {
+	inherited := []string{"access_log /var/log/nginx/access.log main;"}
+	marker := markerReplaces + "access_log off;"
+	server := func(lines ...string) string {
+		return "server {\n    listen 80;\n    " + strings.Join(lines, "\n    ") + "\n}\n"
+	}
+	for name, c := range map[string]struct{ in, want string }{
+		"blank line below the marker": {
+			server(marker, "", testDirective, "return 204;"),
+			server("access_log off;", "", "return 204;"),
+		},
+		"directive below the marker": {
+			server(marker, "root /srv;", testDirective),
+			server("access_log off;", "root /srv;"),
+		},
+		"log added instead of off": {
+			server(marker, testDirective, "access_log /var/log/nginx/site.log;"),
+			server("access_log /var/log/nginx/site.log;"),
+		},
+		"off added again": {
+			server(marker, testDirective, "access_log off;"),
+			server("access_log off;"),
+		},
+		"comment on an inherited copy": {
+			server(markerInherited, "# keep for the audit", inherited[0], testDirective, "return 204;"),
+			server("# keep for the audit", "return 204;"),
+		},
+		"blank line below an inherited marker": {
+			server(markerInherited, "", inherited[0], testDirective, "return 204;"),
+			server("", "return 204;"),
+		},
+		"inherited copy deleted": {
+			server(markerInherited, "root /srv;", testDirective),
+			server("root /srv;"),
+		},
+		"marker with something else": {
+			server(markerReplaces+"access_log off; deny all;", testDirective),
+			server("access_log off;"),
+		},
+		"windows line endings": {
+			strings.ReplaceAll(server(marker, "# mine", testDirective, "return 204;"), "\n", "\r\n"),
+			strings.ReplaceAll(server("access_log off;", "# mine", "return 204;"), "\n", "\r\n"),
+		},
+	} {
+		got, changed, err := ApplyToContent(c.in, testDirective, inherited, false)
+		if err != nil || !changed || got != c.want {
+			t.Errorf("%s: changed=%v err=%v\n--- got\n%s--- want\n%s", name, changed, err, got, c.want)
+		}
+	}
+}
+
+// "access_log off" turns off the logs next to it. Without it they would start.
+func TestApplyRefusesOffNextToOtherLogs(t *testing.T) {
+	in := "server {\n    listen 80;\n    access_log /var/log/nginx/a.log;\n    access_log off;\n}\n"
+	if _, _, err := ApplyToContent(in, testDirective, nil, true); !errors.Is(err, ErrOffWithLogs) {
+		t.Fatalf("err = %v", err)
 	}
 }
 

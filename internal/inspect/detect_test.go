@@ -72,6 +72,11 @@ func TestSignaturesIgnoreOrdinaryTraffic(t *testing.T) {
 		func(e *Event) { e.URI = "/article/etc/hosts-file-explained" },
 		func(e *Event) { e.Query = "q=javascript:+the+good+parts" },
 		func(e *Event) { e.Query = "q=select+the+best+from+our+menu+where+possible&page=2" },
+		func(e *Event) { e.Query = "q=lang:javascript:&page=2" },
+		func(e *Event) { e.Query = "q=learn+javascript:+(part+1)" },
+		func(e *Event) { e.Body = "text=<p>select a dish from the menu where possible</p>&x=1" },
+		func(e *Event) { e.Body = "text=select a town from the map where people like tea" },
+		func(e *Event) { e.Body = "text=select a town from the map where life is not easy" },
 		func(e *Event) { e.Body = `{"note":"select an item from the list where it says new","id":5}` },
 		func(e *Event) { e.URI = "/api/users/42"; e.Method = "DELETE" },
 		func(e *Event) { e.Query = "q=union+station+to+airport" },
@@ -313,16 +318,29 @@ func TestOrdinaryTrafficDoesNotScore(t *testing.T) {
 
 func TestTightenedRulesStillMatch(t *testing.T) {
 	for query, rule := range map[string]string{
-		"id=select+name+from+users+where+id=1":           "sqli",
-		"id=select+a+from+b+c+where+(1)":                 "sqli",
-		"id=select+a+from+b+where+name+like+'x'":         "sqli",
-		"id=select+a+from+b+join+c+on+b.x=c.x+where+1<2": "sqli",
-		"u=javascript:alert(1)":                          "xss",
-		"u=javascript:(function(){})()":                  "xss",
-		"u=javascript:document.location=x":               "xss",
-		"u=javascript://%250aalert(1)":                   "xss",
-		"f=/etc/hosts":                                   "path_traversal",
-		"f=/etc/passwd%2500.png":                         "path_traversal",
+		"id=select+name+from+users+where+id=1":                              "sqli",
+		"id=select+a+from+b+c+where+(1)":                                    "sqli",
+		"id=select+a+from+b+where+name+like+'x'":                            "sqli",
+		"id=select+a+from+b+join+c+on+b.x=c.x+where+1<2":                    "sqli",
+		"id=1+and+(select/**/count(*)/**/from/**/users/**/where/**/id=1)>0": "sqli",
+		"id=select+a+from+b+where(id=1)":                                    "sqli",
+		"id=select+a+from+b+where`id`=1":                                    "sqli",
+		"id=select+a+from+b+where+ascii(substr(password,+1,+1))+>+64":       "sqli",
+		"id=select+a+from+b+where+not+id=1":                                 "sqli",
+		"id=select+a+from+b+where+c+is+not+null":                            "sqli",
+		"id=select+a+from+b+where+c+>+5":                                    "sqli",
+		"u=javascript:[alert(1)]":                                           "xss",
+		"u=javascript:%2Balert(1)":                                          "xss",
+		"u=javascript:\\u0061lert(1)":                                       "xss",
+		"u=javascript:+(alert)(1)":                                          "xss",
+		"f=/etc/shadow-":                                                    "path_traversal",
+		"f=/etc/passwd.bak":                                                 "path_traversal",
+		"u=javascript:alert(1)":                                             "xss",
+		"u=javascript:(function(){})()":                                     "xss",
+		"u=javascript:document.location=x":                                  "xss",
+		"u=javascript://%250aalert(1)":                                      "xss",
+		"f=/etc/hosts":                                                      "path_traversal",
+		"f=/etc/passwd%2500.png":                                            "path_traversal",
 	} {
 		res := NewDetector(0).Inspect(request(func(e *Event) { e.Query = query }))
 		if !strings.Contains(","+rules(res.Findings)+",", ","+rule+",") {
@@ -345,5 +363,34 @@ func TestLateRequestsKeepTheMinuteLimit(t *testing.T) {
 	}
 	if res.Score > maxMinuteScore {
 		t.Fatalf("score %v within a minute", res.Score)
+	}
+}
+
+// A clock that was ahead and is set back starts over instead of holding every
+// client in one minute.
+func TestAClockSetBackStartsOver(t *testing.T) {
+	d := NewDetector(0)
+	ask := func(at time.Time) Result {
+		return d.Inspect(request(func(e *Event) { e.Query = "l=${jndi:ldap://x}"; e.Time = at }))
+	}
+	for range 5 {
+		ask(t0.Add(time.Hour))
+	}
+	before := ask(t0).Score
+	if after := ask(t0.Add(time.Minute)).Score; after <= before {
+		t.Fatalf("score %v, then %v: the minute is held", before, after)
+	}
+	var hosts hostLimiter
+	at := func(when time.Time, i int) string {
+		return hosts.rollupHost(request(func(e *Event) { e.Time = when; e.Host = fmt.Sprintf("h%d.example", i) }))
+	}
+	for i := range maxRollupHosts + 1 {
+		at(t0.Add(time.Hour), i)
+	}
+	if at(t0.Add(time.Hour), 9999) != OtherHost || at(t0.Add(time.Hour-time.Minute), 9999) != OtherHost {
+		t.Fatal("a late event starts the minute over")
+	}
+	if at(t0, 9999) != "" {
+		t.Fatal("the hosts of a minute are held")
 	}
 }
