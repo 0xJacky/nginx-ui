@@ -96,8 +96,14 @@ func pathParamFor(goos, path string) string {
 		return path
 	}
 
+	// Nginx drops the backslash of an escaped quote, whichever quotes enclose
+	// the value, so it is not a separator.
+	if strings.Contains(value, `\'`) || strings.Contains(value, `\"`) {
+		return path
+	}
+
 	if quote != "" {
-		// A quote inside is escaped, or ends the first of several values.
+		// A quote inside ends the first of several values.
 		if strings.Contains(value, quote) {
 			return path
 		}
