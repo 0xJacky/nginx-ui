@@ -1591,12 +1591,14 @@ msgstr ""
 "yükleyen siteleri ona yönlendirin"
 
 msgid "Old Certificate Not Revoked"
-msgstr ""
+msgstr "Eski Sertifika İptal Edilmedi"
 
 msgid ""
 "The new certificate %{name} was issued, but the old one could not be revoked "
 "and may stay valid until it expires: %{error}"
 msgstr ""
+"Yeni sertifika %{name} verildi, ancak eskisi iptal edilemedi ve süresi "
+"dolana kadar geçerli kalabilir: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "Sertifika Senkronizasyon Hatası"
@@ -3278,20 +3280,26 @@ msgid ""
 "The revocation stopped because of an internal error, see the log of Nginx "
 "UI; the certificate may still be valid"
 msgstr ""
+"İptal işlemi dahili bir hata nedeniyle durdu, Nginx UI günlüğüne bakın; "
+"sertifika hâlâ geçerli olabilir"
 
 msgid ""
 "The database of Nginx UI holds no copy of the certificate, so it cannot be "
 "revoked"
 msgstr ""
+"Nginx UI veritabanında sertifikanın kopyası bulunmadığından sertifika iptal "
+"edilemez"
 
 msgid ""
 "The renewal stopped because of an internal error, see the log of Nginx UI"
-msgstr ""
+msgstr "Yenileme dahili bir hata nedeniyle durdu, Nginx UI günlüğüne bakın"
 
 msgid ""
 "Sending the certificate to the nodes stopped because of an internal error, "
 "see the log of Nginx UI"
 msgstr ""
+"Sertifikanın düğümlere gönderilmesi dahili bir hata nedeniyle durdu, Nginx "
+"UI günlüğüne bakın"
 
 msgid "Path is not under the nginx conf dir"
 msgstr "Yol, Nginx yapılandırma dizini içinde değil"
@@ -3653,39 +3661,41 @@ msgid "Not implemented"
 msgstr "Uygulanmadı"
 
 msgid "Not an address or network that can be blocked"
-msgstr ""
+msgstr "Engellenebilecek bir adres veya ağ değil"
 
 msgid "The network contains your own address"
-msgstr ""
+msgstr "Ağ, kendi adresinizi içeriyor"
 
 msgid "The network contains the loopback address"
-msgstr ""
+msgstr "Ağ, geri döngü (loopback) adresini içeriyor"
 
 msgid "Not a two-letter country code"
-msgstr ""
+msgstr "İki harfli bir ülke kodu değil"
 
 msgid "Country blocks need the GeoLite database, download it first"
-msgstr ""
+msgstr "Ülke engellemeleri için GeoLite veritabanı gerekir, önce onu indirin"
 
 msgid "The address or network is in the exceptions"
-msgstr ""
+msgstr "Adres veya ağ istisnalar arasında"
 
 msgid ""
 "Traffic inspection is not running, enable it in the inspect section of the "
 "settings"
 msgstr ""
+"Trafik incelemesi çalışmıyor, ayarların inspect bölümünden etkinleştirin"
 
 msgid "The event is not, or no longer, stored"
-msgstr ""
+msgstr "Olay saklanmamış veya artık saklanmıyor"
 
 msgid "Invalid filter"
-msgstr ""
+msgstr "Geçersiz filtre"
 
 msgid "Unknown dimension"
-msgstr ""
+msgstr "Bilinmeyen boyut"
 
 msgid "Paths and user agents of requests are only shown to administrators"
 msgstr ""
+"İsteklerin yolları ve kullanıcı aracıları yalnızca yöneticilere gösterilir"
 
 msgid "Code completion is not enabled"
 msgstr "Kod tamamlama etkin değil"
@@ -3774,6 +3784,8 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"Uzak düğümdeki bir eklentinin HTTP uç noktalarında hizmet belirteçleri kabul "
+"edilmez. O düğümü, kendi hizmet belirteçlerinden biriyle doğrudan çağırın"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4128,6 +4140,8 @@ msgid ""
 "DNS credential belongs to a different plugin; confirm the current provider "
 "in the credential editor"
 msgstr ""
+"DNS kimlik bilgisi farklı bir eklentiye ait; geçerli sağlayıcıyı kimlik "
+"bilgisi düzenleyicisinde onaylayın"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Eklenti pazaryeri devre dışı"
@@ -5502,11 +5516,15 @@ msgid ""
 "The certificate was renewed or issued again after you asked to revoke it, so "
 "nothing was revoked or deleted. Check the certificate before you try again."
 msgstr ""
+"Siz iptal edilmesini istedikten sonra sertifika yenilendi veya yeniden "
+"verildi, bu nedenle hiçbir şey iptal edilmedi veya silinmedi. Tekrar "
+"denemeden önce sertifikayı kontrol edin."
 
 msgid ""
 "The certificate was revoked, but it is being issued again, so its record was "
 "kept"
 msgstr ""
+"Sertifika iptal edildi, ancak yeniden verilmekte olduğundan kaydı korundu"
 
 msgid ""
 "The domain has DNS address records, but the local addresses of this server "
@@ -5683,6 +5701,8 @@ msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
 "revoked and may stay valid until it expires: %{error}"
 msgstr ""
+"[Nginx UI] Yeni sertifika verildi, ancak eskisi iptal edilemedi ve süresi "
+"dolana kadar geçerli kalabilir: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] Sertifika özel anahtarı diske yazılıyor"
@@ -6155,7 +6175,7 @@ msgid "Ingresses"
 msgstr "Ingresses"
 
 msgid "Intelligence"
-msgstr ""
+msgstr "Trafik İstihbaratı"
 
 msgid "Overview"
 msgstr "Genel Bakış"
@@ -6164,19 +6184,19 @@ msgid "Traffic"
 msgstr "Trafik"
 
 msgid "Events"
-msgstr ""
+msgstr "Olaylar"
 
 msgid "Findings"
-msgstr ""
+msgstr "Bulgular"
 
 msgid "Clients"
-msgstr ""
+msgstr "İstemciler"
 
 msgid "Coverage"
 msgstr "Kapsam"
 
 msgid "Blocks"
-msgstr ""
+msgstr "Engellemeler"
 
 msgid "Namespaces"
 msgstr "İsim Alanları"
@@ -8926,22 +8946,26 @@ msgid "You can also add a monitor for any other URL."
 msgstr "Başka herhangi bir URL için de izleyici ekleyebilirsiniz."
 
 msgid "the built-in provider"
-msgstr ""
+msgstr "yerleşik sağlayıcı"
 
 msgid "Confirm DNS provider ownership change"
-msgstr ""
+msgstr "DNS sağlayıcısının sahiplik değişikliğini onaylayın"
 
 msgid ""
 "The provider is now owned by %{owner}. Confirming allows it to use the "
 "credentials stored here."
 msgstr ""
+"Sağlayıcının yeni sahibi: %{owner}. Onaylarsanız burada saklanan kimlik "
+"bilgilerini kullanabilir."
 
 msgid "Confirm DNS provider for the first time"
-msgstr ""
+msgstr "DNS sağlayıcısını ilk kez onaylayın"
 
 msgid ""
 "Confirm %{owner} as the provider allowed to use the credentials stored here."
 msgstr ""
+"Burada saklanan kimlik bilgilerini kullanmasına izin verilecek sağlayıcıyı "
+"onaylayın: %{owner}."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -9159,10 +9183,10 @@ msgid "Interval (seconds)"
 msgstr "Aralık (saniye)"
 
 msgid "Failed to load DNS credential"
-msgstr ""
+msgstr "DNS kimlik bilgisi yüklenemedi"
 
 msgid "Confirm"
-msgstr ""
+msgstr "Onayla"
 
 msgid "DNS Credentials"
 msgstr "DNS Kimlik Bilgileri"
@@ -9902,170 +9926,176 @@ msgid "No ingress matches the filter"
 msgstr "Filtreyle eşleşen Ingress yok"
 
 msgid "Only administrators can filter by path and user agent"
-msgstr ""
+msgstr "Yalnızca yöneticiler yola ve kullanıcı aracısına göre filtreleyebilir"
 
 msgid "Remove that filter above to see the traffic."
-msgstr ""
+msgstr "Trafiği görmek için bu filtreyi yukarıdan kaldırın."
 
 msgid "24 hours"
-msgstr ""
+msgstr "24 saat"
 
 msgid "30 days"
 msgstr "30 gün"
 
 msgid "Until removed"
-msgstr ""
+msgstr "Kaldırılana kadar"
 
 msgid "Block"
-msgstr ""
+msgstr "Engelle"
 
 msgid "Address or network"
-msgstr ""
+msgstr "Adres veya ağ"
 
 msgid "Country"
-msgstr ""
+msgstr "Ülke"
 
 msgid ""
 "Blocking countries needs the GeoLite database, which can be downloaded in "
 "the preferences."
 msgstr ""
+"Ülkeleri engellemek için GeoLite veritabanı gerekir; veritabanı tercihlerden "
+"indirilebilir."
 
 msgid "Country code"
-msgstr ""
+msgstr "Ülke kodu"
 
 msgid "Two letters, such as DE or US."
-msgstr ""
+msgstr "İki harf, örneğin DE veya US."
 
 msgid "Duration"
-msgstr ""
+msgstr "Süre"
 
 msgid "Time format"
-msgstr ""
+msgstr "Saat biçimi"
 
 msgid "Date format"
-msgstr ""
+msgstr "Tarih biçimi"
 
 msgid "Columns"
-msgstr ""
+msgstr "Sütunlar"
 
 msgid "Move left"
-msgstr ""
+msgstr "Sola taşı"
 
 msgid "Move right"
-msgstr ""
+msgstr "Sağa taşı"
 
 msgid "Drag a header edge to resize."
-msgstr ""
+msgstr "Yeniden boyutlandırmak için sütun başlığının kenarını sürükleyin."
 
 msgid "Table settings"
-msgstr ""
+msgstr "Tablo ayarları"
 
 msgid "All (and)"
-msgstr ""
+msgstr "Tümü (ve)"
 
 msgid "Any (or)"
-msgstr ""
+msgstr "Herhangi biri (veya)"
 
 msgid "Comma-separated values"
-msgstr ""
+msgstr "Virgülle ayrılmış değerler"
 
 msgid "e.g. 404 or 4xx"
-msgstr ""
+msgstr "örn. 404 veya 4xx"
 
 msgid "A number"
-msgstr ""
+msgstr "Bir sayı"
 
 msgid "Filter conditions"
-msgstr ""
+msgstr "Filtre koşulları"
 
 msgid "Match"
-msgstr ""
+msgstr "Bu grupların"
 
 msgid "of these groups"
-msgstr ""
+msgstr "eşleşmeli"
 
 msgid "Group %{n}: match"
-msgstr ""
+msgstr "Grup %{n}: eşleşmesi gereken"
 
 msgid "Remove group"
-msgstr ""
+msgstr "Grubu kaldır"
 
 msgid "Remove condition"
-msgstr ""
+msgstr "Koşulu kaldır"
 
 msgid "Add condition"
-msgstr ""
+msgstr "Koşul ekle"
 
 msgid "Add group"
-msgstr ""
+msgstr "Grup ekle"
 
 msgid "Clear conditions"
-msgstr ""
+msgstr "Koşulları temizle"
 
 msgid "Could not copy"
-msgstr ""
+msgstr "Kopyalanamadı"
 
 msgid "Copy %{value}"
-msgstr ""
+msgstr "Kopyala: %{value}"
 
 msgid "Transferring"
-msgstr ""
+msgstr "Aktarılan"
 
 msgid "The bytes of each minute, a long download counted over the time it ran"
 msgstr ""
+"Her dakikanın bayt miktarı; uzun bir indirme, sürdüğü zamana yayılarak "
+"sayılır"
 
 msgid "Completed"
-msgstr ""
+msgstr "Tamamlanan"
 
 msgid "The whole size of the requests that ended in each minute"
-msgstr ""
+msgstr "Her dakikada biten isteklerin tam boyutu"
 
 msgid "Request"
 msgstr "İstek"
 
 msgid "Copy as JSON"
-msgstr ""
+msgstr "JSON olarak kopyala"
 
 msgid "This request is no longer stored"
-msgstr ""
+msgstr "Bu istek artık saklanmıyor"
 
 msgid ""
 "Requests are kept for the retention set in the preferences; their findings "
 "and summaries stay longer."
 msgstr ""
+"İstekler tercihlerde ayarlanan saklama süresi boyunca tutulur; bulguları ve "
+"özetleri daha uzun süre kalır."
 
 msgid "This client"
-msgstr ""
+msgstr "Bu istemci"
 
 msgid "This host"
-msgstr ""
+msgstr "Bu host"
 
 msgid "Add this client to the exceptions, so that it is never blocked"
-msgstr ""
+msgstr "Hiçbir zaman engellenmemesi için bu istemciyi istisnalara ekleyin"
 
 msgid "Never block"
-msgstr ""
+msgstr "Asla engelleme"
 
 msgid "Block client"
-msgstr ""
+msgstr "İstemciyi engelle"
 
 msgid "Session"
-msgstr ""
+msgstr "Oturum"
 
 msgid "Client"
 msgstr "İstemci"
 
 msgid "Proxy Protocol"
-msgstr ""
+msgstr "Proxy Protocol"
 
 msgid "Used"
-msgstr ""
+msgstr "Kullanılıyor"
 
 msgid "URL"
 msgstr "URL"
 
 msgid "Request Size"
-msgstr ""
+msgstr "İstek Boyutu"
 
 msgid "Referer"
 msgstr "Referer"
@@ -10074,432 +10104,471 @@ msgid "Authentication"
 msgstr "Kimlik Doğrulama"
 
 msgid "Request ID"
-msgstr ""
+msgstr "İstek Kimliği"
 
 msgid "Connection"
 msgstr "Bağlantı"
 
 msgid "request %{n}"
-msgstr ""
+msgstr "istek %{n}"
 
 msgid "Transport"
-msgstr ""
+msgstr "Taşıma"
 
 msgid "Received"
-msgstr ""
+msgstr "Alınan"
 
 msgid "SNI (preread)"
-msgstr ""
+msgstr "SNI (preread)"
 
 msgid "ALPN (preread)"
-msgstr ""
+msgstr "ALPN (preread)"
 
 msgid "Cipher"
-msgstr ""
+msgstr "Şifre Takımı"
 
 msgid "SNI"
-msgstr ""
+msgstr "SNI"
 
 msgid "Session Reused"
-msgstr ""
+msgstr "Oturumun Yeniden Kullanımı"
 
 msgid "Connect"
-msgstr ""
+msgstr "Bağlantı Kurma"
 
 msgid "First Header"
-msgstr ""
+msgstr "İlk Başlık"
 
 msgid "First Byte"
-msgstr ""
+msgstr "İlk Bayt"
 
 msgid "Response"
-msgstr ""
+msgstr "Yanıt"
 
 msgid "Request Headers"
-msgstr ""
+msgstr "İstek Başlıkları"
 
 msgid "Response Headers"
-msgstr ""
+msgstr "Yanıt Başlıkları"
 
 msgid "Cut to the maximum body size. Findings cover the part shown."
 msgstr ""
+"En büyük gövde boyutunda kesildi. Bulgular yalnızca gösterilen bölümü kapsar."
 
 msgid "Truncated"
-msgstr ""
+msgstr "Kısaltıldı"
 
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
 msgstr ""
+"Başlıklardaki, sorgu dizelerindeki ve gövdelerdeki kimlik bilgileri "
+"saklanmadan önce değiştirilir."
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "İstisna eklendi, kapsadığı %{n} engelleme kaldırıldı"
+msgstr[1] "İstisna eklendi, kapsadığı %{n} engelleme kaldırıldı"
 
 msgid "Exception added"
-msgstr ""
+msgstr "İstisna eklendi"
 
 msgid "Add exception"
-msgstr ""
+msgstr "İstisna ekle"
 
 msgid ""
 "Never blocked, also inside a blocked network or country. Blocks inside it "
 "are removed."
 msgstr ""
+"Engellenmiş bir ağın veya ülkenin içinde olsa bile asla engellenmez. "
+"Kapsadığı engellemeler kaldırılır."
 
 msgid "CSV"
-msgstr ""
+msgstr "CSV"
 
 msgid "TSV"
-msgstr ""
+msgstr "TSV"
 
 msgid "JSON"
-msgstr ""
+msgstr "JSON"
 
 msgid "NDJSON (one object a line)"
-msgstr ""
+msgstr "NDJSON (her satırda bir nesne)"
 
 msgid "Up to %{n} rows"
-msgstr ""
+msgstr "En fazla %{n} satır"
 
 msgid "The filters come first, then the rows."
-msgstr ""
+msgstr "Önce filtreler, ardından satırlar gelir."
 
 msgid "The first line holds the filters."
-msgstr ""
+msgstr "İlk satır filtreleri içerir."
 
 msgid "Choose JSON to keep the filters with the rows."
-msgstr ""
+msgstr "Filtreleri satırlarla birlikte saklamak için JSON'u seçin."
 
 msgid "Could not export"
-msgstr ""
+msgstr "Dışa aktarılamadı"
 
 msgid "Format"
-msgstr ""
+msgstr "Biçim"
 
 msgid "Rows"
-msgstr ""
+msgstr "Satır sayısı"
 
 msgid "The stored requests the filters match, in the order of the table."
-msgstr ""
+msgstr "Filtrelerle eşleşen saklanan istekler, tablodaki sırayla."
 
 msgid "The stored rows the filters match, newest first."
-msgstr ""
+msgstr "Filtrelerle eşleşen saklanan satırlar, en yeniler önce."
 
 msgid "Export"
-msgstr ""
+msgstr "Dışa aktar"
 
 msgid "Any severity"
-msgstr ""
+msgstr "Tüm önem dereceleri"
 
 msgid "Time range"
 msgstr "Zaman aralığı"
 
 msgid "Field to search"
-msgstr ""
+msgstr "Aranacak alan"
 
 msgid "e.g. example.com, 5xx"
-msgstr ""
+msgstr "örn. example.com, 5xx"
 
 msgid "e.g. example.com, 5xx, /admin"
-msgstr ""
+msgstr "örn. example.com, 5xx, /admin"
 
 msgid "Search value"
-msgstr ""
+msgstr "Aranacak değer"
 
 msgid "Minimum Severity"
-msgstr ""
+msgstr "En Düşük Önem Derecesi"
 
 msgid "With findings only"
-msgstr ""
+msgstr "Yalnızca bulgusu olanlar"
 
 msgid "Reset filters"
-msgstr ""
+msgstr "Filtreleri sıfırla"
 
 msgid "Filtered by"
-msgstr ""
+msgstr "Etkin filtreler:"
 
 msgid "Traffic inspection is turned off"
-msgstr ""
+msgstr "Trafik incelemesi kapalı"
 
 msgid ""
 "Turn it on in the preferences. Nginx then sends every request of the sites "
 "you choose to Nginx UI, without writing log files."
 msgstr ""
+"Tercihlerden açın. Nginx bundan sonra seçtiğiniz sitelerin her isteğini, "
+"günlük dosyası yazmadan Nginx UI'ye gönderir."
 
 msgid "Open preferences"
-msgstr ""
+msgstr "Tercihleri aç"
 
 msgid "Requests could not be stored"
-msgstr ""
+msgstr "İstekler saklanamadı"
 
 msgid "Traffic inspection is not running"
-msgstr ""
+msgstr "Trafik incelemesi çalışmıyor"
 
 msgid "No traffic received yet"
-msgstr ""
+msgstr "Henüz trafik alınmadı"
 
 msgid ""
 "Choose the sites and streams to inspect. Their requests appear here as soon "
 "as nginx serves them."
 msgstr ""
+"İncelenecek siteleri ve akışları seçin. İstekleri, nginx onları işler "
+"işlemez burada görünür."
 
 msgid "Choose sites"
-msgstr ""
+msgstr "Siteleri seç"
 
 msgid "Some traffic was not counted"
-msgstr ""
+msgstr "Trafiğin bir kısmı sayılmadı"
 
 msgid ""
 "Nginx sent more than Nginx UI could read at times: %{n} requests since "
 "inspection started are missing from every figure. Your sites were not slowed "
 "down."
 msgstr ""
+"Nginx zaman zaman Nginx UI'nin okuyabileceğinden fazlasını gönderdi: "
+"inceleme başladığından beri %{n} istek hiçbir istatistiğe dahil edilmedi. "
+"Siteleriniz yavaşlamadı."
 
 msgid "Largest Requests"
-msgstr ""
+msgstr "En Büyük İstekler"
 
 msgid "Could not load"
-msgstr ""
+msgstr "Yüklenemedi"
 
 msgid "Show more"
-msgstr ""
+msgstr "Daha fazla göster"
 
 msgid "No data in this range"
-msgstr ""
+msgstr "Bu aralıkta veri yok"
 
 msgid "Filter by %{value}"
-msgstr ""
+msgstr "Şuna göre filtrele: %{value}"
 
 msgid "%{n} selected"
 msgid_plural "%{n} selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} öğe seçildi"
+msgstr[1] "%{n} öğe seçildi"
 
 msgid "(none)"
-msgstr ""
+msgstr "(yok)"
 
 msgid "Other"
-msgstr ""
+msgstr "Diğer"
 
 msgid "Average"
-msgstr ""
+msgstr "Ortalama"
 
 msgid "95th percentile"
-msgstr ""
+msgstr "95. yüzdelik"
 
 msgid "Sent"
-msgstr ""
+msgstr "Gönderilen"
 
 msgid "%{n} request"
 msgid_plural "%{n} requests"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} istek"
+msgstr[1] "%{n} istek"
 
 msgid "5xx"
-msgstr ""
+msgstr "5xx"
 
 msgid "4xx"
-msgstr ""
+msgstr "4xx"
 
 msgid "Flagged"
-msgstr ""
+msgstr "İşaretlenen"
 
 msgid "avg"
-msgstr ""
+msgstr "ort."
 
 msgid "%{n} client"
 msgid_plural "%{n} clients"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} istemci"
+msgstr[1] "%{n} istemci"
 
 msgid "Copied %{n} row"
 msgid_plural "Copied %{n} rows"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} satır kopyalandı"
+msgstr[1] "%{n} satır kopyalandı"
 
 msgid "Time (%{example})"
-msgstr ""
+msgstr "Saat (%{example})"
 
 msgid "Date and time (%{example})"
-msgstr ""
+msgstr "Tarih ve saat (%{example})"
 
 msgid "12-hour (%{example})"
-msgstr ""
+msgstr "12 saatlik (%{example})"
 
 msgid "Relative (5 minutes ago)"
-msgstr ""
+msgstr "Göreli (5 dakika önce)"
 
 msgid "UTC (%{example})"
-msgstr ""
+msgstr "UTC (%{example})"
 
 msgid ""
 "Traffic, errors, latency and findings over time, with the top hosts, paths, "
 "clients and countries. Click any value to drill in."
 msgstr ""
+"Zaman içinde trafik, hatalar, gecikme ve bulgular ile öne çıkan hostlar, "
+"yollar, istemciler ve ülkeler. Ayrıntıya inmek için herhangi bir değere "
+"tıklayın."
 
 msgid ""
 "Traffic overall and per site, the busiest sites, clients and routes, and "
 "shares by status, method, country and TLS."
 msgstr ""
+"Toplam ve site başına trafik, en yoğun siteler, istemciler ve rotalar ile "
+"durum, yöntem, ülke ve TLS'ye göre paylar."
 
 msgid ""
 "Every inspected request with its headers, body, TLS and upstream timing, "
 "stored or live."
 msgstr ""
+"İncelenen her istek; başlıkları, gövdesi, TLS ve upstream süreleriyle, "
+"saklanmış veya canlı olarak."
 
 msgid ""
 "Injection, traversal, probing, scanners, floods and the other detections, "
 "with their evidence."
 msgstr ""
+"Enjeksiyon, dizin geçişi, yoklama, tarama araçları, istek seli ve diğer "
+"tespitler, kanıtlarıyla birlikte."
 
 msgid ""
 "Clients by risk score, what they triggered, and one click to block them."
 msgstr ""
+"Risk puanına göre istemciler, neleri tetikledikleri ve tek tıkla engelleme."
 
 msgid "Choose the sites and streams to inspect, without log files or indexing."
 msgstr ""
+"İncelenecek siteleri ve akışları, günlük dosyası veya dizinleme olmadan "
+"seçin."
 
 msgid ""
 "Addresses, networks and countries denied by nginx, by hand or automatically "
 "in the enforce mode."
 msgstr ""
+"Nginx'in reddettiği adresler, ağlar ve ülkeler; elle veya yaptırım modunda "
+"otomatik olarak eklenir."
 
 msgid "Traffic inspection blocks"
-msgstr ""
+msgstr "Trafik incelemesi engellemeleri"
 
 msgid "Block removed"
-msgstr ""
+msgstr "Engelleme kaldırıldı"
 
 msgid "Origin"
-msgstr ""
+msgstr "Kaynak"
 
 msgid "Since"
-msgstr ""
+msgstr "Başlangıç"
 
 msgid "Ends"
-msgstr ""
+msgstr "Bitiş"
 
 msgid "Added"
-msgstr ""
+msgstr "Eklenme"
 
 msgid "Exception removed"
-msgstr ""
+msgstr "İstisna kaldırıldı"
 
 msgid "Blocks are recorded but not enforced"
-msgstr ""
+msgstr "Engellemeler kaydediliyor ancak uygulanmıyor"
 
 msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
+"Trafik incelemesi engellemelerine ait bir engelleme listesi kaynağı sitelere "
+"uygulandığında Nginx bu istemcileri reddeder."
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
 msgstr ""
+"Trafik incelemesi engellemelerine ait engelleme listesi kaynağı devre dışı."
 
 msgid ""
 "The blocklist source of traffic inspection blocks is not applied to any site "
 "yet."
 msgstr ""
+"Trafik incelemesi engellemelerine ait engelleme listesi kaynağı henüz hiçbir "
+"siteye uygulanmadı."
 
 msgid "Enforce on sites"
-msgstr ""
+msgstr "Sitelerde uygula"
 
 msgid "Open blocklists"
-msgstr ""
+msgstr "Engelleme listelerini aç"
 
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} sitede uygulanıyor"
+msgstr[1] "%{n} sitede uygulanıyor"
 
 msgid ""
 "Automatic blocking is experimental and can block ordinary visitors by "
 "mistake. Remove a block to let a client in again, and add an exception to "
 "keep it from being blocked."
 msgstr ""
+"Otomatik engelleme deneyseldir ve sıradan ziyaretçileri yanlışlıkla "
+"engelleyebilir. Bir istemciye yeniden izin vermek için engellemeyi kaldırın, "
+"engellenmesini önlemek için istisna ekleyin."
 
 msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr ""
+msgstr "Yaptırım modu: otomatik engelleme açık (deneysel)"
 
 msgid "Observe mode"
-msgstr ""
+msgstr "Gözlem modu"
 
 msgid "Search address, country or reason"
-msgstr ""
+msgstr "Adres, ülke veya neden ara"
 
 msgid "Remove this block?"
-msgstr ""
+msgstr "Bu engelleme kaldırılsın mı?"
 
 msgid "Exceptions"
-msgstr ""
+msgstr "İstisnalar"
 
 msgid ""
 "Clients that must always reach your sites, whatever they send. Nothing "
 "blocks them: not the enforce mode, not a block of a network or country "
 "around them."
 msgstr ""
+"Ne gönderirse göndersin sitelerinize her zaman ulaşabilmesi gereken "
+"istemciler. Hiçbir şey onları engellemez: ne yaptırım modu ne de içinde "
+"bulundukları bir ağın veya ülkenin engellenmesi."
 
 msgid "About exceptions"
-msgstr ""
+msgstr "İstisnalar hakkında"
 
 msgid "No exceptions"
-msgstr ""
+msgstr "İstisna yok"
 
 msgid "Remove this exception?"
-msgstr ""
+msgstr "Bu istisna kaldırılsın mı?"
 
 msgid "Risk Score"
-msgstr ""
+msgstr "Risk Puanı"
 
 msgid "Requests"
 msgstr "İstekler"
 
 msgid "Errors"
-msgstr ""
+msgstr "Hatalar"
 
 msgid "Recent Rules"
-msgstr ""
+msgstr "Son Kurallar"
 
 msgid "First Seen"
-msgstr ""
+msgstr "İlk Görülme"
 
 msgid "Last Seen"
-msgstr ""
+msgstr "Son Görülme"
 
 msgid "Clients by Risk"
-msgstr ""
+msgstr "Riske Göre İstemciler"
 
 msgid "Search address or rule"
-msgstr ""
+msgstr "Adres veya kural ara"
 
 msgid ""
 "Scores decay by half every hour. Clients are tracked since inspection "
 "started."
 msgstr ""
+"Puanlar her saat yarıya iner. İstemciler, inceleme başladığından beri "
+"izlenir."
 
 msgid "%{n} file updated"
 msgid_plural "%{n} files updated"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} dosya güncellendi"
+msgstr[1] "%{n} dosya güncellendi"
 
 msgid "%{n} file could not be changed"
 msgid_plural "%{n} files could not be changed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} dosya değiştirilemedi"
+msgstr[1] "%{n} dosya değiştirilemedi"
 
 msgid "Inspected"
-msgstr ""
+msgstr "İnceleniyor"
 
 msgid "Partly inspected"
-msgstr ""
+msgstr "Kısmen inceleniyor"
 
 msgid "Not inspected"
-msgstr ""
+msgstr "İncelenmiyor"
 
 msgid "Inspection"
-msgstr ""
+msgstr "İnceleme"
 
 msgid "Streams"
 msgstr "Streams"
@@ -10510,281 +10579,294 @@ msgid ""
 "logs are kept. Nginx is tested before each change and the change is undone "
 "when the test fails."
 msgstr ""
+"İncelemeyi açmak, dosyanın her sunucu bloğuna bir syslog access_log ekler; "
+"günlük biçimi ilk seferde nginx.conf içine kurulur. Mevcut günlükler "
+"korunur. Her değişiklikten önce Nginx test edilir ve test başarısız olursa "
+"değişiklik geri alınır."
 
 msgid "Search by name"
-msgstr ""
+msgstr "İsme göre ara"
 
 msgid "%{n} of %{total} inspected"
-msgstr ""
+msgstr "%{n}/%{total} inceleniyor"
 
 msgid "Inspect selected"
-msgstr ""
+msgstr "Seçilenleri incele"
 
 msgid "Stop inspecting selected"
-msgstr ""
+msgstr "Seçilenleri incelemeyi durdur"
 
 msgid "Inspect %{name}"
-msgstr ""
+msgstr "İncele: %{name}"
 
 msgid "Configure nginx by hand"
-msgstr ""
+msgstr "Nginx'i elle yapılandır"
 
 msgid ""
 "For configuration Nginx UI does not manage, add the format to the http block "
 "of nginx.conf and the access_log to the server blocks:"
 msgstr ""
+"Nginx UI'nin yönetmediği yapılandırmalar için biçimi nginx.conf dosyasının "
+"http bloğuna, access_log satırını da sunucu bloklarına ekleyin:"
 
 msgid "Server block"
-msgstr ""
+msgstr "Sunucu bloğu"
 
 msgid "Streams take a format of their own in the stream block:"
-msgstr ""
+msgstr "Akışlar, stream bloğunda kendilerine ait bir biçim kullanır:"
 
 msgid "Stream server block"
-msgstr ""
+msgstr "Stream sunucu bloğu"
 
 msgid "Finding"
-msgstr ""
+msgstr "Bulgu"
 
 msgid ""
 "New requests appear at the top. Host, client and \"with findings only\" "
 "apply; other filters apply to stored requests."
 msgstr ""
+"Yeni istekler en üstte görünür. Host, istemci ve \"yalnızca bulgusu "
+"olanlar\" filtreleri geçerlidir; diğer filtreler saklanan isteklere "
+"uygulanır."
 
 msgid "%{n} not shown to keep up."
-msgstr ""
+msgstr "Hıza yetişmek için %{n} istek gösterilmedi."
 
 msgid "Load more"
-msgstr ""
+msgstr "Daha fazla yükle"
 
 msgid "Severity"
-msgstr ""
+msgstr "Önem Derecesi"
 
 msgid "Evidence"
-msgstr ""
+msgstr "Kanıt"
 
 msgid "Show these requests"
-msgstr ""
+msgstr "Bu istekleri göster"
 
 msgid "2xx Rate"
-msgstr ""
+msgstr "2xx Oranı"
 
 msgid "Filter by 2xx"
-msgstr ""
+msgstr "2xx'e göre filtrele"
 
 msgid "4xx Rate"
-msgstr ""
+msgstr "4xx Oranı"
 
 msgid "Filter by 4xx"
-msgstr ""
+msgstr "4xx'e göre filtrele"
 
 msgid "5xx Rate"
-msgstr ""
+msgstr "5xx Oranı"
 
 msgid "Filter by 5xx"
-msgstr ""
+msgstr "5xx'e göre filtrele"
 
 msgid "Show the clients"
-msgstr ""
+msgstr "İstemcileri göster"
 
 msgid "%{size} completed"
-msgstr ""
+msgstr "%{size} tamamlandı"
 
 msgid "Largest responses first"
-msgstr ""
+msgstr "En büyük yanıtlar önce"
 
 msgid "Largest requests first, such as uploads"
-msgstr ""
+msgstr "En büyük istekler önce, örneğin yüklemeler"
 
 msgid "p95 Latency"
-msgstr ""
+msgstr "p95 Gecikme"
 
 msgid "Slowest requests first"
-msgstr ""
+msgstr "En yavaş istekler önce"
 
 msgid "Show these findings"
-msgstr ""
+msgstr "Bu bulguları göster"
 
 msgid ""
 "Counted from stored requests, which are sampled: the figures are lower than "
 "the traffic."
 msgstr ""
+"Örneklenerek saklanan isteklerden sayılmıştır: rakamlar gerçek trafikten "
+"düşüktür."
 
 msgid "Filter by severity"
-msgstr ""
+msgstr "Önem derecesine göre filtrele"
 
 msgid "Nothing suspicious in this range."
-msgstr ""
+msgstr "Bu aralıkta şüpheli bir şey yok."
 
 msgid "Requests by Status"
-msgstr ""
+msgstr "Duruma Göre İstekler"
 
 msgid "Latency"
-msgstr ""
+msgstr "Gecikme"
 
 msgid "Data Transferred"
-msgstr ""
+msgstr "Aktarılan Veri"
 
 msgid "Findings over Time"
-msgstr ""
+msgstr "Zaman İçinde Bulgular"
 
 msgid "Busiest Sites"
-msgstr ""
+msgstr "En Yoğun Siteler"
 
 msgid "Busiest Clients"
-msgstr ""
+msgstr "En Yoğun İstemciler"
 
 msgid "Busiest Routes"
-msgstr ""
+msgstr "En Yoğun Rotalar"
 
 msgid "Busiest Upstreams"
-msgstr ""
+msgstr "En Yoğun Upstream'ler"
 
 msgid "Busiest Countries"
-msgstr ""
+msgstr "En Yoğun Ülkeler"
 
 msgid "Busiest User Agents"
-msgstr ""
+msgstr "En Yoğun Kullanıcı Aracıları"
 
 msgid "Rank the busiest by"
-msgstr ""
+msgstr "Yoğunluk ölçütü"
 
 msgid ""
 "Lists and pies count stored requests, which are sampled; traffic over time "
 "and per site count every request."
 msgstr ""
+"Listeler ve pasta grafikler, örneklenerek saklanan istekleri sayar; zaman "
+"içindeki ve site başına trafik ise her isteği sayar."
 
 msgid "Traffic per Site"
-msgstr ""
+msgstr "Site Başına Trafik"
 
 msgid "Requests per Site"
-msgstr ""
+msgstr "Site Başına İstekler"
 
 msgid "Traffic by Site"
-msgstr ""
+msgstr "Siteye Göre Trafik"
 
 msgid "Methods"
-msgstr ""
+msgstr "Yöntemler"
 
 msgid "Countries"
-msgstr ""
+msgstr "Ülkeler"
 
 msgid "TLS Protocols"
-msgstr ""
+msgstr "TLS Protokolleri"
 
 msgid "Server Ports"
-msgstr ""
+msgstr "Sunucu Portları"
 
 msgid "Kind"
-msgstr ""
+msgstr "Tür"
 
 msgid "Method"
 msgstr "Yöntem"
 
 msgid "Path contains"
-msgstr ""
+msgstr "Yol şunu içerir"
 
 msgid "TLS Protocol"
-msgstr ""
+msgstr "TLS Protokolü"
 
 msgid "Server Port"
-msgstr ""
+msgstr "Sunucu Portu"
 
 msgid "Rule"
-msgstr ""
+msgstr "Kural"
 
 msgid "Category"
-msgstr ""
+msgstr "Kategori"
 
 msgid "With Findings"
-msgstr ""
+msgstr "Bulgusu Olan"
 
 msgid "Slower Than (ms)"
-msgstr ""
+msgstr "Şundan Yavaş (ms)"
 
 msgid "Larger Than"
-msgstr ""
+msgstr "Şundan Büyük"
 
 msgid "Critical"
-msgstr ""
+msgstr "Kritik"
 
 msgid "None"
 msgstr "Yok"
 
 msgid "Injection"
-msgstr ""
+msgstr "Enjeksiyon"
 
 msgid "Path Traversal"
-msgstr ""
+msgstr "Dizin Geçişi"
 
 msgid "Cross-Site Scripting"
-msgstr ""
+msgstr "Siteler Arası Betik Çalıştırma"
 
 msgid "Probing"
-msgstr ""
+msgstr "Yoklama"
 
 msgid "Scanner"
-msgstr ""
+msgstr "Tarama Aracı"
 
 msgid "Abuse"
-msgstr ""
+msgstr "Kötüye Kullanım"
 
 msgid "Availability"
-msgstr ""
+msgstr "Erişilebilirlik"
 
 msgid "Loopback"
-msgstr ""
+msgstr "Geri döngü"
 
 msgid "Internal"
-msgstr ""
+msgstr "Dahili ağ"
 
 msgid "VPN / CGNAT"
-msgstr ""
+msgstr "VPN / CGNAT"
 
 msgid "Link-local"
-msgstr ""
+msgstr "Bağlantı yerel"
 
 msgid "Duration (ms)"
-msgstr ""
+msgstr "Süre (ms)"
 
 msgid "Sent (bytes)"
-msgstr ""
+msgstr "Gönderilen (bayt)"
 
 msgid "Received (bytes)"
-msgstr ""
+msgstr "Alınan (bayt)"
 
 msgid "Severity (1 info – 5 critical)"
-msgstr ""
+msgstr "Önem Derecesi (1 bilgi – 5 kritik)"
 
 msgid "is"
-msgstr ""
+msgstr "eşittir"
 
 msgid "is not"
-msgstr ""
+msgstr "eşit değildir"
 
 msgid "contains"
-msgstr ""
+msgstr "şunu içerir"
 
 msgid "does not contain"
-msgstr ""
+msgstr "şunu içermez"
 
 msgid "starts with"
-msgstr ""
+msgstr "şununla başlar"
 
 msgid "ends with"
-msgstr ""
+msgstr "şununla biter"
 
 msgid "is one of"
-msgstr ""
+msgstr "şunlardan biri"
 
 msgid "is none of"
-msgstr ""
+msgstr "şunlardan hiçbiri"
 
 msgid "or"
-msgstr ""
+msgstr "veya"
 
 msgid "and"
-msgstr ""
+msgstr "ve"
 
 msgid "Please input your E-mail!"
 msgstr "Lütfen e-posta adresinizi giriniz!"
@@ -11676,6 +11758,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"Hedef düğüm başka bir adrese yönlendiriyor. Yeniden denemeden önce düğümün "
+"URL'sini kontrol edin ve son adresini kaydedin."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "Hedef düğüm geçersiz bir eşleştirme yanıtı döndürdü."
@@ -12292,12 +12376,14 @@ msgid "Terminal Start Command"
 msgstr "Terminal Başlatma Komutu"
 
 msgid "Enable Traffic Inspection"
-msgstr ""
+msgstr "Trafik İncelemesini Etkinleştir"
 
 msgid ""
 "Starts the receiver. Choose the sites to inspect under Intelligence, "
 "Coverage."
 msgstr ""
+"Alıcıyı başlatır. İncelenecek siteleri Trafik İstihbaratı > Kapsam altında "
+"seçin."
 
 msgid "Listen Address"
 msgstr "Dinleme Adresi"
@@ -12306,36 +12392,38 @@ msgid "Database"
 msgstr "Veritabanı"
 
 msgid "Country Lookup"
-msgstr ""
+msgstr "Ülke Sorgulama"
 
 msgid "Extra Request Headers"
-msgstr ""
+msgstr "Ek İstek Başlıkları"
 
 msgid "Maximum Body Size"
-msgstr ""
+msgstr "En Büyük Gövde Boyutu"
 
 msgid "Keep Requests"
-msgstr ""
+msgstr "İstekleri Saklama Süresi"
 
 msgid "Keep Findings and Summaries"
-msgstr ""
+msgstr "Bulguları ve Özetleri Saklama Süresi"
 
 msgid "Maximum Database Size"
-msgstr ""
+msgstr "En Büyük Veritabanı Boyutu"
 
 msgid "Stored Requests per Second"
-msgstr ""
+msgstr "Saniyede Saklanan İstek"
 
 msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
+"Gözlem yalnızca kaydeder ve puanlar; yaptırım ayrıca riskli istemcileri "
+"engeller ve deneyseldir."
 
 msgid "Block at Risk Score"
-msgstr ""
+msgstr "Engelleme İçin Risk Puanı"
 
 msgid "Block For"
-msgstr ""
+msgstr "Engelleme Süresi"
 
 msgid "Enable Logrotate"
 msgstr "Logrotate'i Etkinleştir"
@@ -13971,9 +14059,11 @@ msgid ""
 "Traffic inspection: what nginx sends, how long it is kept, and whether risky "
 "clients are blocked."
 msgstr ""
+"Trafik incelemesi: nginx'in neler gönderdiği, bunların ne kadar süre "
+"saklandığı ve riskli istemcilerin engellenip engellenmediği."
 
 msgid "Go to intelligence"
-msgstr ""
+msgstr "Trafik istihbaratına git"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -14212,13 +14302,13 @@ msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "Çinli kullanıcılar için: https://cloud.nginxui.com/"
 
 msgid "Observe"
-msgstr ""
+msgstr "Gözlem"
 
 msgid "Enforce (experimental)"
-msgstr ""
+msgstr "Yaptırım (deneysel)"
 
 msgid "Traffic Inspection"
-msgstr ""
+msgstr "Trafik İncelemesi"
 
 msgid ""
 "Nginx sends each request of the inspected sites, and each session of the "
@@ -14226,62 +14316,81 @@ msgid ""
 "and nothing is indexed. Requests are checked for attacks and kept in a "
 "database of their own that is pruned and vacuumed automatically."
 msgstr ""
+"Nginx, incelenen sitelerin her isteğini ve incelenen akışların her oturumunu "
+"syslog üzerinden Nginx UI'ye gönderir. Günlük dosyalarına hiçbir şey "
+"yazılmaz ve hiçbir şey dizinlenmez. İstekler saldırılara karşı denetlenir ve "
+"otomatik olarak temizlenip sıkıştırılan ayrı bir veritabanında tutulur."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
+"Nginx'in gönderim yaptığı UDP adresi. Yalnızca nginx tarafından erişilebilir "
+"olmalıdır."
 
 msgid "inspect.db next to app.ini"
-msgstr ""
+msgstr "app.ini ile aynı dizindeki inspect.db"
 
 msgid ""
 "Adds the country of the client to every request, from the country database "
 "built into Nginx UI."
 msgstr ""
+"Nginx UI'nin yerleşik ülke veritabanını kullanarak her isteğe istemcinin "
+"ülkesini ekler."
 
 msgid "Capture"
-msgstr ""
+msgstr "Kaydedilecekler"
 
 msgid ""
 "What nginx sends besides the request line, the status, the timing and the "
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
+"İstek satırı, durum, süreler ve TLS ile upstream ayrıntılarının yanı sıra "
+"nginx'in gönderdikleri. Bilinen kimlik bilgileri, herhangi bir şey "
+"saklanmadan önce değiştirilir."
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
 msgstr ""
+"Yaygın başlıklara ek olarak kaydedilecek başlıklar, örneğin X-Api-Version."
 
 msgid "Header names"
-msgstr ""
+msgstr "Başlık adları"
 
 msgid ""
 "Off by default. Stores the body of uploads and form posts, never of "
 "responses."
 msgstr ""
+"Varsayılan olarak kapalıdır. Yüklemelerin ve form gönderimlerinin gövdesini "
+"saklar, yanıtların gövdesini asla saklamaz."
 
 msgid ""
 "Needs $request_body in the inspection log format: turn on Request Body "
 "above. A longer body is cut to this size, not skipped. Bodies over "
 "client_body_buffer_size arrive empty."
 msgstr ""
+"İnceleme günlüğü biçiminde $request_body gerekir: yukarıdaki İstek Gövdesi "
+"seçeneğini açın. Daha uzun gövdeler atlanmaz, bu boyutta kesilir. "
+"client_body_buffer_size değerini aşan gövdeler boş gelir."
 
 msgid "Bytes"
-msgstr ""
+msgstr "Bayt"
 
 msgid ""
 "The summaries count every request. Single requests are stored up to the rate "
 "below; requests with a finding or a server error are stored up to ten times "
 "that."
 msgstr ""
+"Özetler her isteği sayar. Tekil istekler aşağıdaki hıza kadar saklanır; "
+"bulgusu veya sunucu hatası olan istekler bunun on katına kadar saklanır."
 
 msgid "Hours"
-msgstr ""
+msgstr "Saat"
 
 msgid "When the file grows past it, the oldest requests are removed first."
-msgstr ""
+msgstr "Dosya bu boyutu aştığında önce en eski istekler silinir."
 
 msgid "Blocking"
-msgstr ""
+msgstr "Engelleme"
 
 msgid ""
 "Observe only records and scores. Enforce also blocks a client whose risk "
@@ -14289,29 +14398,42 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
+"Gözlem yalnızca kaydeder ve puanlar. Yaptırım ayrıca risk puanı eşiğe ulaşan "
+"istemciyi engeller. Engellemeler nginx'e, trafik incelemesi engellemelerine "
+"ait engelleme listesi kaynağı üzerinden ulaşır; yerel, özel ve beyaz "
+"listedeki adresler asla otomatik olarak engellenmez."
 
 msgid "Ordinary visitors can be blocked by mistake"
-msgstr ""
+msgstr "Sıradan ziyaretçiler yanlışlıkla engellenebilir"
 
 msgid ""
 "Automatic blocking is experimental. Another website can make the browser of "
 "a visitor send requests that look like attacks, and everybody behind a "
 "shared address is blocked together."
 msgstr ""
+"Otomatik engelleme deneyseldir. Başka bir web sitesi, bir ziyaretçinin "
+"tarayıcısının saldırı gibi görünen istekler göndermesine neden olabilir ve "
+"ortak bir adresin arkasındaki herkes birlikte engellenir."
 
 msgid ""
 "To unblock somebody, remove the block under Intelligence, Blocks, and add an "
 "exception there so that it does not happen again. Going back to Observe "
 "stops new blocks; the present ones last until they end or are removed."
 msgstr ""
+"Birinin engelini kaldırmak için Trafik İstihbaratı > Engellemeler altında "
+"engellemeyi kaldırın ve tekrarlanmaması için aynı yerde bir istisna ekleyin. "
+"Gözlem moduna dönmek yeni engellemeleri durdurur; mevcut olanlar süreleri "
+"dolana veya kaldırılana kadar sürer."
 
 msgid "Open blocks"
-msgstr ""
+msgstr "Engellemeler sayfasını aç"
 
 msgid ""
 "A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
 "every hour."
 msgstr ""
+"Kritik bir bulgu 20, yüksek bir bulgu 10, orta bir bulgu 5 puan ekler. "
+"Puanlar her saat yarıya iner."
 
 msgid "Minutes"
 msgstr "Dakika"
@@ -14969,7 +15091,7 @@ msgid "Automatically extracted from server_name"
 msgstr "server_name'dan otomatik olarak çıkarıldı"
 
 msgid "No name in server_name belongs to this domain"
-msgstr ""
+msgstr "server_name içindeki hiçbir ad bu alan adına ait değil"
 
 msgid "IP Address / Target"
 msgstr "IP Adresi / Hedef"
@@ -15458,15 +15580,17 @@ msgstr ""
 "içeriyorsa, "
 
 msgid "DNS record linked: %{names}"
-msgstr ""
+msgstr "DNS kaydı bağlandı: %{names}"
 
 msgid ""
 "DNS record linked. The configuration text was not changed. Add to "
 "server_name: %{names}"
 msgstr ""
+"DNS kaydı bağlandı. Yapılandırma metni değiştirilmedi. server_name değerine "
+"ekleyin: %{names}"
 
 msgid "DNS record linked. Added to server_name: %{names}"
-msgstr ""
+msgstr "DNS kaydı bağlandı. server_name değerine eklendi: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNS kaydı başarıyla yeniden oluşturuldu"

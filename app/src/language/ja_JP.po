@@ -1582,12 +1582,14 @@ msgstr ""
 "をこちらに指定してください"
 
 msgid "Old Certificate Not Revoked"
-msgstr ""
+msgstr "古い証明書が失効されていません"
 
 msgid ""
 "The new certificate %{name} was issued, but the old one could not be revoked "
 "and may stay valid until it expires: %{error}"
 msgstr ""
+"新しい証明書 %{name} は発行されましたが、古い証明書を失効できませんでした。有"
+"効期限が切れるまで有効なままの可能性があります: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "証明書の同期エラー"
@@ -3252,20 +3254,25 @@ msgid ""
 "The revocation stopped because of an internal error, see the log of Nginx "
 "UI; the certificate may still be valid"
 msgstr ""
+"内部エラーのため失効処理が中断されました。Nginx UI のログを確認してください。"
+"証明書はまだ有効な可能性があります"
 
 msgid ""
 "The database of Nginx UI holds no copy of the certificate, so it cannot be "
 "revoked"
-msgstr ""
+msgstr "Nginx UI のデータベースに証明書のコピーがないため、失効できません"
 
 msgid ""
 "The renewal stopped because of an internal error, see the log of Nginx UI"
 msgstr ""
+"内部エラーのため更新が中断されました。Nginx UI のログを確認してください"
 
 msgid ""
 "Sending the certificate to the nodes stopped because of an internal error, "
 "see the log of Nginx UI"
 msgstr ""
+"内部エラーのためノードへの証明書の送信が中断されました。Nginx UI のログを確認"
+"してください"
 
 msgid "Path is not under the nginx conf dir"
 msgstr "パスが Nginx 設定ディレクトリ内にありません"
@@ -3629,39 +3636,42 @@ msgid "Not implemented"
 msgstr "未実装"
 
 msgid "Not an address or network that can be blocked"
-msgstr ""
+msgstr "ブロックできるアドレスまたはネットワークではありません"
 
 msgid "The network contains your own address"
-msgstr ""
+msgstr "このネットワークにはあなた自身のアドレスが含まれています"
 
 msgid "The network contains the loopback address"
-msgstr ""
+msgstr "このネットワークにはループバックアドレスが含まれています"
 
 msgid "Not a two-letter country code"
-msgstr ""
+msgstr "2 文字の国コードではありません"
 
 msgid "Country blocks need the GeoLite database, download it first"
 msgstr ""
+"国のブロックには GeoLite データベースが必要です。先にダウンロードしてください"
 
 msgid "The address or network is in the exceptions"
-msgstr ""
+msgstr "このアドレスまたはネットワークは例外に登録されています"
 
 msgid ""
 "Traffic inspection is not running, enable it in the inspect section of the "
 "settings"
 msgstr ""
+"トラフィック検査は実行されていません。設定の inspect セクションで有効にしてく"
+"ださい"
 
 msgid "The event is not, or no longer, stored"
-msgstr ""
+msgstr "このイベントは保存されていないか、すでに削除されています"
 
 msgid "Invalid filter"
-msgstr ""
+msgstr "無効なフィルター"
 
 msgid "Unknown dimension"
-msgstr ""
+msgstr "不明なディメンション"
 
 msgid "Paths and user agents of requests are only shown to administrators"
-msgstr ""
+msgstr "リクエストのパスとユーザーエージェントは管理者にのみ表示されます"
 
 msgid "Code completion is not enabled"
 msgstr "コード補完が有効になっていません"
@@ -3753,6 +3763,9 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"リモートノード上のプラグインの HTTP エンドポイントでは、サービストークンを使"
+"用できません。そのノード自身のサービストークンを使用して、ノードを直接呼び出"
+"してください"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4109,6 +4122,8 @@ msgid ""
 "DNS credential belongs to a different plugin; confirm the current provider "
 "in the credential editor"
 msgstr ""
+"DNS 認証情報は別のプラグインのものです。認証情報の編集画面で現在のプロバイ"
+"ダーを確認してください"
 
 msgid "Plugin marketplace is disabled"
 msgstr "プラグインマーケットプレイスは無効です"
@@ -5474,11 +5489,13 @@ msgid ""
 "The certificate was renewed or issued again after you asked to revoke it, so "
 "nothing was revoked or deleted. Check the certificate before you try again."
 msgstr ""
+"失効を要求した後に証明書が更新または再発行されたため、失効も削除も行われませ"
+"んでした。再試行する前に証明書を確認してください。"
 
 msgid ""
 "The certificate was revoked, but it is being issued again, so its record was "
 "kept"
-msgstr ""
+msgstr "証明書は失効しましたが、再発行中のため、レコードは保持されました"
 
 msgid ""
 "The domain has DNS address records, but the local addresses of this server "
@@ -5651,6 +5668,8 @@ msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
 "revoked and may stay valid until it expires: %{error}"
 msgstr ""
+"[Nginx UI] 新しい証明書は発行されましたが、古い証明書を失効できませんでした。"
+"有効期限が切れるまで有効なままの可能性があります: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] 証明書の秘密鍵をディスクに書き込んでいます"
@@ -6116,7 +6135,7 @@ msgid "Ingresses"
 msgstr "Ingresses"
 
 msgid "Intelligence"
-msgstr ""
+msgstr "インテリジェンス"
 
 msgid "Overview"
 msgstr "概要"
@@ -6125,19 +6144,19 @@ msgid "Traffic"
 msgstr "トラフィック"
 
 msgid "Events"
-msgstr ""
+msgstr "イベント"
 
 msgid "Findings"
-msgstr ""
+msgstr "検出結果"
 
 msgid "Clients"
-msgstr ""
+msgstr "クライアント"
 
 msgid "Coverage"
 msgstr "カバレッジ"
 
 msgid "Blocks"
-msgstr ""
+msgstr "ブロック"
 
 msgid "Namespaces"
 msgstr "名前空間"
@@ -8852,22 +8871,25 @@ msgid "You can also add a monitor for any other URL."
 msgstr "その他の任意の URL のモニターを追加することもできます。"
 
 msgid "the built-in provider"
-msgstr ""
+msgstr "組み込みプロバイダー"
 
 msgid "Confirm DNS provider ownership change"
-msgstr ""
+msgstr "DNS プロバイダーの所有者変更の確認"
 
 msgid ""
 "The provider is now owned by %{owner}. Confirming allows it to use the "
 "credentials stored here."
 msgstr ""
+"このプロバイダーの所有者は現在 %{owner} です。確認すると、このプロバイダーは"
+"ここに保存された認証情報を使用できるようになります。"
 
 msgid "Confirm DNS provider for the first time"
-msgstr ""
+msgstr "DNS プロバイダーの初回確認"
 
 msgid ""
 "Confirm %{owner} as the provider allowed to use the credentials stored here."
 msgstr ""
+"ここに保存された認証情報の使用を %{owner} に許可することを確認してください。"
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -9082,10 +9104,10 @@ msgid "Interval (seconds)"
 msgstr "間隔（秒）"
 
 msgid "Failed to load DNS credential"
-msgstr ""
+msgstr "DNS 認証情報の読み込みに失敗しました"
 
 msgid "Confirm"
-msgstr ""
+msgstr "確認"
 
 msgid "DNS Credentials"
 msgstr "DNS 認証情報"
@@ -9810,170 +9832,176 @@ msgid "No ingress matches the filter"
 msgstr "フィルターに一致する Ingress がありません"
 
 msgid "Only administrators can filter by path and user agent"
-msgstr ""
+msgstr "パスとユーザーエージェントでフィルターできるのは管理者のみです"
 
 msgid "Remove that filter above to see the traffic."
-msgstr ""
+msgstr "トラフィックを表示するには、上のそのフィルターを削除してください。"
 
 msgid "24 hours"
-msgstr ""
+msgstr "24 時間"
 
 msgid "30 days"
 msgstr "30 日"
 
 msgid "Until removed"
-msgstr ""
+msgstr "削除するまで"
 
 msgid "Block"
-msgstr ""
+msgstr "ブロック"
 
 msgid "Address or network"
-msgstr ""
+msgstr "アドレスまたはネットワーク"
 
 msgid "Country"
-msgstr ""
+msgstr "国"
 
 msgid ""
 "Blocking countries needs the GeoLite database, which can be downloaded in "
 "the preferences."
 msgstr ""
+"国をブロックするには GeoLite データベースが必要です。設定でダウンロードできま"
+"す。"
 
 msgid "Country code"
-msgstr ""
+msgstr "国コード"
 
 msgid "Two letters, such as DE or US."
-msgstr ""
+msgstr "DE や US などの 2 文字。"
 
 msgid "Duration"
-msgstr ""
+msgstr "継続時間"
 
 msgid "Time format"
-msgstr ""
+msgstr "時刻の形式"
 
 msgid "Date format"
-msgstr ""
+msgstr "日付の形式"
 
 msgid "Columns"
-msgstr ""
+msgstr "列"
 
 msgid "Move left"
-msgstr ""
+msgstr "左へ移動"
 
 msgid "Move right"
-msgstr ""
+msgstr "右へ移動"
 
 msgid "Drag a header edge to resize."
-msgstr ""
+msgstr "ヘッダーの端をドラッグすると幅を変更できます。"
 
 msgid "Table settings"
-msgstr ""
+msgstr "表の設定"
 
 msgid "All (and)"
-msgstr ""
+msgstr "すべて（AND）"
 
 msgid "Any (or)"
-msgstr ""
+msgstr "いずれか（OR）"
 
 msgid "Comma-separated values"
-msgstr ""
+msgstr "カンマ区切りの値"
 
 msgid "e.g. 404 or 4xx"
-msgstr ""
+msgstr "例: 404、4xx"
 
 msgid "A number"
-msgstr ""
+msgstr "数値"
 
 msgid "Filter conditions"
-msgstr ""
+msgstr "フィルター条件"
 
 msgid "Match"
-msgstr ""
+msgstr "以下のグループの"
 
 msgid "of these groups"
-msgstr ""
+msgstr "に一致"
 
 msgid "Group %{n}: match"
-msgstr ""
+msgstr "グループ %{n}: 満たす条件"
 
 msgid "Remove group"
-msgstr ""
+msgstr "グループを削除"
 
 msgid "Remove condition"
-msgstr ""
+msgstr "条件を削除"
 
 msgid "Add condition"
-msgstr ""
+msgstr "条件を追加"
 
 msgid "Add group"
-msgstr ""
+msgstr "グループを追加"
 
 msgid "Clear conditions"
-msgstr ""
+msgstr "条件をクリア"
 
 msgid "Could not copy"
-msgstr ""
+msgstr "コピーできませんでした"
 
 msgid "Copy %{value}"
-msgstr ""
+msgstr "%{value} をコピー"
 
 msgid "Transferring"
-msgstr ""
+msgstr "転送中"
 
 msgid "The bytes of each minute, a long download counted over the time it ran"
 msgstr ""
+"1 分ごとのバイト数。長時間のダウンロードは、実行されていた時間に分散して集計"
+"します"
 
 msgid "Completed"
-msgstr ""
+msgstr "完了"
 
 msgid "The whole size of the requests that ended in each minute"
-msgstr ""
+msgstr "各 1 分間に終了したリクエストの全体サイズ"
 
 msgid "Request"
 msgstr "リクエスト"
 
 msgid "Copy as JSON"
-msgstr ""
+msgstr "JSON としてコピー"
 
 msgid "This request is no longer stored"
-msgstr ""
+msgstr "このリクエストはすでに保存されていません"
 
 msgid ""
 "Requests are kept for the retention set in the preferences; their findings "
 "and summaries stay longer."
 msgstr ""
+"リクエストは設定で指定した保持期間だけ保存されます。検出結果と集計はそれより"
+"長く保持されます。"
 
 msgid "This client"
-msgstr ""
+msgstr "このクライアント"
 
 msgid "This host"
-msgstr ""
+msgstr "このホスト"
 
 msgid "Add this client to the exceptions, so that it is never blocked"
-msgstr ""
+msgstr "このクライアントを例外に追加し、決してブロックされないようにします"
 
 msgid "Never block"
-msgstr ""
+msgstr "ブロックしない"
 
 msgid "Block client"
-msgstr ""
+msgstr "クライアントをブロック"
 
 msgid "Session"
-msgstr ""
+msgstr "セッション"
 
 msgid "Client"
 msgstr "クライアント"
 
 msgid "Proxy Protocol"
-msgstr ""
+msgstr "Proxy Protocol"
 
 msgid "Used"
-msgstr ""
+msgstr "使用"
 
 msgid "URL"
 msgstr "URL"
 
 msgid "Request Size"
-msgstr ""
+msgstr "リクエストサイズ"
 
 msgid "Referer"
 msgstr "リファラー"
@@ -9982,424 +10010,463 @@ msgid "Authentication"
 msgstr "認証"
 
 msgid "Request ID"
-msgstr ""
+msgstr "リクエスト ID"
 
 msgid "Connection"
 msgstr "接続"
 
 msgid "request %{n}"
-msgstr ""
+msgstr "%{n} 番目のリクエスト"
 
 msgid "Transport"
 msgstr "トランスポート"
 
 msgid "Received"
-msgstr ""
+msgstr "受信"
 
 msgid "SNI (preread)"
-msgstr ""
+msgstr "SNI（preread）"
 
 msgid "ALPN (preread)"
-msgstr ""
+msgstr "ALPN（preread）"
 
 msgid "Cipher"
-msgstr ""
+msgstr "暗号スイート"
 
 msgid "SNI"
-msgstr ""
+msgstr "SNI"
 
 msgid "Session Reused"
-msgstr ""
+msgstr "セッション再利用"
 
 msgid "Connect"
-msgstr ""
+msgstr "接続"
 
 msgid "First Header"
-msgstr ""
+msgstr "最初のヘッダー"
 
 msgid "First Byte"
-msgstr ""
+msgstr "最初のバイト"
 
 msgid "Response"
-msgstr ""
+msgstr "レスポンス"
 
 msgid "Request Headers"
-msgstr ""
+msgstr "リクエストヘッダー"
 
 msgid "Response Headers"
-msgstr ""
+msgstr "レスポンスヘッダー"
 
 msgid "Cut to the maximum body size. Findings cover the part shown."
 msgstr ""
+"最大ボディサイズで切り詰められています。検出結果は表示されている部分のみが対"
+"象です。"
 
 msgid "Truncated"
-msgstr ""
+msgstr "切り詰め"
 
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
 msgstr ""
+"ヘッダー、クエリ文字列、ボディ内の認証情報は、保存前に置き換えられます。"
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] ""
+msgstr[0] "例外を追加し、その範囲内のブロック %{n} 件を削除しました"
 
 msgid "Exception added"
-msgstr ""
+msgstr "例外を追加しました"
 
 msgid "Add exception"
-msgstr ""
+msgstr "例外を追加"
 
 msgid ""
 "Never blocked, also inside a blocked network or country. Blocks inside it "
 "are removed."
 msgstr ""
+"ブロックされたネットワークや国に含まれる場合でも、決してブロックされません。"
+"この範囲内のブロックは削除されます。"
 
 msgid "CSV"
-msgstr ""
+msgstr "CSV"
 
 msgid "TSV"
-msgstr ""
+msgstr "TSV"
 
 msgid "JSON"
-msgstr ""
+msgstr "JSON"
 
 msgid "NDJSON (one object a line)"
-msgstr ""
+msgstr "NDJSON（1 行に 1 オブジェクト）"
 
 msgid "Up to %{n} rows"
-msgstr ""
+msgstr "最大 %{n} 行"
 
 msgid "The filters come first, then the rows."
-msgstr ""
+msgstr "最初にフィルター、続いて各行が出力されます。"
 
 msgid "The first line holds the filters."
-msgstr ""
+msgstr "最初の行にフィルターが含まれます。"
 
 msgid "Choose JSON to keep the filters with the rows."
-msgstr ""
+msgstr "フィルターも一緒に保存するには JSON を選択してください。"
 
 msgid "Could not export"
-msgstr ""
+msgstr "エクスポートできませんでした"
 
 msgid "Format"
-msgstr ""
+msgstr "形式"
 
 msgid "Rows"
-msgstr ""
+msgstr "行数"
 
 msgid "The stored requests the filters match, in the order of the table."
-msgstr ""
+msgstr "フィルターに一致する保存済みリクエスト（表の並び順）。"
 
 msgid "The stored rows the filters match, newest first."
-msgstr ""
+msgstr "フィルターに一致する保存済みの行（新しい順）。"
 
 msgid "Export"
-msgstr ""
+msgstr "エクスポート"
 
 msgid "Any severity"
-msgstr ""
+msgstr "すべての深刻度"
 
 msgid "Time range"
 msgstr "期間"
 
 msgid "Field to search"
-msgstr ""
+msgstr "検索するフィールド"
 
 msgid "e.g. example.com, 5xx"
-msgstr ""
+msgstr "例: example.com、5xx"
 
 msgid "e.g. example.com, 5xx, /admin"
-msgstr ""
+msgstr "例: example.com、5xx、/admin"
 
 msgid "Search value"
-msgstr ""
+msgstr "検索値"
 
 msgid "Minimum Severity"
-msgstr ""
+msgstr "最低深刻度"
 
 msgid "With findings only"
-msgstr ""
+msgstr "検出結果ありのみ"
 
 msgid "Reset filters"
-msgstr ""
+msgstr "フィルターをリセット"
 
 msgid "Filtered by"
-msgstr ""
+msgstr "適用中のフィルター"
 
 msgid "Traffic inspection is turned off"
-msgstr ""
+msgstr "トラフィック検査はオフです"
 
 msgid ""
 "Turn it on in the preferences. Nginx then sends every request of the sites "
 "you choose to Nginx UI, without writing log files."
 msgstr ""
+"設定でオンにしてください。オンにすると、Nginx は選択したサイトのすべてのリク"
+"エストを、ログファイルに書き込まずに Nginx UI へ送信します。"
 
 msgid "Open preferences"
-msgstr ""
+msgstr "設定を開く"
 
 msgid "Requests could not be stored"
-msgstr ""
+msgstr "保存できなかったリクエストがあります"
 
 msgid "Traffic inspection is not running"
-msgstr ""
+msgstr "トラフィック検査は実行されていません"
 
 msgid "No traffic received yet"
-msgstr ""
+msgstr "トラフィックをまだ受信していません"
 
 msgid ""
 "Choose the sites and streams to inspect. Their requests appear here as soon "
 "as nginx serves them."
 msgstr ""
+"検査するサイトとストリームを選択してください。Nginx がリクエストを処理する"
+"と、すぐにここに表示されます。"
 
 msgid "Choose sites"
-msgstr ""
+msgstr "サイトを選択"
 
 msgid "Some traffic was not counted"
-msgstr ""
+msgstr "一部のトラフィックが集計されていません"
 
 msgid ""
 "Nginx sent more than Nginx UI could read at times: %{n} requests since "
 "inspection started are missing from every figure. Your sites were not slowed "
 "down."
 msgstr ""
+"Nginx UI が読み取れる量を超えるデータを Nginx が送信したことがあります。検査"
+"の開始以降、%{n} 件のリクエストがすべての数値に含まれていません。サイトの速度"
+"には影響していません。"
 
 msgid "Largest Requests"
-msgstr ""
+msgstr "サイズの大きいリクエスト"
 
 msgid "Could not load"
-msgstr ""
+msgstr "読み込めませんでした"
 
 msgid "Show more"
-msgstr ""
+msgstr "もっと見る"
 
 msgid "No data in this range"
-msgstr ""
+msgstr "この期間のデータはありません"
 
 msgid "Filter by %{value}"
-msgstr ""
+msgstr "%{value} でフィルター"
 
 msgid "%{n} selected"
 msgid_plural "%{n} selected"
-msgstr[0] ""
+msgstr[0] "%{n} 件選択中"
 
 msgid "(none)"
-msgstr ""
+msgstr "（なし）"
 
 msgid "Other"
-msgstr ""
+msgstr "その他"
 
 msgid "Average"
-msgstr ""
+msgstr "平均"
 
 msgid "95th percentile"
-msgstr ""
+msgstr "95 パーセンタイル"
 
 msgid "Sent"
-msgstr ""
+msgstr "送信"
 
 msgid "%{n} request"
 msgid_plural "%{n} requests"
-msgstr[0] ""
+msgstr[0] "リクエスト %{n} 件"
 
 msgid "5xx"
-msgstr ""
+msgstr "5xx"
 
 msgid "4xx"
-msgstr ""
+msgstr "4xx"
 
 msgid "Flagged"
-msgstr ""
+msgstr "検出あり"
 
 msgid "avg"
-msgstr ""
+msgstr "平均"
 
 msgid "%{n} client"
 msgid_plural "%{n} clients"
-msgstr[0] ""
+msgstr[0] "クライアント %{n} 件"
 
 msgid "Copied %{n} row"
 msgid_plural "Copied %{n} rows"
-msgstr[0] ""
+msgstr[0] "%{n} 行をコピーしました"
 
 msgid "Time (%{example})"
-msgstr ""
+msgstr "時刻（%{example}）"
 
 msgid "Date and time (%{example})"
-msgstr ""
+msgstr "日付と時刻（%{example}）"
 
 msgid "12-hour (%{example})"
-msgstr ""
+msgstr "12 時間制（%{example}）"
 
 msgid "Relative (5 minutes ago)"
-msgstr ""
+msgstr "相対（5 分前）"
 
 msgid "UTC (%{example})"
-msgstr ""
+msgstr "UTC（%{example}）"
 
 msgid ""
 "Traffic, errors, latency and findings over time, with the top hosts, paths, "
 "clients and countries. Click any value to drill in."
 msgstr ""
+"トラフィック、エラー、レイテンシ、検出結果の推移と、上位のホスト、パス、クラ"
+"イアント、国。値をクリックすると詳細を確認できます。"
 
 msgid ""
 "Traffic overall and per site, the busiest sites, clients and routes, and "
 "shares by status, method, country and TLS."
 msgstr ""
+"全体およびサイト別のトラフィック、トラフィックの多いサイト、クライアント、"
+"ルートと、ステータス、メソッド、国、TLS 別の割合。"
 
 msgid ""
 "Every inspected request with its headers, body, TLS and upstream timing, "
 "stored or live."
 msgstr ""
+"検査されたすべてのリクエストを、ヘッダー、ボディ、TLS、アップストリームのタイ"
+"ミングとともに、保存済みまたはリアルタイムで表示します。"
 
 msgid ""
 "Injection, traversal, probing, scanners, floods and the other detections, "
 "with their evidence."
 msgstr ""
+"インジェクション、トラバーサル、探索行為、スキャナー、フラッドなどの検出結果"
+"とその証拠。"
 
 msgid ""
 "Clients by risk score, what they triggered, and one click to block them."
 msgstr ""
+"リスクスコア順のクライアントと、該当したルール。ワンクリックでブロックできま"
+"す。"
 
 msgid "Choose the sites and streams to inspect, without log files or indexing."
 msgstr ""
+"検査するサイトとストリームを選択します。ログファイルやインデックスは不要で"
+"す。"
 
 msgid ""
 "Addresses, networks and countries denied by nginx, by hand or automatically "
 "in the enforce mode."
 msgstr ""
+"手動で、または適用モードで自動的に追加され、Nginx が拒否するアドレス、ネット"
+"ワーク、国。"
 
 msgid "Traffic inspection blocks"
-msgstr ""
+msgstr "トラフィック検査のブロック"
 
 msgid "Block removed"
-msgstr ""
+msgstr "ブロックを削除しました"
 
 msgid "Origin"
-msgstr ""
+msgstr "追加方法"
 
 msgid "Since"
-msgstr ""
+msgstr "開始日時"
 
 msgid "Ends"
-msgstr ""
+msgstr "終了日時"
 
 msgid "Added"
-msgstr ""
+msgstr "追加日時"
 
 msgid "Exception removed"
-msgstr ""
+msgstr "例外を削除しました"
 
 msgid "Blocks are recorded but not enforced"
-msgstr ""
+msgstr "ブロックは記録されていますが、適用されていません"
 
 msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
+"「トラフィック検査のブロック」のブロックリストソースをサイトに適用すると、"
+"Nginx がこれらのクライアントを拒否します。"
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
 msgstr ""
+"「トラフィック検査のブロック」のブロックリストソースは無効になっています。"
 
 msgid ""
 "The blocklist source of traffic inspection blocks is not applied to any site "
 "yet."
 msgstr ""
+"「トラフィック検査のブロック」のブロックリストソースは、まだどのサイトにも適"
+"用されていません。"
 
 msgid "Enforce on sites"
-msgstr ""
+msgstr "サイトに適用"
 
 msgid "Open blocklists"
-msgstr ""
+msgstr "ブロックリストを開く"
 
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
-msgstr[0] ""
+msgstr[0] "%{n} 件のサイトに適用中"
 
 msgid ""
 "Automatic blocking is experimental and can block ordinary visitors by "
 "mistake. Remove a block to let a client in again, and add an exception to "
 "keep it from being blocked."
 msgstr ""
+"自動ブロックは実験的な機能で、一般の訪問者を誤ってブロックすることがありま"
+"す。クライアントのアクセスを再び許可するにはブロックを削除し、今後ブロックさ"
+"れないようにするには例外を追加してください。"
 
 msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr ""
+msgstr "適用モード: 自動ブロック有効（実験的）"
 
 msgid "Observe mode"
-msgstr ""
+msgstr "監視モード"
 
 msgid "Search address, country or reason"
-msgstr ""
+msgstr "アドレス、国、理由を検索"
 
 msgid "Remove this block?"
-msgstr ""
+msgstr "このブロックを削除しますか？"
 
 msgid "Exceptions"
-msgstr ""
+msgstr "例外"
 
 msgid ""
 "Clients that must always reach your sites, whatever they send. Nothing "
 "blocks them: not the enforce mode, not a block of a network or country "
 "around them."
 msgstr ""
+"何を送信しても、常にサイトにアクセスできる必要があるクライアントです。適用"
+"モードでも、そのクライアントを含むネットワークや国のブロックでも、ブロックさ"
+"れることはありません。"
 
 msgid "About exceptions"
-msgstr ""
+msgstr "例外について"
 
 msgid "No exceptions"
-msgstr ""
+msgstr "例外はありません"
 
 msgid "Remove this exception?"
-msgstr ""
+msgstr "この例外を削除しますか？"
 
 msgid "Risk Score"
-msgstr ""
+msgstr "リスクスコア"
 
 msgid "Requests"
 msgstr "リクエスト数"
 
 msgid "Errors"
-msgstr ""
+msgstr "エラー"
 
 msgid "Recent Rules"
-msgstr ""
+msgstr "最近のルール"
 
 msgid "First Seen"
-msgstr ""
+msgstr "初回アクセス"
 
 msgid "Last Seen"
-msgstr ""
+msgstr "最終アクセス"
 
 msgid "Clients by Risk"
-msgstr ""
+msgstr "リスク順のクライアント"
 
 msgid "Search address or rule"
-msgstr ""
+msgstr "アドレスまたはルールを検索"
 
 msgid ""
 "Scores decay by half every hour. Clients are tracked since inspection "
 "started."
 msgstr ""
+"スコアは 1 時間ごとに半減します。クライアントは検査の開始以降に追跡されたもの"
+"です。"
 
 msgid "%{n} file updated"
 msgid_plural "%{n} files updated"
-msgstr[0] ""
+msgstr[0] "%{n} 件のファイルを更新しました"
 
 msgid "%{n} file could not be changed"
 msgid_plural "%{n} files could not be changed"
-msgstr[0] ""
+msgstr[0] "%{n} 件のファイルを変更できませんでした"
 
 msgid "Inspected"
-msgstr ""
+msgstr "検査中"
 
 msgid "Partly inspected"
-msgstr ""
+msgstr "一部検査中"
 
 msgid "Not inspected"
-msgstr ""
+msgstr "検査なし"
 
 msgid "Inspection"
-msgstr ""
+msgstr "検査"
 
 msgid "Streams"
 msgstr "Stream"
@@ -10410,281 +10477,293 @@ msgid ""
 "logs are kept. Nginx is tested before each change and the change is undone "
 "when the test fails."
 msgstr ""
+"検査をオンにすると、ファイル内のすべてのサーバーブロックに syslog の "
+"access_log が追加されます。ログ形式は初回に nginx.conf に追加されます。既存の"
+"ログは維持されます。変更のたびに事前に Nginx がテストされ、テストに失敗すると"
+"変更は元に戻されます。"
 
 msgid "Search by name"
-msgstr ""
+msgstr "名前で検索"
 
 msgid "%{n} of %{total} inspected"
-msgstr ""
+msgstr "%{total} 件中 %{n} 件を検査中"
 
 msgid "Inspect selected"
-msgstr ""
+msgstr "選択項目を検査"
 
 msgid "Stop inspecting selected"
-msgstr ""
+msgstr "選択項目の検査を停止"
 
 msgid "Inspect %{name}"
-msgstr ""
+msgstr "%{name} を検査"
 
 msgid "Configure nginx by hand"
-msgstr ""
+msgstr "Nginx を手動で設定"
 
 msgid ""
 "For configuration Nginx UI does not manage, add the format to the http block "
 "of nginx.conf and the access_log to the server blocks:"
 msgstr ""
+"Nginx UI が管理していない設定では、形式を nginx.conf の http ブロックに、"
+"access_log をサーバーブロックに追加してください:"
 
 msgid "Server block"
-msgstr ""
+msgstr "サーバーブロック"
 
 msgid "Streams take a format of their own in the stream block:"
-msgstr ""
+msgstr "ストリームでは、stream ブロックで専用の形式を使用します:"
 
 msgid "Stream server block"
-msgstr ""
+msgstr "ストリームのサーバーブロック"
 
 msgid "Finding"
-msgstr ""
+msgstr "検出結果"
 
 msgid ""
 "New requests appear at the top. Host, client and \"with findings only\" "
 "apply; other filters apply to stored requests."
 msgstr ""
+"新しいリクエストは一番上に表示されます。ホスト、クライアント、「検出結果あり"
+"のみ」が適用されます。その他のフィルターは保存済みリクエストに適用されます。"
 
 msgid "%{n} not shown to keep up."
-msgstr ""
+msgstr "処理が追いつかないため、%{n} 件を表示していません。"
 
 msgid "Load more"
-msgstr ""
+msgstr "さらに読み込む"
 
 msgid "Severity"
-msgstr ""
+msgstr "深刻度"
 
 msgid "Evidence"
-msgstr ""
+msgstr "証拠"
 
 msgid "Show these requests"
-msgstr ""
+msgstr "これらのリクエストを表示"
 
 msgid "2xx Rate"
-msgstr ""
+msgstr "2xx の割合"
 
 msgid "Filter by 2xx"
-msgstr ""
+msgstr "2xx でフィルター"
 
 msgid "4xx Rate"
-msgstr ""
+msgstr "4xx の割合"
 
 msgid "Filter by 4xx"
-msgstr ""
+msgstr "4xx でフィルター"
 
 msgid "5xx Rate"
-msgstr ""
+msgstr "5xx の割合"
 
 msgid "Filter by 5xx"
-msgstr ""
+msgstr "5xx でフィルター"
 
 msgid "Show the clients"
-msgstr ""
+msgstr "クライアントを表示"
 
 msgid "%{size} completed"
-msgstr ""
+msgstr "完了 %{size}"
 
 msgid "Largest responses first"
-msgstr ""
+msgstr "レスポンスの大きい順"
 
 msgid "Largest requests first, such as uploads"
-msgstr ""
+msgstr "アップロードなど、リクエストの大きい順"
 
 msgid "p95 Latency"
-msgstr ""
+msgstr "p95 レイテンシ"
 
 msgid "Slowest requests first"
-msgstr ""
+msgstr "リクエストの遅い順"
 
 msgid "Show these findings"
-msgstr ""
+msgstr "これらの検出結果を表示"
 
 msgid ""
 "Counted from stored requests, which are sampled: the figures are lower than "
 "the traffic."
 msgstr ""
+"サンプリングされた保存済みリクエストからの集計のため、数値は実際のトラフィッ"
+"クより少なくなります。"
 
 msgid "Filter by severity"
-msgstr ""
+msgstr "深刻度でフィルター"
 
 msgid "Nothing suspicious in this range."
-msgstr ""
+msgstr "この期間に不審なものはありません。"
 
 msgid "Requests by Status"
-msgstr ""
+msgstr "ステータス別リクエスト数"
 
 msgid "Latency"
-msgstr ""
+msgstr "レイテンシ"
 
 msgid "Data Transferred"
-msgstr ""
+msgstr "データ転送量"
 
 msgid "Findings over Time"
-msgstr ""
+msgstr "検出結果の推移"
 
 msgid "Busiest Sites"
-msgstr ""
+msgstr "トラフィックの多いサイト"
 
 msgid "Busiest Clients"
-msgstr ""
+msgstr "トラフィックの多いクライアント"
 
 msgid "Busiest Routes"
-msgstr ""
+msgstr "トラフィックの多いルート"
 
 msgid "Busiest Upstreams"
-msgstr ""
+msgstr "トラフィックの多いアップストリーム"
 
 msgid "Busiest Countries"
-msgstr ""
+msgstr "トラフィックの多い国"
 
 msgid "Busiest User Agents"
-msgstr ""
+msgstr "トラフィックの多いユーザーエージェント"
 
 msgid "Rank the busiest by"
-msgstr ""
+msgstr "ランキングの基準"
 
 msgid ""
 "Lists and pies count stored requests, which are sampled; traffic over time "
 "and per site count every request."
 msgstr ""
+"リストと円グラフは、サンプリングされた保存済みリクエストの集計です。トラ"
+"フィックの推移とサイト別トラフィックは、すべてのリクエストの集計です。"
 
 msgid "Traffic per Site"
-msgstr ""
+msgstr "サイト別トラフィック"
 
 msgid "Requests per Site"
-msgstr ""
+msgstr "サイト別リクエスト数"
 
 msgid "Traffic by Site"
-msgstr ""
+msgstr "トラフィックのサイト別割合"
 
 msgid "Methods"
-msgstr ""
+msgstr "メソッド"
 
 msgid "Countries"
-msgstr ""
+msgstr "国"
 
 msgid "TLS Protocols"
-msgstr ""
+msgstr "TLS プロトコル"
 
 msgid "Server Ports"
-msgstr ""
+msgstr "サーバーポート"
 
 msgid "Kind"
-msgstr ""
+msgstr "種類"
 
 msgid "Method"
 msgstr "メソッド"
 
 msgid "Path contains"
-msgstr ""
+msgstr "パスに含む文字列"
 
 msgid "TLS Protocol"
-msgstr ""
+msgstr "TLS プロトコル"
 
 msgid "Server Port"
-msgstr ""
+msgstr "サーバーポート"
 
 msgid "Rule"
-msgstr ""
+msgstr "ルール"
 
 msgid "Category"
-msgstr ""
+msgstr "カテゴリ"
 
 msgid "With Findings"
-msgstr ""
+msgstr "検出結果あり"
 
 msgid "Slower Than (ms)"
-msgstr ""
+msgstr "これより遅い（ミリ秒）"
 
 msgid "Larger Than"
-msgstr ""
+msgstr "これより大きい"
 
 msgid "Critical"
-msgstr ""
+msgstr "重大"
 
 msgid "None"
 msgstr "なし"
 
 msgid "Injection"
-msgstr ""
+msgstr "インジェクション"
 
 msgid "Path Traversal"
-msgstr ""
+msgstr "パストラバーサル"
 
 msgid "Cross-Site Scripting"
-msgstr ""
+msgstr "クロスサイトスクリプティング"
 
 msgid "Probing"
-msgstr ""
+msgstr "探索行為"
 
 msgid "Scanner"
-msgstr ""
+msgstr "スキャナー"
 
 msgid "Abuse"
-msgstr ""
+msgstr "不正利用"
 
 msgid "Availability"
-msgstr ""
+msgstr "可用性"
 
 msgid "Loopback"
-msgstr ""
+msgstr "ループバック"
 
 msgid "Internal"
-msgstr ""
+msgstr "内部ネットワーク"
 
 msgid "VPN / CGNAT"
-msgstr ""
+msgstr "VPN / CGNAT"
 
 msgid "Link-local"
-msgstr ""
+msgstr "リンクローカル"
 
 msgid "Duration (ms)"
-msgstr ""
+msgstr "継続時間（ミリ秒）"
 
 msgid "Sent (bytes)"
-msgstr ""
+msgstr "送信（バイト）"
 
 msgid "Received (bytes)"
-msgstr ""
+msgstr "受信（バイト）"
 
 msgid "Severity (1 info – 5 critical)"
-msgstr ""
+msgstr "深刻度（1 情報 – 5 重大）"
 
 msgid "is"
-msgstr ""
+msgstr "次と等しい"
 
 msgid "is not"
-msgstr ""
+msgstr "次と等しくない"
 
 msgid "contains"
-msgstr ""
+msgstr "次を含む"
 
 msgid "does not contain"
-msgstr ""
+msgstr "次を含まない"
 
 msgid "starts with"
-msgstr ""
+msgstr "次で始まる"
 
 msgid "ends with"
-msgstr ""
+msgstr "次で終わる"
 
 msgid "is one of"
-msgstr ""
+msgstr "次のいずれか"
 
 msgid "is none of"
-msgstr ""
+msgstr "次のいずれでもない"
 
 msgid "or"
-msgstr ""
+msgstr "または"
 
 msgid "and"
-msgstr ""
+msgstr "かつ"
 
 msgid "Please input your E-mail!"
 msgstr "Eメールを入力してください！"
@@ -11575,6 +11654,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"ターゲットノードが別のアドレスにリダイレクトしています。再試行する前にノード"
+"の URL を確認し、最終的なアドレスを保存してください。"
 
 msgid "The target node returned an invalid pairing response."
 msgstr "対象ノードが無効なペアリング応答を返しました。"
@@ -12193,12 +12274,14 @@ msgid "Terminal Start Command"
 msgstr "ターミナル起動コマンド"
 
 msgid "Enable Traffic Inspection"
-msgstr ""
+msgstr "トラフィック検査を有効化"
 
 msgid ""
 "Starts the receiver. Choose the sites to inspect under Intelligence, "
 "Coverage."
 msgstr ""
+"受信機能を開始します。検査するサイトは「インテリジェンス > カバレッジ」で選択"
+"してください。"
 
 msgid "Listen Address"
 msgstr "リッスンアドレス"
@@ -12207,36 +12290,38 @@ msgid "Database"
 msgstr "データベース"
 
 msgid "Country Lookup"
-msgstr ""
+msgstr "国の判定"
 
 msgid "Extra Request Headers"
-msgstr ""
+msgstr "追加のリクエストヘッダー"
 
 msgid "Maximum Body Size"
-msgstr ""
+msgstr "最大ボディサイズ"
 
 msgid "Keep Requests"
-msgstr ""
+msgstr "リクエストの保持期間"
 
 msgid "Keep Findings and Summaries"
-msgstr ""
+msgstr "検出結果と集計の保持期間"
 
 msgid "Maximum Database Size"
-msgstr ""
+msgstr "最大データベースサイズ"
 
 msgid "Stored Requests per Second"
-msgstr ""
+msgstr "1 秒あたりの保存リクエスト数"
 
 msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
+"「監視」は記録とスコア付けのみを行います。「適用」はリスクの高いクライアント"
+"のブロックも行う、実験的な機能です。"
 
 msgid "Block at Risk Score"
-msgstr ""
+msgstr "ブロックするリスクスコア"
 
 msgid "Block For"
-msgstr ""
+msgstr "ブロック期間"
 
 msgid "Enable Logrotate"
 msgstr "Logrotate を有効にする"
@@ -13848,9 +13933,11 @@ msgid ""
 "Traffic inspection: what nginx sends, how long it is kept, and whether risky "
 "clients are blocked."
 msgstr ""
+"トラフィック検査: Nginx が送信する内容、その保持期間、リスクの高いクライアン"
+"トをブロックするかどうか。"
 
 msgid "Go to intelligence"
-msgstr ""
+msgstr "インテリジェンスへ移動"
 
 msgid "Logrotate"
 msgstr "ログローテート"
@@ -14090,13 +14177,13 @@ msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "中国のユーザー向け: https://cloud.nginxui.com/"
 
 msgid "Observe"
-msgstr ""
+msgstr "監視"
 
 msgid "Enforce (experimental)"
-msgstr ""
+msgstr "適用（実験的）"
 
 msgid "Traffic Inspection"
-msgstr ""
+msgstr "トラフィック検査"
 
 msgid ""
 "Nginx sends each request of the inspected sites, and each session of the "
@@ -14104,62 +14191,81 @@ msgid ""
 "and nothing is indexed. Requests are checked for attacks and kept in a "
 "database of their own that is pruned and vacuumed automatically."
 msgstr ""
+"Nginx は、検査対象サイトの各リクエストと検査対象ストリームの各セッションを、"
+"syslog 経由で Nginx UI に送信します。ログファイルへの書き込みやインデックスの"
+"作成は行いません。リクエストは攻撃がないか検査され、専用のデータベースに保存"
+"されます。このデータベースの古いデータの削除と最適化（VACUUM）は自動的に行わ"
+"れます。"
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
+"Nginx の送信先となる UDP アドレスです。Nginx からのみ到達できるようにする必要"
+"があります。"
 
 msgid "inspect.db next to app.ini"
-msgstr ""
+msgstr "app.ini と同じ場所の inspect.db"
 
 msgid ""
 "Adds the country of the client to every request, from the country database "
 "built into Nginx UI."
 msgstr ""
+"Nginx UI に組み込まれた国データベースを使用して、すべてのリクエストにクライア"
+"ントの国を追加します。"
 
 msgid "Capture"
-msgstr ""
+msgstr "記録する内容"
 
 msgid ""
 "What nginx sends besides the request line, the status, the timing and the "
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
+"リクエスト行、ステータス、タイミング、TLS とアップストリームの詳細に加えて、"
+"Nginx が送信する内容です。既知の認証情報は、保存前に置き換えられます。"
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
-msgstr ""
+msgstr "一般的なヘッダーに加えて記録するヘッダー（例: X-Api-Version）。"
 
 msgid "Header names"
-msgstr ""
+msgstr "ヘッダー名"
 
 msgid ""
 "Off by default. Stores the body of uploads and form posts, never of "
 "responses."
 msgstr ""
+"デフォルトではオフです。アップロードとフォーム送信のボディを保存します。レス"
+"ポンスのボディは保存しません。"
 
 msgid ""
 "Needs $request_body in the inspection log format: turn on Request Body "
 "above. A longer body is cut to this size, not skipped. Bodies over "
 "client_body_buffer_size arrive empty."
 msgstr ""
+"検査用のログ形式に $request_body が必要です。上の「リクエストボディ」をオンに"
+"してください。これより長いボディは、スキップされずにこのサイズに切り詰められ"
+"ます。client_body_buffer_size を超えるボディは空で届きます。"
 
 msgid "Bytes"
-msgstr ""
+msgstr "バイト"
 
 msgid ""
 "The summaries count every request. Single requests are stored up to the rate "
 "below; requests with a finding or a server error are stored up to ten times "
 "that."
 msgstr ""
+"集計にはすべてのリクエストが含まれます。個々のリクエストは下記のレートを上限"
+"として保存されます。検出結果またはサーバーエラーのあるリクエストは、その 10 "
+"倍まで保存されます。"
 
 msgid "Hours"
-msgstr ""
+msgstr "時間"
 
 msgid "When the file grows past it, the oldest requests are removed first."
-msgstr ""
+msgstr "ファイルがこのサイズを超えると、最も古いリクエストから削除されます。"
 
 msgid "Blocking"
-msgstr ""
+msgstr "ブロック"
 
 msgid ""
 "Observe only records and scores. Enforce also blocks a client whose risk "
@@ -14167,29 +14273,43 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
+"「監視」は記録とスコア付けのみを行います。「適用」では、リスクスコアがしきい"
+"値に達したクライアントのブロックも行います。ブロックは、「トラフィック検査の"
+"ブロック」のブロックリストソースを通じて Nginx に反映されます。ローカルアドレ"
+"ス、プライベートアドレス、ホワイトリストのアドレスが自動的にブロックされるこ"
+"とはありません。"
 
 msgid "Ordinary visitors can be blocked by mistake"
-msgstr ""
+msgstr "一般の訪問者が誤ってブロックされることがあります"
 
 msgid ""
 "Automatic blocking is experimental. Another website can make the browser of "
 "a visitor send requests that look like attacks, and everybody behind a "
 "shared address is blocked together."
 msgstr ""
+"自動ブロックは実験的な機能です。別の Web サイトが、訪問者のブラウザーに攻撃の"
+"ように見えるリクエストを送信させることがあります。また、共有アドレスを使用し"
+"ている全員がまとめてブロックされます。"
 
 msgid ""
 "To unblock somebody, remove the block under Intelligence, Blocks, and add an "
 "exception there so that it does not happen again. Going back to Observe "
 "stops new blocks; the present ones last until they end or are removed."
 msgstr ""
+"ブロックを解除するには、「インテリジェンス > ブロック」でブロックを削除し、再"
+"発しないように同じ画面で例外を追加してください。「監視」に戻すと新しいブロッ"
+"クは行われなくなりますが、既存のブロックは終了するか削除されるまで継続しま"
+"す。"
 
 msgid "Open blocks"
-msgstr ""
+msgstr "ブロックのページを開く"
 
 msgid ""
 "A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
 "every hour."
 msgstr ""
+"検出結果の深刻度が「重大」なら 20、「高い」なら 10、「中」なら 5 が加算されま"
+"す。スコアは 1 時間ごとに半減します。"
 
 msgid "Minutes"
 msgstr "分"
@@ -14842,7 +14962,7 @@ msgid "Automatically extracted from server_name"
 msgstr "server_name から自動的に抽出されました"
 
 msgid "No name in server_name belongs to this domain"
-msgstr ""
+msgstr "server_name にこのドメインに属する名前がありません"
 
 msgid "IP Address / Target"
 msgstr "IPアドレス / ターゲット"
@@ -15317,15 +15437,17 @@ msgid ""
 msgstr "注意：設定ファイルに他の設定や証明書が含まれている場合、"
 
 msgid "DNS record linked: %{names}"
-msgstr ""
+msgstr "DNS レコードをリンクしました: %{names}"
 
 msgid ""
 "DNS record linked. The configuration text was not changed. Add to "
 "server_name: %{names}"
 msgstr ""
+"DNS レコードをリンクしました。設定テキストは変更されていません。次の名前を "
+"server_name に追加してください: %{names}"
 
 msgid "DNS record linked. Added to server_name: %{names}"
-msgstr ""
+msgstr "DNS レコードをリンクしました。server_name に追加した名前: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNSレコードの再作成に成功しました"

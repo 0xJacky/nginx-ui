@@ -1580,12 +1580,14 @@ msgstr ""
 "in %{previous_path} dit"
 
 msgid "Old Certificate Not Revoked"
-msgstr ""
+msgstr "Gammalt certifikat har inte återkallats"
 
 msgid ""
 "The new certificate %{name} was issued, but the old one could not be revoked "
 "and may stay valid until it expires: %{error}"
 msgstr ""
+"Det nya certifikatet %{name} utfärdades, men det gamla kunde inte återkallas "
+"och kan förbli giltigt tills det går ut: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "Fel vid synkronisering av certifikat"
@@ -3269,20 +3271,26 @@ msgid ""
 "The revocation stopped because of an internal error, see the log of Nginx "
 "UI; the certificate may still be valid"
 msgstr ""
+"Återkallandet avbröts på grund av ett internt fel, se loggen för Nginx UI; "
+"certifikatet kan fortfarande vara giltigt"
 
 msgid ""
 "The database of Nginx UI holds no copy of the certificate, so it cannot be "
 "revoked"
 msgstr ""
+"Databasen för Nginx UI innehåller ingen kopia av certifikatet, så det kan "
+"inte återkallas"
 
 msgid ""
 "The renewal stopped because of an internal error, see the log of Nginx UI"
-msgstr ""
+msgstr "Förnyelsen avbröts på grund av ett internt fel, se loggen för Nginx UI"
 
 msgid ""
 "Sending the certificate to the nodes stopped because of an internal error, "
 "see the log of Nginx UI"
 msgstr ""
+"Överföringen av certifikatet till noderna avbröts på grund av ett internt "
+"fel, se loggen för Nginx UI"
 
 msgid "Path is not under the nginx conf dir"
 msgstr "Sökvägen ligger inte under konfigurationskatalogen för Nginx"
@@ -3644,39 +3652,42 @@ msgid "Not implemented"
 msgstr "Inte implementerat"
 
 msgid "Not an address or network that can be blocked"
-msgstr ""
+msgstr "Inte en adress eller ett nätverk som kan blockeras"
 
 msgid "The network contains your own address"
-msgstr ""
+msgstr "Nätverket innehåller din egen adress"
 
 msgid "The network contains the loopback address"
-msgstr ""
+msgstr "Nätverket innehåller loopback-adressen"
 
 msgid "Not a two-letter country code"
-msgstr ""
+msgstr "Inte en landskod med två bokstäver"
 
 msgid "Country blocks need the GeoLite database, download it first"
-msgstr ""
+msgstr "Landsblockeringar kräver GeoLite-databasen, ladda ner den först"
 
 msgid "The address or network is in the exceptions"
-msgstr ""
+msgstr "Adressen eller nätverket finns bland undantagen"
 
 msgid ""
 "Traffic inspection is not running, enable it in the inspect section of the "
 "settings"
 msgstr ""
+"Trafikövervakningen körs inte, aktivera den i avsnittet inspect i "
+"inställningarna"
 
 msgid "The event is not, or no longer, stored"
-msgstr ""
+msgstr "Händelsen är inte, eller inte längre, sparad"
 
 msgid "Invalid filter"
-msgstr ""
+msgstr "Ogiltigt filter"
 
 msgid "Unknown dimension"
-msgstr ""
+msgstr "Okänd dimension"
 
 msgid "Paths and user agents of requests are only shown to administrators"
 msgstr ""
+"Sökvägar och user agents i förfrågningar visas bara för administratörer"
 
 msgid "Code completion is not enabled"
 msgstr "Kodkomplettering är inte aktiverad"
@@ -3768,6 +3779,8 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"Tjänstetokens godtas inte för HTTP-ändpunkterna i en plugin på en fjärrnod. "
+"Anropa den noden direkt med en av dess egna tjänstetokens"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4123,6 +4136,8 @@ msgid ""
 "DNS credential belongs to a different plugin; confirm the current provider "
 "in the credential editor"
 msgstr ""
+"DNS-autentiseringsuppgifterna tillhör en annan plugin; bekräfta den aktuella "
+"leverantören i redigeraren för autentiseringsuppgifter"
 
 msgid "Plugin marketplace is disabled"
 msgstr "Pluginmarknadsplatsen är inaktiverad"
@@ -5498,11 +5513,16 @@ msgid ""
 "The certificate was renewed or issued again after you asked to revoke it, so "
 "nothing was revoked or deleted. Check the certificate before you try again."
 msgstr ""
+"Certifikatet förnyades eller utfärdades på nytt efter att du begärde att det "
+"skulle återkallas, så inget återkallades eller togs bort. Kontrollera "
+"certifikatet innan du försöker igen."
 
 msgid ""
 "The certificate was revoked, but it is being issued again, so its record was "
 "kept"
 msgstr ""
+"Certifikatet återkallades, men det håller på att utfärdas på nytt, så dess "
+"post behölls"
 
 msgid ""
 "The domain has DNS address records, but the local addresses of this server "
@@ -5677,6 +5697,8 @@ msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
 "revoked and may stay valid until it expires: %{error}"
 msgstr ""
+"[Nginx UI] Det nya certifikatet utfärdades, men det gamla kunde inte "
+"återkallas och kan förbli giltigt tills det går ut: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] Skriver certifikatets privata nyckel till disk"
@@ -6146,7 +6168,7 @@ msgid "Ingresses"
 msgstr "Ingresser"
 
 msgid "Intelligence"
-msgstr ""
+msgstr "Trafikinsikter"
 
 msgid "Overview"
 msgstr "Översikt"
@@ -6155,19 +6177,19 @@ msgid "Traffic"
 msgstr "Trafik"
 
 msgid "Events"
-msgstr ""
+msgstr "Händelser"
 
 msgid "Findings"
-msgstr ""
+msgstr "Upptäckter"
 
 msgid "Clients"
-msgstr ""
+msgstr "Klienter"
 
 msgid "Coverage"
 msgstr "Täckning"
 
 msgid "Blocks"
-msgstr ""
+msgstr "Blockeringar"
 
 msgid "Namespaces"
 msgstr "Namnrymder"
@@ -8909,22 +8931,26 @@ msgid "You can also add a monitor for any other URL."
 msgstr "Du kan också lägga till övervakning av valfri annan URL."
 
 msgid "the built-in provider"
-msgstr ""
+msgstr "den inbyggda leverantören"
 
 msgid "Confirm DNS provider ownership change"
-msgstr ""
+msgstr "Bekräfta ändrat ägarskap för DNS-leverantören"
 
 msgid ""
 "The provider is now owned by %{owner}. Confirming allows it to use the "
 "credentials stored here."
 msgstr ""
+"Leverantören ägs nu av %{owner}. Om du bekräftar får den använda "
+"autentiseringsuppgifterna som är sparade här."
 
 msgid "Confirm DNS provider for the first time"
-msgstr ""
+msgstr "Bekräfta DNS-leverantören för första gången"
 
 msgid ""
 "Confirm %{owner} as the provider allowed to use the credentials stored here."
 msgstr ""
+"Bekräfta %{owner} som den leverantör som får använda "
+"autentiseringsuppgifterna som är sparade här."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -9139,10 +9165,10 @@ msgid "Interval (seconds)"
 msgstr "Intervall (sekunder)"
 
 msgid "Failed to load DNS credential"
-msgstr ""
+msgstr "Det gick inte att läsa in DNS-autentiseringsuppgifterna"
 
 msgid "Confirm"
-msgstr ""
+msgstr "Bekräfta"
 
 msgid "DNS Credentials"
 msgstr "DNS-autentiseringsuppgifter"
@@ -9884,170 +9910,177 @@ msgid "No ingress matches the filter"
 msgstr "Ingen ingress matchar filtret"
 
 msgid "Only administrators can filter by path and user agent"
-msgstr ""
+msgstr "Endast administratörer kan filtrera efter sökväg och user agent"
 
 msgid "Remove that filter above to see the traffic."
-msgstr ""
+msgstr "Ta bort det filtret ovan för att se trafiken."
 
 msgid "24 hours"
-msgstr ""
+msgstr "24 timmar"
 
 msgid "30 days"
 msgstr "30 dagar"
 
 msgid "Until removed"
-msgstr ""
+msgstr "Tills den tas bort"
 
 msgid "Block"
-msgstr ""
+msgstr "Blockera"
 
 msgid "Address or network"
-msgstr ""
+msgstr "Adress eller nätverk"
 
 msgid "Country"
-msgstr ""
+msgstr "Land"
 
 msgid ""
 "Blocking countries needs the GeoLite database, which can be downloaded in "
 "the preferences."
 msgstr ""
+"För att blockera länder krävs GeoLite-databasen, som kan laddas ner i "
+"inställningarna."
 
 msgid "Country code"
-msgstr ""
+msgstr "Landskod"
 
 msgid "Two letters, such as DE or US."
-msgstr ""
+msgstr "Två bokstäver, t.ex. DE eller US."
 
 msgid "Duration"
-msgstr ""
+msgstr "Varaktighet"
 
 msgid "Time format"
-msgstr ""
+msgstr "Tidsformat"
 
 msgid "Date format"
-msgstr ""
+msgstr "Datumformat"
 
 msgid "Columns"
-msgstr ""
+msgstr "Kolumner"
 
 msgid "Move left"
-msgstr ""
+msgstr "Flytta åt vänster"
 
 msgid "Move right"
-msgstr ""
+msgstr "Flytta åt höger"
 
 msgid "Drag a header edge to resize."
-msgstr ""
+msgstr "Dra i kanten på en kolumnrubrik för att ändra bredden."
 
 msgid "Table settings"
-msgstr ""
+msgstr "Tabellinställningar"
 
 msgid "All (and)"
-msgstr ""
+msgstr "Alla (och)"
 
 msgid "Any (or)"
-msgstr ""
+msgstr "Någon (eller)"
 
 msgid "Comma-separated values"
-msgstr ""
+msgstr "Kommaseparerade värden"
 
 msgid "e.g. 404 or 4xx"
-msgstr ""
+msgstr "t.ex. 404 eller 4xx"
 
 msgid "A number"
-msgstr ""
+msgstr "Ett tal"
 
 msgid "Filter conditions"
-msgstr ""
+msgstr "Filtervillkor"
 
 msgid "Match"
-msgstr ""
+msgstr "Matcha"
 
 msgid "of these groups"
-msgstr ""
+msgstr "av dessa grupper"
 
 msgid "Group %{n}: match"
-msgstr ""
+msgstr "Grupp %{n}: matcha"
 
 msgid "Remove group"
-msgstr ""
+msgstr "Ta bort grupp"
 
 msgid "Remove condition"
-msgstr ""
+msgstr "Ta bort villkor"
 
 msgid "Add condition"
-msgstr ""
+msgstr "Lägg till villkor"
 
 msgid "Add group"
-msgstr ""
+msgstr "Lägg till grupp"
 
 msgid "Clear conditions"
-msgstr ""
+msgstr "Rensa villkor"
 
 msgid "Could not copy"
-msgstr ""
+msgstr "Det gick inte att kopiera"
 
 msgid "Copy %{value}"
-msgstr ""
+msgstr "Kopiera %{value}"
 
 msgid "Transferring"
-msgstr ""
+msgstr "Överförs"
 
 msgid "The bytes of each minute, a long download counted over the time it ran"
 msgstr ""
+"Antal byte per minut, där en lång nedladdning fördelas över den tid den "
+"pågick"
 
 msgid "Completed"
-msgstr ""
+msgstr "Slutförda"
 
 msgid "The whole size of the requests that ended in each minute"
-msgstr ""
+msgstr "Hela storleken på de förfrågningar som avslutades under varje minut"
 
 msgid "Request"
 msgstr "Förfrågan"
 
 msgid "Copy as JSON"
-msgstr ""
+msgstr "Kopiera som JSON"
 
 msgid "This request is no longer stored"
-msgstr ""
+msgstr "Den här förfrågan är inte längre sparad"
 
 msgid ""
 "Requests are kept for the retention set in the preferences; their findings "
 "and summaries stay longer."
 msgstr ""
+"Förfrågningar sparas under den kvarhållningstid som anges i inställningarna; "
+"deras upptäckter och sammanfattningar finns kvar längre."
 
 msgid "This client"
-msgstr ""
+msgstr "Den här klienten"
 
 msgid "This host"
-msgstr ""
+msgstr "Den här värden"
 
 msgid "Add this client to the exceptions, so that it is never blocked"
 msgstr ""
+"Lägg till den här klienten bland undantagen så att den aldrig blockeras"
 
 msgid "Never block"
-msgstr ""
+msgstr "Blockera aldrig"
 
 msgid "Block client"
-msgstr ""
+msgstr "Blockera klient"
 
 msgid "Session"
-msgstr ""
+msgstr "Session"
 
 msgid "Client"
 msgstr "Klient"
 
 msgid "Proxy Protocol"
-msgstr ""
+msgstr "Proxy Protocol"
 
 msgid "Used"
-msgstr ""
+msgstr "Används"
 
 msgid "URL"
 msgstr "URL"
 
 msgid "Request Size"
-msgstr ""
+msgstr "Förfrågans storlek"
 
 msgid "Referer"
 msgstr "Referer"
@@ -10056,432 +10089,471 @@ msgid "Authentication"
 msgstr "Autentisering"
 
 msgid "Request ID"
-msgstr ""
+msgstr "Förfrågnings-ID"
 
 msgid "Connection"
 msgstr "Anslutning"
 
 msgid "request %{n}"
-msgstr ""
+msgstr "förfrågan %{n}"
 
 msgid "Transport"
-msgstr ""
+msgstr "Transport"
 
 msgid "Received"
-msgstr ""
+msgstr "Mottaget"
 
 msgid "SNI (preread)"
-msgstr ""
+msgstr "SNI (preread)"
 
 msgid "ALPN (preread)"
-msgstr ""
+msgstr "ALPN (preread)"
 
 msgid "Cipher"
-msgstr ""
+msgstr "Chiffer"
 
 msgid "SNI"
-msgstr ""
+msgstr "SNI"
 
 msgid "Session Reused"
-msgstr ""
+msgstr "Återanvänd session"
 
 msgid "Connect"
-msgstr ""
+msgstr "Anslutning"
 
 msgid "First Header"
-msgstr ""
+msgstr "Första huvud"
 
 msgid "First Byte"
-msgstr ""
+msgstr "Första byte"
 
 msgid "Response"
-msgstr ""
+msgstr "Svar"
 
 msgid "Request Headers"
-msgstr ""
+msgstr "Förfrågningshuvuden"
 
 msgid "Response Headers"
-msgstr ""
+msgstr "Svarshuvuden"
 
 msgid "Cut to the maximum body size. Findings cover the part shown."
 msgstr ""
+"Avkortad till den maximala storleken för förfrågningskroppen. Upptäckterna "
+"gäller den del som visas."
 
 msgid "Truncated"
-msgstr ""
+msgstr "Avkortad"
 
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
 msgstr ""
+"Autentiseringsuppgifter i huvuden, frågesträngar och förfrågningskroppar "
+"ersätts innan de sparas."
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Undantag tillagt, %{n} blockering inom det togs bort"
+msgstr[1] "Undantag tillagt, %{n} blockeringar inom det togs bort"
 
 msgid "Exception added"
-msgstr ""
+msgstr "Undantag tillagt"
 
 msgid "Add exception"
-msgstr ""
+msgstr "Lägg till undantag"
 
 msgid ""
 "Never blocked, also inside a blocked network or country. Blocks inside it "
 "are removed."
 msgstr ""
+"Blockeras aldrig, inte heller inom ett blockerat nätverk eller land. "
+"Blockeringar inom undantaget tas bort."
 
 msgid "CSV"
-msgstr ""
+msgstr "CSV"
 
 msgid "TSV"
-msgstr ""
+msgstr "TSV"
 
 msgid "JSON"
-msgstr ""
+msgstr "JSON"
 
 msgid "NDJSON (one object a line)"
-msgstr ""
+msgstr "NDJSON (ett objekt per rad)"
 
 msgid "Up to %{n} rows"
-msgstr ""
+msgstr "Upp till %{n} rader"
 
 msgid "The filters come first, then the rows."
-msgstr ""
+msgstr "Filtren kommer först, sedan raderna."
 
 msgid "The first line holds the filters."
-msgstr ""
+msgstr "Den första raden innehåller filtren."
 
 msgid "Choose JSON to keep the filters with the rows."
-msgstr ""
+msgstr "Välj JSON för att behålla filtren tillsammans med raderna."
 
 msgid "Could not export"
-msgstr ""
+msgstr "Det gick inte att exportera"
 
 msgid "Format"
-msgstr ""
+msgstr "Format"
 
 msgid "Rows"
-msgstr ""
+msgstr "Rader"
 
 msgid "The stored requests the filters match, in the order of the table."
-msgstr ""
+msgstr "De sparade förfrågningar som matchar filtren, i tabellens ordning."
 
 msgid "The stored rows the filters match, newest first."
-msgstr ""
+msgstr "De sparade rader som matchar filtren, nyaste först."
 
 msgid "Export"
-msgstr ""
+msgstr "Exportera"
 
 msgid "Any severity"
-msgstr ""
+msgstr "Alla allvarlighetsgrader"
 
 msgid "Time range"
 msgstr "Tidsintervall"
 
 msgid "Field to search"
-msgstr ""
+msgstr "Fält att söka i"
 
 msgid "e.g. example.com, 5xx"
-msgstr ""
+msgstr "t.ex. example.com, 5xx"
 
 msgid "e.g. example.com, 5xx, /admin"
-msgstr ""
+msgstr "t.ex. example.com, 5xx, /admin"
 
 msgid "Search value"
-msgstr ""
+msgstr "Sökvärde"
 
 msgid "Minimum Severity"
-msgstr ""
+msgstr "Lägsta allvarlighetsgrad"
 
 msgid "With findings only"
-msgstr ""
+msgstr "Endast med upptäckter"
 
 msgid "Reset filters"
-msgstr ""
+msgstr "Återställ filter"
 
 msgid "Filtered by"
-msgstr ""
+msgstr "Filtrerat efter"
 
 msgid "Traffic inspection is turned off"
-msgstr ""
+msgstr "Trafikövervakningen är avstängd"
 
 msgid ""
 "Turn it on in the preferences. Nginx then sends every request of the sites "
 "you choose to Nginx UI, without writing log files."
 msgstr ""
+"Slå på den i inställningarna. Nginx skickar då varje förfrågan för de "
+"webbplatser du väljer till Nginx UI, utan att skriva loggfiler."
 
 msgid "Open preferences"
-msgstr ""
+msgstr "Öppna inställningar"
 
 msgid "Requests could not be stored"
-msgstr ""
+msgstr "Förfrågningar kunde inte sparas"
 
 msgid "Traffic inspection is not running"
-msgstr ""
+msgstr "Trafikövervakningen körs inte"
 
 msgid "No traffic received yet"
-msgstr ""
+msgstr "Ingen trafik har tagits emot ännu"
 
 msgid ""
 "Choose the sites and streams to inspect. Their requests appear here as soon "
 "as nginx serves them."
 msgstr ""
+"Välj vilka webbplatser och streams som ska övervakas. Deras förfrågningar "
+"visas här så snart Nginx hanterar dem."
 
 msgid "Choose sites"
-msgstr ""
+msgstr "Välj webbplatser"
 
 msgid "Some traffic was not counted"
-msgstr ""
+msgstr "Viss trafik räknades inte"
 
 msgid ""
 "Nginx sent more than Nginx UI could read at times: %{n} requests since "
 "inspection started are missing from every figure. Your sites were not slowed "
 "down."
 msgstr ""
+"Nginx skickade tidvis mer än Nginx UI hann läsa: %{n} förfrågningar sedan "
+"övervakningen startade saknas i alla siffror. Dina webbplatser blev inte "
+"långsammare."
 
 msgid "Largest Requests"
-msgstr ""
+msgstr "Största förfrågningarna"
 
 msgid "Could not load"
-msgstr ""
+msgstr "Det gick inte att läsa in"
 
 msgid "Show more"
-msgstr ""
+msgstr "Visa mer"
 
 msgid "No data in this range"
-msgstr ""
+msgstr "Inga data i det här intervallet"
 
 msgid "Filter by %{value}"
-msgstr ""
+msgstr "Filtrera efter %{value}"
 
 msgid "%{n} selected"
 msgid_plural "%{n} selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} vald"
+msgstr[1] "%{n} valda"
 
 msgid "(none)"
-msgstr ""
+msgstr "(ingen)"
 
 msgid "Other"
-msgstr ""
+msgstr "Övrigt"
 
 msgid "Average"
-msgstr ""
+msgstr "Genomsnitt"
 
 msgid "95th percentile"
-msgstr ""
+msgstr "95:e percentilen"
 
 msgid "Sent"
-msgstr ""
+msgstr "Skickat"
 
 msgid "%{n} request"
 msgid_plural "%{n} requests"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} förfrågan"
+msgstr[1] "%{n} förfrågningar"
 
 msgid "5xx"
-msgstr ""
+msgstr "5xx"
 
 msgid "4xx"
-msgstr ""
+msgstr "4xx"
 
 msgid "Flagged"
-msgstr ""
+msgstr "Flaggade"
 
 msgid "avg"
-msgstr ""
+msgstr "snitt"
 
 msgid "%{n} client"
 msgid_plural "%{n} clients"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} klient"
+msgstr[1] "%{n} klienter"
 
 msgid "Copied %{n} row"
 msgid_plural "Copied %{n} rows"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} rad kopierad"
+msgstr[1] "%{n} rader kopierade"
 
 msgid "Time (%{example})"
-msgstr ""
+msgstr "Tid (%{example})"
 
 msgid "Date and time (%{example})"
-msgstr ""
+msgstr "Datum och tid (%{example})"
 
 msgid "12-hour (%{example})"
-msgstr ""
+msgstr "12-timmarsformat (%{example})"
 
 msgid "Relative (5 minutes ago)"
-msgstr ""
+msgstr "Relativ (för 5 minuter sedan)"
 
 msgid "UTC (%{example})"
-msgstr ""
+msgstr "UTC (%{example})"
 
 msgid ""
 "Traffic, errors, latency and findings over time, with the top hosts, paths, "
 "clients and countries. Click any value to drill in."
 msgstr ""
+"Trafik, fel, latens och upptäckter över tid, med de främsta värdarna, "
+"sökvägarna, klienterna och länderna. Klicka på ett värde för att se detaljer."
 
 msgid ""
 "Traffic overall and per site, the busiest sites, clients and routes, and "
 "shares by status, method, country and TLS."
 msgstr ""
+"Trafik totalt och per webbplats, de mest aktiva webbplatserna, klienterna "
+"och rutterna samt fördelning efter status, metod, land och TLS."
 
 msgid ""
 "Every inspected request with its headers, body, TLS and upstream timing, "
 "stored or live."
 msgstr ""
+"Varje övervakad förfrågan med huvuden, kropp, TLS och upstream-tider, sparad "
+"eller live."
 
 msgid ""
 "Injection, traversal, probing, scanners, floods and the other detections, "
 "with their evidence."
 msgstr ""
+"Injektion, traversering, sondering, skannrar, överbelastningsattacker och "
+"övriga detekteringar, med bevis."
 
 msgid ""
 "Clients by risk score, what they triggered, and one click to block them."
-msgstr ""
+msgstr "Klienter efter riskpoäng, vad de utlöste och blockering med ett klick."
 
 msgid "Choose the sites and streams to inspect, without log files or indexing."
 msgstr ""
+"Välj vilka webbplatser och streams som ska övervakas, utan loggfiler eller "
+"indexering."
 
 msgid ""
 "Addresses, networks and countries denied by nginx, by hand or automatically "
 "in the enforce mode."
 msgstr ""
+"Adresser, nätverk och länder som nekas av Nginx, manuellt eller automatiskt "
+"i läget ”Verkställ”."
 
 msgid "Traffic inspection blocks"
-msgstr ""
+msgstr "Blockeringar från trafikövervakningen"
 
 msgid "Block removed"
-msgstr ""
+msgstr "Blockeringen har tagits bort"
 
 msgid "Origin"
-msgstr ""
+msgstr "Ursprung"
 
 msgid "Since"
-msgstr ""
+msgstr "Startade"
 
 msgid "Ends"
-msgstr ""
+msgstr "Upphör"
 
 msgid "Added"
-msgstr ""
+msgstr "Tillagt"
 
 msgid "Exception removed"
-msgstr ""
+msgstr "Undantaget har tagits bort"
 
 msgid "Blocks are recorded but not enforced"
-msgstr ""
+msgstr "Blockeringar registreras men verkställs inte"
 
 msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
+"Nginx nekar dessa klienter när en blockeringslistkälla för blockeringar från "
+"trafikövervakningen har tillämpats på webbplatser."
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
 msgstr ""
+"Blockeringslistkällan för blockeringar från trafikövervakningen är "
+"inaktiverad."
 
 msgid ""
 "The blocklist source of traffic inspection blocks is not applied to any site "
 "yet."
 msgstr ""
+"Blockeringslistkällan för blockeringar från trafikövervakningen har inte "
+"tillämpats på någon webbplats ännu."
 
 msgid "Enforce on sites"
-msgstr ""
+msgstr "Verkställ på webbplatser"
 
 msgid "Open blocklists"
-msgstr ""
+msgstr "Öppna blockeringslistor"
 
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Verkställs på %{n} webbplats"
+msgstr[1] "Verkställs på %{n} webbplatser"
 
 msgid ""
 "Automatic blocking is experimental and can block ordinary visitors by "
 "mistake. Remove a block to let a client in again, and add an exception to "
 "keep it from being blocked."
 msgstr ""
+"Automatisk blockering är experimentell och kan blockera vanliga besökare av "
+"misstag. Ta bort en blockering för att släppa in en klient igen, och lägg "
+"till ett undantag för att den inte ska blockeras på nytt."
 
 msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr ""
+msgstr "Läget ”Verkställ”: automatiska blockeringar på (experimentellt)"
 
 msgid "Observe mode"
-msgstr ""
+msgstr "Läget ”Observera”"
 
 msgid "Search address, country or reason"
-msgstr ""
+msgstr "Sök adress, land eller orsak"
 
 msgid "Remove this block?"
-msgstr ""
+msgstr "Ta bort den här blockeringen?"
 
 msgid "Exceptions"
-msgstr ""
+msgstr "Undantag"
 
 msgid ""
 "Clients that must always reach your sites, whatever they send. Nothing "
 "blocks them: not the enforce mode, not a block of a network or country "
 "around them."
 msgstr ""
+"Klienter som alltid måste kunna nå dina webbplatser, oavsett vad de skickar. "
+"Inget blockerar dem: varken läget ”Verkställ” eller en blockering av ett "
+"nätverk eller land som de tillhör."
 
 msgid "About exceptions"
-msgstr ""
+msgstr "Om undantag"
 
 msgid "No exceptions"
-msgstr ""
+msgstr "Inga undantag"
 
 msgid "Remove this exception?"
-msgstr ""
+msgstr "Ta bort det här undantaget?"
 
 msgid "Risk Score"
-msgstr ""
+msgstr "Riskpoäng"
 
 msgid "Requests"
 msgstr "Förfrågningar"
 
 msgid "Errors"
-msgstr ""
+msgstr "Fel"
 
 msgid "Recent Rules"
-msgstr ""
+msgstr "Senaste regler"
 
 msgid "First Seen"
-msgstr ""
+msgstr "Först sedd"
 
 msgid "Last Seen"
-msgstr ""
+msgstr "Senast sedd"
 
 msgid "Clients by Risk"
-msgstr ""
+msgstr "Klienter efter risk"
 
 msgid "Search address or rule"
-msgstr ""
+msgstr "Sök adress eller regel"
 
 msgid ""
 "Scores decay by half every hour. Clients are tracked since inspection "
 "started."
 msgstr ""
+"Poängen halveras varje timme. Klienter har följts sedan övervakningen "
+"startade."
 
 msgid "%{n} file updated"
 msgid_plural "%{n} files updated"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} fil uppdaterad"
+msgstr[1] "%{n} filer uppdaterade"
 
 msgid "%{n} file could not be changed"
 msgid_plural "%{n} files could not be changed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} fil kunde inte ändras"
+msgstr[1] "%{n} filer kunde inte ändras"
 
 msgid "Inspected"
-msgstr ""
+msgstr "Övervakas"
 
 msgid "Partly inspected"
-msgstr ""
+msgstr "Övervakas delvis"
 
 msgid "Not inspected"
-msgstr ""
+msgstr "Övervakas inte"
 
 msgid "Inspection"
-msgstr ""
+msgstr "Övervakning"
 
 msgid "Streams"
 msgstr "Strömmar"
@@ -10492,281 +10564,293 @@ msgid ""
 "logs are kept. Nginx is tested before each change and the change is undone "
 "when the test fails."
 msgstr ""
+"När övervakningen slås på får varje server-block i filen en access_log som "
+"skickar till syslog; loggformatet installeras i nginx.conf första gången. "
+"Befintliga loggar behålls. Nginx testas före varje ändring och ändringen "
+"ångras om testet misslyckas."
 
 msgid "Search by name"
-msgstr ""
+msgstr "Sök efter namn"
 
 msgid "%{n} of %{total} inspected"
-msgstr ""
+msgstr "%{n} av %{total} övervakas"
 
 msgid "Inspect selected"
-msgstr ""
+msgstr "Övervaka valda"
 
 msgid "Stop inspecting selected"
-msgstr ""
+msgstr "Sluta övervaka valda"
 
 msgid "Inspect %{name}"
-msgstr ""
+msgstr "Övervaka %{name}"
 
 msgid "Configure nginx by hand"
-msgstr ""
+msgstr "Konfigurera Nginx manuellt"
 
 msgid ""
 "For configuration Nginx UI does not manage, add the format to the http block "
 "of nginx.conf and the access_log to the server blocks:"
 msgstr ""
+"För konfiguration som Nginx UI inte hanterar lägger du till formatet i http-"
+"blocket i nginx.conf och access_log i server-blocken:"
 
 msgid "Server block"
-msgstr ""
+msgstr "Server-block"
 
 msgid "Streams take a format of their own in the stream block:"
-msgstr ""
+msgstr "Streams använder ett eget format i stream-blocket:"
 
 msgid "Stream server block"
-msgstr ""
+msgstr "Server-block för stream"
 
 msgid "Finding"
-msgstr ""
+msgstr "Upptäckt"
 
 msgid ""
 "New requests appear at the top. Host, client and \"with findings only\" "
 "apply; other filters apply to stored requests."
 msgstr ""
+"Nya förfrågningar visas överst. Värd, klient och ”Endast med upptäckter” "
+"tillämpas; övriga filter gäller sparade förfrågningar."
 
 msgid "%{n} not shown to keep up."
-msgstr ""
+msgstr "%{n} visas inte för att visningen ska hinna med."
 
 msgid "Load more"
-msgstr ""
+msgstr "Läs in fler"
 
 msgid "Severity"
-msgstr ""
+msgstr "Allvarlighetsgrad"
 
 msgid "Evidence"
-msgstr ""
+msgstr "Bevis"
 
 msgid "Show these requests"
-msgstr ""
+msgstr "Visa dessa förfrågningar"
 
 msgid "2xx Rate"
-msgstr ""
+msgstr "Andel 2xx"
 
 msgid "Filter by 2xx"
-msgstr ""
+msgstr "Filtrera efter 2xx"
 
 msgid "4xx Rate"
-msgstr ""
+msgstr "Andel 4xx"
 
 msgid "Filter by 4xx"
-msgstr ""
+msgstr "Filtrera efter 4xx"
 
 msgid "5xx Rate"
-msgstr ""
+msgstr "Andel 5xx"
 
 msgid "Filter by 5xx"
-msgstr ""
+msgstr "Filtrera efter 5xx"
 
 msgid "Show the clients"
-msgstr ""
+msgstr "Visa klienterna"
 
 msgid "%{size} completed"
-msgstr ""
+msgstr "%{size} slutfört"
 
 msgid "Largest responses first"
-msgstr ""
+msgstr "Största svaren först"
 
 msgid "Largest requests first, such as uploads"
-msgstr ""
+msgstr "Största förfrågningarna först, t.ex. uppladdningar"
 
 msgid "p95 Latency"
-msgstr ""
+msgstr "p95-latens"
 
 msgid "Slowest requests first"
-msgstr ""
+msgstr "Långsammaste förfrågningarna först"
 
 msgid "Show these findings"
-msgstr ""
+msgstr "Visa dessa upptäckter"
 
 msgid ""
 "Counted from stored requests, which are sampled: the figures are lower than "
 "the traffic."
 msgstr ""
+"Räknat från sparade förfrågningar, som är ett stickprov: siffrorna är lägre "
+"än den faktiska trafiken."
 
 msgid "Filter by severity"
-msgstr ""
+msgstr "Filtrera efter allvarlighetsgrad"
 
 msgid "Nothing suspicious in this range."
-msgstr ""
+msgstr "Inget misstänkt i det här intervallet."
 
 msgid "Requests by Status"
-msgstr ""
+msgstr "Förfrågningar efter status"
 
 msgid "Latency"
-msgstr ""
+msgstr "Latens"
 
 msgid "Data Transferred"
-msgstr ""
+msgstr "Överförda data"
 
 msgid "Findings over Time"
-msgstr ""
+msgstr "Upptäckter över tid"
 
 msgid "Busiest Sites"
-msgstr ""
+msgstr "Mest aktiva webbplatser"
 
 msgid "Busiest Clients"
-msgstr ""
+msgstr "Mest aktiva klienter"
 
 msgid "Busiest Routes"
-msgstr ""
+msgstr "Mest aktiva rutter"
 
 msgid "Busiest Upstreams"
-msgstr ""
+msgstr "Mest aktiva upstreams"
 
 msgid "Busiest Countries"
-msgstr ""
+msgstr "Mest aktiva länder"
 
 msgid "Busiest User Agents"
-msgstr ""
+msgstr "Mest aktiva user agents"
 
 msgid "Rank the busiest by"
-msgstr ""
+msgstr "Rangordna efter"
 
 msgid ""
 "Lists and pies count stored requests, which are sampled; traffic over time "
 "and per site count every request."
 msgstr ""
+"Listor och cirkeldiagram räknar sparade förfrågningar, som är ett stickprov; "
+"trafik över tid och per webbplats räknar varje förfrågan."
 
 msgid "Traffic per Site"
-msgstr ""
+msgstr "Trafik per webbplats"
 
 msgid "Requests per Site"
-msgstr ""
+msgstr "Förfrågningar per webbplats"
 
 msgid "Traffic by Site"
-msgstr ""
+msgstr "Trafik efter webbplats"
 
 msgid "Methods"
-msgstr ""
+msgstr "Metoder"
 
 msgid "Countries"
-msgstr ""
+msgstr "Länder"
 
 msgid "TLS Protocols"
-msgstr ""
+msgstr "TLS-protokoll"
 
 msgid "Server Ports"
-msgstr ""
+msgstr "Serverportar"
 
 msgid "Kind"
-msgstr ""
+msgstr "Typ"
 
 msgid "Method"
 msgstr "Metod"
 
 msgid "Path contains"
-msgstr ""
+msgstr "Sökvägen innehåller"
 
 msgid "TLS Protocol"
-msgstr ""
+msgstr "TLS-protokoll"
 
 msgid "Server Port"
-msgstr ""
+msgstr "Serverport"
 
 msgid "Rule"
-msgstr ""
+msgstr "Regel"
 
 msgid "Category"
-msgstr ""
+msgstr "Kategori"
 
 msgid "With Findings"
-msgstr ""
+msgstr "Med upptäckter"
 
 msgid "Slower Than (ms)"
-msgstr ""
+msgstr "Långsammare än (ms)"
 
 msgid "Larger Than"
-msgstr ""
+msgstr "Större än"
 
 msgid "Critical"
-msgstr ""
+msgstr "Kritisk"
 
 msgid "None"
 msgstr "Inga"
 
 msgid "Injection"
-msgstr ""
+msgstr "Injektion"
 
 msgid "Path Traversal"
-msgstr ""
+msgstr "Sökvägstraversering"
 
 msgid "Cross-Site Scripting"
-msgstr ""
+msgstr "Cross-site scripting"
 
 msgid "Probing"
-msgstr ""
+msgstr "Sondering"
 
 msgid "Scanner"
-msgstr ""
+msgstr "Skanner"
 
 msgid "Abuse"
-msgstr ""
+msgstr "Missbruk"
 
 msgid "Availability"
-msgstr ""
+msgstr "Tillgänglighet"
 
 msgid "Loopback"
-msgstr ""
+msgstr "Loopback"
 
 msgid "Internal"
-msgstr ""
+msgstr "Intern"
 
 msgid "VPN / CGNAT"
-msgstr ""
+msgstr "VPN / CGNAT"
 
 msgid "Link-local"
-msgstr ""
+msgstr "Länklokal"
 
 msgid "Duration (ms)"
-msgstr ""
+msgstr "Varaktighet (ms)"
 
 msgid "Sent (bytes)"
-msgstr ""
+msgstr "Skickat (byte)"
 
 msgid "Received (bytes)"
-msgstr ""
+msgstr "Mottaget (byte)"
 
 msgid "Severity (1 info – 5 critical)"
-msgstr ""
+msgstr "Allvarlighetsgrad (1 information – 5 kritisk)"
 
 msgid "is"
-msgstr ""
+msgstr "är"
 
 msgid "is not"
-msgstr ""
+msgstr "är inte"
 
 msgid "contains"
-msgstr ""
+msgstr "innehåller"
 
 msgid "does not contain"
-msgstr ""
+msgstr "innehåller inte"
 
 msgid "starts with"
-msgstr ""
+msgstr "börjar med"
 
 msgid "ends with"
-msgstr ""
+msgstr "slutar med"
 
 msgid "is one of"
-msgstr ""
+msgstr "är någon av"
 
 msgid "is none of"
-msgstr ""
+msgstr "är ingen av"
 
 msgid "or"
-msgstr ""
+msgstr "eller"
 
 msgid "and"
-msgstr ""
+msgstr "och"
 
 msgid "Please input your E-mail!"
 msgstr "Ange din e-postadress"
@@ -11652,6 +11736,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"Målnoden omdirigerar till en annan adress. Kontrollera nodens URL och spara "
+"dess slutliga adress innan du försöker igen."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "Målnoden returnerade ett ogiltigt parkopplingssvar."
@@ -12268,12 +12354,14 @@ msgid "Terminal Start Command"
 msgstr "Startkommando för terminal"
 
 msgid "Enable Traffic Inspection"
-msgstr ""
+msgstr "Aktivera trafikövervakning"
 
 msgid ""
 "Starts the receiver. Choose the sites to inspect under Intelligence, "
 "Coverage."
 msgstr ""
+"Startar mottagaren. Välj vilka webbplatser som ska övervakas under "
+"Trafikinsikter > Täckning."
 
 msgid "Listen Address"
 msgstr "Lyssningsadress"
@@ -12282,36 +12370,38 @@ msgid "Database"
 msgstr "Databas"
 
 msgid "Country Lookup"
-msgstr ""
+msgstr "Landsuppslagning"
 
 msgid "Extra Request Headers"
-msgstr ""
+msgstr "Extra förfrågningshuvuden"
 
 msgid "Maximum Body Size"
-msgstr ""
+msgstr "Maximal storlek på förfrågningskroppen"
 
 msgid "Keep Requests"
-msgstr ""
+msgstr "Behåll förfrågningar"
 
 msgid "Keep Findings and Summaries"
-msgstr ""
+msgstr "Behåll upptäckter och sammanfattningar"
 
 msgid "Maximum Database Size"
-msgstr ""
+msgstr "Maximal databasstorlek"
 
 msgid "Stored Requests per Second"
-msgstr ""
+msgstr "Sparade förfrågningar per sekund"
 
 msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
+"”Observera” registrerar och poängsätter bara; ”Verkställ” blockerar även "
+"riskfyllda klienter och är experimentellt."
 
 msgid "Block at Risk Score"
-msgstr ""
+msgstr "Blockera vid riskpoäng"
 
 msgid "Block For"
-msgstr ""
+msgstr "Blockeringstid"
 
 msgid "Enable Logrotate"
 msgstr "Aktivera Logrotate"
@@ -13938,9 +14028,11 @@ msgid ""
 "Traffic inspection: what nginx sends, how long it is kept, and whether risky "
 "clients are blocked."
 msgstr ""
+"Trafikövervakning: vad Nginx skickar, hur länge det sparas och om riskfyllda "
+"klienter blockeras."
 
 msgid "Go to intelligence"
-msgstr ""
+msgstr "Gå till Trafikinsikter"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -14179,13 +14271,13 @@ msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "För användare i Kina: https://cloud.nginxui.com/"
 
 msgid "Observe"
-msgstr ""
+msgstr "Observera"
 
 msgid "Enforce (experimental)"
-msgstr ""
+msgstr "Verkställ (experimentellt)"
 
 msgid "Traffic Inspection"
-msgstr ""
+msgstr "Trafikövervakning"
 
 msgid ""
 "Nginx sends each request of the inspected sites, and each session of the "
@@ -14193,62 +14285,80 @@ msgid ""
 "and nothing is indexed. Requests are checked for attacks and kept in a "
 "database of their own that is pruned and vacuumed automatically."
 msgstr ""
+"Nginx skickar varje förfrågan för de övervakade webbplatserna, och varje "
+"session för de streams som övervakas, till Nginx UI via syslog. Inget skrivs "
+"till loggfiler och inget indexeras. Förfrågningar kontrolleras för attacker "
+"och sparas i en egen databas som gallras och komprimeras automatiskt."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
+"UDP-adressen som Nginx skickar till. Den får bara kunna nås från Nginx."
 
 msgid "inspect.db next to app.ini"
-msgstr ""
+msgstr "inspect.db bredvid app.ini"
 
 msgid ""
 "Adds the country of the client to every request, from the country database "
 "built into Nginx UI."
 msgstr ""
+"Lägger till klientens land i varje förfrågan, från landsdatabasen som är "
+"inbyggd i Nginx UI."
 
 msgid "Capture"
-msgstr ""
+msgstr "Insamling"
 
 msgid ""
 "What nginx sends besides the request line, the status, the timing and the "
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
+"Vad Nginx skickar utöver förfrågningsraden, statusen, tiderna samt TLS- och "
+"upstream-uppgifterna. Kända autentiseringsuppgifter ersätts innan något "
+"sparas."
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
-msgstr ""
+msgstr "Huvuden som ska registreras utöver de vanliga, t.ex. X-Api-Version."
 
 msgid "Header names"
-msgstr ""
+msgstr "Namn på huvuden"
 
 msgid ""
 "Off by default. Stores the body of uploads and form posts, never of "
 "responses."
 msgstr ""
+"Av som standard. Sparar innehållet i uppladdningar och skickade formulär, "
+"aldrig i svar."
 
 msgid ""
 "Needs $request_body in the inspection log format: turn on Request Body "
 "above. A longer body is cut to this size, not skipped. Bodies over "
 "client_body_buffer_size arrive empty."
 msgstr ""
+"Kräver $request_body i övervakningens loggformat: slå på Förfrågningskropp "
+"ovan. En längre kropp kortas av till den här storleken, den hoppas inte "
+"över. Kroppar som är större än client_body_buffer_size kommer fram tomma."
 
 msgid "Bytes"
-msgstr ""
+msgstr "Byte"
 
 msgid ""
 "The summaries count every request. Single requests are stored up to the rate "
 "below; requests with a finding or a server error are stored up to ten times "
 "that."
 msgstr ""
+"Sammanfattningarna räknar varje förfrågan. Enskilda förfrågningar sparas upp "
+"till takten nedan; förfrågningar med en upptäckt eller ett serverfel sparas "
+"upp till tio gånger den takten."
 
 msgid "Hours"
-msgstr ""
+msgstr "Timmar"
 
 msgid "When the file grows past it, the oldest requests are removed first."
-msgstr ""
+msgstr "När filen blir större än så tas de äldsta förfrågningarna bort först."
 
 msgid "Blocking"
-msgstr ""
+msgstr "Blockering"
 
 msgid ""
 "Observe only records and scores. Enforce also blocks a client whose risk "
@@ -14256,29 +14366,43 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
+"”Observera” registrerar och poängsätter bara. ”Verkställ” blockerar även en "
+"klient vars riskpoäng når tröskelvärdet. Blockeringarna når Nginx via "
+"blockeringslistkällan för blockeringar från trafikövervakningen; lokala och "
+"privata adresser samt adresser på tillåtelselistan blockeras aldrig "
+"automatiskt."
 
 msgid "Ordinary visitors can be blocked by mistake"
-msgstr ""
+msgstr "Vanliga besökare kan blockeras av misstag"
 
 msgid ""
 "Automatic blocking is experimental. Another website can make the browser of "
 "a visitor send requests that look like attacks, and everybody behind a "
 "shared address is blocked together."
 msgstr ""
+"Automatisk blockering är experimentell. En annan webbplats kan få en "
+"besökares webbläsare att skicka förfrågningar som ser ut som attacker, och "
+"alla bakom en delad adress blockeras tillsammans."
 
 msgid ""
 "To unblock somebody, remove the block under Intelligence, Blocks, and add an "
 "exception there so that it does not happen again. Going back to Observe "
 "stops new blocks; the present ones last until they end or are removed."
 msgstr ""
+"För att avblockera någon tar du bort blockeringen under Trafikinsikter > "
+"Blockeringar och lägger till ett undantag där så att det inte händer igen. "
+"Att gå tillbaka till ”Observera” stoppar nya blockeringar; de befintliga "
+"gäller tills de upphör eller tas bort."
 
 msgid "Open blocks"
-msgstr ""
+msgstr "Öppna blockeringar"
 
 msgid ""
 "A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
 "every hour."
 msgstr ""
+"En kritisk upptäckt ger 20 poäng, en hög 10 och en medelhög 5. Poängen "
+"halveras varje timme."
 
 msgid "Minutes"
 msgstr "Minuter"
@@ -14937,7 +15061,7 @@ msgid "Automatically extracted from server_name"
 msgstr "Hämtas automatiskt från server_name"
 
 msgid "No name in server_name belongs to this domain"
-msgstr ""
+msgstr "Inget namn i server_name tillhör den här domänen"
 
 msgid "IP Address / Target"
 msgstr "IP-adress / Mål"
@@ -15429,15 +15553,17 @@ msgstr ""
 "certifikat, "
 
 msgid "DNS record linked: %{names}"
-msgstr ""
+msgstr "DNS-post kopplad: %{names}"
 
 msgid ""
 "DNS record linked. The configuration text was not changed. Add to "
 "server_name: %{names}"
 msgstr ""
+"DNS-post kopplad. Konfigurationstexten ändrades inte. Lägg till i "
+"server_name: %{names}"
 
 msgid "DNS record linked. Added to server_name: %{names}"
-msgstr ""
+msgstr "DNS-post kopplad. Tillagt i server_name: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNS-posten återskapades"

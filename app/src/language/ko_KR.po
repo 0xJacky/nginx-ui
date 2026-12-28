@@ -1533,12 +1533,14 @@ msgstr ""
 "는 사이트를 이 경로로 지정하세요"
 
 msgid "Old Certificate Not Revoked"
-msgstr ""
+msgstr "이전 인증서가 폐기되지 않음"
 
 msgid ""
 "The new certificate %{name} was issued, but the old one could not be revoked "
 "and may stay valid until it expires: %{error}"
 msgstr ""
+"새 인증서 %{name}이(가) 발급되었지만 이전 인증서를 폐기하지 못했습니다. 만료"
+"될 때까지 계속 유효할 수 있습니다: %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "인증서 동기화 오류"
@@ -3186,20 +3188,24 @@ msgid ""
 "The revocation stopped because of an internal error, see the log of Nginx "
 "UI; the certificate may still be valid"
 msgstr ""
+"내부 오류로 인해 폐기가 중단되었습니다. Nginx UI 로그를 확인하세요. 인증서가 "
+"아직 유효할 수 있습니다"
 
 msgid ""
 "The database of Nginx UI holds no copy of the certificate, so it cannot be "
 "revoked"
-msgstr ""
+msgstr "Nginx UI 데이터베이스에 인증서 사본이 없어 폐기할 수 없습니다"
 
 msgid ""
 "The renewal stopped because of an internal error, see the log of Nginx UI"
-msgstr ""
+msgstr "내부 오류로 인해 갱신이 중단되었습니다. Nginx UI 로그를 확인하세요"
 
 msgid ""
 "Sending the certificate to the nodes stopped because of an internal error, "
 "see the log of Nginx UI"
 msgstr ""
+"내부 오류로 인해 노드로의 인증서 전송이 중단되었습니다. Nginx UI 로그를 확인"
+"하세요"
 
 msgid "Path is not under the nginx conf dir"
 msgstr "경로가 Nginx 설정 디렉터리 안에 없습니다"
@@ -3555,39 +3561,41 @@ msgid "Not implemented"
 msgstr "구현되지 않음"
 
 msgid "Not an address or network that can be blocked"
-msgstr ""
+msgstr "차단할 수 있는 주소 또는 네트워크가 아닙니다"
 
 msgid "The network contains your own address"
-msgstr ""
+msgstr "이 네트워크에는 사용자 본인의 주소가 포함되어 있습니다"
 
 msgid "The network contains the loopback address"
-msgstr ""
+msgstr "이 네트워크에는 루프백 주소가 포함되어 있습니다"
 
 msgid "Not a two-letter country code"
-msgstr ""
+msgstr "두 글자 국가 코드가 아닙니다"
 
 msgid "Country blocks need the GeoLite database, download it first"
 msgstr ""
+"국가를 차단하려면 GeoLite 데이터베이스가 필요합니다. 먼저 다운로드하세요"
 
 msgid "The address or network is in the exceptions"
-msgstr ""
+msgstr "이 주소 또는 네트워크는 예외에 등록되어 있습니다"
 
 msgid ""
 "Traffic inspection is not running, enable it in the inspect section of the "
 "settings"
 msgstr ""
+"트래픽 검사가 실행되고 있지 않습니다. 설정의 inspect 섹션에서 활성화하세요"
 
 msgid "The event is not, or no longer, stored"
-msgstr ""
+msgstr "이 이벤트는 저장되지 않았거나 이미 삭제되었습니다"
 
 msgid "Invalid filter"
-msgstr ""
+msgstr "잘못된 필터"
 
 msgid "Unknown dimension"
-msgstr ""
+msgstr "알 수 없는 측정기준"
 
 msgid "Paths and user agents of requests are only shown to administrators"
-msgstr ""
+msgstr "요청의 경로와 User Agent는 관리자에게만 표시됩니다"
 
 msgid "Code completion is not enabled"
 msgstr "코드 완성이 활성화되어 있지 않습니다"
@@ -3675,6 +3683,8 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"원격 노드에 있는 플러그인의 HTTP 엔드포인트에는 서비스 토큰을 사용할 수 없습"
+"니다. 해당 노드의 자체 서비스 토큰을 사용하여 노드를 직접 호출하세요"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4025,6 +4035,8 @@ msgid ""
 "DNS credential belongs to a different plugin; confirm the current provider "
 "in the credential editor"
 msgstr ""
+"DNS 자격 증명이 다른 플러그인에 속해 있습니다. 자격 증명 편집기에서 현재 공급"
+"자를 확인하세요"
 
 msgid "Plugin marketplace is disabled"
 msgstr "플러그인 마켓플레이스가 비활성화되어 있습니다"
@@ -5375,11 +5387,13 @@ msgid ""
 "The certificate was renewed or issued again after you asked to revoke it, so "
 "nothing was revoked or deleted. Check the certificate before you try again."
 msgstr ""
+"폐기를 요청한 후 인증서가 갱신되거나 다시 발급되어 아무것도 폐기되거나 삭제되"
+"지 않았습니다. 다시 시도하기 전에 인증서를 확인하세요."
 
 msgid ""
 "The certificate was revoked, but it is being issued again, so its record was "
 "kept"
-msgstr ""
+msgstr "인증서가 폐기되었지만 다시 발급되는 중이므로 레코드는 유지되었습니다"
 
 msgid ""
 "The domain has DNS address records, but the local addresses of this server "
@@ -5550,6 +5564,8 @@ msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
 "revoked and may stay valid until it expires: %{error}"
 msgstr ""
+"[Nginx UI] 새 인증서가 발급되었지만 이전 인증서를 폐기하지 못했습니다. 만료"
+"될 때까지 계속 유효할 수 있습니다: %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] 인증서 개인 키를 디스크에 기록 중"
@@ -6004,7 +6020,7 @@ msgid "Ingresses"
 msgstr "Ingresses"
 
 msgid "Intelligence"
-msgstr ""
+msgstr "인텔리전스"
 
 msgid "Overview"
 msgstr "개요"
@@ -6013,19 +6029,19 @@ msgid "Traffic"
 msgstr "트래픽"
 
 msgid "Events"
-msgstr ""
+msgstr "이벤트"
 
 msgid "Findings"
-msgstr ""
+msgstr "탐지 결과"
 
 msgid "Clients"
-msgstr ""
+msgstr "클라이언트"
 
 msgid "Coverage"
 msgstr "적용 범위"
 
 msgid "Blocks"
-msgstr ""
+msgstr "차단"
 
 msgid "Namespaces"
 msgstr "Namespaces"
@@ -8714,22 +8730,25 @@ msgid "You can also add a monitor for any other URL."
 msgstr "다른 URL에 대한 모니터를 추가할 수도 있습니다."
 
 msgid "the built-in provider"
-msgstr ""
+msgstr "기본 제공 공급자"
 
 msgid "Confirm DNS provider ownership change"
-msgstr ""
+msgstr "DNS 공급자 소유자 변경 확인"
 
 msgid ""
 "The provider is now owned by %{owner}. Confirming allows it to use the "
 "credentials stored here."
 msgstr ""
+"이 공급자의 현재 소유자는 %{owner}입니다. 확인하면 이 공급자가 여기에 저장된 "
+"자격 증명을 사용할 수 있게 됩니다."
 
 msgid "Confirm DNS provider for the first time"
-msgstr ""
+msgstr "DNS 공급자 최초 확인"
 
 msgid ""
 "Confirm %{owner} as the provider allowed to use the credentials stored here."
 msgstr ""
+"%{owner}이(가) 여기에 저장된 자격 증명을 사용하도록 허용할지 확인하세요."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -8945,10 +8964,10 @@ msgid "Interval (seconds)"
 msgstr "간격 (초)"
 
 msgid "Failed to load DNS credential"
-msgstr ""
+msgstr "DNS 자격 증명을 불러오지 못했습니다"
 
 msgid "Confirm"
-msgstr ""
+msgstr "확인"
 
 msgid "DNS Credentials"
 msgstr "DNS 자격 증명"
@@ -9661,170 +9680,174 @@ msgid "No ingress matches the filter"
 msgstr "필터와 일치하는 Ingress가 없습니다"
 
 msgid "Only administrators can filter by path and user agent"
-msgstr ""
+msgstr "경로와 User Agent로는 관리자만 필터링할 수 있습니다"
 
 msgid "Remove that filter above to see the traffic."
-msgstr ""
+msgstr "트래픽을 보려면 위에서 해당 필터를 제거하세요."
 
 msgid "24 hours"
-msgstr ""
+msgstr "24시간"
 
 msgid "30 days"
 msgstr "30일"
 
 msgid "Until removed"
-msgstr ""
+msgstr "제거할 때까지"
 
 msgid "Block"
-msgstr ""
+msgstr "차단"
 
 msgid "Address or network"
-msgstr ""
+msgstr "주소 또는 네트워크"
 
 msgid "Country"
-msgstr ""
+msgstr "국가"
 
 msgid ""
 "Blocking countries needs the GeoLite database, which can be downloaded in "
 "the preferences."
 msgstr ""
+"국가를 차단하려면 GeoLite 데이터베이스가 필요하며, 환경설정에서 다운로드할 "
+"수 있습니다."
 
 msgid "Country code"
-msgstr ""
+msgstr "국가 코드"
 
 msgid "Two letters, such as DE or US."
-msgstr ""
+msgstr "DE 또는 US와 같은 두 글자."
 
 msgid "Duration"
-msgstr ""
+msgstr "지속 시간"
 
 msgid "Time format"
-msgstr ""
+msgstr "시간 형식"
 
 msgid "Date format"
-msgstr ""
+msgstr "날짜 형식"
 
 msgid "Columns"
-msgstr ""
+msgstr "열"
 
 msgid "Move left"
-msgstr ""
+msgstr "왼쪽으로 이동"
 
 msgid "Move right"
-msgstr ""
+msgstr "오른쪽으로 이동"
 
 msgid "Drag a header edge to resize."
-msgstr ""
+msgstr "헤더 가장자리를 끌어 너비를 조정하세요."
 
 msgid "Table settings"
-msgstr ""
+msgstr "표 설정"
 
 msgid "All (and)"
-msgstr ""
+msgstr "모두(AND)"
 
 msgid "Any (or)"
-msgstr ""
+msgstr "하나 이상(OR)"
 
 msgid "Comma-separated values"
-msgstr ""
+msgstr "쉼표로 구분된 값"
 
 msgid "e.g. 404 or 4xx"
-msgstr ""
+msgstr "예: 404 또는 4xx"
 
 msgid "A number"
-msgstr ""
+msgstr "숫자"
 
 msgid "Filter conditions"
-msgstr ""
+msgstr "필터 조건"
 
 msgid "Match"
-msgstr ""
+msgstr "다음 그룹을"
 
 msgid "of these groups"
-msgstr ""
+msgstr "충족"
 
 msgid "Group %{n}: match"
-msgstr ""
+msgstr "그룹 %{n}: 충족할 조건"
 
 msgid "Remove group"
-msgstr ""
+msgstr "그룹 제거"
 
 msgid "Remove condition"
-msgstr ""
+msgstr "조건 제거"
 
 msgid "Add condition"
-msgstr ""
+msgstr "조건 추가"
 
 msgid "Add group"
-msgstr ""
+msgstr "그룹 추가"
 
 msgid "Clear conditions"
-msgstr ""
+msgstr "조건 지우기"
 
 msgid "Could not copy"
-msgstr ""
+msgstr "복사할 수 없습니다"
 
 msgid "Copy %{value}"
-msgstr ""
+msgstr "%{value} 복사"
 
 msgid "Transferring"
-msgstr ""
+msgstr "전송 중"
 
 msgid "The bytes of each minute, a long download counted over the time it ran"
-msgstr ""
+msgstr "분당 바이트 수. 긴 다운로드는 진행된 시간에 나누어 집계합니다"
 
 msgid "Completed"
-msgstr ""
+msgstr "완료"
 
 msgid "The whole size of the requests that ended in each minute"
-msgstr ""
+msgstr "각 1분 동안 종료된 요청의 전체 크기"
 
 msgid "Request"
 msgstr "요청"
 
 msgid "Copy as JSON"
-msgstr ""
+msgstr "JSON으로 복사"
 
 msgid "This request is no longer stored"
-msgstr ""
+msgstr "이 요청은 더 이상 저장되어 있지 않습니다"
 
 msgid ""
 "Requests are kept for the retention set in the preferences; their findings "
 "and summaries stay longer."
 msgstr ""
+"요청은 환경설정에서 지정한 보존 기간 동안 보관됩니다. 탐지 결과와 요약은 더 "
+"오래 보관됩니다."
 
 msgid "This client"
-msgstr ""
+msgstr "이 클라이언트"
 
 msgid "This host"
-msgstr ""
+msgstr "이 호스트"
 
 msgid "Add this client to the exceptions, so that it is never blocked"
-msgstr ""
+msgstr "이 클라이언트를 예외에 추가하여 절대 차단되지 않도록 합니다"
 
 msgid "Never block"
-msgstr ""
+msgstr "차단 안 함"
 
 msgid "Block client"
-msgstr ""
+msgstr "클라이언트 차단"
 
 msgid "Session"
-msgstr ""
+msgstr "세션"
 
 msgid "Client"
 msgstr "클라이언트"
 
 msgid "Proxy Protocol"
-msgstr ""
+msgstr "Proxy Protocol"
 
 msgid "Used"
-msgstr ""
+msgstr "사용"
 
 msgid "URL"
 msgstr "URL"
 
 msgid "Request Size"
-msgstr ""
+msgstr "요청 크기"
 
 msgid "Referer"
 msgstr "Referer"
@@ -9833,424 +9856,456 @@ msgid "Authentication"
 msgstr "인증"
 
 msgid "Request ID"
-msgstr ""
+msgstr "요청 ID"
 
 msgid "Connection"
 msgstr "연결"
 
 msgid "request %{n}"
-msgstr ""
+msgstr "%{n}번째 요청"
 
 msgid "Transport"
-msgstr ""
+msgstr "전송 프로토콜"
 
 msgid "Received"
-msgstr ""
+msgstr "수신"
 
 msgid "SNI (preread)"
-msgstr ""
+msgstr "SNI(preread)"
 
 msgid "ALPN (preread)"
-msgstr ""
+msgstr "ALPN(preread)"
 
 msgid "Cipher"
-msgstr ""
+msgstr "암호화 스위트"
 
 msgid "SNI"
-msgstr ""
+msgstr "SNI"
 
 msgid "Session Reused"
-msgstr ""
+msgstr "세션 재사용"
 
 msgid "Connect"
-msgstr ""
+msgstr "연결"
 
 msgid "First Header"
-msgstr ""
+msgstr "첫 헤더"
 
 msgid "First Byte"
-msgstr ""
+msgstr "첫 바이트"
 
 msgid "Response"
-msgstr ""
+msgstr "응답"
 
 msgid "Request Headers"
-msgstr ""
+msgstr "요청 헤더"
 
 msgid "Response Headers"
-msgstr ""
+msgstr "응답 헤더"
 
 msgid "Cut to the maximum body size. Findings cover the part shown."
 msgstr ""
+"최대 본문 크기로 잘렸습니다. 탐지 결과는 표시된 부분만 대상으로 합니다."
 
 msgid "Truncated"
-msgstr ""
+msgstr "잘림"
 
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
-msgstr ""
+msgstr "헤더, 쿼리 문자열 및 본문의 자격 증명은 저장되기 전에 대체됩니다."
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] ""
+msgstr[0] "예외를 추가하고 그 범위에 속한 차단 %{n}개를 제거했습니다"
 
 msgid "Exception added"
-msgstr ""
+msgstr "예외를 추가했습니다"
 
 msgid "Add exception"
-msgstr ""
+msgstr "예외 추가"
 
 msgid ""
 "Never blocked, also inside a blocked network or country. Blocks inside it "
 "are removed."
 msgstr ""
+"차단된 네트워크나 국가에 속해 있더라도 절대 차단되지 않습니다. 이 범위에 속"
+"한 차단은 제거됩니다."
 
 msgid "CSV"
-msgstr ""
+msgstr "CSV"
 
 msgid "TSV"
-msgstr ""
+msgstr "TSV"
 
 msgid "JSON"
-msgstr ""
+msgstr "JSON"
 
 msgid "NDJSON (one object a line)"
-msgstr ""
+msgstr "NDJSON(한 줄에 객체 하나)"
 
 msgid "Up to %{n} rows"
-msgstr ""
+msgstr "최대 %{n}행"
 
 msgid "The filters come first, then the rows."
-msgstr ""
+msgstr "필터가 먼저 나오고 그다음에 행이 나옵니다."
 
 msgid "The first line holds the filters."
-msgstr ""
+msgstr "첫 번째 줄에 필터가 들어 있습니다."
 
 msgid "Choose JSON to keep the filters with the rows."
-msgstr ""
+msgstr "필터를 행과 함께 저장하려면 JSON을 선택하세요."
 
 msgid "Could not export"
-msgstr ""
+msgstr "내보낼 수 없습니다"
 
 msgid "Format"
-msgstr ""
+msgstr "형식"
 
 msgid "Rows"
-msgstr ""
+msgstr "행 수"
 
 msgid "The stored requests the filters match, in the order of the table."
-msgstr ""
+msgstr "필터와 일치하는 저장된 요청(표의 정렬 순서)."
 
 msgid "The stored rows the filters match, newest first."
-msgstr ""
+msgstr "필터와 일치하는 저장된 행(최신순)."
 
 msgid "Export"
-msgstr ""
+msgstr "내보내기"
 
 msgid "Any severity"
-msgstr ""
+msgstr "모든 심각도"
 
 msgid "Time range"
 msgstr "시간 범위"
 
 msgid "Field to search"
-msgstr ""
+msgstr "검색할 필드"
 
 msgid "e.g. example.com, 5xx"
-msgstr ""
+msgstr "예: example.com, 5xx"
 
 msgid "e.g. example.com, 5xx, /admin"
-msgstr ""
+msgstr "예: example.com, 5xx, /admin"
 
 msgid "Search value"
-msgstr ""
+msgstr "검색 값"
 
 msgid "Minimum Severity"
-msgstr ""
+msgstr "최소 심각도"
 
 msgid "With findings only"
-msgstr ""
+msgstr "탐지 결과가 있는 항목만"
 
 msgid "Reset filters"
-msgstr ""
+msgstr "필터 초기화"
 
 msgid "Filtered by"
-msgstr ""
+msgstr "적용된 필터"
 
 msgid "Traffic inspection is turned off"
-msgstr ""
+msgstr "트래픽 검사가 꺼져 있습니다"
 
 msgid ""
 "Turn it on in the preferences. Nginx then sends every request of the sites "
 "you choose to Nginx UI, without writing log files."
 msgstr ""
+"환경설정에서 켜세요. 그러면 Nginx가 선택한 사이트의 모든 요청을 로그 파일에 "
+"기록하지 않고 Nginx UI로 보냅니다."
 
 msgid "Open preferences"
-msgstr ""
+msgstr "환경설정 열기"
 
 msgid "Requests could not be stored"
-msgstr ""
+msgstr "저장하지 못한 요청이 있습니다"
 
 msgid "Traffic inspection is not running"
-msgstr ""
+msgstr "트래픽 검사가 실행되고 있지 않습니다"
 
 msgid "No traffic received yet"
-msgstr ""
+msgstr "아직 수신된 트래픽이 없습니다"
 
 msgid ""
 "Choose the sites and streams to inspect. Their requests appear here as soon "
 "as nginx serves them."
 msgstr ""
+"검사할 사이트와 스트림을 선택하세요. Nginx가 요청을 처리하는 즉시 여기에 표시"
+"됩니다."
 
 msgid "Choose sites"
-msgstr ""
+msgstr "사이트 선택"
 
 msgid "Some traffic was not counted"
-msgstr ""
+msgstr "일부 트래픽이 집계되지 않았습니다"
 
 msgid ""
 "Nginx sent more than Nginx UI could read at times: %{n} requests since "
 "inspection started are missing from every figure. Your sites were not slowed "
 "down."
 msgstr ""
+"Nginx가 Nginx UI에서 읽을 수 있는 양보다 많은 데이터를 보낸 때가 있었습니다. "
+"검사가 시작된 이후 요청 %{n}건이 모든 수치에서 누락되었습니다. 사이트 속도는 "
+"느려지지 않았습니다."
 
 msgid "Largest Requests"
-msgstr ""
+msgstr "크기가 큰 요청"
 
 msgid "Could not load"
-msgstr ""
+msgstr "불러올 수 없습니다"
 
 msgid "Show more"
-msgstr ""
+msgstr "더 보기"
 
 msgid "No data in this range"
-msgstr ""
+msgstr "이 기간에 데이터가 없습니다"
 
 msgid "Filter by %{value}"
-msgstr ""
+msgstr "%{value}(으)로 필터링"
 
 msgid "%{n} selected"
 msgid_plural "%{n} selected"
-msgstr[0] ""
+msgstr[0] "%{n}개 선택됨"
 
 msgid "(none)"
-msgstr ""
+msgstr "(없음)"
 
 msgid "Other"
-msgstr ""
+msgstr "기타"
 
 msgid "Average"
-msgstr ""
+msgstr "평균"
 
 msgid "95th percentile"
-msgstr ""
+msgstr "95번째 백분위수"
 
 msgid "Sent"
-msgstr ""
+msgstr "송신"
 
 msgid "%{n} request"
 msgid_plural "%{n} requests"
-msgstr[0] ""
+msgstr[0] "요청 %{n}건"
 
 msgid "5xx"
-msgstr ""
+msgstr "5xx"
 
 msgid "4xx"
-msgstr ""
+msgstr "4xx"
 
 msgid "Flagged"
-msgstr ""
+msgstr "탐지됨"
 
 msgid "avg"
-msgstr ""
+msgstr "평균"
 
 msgid "%{n} client"
 msgid_plural "%{n} clients"
-msgstr[0] ""
+msgstr[0] "클라이언트 %{n}개"
 
 msgid "Copied %{n} row"
 msgid_plural "Copied %{n} rows"
-msgstr[0] ""
+msgstr[0] "%{n}개 행을 복사했습니다"
 
 msgid "Time (%{example})"
-msgstr ""
+msgstr "시간(%{example})"
 
 msgid "Date and time (%{example})"
-msgstr ""
+msgstr "날짜 및 시간(%{example})"
 
 msgid "12-hour (%{example})"
-msgstr ""
+msgstr "12시간제(%{example})"
 
 msgid "Relative (5 minutes ago)"
-msgstr ""
+msgstr "상대 시간(5분 전)"
 
 msgid "UTC (%{example})"
-msgstr ""
+msgstr "UTC(%{example})"
 
 msgid ""
 "Traffic, errors, latency and findings over time, with the top hosts, paths, "
 "clients and countries. Click any value to drill in."
 msgstr ""
+"시간에 따른 트래픽, 오류, 지연 시간, 탐지 결과와 상위 호스트, 경로, 클라이언"
+"트, 국가를 보여 줍니다. 값을 클릭하면 자세히 볼 수 있습니다."
 
 msgid ""
 "Traffic overall and per site, the busiest sites, clients and routes, and "
 "shares by status, method, country and TLS."
 msgstr ""
+"전체 및 사이트별 트래픽, 트래픽이 많은 사이트, 클라이언트, 라우트와 상태, 메"
+"서드, 국가, TLS별 비중."
 
 msgid ""
 "Every inspected request with its headers, body, TLS and upstream timing, "
 "stored or live."
 msgstr ""
+"검사된 모든 요청을 헤더, 본문, TLS, 업스트림 타이밍과 함께 저장된 기록 또는 "
+"실시간으로 확인합니다."
 
 msgid ""
 "Injection, traversal, probing, scanners, floods and the other detections, "
 "with their evidence."
 msgstr ""
+"인젝션, 경로 순회, 탐색 시도, 스캐너, 플러드 및 기타 탐지 결과와 그 증거."
 
 msgid ""
 "Clients by risk score, what they triggered, and one click to block them."
 msgstr ""
+"위험 점수순 클라이언트와 해당 클라이언트가 트리거한 규칙을 확인하고, 클릭 한 "
+"번으로 차단합니다."
 
 msgid "Choose the sites and streams to inspect, without log files or indexing."
 msgstr ""
+"검사할 사이트와 스트림을 선택합니다. 로그 파일이나 색인이 필요하지 않습니다."
 
 msgid ""
 "Addresses, networks and countries denied by nginx, by hand or automatically "
 "in the enforce mode."
 msgstr ""
+"수동으로 또는 적용 모드에서 자동으로 추가되어 Nginx가 거부하는 주소, 네트워"
+"크 및 국가."
 
 msgid "Traffic inspection blocks"
-msgstr ""
+msgstr "트래픽 검사 차단"
 
 msgid "Block removed"
-msgstr ""
+msgstr "차단을 제거했습니다"
 
 msgid "Origin"
-msgstr ""
+msgstr "추가 방식"
 
 msgid "Since"
-msgstr ""
+msgstr "시작 시각"
 
 msgid "Ends"
-msgstr ""
+msgstr "종료 시각"
 
 msgid "Added"
-msgstr ""
+msgstr "추가 시각"
 
 msgid "Exception removed"
-msgstr ""
+msgstr "예외를 제거했습니다"
 
 msgid "Blocks are recorded but not enforced"
-msgstr ""
+msgstr "차단이 기록되지만 적용되지는 않습니다"
 
 msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
+"'트래픽 검사 차단' 차단 목록 소스를 사이트에 적용해야 Nginx가 이러한 클라이언"
+"트를 거부합니다."
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
-msgstr ""
+msgstr "'트래픽 검사 차단' 차단 목록 소스가 비활성화되어 있습니다."
 
 msgid ""
 "The blocklist source of traffic inspection blocks is not applied to any site "
 "yet."
 msgstr ""
+"'트래픽 검사 차단' 차단 목록 소스가 아직 어떤 사이트에도 적용되지 않았습니다."
 
 msgid "Enforce on sites"
-msgstr ""
+msgstr "사이트에 적용"
 
 msgid "Open blocklists"
-msgstr ""
+msgstr "차단 목록 열기"
 
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
-msgstr[0] ""
+msgstr[0] "사이트 %{n}개에 적용됨"
 
 msgid ""
 "Automatic blocking is experimental and can block ordinary visitors by "
 "mistake. Remove a block to let a client in again, and add an exception to "
 "keep it from being blocked."
 msgstr ""
+"자동 차단은 실험적 기능이며 일반 방문자를 실수로 차단할 수 있습니다. 클라이언"
+"트의 접근을 다시 허용하려면 차단을 제거하고, 앞으로 차단되지 않게 하려면 예외"
+"를 추가하세요."
 
 msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr ""
+msgstr "적용 모드: 자동 차단 켜짐(실험적)"
 
 msgid "Observe mode"
-msgstr ""
+msgstr "관찰 모드"
 
 msgid "Search address, country or reason"
-msgstr ""
+msgstr "주소, 국가 또는 사유 검색"
 
 msgid "Remove this block?"
-msgstr ""
+msgstr "이 차단을 제거하시겠습니까?"
 
 msgid "Exceptions"
-msgstr ""
+msgstr "예외"
 
 msgid ""
 "Clients that must always reach your sites, whatever they send. Nothing "
 "blocks them: not the enforce mode, not a block of a network or country "
 "around them."
 msgstr ""
+"무엇을 보내든 항상 사이트에 접근할 수 있어야 하는 클라이언트입니다. 적용 모드"
+"도, 해당 클라이언트가 속한 네트워크나 국가의 차단도 이들을 차단하지 않습니다."
 
 msgid "About exceptions"
-msgstr ""
+msgstr "예외 정보"
 
 msgid "No exceptions"
-msgstr ""
+msgstr "예외 없음"
 
 msgid "Remove this exception?"
-msgstr ""
+msgstr "이 예외를 제거하시겠습니까?"
 
 msgid "Risk Score"
-msgstr ""
+msgstr "위험 점수"
 
 msgid "Requests"
 msgstr "요청 수"
 
 msgid "Errors"
-msgstr ""
+msgstr "오류"
 
 msgid "Recent Rules"
-msgstr ""
+msgstr "최근 규칙"
 
 msgid "First Seen"
-msgstr ""
+msgstr "최초 확인"
 
 msgid "Last Seen"
-msgstr ""
+msgstr "마지막 확인"
 
 msgid "Clients by Risk"
-msgstr ""
+msgstr "위험도순 클라이언트"
 
 msgid "Search address or rule"
-msgstr ""
+msgstr "주소 또는 규칙 검색"
 
 msgid ""
 "Scores decay by half every hour. Clients are tracked since inspection "
 "started."
 msgstr ""
+"점수는 1시간마다 절반으로 줄어듭니다. 클라이언트는 검사가 시작된 이후부터 추"
+"적됩니다."
 
 msgid "%{n} file updated"
 msgid_plural "%{n} files updated"
-msgstr[0] ""
+msgstr[0] "파일 %{n}개를 업데이트했습니다"
 
 msgid "%{n} file could not be changed"
 msgid_plural "%{n} files could not be changed"
-msgstr[0] ""
+msgstr[0] "파일 %{n}개를 변경할 수 없습니다"
 
 msgid "Inspected"
-msgstr ""
+msgstr "검사 중"
 
 msgid "Partly inspected"
-msgstr ""
+msgstr "일부 검사 중"
 
 msgid "Not inspected"
-msgstr ""
+msgstr "검사 안 함"
 
 msgid "Inspection"
-msgstr ""
+msgstr "검사"
 
 msgid "Streams"
 msgstr "스트림"
@@ -10261,281 +10316,291 @@ msgid ""
 "logs are kept. Nginx is tested before each change and the change is undone "
 "when the test fails."
 msgstr ""
+"검사를 켜면 파일의 모든 서버 블록에 syslog access_log가 추가되며, 로그 형식"
+"은 처음 한 번 nginx.conf에 설치됩니다. 기존 로그는 유지됩니다. 변경할 때마다 "
+"먼저 Nginx를 테스트하고, 테스트에 실패하면 변경 사항을 되돌립니다."
 
 msgid "Search by name"
-msgstr ""
+msgstr "이름으로 검색"
 
 msgid "%{n} of %{total} inspected"
-msgstr ""
+msgstr "%{total}개 중 %{n}개 검사 중"
 
 msgid "Inspect selected"
-msgstr ""
+msgstr "선택 항목 검사"
 
 msgid "Stop inspecting selected"
-msgstr ""
+msgstr "선택 항목 검사 중지"
 
 msgid "Inspect %{name}"
-msgstr ""
+msgstr "%{name} 검사"
 
 msgid "Configure nginx by hand"
-msgstr ""
+msgstr "Nginx 수동 구성"
 
 msgid ""
 "For configuration Nginx UI does not manage, add the format to the http block "
 "of nginx.conf and the access_log to the server blocks:"
 msgstr ""
+"Nginx UI가 관리하지 않는 구성의 경우, nginx.conf의 http 블록에 형식을 추가하"
+"고 서버 블록에 access_log를 추가하세요:"
 
 msgid "Server block"
-msgstr ""
+msgstr "서버 블록"
 
 msgid "Streams take a format of their own in the stream block:"
-msgstr ""
+msgstr "스트림은 stream 블록에서 별도의 형식을 사용합니다:"
 
 msgid "Stream server block"
-msgstr ""
+msgstr "스트림 서버 블록"
 
 msgid "Finding"
-msgstr ""
+msgstr "탐지 결과"
 
 msgid ""
 "New requests appear at the top. Host, client and \"with findings only\" "
 "apply; other filters apply to stored requests."
 msgstr ""
+"새 요청은 맨 위에 표시됩니다. 호스트, 클라이언트 및 \"탐지 결과가 있는 항목만"
+"\" 필터가 적용되며, 다른 필터는 저장된 요청에 적용됩니다."
 
 msgid "%{n} not shown to keep up."
-msgstr ""
+msgstr "처리 속도를 맞추기 위해 %{n}건을 표시하지 않았습니다."
 
 msgid "Load more"
-msgstr ""
+msgstr "더 불러오기"
 
 msgid "Severity"
-msgstr ""
+msgstr "심각도"
 
 msgid "Evidence"
-msgstr ""
+msgstr "증거"
 
 msgid "Show these requests"
-msgstr ""
+msgstr "이 요청 보기"
 
 msgid "2xx Rate"
-msgstr ""
+msgstr "2xx 비율"
 
 msgid "Filter by 2xx"
-msgstr ""
+msgstr "2xx로 필터링"
 
 msgid "4xx Rate"
-msgstr ""
+msgstr "4xx 비율"
 
 msgid "Filter by 4xx"
-msgstr ""
+msgstr "4xx로 필터링"
 
 msgid "5xx Rate"
-msgstr ""
+msgstr "5xx 비율"
 
 msgid "Filter by 5xx"
-msgstr ""
+msgstr "5xx로 필터링"
 
 msgid "Show the clients"
-msgstr ""
+msgstr "클라이언트 보기"
 
 msgid "%{size} completed"
-msgstr ""
+msgstr "%{size} 완료"
 
 msgid "Largest responses first"
-msgstr ""
+msgstr "응답이 큰 순"
 
 msgid "Largest requests first, such as uploads"
-msgstr ""
+msgstr "업로드 등 요청이 큰 순"
 
 msgid "p95 Latency"
-msgstr ""
+msgstr "p95 지연 시간"
 
 msgid "Slowest requests first"
-msgstr ""
+msgstr "요청이 느린 순"
 
 msgid "Show these findings"
-msgstr ""
+msgstr "이 탐지 결과 보기"
 
 msgid ""
 "Counted from stored requests, which are sampled: the figures are lower than "
 "the traffic."
 msgstr ""
+"샘플링된 저장 요청을 기준으로 집계하므로 수치가 실제 트래픽보다 낮습니다."
 
 msgid "Filter by severity"
-msgstr ""
+msgstr "심각도로 필터링"
 
 msgid "Nothing suspicious in this range."
-msgstr ""
+msgstr "이 기간에 의심스러운 항목이 없습니다."
 
 msgid "Requests by Status"
-msgstr ""
+msgstr "상태별 요청 수"
 
 msgid "Latency"
-msgstr ""
+msgstr "지연 시간"
 
 msgid "Data Transferred"
-msgstr ""
+msgstr "데이터 전송량"
 
 msgid "Findings over Time"
-msgstr ""
+msgstr "탐지 결과 추이"
 
 msgid "Busiest Sites"
-msgstr ""
+msgstr "트래픽이 많은 사이트"
 
 msgid "Busiest Clients"
-msgstr ""
+msgstr "트래픽이 많은 클라이언트"
 
 msgid "Busiest Routes"
-msgstr ""
+msgstr "트래픽이 많은 라우트"
 
 msgid "Busiest Upstreams"
-msgstr ""
+msgstr "트래픽이 많은 업스트림"
 
 msgid "Busiest Countries"
-msgstr ""
+msgstr "트래픽이 많은 국가"
 
 msgid "Busiest User Agents"
-msgstr ""
+msgstr "트래픽이 많은 User Agent"
 
 msgid "Rank the busiest by"
-msgstr ""
+msgstr "순위 기준"
 
 msgid ""
 "Lists and pies count stored requests, which are sampled; traffic over time "
 "and per site count every request."
 msgstr ""
+"목록과 원형 차트는 샘플링된 저장 요청을 집계합니다. 트래픽 추이와 사이트별 트"
+"래픽은 모든 요청을 집계합니다."
 
 msgid "Traffic per Site"
-msgstr ""
+msgstr "사이트별 트래픽"
 
 msgid "Requests per Site"
-msgstr ""
+msgstr "사이트별 요청 수"
 
 msgid "Traffic by Site"
-msgstr ""
+msgstr "사이트별 트래픽 비중"
 
 msgid "Methods"
-msgstr ""
+msgstr "메서드"
 
 msgid "Countries"
-msgstr ""
+msgstr "국가"
 
 msgid "TLS Protocols"
-msgstr ""
+msgstr "TLS 프로토콜"
 
 msgid "Server Ports"
-msgstr ""
+msgstr "서버 포트"
 
 msgid "Kind"
-msgstr ""
+msgstr "종류"
 
 msgid "Method"
 msgstr "메서드"
 
 msgid "Path contains"
-msgstr ""
+msgstr "경로에 포함"
 
 msgid "TLS Protocol"
-msgstr ""
+msgstr "TLS 프로토콜"
 
 msgid "Server Port"
-msgstr ""
+msgstr "서버 포트"
 
 msgid "Rule"
-msgstr ""
+msgstr "규칙"
 
 msgid "Category"
-msgstr ""
+msgstr "카테고리"
 
 msgid "With Findings"
-msgstr ""
+msgstr "탐지 결과 있음"
 
 msgid "Slower Than (ms)"
-msgstr ""
+msgstr "다음보다 느림(ms)"
 
 msgid "Larger Than"
-msgstr ""
+msgstr "다음보다 큼"
 
 msgid "Critical"
-msgstr ""
+msgstr "심각"
 
 msgid "None"
 msgstr "없음"
 
 msgid "Injection"
-msgstr ""
+msgstr "인젝션"
 
 msgid "Path Traversal"
-msgstr ""
+msgstr "경로 순회"
 
 msgid "Cross-Site Scripting"
-msgstr ""
+msgstr "크로스 사이트 스크립팅"
 
 msgid "Probing"
-msgstr ""
+msgstr "탐색 시도"
 
 msgid "Scanner"
-msgstr ""
+msgstr "스캐너"
 
 msgid "Abuse"
-msgstr ""
+msgstr "악용"
 
 msgid "Availability"
-msgstr ""
+msgstr "가용성"
 
 msgid "Loopback"
-msgstr ""
+msgstr "루프백"
 
 msgid "Internal"
-msgstr ""
+msgstr "내부망"
 
 msgid "VPN / CGNAT"
-msgstr ""
+msgstr "VPN / CGNAT"
 
 msgid "Link-local"
-msgstr ""
+msgstr "링크 로컬"
 
 msgid "Duration (ms)"
-msgstr ""
+msgstr "지속 시간(ms)"
 
 msgid "Sent (bytes)"
-msgstr ""
+msgstr "송신(바이트)"
 
 msgid "Received (bytes)"
-msgstr ""
+msgstr "수신(바이트)"
 
 msgid "Severity (1 info – 5 critical)"
-msgstr ""
+msgstr "심각도(1 정보 – 5 심각)"
 
 msgid "is"
-msgstr ""
+msgstr "같음"
 
 msgid "is not"
-msgstr ""
+msgstr "같지 않음"
 
 msgid "contains"
-msgstr ""
+msgstr "포함"
 
 msgid "does not contain"
-msgstr ""
+msgstr "포함하지 않음"
 
 msgid "starts with"
-msgstr ""
+msgstr "다음으로 시작"
 
 msgid "ends with"
-msgstr ""
+msgstr "다음으로 끝남"
 
 msgid "is one of"
-msgstr ""
+msgstr "다음 중 하나"
 
 msgid "is none of"
-msgstr ""
+msgstr "다음 중 어느 것도 아님"
 
 msgid "or"
-msgstr ""
+msgstr "또는"
 
 msgid "and"
-msgstr ""
+msgstr "그리고"
 
 msgid "Please input your E-mail!"
 msgstr "이메일을 입력하세요!"
@@ -11404,6 +11469,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"대상 노드가 다른 주소로 리디렉션합니다. 다시 시도하기 전에 노드의 URL을 확인"
+"하고 최종 주소를 저장하세요."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "대상 노드가 잘못된 페어링 응답을 반환했습니다."
@@ -12000,12 +12067,13 @@ msgid "Terminal Start Command"
 msgstr "터미널 시작 명령"
 
 msgid "Enable Traffic Inspection"
-msgstr ""
+msgstr "트래픽 검사 활성화"
 
 msgid ""
 "Starts the receiver. Choose the sites to inspect under Intelligence, "
 "Coverage."
 msgstr ""
+"수신기를 시작합니다. 검사할 사이트는 인텔리전스 > 적용 범위에서 선택하세요."
 
 msgid "Listen Address"
 msgstr "수신 주소"
@@ -12014,36 +12082,38 @@ msgid "Database"
 msgstr "데이터베이스"
 
 msgid "Country Lookup"
-msgstr ""
+msgstr "국가 조회"
 
 msgid "Extra Request Headers"
-msgstr ""
+msgstr "추가 요청 헤더"
 
 msgid "Maximum Body Size"
-msgstr ""
+msgstr "최대 본문 크기"
 
 msgid "Keep Requests"
-msgstr ""
+msgstr "요청 보존 기간"
 
 msgid "Keep Findings and Summaries"
-msgstr ""
+msgstr "탐지 결과 및 요약 보존 기간"
 
 msgid "Maximum Database Size"
-msgstr ""
+msgstr "최대 데이터베이스 크기"
 
 msgid "Stored Requests per Second"
-msgstr ""
+msgstr "초당 저장 요청 수"
 
 msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
+"'관찰'은 기록하고 점수만 매깁니다. '적용'은 위험한 클라이언트를 차단하기도 하"
+"며 실험적 기능입니다."
 
 msgid "Block at Risk Score"
-msgstr ""
+msgstr "차단 기준 위험 점수"
 
 msgid "Block For"
-msgstr ""
+msgstr "차단 기간"
 
 msgid "Enable Logrotate"
 msgstr "Logrotate 활성화"
@@ -13609,9 +13679,10 @@ msgid ""
 "Traffic inspection: what nginx sends, how long it is kept, and whether risky "
 "clients are blocked."
 msgstr ""
+"트래픽 검사: Nginx가 보내는 내용, 보관 기간, 위험한 클라이언트의 차단 여부."
 
 msgid "Go to intelligence"
-msgstr ""
+msgstr "인텔리전스로 이동"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -13844,13 +13915,13 @@ msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "중국 사용자용: https://cloud.nginxui.com/"
 
 msgid "Observe"
-msgstr ""
+msgstr "관찰"
 
 msgid "Enforce (experimental)"
-msgstr ""
+msgstr "적용(실험적)"
 
 msgid "Traffic Inspection"
-msgstr ""
+msgstr "트래픽 검사"
 
 msgid ""
 "Nginx sends each request of the inspected sites, and each session of the "
@@ -13858,62 +13929,78 @@ msgid ""
 "and nothing is indexed. Requests are checked for attacks and kept in a "
 "database of their own that is pruned and vacuumed automatically."
 msgstr ""
+"Nginx는 검사 대상 사이트의 각 요청과 검사 대상 스트림의 각 세션을 syslog를 통"
+"해 Nginx UI로 보냅니다. 로그 파일에 아무것도 기록하지 않으며 색인도 만들지 않"
+"습니다. 요청은 공격 여부를 검사한 후 별도의 데이터베이스에 보관되며, 이 데이"
+"터베이스는 자동으로 정리되고 압축(VACUUM)됩니다."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
+"Nginx가 데이터를 보내는 UDP 주소입니다. Nginx에서만 접근할 수 있어야 합니다."
 
 msgid "inspect.db next to app.ini"
-msgstr ""
+msgstr "app.ini와 같은 위치의 inspect.db"
 
 msgid ""
 "Adds the country of the client to every request, from the country database "
 "built into Nginx UI."
 msgstr ""
+"Nginx UI에 내장된 국가 데이터베이스를 사용하여 모든 요청에 클라이언트의 국가"
+"를 추가합니다."
 
 msgid "Capture"
-msgstr ""
+msgstr "수집 항목"
 
 msgid ""
 "What nginx sends besides the request line, the status, the timing and the "
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
+"요청 줄, 상태, 타이밍, TLS 및 업스트림 세부 정보 외에 Nginx가 보내는 항목입니"
+"다. 알려진 자격 증명은 저장되기 전에 대체됩니다."
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
-msgstr ""
+msgstr "일반적인 헤더 외에 추가로 기록할 헤더(예: X-Api-Version)."
 
 msgid "Header names"
-msgstr ""
+msgstr "헤더 이름"
 
 msgid ""
 "Off by default. Stores the body of uploads and form posts, never of "
 "responses."
 msgstr ""
+"기본적으로 꺼져 있습니다. 업로드 및 양식 제출의 본문을 저장하며, 응답 본문은 "
+"저장하지 않습니다."
 
 msgid ""
 "Needs $request_body in the inspection log format: turn on Request Body "
 "above. A longer body is cut to this size, not skipped. Bodies over "
 "client_body_buffer_size arrive empty."
 msgstr ""
+"검사 로그 형식에 $request_body가 필요합니다. 위의 '요청 본문'을 켜세요. 이보"
+"다 긴 본문은 건너뛰지 않고 이 크기로 잘립니다. client_body_buffer_size를 초과"
+"하는 본문은 빈 상태로 도착합니다."
 
 msgid "Bytes"
-msgstr ""
+msgstr "바이트"
 
 msgid ""
 "The summaries count every request. Single requests are stored up to the rate "
 "below; requests with a finding or a server error are stored up to ten times "
 "that."
 msgstr ""
+"요약은 모든 요청을 집계합니다. 개별 요청은 아래 속도까지 저장되며, 탐지 결과"
+"나 서버 오류가 있는 요청은 그 10배까지 저장됩니다."
 
 msgid "Hours"
-msgstr ""
+msgstr "시간"
 
 msgid "When the file grows past it, the oldest requests are removed first."
-msgstr ""
+msgstr "파일이 이 크기를 초과하면 가장 오래된 요청부터 삭제됩니다."
 
 msgid "Blocking"
-msgstr ""
+msgstr "차단"
 
 msgid ""
 "Observe only records and scores. Enforce also blocks a client whose risk "
@@ -13921,29 +14008,41 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
+"'관찰'은 기록하고 점수만 매깁니다. '적용'은 위험 점수가 임계값에 도달한 클라"
+"이언트를 차단하기도 합니다. 차단은 '트래픽 검사 차단' 차단 목록 소스를 통해 "
+"Nginx에 전달됩니다. 로컬 주소, 사설 주소 및 화이트리스트에 있는 주소는 절대 "
+"자동으로 차단되지 않습니다."
 
 msgid "Ordinary visitors can be blocked by mistake"
-msgstr ""
+msgstr "일반 방문자가 실수로 차단될 수 있습니다"
 
 msgid ""
 "Automatic blocking is experimental. Another website can make the browser of "
 "a visitor send requests that look like attacks, and everybody behind a "
 "shared address is blocked together."
 msgstr ""
+"자동 차단은 실험적 기능입니다. 다른 웹사이트가 방문자의 브라우저에서 공격처"
+"럼 보이는 요청을 보내게 할 수 있으며, 공유 주소를 사용하는 모든 사람이 함께 "
+"차단됩니다."
 
 msgid ""
 "To unblock somebody, remove the block under Intelligence, Blocks, and add an "
 "exception there so that it does not happen again. Going back to Observe "
 "stops new blocks; the present ones last until they end or are removed."
 msgstr ""
+"차단을 해제하려면 인텔리전스 > 차단에서 해당 차단을 제거하고, 다시 발생하지 "
+"않도록 그곳에서 예외를 추가하세요. '관찰'로 되돌리면 새로운 차단은 중지되지"
+"만, 기존 차단은 종료되거나 제거될 때까지 유지됩니다."
 
 msgid "Open blocks"
-msgstr ""
+msgstr "차단 페이지 열기"
 
 msgid ""
 "A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
 "every hour."
 msgstr ""
+"탐지 결과의 심각도가 '심각'이면 20점, '높음'이면 10점, '중간'이면 5점이 더해"
+"집니다. 점수는 1시간마다 절반으로 줄어듭니다."
 
 msgid "Minutes"
 msgstr "분"
@@ -14579,7 +14678,7 @@ msgid "Automatically extracted from server_name"
 msgstr "server_name에서 자동으로 추출됩니다"
 
 msgid "No name in server_name belongs to this domain"
-msgstr ""
+msgstr "server_name에 이 도메인에 속하는 이름이 없습니다"
 
 msgid "IP Address / Target"
 msgstr "IP 주소 / 대상"
@@ -15049,15 +15148,17 @@ msgid ""
 msgstr "참고: 설정 파일에 다른 설정이나 인증서가 포함되어 있다면, "
 
 msgid "DNS record linked: %{names}"
-msgstr ""
+msgstr "DNS 레코드를 연결했습니다: %{names}"
 
 msgid ""
 "DNS record linked. The configuration text was not changed. Add to "
 "server_name: %{names}"
 msgstr ""
+"DNS 레코드를 연결했습니다. 구성 텍스트는 변경되지 않았습니다. server_name에 "
+"다음 이름을 추가하세요: %{names}"
 
 msgid "DNS record linked. Added to server_name: %{names}"
-msgstr ""
+msgstr "DNS 레코드를 연결했습니다. server_name에 추가된 이름: %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "DNS 레코드를 다시 생성했습니다"

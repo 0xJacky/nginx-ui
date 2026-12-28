@@ -1621,12 +1621,14 @@ msgstr ""
 "qui chargent %{previous_path} vers celui-ci"
 
 msgid "Old Certificate Not Revoked"
-msgstr ""
+msgstr "Ancien certificat non révoqué"
 
 msgid ""
 "The new certificate %{name} was issued, but the old one could not be revoked "
 "and may stay valid until it expires: %{error}"
 msgstr ""
+"Le nouveau certificat %{name} a été émis, mais l'ancien n'a pas pu être "
+"révoqué et peut rester valide jusqu'à son expiration : %{error}"
 
 msgid "Sync Certificate Error"
 msgstr "Erreur de synchronisation du certificat"
@@ -3335,20 +3337,28 @@ msgid ""
 "The revocation stopped because of an internal error, see the log of Nginx "
 "UI; the certificate may still be valid"
 msgstr ""
+"La révocation s'est arrêtée en raison d'une erreur interne, consultez le "
+"journal de Nginx UI ; le certificat est peut-être encore valide"
 
 msgid ""
 "The database of Nginx UI holds no copy of the certificate, so it cannot be "
 "revoked"
 msgstr ""
+"La base de données de Nginx UI ne contient aucune copie du certificat, il ne "
+"peut donc pas être révoqué"
 
 msgid ""
 "The renewal stopped because of an internal error, see the log of Nginx UI"
 msgstr ""
+"Le renouvellement s'est arrêté en raison d'une erreur interne, consultez le "
+"journal de Nginx UI"
 
 msgid ""
 "Sending the certificate to the nodes stopped because of an internal error, "
 "see the log of Nginx UI"
 msgstr ""
+"L'envoi du certificat aux nœuds s'est arrêté en raison d'une erreur interne, "
+"consultez le journal de Nginx UI"
 
 msgid "Path is not under the nginx conf dir"
 msgstr "Le chemin n'est pas dans le répertoire de configuration Nginx"
@@ -3717,39 +3727,45 @@ msgid "Not implemented"
 msgstr "Non implémenté"
 
 msgid "Not an address or network that can be blocked"
-msgstr ""
+msgstr "Cette adresse ou ce réseau ne peut pas être bloqué"
 
 msgid "The network contains your own address"
-msgstr ""
+msgstr "Le réseau contient votre propre adresse"
 
 msgid "The network contains the loopback address"
-msgstr ""
+msgstr "Le réseau contient l'adresse de bouclage"
 
 msgid "Not a two-letter country code"
-msgstr ""
+msgstr "Ce n'est pas un code pays à deux lettres"
 
 msgid "Country blocks need the GeoLite database, download it first"
 msgstr ""
+"Le blocage par pays nécessite la base de données GeoLite, téléchargez-la "
+"d'abord"
 
 msgid "The address or network is in the exceptions"
-msgstr ""
+msgstr "L'adresse ou le réseau fait partie des exceptions"
 
 msgid ""
 "Traffic inspection is not running, enable it in the inspect section of the "
 "settings"
 msgstr ""
+"L'inspection du trafic n'est pas en cours d'exécution, activez-la dans la "
+"section inspect des paramètres"
 
 msgid "The event is not, or no longer, stored"
-msgstr ""
+msgstr "L'événement n'est pas, ou n'est plus, stocké"
 
 msgid "Invalid filter"
-msgstr ""
+msgstr "Filtre invalide"
 
 msgid "Unknown dimension"
-msgstr ""
+msgstr "Dimension inconnue"
 
 msgid "Paths and user agents of requests are only shown to administrators"
 msgstr ""
+"Les chemins et les agents utilisateurs des requêtes ne sont visibles que par "
+"les administrateurs"
 
 msgid "Code completion is not enabled"
 msgstr "La complétion de code n'est pas activée"
@@ -3843,6 +3859,9 @@ msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
 msgstr ""
+"Les jetons de service ne sont pas acceptés pour les points de terminaison "
+"HTTP d'un plugin sur un nœud distant. Appelez directement ce nœud avec l'un "
+"de ses propres jetons de service"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -4213,6 +4232,8 @@ msgid ""
 "DNS credential belongs to a different plugin; confirm the current provider "
 "in the credential editor"
 msgstr ""
+"L'identifiant DNS appartient à un autre plugin ; confirmez le fournisseur "
+"actuel dans l'éditeur d'identifiants"
 
 msgid "Plugin marketplace is disabled"
 msgstr "La place de marché des plugins est désactivée"
@@ -5624,11 +5645,16 @@ msgid ""
 "The certificate was renewed or issued again after you asked to revoke it, so "
 "nothing was revoked or deleted. Check the certificate before you try again."
 msgstr ""
+"Le certificat a été renouvelé ou émis à nouveau après votre demande de "
+"révocation, rien n'a donc été révoqué ni supprimé. Vérifiez le certificat "
+"avant de réessayer."
 
 msgid ""
 "The certificate was revoked, but it is being issued again, so its record was "
 "kept"
 msgstr ""
+"Le certificat a été révoqué, mais il est en cours de réémission ; son "
+"enregistrement a donc été conservé"
 
 msgid ""
 "The domain has DNS address records, but the local addresses of this server "
@@ -5810,6 +5836,8 @@ msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
 "revoked and may stay valid until it expires: %{error}"
 msgstr ""
+"[Nginx UI] Le nouveau certificat a été émis, mais l'ancien n'a pas pu être "
+"révoqué et peut rester valide jusqu'à son expiration : %{error}"
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] Écriture de la clé privée du certificat sur le disque"
@@ -6290,7 +6318,7 @@ msgid "Ingresses"
 msgstr "Ingresses"
 
 msgid "Intelligence"
-msgstr ""
+msgstr "Veille du trafic"
 
 msgid "Overview"
 msgstr "Vue d'ensemble"
@@ -6299,19 +6327,19 @@ msgid "Traffic"
 msgstr "Trafic"
 
 msgid "Events"
-msgstr ""
+msgstr "Événements"
 
 msgid "Findings"
-msgstr ""
+msgstr "Détections"
 
 msgid "Clients"
-msgstr ""
+msgstr "Clients"
 
 msgid "Coverage"
 msgstr "Couverture"
 
 msgid "Blocks"
-msgstr ""
+msgstr "Blocages"
 
 msgid "Namespaces"
 msgstr "Espaces de noms"
@@ -9104,22 +9132,26 @@ msgid "You can also add a monitor for any other URL."
 msgstr "Vous pouvez également ajouter une surveillance pour toute autre URL."
 
 msgid "the built-in provider"
-msgstr ""
+msgstr "le fournisseur intégré"
 
 msgid "Confirm DNS provider ownership change"
-msgstr ""
+msgstr "Confirmer le changement de propriétaire du fournisseur DNS"
 
 msgid ""
 "The provider is now owned by %{owner}. Confirming allows it to use the "
 "credentials stored here."
 msgstr ""
+"Propriétaire actuel du fournisseur : %{owner}. En confirmant, vous "
+"l'autorisez à utiliser les identifiants stockés ici."
 
 msgid "Confirm DNS provider for the first time"
-msgstr ""
+msgstr "Confirmer le fournisseur DNS pour la première fois"
 
 msgid ""
 "Confirm %{owner} as the provider allowed to use the credentials stored here."
 msgstr ""
+"Confirmez %{owner} comme fournisseur autorisé à utiliser les identifiants "
+"stockés ici."
 
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
@@ -9341,10 +9373,10 @@ msgid "Interval (seconds)"
 msgstr "Intervalle (secondes)"
 
 msgid "Failed to load DNS credential"
-msgstr ""
+msgstr "Échec du chargement de l'identifiant DNS"
 
 msgid "Confirm"
-msgstr ""
+msgstr "Confirmer"
 
 msgid "DNS Credentials"
 msgstr "Identifiants DNS"
@@ -10105,169 +10137,176 @@ msgstr "Aucun Ingress ne correspond au filtre"
 
 msgid "Only administrators can filter by path and user agent"
 msgstr ""
+"Seuls les administrateurs peuvent filtrer par chemin et par agent utilisateur"
 
 msgid "Remove that filter above to see the traffic."
-msgstr ""
+msgstr "Supprimez ce filtre ci-dessus pour voir le trafic."
 
 msgid "24 hours"
-msgstr ""
+msgstr "24 heures"
 
 msgid "30 days"
 msgstr "30 jours"
 
 msgid "Until removed"
-msgstr ""
+msgstr "Jusqu'à sa suppression"
 
 msgid "Block"
-msgstr ""
+msgstr "Bloquer"
 
 msgid "Address or network"
-msgstr ""
+msgstr "Adresse ou réseau"
 
 msgid "Country"
-msgstr ""
+msgstr "Pays"
 
 msgid ""
 "Blocking countries needs the GeoLite database, which can be downloaded in "
 "the preferences."
 msgstr ""
+"Le blocage par pays nécessite la base de données GeoLite, qui peut être "
+"téléchargée dans les préférences."
 
 msgid "Country code"
-msgstr ""
+msgstr "Code pays"
 
 msgid "Two letters, such as DE or US."
-msgstr ""
+msgstr "Deux lettres, par exemple DE ou US."
 
 msgid "Duration"
-msgstr ""
+msgstr "Durée"
 
 msgid "Time format"
-msgstr ""
+msgstr "Format de l'heure"
 
 msgid "Date format"
-msgstr ""
+msgstr "Format de la date"
 
 msgid "Columns"
-msgstr ""
+msgstr "Colonnes"
 
 msgid "Move left"
-msgstr ""
+msgstr "Déplacer à gauche"
 
 msgid "Move right"
-msgstr ""
+msgstr "Déplacer à droite"
 
 msgid "Drag a header edge to resize."
-msgstr ""
+msgstr "Faites glisser le bord d'un en-tête pour redimensionner."
 
 msgid "Table settings"
-msgstr ""
+msgstr "Paramètres du tableau"
 
 msgid "All (and)"
-msgstr ""
+msgstr "Tous (et)"
 
 msgid "Any (or)"
-msgstr ""
+msgstr "Au moins un (ou)"
 
 msgid "Comma-separated values"
-msgstr ""
+msgstr "Valeurs séparées par des virgules"
 
 msgid "e.g. 404 or 4xx"
-msgstr ""
+msgstr "par ex. 404 ou 4xx"
 
 msgid "A number"
-msgstr ""
+msgstr "Un nombre"
 
 msgid "Filter conditions"
-msgstr ""
+msgstr "Critères de filtrage"
 
 msgid "Match"
-msgstr ""
+msgstr "Respecter"
 
 msgid "of these groups"
-msgstr ""
+msgstr "parmi ces groupes"
 
 msgid "Group %{n}: match"
-msgstr ""
+msgstr "Groupe %{n} : respecter"
 
 msgid "Remove group"
-msgstr ""
+msgstr "Supprimer le groupe"
 
 msgid "Remove condition"
-msgstr ""
+msgstr "Supprimer le critère"
 
 msgid "Add condition"
-msgstr ""
+msgstr "Ajouter un critère"
 
 msgid "Add group"
-msgstr ""
+msgstr "Ajouter un groupe"
 
 msgid "Clear conditions"
-msgstr ""
+msgstr "Effacer les critères"
 
 msgid "Could not copy"
-msgstr ""
+msgstr "Impossible de copier"
 
 msgid "Copy %{value}"
-msgstr ""
+msgstr "Copier %{value}"
 
 msgid "Transferring"
-msgstr ""
+msgstr "En transfert"
 
 msgid "The bytes of each minute, a long download counted over the time it ran"
 msgstr ""
+"Les octets de chaque minute, un long téléchargement étant réparti sur sa "
+"durée"
 
 msgid "Completed"
-msgstr ""
+msgstr "Terminés"
 
 msgid "The whole size of the requests that ended in each minute"
-msgstr ""
+msgstr "La taille totale des requêtes terminées au cours de chaque minute"
 
 msgid "Request"
 msgstr "Requête"
 
 msgid "Copy as JSON"
-msgstr ""
+msgstr "Copier en JSON"
 
 msgid "This request is no longer stored"
-msgstr ""
+msgstr "Cette requête n'est plus stockée"
 
 msgid ""
 "Requests are kept for the retention set in the preferences; their findings "
 "and summaries stay longer."
 msgstr ""
+"Les requêtes sont conservées pendant la durée de rétention définie dans les "
+"préférences ; leurs détections et synthèses le sont plus longtemps."
 
 msgid "This client"
-msgstr ""
+msgstr "Ce client"
 
 msgid "This host"
-msgstr ""
+msgstr "Cet hôte"
 
 msgid "Add this client to the exceptions, so that it is never blocked"
-msgstr ""
+msgstr "Ajouter ce client aux exceptions, afin qu'il ne soit jamais bloqué"
 
 msgid "Never block"
-msgstr ""
+msgstr "Ne jamais bloquer"
 
 msgid "Block client"
-msgstr ""
+msgstr "Bloquer le client"
 
 msgid "Session"
-msgstr ""
+msgstr "Session"
 
 msgid "Client"
 msgstr "Client"
 
 msgid "Proxy Protocol"
-msgstr ""
+msgstr "Proxy Protocol"
 
 msgid "Used"
-msgstr ""
+msgstr "Utilisé"
 
 msgid "URL"
 msgstr "URL"
 
 msgid "Request Size"
-msgstr ""
+msgstr "Taille de la requête"
 
 msgid "Referer"
 msgstr "Référent"
@@ -10276,432 +10315,475 @@ msgid "Authentication"
 msgstr "Authentification"
 
 msgid "Request ID"
-msgstr ""
+msgstr "ID de requête"
 
 msgid "Connection"
 msgstr "Connexion"
 
 msgid "request %{n}"
-msgstr ""
+msgstr "requête n° %{n}"
 
 msgid "Transport"
-msgstr ""
+msgstr "Transport"
 
 msgid "Received"
-msgstr ""
+msgstr "Reçu"
 
 msgid "SNI (preread)"
-msgstr ""
+msgstr "SNI (preread)"
 
 msgid "ALPN (preread)"
-msgstr ""
+msgstr "ALPN (preread)"
 
 msgid "Cipher"
-msgstr ""
+msgstr "Suite de chiffrement"
 
 msgid "SNI"
-msgstr ""
+msgstr "SNI"
 
 msgid "Session Reused"
-msgstr ""
+msgstr "Réutilisation de session"
 
 msgid "Connect"
-msgstr ""
+msgstr "Connexion"
 
 msgid "First Header"
-msgstr ""
+msgstr "Premier en-tête"
 
 msgid "First Byte"
-msgstr ""
+msgstr "Premier octet"
 
 msgid "Response"
-msgstr ""
+msgstr "Réponse"
 
 msgid "Request Headers"
-msgstr ""
+msgstr "En-têtes de requête"
 
 msgid "Response Headers"
-msgstr ""
+msgstr "En-têtes de réponse"
 
 msgid "Cut to the maximum body size. Findings cover the part shown."
 msgstr ""
+"Tronqué à la taille maximale du corps. Les détections portent sur la partie "
+"affichée."
 
 msgid "Truncated"
-msgstr ""
+msgstr "Tronqué"
 
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
 msgstr ""
+"Les identifiants présents dans les en-têtes, les chaînes de requête et les "
+"corps sont remplacés avant d'être stockés."
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Exception ajoutée, %{n} blocage qu'elle couvre a été supprimé"
+msgstr[1] "Exception ajoutée, %{n} blocages qu'elle couvre ont été supprimés"
 
 msgid "Exception added"
-msgstr ""
+msgstr "Exception ajoutée"
 
 msgid "Add exception"
-msgstr ""
+msgstr "Ajouter une exception"
 
 msgid ""
 "Never blocked, also inside a blocked network or country. Blocks inside it "
 "are removed."
 msgstr ""
+"Jamais bloqué, même au sein d'un réseau ou d'un pays bloqué. Les blocages "
+"qui s'y trouvent sont supprimés."
 
 msgid "CSV"
-msgstr ""
+msgstr "CSV"
 
 msgid "TSV"
-msgstr ""
+msgstr "TSV"
 
 msgid "JSON"
-msgstr ""
+msgstr "JSON"
 
 msgid "NDJSON (one object a line)"
-msgstr ""
+msgstr "NDJSON (un objet par ligne)"
 
 msgid "Up to %{n} rows"
-msgstr ""
+msgstr "Jusqu'à %{n} lignes"
 
 msgid "The filters come first, then the rows."
-msgstr ""
+msgstr "Les filtres viennent en premier, puis les lignes."
 
 msgid "The first line holds the filters."
-msgstr ""
+msgstr "La première ligne contient les filtres."
 
 msgid "Choose JSON to keep the filters with the rows."
-msgstr ""
+msgstr "Choisissez JSON pour conserver les filtres avec les lignes."
 
 msgid "Could not export"
-msgstr ""
+msgstr "Impossible d'exporter"
 
 msgid "Format"
-msgstr ""
+msgstr "Format"
 
 msgid "Rows"
-msgstr ""
+msgstr "Lignes"
 
 msgid "The stored requests the filters match, in the order of the table."
 msgstr ""
+"Les requêtes stockées correspondant aux filtres, dans l'ordre du tableau."
 
 msgid "The stored rows the filters match, newest first."
 msgstr ""
+"Les lignes stockées correspondant aux filtres, les plus récentes en premier."
 
 msgid "Export"
-msgstr ""
+msgstr "Exporter"
 
 msgid "Any severity"
-msgstr ""
+msgstr "Toutes les gravités"
 
 msgid "Time range"
 msgstr "Plage de temps"
 
 msgid "Field to search"
-msgstr ""
+msgstr "Champ de recherche"
 
 msgid "e.g. example.com, 5xx"
-msgstr ""
+msgstr "par ex. example.com, 5xx"
 
 msgid "e.g. example.com, 5xx, /admin"
-msgstr ""
+msgstr "par ex. example.com, 5xx, /admin"
 
 msgid "Search value"
-msgstr ""
+msgstr "Valeur à rechercher"
 
 msgid "Minimum Severity"
-msgstr ""
+msgstr "Gravité minimale"
 
 msgid "With findings only"
-msgstr ""
+msgstr "Avec détections uniquement"
 
 msgid "Reset filters"
-msgstr ""
+msgstr "Réinitialiser les filtres"
 
 msgid "Filtered by"
-msgstr ""
+msgstr "Filtré par"
 
 msgid "Traffic inspection is turned off"
-msgstr ""
+msgstr "L'inspection du trafic est désactivée"
 
 msgid ""
 "Turn it on in the preferences. Nginx then sends every request of the sites "
 "you choose to Nginx UI, without writing log files."
 msgstr ""
+"Activez-la dans les préférences. Nginx envoie alors à Nginx UI chaque "
+"requête des sites que vous choisissez, sans écrire de fichiers journaux."
 
 msgid "Open preferences"
-msgstr ""
+msgstr "Ouvrir les préférences"
 
 msgid "Requests could not be stored"
-msgstr ""
+msgstr "Des requêtes n'ont pas pu être stockées"
 
 msgid "Traffic inspection is not running"
-msgstr ""
+msgstr "L'inspection du trafic n'est pas en cours d'exécution"
 
 msgid "No traffic received yet"
-msgstr ""
+msgstr "Aucun trafic reçu pour le moment"
 
 msgid ""
 "Choose the sites and streams to inspect. Their requests appear here as soon "
 "as nginx serves them."
 msgstr ""
+"Choisissez les sites et les streams à inspecter. Leurs requêtes apparaissent "
+"ici dès que nginx les traite."
 
 msgid "Choose sites"
-msgstr ""
+msgstr "Choisir les sites"
 
 msgid "Some traffic was not counted"
-msgstr ""
+msgstr "Une partie du trafic n'a pas été comptée"
 
 msgid ""
 "Nginx sent more than Nginx UI could read at times: %{n} requests since "
 "inspection started are missing from every figure. Your sites were not slowed "
 "down."
 msgstr ""
+"Nginx a parfois envoyé plus de données que Nginx UI ne pouvait en lire : %"
+"{n} requêtes depuis le début de l'inspection manquent dans tous les "
+"chiffres. Vos sites n'ont pas été ralentis."
 
 msgid "Largest Requests"
-msgstr ""
+msgstr "Requêtes les plus volumineuses"
 
 msgid "Could not load"
-msgstr ""
+msgstr "Chargement impossible"
 
 msgid "Show more"
-msgstr ""
+msgstr "Afficher plus"
 
 msgid "No data in this range"
-msgstr ""
+msgstr "Aucune donnée sur cette période"
 
 msgid "Filter by %{value}"
-msgstr ""
+msgstr "Filtrer par %{value}"
 
 msgid "%{n} selected"
 msgid_plural "%{n} selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} sélectionnée"
+msgstr[1] "%{n} sélectionnées"
 
 msgid "(none)"
-msgstr ""
+msgstr "(aucun)"
 
 msgid "Other"
-msgstr ""
+msgstr "Autres"
 
 msgid "Average"
-msgstr ""
+msgstr "Moyenne"
 
 msgid "95th percentile"
-msgstr ""
+msgstr "95e centile"
 
 msgid "Sent"
-msgstr ""
+msgstr "Envoyé"
 
 msgid "%{n} request"
 msgid_plural "%{n} requests"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} requête"
+msgstr[1] "%{n} requêtes"
 
 msgid "5xx"
-msgstr ""
+msgstr "5xx"
 
 msgid "4xx"
-msgstr ""
+msgstr "4xx"
 
 msgid "Flagged"
-msgstr ""
+msgstr "Signalées"
 
 msgid "avg"
-msgstr ""
+msgstr "moy."
 
 msgid "%{n} client"
 msgid_plural "%{n} clients"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} client"
+msgstr[1] "%{n} clients"
 
 msgid "Copied %{n} row"
 msgid_plural "Copied %{n} rows"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} ligne copiée"
+msgstr[1] "%{n} lignes copiées"
 
 msgid "Time (%{example})"
-msgstr ""
+msgstr "Heure (%{example})"
 
 msgid "Date and time (%{example})"
-msgstr ""
+msgstr "Date et heure (%{example})"
 
 msgid "12-hour (%{example})"
-msgstr ""
+msgstr "Format 12 heures (%{example})"
 
 msgid "Relative (5 minutes ago)"
-msgstr ""
+msgstr "Relatif (il y a 5 minutes)"
 
 msgid "UTC (%{example})"
-msgstr ""
+msgstr "UTC (%{example})"
 
 msgid ""
 "Traffic, errors, latency and findings over time, with the top hosts, paths, "
 "clients and countries. Click any value to drill in."
 msgstr ""
+"Trafic, erreurs, latence et détections au fil du temps, avec les principaux "
+"hôtes, chemins, clients et pays. Cliquez sur une valeur pour l'explorer."
 
 msgid ""
 "Traffic overall and per site, the busiest sites, clients and routes, and "
 "shares by status, method, country and TLS."
 msgstr ""
+"Trafic global et par site, sites, clients et routes les plus actifs, et "
+"répartition par statut, méthode, pays et TLS."
 
 msgid ""
 "Every inspected request with its headers, body, TLS and upstream timing, "
 "stored or live."
 msgstr ""
+"Chaque requête inspectée avec ses en-têtes, son corps, TLS et les temps "
+"upstream, stockée ou en direct."
 
 msgid ""
 "Injection, traversal, probing, scanners, floods and the other detections, "
 "with their evidence."
 msgstr ""
+"Injections, traversées de répertoires, reconnaissance, scanners, attaques "
+"par inondation et autres détections, avec leurs preuves."
 
 msgid ""
 "Clients by risk score, what they triggered, and one click to block them."
 msgstr ""
+"Les clients par score de risque, ce qu'ils ont déclenché, et leur blocage en "
+"un clic."
 
 msgid "Choose the sites and streams to inspect, without log files or indexing."
 msgstr ""
+"Choisissez les sites et les streams à inspecter, sans fichiers journaux ni "
+"indexation."
 
 msgid ""
 "Addresses, networks and countries denied by nginx, by hand or automatically "
 "in the enforce mode."
 msgstr ""
+"Adresses, réseaux et pays refusés par nginx, manuellement ou automatiquement "
+"en mode « Appliquer »."
 
 msgid "Traffic inspection blocks"
-msgstr ""
+msgstr "Blocages de l'inspection du trafic"
 
 msgid "Block removed"
-msgstr ""
+msgstr "Blocage supprimé"
 
 msgid "Origin"
-msgstr ""
+msgstr "Origine"
 
 msgid "Since"
-msgstr ""
+msgstr "Début"
 
 msgid "Ends"
-msgstr ""
+msgstr "Fin"
 
 msgid "Added"
-msgstr ""
+msgstr "Ajoutée le"
 
 msgid "Exception removed"
-msgstr ""
+msgstr "Exception supprimée"
 
 msgid "Blocks are recorded but not enforced"
-msgstr ""
+msgstr "Les blocages sont enregistrés mais pas appliqués"
 
 msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
+"Nginx refuse ces clients dès qu'une source de liste de blocage de type « "
+"Blocages de l'inspection du trafic » est appliquée à des sites."
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
 msgstr ""
+"La source de liste de blocage des blocages de l'inspection du trafic est "
+"désactivée."
 
 msgid ""
 "The blocklist source of traffic inspection blocks is not applied to any site "
 "yet."
 msgstr ""
+"La source de liste de blocage des blocages de l'inspection du trafic n'est "
+"encore appliquée à aucun site."
 
 msgid "Enforce on sites"
-msgstr ""
+msgstr "Appliquer sur les sites"
 
 msgid "Open blocklists"
-msgstr ""
+msgstr "Ouvrir les listes de blocage"
 
 msgid "Enforced on %{n} site"
 msgid_plural "Enforced on %{n} sites"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Appliqués sur %{n} site"
+msgstr[1] "Appliqués sur %{n} sites"
 
 msgid ""
 "Automatic blocking is experimental and can block ordinary visitors by "
 "mistake. Remove a block to let a client in again, and add an exception to "
 "keep it from being blocked."
 msgstr ""
+"Le blocage automatique est expérimental et peut bloquer par erreur des "
+"visiteurs ordinaires. Supprimez un blocage pour laisser à nouveau entrer un "
+"client, et ajoutez une exception pour éviter qu'il ne soit bloqué."
 
 msgid "Enforce mode: automatic blocks on (experimental)"
-msgstr ""
+msgstr "Mode Appliquer : blocages automatiques activés (expérimental)"
 
 msgid "Observe mode"
-msgstr ""
+msgstr "Mode Observer"
 
 msgid "Search address, country or reason"
-msgstr ""
+msgstr "Rechercher une adresse, un pays ou un motif"
 
 msgid "Remove this block?"
-msgstr ""
+msgstr "Supprimer ce blocage ?"
 
 msgid "Exceptions"
-msgstr ""
+msgstr "Exceptions"
 
 msgid ""
 "Clients that must always reach your sites, whatever they send. Nothing "
 "blocks them: not the enforce mode, not a block of a network or country "
 "around them."
 msgstr ""
+"Clients qui doivent toujours pouvoir accéder à vos sites, quoi qu'ils "
+"envoient. Rien ne les bloque : ni le mode « Appliquer », ni le blocage d'un "
+"réseau ou d'un pays qui les englobe."
 
 msgid "About exceptions"
-msgstr ""
+msgstr "À propos des exceptions"
 
 msgid "No exceptions"
-msgstr ""
+msgstr "Aucune exception"
 
 msgid "Remove this exception?"
-msgstr ""
+msgstr "Supprimer cette exception ?"
 
 msgid "Risk Score"
-msgstr ""
+msgstr "Score de risque"
 
 msgid "Requests"
 msgstr "Requêtes"
 
 msgid "Errors"
-msgstr ""
+msgstr "Erreurs"
 
 msgid "Recent Rules"
-msgstr ""
+msgstr "Règles récentes"
 
 msgid "First Seen"
-msgstr ""
+msgstr "Première activité"
 
 msgid "Last Seen"
-msgstr ""
+msgstr "Dernière activité"
 
 msgid "Clients by Risk"
-msgstr ""
+msgstr "Clients par risque"
 
 msgid "Search address or rule"
-msgstr ""
+msgstr "Rechercher une adresse ou une règle"
 
 msgid ""
 "Scores decay by half every hour. Clients are tracked since inspection "
 "started."
 msgstr ""
+"Les scores diminuent de moitié toutes les heures. Les clients sont suivis "
+"depuis le début de l'inspection."
 
 msgid "%{n} file updated"
 msgid_plural "%{n} files updated"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} fichier mis à jour"
+msgstr[1] "%{n} fichiers mis à jour"
 
 msgid "%{n} file could not be changed"
 msgid_plural "%{n} files could not be changed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%{n} fichier n'a pas pu être modifié"
+msgstr[1] "%{n} fichiers n'ont pas pu être modifiés"
 
 msgid "Inspected"
-msgstr ""
+msgstr "Inspecté"
 
 msgid "Partly inspected"
-msgstr ""
+msgstr "Partiellement inspecté"
 
 msgid "Not inspected"
-msgstr ""
+msgstr "Non inspecté"
 
 msgid "Inspection"
-msgstr ""
+msgstr "Inspection"
 
 msgid "Streams"
 msgstr "Streams"
@@ -10712,281 +10794,295 @@ msgid ""
 "logs are kept. Nginx is tested before each change and the change is undone "
 "when the test fails."
 msgstr ""
+"L'activation de l'inspection ajoute un access_log syslog à chaque bloc "
+"serveur du fichier ; le format de journal est installé dans nginx.conf la "
+"première fois. Les journaux existants sont conservés. Nginx est testé avant "
+"chaque modification, et la modification est annulée si le test échoue."
 
 msgid "Search by name"
-msgstr ""
+msgstr "Rechercher par nom"
 
 msgid "%{n} of %{total} inspected"
-msgstr ""
+msgstr "%{n} sur %{total} inspectés"
 
 msgid "Inspect selected"
-msgstr ""
+msgstr "Inspecter la sélection"
 
 msgid "Stop inspecting selected"
-msgstr ""
+msgstr "Ne plus inspecter la sélection"
 
 msgid "Inspect %{name}"
-msgstr ""
+msgstr "Inspecter %{name}"
 
 msgid "Configure nginx by hand"
-msgstr ""
+msgstr "Configurer nginx manuellement"
 
 msgid ""
 "For configuration Nginx UI does not manage, add the format to the http block "
 "of nginx.conf and the access_log to the server blocks:"
 msgstr ""
+"Pour une configuration que Nginx UI ne gère pas, ajoutez le format au bloc "
+"http de nginx.conf et l'access_log aux blocs serveur :"
 
 msgid "Server block"
-msgstr ""
+msgstr "Bloc serveur"
 
 msgid "Streams take a format of their own in the stream block:"
-msgstr ""
+msgstr "Les streams utilisent leur propre format dans le bloc stream :"
 
 msgid "Stream server block"
-msgstr ""
+msgstr "Bloc serveur stream"
 
 msgid "Finding"
-msgstr ""
+msgstr "Détection"
 
 msgid ""
 "New requests appear at the top. Host, client and \"with findings only\" "
 "apply; other filters apply to stored requests."
 msgstr ""
+"Les nouvelles requêtes apparaissent en haut. L'hôte, le client et « Avec "
+"détections uniquement » s'appliquent ; les autres filtres s'appliquent aux "
+"requêtes stockées."
 
 msgid "%{n} not shown to keep up."
-msgstr ""
+msgstr "Non affichées pour suivre le rythme : %{n}."
 
 msgid "Load more"
-msgstr ""
+msgstr "Charger plus"
 
 msgid "Severity"
-msgstr ""
+msgstr "Gravité"
 
 msgid "Evidence"
-msgstr ""
+msgstr "Preuve"
 
 msgid "Show these requests"
-msgstr ""
+msgstr "Afficher ces requêtes"
 
 msgid "2xx Rate"
-msgstr ""
+msgstr "Taux de 2xx"
 
 msgid "Filter by 2xx"
-msgstr ""
+msgstr "Filtrer par 2xx"
 
 msgid "4xx Rate"
-msgstr ""
+msgstr "Taux de 4xx"
 
 msgid "Filter by 4xx"
-msgstr ""
+msgstr "Filtrer par 4xx"
 
 msgid "5xx Rate"
-msgstr ""
+msgstr "Taux de 5xx"
 
 msgid "Filter by 5xx"
-msgstr ""
+msgstr "Filtrer par 5xx"
 
 msgid "Show the clients"
-msgstr ""
+msgstr "Afficher les clients"
 
 msgid "%{size} completed"
-msgstr ""
+msgstr "%{size} terminés"
 
 msgid "Largest responses first"
-msgstr ""
+msgstr "Réponses les plus volumineuses en premier"
 
 msgid "Largest requests first, such as uploads"
-msgstr ""
+msgstr "Requêtes les plus volumineuses en premier, comme les téléversements"
 
 msgid "p95 Latency"
-msgstr ""
+msgstr "Latence p95"
 
 msgid "Slowest requests first"
-msgstr ""
+msgstr "Requêtes les plus lentes en premier"
 
 msgid "Show these findings"
-msgstr ""
+msgstr "Afficher ces détections"
 
 msgid ""
 "Counted from stored requests, which are sampled: the figures are lower than "
 "the traffic."
 msgstr ""
+"Calculé à partir des requêtes stockées, qui sont échantillonnées : les "
+"chiffres sont inférieurs au trafic."
 
 msgid "Filter by severity"
-msgstr ""
+msgstr "Filtrer par gravité"
 
 msgid "Nothing suspicious in this range."
-msgstr ""
+msgstr "Rien de suspect sur cette période."
 
 msgid "Requests by Status"
-msgstr ""
+msgstr "Requêtes par statut"
 
 msgid "Latency"
-msgstr ""
+msgstr "Latence"
 
 msgid "Data Transferred"
-msgstr ""
+msgstr "Données transférées"
 
 msgid "Findings over Time"
-msgstr ""
+msgstr "Détections au fil du temps"
 
 msgid "Busiest Sites"
-msgstr ""
+msgstr "Sites les plus actifs"
 
 msgid "Busiest Clients"
-msgstr ""
+msgstr "Clients les plus actifs"
 
 msgid "Busiest Routes"
-msgstr ""
+msgstr "Routes les plus actives"
 
 msgid "Busiest Upstreams"
-msgstr ""
+msgstr "Upstreams les plus actifs"
 
 msgid "Busiest Countries"
-msgstr ""
+msgstr "Pays les plus actifs"
 
 msgid "Busiest User Agents"
-msgstr ""
+msgstr "Agents utilisateurs les plus actifs"
 
 msgid "Rank the busiest by"
-msgstr ""
+msgstr "Classer les plus actifs par"
 
 msgid ""
 "Lists and pies count stored requests, which are sampled; traffic over time "
 "and per site count every request."
 msgstr ""
+"Les listes et les camemberts comptent les requêtes stockées, qui sont "
+"échantillonnées ; le trafic au fil du temps et par site compte toutes les "
+"requêtes."
 
 msgid "Traffic per Site"
-msgstr ""
+msgstr "Trafic par site"
 
 msgid "Requests per Site"
-msgstr ""
+msgstr "Requêtes par site"
 
 msgid "Traffic by Site"
-msgstr ""
+msgstr "Répartition du trafic par site"
 
 msgid "Methods"
-msgstr ""
+msgstr "Méthodes"
 
 msgid "Countries"
-msgstr ""
+msgstr "Pays"
 
 msgid "TLS Protocols"
-msgstr ""
+msgstr "Protocoles TLS"
 
 msgid "Server Ports"
-msgstr ""
+msgstr "Ports du serveur"
 
 msgid "Kind"
-msgstr ""
+msgstr "Type"
 
 msgid "Method"
 msgstr "Méthode"
 
 msgid "Path contains"
-msgstr ""
+msgstr "Le chemin contient"
 
 msgid "TLS Protocol"
-msgstr ""
+msgstr "Protocole TLS"
 
 msgid "Server Port"
-msgstr ""
+msgstr "Port du serveur"
 
 msgid "Rule"
-msgstr ""
+msgstr "Règle"
 
 msgid "Category"
-msgstr ""
+msgstr "Catégorie"
 
 msgid "With Findings"
-msgstr ""
+msgstr "Avec détections"
 
 msgid "Slower Than (ms)"
-msgstr ""
+msgstr "Plus lentes que (ms)"
 
 msgid "Larger Than"
-msgstr ""
+msgstr "Plus volumineuses que"
 
 msgid "Critical"
-msgstr ""
+msgstr "Critique"
 
 msgid "None"
 msgstr "Aucune"
 
 msgid "Injection"
-msgstr ""
+msgstr "Injection"
 
 msgid "Path Traversal"
-msgstr ""
+msgstr "Traversée de répertoires"
 
 msgid "Cross-Site Scripting"
-msgstr ""
+msgstr "Cross-site scripting (XSS)"
 
 msgid "Probing"
-msgstr ""
+msgstr "Reconnaissance"
 
 msgid "Scanner"
-msgstr ""
+msgstr "Scanner"
 
 msgid "Abuse"
-msgstr ""
+msgstr "Abus"
 
 msgid "Availability"
-msgstr ""
+msgstr "Disponibilité"
 
 msgid "Loopback"
-msgstr ""
+msgstr "Bouclage"
 
 msgid "Internal"
-msgstr ""
+msgstr "Interne"
 
 msgid "VPN / CGNAT"
-msgstr ""
+msgstr "VPN / CGNAT"
 
 msgid "Link-local"
-msgstr ""
+msgstr "Lien local"
 
 msgid "Duration (ms)"
-msgstr ""
+msgstr "Durée (ms)"
 
 msgid "Sent (bytes)"
-msgstr ""
+msgstr "Envoyé (octets)"
 
 msgid "Received (bytes)"
-msgstr ""
+msgstr "Reçu (octets)"
 
 msgid "Severity (1 info – 5 critical)"
-msgstr ""
+msgstr "Gravité (1 info – 5 critique)"
 
 msgid "is"
-msgstr ""
+msgstr "est"
 
 msgid "is not"
-msgstr ""
+msgstr "n'est pas"
 
 msgid "contains"
-msgstr ""
+msgstr "contient"
 
 msgid "does not contain"
-msgstr ""
+msgstr "ne contient pas"
 
 msgid "starts with"
-msgstr ""
+msgstr "commence par"
 
 msgid "ends with"
-msgstr ""
+msgstr "se termine par"
 
 msgid "is one of"
-msgstr ""
+msgstr "est parmi"
 
 msgid "is none of"
-msgstr ""
+msgstr "n'est pas parmi"
 
 msgid "or"
-msgstr ""
+msgstr "ou"
 
 msgid "and"
-msgstr ""
+msgstr "et"
 
 msgid "Please input your E-mail!"
 msgstr "Veuillez saisir votre e-mail !"
@@ -11898,6 +11994,8 @@ msgid ""
 "The target node redirects to another address. Check the URL of the node and "
 "save its final address before retrying."
 msgstr ""
+"Le nœud cible redirige vers une autre adresse. Vérifiez l'URL du nœud et "
+"enregistrez son adresse finale avant de réessayer."
 
 msgid "The target node returned an invalid pairing response."
 msgstr "Le nœud cible a renvoyé une réponse d'appairage non valide."
@@ -12536,12 +12634,14 @@ msgid "Terminal Start Command"
 msgstr "Commande de démarrage du terminal"
 
 msgid "Enable Traffic Inspection"
-msgstr ""
+msgstr "Activer l'inspection du trafic"
 
 msgid ""
 "Starts the receiver. Choose the sites to inspect under Intelligence, "
 "Coverage."
 msgstr ""
+"Démarre le récepteur. Choisissez les sites à inspecter dans Veille du trafic "
+"> Couverture."
 
 msgid "Listen Address"
 msgstr "Adresse d'écoute"
@@ -12550,36 +12650,38 @@ msgid "Database"
 msgstr "Base de données"
 
 msgid "Country Lookup"
-msgstr ""
+msgstr "Recherche du pays"
 
 msgid "Extra Request Headers"
-msgstr ""
+msgstr "En-têtes de requête supplémentaires"
 
 msgid "Maximum Body Size"
-msgstr ""
+msgstr "Taille maximale du corps"
 
 msgid "Keep Requests"
-msgstr ""
+msgstr "Conserver les requêtes"
 
 msgid "Keep Findings and Summaries"
-msgstr ""
+msgstr "Conserver les détections et les synthèses"
 
 msgid "Maximum Database Size"
-msgstr ""
+msgstr "Taille maximale de la base de données"
 
 msgid "Stored Requests per Second"
-msgstr ""
+msgstr "Requêtes stockées par seconde"
 
 msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
+"« Observer » se contente d'enregistrer et d'attribuer des scores ; « "
+"Appliquer » bloque aussi les clients à risque et est expérimental."
 
 msgid "Block at Risk Score"
-msgstr ""
+msgstr "Score de risque déclenchant le blocage"
 
 msgid "Block For"
-msgstr ""
+msgstr "Durée du blocage"
 
 msgid "Enable Logrotate"
 msgstr "Activer Logrotate"
@@ -14246,9 +14348,11 @@ msgid ""
 "Traffic inspection: what nginx sends, how long it is kept, and whether risky "
 "clients are blocked."
 msgstr ""
+"Inspection du trafic : ce que nginx envoie, combien de temps c'est conservé "
+"et si les clients à risque sont bloqués."
 
 msgid "Go to intelligence"
-msgstr ""
+msgstr "Aller à la veille du trafic"
 
 msgid "Logrotate"
 msgstr "Logrotate"
@@ -14492,13 +14596,13 @@ msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "Pour les utilisateurs chinois : https://cloud.nginxui.com/"
 
 msgid "Observe"
-msgstr ""
+msgstr "Observer"
 
 msgid "Enforce (experimental)"
-msgstr ""
+msgstr "Appliquer (expérimental)"
 
 msgid "Traffic Inspection"
-msgstr ""
+msgstr "Inspection du trafic"
 
 msgid ""
 "Nginx sends each request of the inspected sites, and each session of the "
@@ -14506,62 +14610,87 @@ msgid ""
 "and nothing is indexed. Requests are checked for attacks and kept in a "
 "database of their own that is pruned and vacuumed automatically."
 msgstr ""
+"Nginx envoie à Nginx UI, via syslog, chaque requête des sites inspectés et "
+"chaque session des streams inspectés. Rien n'est écrit dans des fichiers "
+"journaux et rien n'est indexé. Les requêtes sont analysées à la recherche "
+"d'attaques et conservées dans leur propre base de données, purgée et "
+"compactée automatiquement."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
+"L'adresse UDP à laquelle nginx envoie les données. Elle ne doit être "
+"accessible que depuis nginx."
 
 msgid "inspect.db next to app.ini"
-msgstr ""
+msgstr "inspect.db à côté de app.ini"
 
 msgid ""
 "Adds the country of the client to every request, from the country database "
 "built into Nginx UI."
 msgstr ""
+"Ajoute le pays du client à chaque requête, à partir de la base de données "
+"des pays intégrée à Nginx UI."
 
 msgid "Capture"
-msgstr ""
+msgstr "Capture"
 
 msgid ""
 "What nginx sends besides the request line, the status, the timing and the "
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
+"Ce que nginx envoie en plus de la ligne de requête, du statut, des temps et "
+"des détails TLS et upstream. Les identifiants connus sont remplacés avant "
+"tout stockage."
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
 msgstr ""
+"En-têtes à enregistrer en plus des en-têtes courants, par exemple X-Api-"
+"Version."
 
 msgid "Header names"
-msgstr ""
+msgstr "Noms d'en-têtes"
 
 msgid ""
 "Off by default. Stores the body of uploads and form posts, never of "
 "responses."
 msgstr ""
+"Désactivé par défaut. Stocke le corps des téléversements et des envois de "
+"formulaires, jamais celui des réponses."
 
 msgid ""
 "Needs $request_body in the inspection log format: turn on Request Body "
 "above. A longer body is cut to this size, not skipped. Bodies over "
 "client_body_buffer_size arrive empty."
 msgstr ""
+"Nécessite $request_body dans le format de journal de l'inspection : activez "
+"« Corps de la requête » ci-dessus. Un corps plus long est tronqué à cette "
+"taille, pas ignoré. Les corps dépassant client_body_buffer_size arrivent "
+"vides."
 
 msgid "Bytes"
-msgstr ""
+msgstr "Octets"
 
 msgid ""
 "The summaries count every request. Single requests are stored up to the rate "
 "below; requests with a finding or a server error are stored up to ten times "
 "that."
 msgstr ""
+"Les synthèses comptent toutes les requêtes. Les requêtes individuelles sont "
+"stockées dans la limite du débit ci-dessous ; celles avec une détection ou "
+"une erreur serveur le sont jusqu'à dix fois ce débit."
 
 msgid "Hours"
-msgstr ""
+msgstr "Heures"
 
 msgid "When the file grows past it, the oldest requests are removed first."
 msgstr ""
+"Lorsque le fichier dépasse cette taille, les requêtes les plus anciennes "
+"sont supprimées en premier."
 
 msgid "Blocking"
-msgstr ""
+msgstr "Blocage"
 
 msgid ""
 "Observe only records and scores. Enforce also blocks a client whose risk "
@@ -14569,29 +14698,44 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
+"« Observer » se contente d'enregistrer et d'attribuer des scores. « "
+"Appliquer » bloque aussi tout client dont le score de risque atteint le "
+"seuil. Les blocages parviennent à nginx via la source de liste de blocage "
+"des blocages de l'inspection du trafic ; les adresses locales, privées et en "
+"liste blanche ne sont jamais bloquées automatiquement."
 
 msgid "Ordinary visitors can be blocked by mistake"
-msgstr ""
+msgstr "Des visiteurs ordinaires peuvent être bloqués par erreur"
 
 msgid ""
 "Automatic blocking is experimental. Another website can make the browser of "
 "a visitor send requests that look like attacks, and everybody behind a "
 "shared address is blocked together."
 msgstr ""
+"Le blocage automatique est expérimental. Un autre site web peut amener le "
+"navigateur d'un visiteur à envoyer des requêtes qui ressemblent à des "
+"attaques, et toutes les personnes derrière une adresse partagée sont "
+"bloquées ensemble."
 
 msgid ""
 "To unblock somebody, remove the block under Intelligence, Blocks, and add an "
 "exception there so that it does not happen again. Going back to Observe "
 "stops new blocks; the present ones last until they end or are removed."
 msgstr ""
+"Pour débloquer quelqu'un, supprimez le blocage dans Veille du trafic > "
+"Blocages et ajoutez-y une exception pour que cela ne se reproduise pas. "
+"Revenir à « Observer » arrête les nouveaux blocages ; ceux en place durent "
+"jusqu'à leur fin ou leur suppression."
 
 msgid "Open blocks"
-msgstr ""
+msgstr "Ouvrir les blocages"
 
 msgid ""
 "A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
 "every hour."
 msgstr ""
+"Une détection critique ajoute 20, une élevée 10, une moyenne 5. Les scores "
+"diminuent de moitié toutes les heures."
 
 msgid "Minutes"
 msgstr "Minutes"
@@ -15256,7 +15400,7 @@ msgid "Automatically extracted from server_name"
 msgstr "Extraite automatiquement de server_name"
 
 msgid "No name in server_name belongs to this domain"
-msgstr ""
+msgstr "Aucun nom dans server_name n'appartient à ce domaine"
 
 msgid "IP Address / Target"
 msgstr "Adresse IP / Cible"
@@ -15754,15 +15898,17 @@ msgstr ""
 "ou certificats, "
 
 msgid "DNS record linked: %{names}"
-msgstr ""
+msgstr "Enregistrement DNS lié : %{names}"
 
 msgid ""
 "DNS record linked. The configuration text was not changed. Add to "
 "server_name: %{names}"
 msgstr ""
+"Enregistrement DNS lié. Le texte de la configuration n'a pas été modifié. À "
+"ajouter à server_name : %{names}"
 
 msgid "DNS record linked. Added to server_name: %{names}"
-msgstr ""
+msgstr "Enregistrement DNS lié. Ajouté à server_name : %{names}"
 
 msgid "DNS record recreated successfully"
 msgstr "Enregistrement DNS recréé avec succès"
