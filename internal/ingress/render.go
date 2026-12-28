@@ -36,9 +36,9 @@ var supportsHTTP2Directive = func() bool {
 	return ok && atLeast
 }
 
-// renderTargetGOOS returns the operating system whose nginx reads the rendered
-// files. Ingresses are rendered and applied on the node that manages that
-// nginx. It is a variable so tests can render for another system.
+// renderTargetGOOS returns the operating system of the nginx this node manages.
+// Sync nodes receive the same content, whatever system they run. It is a
+// variable so tests can render for another system.
 var renderTargetGOOS = nginx.TargetGOOS
 
 // challengeLocation returns the ACME HTTP-01 location. The template uses a
@@ -205,8 +205,8 @@ func certificatePathParam(goos, path string) (string, bool) {
 		return "", false
 	}
 	param := nginx.PathParamFor(goos, path)
-	// A backslash left means the path has no spelling nginx resolves to the
-	// same file, and "//./" starts a device name.
+	// PathParamFor keeps the backslashes of a path it cannot convert without
+	// changing the file it names, and "//./" starts a device name.
 	if strings.Contains(param, `\`) || strings.HasPrefix(strings.TrimPrefix(param, `"`), "//./") {
 		return "", false
 	}

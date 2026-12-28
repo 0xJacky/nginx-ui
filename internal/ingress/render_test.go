@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
@@ -238,6 +239,7 @@ func TestRenderCertificatePathByTargetOS(t *testing.T) {
 		{"windows drive path with spaces", "windows", `C:\Program Files (x86)\nginx\conf\file.pem`, `"C:/Program Files (x86)/nginx/conf/file.pem"`},
 		{"windows forward slashes", "windows", `C:/nginx/conf/file.pem`, `C:/nginx/conf/file.pem`},
 		{"windows UNC path", "windows", `\\server\share\file.pem`, `//server/share/file.pem`},
+		{"windows UNC path with a space", "windows", `\\server\my share\file.pem`, `"//server/my share/file.pem"`},
 		{"windows relative path", "windows", `ssl/file.pem`, `ssl/file.pem`},
 		{"windows non-ASCII path", "windows", `D:\证书\file.pem`, `D:/证书/file.pem`},
 		{"windows empty", "windows", ``, ``},
@@ -301,6 +303,8 @@ func TestRenderCertificatePathByTargetOS(t *testing.T) {
 					continue
 				}
 				require.NoError(t, err)
+				// BuildConfig converts path directives again.
+				assert.Equal(t, tt.want, nginx.PathParamFor(tt.goos, tt.want))
 				assert.Contains(t, rendered.SiteContent, "    "+directive+" "+tt.want+";\n")
 			}
 		})
