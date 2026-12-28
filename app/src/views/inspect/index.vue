@@ -2,6 +2,7 @@
 import type { EntryItem } from '@/components/EntryGrid/types'
 import { BarChartOutlined, DashboardOutlined, DeploymentUnitOutlined, ProfileOutlined, SafetyOutlined, StopOutlined, TeamOutlined } from '@antdv-next/icons'
 import EntryGrid from '@/components/EntryGrid/EntryGrid.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 
 const { isReadOnly } = useReadOnly()
 

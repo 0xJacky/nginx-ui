@@ -4,6 +4,7 @@ import type { DataMode } from './components/DataChart.vue'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus } from '@/api/inspect'
 import { UnorderedListOutlined } from '@antdv-next/icons'
 import inspect from '@/api/inspect'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { bytesToSize } from '@/lib/helper'
 import DataChart from './components/DataChart.vue'
 import EventDrawer from './components/EventDrawer.vue'
@@ -15,6 +16,7 @@ import TimeChart from './components/TimeChart.vue'
 import TopTable from './components/TopTable.vue'
 import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { formatCount, formatMs, formatPercent, SEVERITIES } from './labels'
+import { relatesClients } from './where'
 
 const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
 
@@ -46,6 +48,9 @@ const PANELS: InspectDimension[] = [
   'tls_protocol',
   'server_port',
 ]
+
+/** The panels the server answers for this user and filter. */
+const panels = computed(() => PANELS.filter(d => !isReadOnly.value || !relatesClients(filter.value, d)))
 
 async function load() {
   isLoading.value = true
@@ -187,6 +192,8 @@ function openTile(tile: Tile) {
     setField(action.field, action.value)
     return
   }
+  if (isReadOnly.value)
+    return
   router.push({
     path: action.path,
     query: {
@@ -202,6 +209,8 @@ function openTile(tile: Tile) {
  * findings of that bucket.
  */
 function onChartSelect(kind: 'traffic' | 'latency' | 'findings', time: number, series: string) {
+  if (isReadOnly.value)
+    return
   const from = Math.floor(time / 1000 / bucket.value) * bucket.value
   const drilled: LocationQueryRaw = { ...query.value, from, to: from + bucket.value }
   if (kind === 'findings') {
@@ -225,6 +234,8 @@ function onChartSelect(kind: 'traffic' | 'latency' | 'findings', time: number, s
 }
 
 function onTransfersSelect(time: number, series: string, mode: DataMode) {
+  if (isReadOnly.value)
+    return
   router.push({
     path: '/intelligence/events',
     query: transfersQuery(query.value, filter.value, time, bucket.value, series, mode),
@@ -330,7 +341,7 @@ const severityCounts = computed(() => SEVERITIES
       </ARow>
 
       <ARow :gutter="[16, 16]">
-        <ACol v-for="dimension in PANELS" :key="dimension" :xs="24" :md="12" :xl="8">
+        <ACol v-for="dimension in panels" :key="dimension" :xs="24" :md="12" :xl="8">
           <TopTable :dimension="dimension" :filter="filter" :reload-key="reloadKey" @drill="onDrill" />
         </ACol>
         <ACol v-if="!isReadOnly" :xs="24" :md="12" :xl="8">

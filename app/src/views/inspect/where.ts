@@ -1,3 +1,5 @@
+import type { InspectDimension, InspectFilter } from '@/api/inspect'
+
 /** A condition tree of the filter, as the server reads it from `where`. */
 export interface WhereCondition {
   field: WhereField
@@ -151,6 +153,19 @@ export function parseWhere(raw: string | undefined): Where | null {
   catch {
     return null
   }
+}
+
+/**
+ * Whether a query relates chosen clients to what they asked for, which the
+ * server refuses read-only users: see ReadOnlyTop in internal/inspect.
+ */
+export function relatesClients(filter: InspectFilter, dimension?: InspectDimension): boolean {
+  const names = new Set<string>(parseWhere(filter.where)?.groups.flatMap(g => g.conditions.map(c => c.field)) ?? [])
+  if (dimension)
+    names.add(dimension)
+  const byClient = !!filter.client || names.has('client')
+  const byRequest = !!filter.path || !!filter.path_like || !!filter.user_agent || names.has('path') || names.has('user_agent')
+  return byClient && byRequest
 }
 
 /** Drops empty conditions and groups; null when nothing is left. */

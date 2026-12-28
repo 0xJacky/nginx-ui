@@ -4,6 +4,7 @@ import type { DataMode } from './components/DataChart.vue'
 import type { InspectDimension, InspectOverview, InspectPoint, InspectStatus, InspectTopBy } from '@/api/inspect'
 import { storeToRefs } from 'pinia'
 import inspect from '@/api/inspect'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { useSettingsStore } from '@/pinia'
 import { statusClassColors } from './chartOptions'
 import DataChart from './components/DataChart.vue'
@@ -15,8 +16,11 @@ import TopPie from './components/TopPie.vue'
 import TopTable from './components/TopTable.vue'
 import { transfersQuery, useInspectFilter } from './composables/useInspectFilter'
 import { countryLabel } from './labels'
+import { relatesClients } from './where'
 
 const router = useRouter()
+/** Read-only users see the sums, not single requests. */
+const { isReadOnly } = useReadOnly()
 const { filter, fields, range, timeWindow, setWindow, active, setRange, setField, drill, reset, refresh, query } = useInspectFilter()
 const { theme } = storeToRefs(useSettingsStore())
 
@@ -130,7 +134,12 @@ const statusSlices = computed<PieSlice[]>(() => {
   ].filter(s => s.value > 0)
 })
 
+/** The lists the server answers for this user and filter. */
+const busiest = computed(() => BUSIEST.filter(item => !isReadOnly.value || !relatesClients(filter.value, item.dimension)))
+
 function onBandwidthSelect(time: number, series: string, mode: DataMode) {
+  if (isReadOnly.value)
+    return
   router.push({
     path: '/intelligence/events',
     query: transfersQuery(query.value, filter.value, time, bucket.value, series, mode),
@@ -138,6 +147,8 @@ function onBandwidthSelect(time: number, series: string, mode: DataMode) {
 }
 
 function onSiteSelect(time: number, host: string, seconds: number) {
+  if (isReadOnly.value)
+    return
   const from = Math.floor(time / 1000 / seconds) * seconds
   router.push({
     path: '/intelligence/events',
@@ -220,7 +231,7 @@ function onSiteSelect(time: number, host: string, seconds: number) {
       </ARow>
 
       <ARow :gutter="[16, 16]">
-        <ACol v-for="item in BUSIEST" :key="item.dimension" :xs="24" :md="12" :xl="8">
+        <ACol v-for="item in busiest" :key="item.dimension" :xs="24" :md="12" :xl="8">
           <TopTable
             :title="item.title()"
             :dimension="item.dimension"

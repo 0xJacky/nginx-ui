@@ -5,7 +5,7 @@ import { buildTimeOption } from '@/views/inspect/chartOptions'
 import { DEFAULT_RANGE, fieldsFromQuery, rangeFromQuery, transfersQuery, windowFromQuery } from '@/views/inspect/composables/useInspectFilter'
 import { formatTimeAs } from '@/views/inspect/composables/useTimeFormat'
 import { addressScope, countryFlag, countryLabel, formatMs, formatPercent, statusDescription, statusLabel } from '@/views/inspect/labels'
-import { compactWhere, conditionCount, whereSummary } from '@/views/inspect/where'
+import { compactWhere, conditionCount, relatesClients, whereSummary } from '@/views/inspect/where'
 
 Object.assign(globalThis, {
   $gettext: (text: string, params: Record<string, string> = {}) =>
@@ -295,5 +295,16 @@ describe('completed data', () => {
       ['completed_sent', 'bar', 600],
       ['completed_received', 'bar', 4],
     ])
+  })
+})
+
+describe('relatesClients', () => {
+  test('finds a client together with what it asked for', () => {
+    const where = JSON.stringify({ op: 'and', groups: [{ op: 'and', conditions: [{ field: 'path', operator: 'eq', value: '/a' }] }] })
+    expect(relatesClients({ client: '203.0.113.9' })).toBe(false)
+    expect(relatesClients({ client: '203.0.113.9' }, 'path')).toBe(true)
+    expect(relatesClients({ client: '203.0.113.9' }, 'country')).toBe(false)
+    expect(relatesClients({ path_like: 'admin' }, 'client')).toBe(true)
+    expect(relatesClients({ client: '203.0.113.9', where })).toBe(true)
   })
 })

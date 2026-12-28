@@ -4,6 +4,7 @@ import type { InspectBlock, InspectClient, InspectStatus } from '@/api/inspect'
 import { ReloadOutlined, StopOutlined, UnorderedListOutlined } from '@antdv-next/icons'
 import dayjs from 'dayjs'
 import inspect from '@/api/inspect'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { bytesToSize } from '@/lib/helper'
 import BlockModal from './components/BlockModal.vue'
 import ColumnSettings from './components/ColumnSettings.vue'
@@ -13,6 +14,7 @@ import { useTimeFormat } from './composables/useTimeFormat'
 import { addressScope, addressScopeLabel, formatCount } from './labels'
 
 const router = useRouter()
+const { isReadOnly } = useReadOnly()
 
 const status = ref<InspectStatus | null>(null)
 const clients = ref<InspectClient[]>([])
@@ -233,7 +235,7 @@ function openBlock(client: InspectClient) {
             </ATooltip>
           </template>
           <template v-else-if="column.key === 'actions'">
-            <ASpace>
+            <ASpace v-if="!isReadOnly">
               <AButton size="small" @click="showEvents(record)">
                 <template #icon>
                   <UnorderedListOutlined />
