@@ -37,6 +37,8 @@ declares the same code for both capabilities, both declarations must use the
 same form. Translate provider names and form labels using
 [`content.locales`](./content.md#translations).
 
+For each `dns01` provider code, the enabled plugin with the lexicographically
+lowest ID wins, except that `com.nginxui.dns01` always wins its `dns01` codes.
 When an enabled `dns01` plugin owns a code and also declares `dns.records` for
 it, that plugin owns the DNS-record code even if another plugin with a lower
 ID declares `dns.records` for the same code. If the `dns01` owner does not
@@ -74,13 +76,15 @@ The host converts internationalized labels in the list `name` filter and in
 create and update record names to lowercase ASCII (punycode) before sending
 them to the plugin. Plugins should return relative names in the same form.
 
-The `name` list filter matches the complete relative name exactly. An empty
-filter matches all names. Plugins must fetch every vendor page and return an
-error rather than a successful partial result if fetching any page fails.
+The `name` list filter is a case-insensitive substring of the relative name.
+An empty filter matches all names. Plugins must fetch every vendor page and
+return an error rather than a successful partial result if fetching any page
+fails.
 
 For create, unset optional values use the vendor's defaults. For update,
 present optional values replace the current values; an unset optional value
-clears that value. `false` and `0` are meaningful when explicitly supplied.
+keeps its current value, including `line`. `false` and `0` are meaningful when
+explicitly supplied.
 An empty or omitted `comment` clears the comment on update.
 
 ```json

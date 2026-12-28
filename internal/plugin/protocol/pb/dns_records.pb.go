@@ -146,7 +146,7 @@ func (x *DNSRecord) GetComment() string {
 // domain, using "@" for the zone apex, never fully qualified names. The host
 // converts internationalized labels to lowercase ASCII (punycode).
 //
-// On update, an unset optional field clears its current value, including line.
+// On update, an unset optional field keeps its current value, including line.
 // Present optional values, including 0 or false, are applied. On creation,
 // unset optional fields use the vendor's default. An empty or omitted comment
 // clears the comment on update.
@@ -266,8 +266,8 @@ type DNSRecordsListRequest struct {
 	Config   map[string]string      `protobuf:"bytes,2,rep,name=config,proto3" json:"config,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	Domain   string                 `protobuf:"bytes,3,opt,name=domain,proto3" json:"domain,omitempty"`
 	Type     string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
-	// Exact match against the relative record name; an empty filter matches
-	// every name. The apex is represented as "@". The host converts
+	// Case-insensitive substring of the relative record name; an empty filter
+	// matches every name. The apex is represented as "@". The host converts
 	// internationalized labels to lowercase ASCII (punycode).
 	Name          string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields

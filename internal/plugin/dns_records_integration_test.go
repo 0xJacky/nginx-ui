@@ -57,6 +57,7 @@ func TestIntegrationDNSRecordsPlugin(t *testing.T) {
 			input := protocol.DNSRecordInput{
 				Type: "A", Name: "www", Content: "192.0.2.1", TTL: 300,
 				Line: &line, Priority: &priority, Weight: &weight, Proxied: &proxied,
+				Comment: "initial comment",
 			}
 			config := map[string]string{"DEMO_BASIC_USER": "placeholder", "DEMO_API_URL": "https://example.invalid"}
 			for _, field := range manifest.DNSRecords.Providers[0].Form.Fields {
@@ -78,15 +79,17 @@ func TestIntegrationDNSRecordsPlugin(t *testing.T) {
 			input.Priority = nil
 			input.Weight = nil
 			input.Proxied = nil
+			input.Comment = ""
 			var updated protocol.DNSRecordsResult
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsUpdate, protocol.DNSRecordsUpdateParams{
 				Provider: "example-dns-demo", Config: config, Domain: "example.com", ID: created.Record.ID, Record: input,
 			}, &updated))
 			require.Equal(t, input.Content, updated.Record.Content)
-			require.Empty(t, updated.Record.Line)
-			require.Nil(t, updated.Record.Priority)
-			require.Nil(t, updated.Record.Weight)
-			require.Nil(t, updated.Record.Proxied)
+			require.Equal(t, line, updated.Record.Line)
+			require.Equal(t, &priority, updated.Record.Priority)
+			require.Equal(t, &weight, updated.Record.Weight)
+			require.Equal(t, &proxied, updated.Record.Proxied)
+			require.Empty(t, updated.Record.Comment)
 			var list protocol.DNSRecordsListResult
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
 				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "www",
@@ -95,9 +98,37 @@ func TestIntegrationDNSRecordsPlugin(t *testing.T) {
 			require.Equal(t, input.Content, list.Records[0].Content)
 			var partialName protocol.DNSRecordsListResult
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
-				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "ww",
+				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "Ww",
 			}, &partialName))
-			require.Empty(t, partialName.Records)
+			require.Len(t, partialName.Records, 1)
+			require.Equal(t, created.Record.ID, partialName.Records[0].ID)
+			var noMatch protocol.DNSRecordsListResult
+			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsList, protocol.DNSRecordsListParams{
+				Provider: "example-dns-demo", Config: config, Domain: "example.com", Name: "xyz",
+			}, &noMatch))
+			require.Empty(t, noMatch.Records)
+			emptyLine, zero := "", 0
+			notProxied := false
+			input.Line, input.Priority, input.Weight, input.Proxied = &emptyLine, &zero, &zero, &notProxied
+			input.Comment = "updated comment"
+			updated = protocol.DNSRecordsResult{}
+			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsUpdate, protocol.DNSRecordsUpdateParams{
+				Provider: "example-dns-demo", Config: config, Domain: "example.com", ID: created.Record.ID, Record: input,
+			}, &updated))
+			require.Empty(t, updated.Record.Line)
+			require.Equal(t, &zero, updated.Record.Priority)
+			require.Equal(t, &zero, updated.Record.Weight)
+			require.Equal(t, &notProxied, updated.Record.Proxied)
+			require.Equal(t, input.Comment, updated.Record.Comment)
+			updated = protocol.DNSRecordsResult{}
+			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsUpdate, map[string]any{
+				"provider": "example-dns-demo", "config": config, "domain": "example.com", "id": created.Record.ID,
+				"record": map[string]any{"type": input.Type, "name": input.Name, "content": input.Content, "ttl": input.TTL, "comment": ""},
+			}, &updated))
+			require.Empty(t, updated.Record.Comment)
+			require.Equal(t, &zero, updated.Record.Priority)
+			require.Equal(t, &zero, updated.Record.Weight)
+			require.Equal(t, &notProxied, updated.Record.Proxied)
 			require.NoError(t, caller.Call(ctx, protocol.MethodDNSRecordsDelete, protocol.DNSRecordsDeleteParams{
 				Provider: "example-dns-demo", Config: config, Domain: "example.com", ID: created.Record.ID,
 			}, nil))

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 type state struct {
@@ -74,7 +75,8 @@ func main() {
 			case "dns.records.list":
 				list := make([]map[string]any, 0, len(zone))
 				for _, record := range zone {
-					if req.Params.Type != "" && req.Params.Type != record["type"] || req.Params.Name != "" && req.Params.Name != record["name"] {
+					name, _ := record["name"].(string)
+					if req.Params.Type != "" && req.Params.Type != record["type"] || !strings.Contains(strings.ToLower(name), strings.ToLower(req.Params.Name)) {
 						continue
 					}
 					list = append(list, record)
@@ -88,6 +90,14 @@ func main() {
 				} else if zone[id] == nil {
 					response["error"] = map[string]any{"code": -32000, "message": "record not found"}
 					break
+				} else {
+					for _, field := range []string{"line", "priority", "weight", "proxied"} {
+						if req.Params.Record[field] == nil {
+							if value, ok := zone[id][field]; ok {
+								req.Params.Record[field] = value
+							}
+						}
+					}
 				}
 				req.Params.Record["id"] = id
 				zone[id] = req.Params.Record

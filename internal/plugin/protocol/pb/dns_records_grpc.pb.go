@@ -31,6 +31,8 @@ const (
 //
 // DNSRecords manages ordinary DNS records independently of DNS-01 challenges.
 //
+// For each dns01 provider code, the enabled plugin with the lexicographically
+// lowest id wins, except that com.nginxui.dns01 always wins its dns01 codes.
 // For dns.records, an enabled dns01 owner wins a provider code when it also
 // declares dns.records for that code. If an enabled dns01 owner does not
 // declare dns.records for the code, no other plugin may expose that code for
@@ -105,6 +107,8 @@ func (c *dNSRecordsClient) Delete(ctx context.Context, in *DNSRecordsDeleteReque
 //
 // DNSRecords manages ordinary DNS records independently of DNS-01 challenges.
 //
+// For each dns01 provider code, the enabled plugin with the lexicographically
+// lowest id wins, except that com.nginxui.dns01 always wins its dns01 codes.
 // For dns.records, an enabled dns01 owner wins a provider code when it also
 // declares dns.records for that code. If an enabled dns01 owner does not
 // declare dns.records for the code, no other plugin may expose that code for
