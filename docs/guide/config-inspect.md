@@ -1,5 +1,7 @@
 # Inspect
 
+- Version: `>= v3.5.0`
+
 Traffic inspection, the **Intelligence** menu, checks the requests of chosen sites and the sessions of chosen streams for
 attacks, and keeps them in a database of its own, `inspect.db`. Nginx sends them to Nginx UI over syslog, so no access
 log file is read or written. Choose the sites and streams to inspect in **Intelligence > Coverage**.
