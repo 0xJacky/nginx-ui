@@ -187,12 +187,14 @@ const selectedModelCapabilities = computed(() => {
     return []
 
   return [
-    `${$gettext('Context window')}: ${preset.contextWindow.toLocaleString()} ${$gettext('tokens')}`,
+    withLabel($gettext('Context window'), tokenCount(preset.contextWindow)),
     ...(preset.maxOutputTokens
-      ? [`${$gettext('Maximum output')}: ${preset.maxOutputTokens.toLocaleString()} ${$gettext('tokens')}`]
+      ? [
+          withLabel($gettext('Maximum output'), tokenCount(preset.maxOutputTokens)),
+        ]
       : []),
-    `${$gettext('API input modalities')}: ${preset.inputModalities.map(formatCapability).join(', ')}`,
-    `${$gettext('Thinking modes')}: ${preset.thinkingModes.map(formatCapability).join(', ')}`,
+    withLabel($gettext('API input modalities'), preset.inputModalities.map(formatCapability).join(', ')),
+    withLabel($gettext('Thinking modes'), preset.thinkingModes.map(formatCapability).join(', ')),
     ...(preset.pricingTiers ?? [
       { label: '', pricing: preset.pricing },
     ]).map(tier =>
@@ -202,6 +204,18 @@ const selectedModelCapabilities = computed(() => {
     ),
   ]
 })
+
+// gettext:extract misses messages inside some template literals.
+function withLabel(label: string, value: string) {
+  return `${label}: ${value}`
+}
+
+function tokenCount(count: number) {
+  return [
+    count.toLocaleString(),
+    $gettext('tokens'),
+  ].join(' ')
+}
 
 function filterBaseUrlOption(inputValue: string, option?: { value?: string }) {
   return option?.value?.toLowerCase().includes(inputValue.toLowerCase()) ?? false
@@ -226,15 +240,15 @@ function formatCapability(value: string) {
 
 function formatPricing(pricing: LLMModelPricing) {
   const prices = [
-    `${$gettext('Input')}: $${pricing.input}`,
-    `${$gettext('Output')}: $${pricing.output}`,
+    withLabel($gettext('Input'), `$${pricing.input}`),
+    withLabel($gettext('Output'), `$${pricing.output}`),
   ]
 
   if (pricing.cacheRead !== undefined)
-    prices.push(`${$gettext('Cache read')}: $${pricing.cacheRead}`)
+    prices.push(withLabel($gettext('Cache read'), `$${pricing.cacheRead}`))
 
   if (pricing.cacheWrite !== undefined)
-    prices.push(`${$gettext('Cache write')}: $${pricing.cacheWrite}`)
+    prices.push(withLabel($gettext('Cache write'), `$${pricing.cacheWrite}`))
 
   return prices.join(' · ')
 }

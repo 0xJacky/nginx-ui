@@ -13848,11 +13848,14 @@ msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} osparad ändring"
 msgstr[1] "%{count} osparade ändringar"
 
-msgid "Discard"
-msgstr "Förkasta"
+msgid "Discard all unsaved changes?"
+msgstr "Förkasta alla osparade ändringar?"
 
 msgid "Keep editing"
 msgstr "Fortsätt redigera"
+
+msgid "Discard"
+msgstr "Förkasta"
 
 msgid "Search settings"
 msgstr "Sök inställningar"
@@ -14288,7 +14291,7 @@ msgstr ""
 "Nginx skickar varje förfrågan för de övervakade webbplatserna, och varje "
 "session för de streams som övervakas, till Nginx UI via syslog. Inget skrivs "
 "till loggfiler och inget indexeras. Förfrågningar kontrolleras för attacker "
-"och sparas i en egen databas som gallras och komprimeras automatiskt."
+"och sparas i en egen databas som gallras och kompakteras automatiskt."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14557,14 +14560,20 @@ msgstr ""
 msgid "Context window"
 msgstr "Kontextfönster"
 
-msgid "tokens"
-msgstr "tokens"
-
 msgid "Maximum output"
 msgstr "Maximal utdata"
 
+msgid "API input modalities"
+msgstr "API:ets indatamodaliteter"
+
+msgid "Thinking modes"
+msgstr "Tänkelägen"
+
 msgid "Pricing per million tokens"
 msgstr "Pris per miljon tokens"
+
+msgid "tokens"
+msgstr "tokens"
 
 msgid "Global"
 msgstr "Global"
@@ -14577,6 +14586,15 @@ msgstr "Alltid på"
 
 msgid "Input"
 msgstr "Indata"
+
+msgid "Output"
+msgstr "Utdata"
+
+msgid "Cache read"
+msgstr "Cacheläsning"
+
+msgid "Cache write"
+msgstr "Cacheskrivning"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

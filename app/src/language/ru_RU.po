@@ -13938,11 +13938,14 @@ msgstr[0] "%{count} несохранённое изменение"
 msgstr[1] "%{count} несохранённых изменения"
 msgstr[2] "%{count} несохранённых изменений"
 
-msgid "Discard"
-msgstr "Отменить"
+msgid "Discard all unsaved changes?"
+msgstr "Отменить все несохранённые изменения?"
 
 msgid "Keep editing"
 msgstr "Продолжить редактирование"
+
+msgid "Discard"
+msgstr "Отменить"
 
 msgid "Search settings"
 msgstr "Поиск по настройкам"
@@ -14376,7 +14379,7 @@ msgstr ""
 "Nginx отправляет в Nginx UI через syslog каждый запрос анализируемых сайтов "
 "и каждую сессию анализируемых потоков. Ничего не записывается в файлы "
 "журналов и не индексируется. Запросы проверяются на атаки и хранятся в "
-"отдельной базе данных, которая автоматически очищается и сжимается."
+"отдельной базе данных, которая автоматически очищается и уплотняется."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14648,14 +14651,20 @@ msgstr ""
 msgid "Context window"
 msgstr "контекстное окно"
 
-msgid "tokens"
-msgstr "токены"
-
 msgid "Maximum output"
 msgstr "максимальный вывод"
 
+msgid "API input modalities"
+msgstr "типы входных данных API"
+
+msgid "Thinking modes"
+msgstr "режимы размышления"
+
 msgid "Pricing per million tokens"
 msgstr "Цены за миллион токенов"
+
+msgid "tokens"
+msgstr "токены"
 
 msgid "Global"
 msgstr "Глобальный"
@@ -14668,6 +14677,15 @@ msgstr "Всегда включено"
 
 msgid "Input"
 msgstr "Ввод"
+
+msgid "Output"
+msgstr "Вывод"
+
+msgid "Cache read"
+msgstr "Чтение кэша"
+
+msgid "Cache write"
+msgstr "Запись кэша"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

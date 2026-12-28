@@ -9371,7 +9371,7 @@ msgid "Two letters, such as DE or US."
 msgstr "两个字母，例如 DE 或 US。"
 
 msgid "Duration"
-msgstr "耗时"
+msgstr "时长"
 
 msgid "Time format"
 msgstr "时间格式"
@@ -13027,11 +13027,14 @@ msgid "%{count} unsaved change"
 msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} 项未保存"
 
-msgid "Discard"
-msgstr "放弃"
+msgid "Discard all unsaved changes?"
+msgstr "放弃所有未保存的更改？"
 
 msgid "Keep editing"
 msgstr "继续编辑"
+
+msgid "Discard"
+msgstr "放弃"
 
 msgid "Search settings"
 msgstr "搜索设置项"
@@ -13433,7 +13436,7 @@ msgid ""
 msgstr ""
 "Nginx 通过 syslog 将被检测站点的每个请求和被检测流的每个会话发送给 Nginx UI。"
 "不会写入日志文件，也不会建立索引。请求会接受攻击检查，并保存在独立的数据库"
-"中，该数据库会自动清理和压缩。"
+"中，该数据库会自动清理和整理。"
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr "Nginx 发送数据的 UDP 地址，必须只能由 Nginx 访问。"
@@ -13670,14 +13673,20 @@ msgstr "模型名称只能包含字母、单码、数字、连字符、破折号
 msgid "Context window"
 msgstr "上下文窗口"
 
-msgid "tokens"
-msgstr "Token"
-
 msgid "Maximum output"
 msgstr "最大输出"
 
+msgid "API input modalities"
+msgstr "API 输入模态"
+
+msgid "Thinking modes"
+msgstr "思考模式"
+
 msgid "Pricing per million tokens"
 msgstr "每百万 token 的价格"
+
+msgid "tokens"
+msgstr "Token"
 
 msgid "Global"
 msgstr "全球"
@@ -13690,6 +13699,15 @@ msgstr "始终开启"
 
 msgid "Input"
 msgstr "输入"
+
+msgid "Output"
+msgstr "输出"
+
+msgid "Cache read"
+msgstr "缓存读取"
+
+msgid "Cache write"
+msgstr "缓存写入"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

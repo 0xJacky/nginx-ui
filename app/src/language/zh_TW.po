@@ -9378,7 +9378,7 @@ msgid "Two letters, such as DE or US."
 msgstr "兩個字母，例如 DE 或 US。"
 
 msgid "Duration"
-msgstr "耗時"
+msgstr "時長"
 
 msgid "Time format"
 msgstr "時間格式"
@@ -9571,7 +9571,7 @@ msgstr "已截斷"
 msgid ""
 "Credentials in headers, query strings and bodies are replaced before they "
 "are stored."
-msgstr "請求標頭、查詢字串和請求本文中的憑證會在保存前被取代。"
+msgstr "請求標頭、查詢字串和請求本文中的認證資訊會在保存前被取代。"
 
 msgid "Exception added, %{n} block inside it removed"
 msgid_plural "Exception added, %{n} blocks inside it removed"
@@ -13036,11 +13036,14 @@ msgid "%{count} unsaved change"
 msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} 項未儲存"
 
-msgid "Discard"
-msgstr "放棄"
+msgid "Discard all unsaved changes?"
+msgstr "放棄所有未儲存的變更？"
 
 msgid "Keep editing"
 msgstr "繼續編輯"
+
+msgid "Discard"
+msgstr "放棄"
 
 msgid "Search settings"
 msgstr "搜尋設定項"
@@ -13443,7 +13446,7 @@ msgid ""
 msgstr ""
 "Nginx 透過 syslog 將被檢測站點的每個請求和被檢測串流的每個工作階段傳送給 "
 "Nginx UI。不會寫入日誌檔案，也不會建立索引。請求會接受攻擊檢查，並保存在獨立"
-"的資料庫中，該資料庫會自動清理和壓縮。"
+"的資料庫中，該資料庫會自動清理和重整。"
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr "Nginx 傳送資料的 UDP 位址，必須只能由 Nginx 存取。"
@@ -13464,8 +13467,8 @@ msgid ""
 "TLS and upstream details. Known credentials are replaced before anything is "
 "stored."
 msgstr ""
-"除請求行、狀態、耗時以及 TLS 和上游詳情之外，Nginx 還會傳送的內容。已知的憑證"
-"會在保存前被取代。"
+"除請求行、狀態、耗時以及 TLS 和上游詳情之外，Nginx 還會傳送的內容。已知的認證"
+"資訊會在保存前被取代。"
 
 msgid ""
 "Headers to record in addition to the common ones, such as X-Api-Version."
@@ -13681,14 +13684,20 @@ msgstr "模型名稱僅能包含字母、Unicode 字元、數字、連字號、�
 msgid "Context window"
 msgstr "上下文視窗"
 
-msgid "tokens"
-msgstr "Token"
-
 msgid "Maximum output"
 msgstr "最大輸出"
 
+msgid "API input modalities"
+msgstr "API 輸入模態"
+
+msgid "Thinking modes"
+msgstr "思考模式"
+
 msgid "Pricing per million tokens"
 msgstr "每百萬 token 的價格"
+
+msgid "tokens"
+msgstr "Token"
 
 msgid "Global"
 msgstr "全球"
@@ -13701,6 +13710,15 @@ msgstr "一律開啟"
 
 msgid "Input"
 msgstr "輸入"
+
+msgid "Output"
+msgstr "輸出"
+
+msgid "Cache read"
+msgstr "快取讀取"
+
+msgid "Cache write"
+msgstr "快取寫入"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

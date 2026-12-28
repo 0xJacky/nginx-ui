@@ -13528,11 +13528,14 @@ msgstr[3] "%{count} تغييرات غير محفوظة"
 msgstr[4] "%{count} تغييرًا غير محفوظ"
 msgstr[5] "%{count} تغيير غير محفوظ"
 
-msgid "Discard"
-msgstr "تجاهل"
+msgid "Discard all unsaved changes?"
+msgstr "هل تريد تجاهل جميع التغييرات غير المحفوظة؟"
 
 msgid "Keep editing"
 msgstr "متابعة التحرير"
+
+msgid "Discard"
+msgstr "تجاهل"
 
 msgid "Search settings"
 msgstr "البحث في الإعدادات"
@@ -13947,8 +13950,8 @@ msgid ""
 msgstr ""
 "يرسل Nginx كل طلب للمواقع المشمولة بالفحص، وكل جلسة للتدفقات المشمولة "
 "بالفحص، إلى Nginx UI عبر syslog. لا يُكتب شيء في ملفات السجل ولا تتم فهرسة أي "
-"شيء. يتم فحص الطلبات بحثًا عن الهجمات وتُحفظ في قاعدة بيانات مستقلة تُنظَّف وتُضغط "
-"تلقائيًا."
+"شيء. يتم فحص الطلبات بحثًا عن الهجمات وتُحفظ في قاعدة بيانات مستقلة تُنظَّف "
+"وتُستعاد مساحتها الفارغة تلقائيًا."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14211,14 +14214,20 @@ msgstr ""
 msgid "Context window"
 msgstr "نافذة السياق"
 
-msgid "tokens"
-msgstr "رموز"
-
 msgid "Maximum output"
 msgstr "الحد الأقصى للإخراج"
 
+msgid "API input modalities"
+msgstr "أنواع إدخال API"
+
+msgid "Thinking modes"
+msgstr "أوضاع التفكير"
+
 msgid "Pricing per million tokens"
 msgstr "الأسعار لكل مليون رمز"
+
+msgid "tokens"
+msgstr "رموز"
 
 msgid "Global"
 msgstr "عالمي"
@@ -14231,6 +14240,15 @@ msgstr "دائم التشغيل"
 
 msgid "Input"
 msgstr "الإدخال"
+
+msgid "Output"
+msgstr "الإخراج"
+
+msgid "Cache read"
+msgstr "قراءة ذاكرة التخزين المؤقت"
+
+msgid "Cache write"
+msgstr "كتابة ذاكرة التخزين المؤقت"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

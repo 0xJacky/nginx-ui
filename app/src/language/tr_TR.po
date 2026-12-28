@@ -13883,11 +13883,14 @@ msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} kaydedilmemiş değişiklik"
 msgstr[1] "%{count} kaydedilmemiş değişiklik"
 
-msgid "Discard"
-msgstr "Vazgeç"
+msgid "Discard all unsaved changes?"
+msgstr "Kaydedilmemiş tüm değişikliklerden vazgeçilsin mi?"
 
 msgid "Keep editing"
 msgstr "Düzenlemeye devam et"
+
+msgid "Discard"
+msgstr "Vazgeç"
 
 msgid "Search settings"
 msgstr "Ayarlarda ara"
@@ -14319,7 +14322,8 @@ msgstr ""
 "Nginx, incelenen sitelerin her isteğini ve incelenen akışların her oturumunu "
 "syslog üzerinden Nginx UI'ye gönderir. Günlük dosyalarına hiçbir şey "
 "yazılmaz ve hiçbir şey dizinlenmez. İstekler saldırılara karşı denetlenir ve "
-"otomatik olarak temizlenip sıkıştırılan ayrı bir veritabanında tutulur."
+"otomatik olarak temizlenip boş alanı geri kazanılan ayrı bir veritabanında "
+"tutulur."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14588,14 +14592,20 @@ msgstr ""
 msgid "Context window"
 msgstr "bağlam penceresi"
 
-msgid "tokens"
-msgstr "tokenler"
-
 msgid "Maximum output"
 msgstr "maksimum çıktı"
 
+msgid "API input modalities"
+msgstr "API girdi türleri"
+
+msgid "Thinking modes"
+msgstr "düşünme modları"
+
 msgid "Pricing per million tokens"
 msgstr "Milyon belirteç başına fiyat"
+
+msgid "tokens"
+msgstr "tokenler"
 
 msgid "Global"
 msgstr "Global"
@@ -14608,6 +14618,15 @@ msgstr "Her zaman açık"
 
 msgid "Input"
 msgstr "Girdi"
+
+msgid "Output"
+msgstr "Çıktı"
+
+msgid "Cache read"
+msgstr "Önbellek okuma"
+
+msgid "Cache write"
+msgstr "Önbellek yazma"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

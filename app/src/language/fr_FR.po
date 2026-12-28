@@ -10664,8 +10664,8 @@ msgid ""
 "Nginx denies these clients once a blocklist source of traffic inspection "
 "blocks is applied to sites."
 msgstr ""
-"Nginx refuse ces clients dès qu'une source de liste de blocage de type « "
-"Blocages de l'inspection du trafic » est appliquée à des sites."
+"Nginx refuse ces clients dès qu'une source de liste de blocage de type "
+"« Blocages de l'inspection du trafic » est appliquée à des sites."
 
 msgid "The blocklist source of traffic inspection blocks is disabled."
 msgstr ""
@@ -12674,8 +12674,8 @@ msgid ""
 "Observe only records and scores; enforce also blocks risky clients and is "
 "experimental."
 msgstr ""
-"« Observer » se contente d'enregistrer et d'attribuer des scores ; « "
-"Appliquer » bloque aussi les clients à risque et est expérimental."
+"« Observer » se contente d'enregistrer et d'attribuer des scores ; "
+"« Appliquer » bloque aussi les clients à risque et est expérimental."
 
 msgid "Block at Risk Score"
 msgstr "Score de risque déclenchant le blocage"
@@ -14165,11 +14165,14 @@ msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} modification non enregistrée"
 msgstr[1] "%{count} modifications non enregistrées"
 
-msgid "Discard"
-msgstr "Abandonner"
+msgid "Discard all unsaved changes?"
+msgstr "Abandonner toutes les modifications non enregistrées ?"
 
 msgid "Keep editing"
 msgstr "Continuer l'édition"
+
+msgid "Discard"
+msgstr "Abandonner"
 
 msgid "Search settings"
 msgstr "Rechercher dans les paramètres"
@@ -14698,8 +14701,8 @@ msgid ""
 "of traffic inspection blocks; local, private and whitelisted addresses are "
 "never blocked automatically."
 msgstr ""
-"« Observer » se contente d'enregistrer et d'attribuer des scores. « "
-"Appliquer » bloque aussi tout client dont le score de risque atteint le "
+"« Observer » se contente d'enregistrer et d'attribuer des scores. "
+"« Appliquer » bloque aussi tout client dont le score de risque atteint le "
 "seuil. Les blocages parviennent à nginx via la source de liste de blocage "
 "des blocages de l'inspection du trafic ; les adresses locales, privées et en "
 "liste blanche ne sont jamais bloquées automatiquement."
@@ -14891,14 +14894,20 @@ msgstr ""
 msgid "Context window"
 msgstr "fenêtre de contexte"
 
-msgid "tokens"
-msgstr "jetons"
-
 msgid "Maximum output"
 msgstr "sortie maximale"
 
+msgid "API input modalities"
+msgstr "modalités d'entrée de l'API"
+
+msgid "Thinking modes"
+msgstr "modes de réflexion"
+
 msgid "Pricing per million tokens"
 msgstr "Tarification par million de jetons"
+
+msgid "tokens"
+msgstr "jetons"
 
 msgid "Global"
 msgstr "Mondial"
@@ -14911,6 +14920,15 @@ msgstr "Toujours actif"
 
 msgid "Input"
 msgstr "Entrée"
+
+msgid "Output"
+msgstr "Sortie"
+
+msgid "Cache read"
+msgstr "Lecture du cache"
+
+msgid "Cache write"
+msgstr "Écriture du cache"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

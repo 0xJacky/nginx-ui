@@ -13888,11 +13888,14 @@ msgstr[0] "%{count} незбережена зміна"
 msgstr[1] "%{count} незбережені зміни"
 msgstr[2] "%{count} незбережених змін"
 
-msgid "Discard"
-msgstr "Скасувати"
+msgid "Discard all unsaved changes?"
+msgstr "Скасувати всі незбережені зміни?"
 
 msgid "Keep editing"
 msgstr "Продовжити редагування"
+
+msgid "Discard"
+msgstr "Скасувати"
 
 msgid "Search settings"
 msgstr "Пошук налаштувань"
@@ -14325,7 +14328,7 @@ msgstr ""
 "Nginx надсилає до Nginx UI через syslog кожен запит аналізованих сайтів і "
 "кожну сесію аналізованих потоків. Нічого не записується у файли журналів і "
 "не індексується. Запити перевіряються на атаки та зберігаються в окремій "
-"базі даних, яка автоматично очищується та стискається."
+"базі даних, яка автоматично очищується та ущільнюється."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14596,14 +14599,20 @@ msgstr ""
 msgid "Context window"
 msgstr "контекстне вікно"
 
-msgid "tokens"
-msgstr "токени"
-
 msgid "Maximum output"
 msgstr "максимальний вивід"
 
+msgid "API input modalities"
+msgstr "типи вхідних даних API"
+
+msgid "Thinking modes"
+msgstr "режими міркування"
+
 msgid "Pricing per million tokens"
 msgstr "Ціна за мільйон токенів"
+
+msgid "tokens"
+msgstr "токени"
 
 msgid "Global"
 msgstr "Глобальний"
@@ -14616,6 +14625,15 @@ msgstr "Завжди увімкнено"
 
 msgid "Input"
 msgstr "Введення"
+
+msgid "Output"
+msgstr "Виведення"
+
+msgid "Cache read"
+msgstr "Читання кешу"
+
+msgid "Cache write"
+msgstr "Запис кешу"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"

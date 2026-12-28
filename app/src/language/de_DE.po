@@ -10200,7 +10200,7 @@ msgid "Move right"
 msgstr "Nach rechts"
 
 msgid "Drag a header edge to resize."
-msgstr "Rand der Kopfzeile ziehen, um die Breite zu ändern."
+msgstr "Rand einer Spaltenüberschrift ziehen, um die Breite zu ändern."
 
 msgid "Table settings"
 msgstr "Tabelleneinstellungen"
@@ -14198,11 +14198,14 @@ msgid_plural "%{count} unsaved changes"
 msgstr[0] "%{count} nicht gespeicherte Änderung"
 msgstr[1] "%{count} nicht gespeicherte Änderungen"
 
-msgid "Discard"
-msgstr "Verwerfen"
+msgid "Discard all unsaved changes?"
+msgstr "Alle nicht gespeicherten Änderungen verwerfen?"
 
 msgid "Keep editing"
 msgstr "Weiter bearbeiten"
+
+msgid "Discard"
+msgstr "Verwerfen"
 
 msgid "Search settings"
 msgstr "Einstellungen durchsuchen"
@@ -14644,7 +14647,7 @@ msgstr ""
 "überwachten Streams über syslog an Nginx UI. Es wird nichts in Logdateien "
 "geschrieben und nichts indiziert. Anfragen werden auf Angriffe geprüft und "
 "in einer eigenen Datenbank gespeichert, die automatisch bereinigt und "
-"komprimiert wird."
+"kompaktiert wird."
 
 msgid "The UDP address nginx sends to. It must be reachable from nginx only."
 msgstr ""
@@ -14918,14 +14921,20 @@ msgstr ""
 msgid "Context window"
 msgstr "Kontextfenster"
 
-msgid "tokens"
-msgstr "Tokens"
-
 msgid "Maximum output"
 msgstr "Maximale Ausgabe"
 
+msgid "API input modalities"
+msgstr "API-Eingabemodalitäten"
+
+msgid "Thinking modes"
+msgstr "Denkmodi"
+
 msgid "Pricing per million tokens"
 msgstr "Preise pro Million Token"
+
+msgid "tokens"
+msgstr "Tokens"
 
 msgid "Global"
 msgstr "Global"
@@ -14938,6 +14947,15 @@ msgstr "Immer aktiv"
 
 msgid "Input"
 msgstr "Eingabe"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Cache read"
+msgstr "Cache-Lesen"
+
+msgid "Cache write"
+msgstr "Cache-Schreiben"
 
 msgid ""
 "Leave blank to use the MiniMax global OpenAI-compatible endpoint: https://"
