@@ -14,6 +14,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/stream"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/uozi-tech/cosy/logger"
 	"gorm.io/gorm"
 )
 
@@ -89,6 +90,53 @@ func EnsureInstalled(block string) error {
 	}
 	_, err = w.Apply(entry, []byte(updated))
 	return err
+}
+
+// uninstall takes the log formats and their includes out of the nginx
+// configuration once no site or stream is inspected any more. A log a person
+// wrote elsewhere can still name a format: nginx then refuses the change, the
+// file is put back and everything stays.
+func uninstall() error {
+	if !installed() {
+		return nil
+	}
+	var w config.GeneratedWriter
+	inUse := func(err error) bool {
+		var refused *config.TestError
+		if !errors.As(err, &refused) {
+			return false
+		}
+		logger.Info("inspect: the log formats stay in the nginx configuration:", err)
+		return true
+	}
+	entry := nginx.GetConfEntryPath()
+	raw, err := nginx.ReadFile(entry)
+	if err != nil {
+		return err
+	}
+	updated, changed, err := RemoveIncludes(string(raw))
+	if err != nil {
+		return err
+	}
+	if changed {
+		if err := config.CheckAndCreateHistory(entry, updated); err != nil {
+			return err
+		}
+		if _, err := w.Apply(entry, []byte(updated)); err != nil {
+			if inUse(err) {
+				return nil
+			}
+			return err
+		}
+	}
+	for _, file := range []string{HTTPFormatFile, StreamFile} {
+		if _, err := w.Remove(filepath.Join(nginx.GetConfPath(), file)); err != nil && !inUse(err) {
+			return err
+		}
+	}
+	// Fails when a person put a file of their own there, which stays.
+	_ = nginx.Remove(nginx.GetConfPath(DirName))
+	return nil
 }
 
 // RefreshFormats writes the log formats that are installed again, so that a

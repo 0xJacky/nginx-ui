@@ -35,6 +35,7 @@ var (
 	applyStream        applyFunc = ApplyStream
 	listStates                   = States
 	purgeExpiredBlocks           = PurgeExpiredBlocks
+	uninstallFormats             = uninstall
 )
 
 // switching keeps a pause and a resume from running at the same time, as two
@@ -95,7 +96,17 @@ func rememberAddress(address string) {
 }
 
 func writeAddresses(addresses []string) error {
-	return os.WriteFile(addressPath(), []byte(strings.Join(addresses, "\n")+"\n"), 0o600)
+	return writeAside(addressPath(), []byte(strings.Join(addresses, "\n")+"\n"))
+}
+
+// writeAside writes a file under another name and renames it, so that a stop
+// never leaves half of it.
+func writeAside(path string, content []byte) error {
+	temporary := path + ".tmp"
+	if err := os.WriteFile(temporary, content, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(temporary, path)
 }
 
 // Retarget points the inspected sites and streams to the address the receiver
@@ -141,7 +152,8 @@ func Retarget(ctx context.Context) error {
 
 // Pause takes the inspection log out of every site and stream, because
 // nothing receives it while inspection is off, and remembers which ones had
-// it for Resume. It adds to a list left by an earlier pause.
+// it for Resume. It adds to a list left by an earlier pause. The log formats
+// go too, so that nothing of inspection stays in the nginx configuration.
 func Pause(ctx context.Context) error {
 	switching.Lock()
 	defer switching.Unlock()
@@ -151,7 +163,7 @@ func Pause(ctx context.Context) error {
 func pause(ctx context.Context) error {
 	sites, streams := inspectedNames("sites-available"), inspectedNames("streams-available")
 	if len(sites) == 0 && len(streams) == 0 {
-		return nil
+		return uninstallFormats()
 	}
 	list := readPaused()
 	remember := func(names []string, into *[]string) {
@@ -177,7 +189,10 @@ func pause(ctx context.Context) error {
 	for _, name := range streams {
 		errs = append(errs, applyStream(ctx, name, false))
 	}
-	return errors.Join(errs...)
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	return uninstallFormats()
 }
 
 // Resume puts the inspection log back into the sites and streams Pause took
@@ -253,10 +268,5 @@ func writePaused(list paused) error {
 	if err := os.MkdirAll(filepath.Dir(pausedPath()), 0o755); err != nil {
 		return err
 	}
-	// Written aside and renamed, so a stop never leaves half a list.
-	temporary := pausedPath() + ".tmp"
-	if err := os.WriteFile(temporary, raw, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(temporary, pausedPath())
+	return writeAside(pausedPath(), raw)
 }

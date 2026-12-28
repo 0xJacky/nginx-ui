@@ -48,6 +48,23 @@ func TestInstallIncludes(t *testing.T) {
 	}
 }
 
+func TestRemoveIncludes(t *testing.T) {
+	out, _, err := InstallIncludes(nginxConf, "http", HTTPFormatFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, _, err = InstallIncludes(out, "stream", StreamFile); err != nil {
+		t.Fatal(err)
+	}
+	removed, changed, err := RemoveIncludes(out)
+	if err != nil || !changed || removed != nginxConf {
+		t.Fatalf("changed=%v err=%v\n%s", changed, err, removed)
+	}
+	if again, changed, err := RemoveIncludes(removed); err != nil || changed || again != nginxConf {
+		t.Fatalf("removing twice: changed=%v err=%v", changed, err)
+	}
+}
+
 func TestInherited(t *testing.T) {
 	read := func(pattern string) []string {
 		if pattern == "/etc/nginx/conf.d/*.conf" {

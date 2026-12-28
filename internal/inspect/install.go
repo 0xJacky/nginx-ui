@@ -67,6 +67,31 @@ func InstallIncludes(content, block, file string) (string, bool, error) {
 	return textedit.InsertLines(content, b, false, nil, []string{IncludeDirective(file)}), true, nil
 }
 
+// RemoveIncludes takes the includes of the format files out of the http and
+// stream blocks of nginx.conf again.
+func RemoveIncludes(content string) (string, bool, error) {
+	roots, err := textedit.Parse(content)
+	if err != nil {
+		return "", false, err
+	}
+	var spans []textedit.Span
+	for block, file := range map[string]string{"http": HTTPFormatFile, "stream": StreamFile} {
+		b := topBlock(roots, block)
+		if b == nil {
+			continue
+		}
+		for _, st := range b.Children {
+			if st.Name == "include" && len(st.Args) == 1 && st.Args[0] == file {
+				spans = append(spans, textedit.Span{Start: st.Start, End: st.End})
+			}
+		}
+	}
+	if len(spans) == 0 {
+		return content, false, nil
+	}
+	return textedit.RemoveSpans(content, spans), true, nil
+}
+
 // Inherited returns the access_log directives a server of the http or stream
 // block of nginx.conf inherits while it has none of its own: those of the
 // block itself and of the files it includes directly. readIncluded returns the

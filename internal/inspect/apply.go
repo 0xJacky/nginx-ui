@@ -9,7 +9,7 @@ import (
 )
 
 // Comments that mark the lines inspection adds to a server block besides its
-// own access_log, so that turning inspection off restores the block exactly.
+// own access_log, so that turning inspection off restores the block.
 const (
 	// markerInherited precedes a copy of an access_log the server inherited.
 	// A server inherits the access_log directives of the http or stream
@@ -18,8 +18,11 @@ const (
 	markerInherited = "# nginx-ui inspect: inherited access_log, removed with inspection"
 	// markerOff precedes an inspection log that replaced "access_log off",
 	// which would cancel every access_log of the block, the inspection log
-	// included. The server still writes no file.
-	markerOff = "# nginx-ui inspect: replaces access_log off"
+	// included. The server still writes no file. When it ends with a
+	// semicolon, what follows markerReplaces is the directive as it was.
+	markerOff = markerReplaces + "access_log off"
+
+	markerReplaces = "# nginx-ui inspect: replaces "
 )
 
 // ErrNoServerBlock is returned for a file without a server block.
@@ -82,11 +85,48 @@ func commentText(s string) string {
 
 func hasMarker(st *textedit.Statement, marker string) bool {
 	for _, c := range st.Comments {
-		if commentText(c.Text) == commentText(marker) {
+		if commentText(c.Text) == commentText(marker) ||
+			marker == markerOff && strings.HasPrefix(strings.TrimSpace(c.Text), markerReplaces) {
 			return true
 		}
 	}
 	return false
+}
+
+// restoreOff puts the directive an inspection log took the place of back where
+// its marker is, and removes the log. ok is false when the marker does not hold
+// the directive.
+func restoreOff(content string, log *textedit.Statement) (restored string, ok bool) {
+	for _, c := range log.Comments {
+		original, found := strings.CutPrefix(strings.TrimSpace(c.Text), markerReplaces)
+		if !found || !strings.HasSuffix(original, ";") || c.Start >= log.Start {
+			continue
+		}
+		_, below, _ := strings.Cut(content[c.Start:log.Start], "\n")
+		if strings.TrimSpace(below) == "" {
+			return content[:c.Start] + original + content[log.End:], true
+		}
+		// A person wrote comments in between, which stay.
+		content = textedit.RemoveSpans(content, []textedit.Span{{Start: log.Start, End: log.End}})
+		return content[:c.Start] + original + content[c.End:], true
+	}
+	return content, false
+}
+
+// replaceOff puts the inspection log where off is, and keeps off as it was in
+// the marker above it, so that removing the log restores every byte. It
+// leaves an off that does not start its line, or spans several, to the caller.
+func replaceOff(content string, off *textedit.Statement, directive string) (string, bool) {
+	lineStart := strings.LastIndexByte(content[:off.Start], '\n') + 1
+	indent, original := content[lineStart:off.Start], content[off.Start:off.End]
+	if strings.TrimSpace(indent) != "" || strings.ContainsAny(original, "\r\n#") || !strings.HasSuffix(original, ";") {
+		return content, false
+	}
+	eol := "\n"
+	if strings.Contains(content, "\r\n") {
+		eol = "\r\n"
+	}
+	return content[:off.Start] + markerReplaces + original + eol + indent + directive + content[off.End:], true
 }
 
 // Inspected reports whether every server block of a site or stream file sends
@@ -162,6 +202,10 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 		case inspected:
 			continue
 		case off != nil:
+			if replaced, ok := replaceOff(updated, off, directive); ok {
+				updated = replaced
+				break
+			}
 			updated = textedit.InsertBefore(updated, off, []string{markerOff, directive})
 			updated, err = removeReplacedOff(updated)
 			if err != nil {
@@ -218,6 +262,37 @@ func anchorOf(server *textedit.Statement) *textedit.Statement {
 // removeFrom takes out every inspection log and inherited copy, and puts
 // "access_log off" back where an inspection log replaced it.
 func removeFrom(content string, servers []*textedit.Statement) (string, bool, error) {
+	restored := restoreReplaced(content, servers)
+	if restored == content {
+		return removeLogs(content, servers)
+	}
+	roots, err := textedit.Parse(restored)
+	if err != nil {
+		return "", false, err
+	}
+	updated, _, err := removeLogs(restored, textedit.ServerBlocks(roots))
+	return updated, true, err
+}
+
+// restoreReplaced puts back every directive a marker holds.
+func restoreReplaced(content string, servers []*textedit.Statement) string {
+	var logs []*textedit.Statement
+	for _, server := range servers {
+		textedit.Walk([]*textedit.Statement{server}, func(st *textedit.Statement) {
+			if isInspectLog(st) {
+				logs = append(logs, st)
+			}
+		})
+	}
+	// From the last to the first, so the offsets of the earlier ones stay valid.
+	slices.SortFunc(logs, func(a, b *textedit.Statement) int { return b.Start - a.Start })
+	for _, log := range logs {
+		content, _ = restoreOff(content, log)
+	}
+	return content
+}
+
+func removeLogs(content string, servers []*textedit.Statement) (string, bool, error) {
 	var spans []textedit.Span
 	var restore []*textedit.Statement
 	for _, server := range servers {

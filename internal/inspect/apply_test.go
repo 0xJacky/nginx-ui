@@ -26,7 +26,15 @@ func TestApplyRoundTrips(t *testing.T) {
 		"off": {
 			in:   "server {\n    listen 80;\n    access_log off;\n    return 204;\n}\n",
 			want: []string{markerOff, testDirective, "return 204;"},
-			gone: []string{"access_log off;"},
+			gone: []string{"\n    access_log off;"},
+		},
+		"off as written by hand": {
+			in:   "server{listen 80;\n  access_log   off ; # keep it quiet\n\tlocation / { return 204; }\n}\n",
+			want: []string{markerReplaces + "access_log   off ;", testDirective, "# keep it quiet", "location /"},
+		},
+		"off crlf": {
+			in:   "server {\r\n    listen 80;\r\n    access_log off; # quiet\r\n}\r\n",
+			want: []string{markerOff, testDirective},
 		},
 		"two servers": {
 			in:   "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 443 ssl;\n    server_name c.example;\n}\n",
@@ -94,6 +102,24 @@ func TestApplyNeedsAServer(t *testing.T) {
 	}
 	if _, _, err := ApplyToContent("server {", testDirective, nil, true); err == nil {
 		t.Fatal("a broken file is refused")
+	}
+}
+
+// Earlier builds wrote a marker without the directive.
+func TestRemoveRestoresAPlainMarker(t *testing.T) {
+	in := "server {\n    listen 80;\n    # nginx-ui inspect: replaces access_log off\n    " + testDirective + "\n}\n"
+	out, changed, err := ApplyToContent(in, testDirective, nil, false)
+	if want := "server {\n    listen 80;\n    access_log off;\n}\n"; err != nil || !changed || out != want {
+		t.Fatalf("err=%v changed=%v\n%s", err, changed, out)
+	}
+}
+
+// What a person wrote between the marker and the log is kept.
+func TestRemoveKeepsACommentInBetween(t *testing.T) {
+	in := "server {\n    listen 80;\n    # nginx-ui inspect: replaces access_log off;\n    # mine\n    " + testDirective + "\n}\n"
+	out, _, err := ApplyToContent(in, testDirective, nil, false)
+	if want := "server {\n    listen 80;\n    access_log off;\n    # mine\n}\n"; err != nil || out != want {
+		t.Fatalf("err=%v\n%s", err, out)
 	}
 }
 

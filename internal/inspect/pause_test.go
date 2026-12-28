@@ -14,12 +14,14 @@ import (
 
 func TestPauseAndResume(t *testing.T) {
 	previous := *settings.InspectSettings
-	oldSite, oldStream, oldList := applySite, applyStream, listStates
+	oldSite, oldStream, oldList, oldUninstall := applySite, applyStream, listStates, uninstallFormats
 	t.Cleanup(func() {
 		*settings.InspectSettings = previous
-		applySite, applyStream, listStates = oldSite, oldStream, oldList
+		applySite, applyStream, listStates, uninstallFormats = oldSite, oldStream, oldList, oldUninstall
 	})
 	settings.InspectSettings.DatabasePath = filepath.Join(t.TempDir(), "inspect.db")
+	uninstalled := 0
+	uninstallFormats = func() error { uninstalled++; return nil }
 
 	inspected := map[string]map[string]bool{
 		"sites-available":   {"a.conf": true, "b.conf": true, "c.conf": false},
@@ -57,6 +59,9 @@ func TestPauseAndResume(t *testing.T) {
 				t.Fatalf("%s/%s still inspected", dir, name)
 			}
 		}
+	}
+	if uninstalled != 1 {
+		t.Fatalf("the log formats are removed once, got %d", uninstalled)
 	}
 	list := readPaused()
 	slices.Sort(list.Sites)
@@ -248,5 +253,27 @@ func TestApplyNeedsTheReceiver(t *testing.T) {
 	}
 	if err := ApplyStream(context.Background(), "s.conf", true); err != ErrNotListening {
 		t.Fatalf("stream: %v", err)
+	}
+}
+
+// The formats stay while a site still names them.
+func TestPauseKeepsTheFormatsWhenASiteFails(t *testing.T) {
+	previous := *settings.InspectSettings
+	oldSite, oldList, oldUninstall := applySite, listStates, uninstallFormats
+	t.Cleanup(func() {
+		*settings.InspectSettings = previous
+		applySite, listStates, uninstallFormats = oldSite, oldList, oldUninstall
+	})
+	settings.InspectSettings.DatabasePath = filepath.Join(t.TempDir(), "inspect.db")
+	listStates = func(dir string) ([]FileState, error) {
+		if dir == "sites-available" {
+			return []FileState{{Name: "a.conf", Inspected: "all"}}, nil
+		}
+		return nil, nil
+	}
+	applySite = func(context.Context, string, bool) error { return errors.New("nginx -t failed") }
+	uninstallFormats = func() error { t.Fatal("removed formats in use"); return nil }
+	if err := Pause(context.Background()); err == nil {
+		t.Fatal("the failure is reported")
 	}
 }
