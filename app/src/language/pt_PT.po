@@ -12,15 +12,6 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Generator: Weblate 5.6.2\n"
 
-msgid "Select plugin"
-msgstr "Selecionar plugin"
-
-msgid "No compatible DNS plugins are available to install."
-msgstr "Não há plugins DNS compatíveis disponíveis para instalação."
-
-msgid "%{provider} supports DNS record management in DNS Domains but not ACME DNS-01 certificate challenges."
-msgstr "%{provider} permite gerir registos DNS em Domínios DNS, mas não suporta desafios de certificados ACME DNS-01."
-
 msgid "Public"
 msgstr "Público"
 
@@ -542,6 +533,12 @@ msgstr "Nenhum ficheiro corresponde à pesquisa"
 msgid "Not used"
 msgstr "Não utilizado"
 
+msgid "No compatible DNS plugins are available to install."
+msgstr "Não há plugins DNS compatíveis disponíveis para instalação."
+
+msgid "Failed to load the plugin marketplace"
+msgstr "Falha ao carregar o marketplace de plugins"
+
 msgid "not installed"
 msgstr "por instalar"
 
@@ -609,6 +606,12 @@ msgstr "Ativar plugin"
 
 msgid "Go to System > Plugins"
 msgstr "Ir para Sistema > Plugins"
+
+msgid "Select plugin"
+msgstr "Selecionar plugin"
+
+msgid "Continue"
+msgstr "Continuar"
 
 msgid "Name cannot be empty"
 msgstr "O nome não pode estar vazio"
@@ -1249,16 +1252,8 @@ msgstr "Directivas"
 msgid "Saved successfully"
 msgstr "Salvo com sucesso"
 
-msgid "Server name is controlled by linked DNS record"
-msgstr "O nome do servidor é controlado pelo registo DNS vinculado"
-
 msgid "Are you sure you want to remove this directive?"
 msgstr "Tem certeza que pretende eliminar esta directiva?"
-
-msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
-msgstr ""
-"Não é possível eliminar server_name enquanto o DNS está vinculado. Remova "
-"primeiro a ligação DNS."
 
 msgid "Comments"
 msgstr "Comentários"
@@ -1606,6 +1601,14 @@ msgid ""
 msgstr ""
 "O certificado %{name} agora está armazenado em %{path}. Aponte os sites que "
 "carregam %{previous_path} para ele"
+
+msgid "Old Certificate Not Revoked"
+msgstr ""
+
+msgid ""
+"The new certificate %{name} was issued, but the old one could not be revoked "
+"and may stay valid until it expires: %{error}"
+msgstr ""
 
 msgid "Sync Certificate Error"
 msgstr "Erro ao Sincronizar Certificado"
@@ -2333,9 +2336,6 @@ msgstr ""
 
 msgid "Download"
 msgstr "Baixar"
-
-msgid "Continue"
-msgstr "Continuar"
 
 msgid "MFA session expired. Please sign in again."
 msgstr "A sessão MFA expirou. Inicie sessão novamente."
@@ -3297,6 +3297,25 @@ msgstr ""
 "O certificado foi emitido e guardado, mas um erro interno interrompeu os "
 "passos seguintes, consulte o registo do Nginx UI"
 
+msgid ""
+"The revocation stopped because of an internal error, see the log of Nginx "
+"UI; the certificate may still be valid"
+msgstr ""
+
+msgid ""
+"The database of Nginx UI holds no copy of the certificate, so it cannot be "
+"revoked"
+msgstr ""
+
+msgid ""
+"The renewal stopped because of an internal error, see the log of Nginx UI"
+msgstr ""
+
+msgid ""
+"Sending the certificate to the nodes stopped because of an internal error, "
+"see the log of Nginx UI"
+msgstr ""
+
 msgid "Path is not under the nginx conf dir"
 msgstr "O caminho não está dentro do diretório de configuração do Nginx"
 
@@ -3656,6 +3675,41 @@ msgstr "Certificado não pronto: {0}"
 
 msgid "Not implemented"
 msgstr "Não implementado"
+
+msgid "Not an address or network that can be blocked"
+msgstr ""
+
+msgid "The network contains your own address"
+msgstr ""
+
+msgid "The network contains the loopback address"
+msgstr ""
+
+msgid "Not a two-letter country code"
+msgstr ""
+
+msgid "Country blocks need the GeoLite database, download it first"
+msgstr ""
+
+msgid "The address or network is in the exceptions"
+msgstr ""
+
+msgid ""
+"Traffic inspection is not running, enable it in the inspect section of the "
+"settings"
+msgstr ""
+
+msgid "The event is not, or no longer, stored"
+msgstr ""
+
+msgid "Invalid filter"
+msgstr ""
+
+msgid "Unknown dimension"
+msgstr ""
+
+msgid "Paths and user agents of requests are only shown to administrators"
+msgstr ""
 
 msgid "Code completion is not enabled"
 msgstr "A conclusão de código não está ativada"
@@ -4105,6 +4159,11 @@ msgstr "O campo {0} do destino de implementação é obrigatório"
 
 msgid "Plugin http redirect leaves its own http route"
 msgstr "O redirecionamento http do plugin sai da sua própria rota http"
+
+msgid ""
+"DNS credential belongs to a different plugin; confirm the current provider "
+"in the credential editor"
+msgstr ""
 
 msgid "Plugin marketplace is disabled"
 msgstr "O marketplace de plugins está desativado"
@@ -5491,6 +5550,16 @@ msgstr ""
 "ser lido; corrija-o no gestor de certificados ou escolha outro certificado"
 
 msgid ""
+"The certificate was renewed or issued again after you asked to revoke it, so "
+"nothing was revoked or deleted. Check the certificate before you try again."
+msgstr ""
+
+msgid ""
+"The certificate was revoked, but it is being issued again, so its record was "
+"kept"
+msgstr ""
+
+msgid ""
 "The domain has DNS address records, but the local addresses of this server "
 "could not be compared."
 msgstr ""
@@ -5663,6 +5732,11 @@ msgstr "[Nginx UI] A configurar o fornecedor de desafio DNS01"
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
 msgstr "[Nginx UI] A configurar o fornecedor de desafio HTTP01"
+
+msgid ""
+"[Nginx UI] The new certificate was issued, but the old one could not be "
+"revoked and may stay valid until it expires: %{error}"
+msgstr ""
 
 msgid "[Nginx UI] Writing certificate private key to disk"
 msgstr "[Nginx UI] A gravar a chave privada do certificado no disco"
@@ -6138,6 +6212,30 @@ msgstr "Não Encontrado"
 
 msgid "Ingresses"
 msgstr "Ingresses"
+
+msgid "Intelligence"
+msgstr ""
+
+msgid "Overview"
+msgstr "Visão geral"
+
+msgid "Traffic"
+msgstr "Tráfego"
+
+msgid "Events"
+msgstr ""
+
+msgid "Findings"
+msgstr ""
+
+msgid "Clients"
+msgstr ""
+
+msgid "Coverage"
+msgstr "Cobertura"
+
+msgid "Blocks"
+msgstr ""
 
 msgid "Namespaces"
 msgstr "Espaços de nomes"
@@ -8908,12 +9006,37 @@ msgstr ""
 msgid "You can also add a monitor for any other URL."
 msgstr "Também pode adicionar um monitor para qualquer outro URL."
 
+msgid "the built-in provider"
+msgstr ""
+
+msgid "Confirm DNS provider ownership change"
+msgstr ""
+
+msgid ""
+"The provider is now owned by %{owner}. Confirming allows it to use the "
+"credentials stored here."
+msgstr ""
+
+msgid "Confirm DNS provider for the first time"
+msgstr ""
+
+msgid ""
+"Confirm %{owner} as the provider allowed to use the credentials stored here."
+msgstr ""
+
 msgid ""
 "Select a DNS provider to see whether it supports DNS record management in "
 "DNS Domains."
 msgstr ""
 "Selecione um fornecedor DNS para ver se suporta a gestão de registos DNS em "
 "DNS Domains."
+
+msgid ""
+"%{provider} supports DNS record management in DNS Domains but not ACME "
+"DNS-01 certificate challenges."
+msgstr ""
+"%{provider} permite gerir registos DNS em Domínios DNS, mas não suporta "
+"desafios de certificados ACME DNS-01."
 
 msgid ""
 "%{provider} can be used for ACME DNS-01 certificate challenges and DNS "
@@ -9117,6 +9240,12 @@ msgstr "Selecione os registos A/AAAA para atualizar"
 msgid "Interval (seconds)"
 msgstr "Intervalo (segundos)"
 
+msgid "Failed to load DNS credential"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
 msgid "DNS Credentials"
 msgstr "Credenciais DNS"
 
@@ -9256,9 +9385,6 @@ msgstr "Valor partilhado"
 
 msgid "Names"
 msgstr "Nomes"
-
-msgid "Coverage"
-msgstr "Cobertura"
 
 msgid "Result"
 msgstr "Resultado"
@@ -9859,6 +9985,891 @@ msgstr "Pesquisar Ingress"
 msgid "No ingress matches the filter"
 msgstr "Nenhum Ingress corresponde ao filtro"
 
+msgid "Only administrators can filter by path and user agent"
+msgstr ""
+
+msgid "Remove that filter above to see the traffic."
+msgstr ""
+
+msgid "24 hours"
+msgstr ""
+
+msgid "30 days"
+msgstr "30 dias"
+
+msgid "Until removed"
+msgstr ""
+
+msgid "Block"
+msgstr ""
+
+msgid "Address or network"
+msgstr ""
+
+msgid "Country"
+msgstr ""
+
+msgid ""
+"Blocking countries needs the GeoLite database, which can be downloaded in "
+"the preferences."
+msgstr ""
+
+msgid "Country code"
+msgstr ""
+
+msgid "Two letters, such as DE or US."
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "Time format"
+msgstr ""
+
+msgid "Date format"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Move left"
+msgstr ""
+
+msgid "Move right"
+msgstr ""
+
+msgid "Drag a header edge to resize."
+msgstr ""
+
+msgid "Table settings"
+msgstr ""
+
+msgid "All (and)"
+msgstr ""
+
+msgid "Any (or)"
+msgstr ""
+
+msgid "Comma-separated values"
+msgstr ""
+
+msgid "e.g. 404 or 4xx"
+msgstr ""
+
+msgid "A number"
+msgstr ""
+
+msgid "Filter conditions"
+msgstr ""
+
+msgid "Match"
+msgstr ""
+
+msgid "of these groups"
+msgstr ""
+
+msgid "Group %{n}: match"
+msgstr ""
+
+msgid "Remove group"
+msgstr ""
+
+msgid "Remove condition"
+msgstr ""
+
+msgid "Add condition"
+msgstr ""
+
+msgid "Add group"
+msgstr ""
+
+msgid "Clear conditions"
+msgstr ""
+
+msgid "Could not copy"
+msgstr ""
+
+msgid "Copy %{value}"
+msgstr ""
+
+msgid "Transferring"
+msgstr ""
+
+msgid "The bytes of each minute, a long download counted over the time it ran"
+msgstr ""
+
+msgid "Completed"
+msgstr ""
+
+msgid "The whole size of the requests that ended in each minute"
+msgstr ""
+
+msgid "Request"
+msgstr "Pedido"
+
+msgid "Copy as JSON"
+msgstr ""
+
+msgid "This request is no longer stored"
+msgstr ""
+
+msgid ""
+"Requests are kept for the retention set in the preferences; their findings "
+"and summaries stay longer."
+msgstr ""
+
+msgid "This client"
+msgstr ""
+
+msgid "This host"
+msgstr ""
+
+msgid "Add this client to the exceptions, so that it is never blocked"
+msgstr ""
+
+msgid "Never block"
+msgstr ""
+
+msgid "Block client"
+msgstr ""
+
+msgid "Session"
+msgstr ""
+
+msgid "Client"
+msgstr "Cliente"
+
+msgid "Proxy Protocol"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Request Size"
+msgstr ""
+
+msgid "Referer"
+msgstr "Referência"
+
+msgid "Authentication"
+msgstr "Autenticação"
+
+msgid "Request ID"
+msgstr ""
+
+msgid "Connection"
+msgstr "Ligação"
+
+msgid "request %{n}"
+msgstr ""
+
+msgid "Transport"
+msgstr ""
+
+msgid "Received"
+msgstr ""
+
+msgid "SNI (preread)"
+msgstr ""
+
+msgid "ALPN (preread)"
+msgstr ""
+
+msgid "Cipher"
+msgstr ""
+
+msgid "SNI"
+msgstr ""
+
+msgid "Session Reused"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "First Header"
+msgstr ""
+
+msgid "First Byte"
+msgstr ""
+
+msgid "Response"
+msgstr ""
+
+msgid "Request Headers"
+msgstr ""
+
+msgid "Response Headers"
+msgstr ""
+
+msgid "Cut to the maximum body size. Findings cover the part shown."
+msgstr ""
+
+msgid "Truncated"
+msgstr ""
+
+msgid ""
+"Credentials in headers, query strings and bodies are replaced before they "
+"are stored."
+msgstr ""
+
+msgid "Exception added, %{n} block inside it removed"
+msgid_plural "Exception added, %{n} blocks inside it removed"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Exception added"
+msgstr ""
+
+msgid "Add exception"
+msgstr ""
+
+msgid ""
+"Never blocked, also inside a blocked network or country. Blocks inside it "
+"are removed."
+msgstr ""
+
+msgid "CSV"
+msgstr ""
+
+msgid "TSV"
+msgstr ""
+
+msgid "JSON"
+msgstr ""
+
+msgid "NDJSON (one object a line)"
+msgstr ""
+
+msgid "Up to %{n} rows"
+msgstr ""
+
+msgid "The filters come first, then the rows."
+msgstr ""
+
+msgid "The first line holds the filters."
+msgstr ""
+
+msgid "Choose JSON to keep the filters with the rows."
+msgstr ""
+
+msgid "Could not export"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Rows"
+msgstr ""
+
+msgid "The stored requests the filters match, in the order of the table."
+msgstr ""
+
+msgid "The stored rows the filters match, newest first."
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Any severity"
+msgstr ""
+
+msgid "Time range"
+msgstr "Intervalo de tempo"
+
+msgid "Field to search"
+msgstr ""
+
+msgid "e.g. example.com, 5xx"
+msgstr ""
+
+msgid "e.g. example.com, 5xx, /admin"
+msgstr ""
+
+msgid "Search value"
+msgstr ""
+
+msgid "Minimum Severity"
+msgstr ""
+
+msgid "With findings only"
+msgstr ""
+
+msgid "Reset filters"
+msgstr ""
+
+msgid "Filtered by"
+msgstr ""
+
+msgid "Traffic inspection is turned off"
+msgstr ""
+
+msgid ""
+"Turn it on in the preferences. Nginx then sends every request of the sites "
+"you choose to Nginx UI, without writing log files."
+msgstr ""
+
+msgid "Open preferences"
+msgstr ""
+
+msgid "Requests could not be stored"
+msgstr ""
+
+msgid "Traffic inspection is not running"
+msgstr ""
+
+msgid "No traffic received yet"
+msgstr ""
+
+msgid ""
+"Choose the sites and streams to inspect. Their requests appear here as soon "
+"as nginx serves them."
+msgstr ""
+
+msgid "Choose sites"
+msgstr ""
+
+msgid "Some traffic was not counted"
+msgstr ""
+
+msgid ""
+"Nginx sent more than Nginx UI could read at times: %{n} requests since "
+"inspection started are missing from every figure. Your sites were not slowed "
+"down."
+msgstr ""
+
+msgid "Largest Requests"
+msgstr ""
+
+msgid "Could not load"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "No data in this range"
+msgstr ""
+
+msgid "Filter by %{value}"
+msgstr ""
+
+msgid "%{n} selected"
+msgid_plural "%{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "(none)"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Average"
+msgstr ""
+
+msgid "95th percentile"
+msgstr ""
+
+msgid "Sent"
+msgstr ""
+
+msgid "%{n} request"
+msgid_plural "%{n} requests"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "5xx"
+msgstr ""
+
+msgid "4xx"
+msgstr ""
+
+msgid "Flagged"
+msgstr ""
+
+msgid "avg"
+msgstr ""
+
+msgid "%{n} client"
+msgid_plural "%{n} clients"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Copied %{n} row"
+msgid_plural "Copied %{n} rows"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Time (%{example})"
+msgstr ""
+
+msgid "Date and time (%{example})"
+msgstr ""
+
+msgid "12-hour (%{example})"
+msgstr ""
+
+msgid "Relative (5 minutes ago)"
+msgstr ""
+
+msgid "UTC (%{example})"
+msgstr ""
+
+msgid ""
+"Traffic, errors, latency and findings over time, with the top hosts, paths, "
+"clients and countries. Click any value to drill in."
+msgstr ""
+
+msgid ""
+"Traffic overall and per site, the busiest sites, clients and routes, and "
+"shares by status, method, country and TLS."
+msgstr ""
+
+msgid ""
+"Every inspected request with its headers, body, TLS and upstream timing, "
+"stored or live."
+msgstr ""
+
+msgid ""
+"Injection, traversal, probing, scanners, floods and the other detections, "
+"with their evidence."
+msgstr ""
+
+msgid ""
+"Clients by risk score, what they triggered, and one click to block them."
+msgstr ""
+
+msgid "Choose the sites and streams to inspect, without log files or indexing."
+msgstr ""
+
+msgid ""
+"Addresses, networks and countries denied by nginx, by hand or automatically "
+"in the enforce mode."
+msgstr ""
+
+msgid "Traffic inspection blocks"
+msgstr ""
+
+msgid "Block removed"
+msgstr ""
+
+msgid "Origin"
+msgstr ""
+
+msgid "Since"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Added"
+msgstr ""
+
+msgid "Exception removed"
+msgstr ""
+
+msgid "Blocks are recorded but not enforced"
+msgstr ""
+
+msgid ""
+"Nginx denies these clients once a blocklist source of traffic inspection "
+"blocks is applied to sites."
+msgstr ""
+
+msgid "The blocklist source of traffic inspection blocks is disabled."
+msgstr ""
+
+msgid ""
+"The blocklist source of traffic inspection blocks is not applied to any site "
+"yet."
+msgstr ""
+
+msgid "Enforce on sites"
+msgstr ""
+
+msgid "Open blocklists"
+msgstr ""
+
+msgid "Enforced on %{n} site"
+msgid_plural "Enforced on %{n} sites"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"Automatic blocking is experimental and can block ordinary visitors by "
+"mistake. Remove a block to let a client in again, and add an exception to "
+"keep it from being blocked."
+msgstr ""
+
+msgid "Enforce mode: automatic blocks on (experimental)"
+msgstr ""
+
+msgid "Observe mode"
+msgstr ""
+
+msgid "Search address, country or reason"
+msgstr ""
+
+msgid "Remove this block?"
+msgstr ""
+
+msgid "Exceptions"
+msgstr ""
+
+msgid ""
+"Clients that must always reach your sites, whatever they send. Nothing "
+"blocks them: not the enforce mode, not a block of a network or country "
+"around them."
+msgstr ""
+
+msgid "About exceptions"
+msgstr ""
+
+msgid "No exceptions"
+msgstr ""
+
+msgid "Remove this exception?"
+msgstr ""
+
+msgid "Risk Score"
+msgstr ""
+
+msgid "Requests"
+msgstr "Pedidos"
+
+msgid "Errors"
+msgstr ""
+
+msgid "Recent Rules"
+msgstr ""
+
+msgid "First Seen"
+msgstr ""
+
+msgid "Last Seen"
+msgstr ""
+
+msgid "Clients by Risk"
+msgstr ""
+
+msgid "Search address or rule"
+msgstr ""
+
+msgid ""
+"Scores decay by half every hour. Clients are tracked since inspection "
+"started."
+msgstr ""
+
+msgid "%{n} file updated"
+msgid_plural "%{n} files updated"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%{n} file could not be changed"
+msgid_plural "%{n} files could not be changed"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Inspected"
+msgstr ""
+
+msgid "Partly inspected"
+msgstr ""
+
+msgid "Not inspected"
+msgstr ""
+
+msgid "Inspection"
+msgstr ""
+
+msgid "Streams"
+msgstr "Streams"
+
+msgid ""
+"Turning inspection on adds a syslog access_log to every server block of the "
+"file; the log format is installed in nginx.conf the first time. Existing "
+"logs are kept. Nginx is tested before each change and the change is undone "
+"when the test fails."
+msgstr ""
+
+msgid "Search by name"
+msgstr ""
+
+msgid "%{n} of %{total} inspected"
+msgstr ""
+
+msgid "Inspect selected"
+msgstr ""
+
+msgid "Stop inspecting selected"
+msgstr ""
+
+msgid "Inspect %{name}"
+msgstr ""
+
+msgid "Configure nginx by hand"
+msgstr ""
+
+msgid ""
+"For configuration Nginx UI does not manage, add the format to the http block "
+"of nginx.conf and the access_log to the server blocks:"
+msgstr ""
+
+msgid "Server block"
+msgstr ""
+
+msgid "Streams take a format of their own in the stream block:"
+msgstr ""
+
+msgid "Stream server block"
+msgstr ""
+
+msgid "Finding"
+msgstr ""
+
+msgid ""
+"New requests appear at the top. Host, client and \"with findings only\" "
+"apply; other filters apply to stored requests."
+msgstr ""
+
+msgid "%{n} not shown to keep up."
+msgstr ""
+
+msgid "Load more"
+msgstr ""
+
+msgid "Severity"
+msgstr ""
+
+msgid "Evidence"
+msgstr ""
+
+msgid "Show these requests"
+msgstr ""
+
+msgid "2xx Rate"
+msgstr ""
+
+msgid "Filter by 2xx"
+msgstr ""
+
+msgid "4xx Rate"
+msgstr ""
+
+msgid "Filter by 4xx"
+msgstr ""
+
+msgid "5xx Rate"
+msgstr ""
+
+msgid "Filter by 5xx"
+msgstr ""
+
+msgid "Show the clients"
+msgstr ""
+
+msgid "%{size} completed"
+msgstr ""
+
+msgid "Largest responses first"
+msgstr ""
+
+msgid "Largest requests first, such as uploads"
+msgstr ""
+
+msgid "p95 Latency"
+msgstr ""
+
+msgid "Slowest requests first"
+msgstr ""
+
+msgid "Show these findings"
+msgstr ""
+
+msgid ""
+"Counted from stored requests, which are sampled: the figures are lower than "
+"the traffic."
+msgstr ""
+
+msgid "Filter by severity"
+msgstr ""
+
+msgid "Nothing suspicious in this range."
+msgstr ""
+
+msgid "Requests by Status"
+msgstr ""
+
+msgid "Latency"
+msgstr ""
+
+msgid "Data Transferred"
+msgstr ""
+
+msgid "Findings over Time"
+msgstr ""
+
+msgid "Busiest Sites"
+msgstr ""
+
+msgid "Busiest Clients"
+msgstr ""
+
+msgid "Busiest Routes"
+msgstr ""
+
+msgid "Busiest Upstreams"
+msgstr ""
+
+msgid "Busiest Countries"
+msgstr ""
+
+msgid "Busiest User Agents"
+msgstr ""
+
+msgid "Rank the busiest by"
+msgstr ""
+
+msgid ""
+"Lists and pies count stored requests, which are sampled; traffic over time "
+"and per site count every request."
+msgstr ""
+
+msgid "Traffic per Site"
+msgstr ""
+
+msgid "Requests per Site"
+msgstr ""
+
+msgid "Traffic by Site"
+msgstr ""
+
+msgid "Methods"
+msgstr ""
+
+msgid "Countries"
+msgstr ""
+
+msgid "TLS Protocols"
+msgstr ""
+
+msgid "Server Ports"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Method"
+msgstr "Método"
+
+msgid "Path contains"
+msgstr ""
+
+msgid "TLS Protocol"
+msgstr ""
+
+msgid "Server Port"
+msgstr ""
+
+msgid "Rule"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "With Findings"
+msgstr ""
+
+msgid "Slower Than (ms)"
+msgstr ""
+
+msgid "Larger Than"
+msgstr ""
+
+msgid "Critical"
+msgstr ""
+
+msgid "None"
+msgstr "Nenhuma"
+
+msgid "Injection"
+msgstr ""
+
+msgid "Path Traversal"
+msgstr ""
+
+msgid "Cross-Site Scripting"
+msgstr ""
+
+msgid "Probing"
+msgstr ""
+
+msgid "Scanner"
+msgstr ""
+
+msgid "Abuse"
+msgstr ""
+
+msgid "Availability"
+msgstr ""
+
+msgid "Loopback"
+msgstr ""
+
+msgid "Internal"
+msgstr ""
+
+msgid "VPN / CGNAT"
+msgstr ""
+
+msgid "Link-local"
+msgstr ""
+
+msgid "Duration (ms)"
+msgstr ""
+
+msgid "Sent (bytes)"
+msgstr ""
+
+msgid "Received (bytes)"
+msgstr ""
+
+msgid "Severity (1 info – 5 critical)"
+msgstr ""
+
+msgid "is"
+msgstr ""
+
+msgid "is not"
+msgstr ""
+
+msgid "contains"
+msgstr ""
+
+msgid "does not contain"
+msgstr ""
+
+msgid "starts with"
+msgstr ""
+
+msgid "ends with"
+msgstr ""
+
+msgid "is one of"
+msgstr ""
+
+msgid "is none of"
+msgstr ""
+
+msgid "or"
+msgstr ""
+
+msgid "and"
+msgstr ""
+
 msgid "Please input your E-mail!"
 msgstr "Por favor introduza o seu E-mail!"
 
@@ -10289,9 +11300,6 @@ msgstr "PV diário médio"
 msgid "Avg Daily UV"
 msgstr "UV diário médio"
 
-msgid "URL"
-msgstr "URL"
-
 msgid "TOP 10 URLs"
 msgstr "Top 10 URLs"
 
@@ -10452,9 +11460,6 @@ msgstr "Pesquisa de texto completo"
 msgid "Search, e.g. status:5xx ip:10.0.0.0/8 -bot"
 msgstr "Pesquisar, p. ex. status:5xx ip:10.0.0.0/8 -bot"
 
-msgid "Method"
-msgstr "Método"
-
 msgid "Any"
 msgstr "Qualquer"
 
@@ -10479,9 +11484,6 @@ msgstr "Dispositivo"
 msgid "Type or select device"
 msgstr "Digite ou selecione dispositivo"
 
-msgid "Referer"
-msgstr "Referência"
-
 msgid "https://..."
 msgstr "https://..."
 
@@ -10490,12 +11492,6 @@ msgstr "Mozilla/5.0..."
 
 msgid "Level"
 msgstr "Nível"
-
-msgid "Client"
-msgstr "Cliente"
-
-msgid "Request"
-msgstr "Pedido"
 
 msgid "Searched as plain text: %{tokens}"
 msgstr "Pesquisado como texto simples: %{tokens}"
@@ -10601,9 +11597,6 @@ msgid ""
 msgstr ""
 "O conjunto de resultados é demasiado grande para somar com exatidão, este "
 "valor foi extrapolado a partir de uma amostra"
-
-msgid "Traffic"
-msgstr "Tráfego"
 
 msgid "Unique Pages"
 msgstr "Páginas únicas"
@@ -10900,9 +11893,6 @@ msgstr "Segredo do Nó"
 msgid "Version"
 msgstr "Versão"
 
-msgid "Authentication"
-msgstr "Autenticação"
-
 msgid "Accept plugin sync"
 msgstr "Aceitar sincronização de plugins"
 
@@ -10917,9 +11907,6 @@ msgstr "Sincronização iniciada, o resultado será apresentado quando terminar"
 
 msgid "The selected content will be pushed to: %{nodes}"
 msgstr "O conteúdo selecionado será enviado para: %{nodes}"
-
-msgid "Streams"
-msgstr "Streams"
 
 msgid "Notification"
 msgstr "Notificação"
@@ -11406,6 +12393,52 @@ msgstr "Canais que recebem notificações do Nginx UI."
 
 msgid "Terminal Start Command"
 msgstr "Comando de Inicialização do Terminal"
+
+msgid "Enable Traffic Inspection"
+msgstr ""
+
+msgid ""
+"Starts the receiver. Choose the sites to inspect under Intelligence, "
+"Coverage."
+msgstr ""
+
+msgid "Listen Address"
+msgstr "Endereço de escuta"
+
+msgid "Database"
+msgstr "Base de dados"
+
+msgid "Country Lookup"
+msgstr ""
+
+msgid "Extra Request Headers"
+msgstr ""
+
+msgid "Maximum Body Size"
+msgstr ""
+
+msgid "Keep Requests"
+msgstr ""
+
+msgid "Keep Findings and Summaries"
+msgstr ""
+
+msgid "Maximum Database Size"
+msgstr ""
+
+msgid "Stored Requests per Second"
+msgstr ""
+
+msgid ""
+"Observe only records and scores; enforce also blocks risky clients and is "
+"experimental."
+msgstr ""
+
+msgid "Block at Risk Score"
+msgstr ""
+
+msgid "Block For"
+msgstr ""
 
 msgid "Enable Logrotate"
 msgstr "Ativar Logrotate"
@@ -13056,6 +14089,14 @@ msgstr "Shell iniciada pelo terminal web."
 msgid "Go to terminal"
 msgstr "Ir para o terminal"
 
+msgid ""
+"Traffic inspection: what nginx sends, how long it is kept, and whether risky "
+"clients are blocked."
+msgstr ""
+
+msgid "Go to intelligence"
+msgstr ""
+
 msgid "Logrotate"
 msgstr "Logrotate"
 
@@ -13266,9 +14307,6 @@ msgstr "Esta notificação está desativada"
 msgid "Failed to send test message"
 msgstr "Falha ao enviar mensagem de teste"
 
-msgid "Database"
-msgstr "Base de dados"
-
 msgid "Maps"
 msgstr "Mapas"
 
@@ -13300,6 +14338,111 @@ msgstr "Proxies"
 msgid "For Chinese user: https://cloud.nginxui.com/"
 msgstr "Para Utilizador Chinês: https://cloud.nginxui.com/"
 
+msgid "Observe"
+msgstr ""
+
+msgid "Enforce (experimental)"
+msgstr ""
+
+msgid "Traffic Inspection"
+msgstr ""
+
+msgid ""
+"Nginx sends each request of the inspected sites, and each session of the "
+"inspected streams, to Nginx UI over syslog. Nothing is written to log files "
+"and nothing is indexed. Requests are checked for attacks and kept in a "
+"database of their own that is pruned and vacuumed automatically."
+msgstr ""
+
+msgid "The UDP address nginx sends to. It must be reachable from nginx only."
+msgstr ""
+
+msgid "inspect.db next to app.ini"
+msgstr ""
+
+msgid ""
+"Adds the country of the client to every request, from the country database "
+"built into Nginx UI."
+msgstr ""
+
+msgid "Capture"
+msgstr ""
+
+msgid ""
+"What nginx sends besides the request line, the status, the timing and the "
+"TLS and upstream details. Known credentials are replaced before anything is "
+"stored."
+msgstr ""
+
+msgid ""
+"Headers to record in addition to the common ones, such as X-Api-Version."
+msgstr ""
+
+msgid "Header names"
+msgstr ""
+
+msgid ""
+"Off by default. Stores the body of uploads and form posts, never of "
+"responses."
+msgstr ""
+
+msgid ""
+"Needs $request_body in the inspection log format: turn on Request Body "
+"above. A longer body is cut to this size, not skipped. Bodies over "
+"client_body_buffer_size arrive empty."
+msgstr ""
+
+msgid "Bytes"
+msgstr ""
+
+msgid ""
+"The summaries count every request. Single requests are stored up to the rate "
+"below; requests with a finding or a server error are stored up to ten times "
+"that."
+msgstr ""
+
+msgid "Hours"
+msgstr ""
+
+msgid "When the file grows past it, the oldest requests are removed first."
+msgstr ""
+
+msgid "Blocking"
+msgstr ""
+
+msgid ""
+"Observe only records and scores. Enforce also blocks a client whose risk "
+"score reaches the threshold. Blocks reach nginx through the blocklist source "
+"of traffic inspection blocks; local, private and whitelisted addresses are "
+"never blocked automatically."
+msgstr ""
+
+msgid "Ordinary visitors can be blocked by mistake"
+msgstr ""
+
+msgid ""
+"Automatic blocking is experimental. Another website can make the browser of "
+"a visitor send requests that look like attacks, and everybody behind a "
+"shared address is blocked together."
+msgstr ""
+
+msgid ""
+"To unblock somebody, remove the block under Intelligence, Blocks, and add an "
+"exception there so that it does not happen again. Going back to Observe "
+"stops new blocks; the present ones last until they end or are removed."
+msgstr ""
+
+msgid "Open blocks"
+msgstr ""
+
+msgid ""
+"A critical finding adds 20, a high one 10, a medium one 5. Scores halve "
+"every hour."
+msgstr ""
+
+msgid "Minutes"
+msgstr "Minutos"
+
 msgid ""
 "Logrotate, by default, is enabled in most mainstream Linux distributions for "
 "users who install Nginx UI on the host machine, so you don't need to modify "
@@ -13314,12 +14457,6 @@ msgstr ""
 "utilizadores que instalam o Nginx UI utilizando Docker containers, pode "
 "activar manualmente esta opção. O agendador de tarefas crontab do Nginx UI "
 "executará o comando logrotate no intervalo que definir em minutos."
-
-msgid "Minutes"
-msgstr "Minutos"
-
-msgid "Listen Address"
-msgstr "Endereço de escuta"
 
 msgid "Enter a valid IPv4 address"
 msgstr "Introduza um endereço IPv4 válido"
@@ -13517,9 +14654,6 @@ msgstr ""
 msgid "To use a local large model, deploy it with ollama, vllm or lmdeploy. "
 msgstr ""
 "Para usar um modelo grande local, implemente-o com ollama, vllm ou lmdeploy."
-
-msgid "Connection"
-msgstr "Ligação"
 
 msgid "Regional endpoints"
 msgstr "Endpoints regionais"
@@ -13962,6 +15096,9 @@ msgstr "Nome do registo"
 
 msgid "Automatically extracted from server_name"
 msgstr "Extraído automaticamente de server_name"
+
+msgid "No name in server_name belongs to this domain"
+msgstr ""
 
 msgid "IP Address / Target"
 msgstr "Endereço IP / Destino"
@@ -14450,14 +15587,19 @@ msgstr ""
 "Nota: Se o ficheiro de configuração incluir outras configurações ou "
 "certificados, "
 
-msgid "DNS record linked and server_name updated: %{name}"
-msgstr "Registo DNS ligado e server_name atualizado: %{name}"
+msgid "DNS record linked: %{names}"
+msgstr ""
+
+msgid ""
+"DNS record linked. The configuration text was not changed. Add to "
+"server_name: %{names}"
+msgstr ""
+
+msgid "DNS record linked. Added to server_name: %{names}"
+msgstr ""
 
 msgid "DNS record recreated successfully"
 msgstr "Registo DNS recriado com sucesso"
-
-msgid "Site configuration updated with recreated DNS record"
-msgstr "Configuração do site atualizada com o registo DNS recriado"
 
 msgid "Failed to recreate DNS record"
 msgstr "Falha ao recriar o registro DNS"
@@ -15221,9 +16363,6 @@ msgstr "(substitui %{version})"
 msgid "Capabilities"
 msgstr "Capacidades"
 
-msgid "None"
-msgstr "Nenhuma"
-
 msgid "Recommended memory"
 msgstr "Memória recomendada"
 
@@ -15304,9 +16443,6 @@ msgstr "Nenhum plugin corresponde à sua pesquisa"
 
 msgid "The catalog is empty"
 msgstr "O catálogo está vazio"
-
-msgid "Failed to load the plugin marketplace"
-msgstr "Falha ao carregar o marketplace de plugins"
 
 msgid "Reloading the catalog"
 msgstr "A recarregar o catálogo"
@@ -15567,9 +16703,6 @@ msgid ""
 msgstr ""
 "Aprove apenas se confiar no autor. A aprovação fica registada e é pedida "
 "novamente sempre que as permissões pedidas mudarem."
-
-msgid "Overview"
-msgstr "Visão geral"
 
 msgid "In sync"
 msgstr "Sincronizado"
@@ -16329,14 +17462,8 @@ msgstr ""
 "pode ser convertido num grupo partilhado que outros sites também podem "
 "utilizar."
 
-msgid "30 days"
-msgstr "30 dias"
-
 msgid "All access logs"
 msgstr "Todos os registos de acesso"
-
-msgid "Requests"
-msgstr "Pedidos"
 
 msgid "5xx Errors"
 msgstr "Erros 5xx"
@@ -16365,9 +17492,6 @@ msgstr "Abrir lista de registos"
 
 msgid "Access log"
 msgstr "Registo de acesso"
-
-msgid "Time range"
-msgstr "Intervalo de tempo"
 
 msgid "Logs that do not record upstream servers: %{count}"
 msgstr "Registos que não indicam os servidores upstream: %{count}"
@@ -16520,6 +17644,20 @@ msgstr "Painel único"
 
 msgid "Split view"
 msgstr "Vista dividida"
+
+#~ msgid "Server name is controlled by linked DNS record"
+#~ msgstr "O nome do servidor é controlado pelo registo DNS vinculado"
+
+#~ msgid "Cannot delete server_name while DNS is linked. Clear DNS link first."
+#~ msgstr ""
+#~ "Não é possível eliminar server_name enquanto o DNS está vinculado. Remova "
+#~ "primeiro a ligação DNS."
+
+#~ msgid "DNS record linked and server_name updated: %{name}"
+#~ msgstr "Registo DNS ligado e server_name atualizado: %{name}"
+
+#~ msgid "Site configuration updated with recreated DNS record"
+#~ msgstr "Configuração do site atualizada com o registo DNS recriado"
 
 #~ msgid ""
 #~ "The certificate for the domain is checked every 30 minutes and renewed "
