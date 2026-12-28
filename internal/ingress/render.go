@@ -301,8 +301,13 @@ func buildSiteHeader(ing *model.Ingress) string {
 	// Apply reads this line back to delete the upstream files of removed
 	// backends by their exact names.
 	b.WriteString(upstreamsMarker + strings.Join(upstreamNames(ing), " ") + "\n")
-	if usesWebSocket(&ing.Spec) {
-		fmt.Fprintf(&b, "map $http_upgrade $%s_connection {\n    default upgrade;\n    '' close;\n}\n", zone)
+	if usesWebSocket(&ing.Spec, false) {
+		fmt.Fprintf(&b, "map $http_upgrade $%s {\n    default upgrade;\n    '' close;\n}\n", connectionVariable(ing.Name, false))
+	}
+	if usesWebSocket(&ing.Spec, true) {
+		// "close" would end the connection after every plain request and leave
+		// the backend's keepalive nothing to reuse.
+		fmt.Fprintf(&b, "map $http_upgrade $%s {\n    default upgrade;\n    '' '';\n}\n", connectionVariable(ing.Name, true))
 	}
 	if rl := ing.Spec.Policy.RateLimit; rl != nil {
 		fmt.Fprintf(&b, "limit_req_zone $binary_remote_addr zone=%s:%s rate=%dr/s;\n", zone, limitReqZoneSize, rl.RPS)
@@ -323,13 +328,34 @@ func upstreamNames(ing *model.Ingress) []string {
 	return names
 }
 
-func usesWebSocket(spec *model.IngressSpec) bool {
+// usesWebSocket reports whether a websocket route goes to a backend that keeps
+// connections alive (keepalive true), or to one that does not. The two need
+// different Connection maps.
+func usesWebSocket(spec *model.IngressSpec, keepalive bool) bool {
 	for _, r := range spec.Routes {
-		if r.WebSocket {
+		if r.WebSocket && backendKeepsAlive(spec, r.Backend) == keepalive {
 			return true
 		}
 	}
 	return false
+}
+
+func backendKeepsAlive(spec *model.IngressSpec, name string) bool {
+	for i := range spec.Backends {
+		if spec.Backends[i].Name == name {
+			return spec.Backends[i].Keepalive > 0
+		}
+	}
+	return false
+}
+
+// connectionVariable names the variable that holds the Connection header of a
+// websocket route.
+func connectionVariable(name string, keepalive bool) string {
+	if keepalive {
+		return zoneName(name) + "_keepalive_connection"
+	}
+	return zoneName(name) + "_connection"
 }
 
 // buildRouteLocations renders one location per route, sorted by prefix.
@@ -393,7 +419,7 @@ func buildRouteContent(name string, spec *model.IngressSpec, r model.IngressRout
 	d.add("proxy_set_header", "X-Forwarded-Proto", "$scheme")
 	if r.WebSocket {
 		d.add("proxy_set_header", "Upgrade", "$http_upgrade")
-		d.add("proxy_set_header", "Connection", "$"+zoneName(name)+"_connection")
+		d.add("proxy_set_header", "Connection", "$"+connectionVariable(name, backendKeepsAlive(spec, r.Backend)))
 	} else {
 		// An empty Connection header lets upstream keepalive reuse connections.
 		d.add("proxy_set_header", "Connection", `""`)
