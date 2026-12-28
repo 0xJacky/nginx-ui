@@ -104,7 +104,7 @@ function clear() {
 <template>
   <AModal
     v-model:open="open"
-    :title="$gettext('Conditions')"
+    :title="$gettext('Filter conditions')"
     width="760px"
     :ok-text="$gettext('Apply')"
     @ok="apply"

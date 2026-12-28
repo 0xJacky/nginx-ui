@@ -27,7 +27,7 @@ export function fieldLabel(field: keyof InspectFilter | InspectDimension): strin
     flagged: $gettext('With Findings'),
     min_duration_ms: $gettext('Slower Than (ms)'),
     min_bytes_received: $gettext('Larger Than'),
-    where: $gettext('Conditions'),
+    where: $gettext('Filter conditions'),
   }
   return labels[field] ?? field
 }

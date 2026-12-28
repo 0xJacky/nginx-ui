@@ -214,7 +214,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Proxy Protocol')">
             <!-- Requests stored before the flag existed only carry the peer. -->
-            {{ event.proxy_protocol || event.peer_addr ? $gettext('Yes') : $gettext('No') }}
+            {{ event.proxy_protocol || event.peer_addr ? $gettext('Used') : $gettext('Not used') }}
           </ADescriptionsItem>
           <ADescriptionsItem :label="$gettext('Country')">
             {{ originLabel(event.country, event.remote_addr) || $gettext('Unknown') }}
@@ -293,7 +293,7 @@ function filterBy(key: 'client' | 'host' | 'path', value?: string) {
               {{ event.tls_alpn }}
             </ADescriptionsItem>
             <ADescriptionsItem :label="$gettext('Session Reused')">
-              {{ event.tls_session_reused ? $gettext('Yes') : $gettext('No') }}
+              {{ event.tls_session_reused ? $gettext('Used') : $gettext('Not used') }}
             </ADescriptionsItem>
             <ADescriptionsItem v-if="event.tls_client_verify" :label="$gettext('Client Certificate')">
               {{ event.tls_client_verify }}

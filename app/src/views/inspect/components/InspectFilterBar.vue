@@ -129,7 +129,7 @@ function chipLabel(key: keyof InspectFilter, value: string) {
           <template #icon>
             <ApartmentOutlined />
           </template>
-          {{ $gettext('Conditions') }}
+          {{ $gettext('Filter conditions') }}
         </AButton>
       </ABadge>
       <AButton :disabled="!props.active.length" @click="emit('reset')">
