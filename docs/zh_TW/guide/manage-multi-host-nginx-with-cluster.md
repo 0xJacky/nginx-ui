@@ -34,7 +34,7 @@
 bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 ```
 
-也可以使用 Docker 部署。可參考 [安裝指令碼](install-script-linux.md) 和 [快速開始](getting-started.md#docker) 了解可用的安裝方式。
+也可以使用 Docker 部署。可參考 [安裝指令碼](install-script-linux.md) 和 [快速開始](getting-started.md#使用-docker) 了解可用的安裝方式。
 
 ### 2. 在每個對等節點上產生 Node Secret
 
