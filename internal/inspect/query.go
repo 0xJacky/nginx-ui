@@ -61,6 +61,10 @@ func (f Filter) window(now time.Time) (time.Time, time.Time) {
 	if from.IsZero() || !from.Before(to) {
 		from = to.Add(-time.Hour)
 	}
+	if epoch := time.Unix(0, 0); from.Before(epoch) {
+		// Nothing is older, and a series walks from here to the end.
+		from = epoch
+	}
 	return from, to
 }
 
@@ -132,7 +136,7 @@ func (f Filter) events(db *gorm.DB, now time.Time) (*gorm.DB, error) {
 	}
 	if f.Rule != "" {
 		// Rules is a comma separated list of rule ids.
-		q = q.Where("(',' || rules || ',') LIKE ?", "%,"+likeEscape(f.Rule)+",%")
+		q = q.Where(`(',' || rules || ',') LIKE ? ESCAPE '\'`, "%,"+likeEscape(f.Rule)+",%")
 	}
 	if f.Category != "" {
 		q = q.Where("id IN (SELECT event_id FROM findings WHERE category = ? AND ts >= ? AND ts < ?)", f.Category, from.UnixMilli(), to.UnixMilli())
@@ -364,15 +368,19 @@ func (s *Store) rollupTotals(ctx context.Context, f Filter, from, to time.Time) 
 	if f.Host != "" {
 		q = q.Where("host = ?", strings.ToLower(f.Host))
 	}
-	err := q.Select(`COALESCE(SUM(requests),0) requests, COALESCE(SUM(stored),0) stored,
+	err := q.Select(rollupSums).Scan(&r).Error
+	return r, err
+}
+
+// rollupSums selects the sums of the counters of rollups, named after their
+// columns.
+var rollupSums = `COALESCE(SUM(requests),0) requests, COALESCE(SUM(stored),0) stored,
 		COALESCE(SUM(status_1xx),0) status_1xx, COALESCE(SUM(status_2xx),0) status_2xx,
 		COALESCE(SUM(status_3xx),0) status_3xx, COALESCE(SUM(status_4xx),0) status_4xx,
 		COALESCE(SUM(status_5xx),0) status_5xx, COALESCE(SUM(bytes_sent),0) bytes_sent,
 		COALESCE(SUM(bytes_received),0) bytes_received, COALESCE(SUM(duration_sum_ms),0) duration_sum_ms,
 		COALESCE(SUM(completed_sent),0) completed_sent, COALESCE(SUM(completed_received),0) completed_received,
-		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings` + latencySums).Scan(&r).Error
-	return r, err
-}
+		COALESCE(MAX(duration_max_ms),0) duration_max_ms, COALESCE(SUM(findings),0) findings` + latencySums
 
 // latencySums selects the sum of every histogram column, named after it.
 var latencySums = func() string {
@@ -529,14 +537,25 @@ func bucketFor(d time.Duration) int64 {
 	return 86400
 }
 
+// maxPoints bounds the points of a series: the caller names both the range and
+// the bucket, and a minute for each of many years would not fit in memory.
+const maxPoints = 10_000
+
+// bucketSize returns the bucket to use for a range of d, in whole minutes:
+// the one asked for, or one that suits the range when that is too small for
+// it or below a minute.
+func bucketSize(asked int64, d time.Duration) int64 {
+	if asked < 60 || int64(d/time.Second)/asked > maxPoints {
+		return max(bucketFor(d), (int64(d/time.Second)/maxPoints/60+1)*60)
+	}
+	return asked / 60 * 60
+}
+
 // Timeseries returns the traffic f selects in time buckets. bucket is in
 // seconds; 0 picks one for the range.
 func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time.Time) ([]Point, int64, error) {
 	from, to := f.window(now)
-	if bucket < 60 {
-		bucket = bucketFor(to.Sub(from))
-	}
-	bucket = bucket / 60 * 60
+	bucket = bucketSize(bucket, to.Sub(from))
 	byTime := map[int64]*RollupRow{}
 	get := func(t int64) *RollupRow {
 		t = t / bucket * bucket
@@ -550,14 +569,20 @@ func (s *Store) Timeseries(ctx context.Context, f Filter, bucket int64, now time
 
 	if f.rollupOnly() {
 		var rows []RollupRow
-		q := s.db.WithContext(ctx).Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix())
+		// The database adds up the minutes of a bucket: a month of many
+		// hosts is millions of rows.
+		start := fmt.Sprintf("(minute / %d) * %d", bucket, bucket)
+		q := s.db.WithContext(ctx).Model(&RollupRow{}).
+			Select(start+" AS minute, "+rollupSums).
+			Where("minute >= ? AND minute < ?", from.Unix()/60*60, to.Unix()).
+			Group(start)
 		if f.Kind != "" {
 			q = q.Where("kind = ?", f.Kind)
 		}
 		if f.Host != "" {
 			q = q.Where("host = ?", strings.ToLower(f.Host))
 		}
-		if err := q.Find(&rows).Error; err != nil {
+		if err := q.Scan(&rows).Error; err != nil {
 			return nil, bucket, err
 		}
 		for i := range rows {
@@ -790,10 +815,7 @@ func (s *Store) SeriesBy(ctx context.Context, f Filter, dimension, metric string
 		return nil, ErrBadFilter
 	}
 	from, to := f.window(now)
-	if bucket < 60 {
-		bucket = bucketFor(to.Sub(from))
-	}
-	bucket = bucket / 60 * 60
+	bucket = bucketSize(bucket, to.Sub(from))
 	top, err := s.TopBy(ctx, f, dimension, by, min(max(limit, 1), 12), now)
 	if err != nil {
 		return nil, err

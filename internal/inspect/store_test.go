@@ -3,7 +3,9 @@ package inspect
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -482,5 +484,118 @@ func TestEvictionReachesRollupsAndFindings(t *testing.T) {
 	}
 	if r.EvictedFindings != 0 || after.Findings != findings {
 		t.Fatalf("findings evicted while rollups were enough: %+v", r)
+	}
+}
+
+// Most rule ids hold an underscore, which LIKE reads as a wildcard.
+func TestRuleFilterMatchesWholeIDs(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	var b Batch
+	for i, rule := range []string{"path_traversal", "pathXtraversal", "sqli"} {
+		ev := request(func(e *Event) { e.Time = t0.Add(time.Duration(i) * time.Second) })
+		findings := []Finding{{Rule: "xss", Severity: SeverityMedium}, {Rule: rule, Severity: SeverityHigh}}
+		b.Add(Record{Event: ev, Result: Result{Findings: findings}, Store: true})
+	}
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	for rule, want := range map[string]int{"path_traversal": 1, "xss": 3, "sqli": 1, "path": 0} {
+		f := span
+		f.Rule = rule
+		page, err := s.Events(ctx, f, 0, 10, t0.Add(time.Hour))
+		if err != nil || len(page.Events) != want {
+			t.Errorf("rule %s: %d events, want %d, %v", rule, len(page.Events), want, err)
+		}
+	}
+}
+
+// gorm keeps the configuration it is given and stores the connection pool in
+// it, so the query-only pool of the exports must not share the writer's.
+func TestExportsHaveTheirOwnPool(t *testing.T) {
+	s := openTestStore(t)
+	if s.db.Config == s.export.Config || s.db.Config.ConnPool == s.export.Config.ConnPool {
+		t.Fatal("the writer and the exports share a connection pool")
+	}
+	if err := s.db.Exec("DELETE FROM events").Error; err != nil {
+		t.Fatalf("the writer can not write: %v", err)
+	}
+	if err := s.export.Exec("DELETE FROM events").Error; err == nil {
+		t.Fatal("the pool of the exports can write")
+	}
+}
+
+func TestOpenStoreRefusesAnotherFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "inspect.db")
+	if err := os.WriteFile(path, []byte(strings.Repeat("not a database ", 1000)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s, err := OpenStore(path); err == nil {
+		_ = s.Close()
+		t.Fatal("opened a file that is no database")
+	}
+}
+
+// The caller names the range and the bucket: a minute for every one since
+// 1970 would take gigabytes.
+func TestSeriesAreBounded(t *testing.T) {
+	s := openTestStore(t)
+	seed(t, s)
+	ctx := context.Background()
+	for _, from := range []time.Time{time.Unix(1, 0), time.Unix(-1<<60, 0)} {
+		f := Filter{From: from, To: t0.Add(time.Hour)}
+		points, bucket, err := s.Timeseries(ctx, f, 60, t0.Add(time.Hour))
+		if err != nil || len(points) > maxPoints+2 || bucket <= 60 {
+			t.Fatalf("from %v: %d points of %d s, %v", from, len(points), bucket, err)
+		}
+		var requests int64
+		for _, p := range points {
+			requests += p.Requests
+		}
+		if requests != 13 {
+			t.Fatalf("from %v: %d requests", from, requests)
+		}
+		series, err := s.SeriesBy(ctx, f, "host", "requests", 5, 60, t0.Add(time.Hour))
+		if err != nil || len(series.Points) > maxPoints+2 {
+			t.Fatalf("from %v: series %v", from, err)
+		}
+	}
+	if got := bucketSize(300, 24*time.Hour); got != 300 {
+		t.Fatalf("a bucket that suits the range became %d", got)
+	}
+}
+
+// The minutes of a bucket are added up by the database.
+func TestTimeseriesAddsUpMinutes(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	var b Batch
+	for minute := range 10 {
+		for _, host := range []string{"a.example", "b.example"} {
+			ev := request(func(e *Event) {
+				e.Host, e.Status = host, 200
+				e.Time = t0.Add(time.Duration(minute) * time.Minute)
+				e.Duration, e.BytesSent = 0.2, 10
+			})
+			b.Add(Record{Event: ev})
+		}
+	}
+	if err := s.Write(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	f := Filter{From: t0, To: t0.Add(10 * time.Minute)}
+	points, bucket, err := s.Timeseries(ctx, f, 300, t0.Add(time.Hour))
+	if err != nil || bucket != 300 || len(points) != 2 {
+		t.Fatalf("points = %+v, bucket %d, %v", points, bucket, err)
+	}
+	for _, p := range points {
+		if p.Requests != 10 || p.Status2xx != 10 || p.BytesSent != 100 || p.AvgMs != 200 || p.P95Ms <= 0 {
+			t.Fatalf("point = %+v", p)
+		}
+	}
+	f.Host = "a.example"
+	points, _, err = s.Timeseries(ctx, f, 300, t0.Add(time.Hour))
+	if err != nil || len(points) != 2 || points[0].Requests != 5 {
+		t.Fatalf("one host = %+v, %v", points, err)
 	}
 }

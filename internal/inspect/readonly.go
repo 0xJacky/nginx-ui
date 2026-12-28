@@ -2,21 +2,24 @@ package inspect
 
 import "errors"
 
-// ErrClientDetail refuses a read-only caller a grouping that would show what
+// ErrClientDetail refuses a read-only caller a query that would show what
 // single clients requested. The stored requests and findings need the write
-// scope; grouping the paths of one client would return the same.
+// scope; grouping the paths of one client, or counting its requests for one
+// path, would tell the same.
 var ErrClientDetail = errors.New("inspect: what single clients requested needs the write scope")
 
 // requestFields are the fields that tell what a request asked for and with
 // which client software.
 var requestFields = map[string]bool{"path": true, "user_agent": true}
 
-// ReadOnlyTop checks a grouping by dimension under f for a caller without
-// the write scope: the dashboards may rank paths, user agents and clients,
-// but not the paths or user agents of chosen clients, nor the clients of
-// chosen paths or user agents.
+// ReadOnlyTop checks a query under f for a caller without the write scope,
+// grouped by dimension, or by none when that is empty: the dashboards may rank
+// and count paths, user agents and clients, but not relate them. A filter on a
+// client together with one on a path or a user agent is refused whatever is
+// asked for, since the count alone tells whether the client requested it.
 func ReadOnlyTop(f Filter, dimension string) error {
-	byClient, byRequest := f.Client != "", f.Path != "" || f.PathLike != "" || f.UserAgent != ""
+	byClient := dimension == "client" || f.Client != ""
+	byRequest := requestFields[dimension] || f.Path != "" || f.PathLike != "" || f.UserAgent != ""
 	w, err := parseWhere(f.Where)
 	if err != nil {
 		return err
@@ -29,7 +32,7 @@ func ReadOnlyTop(f Filter, dimension string) error {
 			}
 		}
 	}
-	if requestFields[dimension] && byClient || dimension == "client" && byRequest {
+	if byClient && byRequest {
 		return ErrClientDetail
 	}
 	return nil

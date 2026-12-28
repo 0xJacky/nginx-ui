@@ -113,6 +113,11 @@ func handleOverview(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.
 	if err != nil {
 		return nil, err
 	}
+	if mcp.IsReadOnlyServiceTokenContext(ctx) {
+		if err := inspect.ReadOnlyTop(f, ""); err != nil {
+			return nil, err
+		}
+	}
 	overview, err := svc.Store.Overview(ctx, f, now)
 	if err != nil {
 		return nil, err

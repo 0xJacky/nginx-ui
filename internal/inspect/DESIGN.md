@@ -32,7 +32,11 @@ nginx ──access_log syslog:server=127.0.0.1:51400 nginx_ui_inspect──▶ U
   come back stays on the list, and every start of Nginx UI pauses or resumes
   by the settings, since app.ini can change them without the page. A restart of the
   receiver for a change of the settings keeps its socket open; only while
-  Nginx UI itself restarts is nothing listening.
+  Nginx UI itself restarts is nothing listening. When a new process takes
+  over, after an upgrade, the old one gives up the socket although it lives
+  on as the connection proxy, and the new one tries again every 5 seconds
+  until it has it. A changed listen address reaches the inspected files on
+  the next start.
 - **Bounded memory.** The queue holds 8192 events, the detector a fixed
   number of client profiles (least recently seen out first), every live
   subscriber 256 events.
@@ -76,15 +80,17 @@ them to stop such a client at the http server, that server needs
 
 Detection reads the values as nginx sent them, so a payload in a `password`
 parameter is still found. Before anything is stored or shown, `Redact`
-replaces the values of credential parameters (query, form and JSON bodies),
-credential request and response headers, cookie values (names and lengths
-stay; of `Set-Cookie` the attributes too), and credential parameters in the
-query and fragment of the URLs of `Referer`, `Location`, `Content-Location`,
-`Refresh` and `Link`, where a redirect carries an authorization code or a
-token. A JSON value cut by the capture limit before its closing quote is
-redacted too, as are numeric values of credential fields. It keeps only the
-scheme of `Authorization`. A finding keeps an excerpt of where it matched
-unless that is a credential.
+replaces the values of credential parameters (path, query, and form,
+multipart, JSON and XML bodies), credential request and response headers,
+cookie values (names and lengths stay; of `Set-Cookie` the attributes too),
+and the user, path parameters, query and fragment of URLs in headers, such as
+`Referer` and `Location`, where a redirect carries an authorization code or a
+token. A parameter whose value is itself a URL or a JSON document with a
+credential is replaced as a whole. The format of a body is told by how it
+starts, since clients declare the wrong type, and a body cut by the capture
+limit inside a credential is redacted up to its end. It keeps only the scheme
+of `Authorization`. A finding keeps an excerpt of where it matched, cut from
+the redacted event, so it never shows more than what is stored.
 
 ## Detection
 
@@ -105,6 +111,7 @@ Ordinary clients cause info and low findings too: a WebDAV client sends
 PROPFIND, an editor opens `/wp-admin/`, a script sends no User-Agent. So info
 findings add nothing to the score, and low ones only when the server answered
 4xx or 5xx, as it does to a probe; payloads, from medium up, always count.
+WebDAV methods are info, since such clients get 401 and 404 in normal use.
 Detection only reports. Acting on a finding, such as adding the client to a
 deny list, is a separate, explicit step.
 
@@ -168,6 +175,8 @@ The writer and maintenance share one connection, since SQLite writes one at a
 time. Exports read on connections of their own (two at most, query only): a
 download lasts as long as its client takes to receive it, and in WAL mode a
 reader does not hold up the writer, whose batches would otherwise time out.
+The log can not be truncated while one reads, so a download ends after 10
+minutes.
 
 ## Queries and drill-down
 
@@ -194,9 +203,9 @@ a UTF-8 byte order mark, so that Excel opens it with non-ASCII text intact.
 The stored requests, the findings and their exports need `api:write`, as do
 the MCP tools that return them (`mcp:write`): requests carry paths, user
 agents and other personal data. The summaries stay readable with `api:read`,
-but a read-only caller cannot group the paths or user agents of chosen
-clients, nor the clients of chosen paths or user agents, since that returns
-the same.
+but a read-only caller cannot relate the two: a filter on a client together
+with one on a path or user agent is refused, as is grouping the paths or user
+agents of chosen clients and the reverse, since a count tells the same.
 
 ## Blocking
 

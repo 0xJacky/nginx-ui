@@ -125,6 +125,7 @@ func Live(c *gin.Context) {
 			if !ok {
 				continue
 			}
+			_ = ws.SetWriteDeadline(time.Now().Add(helper.WebSocketWriteWait))
 			if err := ws.WriteJSON(msg); err != nil {
 				return
 			}

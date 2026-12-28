@@ -94,6 +94,40 @@ func TestEvidenceNeverHoldsCredentials(t *testing.T) {
 	}
 }
 
+// The credential sits next to the payload, in places where the name of its
+// parameter is not the first thing in the value.
+func TestEvidenceLeavesOutNearbyCredentials(t *testing.T) {
+	for name, mod := range map[string]func(*Event){
+		"query":         func(e *Event) { e.Query = "q='+or+'1'='1&pass%77ord=SECRET" },
+		"broken escape": func(e *Event) { e.Query = "q='+or+'1'='1&x=%zz&pass%77ord=SECRET" },
+		"json":          func(e *Event) { e.Body = `{"x":"a=1","y":"' OR 1=1--","password":"SECRET"}` },
+		"referer":       func(e *Event) { e.Referer = "https://a.example/?q=<script>&token=SECRET" },
+		"header": func(e *Event) {
+			e.RequestHeaders["x-original-url"] = "/?q=<script>&token=SECRET"
+		},
+		"cookie": func(e *Event) { e.RequestHeaders["cookie"] = "sid=SECRET<script>" },
+	} {
+		res := NewDetector(0).Inspect(request(mod))
+		if len(res.Findings) == 0 {
+			t.Errorf("%s: nothing found", name)
+		}
+		for _, f := range res.Findings {
+			if strings.Contains(f.Evidence, "SECRET") {
+				t.Errorf("%s: evidence %q", name, f.Evidence)
+			}
+			if name != "cookie" && f.Evidence == "" {
+				t.Errorf("%s: the payload leaves no evidence", name)
+			}
+		}
+	}
+	// The event itself still holds what nginx sent: it is redacted later.
+	ev := request(func(e *Event) { e.Query = "q=<script>&token=SECRET" })
+	NewDetector(0).Inspect(ev)
+	if !strings.Contains(ev.Query, "SECRET") {
+		t.Error("detection changed the event")
+	}
+}
+
 func TestBehaviourFiresOncePerMinute(t *testing.T) {
 	d := NewDetector(0)
 	count := map[string]int{}
@@ -202,6 +236,18 @@ func TestOrdinaryTrafficDoesNotScore(t *testing.T) {
 				t.Fatalf("%s %s %d scored %v with %q", ev.Method, ev.URI, ev.Status, res.Score, rules(res.Findings))
 			}
 		}
+	}
+	// A WebDAV client is asked to sign in and looks for files that do not
+	// exist. Another unusual method that is refused is a probe.
+	for _, status := range []int{401, 404} {
+		ev := request(func(e *Event) { e.RemoteAddr, e.Method, e.Status = "203.0.113.12", "PROPFIND", status })
+		if res := d.Inspect(ev); res.Score != 0 {
+			t.Fatalf("PROPFIND answered %d scores %v", status, res.Score)
+		}
+	}
+	trace := request(func(e *Event) { e.RemoteAddr, e.Method, e.Status = "203.0.113.13", "TRACE", 405 })
+	if res := d.Inspect(trace); res.Score != SeverityLow.Weight() {
+		t.Fatalf("a refused TRACE scores %v", res.Score)
 	}
 	probe := request(func(e *Event) { e.RemoteAddr, e.URI, e.Status = "203.0.113.10", "/wp-admin/", 404 })
 	if res := d.Inspect(probe); res.Score != SeverityLow.Weight() {

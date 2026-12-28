@@ -145,3 +145,66 @@ func TestSynced(t *testing.T) {
 		}
 	}
 }
+
+func TestPauseRemembersBeforeItTakesOut(t *testing.T) {
+	previous := *settings.InspectSettings
+	oldSite, oldList := applySite, listStates
+	t.Cleanup(func() {
+		*settings.InspectSettings = previous
+		applySite, listStates = oldSite, oldList
+	})
+	settings.InspectSettings.DatabasePath = filepath.Join(t.TempDir(), "inspect.db")
+	listStates = func(dir string) ([]FileState, error) {
+		if dir != "sites-available" {
+			return nil, nil
+		}
+		return []FileState{{Name: "a.conf", Inspected: "all"}, {Name: "b.conf", Inspected: "some"}}, nil
+	}
+	calls := 0
+	applySite = func(context.Context, string, bool) error {
+		calls++
+		// Nginx UI could stop here.
+		if list := readPaused(); !slices.Equal(list.Sites, []string{"a.conf", "b.conf"}) {
+			t.Fatalf("not remembered yet: %+v", list)
+		}
+		return nil
+	}
+
+	// A change that was undone meanwhile does nothing.
+	settings.InspectSettings.Enabled = true
+	EnabledChanged(context.Background(), false)
+	if calls != 0 {
+		t.Fatal("paused although inspection is on again")
+	}
+	settings.InspectSettings.Enabled = false
+	EnabledChanged(context.Background(), false)
+	if calls != 2 {
+		t.Fatalf("%d sites paused", calls)
+	}
+}
+
+func TestRetargetMovesOnlyStaleFiles(t *testing.T) {
+	oldSite, oldStream, oldList := applySite, applyStream, listStates
+	t.Cleanup(func() { applySite, applyStream, listStates = oldSite, oldStream, oldList })
+	listStates = func(dir string) ([]FileState, error) {
+		return []FileState{
+			{Name: dir + "/old", Inspected: "all", stale: true},
+			{Name: dir + "/new", Inspected: "all"},
+			{Name: dir + "/none", Inspected: "none"},
+		}, nil
+	}
+	var moved []string
+	record := func(_ context.Context, name string, enable bool) error {
+		if enable {
+			moved = append(moved, name)
+		}
+		return nil
+	}
+	applySite, applyStream = record, record
+	if err := Retarget(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(moved, []string{"sites-available/old", "streams-available/old"}) {
+		t.Fatalf("moved = %v", moved)
+	}
+}

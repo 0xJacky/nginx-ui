@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/uozi-tech/cosy/logger"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -236,19 +238,17 @@ func OpenStore(path string) (*Store, error) {
 	if strings.HasPrefix(path, "file:") {
 		dsn = path
 	}
-	config := &gorm.Config{
-		Logger:                 gormlogger.Discard,
-		SkipDefaultTransaction: true,
-		PrepareStmt:            true,
-	}
-	db, err := gorm.Open(sqlite.Open(dsn), config)
+	db, sqlDB, err := openPool(dsn)
 	if err != nil {
 		return nil, err
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, err
-	}
+	s := &Store{db: db, export: db, path: path}
+	opened := false
+	defer func() {
+		if !opened {
+			_ = s.Close()
+		}
+	}()
 	// SQLite writes one at a time; one connection avoids lock contention
 	// between the writer and maintenance, and reads are short.
 	sqlDB.SetMaxOpenConns(1)
@@ -256,36 +256,62 @@ func OpenStore(path string) (*Store, error) {
 	// A file created by another program, or before the pragma applied,
 	// gets incremental vacuum by one full VACUUM.
 	var autoVacuum int
-	if err := db.Raw("PRAGMA auto_vacuum").Row().Scan(&autoVacuum); err == nil && autoVacuum != 2 {
-		db.Exec("PRAGMA auto_vacuum = INCREMENTAL")
-		db.Exec("VACUUM")
-	}
-	if err := db.AutoMigrate(&EventRow{}, &FindingRow{}, &RollupRow{}); err != nil {
-		_ = sqlDB.Close()
+	if err := db.Raw("PRAGMA auto_vacuum").Scan(&autoVacuum).Error; err != nil {
 		return nil, err
 	}
-	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault), zstd.WithEncoderConcurrency(1))
+	if autoVacuum != 2 {
+		// Without it the database works, but only returns space when it is
+		// purged, so a failure does not keep inspection from starting.
+		err := db.Exec("PRAGMA auto_vacuum = INCREMENTAL").Error
+		if err == nil {
+			err = db.Exec("VACUUM").Error
+		}
+		if err != nil {
+			logger.Warn("inspect: turn on incremental vacuum:", err)
+		}
+	}
+	if err := db.AutoMigrate(&EventRow{}, &FindingRow{}, &RollupRow{}); err != nil {
+		return nil, err
+	}
+	s.enc, err = zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault), zstd.WithEncoderConcurrency(1))
 	if err != nil {
 		return nil, err
 	}
-	dec, err := zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
+	s.dec, err = zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
 	if err != nil {
 		return nil, err
 	}
 	// A name of the "file:" form may be a database in memory, which a
 	// second connection would not see: the downloads share db then.
-	export := db
 	if !strings.HasPrefix(path, "file:") {
-		export, err = gorm.Open(sqlite.Open(dsn+"&_query_only=1"), config)
+		export, exportDB, err := openPool(dsn + "&_query_only=1")
 		if err != nil {
-			_ = sqlDB.Close()
 			return nil, err
 		}
-		if exportDB, err := export.DB(); err == nil {
-			exportDB.SetMaxOpenConns(maxExports)
-		}
+		exportDB.SetMaxOpenConns(maxExports)
+		s.export = export
 	}
-	return &Store{db: db, export: export, path: path, enc: enc, dec: dec}, nil
+	opened = true
+	return s, nil
+}
+
+// openPool opens a connection pool. Every pool gets a configuration of its
+// own: gorm keeps the pointer and stores the connection pool in it, so two
+// that shared one would both end up on the pool opened last.
+func openPool(dsn string) (*gorm.DB, *sql.DB, error) {
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
+		Logger:                 gormlogger.Discard,
+		SkipDefaultTransaction: true,
+		PrepareStmt:            true,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, nil, err
+	}
+	return db, sqlDB, nil
 }
 
 // maxExports bounds the downloads that read at the same time; more wait for
@@ -294,7 +320,9 @@ const maxExports = 2
 
 // Close closes the database.
 func (s *Store) Close() error {
-	s.dec.Close()
+	if s.dec != nil {
+		s.dec.Close()
+	}
 	if s.export != s.db {
 		if exportDB, err := s.export.DB(); err == nil {
 			_ = exportDB.Close()

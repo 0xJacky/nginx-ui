@@ -96,3 +96,34 @@ func TestApplyNeedsAServer(t *testing.T) {
 		t.Fatal("a broken file is refused")
 	}
 }
+
+// A change of the listen address moves the sites that are inspected already.
+func TestApplyMovesToANewAddress(t *testing.T) {
+	inherited := []string{"access_log /var/log/nginx/access.log main;"}
+	in := "server {\n    listen 80;\n    access_log off;\n}\n\nserver {\n    listen 81;\n    server_name b.example;\n}\n"
+	old, _, err := ApplyToContent(in, AccessLogDirective("127.0.0.1:5000", HTTPFormatName), inherited, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A parameter a person added stays.
+	old = strings.Replace(old, HTTPFormatName+";", HTTPFormatName+" if=$loggable;", 1)
+	target := SyslogTarget("127.0.0.1:51400")
+	if !sendsElsewhere(old, target) {
+		t.Fatal("the old address is not noticed")
+	}
+
+	moved, changed, err := ApplyToContent(old, testDirective, inherited, true)
+	if err != nil || !changed {
+		t.Fatalf("changed=%v err=%v", changed, err)
+	}
+	if strings.Contains(moved, ":5000") || strings.Count(moved, target) != 2 || !strings.Contains(moved, " if=$loggable;") {
+		t.Fatalf("moved:\n%s", moved)
+	}
+	if strings.Count(moved, markerInherited) != 1 || strings.Count(moved, markerOff) != 1 || sendsElsewhere(moved, target) {
+		t.Fatalf("moved:\n%s", moved)
+	}
+	restored, _, err := ApplyToContent(moved, testDirective, inherited, false)
+	if err != nil || restored != in {
+		t.Fatalf("restored, %v:\n%s", err, restored)
+	}
+}

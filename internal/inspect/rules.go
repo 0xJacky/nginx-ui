@@ -1,6 +1,7 @@
 package inspect
 
 import (
+	"maps"
 	"net/url"
 	"regexp"
 	"strings"
@@ -172,8 +173,8 @@ func targets(ev *Event, field string) []string {
 	case fieldReferer:
 		return []string{decode(ev.Referer)}
 	case fieldHeaders:
-		// Cookies are read too, payloads hide there; sensitiveValue keeps
-		// their excerpt out of the finding.
+		// Cookies are read too, payloads hide there; their excerpt stays
+		// out of the finding, see excerpt.
 		values := make([]string, 0, len(ev.RequestHeaders))
 		for _, v := range ev.RequestHeaders {
 			values = append(values, decode(v))
@@ -225,20 +226,23 @@ func matchSignatures(ev *Event) []Finding {
 		return nil
 	}
 	var findings []Finding
+	// shown is the event without its credentials, made for the first match.
+	var shown *Event
 	for i := range Signatures {
 		sig := &Signatures[i]
 	fields:
 		for _, field := range sig.fields {
 			for _, v := range targets(ev, field) {
-				loc := sig.re.FindStringIndex(v)
-				if loc == nil {
+				if !sig.re.MatchString(v) {
 					continue
 				}
-				f := Finding{Rule: sig.id, Category: sig.category, Severity: sig.severity, Title: sig.title, Field: field}
-				if !sensitiveValue(ev, field, v) {
-					f.Evidence = evidence(v, loc)
+				if shown == nil {
+					shown = withoutCredentials(ev)
 				}
-				findings = append(findings, f)
+				findings = append(findings, Finding{
+					Rule: sig.id, Category: sig.category, Severity: sig.severity, Title: sig.title, Field: field,
+					Evidence: excerpt(sig, shown, field),
+				})
 				break fields
 			}
 		}
@@ -246,31 +250,40 @@ func matchSignatures(ev *Event) []Finding {
 	return findings
 }
 
-// sensitiveValue reports whether a matched value may hold a credential, in
-// which case the finding keeps no excerpt.
-func sensitiveValue(ev *Event, field, v string) bool {
-	switch field {
-	case fieldHeaders:
-		for name, hv := range ev.RequestHeaders {
-			if decode(hv) == v {
-				return name == "cookie" || IsSensitive(name)
-			}
-		}
-	case fieldQuery, fieldBody:
-		for pair := range strings.SplitSeq(v, "&") {
-			name, _, _ := strings.Cut(pair, "=")
-			if IsSensitive(name) {
-				return true
-			}
+// withoutCredentials returns a copy of an event as it will be stored.
+func withoutCredentials(ev *Event) *Event {
+	shown := *ev
+	shown.RequestHeaders = maps.Clone(ev.RequestHeaders)
+	shown.ResponseHeaders = maps.Clone(ev.ResponseHeaders)
+	Redact(&shown)
+	return &shown
+}
+
+// excerpt is the evidence of a match. It is cut from the event as it will be
+// stored, so it never shows more than that: a payload in a password matches
+// nothing there and leaves no excerpt.
+func excerpt(sig *signature, shown *Event, field string) string {
+	for _, v := range targets(shown, field) {
+		if loc := sig.re.FindStringIndex(v); loc != nil {
+			return evidence(v, loc)
 		}
 	}
-	return false
+	return ""
 }
 
 // standardMethods are the methods ordinary clients send.
 var standardMethods = map[string]bool{
 	"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true,
 	"DELETE": true, "OPTIONS": true,
+}
+
+// webdavMethods are what WebDAV, CalDAV and CardDAV clients send besides. They
+// get 401 before they sign in and 404 for the files they look for, so an answer
+// of that kind does not make them a probe.
+var webdavMethods = map[string]bool{
+	"PROPFIND": true, "PROPPATCH": true, "MKCOL": true, "COPY": true, "MOVE": true,
+	"LOCK": true, "UNLOCK": true, "REPORT": true, "SEARCH": true, "ACL": true,
+	"MKCALENDAR": true,
 }
 
 // matchProtocol returns findings about requests no browser would send.
@@ -283,7 +296,11 @@ func matchProtocol(ev *Event) []Finding {
 	case ev.Method == "" && ev.Status == 400:
 		findings = append(findings, Finding{Rule: "malformed_request", Category: CategoryProtocol, Severity: SeverityLow, Title: "Malformed request"})
 	case ev.Method != "" && !standardMethods[ev.Method]:
-		findings = append(findings, Finding{Rule: "unusual_method", Category: CategoryProtocol, Severity: SeverityLow, Title: "Unusual HTTP method", Field: "method", Evidence: truncateUTF8(ev.Method, 32)})
+		severity := SeverityLow
+		if webdavMethods[ev.Method] {
+			severity = SeverityInfo
+		}
+		findings = append(findings, Finding{Rule: "unusual_method", Category: CategoryProtocol, Severity: severity, Title: "Unusual HTTP method", Field: "method", Evidence: truncateUTF8(ev.Method, 32)})
 	}
 	if ev.Method != "" && ev.UserAgent == "" {
 		findings = append(findings, Finding{Rule: "missing_user_agent", Category: CategoryProtocol, Severity: SeverityInfo, Title: "Request without a User-Agent"})

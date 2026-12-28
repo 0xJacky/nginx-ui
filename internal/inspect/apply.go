@@ -31,6 +31,53 @@ func isInspectLog(st *textedit.Statement) bool {
 		strings.Contains(st.Args[0], "tag="+SyslogTag)
 }
 
+// directiveTarget is where an access_log directive sends to.
+func directiveTarget(directive string) string {
+	fields := strings.Fields(directive)
+	if len(fields) < 2 {
+		return ""
+	}
+	return strings.TrimSuffix(fields[1], ";")
+}
+
+// sendsElsewhere reports whether an inspection log of a site or stream file
+// sends to another target than the receiver, as it does after a change of the
+// listen address.
+func sendsElsewhere(content, target string) bool {
+	roots, err := textedit.Parse(content)
+	if err != nil {
+		return false
+	}
+	elsewhere := false
+	for _, server := range textedit.ServerBlocks(roots) {
+		for _, st := range server.Children {
+			elsewhere = elsewhere || isInspectLog(st) && st.Args[0] != target
+		}
+	}
+	return elsewhere
+}
+
+// retarget makes the inspection logs of servers send to target and leaves
+// their other parameters as they are.
+func retarget(content, target string, servers []*textedit.Statement) (string, bool) {
+	changed := false
+	// From the last to the first, so the offsets of the earlier ones stay
+	// valid.
+	for i := len(servers) - 1; i >= 0; i-- {
+		children := servers[i].Children
+		for j := len(children) - 1; j >= 0; j-- {
+			st := children[j]
+			if !isInspectLog(st) || st.Args[0] == target {
+				continue
+			}
+			args := append([]string{target}, st.RawArgs[1:]...)
+			content = content[:st.Start] + "access_log " + strings.Join(args, " ") + ";" + content[st.End:]
+			changed = true
+		}
+	}
+	return content, changed
+}
+
 func commentText(s string) string {
 	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "#"))
 }
@@ -76,7 +123,8 @@ func Inspected(content string) (all, any bool, err error) {
 // access_log directives of the enclosing http or stream block, which a server
 // without an access_log of its own uses: they are copied into such a server
 // so that its logging does not change. A server with "access_log off" gets
-// the inspection log in its place.
+// the inspection log in its place. A server that is inspected already keeps
+// its log, which is only pointed to the target of directive.
 //
 // Locations with an access_log of their own keep it and are not inspected.
 func ApplyToContent(content, directive string, inherited []string, enable bool) (string, bool, error) {
@@ -92,7 +140,14 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 		return removeFrom(content, servers)
 	}
 
-	updated, changed := content, false
+	updated, changed := retarget(content, directiveTarget(directive), servers)
+	if changed {
+		// The offsets moved.
+		if roots, err = textedit.Parse(updated); err != nil {
+			return "", false, err
+		}
+		servers = textedit.ServerBlocks(roots)
+	}
 	// From the last server to the first, so the offsets of the earlier ones
 	// stay valid.
 	for i := len(servers) - 1; i >= 0; i-- {

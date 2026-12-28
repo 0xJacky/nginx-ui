@@ -111,6 +111,9 @@ type Service struct {
 	lastErr  atomic.Pointer[string]
 	lastPut  atomic.Int64
 
+	// cfg is a copy of the settings the service was started with.
+	cfg *settings.Inspect
+
 	subMu sync.Mutex
 	subs  map[chan Live]struct{}
 }
@@ -128,6 +131,11 @@ var current atomic.Pointer[Service]
 // Current returns the running service, nil when inspection is off.
 func Current() *Service { return current.Load() }
 
+// retryDelay is how long after a failed start inspection is started again.
+// While Nginx UI hands over to a new process, after an upgrade or a restart
+// from the web interface, the old one still holds the listen address.
+var retryDelay = 5 * time.Second
+
 // lifecycle is the running service and how to stop it, so that a change of
 // the settings takes effect without restarting Nginx UI.
 var lifecycle struct {
@@ -140,6 +148,9 @@ var lifecycle struct {
 	// refused" and logs an error for every request.
 	socket     net.PacketConn
 	socketAddr string
+	// retry starts inspection again after a failure, which is logged once.
+	retry   *time.Timer
+	failure string
 }
 
 // Start runs inspection, when it is enabled in the settings, until ctx ends.
@@ -149,54 +160,119 @@ func Start(ctx context.Context) {
 	lifecycle.root = ctx
 	lifecycle.Unlock()
 	Restart()
+	// The process can live on after ctx ends, as the connection proxy of the
+	// one that replaced it, so the socket is given up here.
+	context.AfterFunc(ctx, func() { release(ctx) })
+
+	enabled := settings.InspectSettings.Enabled
+	if !enabled && !installed() {
+		// Inspection was never used: spare the start reading every site.
+		return
+	}
 	// The settings page pauses and resumes the sites, but an edit of app.ini
 	// turns inspection off or on without it, and a pause or a resume can
 	// fail. Off, sites that still send to it would fill the error log of
 	// nginx; on, the sites a pause took out get their inspection back.
-	EnabledChanged(ctx, settings.InspectSettings.Enabled)
+	EnabledChanged(ctx, enabled)
+	if !enabled {
+		return
+	}
 	// An upgrade of Nginx UI or of nginx can change the log formats: the
 	// fields of a new version, or variables nginx now offers. Writing them
 	// again on start moves inspected sites over; a format that did not
 	// change is left alone and nginx is not reloaded.
-	if settings.InspectSettings.Enabled {
-		if err := RefreshFormats(); err != nil {
-			logger.Warn("inspect: write log formats:", err)
-		}
+	if err := RefreshFormats(); err != nil {
+		logger.Warn("inspect: write log formats:", err)
+	}
+	if err := Retarget(ctx); err != nil {
+		logger.Warn("inspect: send to the new listen address:", err)
 	}
 }
 
-// Restart stops the running service, waits for it to write its last batch
-// and close the database, and starts it again with the current settings when
-// they enable it. It does nothing before Start.
-func Restart() {
+// release stops the service of a start whose context ended and closes its
+// socket.
+func release(ctx context.Context) {
 	lifecycle.Lock()
 	defer lifecycle.Unlock()
+	if lifecycle.root != ctx {
+		return
+	}
+	halt()
+	current.Store(nil)
+	closeSocket()
+}
+
+// halt stops the running service and waits for it to write its last batch and
+// close the database. The caller holds the lifecycle lock.
+func halt() {
+	if lifecycle.retry != nil {
+		lifecycle.retry.Stop()
+		lifecycle.retry = nil
+	}
 	if lifecycle.stop != nil {
 		lifecycle.stop()
 		<-lifecycle.done
 		lifecycle.stop, lifecycle.done = nil, nil
 	}
-	current.Store(nil)
+}
 
-	root := lifecycle.root
-	cfg := settings.InspectSettings
-	enabled := root != nil && root.Err() == nil && cfg.Enabled
-	if lifecycle.socket != nil && (!enabled || lifecycle.socketAddr != cfg.GetListenAddress()) {
+// closeSocket gives up the kept socket. The caller holds the lifecycle lock.
+func closeSocket() {
+	if lifecycle.socket != nil {
 		_ = lifecycle.socket.Close()
 		lifecycle.socket, lifecycle.socketAddr = nil, ""
 	}
+}
+
+// Restart stops the running service and starts it again with the current
+// settings when they enable it. It does nothing before Start.
+func Restart() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	restart()
+}
+
+// restart is Restart for a caller that holds the lifecycle lock.
+func restart() {
+	halt()
+
+	root := lifecycle.root
+	// The service works with a copy: a save writes into the live settings
+	// while it runs, and every save that changes them restarts it.
+	live := *settings.InspectSettings
+	cfg := &live
+	enabled := root != nil && root.Err() == nil && cfg.Enabled
+	if !enabled || lifecycle.socketAddr != cfg.GetListenAddress() {
+		closeSocket()
+	}
 	if !enabled {
+		current.Store(nil)
+		lifecycle.failure = ""
 		return
 	}
 	svc, err := newService(cfg)
 	if err != nil {
-		logger.Error("inspect: cannot start:", err)
-		failed := &Service{address: cfg.GetListenAddress()}
 		msg := err.Error()
+		if msg != lifecycle.failure {
+			logger.Error("inspect: cannot start, trying again every", retryDelay, ":", err)
+		}
+		lifecycle.failure = msg
+		failed := &Service{address: cfg.GetListenAddress()}
 		failed.lastErr.Store(&msg)
 		current.Store(failed)
+		var timer *time.Timer
+		timer = time.AfterFunc(retryDelay, func() {
+			lifecycle.Lock()
+			defer lifecycle.Unlock()
+			// Another restart may have come first.
+			if lifecycle.retry == timer {
+				restart()
+			}
+		})
+		lifecycle.retry = timer
 		return
 	}
+	lifecycle.failure = ""
 	current.Store(svc)
 	ctx, cancel := context.WithCancel(root)
 	done := make(chan struct{})
@@ -204,7 +280,7 @@ func Restart() {
 	go func() {
 		defer close(done)
 		defer current.CompareAndSwap(svc, nil)
-		svc.run(ctx, cfg)
+		svc.run(ctx)
 	}()
 }
 
@@ -239,6 +315,7 @@ func newService(cfg *settings.Inspect) (*Service, error) {
 		address:  receiver.Addr().String(),
 		subs:     map[chan Live]struct{}{},
 		blocker:  newAutoBlocker(),
+		cfg:      cfg,
 	}
 	if cfg.CountryLookup {
 		svc.countries = newCountryCache(nil)
@@ -248,7 +325,10 @@ func newService(cfg *settings.Inspect) (*Service, error) {
 
 // PolicyFromSettings returns the retention and size budget of the settings.
 func PolicyFromSettings() Policy {
-	cfg := settings.InspectSettings
+	return policyOf(settings.InspectSettings)
+}
+
+func policyOf(cfg *settings.Inspect) Policy {
 	return Policy{
 		EventRetention:   cfg.GetRetention(),
 		FindingRetention: cfg.GetFindingRetention(),
@@ -256,7 +336,7 @@ func PolicyFromSettings() Policy {
 	}
 }
 
-func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
+func (s *Service) run(ctx context.Context) {
 	s.running.Store(true)
 	defer s.running.Store(false)
 	defer s.Store.Close()
@@ -275,7 +355,7 @@ func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
 	wg.Go(func() {
 		maintain := func() time.Time {
 			now := time.Now()
-			if r := s.Store.Maintain(ctx, PolicyFromSettings(), now); r.Error != "" {
+			if r := s.Store.Maintain(ctx, policyOf(s.cfg), now); r.Error != "" {
 				logger.Warn("inspect: maintenance:", r.Error)
 			}
 			if _, err := purgeExpiredBlocks(ctx, now); err != nil {
@@ -294,7 +374,7 @@ func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
 			case <-ctx.Done():
 				return
 			case now := <-t.C:
-				if now.Sub(last) >= maintenanceInterval || s.Store.OverBudget(ctx, PolicyFromSettings().MaxBytes) {
+				if now.Sub(last) >= maintenanceInterval || s.Store.OverBudget(ctx, policyOf(s.cfg).MaxBytes) {
 					last = maintain()
 				}
 			}
@@ -305,7 +385,7 @@ func (s *Service) run(ctx context.Context, cfg *settings.Inspect) {
 	}
 	defer wg.Wait()
 
-	s.consume(ctx, s.receiver.Events(), cfg.GetMaxEventsPerSecond)
+	s.consume(ctx, s.receiver.Events(), s.cfg.GetMaxEventsPerSecond)
 }
 
 // consume runs the events through the detector and writes them in batches
@@ -354,7 +434,7 @@ func (s *Service) consume(ctx context.Context, in <-chan *Event, perSecond func(
 				ev.Country = s.countries.Country(ev.RemoteAddr)
 			}
 			res := s.Detector.Inspect(ev)
-			s.blocker.consider(settings.InspectSettings, ev.RemoteAddr, res, time.Now())
+			s.blocker.consider(s.cfg, ev.RemoteAddr, res, time.Now())
 			Redact(ev)
 			store, why := storePolicy(ev, res, &sampled, perSecond())
 			batch.Add(Record{Event: ev, Result: res, Store: store, StoredBy: why, RollupHost: hosts.rollupHost(ev)})

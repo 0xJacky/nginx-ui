@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"context"
+	"net"
 	"path/filepath"
 	"testing"
 	"time"
@@ -73,4 +74,55 @@ func TestRestartFollowsTheSettings(t *testing.T) {
 	require.NotNil(t, failed)
 	assert.NotEmpty(t, failed.Status().Error)
 	assert.False(t, failed.Status().Running)
+}
+
+// Nginx UI hands over to a new process on an upgrade or a restart from the
+// web interface. The new one starts while the old one still listens, and the
+// old one lives on as the connection proxy, so it must give up the socket and
+// the new one must try again.
+func TestHandoverOfTheSocket(t *testing.T) {
+	previous, delay, oldList := *settings.InspectSettings, retryDelay, listStates
+	t.Cleanup(func() {
+		*settings.InspectSettings = previous
+		Restart()
+		lifecycle.Lock()
+		lifecycle.root = nil
+		lifecycle.Unlock()
+		retryDelay, listStates = delay, oldList
+	})
+	retryDelay = 20 * time.Millisecond
+	listStates = func(string) ([]FileState, error) { return nil, nil }
+
+	// The socket of the old process.
+	old, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	cfg := settings.InspectSettings
+	cfg.Enabled = true
+	cfg.ListenAddress = old.LocalAddr().String()
+	cfg.DatabasePath = filepath.Join(t.TempDir(), "inspect.db")
+	cfg.CountryLookup = false
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	Start(ctx)
+	require.NotNil(t, Current())
+	assert.NotEmpty(t, Current().Status().Error, "the address is taken")
+
+	require.NoError(t, old.Close())
+	require.Eventually(t, func() bool {
+		svc := Current()
+		return svc != nil && svc.running.Load()
+	}, 5*time.Second, 10*time.Millisecond)
+
+	// The end of the program gives up the socket although the process stays.
+	cancel()
+	require.Eventually(t, func() bool {
+		conn, err := net.ListenPacket("udp", cfg.ListenAddress)
+		if err != nil {
+			return false
+		}
+		_ = conn.Close()
+		return true
+	}, 5*time.Second, 10*time.Millisecond)
+	assert.Nil(t, Current())
 }

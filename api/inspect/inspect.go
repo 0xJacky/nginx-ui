@@ -4,6 +4,7 @@
 package inspect
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -86,9 +87,10 @@ func bindFilter(c *gin.Context) (inspect.Filter, bool) {
 	return f, true
 }
 
-// readOnlyAllows refuses a caller without the write scope a grouping that
-// shows what single clients requested, see inspect.ReadOnlyTop. Read-only
-// users carry the principal of such a token.
+// readOnlyAllows refuses a caller without the write scope a query that shows
+// what single clients requested, see inspect.ReadOnlyTop; dimension is empty
+// for one that groups by nothing. Read-only users carry the principal of such
+// a token.
 func readOnlyAllows(c *gin.Context, f inspect.Filter, dimension string) bool {
 	if !internalmcp.IsReadOnlyServiceTokenRequest(c) {
 		return true
@@ -159,6 +161,9 @@ func GetOverview(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !readOnlyAllows(c, f, "") {
+		return
+	}
 	o, err := svc.Store.Overview(c.Request.Context(), f, time.Now())
 	if err != nil {
 		queryError(c, err)
@@ -176,6 +181,9 @@ func GetTimeseries(c *gin.Context) {
 	}
 	f, ok := bindFilter(c)
 	if !ok {
+		return
+	}
+	if !readOnlyAllows(c, f, "") {
 		return
 	}
 	points, bucket, err := svc.Store.Timeseries(c.Request.Context(), f, cast.ToInt64(c.Query("bucket")), time.Now())
@@ -289,6 +297,9 @@ var exportTypes = map[string]string{
 	"ndjson": "application/x-ndjson",
 }
 
+// exportTimeout is how long a download may take.
+const exportTimeout = 10 * time.Minute
+
 // GetExport downloads the stored requests, or with table=findings the
 // findings, a filter matches: format is csv, tsv, json or ndjson, limit caps
 // the rows at inspect.ExportMaxRows, and sort/order sort requests like
@@ -321,11 +332,15 @@ func GetExport(c *gin.Context) {
 	c.Header("Content-Disposition", `attachment; filename="`+name+`"`)
 	c.Header("X-Export-Limit", cast.ToString(limit))
 	c.Status(http.StatusOK)
+	// A download holds a read of the database open, and SQLite can not
+	// shorten its write-ahead log meanwhile: one that stalls is given up.
+	ctx, cancel := context.WithTimeout(c.Request.Context(), exportTimeout)
+	defer cancel()
 	var err error
 	if kind == "findings" {
-		_, err = svc.Store.ExportFindings(c.Request.Context(), c.Writer, format, f, limit, time.Now())
+		_, err = svc.Store.ExportFindings(ctx, c.Writer, format, f, limit, time.Now())
 	} else {
-		_, err = svc.Store.ExportEvents(c.Request.Context(), c.Writer, format, f, sortBy, c.Query("order") != "asc", limit, time.Now())
+		_, err = svc.Store.ExportEvents(ctx, c.Writer, format, f, sortBy, c.Query("order") != "asc", limit, time.Now())
 	}
 	if err != nil {
 		// The headers are out; a cut-short body is all that can tell.

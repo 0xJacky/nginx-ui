@@ -1,6 +1,7 @@
 package inspect
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -24,7 +25,7 @@ var (
 	ErrExcepted       = e.New(40008, "the address or network is in the exceptions")
 )
 
-// maxBlockMinutes bounds a timed block to a year; longer ones are permanent.
+// maxBlockMinutes bounds a timed block to a year; longer ones end then.
 const maxBlockMinutes = 525600
 
 // blockList is the active blocks and whether any blocklist source enforces
@@ -41,14 +42,15 @@ type blockList struct {
 
 // ListBlocks returns the active blocks and the sources that serve them.
 func ListBlocks(c *gin.Context) {
-	blocks, err := inspect.ActiveBlocks(c, time.Now())
+	ctx := c.Request.Context()
+	blocks, err := inspect.ActiveBlocks(ctx, time.Now())
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
 	q := query.BlocklistSource
 	var sources []uint64
-	if err := q.WithContext(c).Where(q.Kind.Eq(inspect.BlocklistKind), q.Enabled.Is(true)).Pluck(q.ID, &sources); err != nil {
+	if err := q.WithContext(ctx).Where(q.Kind.Eq(inspect.BlocklistKind), q.Enabled.Is(true)).Pluck(q.ID, &sources); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
@@ -58,7 +60,7 @@ func ListBlocks(c *gin.Context) {
 	if sources == nil {
 		sources = []uint64{}
 	}
-	exceptions, err := inspect.Exceptions(c)
+	exceptions, err := inspect.Exceptions(ctx)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -91,7 +93,7 @@ func AddException(c *gin.Context) {
 	if user := api.CurrentUser(c); user != nil {
 		by = user.Name
 	}
-	exception, removed, err := inspect.AddException(c, inspect.ExceptionRequest{CIDR: req.CIDR, Reason: req.Reason, By: by}, time.Now())
+	exception, removed, err := inspect.AddException(c.Request.Context(), inspect.ExceptionRequest{CIDR: req.CIDR, Reason: req.Reason, By: by}, time.Now())
 	if err != nil {
 		cosy.ErrHandler(c, blockError(err))
 		return
@@ -102,7 +104,7 @@ func AddException(c *gin.Context) {
 
 // RemoveException deletes an exception, then writes the sources at once.
 func RemoveException(c *gin.Context) {
-	if err := inspect.RemoveException(c, cast.ToUint64(c.Param("id"))); err != nil {
+	if err := inspect.RemoveException(c.Request.Context(), cast.ToUint64(c.Param("id"))); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
@@ -130,7 +132,7 @@ func AddBlock(c *gin.Context) {
 	if user := api.CurrentUser(c); user != nil {
 		by = user.Name
 	}
-	block, err := inspect.AddBlock(c, inspect.BlockRequest{
+	block, err := inspect.AddBlock(c.Request.Context(), inspect.BlockRequest{
 		CIDR:      req.CIDR,
 		Country:   req.Country,
 		Reason:    req.Reason,
@@ -149,7 +151,7 @@ func AddBlock(c *gin.Context) {
 
 // RemoveBlock lifts a block, then writes the sources at once.
 func RemoveBlock(c *gin.Context) {
-	if err := inspect.RemoveBlock(c, cast.ToUint64(c.Param("id"))); err != nil {
+	if err := inspect.RemoveBlock(c.Request.Context(), cast.ToUint64(c.Param("id"))); err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
@@ -158,9 +160,10 @@ func RemoveBlock(c *gin.Context) {
 }
 
 // refresh writes the sources. The block is stored either way, and the source
-// picks it up at its next refresh, so a failure is only logged.
+// picks it up at its next refresh, so a failure is only logged. It goes on when
+// the client leaves, which must not stop a reload of nginx halfway.
 func refresh(c *gin.Context) {
-	if err := inspect.RefreshSources(c); err != nil {
+	if err := inspect.RefreshSources(context.WithoutCancel(c.Request.Context())); err != nil {
 		logger.Warn("inspect: refresh blocklist sources:", err)
 	}
 }

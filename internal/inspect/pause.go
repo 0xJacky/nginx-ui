@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy/logger"
@@ -35,6 +36,10 @@ var (
 	purgeExpiredBlocks           = PurgeExpiredBlocks
 )
 
+// switching keeps a pause and a resume from running at the same time, as two
+// quick changes of the settings would.
+var switching sync.Mutex
+
 // pausedPath is the file next to the inspection database that holds the list.
 func pausedPath() string {
 	return filepath.Join(filepath.Dir(settings.InspectSettings.GetDatabasePath()), "inspect-paused.json")
@@ -42,44 +47,76 @@ func pausedPath() string {
 
 // inspectedNames lists the files of a directory that have inspected servers.
 func inspectedNames(dir string) []string {
+	return namesOf(dir, func(st FileState) bool { return st.Inspected != "none" })
+}
+
+func namesOf(dir string, want func(FileState) bool) []string {
 	states, err := listStates(dir)
 	if err != nil {
 		return nil
 	}
 	var names []string
 	for _, st := range states {
-		if st.Inspected != "none" {
+		if want(st) {
 			names = append(names, st.Name)
 		}
 	}
 	return names
 }
 
+// Retarget points the inspected sites and streams to the address the receiver
+// listens on now. ListenAddress can only be changed in app.ini, so this runs
+// on start: they would send to the old address for good otherwise.
+func Retarget(ctx context.Context) error {
+	switching.Lock()
+	defer switching.Unlock()
+	stale := func(st FileState) bool { return st.stale }
+	var errs []error
+	for _, name := range namesOf("sites-available", stale) {
+		errs = append(errs, applySite(ctx, name, true))
+	}
+	for _, name := range namesOf("streams-available", stale) {
+		errs = append(errs, applyStream(ctx, name, true))
+	}
+	return errors.Join(errs...)
+}
+
 // Pause takes the inspection log out of every site and stream, because
 // nothing receives it while inspection is off, and remembers which ones had
 // it for Resume. It adds to a list left by an earlier pause.
 func Pause(ctx context.Context) error {
+	switching.Lock()
+	defer switching.Unlock()
+	return pause(ctx)
+}
+
+func pause(ctx context.Context) error {
 	sites, streams := inspectedNames("sites-available"), inspectedNames("streams-available")
 	if len(sites) == 0 && len(streams) == 0 {
 		return nil
 	}
 	list := readPaused()
-	var errs []error
-	take := func(names []string, apply applyFunc, into *[]string) {
+	remember := func(names []string, into *[]string) {
 		for _, name := range names {
-			if err := apply(ctx, name, false); err != nil {
-				errs = append(errs, err)
-				continue
-			}
 			if !slices.Contains(*into, name) {
 				*into = append(*into, name)
 			}
 		}
 	}
-	take(sites, applySite, &list.Sites)
-	take(streams, applyStream, &list.Streams)
+	remember(sites, &list.Sites)
+	remember(streams, &list.Streams)
+	var errs []error
+	// The list is written first: a stop halfway would lose the ones taken out
+	// already. One that can not be taken out stays on it, which does no harm:
+	// Resume leaves a site alone that is still inspected.
 	if err := writePaused(list); err != nil {
 		errs = append(errs, err)
+	}
+	for _, name := range sites {
+		errs = append(errs, applySite(ctx, name, false))
+	}
+	for _, name := range streams {
+		errs = append(errs, applyStream(ctx, name, false))
 	}
 	return errors.Join(errs...)
 }
@@ -87,6 +124,12 @@ func Pause(ctx context.Context) error {
 // Resume puts the inspection log back into the sites and streams Pause took
 // it out of. A file that was deleted or renamed since is skipped.
 func Resume(ctx context.Context) error {
+	switching.Lock()
+	defer switching.Unlock()
+	return resume(ctx)
+}
+
+func resume(ctx context.Context) error {
 	list := readPaused()
 	if len(list.Sites) == 0 && len(list.Streams) == 0 {
 		return nil
@@ -116,11 +159,17 @@ func Resume(ctx context.Context) error {
 }
 
 // EnabledChanged follows inspection being turned on or off in the settings.
-// It runs after the receiver was started or stopped.
+// It does nothing when the settings changed again meanwhile: the later change
+// follows with a call of its own.
 func EnabledChanged(ctx context.Context, enabled bool) {
-	run, verb := Pause, "remove"
+	switching.Lock()
+	defer switching.Unlock()
+	if settings.InspectSettings.Enabled != enabled {
+		return
+	}
+	run, verb := pause, "remove"
 	if enabled {
-		run, verb = Resume, "restore"
+		run, verb = resume, "restore"
 	}
 	if err := run(ctx); err != nil {
 		logger.Errorf("inspect: %s the inspection log of sites and streams: %v", verb, err)
@@ -130,7 +179,9 @@ func EnabledChanged(ctx context.Context, enabled bool) {
 func readPaused() paused {
 	var list paused
 	if raw, err := os.ReadFile(pausedPath()); err == nil {
-		_ = json.Unmarshal(raw, &list)
+		if err := json.Unmarshal(raw, &list); err != nil {
+			logger.Warn("inspect: read the list of paused sites:", err)
+		}
 	}
 	return list
 }
@@ -143,5 +194,10 @@ func writePaused(list paused) error {
 	if err := os.MkdirAll(filepath.Dir(pausedPath()), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(pausedPath(), raw, 0o600)
+	// Written aside and renamed, so a stop never leaves half a list.
+	temporary := pausedPath() + ".tmp"
+	if err := os.WriteFile(temporary, raw, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(temporary, pausedPath())
 }

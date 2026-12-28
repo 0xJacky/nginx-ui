@@ -31,8 +31,9 @@ type Inspect struct {
 	// exceeded the oldest requests are removed first.
 	MaxDatabaseMB int `json:"max_database_mb" binding:"omitempty,min=16"`
 	// MaxEventsPerSecond is how many ordinary requests a second are stored.
-	// Requests above it still count in the summaries and are still checked,
-	// and every request with a finding or a 5xx status is stored regardless.
+	// Requests above it still count in the summaries and are still checked.
+	// Requests with a finding above info or a 5xx status have a rate of their
+	// own, ten times as high.
 	MaxEventsPerSecond int `json:"max_events_per_second" binding:"omitempty,min=1"`
 	// CaptureHeaders names the request headers the log format records, in
 	// addition to the ones every event carries. Values of credential headers

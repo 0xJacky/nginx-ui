@@ -237,4 +237,11 @@ func TestReadOnlyUsersSeeNoRequests(t *testing.T) {
 	// The sums stay readable.
 	out := call(t, handleTop, ctx, map[string]any{"dimension": "host", "from": t0.Add(-time.Minute).Format(time.RFC3339)})
 	assert.Len(t, out["rows"], 2)
+
+	// Not whether a chosen client asked for a path.
+	ctx = mcp.WithReadOnlyServiceToken(ctx)
+	probe := map[string]any{"client": "203.0.113.9", "path_like": "item", "dimension": "host"}
+	assert.ErrorIs(t, callErr(handleOverview, ctx, probe), inspect.ErrClientDetail)
+	assert.ErrorIs(t, callErr(handleTop, ctx, probe), inspect.ErrClientDetail)
+	assert.NoError(t, callErr(handleOverview, ctx, map[string]any{"client": "203.0.113.9"}))
 }

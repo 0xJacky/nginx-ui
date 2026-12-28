@@ -248,3 +248,113 @@ func TestRedactJSONBodies(t *testing.T) {
 		}
 	}
 }
+
+func TestRedactJoinedSetCookies(t *testing.T) {
+	for in, want := range map[string]string{
+		// Nginx joins the headers of several cookies with a comma.
+		"a=1; Path=/, csrf=SECRET; HttpOnly": "a=[1 bytes]; Path=/, csrf=[6 bytes]; HttpOnly",
+		"a=1; Secure, csrf=SECRET":           "a=[1 bytes]; Secure, csrf=[6 bytes]",
+		// The comma of a date starts no cookie.
+		"a=1; Expires=Wed, 09 Jun 2027 10:18:14 GMT; Path=/":        "a=[1 bytes]; Expires=Wed, 09 Jun 2027 10:18:14 GMT; Path=/",
+		"a=1; Expires=Wed, 09 Jun 2027 10:18:14 GMT, sid=SECRET":    "a=[1 bytes]; Expires=Wed, 09 Jun 2027 10:18:14 GMT, sid=[6 bytes]",
+		"a=1; Expires=Wed, 09 Jun 2027 10:18:14 GMT, SECRET; Path=": "a=[1 bytes]; Expires=Wed, 09 Jun 2027 10:18:14 GMT, [6 bytes]; Path=",
+		// A cookie can be named like an attribute, or have no name.
+		"path=SECRET; Path=/": "path=[6 bytes]; Path=/",
+		"SECRET; HttpOnly":    "[6 bytes]; HttpOnly",
+		"":                    "",
+	} {
+		if got := redactSetCookie(in); got != want {
+			t.Errorf("redactSetCookie(%q)\n got %q\nwant %q", in, got, want)
+		}
+	}
+	if got := redactCookie("lang=en; SECRET;"); got != "lang=[2 bytes]; [6 bytes]; " {
+		t.Errorf("cookie without a name = %q", got)
+	}
+}
+
+func TestRedactURLs(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://bob:hunter2@app.example/x?a=1":    "https://" + Redacted + "@app.example/x?a=1",
+		"https://app.example/a@b?x=me@example.com": "https://app.example/a@b?x=me@example.com",
+		"/shop;jsessionid=SECRET?item=1":           "/shop;jsessionid=" + Redacted + "?item=1",
+		"/#/cb?code=SECRET&x=1":                    "/#/cb?code=" + Redacted + "&x=1",
+		// The page to return to carries the token.
+		"/login?next=%2Fcb%3Ftoken%3DSECRET&lang=en":   "/login?next=" + Redacted + "&lang=en",
+		"/login?next=/cb?a=1%26code%3DSECRET":          "/login?next=" + Redacted,
+		"/hook?payload=%7B%22token%22%3A%22SECRET%22}": "/hook?payload=" + Redacted,
+		"/login?next=%2Fhome%3Fpage%3D2":               "/login?next=%2Fhome%3Fpage%3D2",
+	} {
+		if got := redactURL(in); got != want {
+			t.Errorf("redactURL(%q)\n got %q\nwant %q", in, got, want)
+		}
+	}
+
+	ev := &Event{
+		URI:     "/app;jsessionid=SECRET/page",
+		Referer: "https://a.example/?token=SECRET",
+		RequestHeaders: map[string]string{
+			"x-original-url": "/cb?code=SECRET",
+			"accept":         "text/html;q=0.9,*/*;q=0.8",
+			"sec-ch-ua":      `"Not?A_Brand";v="99"`,
+		},
+		ResponseHeaders: map[string]string{
+			"link":     `<https://a.example/?foo=1>; rel="next", <https://b.example/?token=SECRET>; rel="prev"`,
+			"refresh":  "5; url=/cb?code=SECRET",
+			"location": "cb?code=SECRET",
+		},
+	}
+	Redact(ev)
+	raw, err := json.Marshal(ev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "SECRET") {
+		t.Errorf("event = %s", raw)
+	}
+	if h := ev.RequestHeaders; h["accept"] != "text/html;q=0.9,*/*;q=0.8" || h["sec-ch-ua"] != `"Not?A_Brand";v="99"` {
+		t.Errorf("headers without a credential changed: %v", h)
+	}
+	if want := `<https://a.example/?foo=1>; rel="next", <https://b.example/?token=` + Redacted + `>; rel="prev"`; ev.ResponseHeaders["link"] != want {
+		t.Errorf("link = %q", ev.ResponseHeaders["link"])
+	}
+}
+
+func TestRedactBodies(t *testing.T) {
+	const (
+		form      = "application/x-www-form-urlencoded"
+		multipart = "multipart/form-data; boundary=x"
+	)
+	for _, c := range []struct{ name, contentType, body, want string }{
+		{"form", form, "user=ann&password=SECRET", "user=ann&password=" + Redacted},
+		// curl -d sends JSON as a form unless told otherwise.
+		{"json as a form", form, `{"user":"ann","password":"SECRET"}`, `{"user":"ann","password":"` + Redacted + `"}`},
+		{"json without a type", "", `[{"password": "SECRET"}]`, `[{"password": "` + Redacted + `"}]`},
+		{"form without a type", "", "password=SECRET", "password=" + Redacted},
+		{"nested json", "application/json", `{"secret":{"a":["SECRET",{"b":"SECRET"}]},"n":1}`, `{"secret":"` + Redacted + `","n":1}`},
+		{"json array", "application/json", `{"tokens":["SECRET","SECRET`, `{"tokens":"` + Redacted + `"`},
+		{"json inner member", "application/json", `{"user":{"name":"ann","password":"SECRET"}}`, `{"user":{"name":"ann","password":"` + Redacted + `"}}`},
+		{"json escaped name", "application/json", `{"pass\u0077ord":"SECRET"}`, `{"pass\u0077ord":"` + Redacted + `"}`},
+		{"json dotted name", "application/json", `{"user.password":"SECRET"}`, `{"user.password":"` + Redacted + `"}`},
+		{"json url", "application/json", `{"next":"/cb?code=SECRET"}`, `{"next":"` + Redacted + `"}`},
+		{"json flags", "application/json", `{"password":null,"token":true}`, `{"password":null,"token":true}`},
+		{"json cut after the name", "application/json", `{"password":`, `{"password":`},
+		{"xml", "text/xml", `<u id="1"><wsse:Password Type="t">SECRET</wsse:Password></u>`, `<u id="1"><wsse:Password Type="t">` + Redacted + `</wsse:Password></u>`},
+		{"xml cdata", "application/soap+xml", `<password><![CDATA[SECRET]]></password>`, `<password>` + Redacted + `</password>`},
+		{"xml attribute", "text/xml", `<login user="ann" password="SECRET"/>`, `<login user="ann" password="` + Redacted + `"/>`},
+		{
+			"multipart", multipart,
+			"--x\r\nContent-Disposition: form-data; name=\"user\"\r\n\r\nann\r\n--x\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\nSECRET\r\n--x--",
+			"--x\r\nContent-Disposition: form-data; name=\"user\"\r\n\r\nann\r\n--x\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n" + Redacted + "\r\n--x--",
+		},
+		{
+			"multipart cut off", multipart,
+			"--x\r\nContent-Disposition: form-data; name=\"password\"\r\nContent-Type: text/plain\r\n\r\nSECR",
+			"--x\r\nContent-Disposition: form-data; name=\"password\"\r\nContent-Type: text/plain\r\n\r\n" + Redacted,
+		},
+		{"plain text", "text/plain", "hello, world", "hello, world"},
+	} {
+		if got := redactBody(c.body, c.contentType); got != c.want {
+			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.want)
+		}
+	}
+}

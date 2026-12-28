@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -111,6 +110,18 @@ func RefreshFormats() error {
 	return errors.Join(errs...)
 }
 
+// installed reports whether a log format was ever written. Without one no site
+// or stream can be inspected, since nginx refuses a log that names an unknown
+// format.
+func installed() bool {
+	for _, file := range []string{HTTPFormatFile, StreamFile} {
+		if exists, err := nginx.Exists(filepath.Join(nginx.GetConfPath(), file)); exists || err != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // inheritedLogs reads what servers of a block inherit from nginx.conf.
 func inheritedLogs(block string) ([]string, error) {
 	raw, err := nginx.ReadFile(nginx.GetConfEntryPath())
@@ -122,7 +133,7 @@ func inheritedLogs(block string) ([]string, error) {
 		if !filepath.IsAbs(pattern) {
 			pattern = filepath.Join(confDir, pattern)
 		}
-		matches, _ := filepath.Glob(pattern)
+		matches, _ := nginx.Glob(pattern)
 		var contents []string
 		for _, m := range matches {
 			if b, err := nginx.ReadFile(m); err == nil {
@@ -234,15 +245,19 @@ type FileState struct {
 	// Inspected is "all", "some" or "none" of its server blocks.
 	Inspected string `json:"inspected"`
 	Error     string `json:"error,omitempty"`
+	// stale is true when a server sends to another address than the receiver
+	// listens on.
+	stale bool
 }
 
 // States lists the files of sites-available or streams-available.
 func States(dir string) ([]FileState, error) {
 	base := nginx.GetConfPath(dir)
-	entries, err := os.ReadDir(base)
+	entries, err := nginx.ReadDir(base)
 	if err != nil {
 		return nil, err
 	}
+	target := SyslogTarget(SendAddress())
 	states := []FileState{}
 	for _, entry := range entries {
 		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
@@ -259,6 +274,7 @@ func States(dir string) ([]FileState, error) {
 			case any:
 				state.Inspected = "some"
 			}
+			state.stale = any && sendsElsewhere(string(raw), target)
 		}
 		if err != nil {
 			state.Error = err.Error()

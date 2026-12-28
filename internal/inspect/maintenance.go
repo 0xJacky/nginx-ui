@@ -13,8 +13,8 @@ type Policy struct {
 	// FindingRetention is how long findings and rollups are kept.
 	FindingRetention time.Duration
 	// MaxBytes is the size budget of the database. Above it the oldest
-	// events are removed until the data fits in 80% of it, then, if that is
-	// not enough, the oldest findings and rollups.
+	// rows are removed until the data fits in 80% of it: the events first,
+	// then the rollups, and the findings last, see evictOrder.
 	MaxBytes int64
 }
 

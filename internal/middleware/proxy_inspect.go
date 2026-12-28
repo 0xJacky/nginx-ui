@@ -12,10 +12,12 @@ import (
 // child authenticates the controller's node principal, not the token. Each
 // entry mirrors the refusal of its local handler.
 var readOnlyServiceTokenRefusedRequests = map[string]func(*http.Request) error{
-	// Grouping the paths or user agents of chosen clients returns what the
-	// stored requests hold, which needs the write scope.
-	"/api/inspect/series": refuseInspectClientDetail,
-	"/api/inspect/top":    refuseInspectClientDetail,
+	// Relating chosen clients to paths or user agents tells what the stored
+	// requests hold, which needs the write scope.
+	"/api/inspect/overview":   refuseInspectClientDetail,
+	"/api/inspect/series":     refuseInspectClientDetail,
+	"/api/inspect/timeseries": refuseInspectClientDetail,
+	"/api/inspect/top":        refuseInspectClientDetail,
 }
 
 func refuseInspectClientDetail(request *http.Request) error {
