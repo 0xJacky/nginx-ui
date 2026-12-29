@@ -244,7 +244,7 @@ func getNginxProcessInfoFromContainer() (*NginxProcessInfo, error) {
 // "nginx: cache manager process".
 func parseContainerNginxProcesses(procList string) *NginxProcessInfo {
 	result := &NginxProcessInfo{}
-	for _, line := range strings.Split(procList, "\n") {
+	for line := range strings.SplitSeq(procList, "\n") {
 		switch {
 		case strings.Contains(line, "nginx: master process"):
 			result.Master++

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 type stagedFileReplacement struct {
@@ -185,8 +186,8 @@ func (replacement *appliedFileReplacement) Rollback() error {
 		return nil
 	}
 	var rollbackErrors []error
-	for index := len(replacement.installed) - 1; index >= 0; index-- {
-		if err := os.Remove(replacement.installed[index]); err != nil && !os.IsNotExist(err) {
+	for _, v := range slices.Backward(replacement.installed) {
+		if err := os.Remove(v); err != nil && !os.IsNotExist(err) {
 			rollbackErrors = append(rollbackErrors, err)
 		}
 	}

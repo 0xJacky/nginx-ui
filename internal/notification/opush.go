@@ -91,8 +91,7 @@ func init() {
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			// The push URL is a credential; keep it out of the error
-			var urlErr *url.Error
-			if errors.As(err, &urlErr) {
+			if urlErr, ok := errors.AsType[*url.Error](err); ok {
 				return fmt.Errorf("opush request failed: %w", urlErr.Err)
 			}
 			return err

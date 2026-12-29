@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -114,8 +115,8 @@ func Restore(options RestoreOptions) (RestoreResult, error) {
 	var applied []appliedReplacement
 	rollback := func(cause error) error {
 		rollbackErrors := []error{cause}
-		for index := len(applied) - 1; index >= 0; index-- {
-			if rollbackErr := applied[index].Rollback(); rollbackErr != nil {
+		for _, a := range slices.Backward(applied) {
+			if rollbackErr := a.Rollback(); rollbackErr != nil {
 				rollbackErrors = append(rollbackErrors, rollbackErr)
 			}
 		}
@@ -188,20 +189,6 @@ func (plan *stagedNginxRestore) Cleanup() {
 	if plan != nil {
 		_ = os.RemoveAll(plan.stageRoot)
 	}
-}
-
-// restoreNginxConfigs restores nginx configuration files
-func restoreNginxConfigs(nginxBackupDir string) error {
-	plan, err := prepareNginxConfigs(nginxBackupDir)
-	if err != nil {
-		return err
-	}
-	defer plan.Cleanup()
-	applied, err := plan.Apply()
-	if err != nil {
-		return err
-	}
-	return applied.Commit()
 }
 
 // cleanDirectoryPreservingStructure removes all files and subdirectories in a directory
@@ -398,23 +385,6 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 		return fail(err)
 	}
 	return plan, nil
-}
-
-// restoreNginxUIConfig restores nginx-ui configuration files.
-func restoreNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) ([]string, error) {
-	plan, err := prepareNginxUIConfig(nginxUIBackupDir, trustLevel)
-	if err != nil {
-		return nil, err
-	}
-	defer plan.Cleanup()
-	applied, err := plan.Apply()
-	if err != nil {
-		return nil, err
-	}
-	if err := applied.Commit(); err != nil {
-		return nil, err
-	}
-	return plan.skippedSettings, nil
 }
 
 func restoredDatabaseName(configContent []byte) (string, error) {

@@ -70,8 +70,7 @@ func (u *Upgrader) TestCommitAndRestart() error {
 
 	// Prepare and check binary
 	if err = selfupdate.PrepareAndCheckBinary(srcFile, opts); err != nil {
-		var pathErr *os.PathError
-		if errors.As(err, &pathErr) {
+		if pathErr, ok := errors.AsType[*os.PathError](err); ok {
 			return pathErr.Err
 		}
 		return err
@@ -82,8 +81,7 @@ func (u *Upgrader) TestCommitAndRestart() error {
 		if rerr := selfupdate.RollbackError(err); rerr != nil {
 			return rerr
 		}
-		var pathErr *os.PathError
-		if errors.As(err, &pathErr) {
+		if pathErr, ok := errors.AsType[*os.PathError](err); ok {
 			return pathErr.Err
 		}
 		return err

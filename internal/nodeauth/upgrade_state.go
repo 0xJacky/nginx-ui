@@ -170,8 +170,7 @@ func classifyAuthUpgradeFailure(err error) authUpgradeFailure {
 		Code:    model.NodeAuthUpgradeErrorInternal,
 		Message: "The authentication upgrade failed because of an internal error.",
 	}
-	var upgradeErr *relationshipUpgradeError
-	if errors.As(err, &upgradeErr) {
+	if upgradeErr, ok := errors.AsType[*relationshipUpgradeError](err); ok {
 		failure.Step = upgradeErr.Step
 	}
 	if errors.Is(err, ErrRelationshipUnsupported) {
@@ -189,8 +188,7 @@ func classifyAuthUpgradeFailure(err error) authUpgradeFailure {
 		failure.Message = "The target node returned an invalid upgrade confirmation."
 		return failure
 	}
-	var httpErr *relationshipHTTPError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*relationshipHTTPError](err); ok {
 		if httpErr.StatusCode == http.StatusUnauthorized || httpErr.StatusCode == http.StatusForbidden {
 			failure.Code = model.NodeAuthUpgradeErrorAuthenticationRejected
 			failure.Message = "The target node rejected the stored node secret."
@@ -210,8 +208,7 @@ func classifyAuthUpgradeFailure(err error) authUpgradeFailure {
 		failure.Message = "The target node did not respond before the upgrade timed out."
 		return failure
 	}
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	if _, ok := errors.AsType[net.Error](err); ok {
 		failure.Code = model.NodeAuthUpgradeErrorConnectionFailed
 		failure.Message = "The target node could not be reached."
 		return failure

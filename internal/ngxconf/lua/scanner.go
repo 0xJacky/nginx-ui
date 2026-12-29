@@ -133,7 +133,7 @@ func scanLongBracket(src string, pos, level int) (int, bool) {
 			return len(src), false
 		}
 		matched := true
-		for k := 0; k < level; k++ {
+		for k := range level {
 			if src[pos+k] != '=' {
 				matched = false
 				if src[pos+k] == ']' {

@@ -61,7 +61,7 @@ func Init(ctx context.Context) {
 }
 
 // Set stores a value in cache with TTL
-func Set(key string, value interface{}, ttl time.Duration) {
+func Set(key string, value any, ttl time.Duration) {
 	if cache == nil {
 		logger.Warn("Cache not initialized, skipping Set operation.")
 		return
@@ -71,7 +71,7 @@ func Set(key string, value interface{}, ttl time.Duration) {
 }
 
 // Get retrieves a value from cache
-func Get(key string) (interface{}, bool) {
+func Get(key string) (any, bool) {
 	if cache == nil {
 		logger.Warn("Cache not initialized, returning not found.")
 		return nil, false
@@ -80,7 +80,7 @@ func Get(key string) (interface{}, bool) {
 }
 
 // Take atomically retrieves and removes a one-time cache entry.
-func Take(key string) (interface{}, bool) {
+func Take(key string) (any, bool) {
 	takeMutex.Lock()
 	defer takeMutex.Unlock()
 	if cache == nil {

@@ -66,7 +66,7 @@ func AesDecrypt(text []byte) ([]byte, error) {
 
 type JSONAesSerializer struct{}
 
-func (JSONAesSerializer) Scan(ctx context.Context, field *schema.Field, dst reflect.Value, dbValue interface{}) (err error) {
+func (JSONAesSerializer) Scan(ctx context.Context, field *schema.Field, dst reflect.Value, dbValue any) (err error) {
 	fieldValue := reflect.New(field.FieldType)
 
 	if dbValue != nil {
@@ -97,7 +97,7 @@ func (JSONAesSerializer) Scan(ctx context.Context, field *schema.Field, dst refl
 }
 
 // Value implements serializer interface
-func (JSONAesSerializer) Value(ctx context.Context, field *schema.Field, dst reflect.Value, fieldValue interface{}) (interface{}, error) {
+func (JSONAesSerializer) Value(ctx context.Context, field *schema.Field, dst reflect.Value, fieldValue any) (any, error) {
 	result, err := json.Marshal(fieldValue)
 	if string(result) == "null" {
 		if field.TagSettings["NOT NULL"] != "" {

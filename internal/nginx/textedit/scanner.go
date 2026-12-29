@@ -2,7 +2,6 @@ package textedit
 
 import (
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/edit"
-	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lua"
 )
 
 // ErrSyntax is returned when an Nginx configuration cannot be tokenized or
@@ -43,10 +42,4 @@ func LocationBlocks(server *Statement) []*Statement {
 // editor displays them.
 func LocationPath(location *Statement) string {
 	return edit.LocationPath(location)
-}
-
-// SkipLuaBlock skips the body of a *_by_lua_block starting at pos (right after
-// the opening '{').
-func SkipLuaBlock(src string, pos int) (end int, nextPos int, ok bool) {
-	return lua.ScanBlock(src, pos)
 }

@@ -190,8 +190,7 @@ func httpsProbeOutcome(name string, results []cert.HTTP01ProbeResult, err error)
 			Code:    httpsHintChallengeRouteUnavailable,
 			Message: routeErr.Error(),
 		}
-		var cosyErr *cosy.Error
-		if errors.As(routeErr, &cosyErr) {
+		if cosyErr, ok := errors.AsType[*cosy.Error](routeErr); ok {
 			hint.Params = cosyParams(cosyErr, "domain", "reason")
 			if reason := hint.Params["reason"]; reason != "" {
 				hint.Message = reason

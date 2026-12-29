@@ -372,32 +372,3 @@ func DefaultFilterMatcher(fileName string, status Status, namespaceID uint64, op
 	}
 	return true
 }
-
-// FuzzyFilterMatcher provides filtering logic with fuzzy search support
-func FuzzyFilterMatcher(fileName string, status Status, namespaceID uint64, options *GenericListOptions) bool {
-	// Exact name matching takes precedence over fuzzy search
-	if options.Name != "" && fileName != options.Name {
-		return false
-	}
-	if options.Status != "" && status != Status(options.Status) {
-		return false
-	}
-	if options.NamespaceID != 0 && namespaceID != options.NamespaceID {
-		return false
-	}
-	return true
-}
-
-// DefaultConfigBuilder provides basic config building logic
-func DefaultConfigBuilder(fileName string, fileInfo os.FileInfo, status Status, index uint64, namespaceID uint64, namespace *model.Namespace) Config {
-	return Config{
-		Index:       index,
-		Name:        fileName,
-		ModifiedAt:  fileInfo.ModTime(),
-		Size:        fileInfo.Size(),
-		IsDir:       fileInfo.IsDir(),
-		Status:      status,
-		NamespaceID: namespaceID,
-		Namespace:   namespace,
-	}
-}

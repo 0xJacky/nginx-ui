@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/acmehint"
@@ -878,8 +879,8 @@ func normalizeServerName(name string) string {
 // serverNameMatches reports whether an nginx server_name entry matches domain.
 func serverNameMatches(name, domain string) bool {
 	name = strings.Trim(name, `"'`)
-	if strings.HasPrefix(name, "~") {
-		re, err := regexp.Compile("(?i)" + strings.TrimPrefix(name, "~"))
+	if after, ok := strings.CutPrefix(name, "~"); ok {
+		re, err := regexp.Compile("(?i)" + after)
 		return err == nil && re.MatchString(domain)
 	}
 	name = normalizeServerName(name)
@@ -973,12 +974,7 @@ func serverListenKinds(server *nginx.NgxServer) (tls bool, plain80 bool) {
 }
 
 func listenHasSSL(fields []string) bool {
-	for _, field := range fields[1:] {
-		if field == "ssl" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(fields[1:], "ssl")
 }
 
 func listenPort(address string) string {

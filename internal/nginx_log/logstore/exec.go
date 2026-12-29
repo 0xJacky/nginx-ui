@@ -75,9 +75,7 @@ func (s *Store) run(ctx context.Context, c *compiledQuery, tasks []task, fn func
 		})
 	}
 	for range min(s.opts.Parallelism, max(len(tasks), 1)) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for t := range work {
 				if ctx.Err() != nil {
 					continue
@@ -95,7 +93,7 @@ func (s *Store) run(ctx context.Context, c *compiledQuery, tasks []task, fn func
 					fail(err)
 				}
 			}
-		}()
+		})
 	}
 feed:
 	for _, t := range tasks {

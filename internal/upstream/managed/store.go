@@ -346,7 +346,7 @@ func ExplainZoneConflict(u *Upstream, err error) error {
 	if !strings.Contains(msg, marker) {
 		return err
 	}
-	for _, line := range strings.Split(msg, "\n") {
+	for line := range strings.SplitSeq(msg, "\n") {
 		if strings.Contains(line, marker) {
 			if i := strings.Index(line, "[emerg] "); i >= 0 {
 				line = line[i+len("[emerg] "):]

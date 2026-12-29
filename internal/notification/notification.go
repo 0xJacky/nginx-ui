@@ -50,11 +50,6 @@ func Define(title string, content string, details any) *model.Notification {
 	}
 }
 
-// SendTestMessage sends a test message with direct parameters
-func SendTestMessage(notifyType, language string, config map[string]string) error {
-	return SendTestMessageContext(context.Background(), notifyType, language, config)
-}
-
 // SendTestMessageContext sends a test message while honoring cancellation and deadlines.
 func SendTestMessageContext(ctx context.Context, notifyType, language string, config map[string]string) error {
 	timestamp := time.Now().Format(time.DateTime)

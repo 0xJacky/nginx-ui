@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -114,9 +115,7 @@ func EncryptedForm() gin.HandlerFunc {
 		}
 
 		// Copy all values from MultipartForm to PostForm
-		for k, v := range newForm.Value {
-			c.Request.PostForm[k] = v
-		}
+		maps.Copy(c.Request.PostForm, newForm.Value)
 
 		c.Next()
 	}

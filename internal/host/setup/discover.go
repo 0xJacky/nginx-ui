@@ -4,6 +4,7 @@ import (
 	"context"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -56,10 +57,8 @@ func nginxCandidates(ctx context.Context, executor remoteExecutor, p SetupParams
 		if !path.IsAbs(candidate) || path.Clean(candidate) != candidate {
 			return
 		}
-		for _, existing := range candidates {
-			if existing == candidate {
-				return
-			}
+		if slices.Contains(candidates, candidate) {
+			return
 		}
 		candidates = append(candidates, candidate)
 	}
@@ -130,12 +129,12 @@ func resolveNginxPath(prefix, value string) string {
 
 func detectHomebrewPrefix(executablePath, configDir string) string {
 	const configSuffix = "/etc/nginx"
-	if strings.HasSuffix(configDir, configSuffix) {
-		return strings.TrimSuffix(configDir, configSuffix)
+	if before, ok := strings.CutSuffix(configDir, configSuffix); ok {
+		return before
 	}
 	for _, suffix := range []string{"/opt/nginx/bin/nginx", "/bin/nginx"} {
-		if strings.HasSuffix(executablePath, suffix) {
-			return strings.TrimSuffix(executablePath, suffix)
+		if before, ok := strings.CutSuffix(executablePath, suffix); ok {
+			return before
 		}
 	}
 	return ""

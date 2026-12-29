@@ -18,11 +18,11 @@ func InvalidateNodeCache() {
 }
 
 // GetCachedNodes retrieves nodes from cache
-func GetCachedNodes() (interface{}, bool) {
+func GetCachedNodes() (any, bool) {
 	return Get(NodeCacheKey)
 }
 
 // SetCachedNodes stores nodes in cache
-func SetCachedNodes(data interface{}) {
+func SetCachedNodes(data any) {
 	Set(NodeCacheKey, data, NodeCacheTTL)
 }

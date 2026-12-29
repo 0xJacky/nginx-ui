@@ -747,7 +747,7 @@ func ensureSandboxDestination(sandboxDir, destPath string) error {
 	}
 
 	current := filepath.Clean(sandboxDir)
-	for _, component := range strings.Split(filepath.Clean(relativePath), string(filepath.Separator)) {
+	for component := range strings.SplitSeq(filepath.Clean(relativePath), string(filepath.Separator)) {
 		if component == "." || component == "" {
 			continue
 		}

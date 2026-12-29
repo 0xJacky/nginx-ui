@@ -102,7 +102,7 @@ var loadModuleRe = regexp.MustCompile(`load_module\s+"?(?:[^"\s]+/)?([a-zA-Z0-9_
 // skipped: a commented out load_module does not load its module.
 func findLoadModuleStatements(output string) [][]string {
 	var matches [][]string
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if isCommentedLine(line) {
 			continue
 		}
@@ -173,8 +173,8 @@ func normalizeAddModuleName(addModuleName string) string {
 	if strings.HasSuffix(normalized, "_nginx_module") {
 		// For modules ending with "_nginx_module", remove only "_module" to keep "_nginx"
 		normalized = strings.TrimSuffix(normalized, "_module")
-	} else if strings.HasSuffix(normalized, "_module") {
-		normalized = strings.TrimSuffix(normalized, "_module")
+	} else if before, ok := strings.CutSuffix(normalized, "_module"); ok {
+		normalized = before
 	}
 
 	return normalized

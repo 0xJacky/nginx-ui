@@ -150,7 +150,7 @@ func findTranslationC(filePath string, calls map[string]bool) {
 	translationStart := fmt.Sprintf(`%s\.C\(`, alias)
 	lines := strings.Split(fileContent, "\n")
 
-	for i := 0; i < len(lines); i++ {
+	for i := range lines {
 		if strings.Contains(lines[i], translationStart) && strings.Contains(lines[i], `"`) && strings.Contains(lines[i], `+`) {
 			// Potential multi-line concatenated string found
 			// startLine := i

@@ -1750,54 +1750,6 @@ func isGRPCProtocol(protocol string) bool {
 	return protocol == "grpc" || protocol == "grpcs"
 }
 
-// parseURLComponents extracts scheme and host:port from URL based on health check protocol
-func parseURLComponents(originalURL, healthCheckProtocol string) (scheme, hostPort string) {
-	parsed, err := url.Parse(originalURL)
-	if err != nil {
-		logger.Debugf("Failed to parse URL %s: %v", originalURL, err)
-		return healthCheckProtocol, originalURL
-	}
-
-	// Determine the best scheme to use
-	scheme = determineOptimalScheme(parsed, healthCheckProtocol)
-
-	// Extract hostname and port
-	hostname := parsed.Hostname()
-	if hostname == "" {
-		// Fallback to original URL if we can't parse hostname
-		return scheme, originalURL
-	}
-
-	port := parsed.Port()
-	if port == "" {
-		// Use default port based on scheme, but don't include it in hostPort for default ports
-		switch scheme {
-		case "https", "grpcs":
-			// Default HTTPS port 443 - don't show in hostPort
-			hostPort = hostname
-		case "http", "grpc":
-			// Default HTTP port 80 - don't show in hostPort
-			hostPort = hostname
-		default:
-			hostPort = hostname
-		}
-	} else {
-		// Non-default port specified
-		isDefaultPort := (port == "80" && (scheme == "http" || scheme == "grpc")) ||
-			(port == "443" && (scheme == "https" || scheme == "grpcs"))
-
-		if isDefaultPort {
-			// Don't show default ports
-			hostPort = hostname
-		} else {
-			// Show non-default ports
-			hostPort = hostname + ":" + port
-		}
-	}
-
-	return scheme, hostPort
-}
-
 // determineOptimalScheme determines the best scheme to use based on original URL and health check protocol
 func determineOptimalScheme(parsed *url.URL, healthCheckProtocol string) string {
 	// If health check protocol is specified, use it, but with special handling for HTTP/HTTPS

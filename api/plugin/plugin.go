@@ -321,8 +321,7 @@ func TestPluginSettings(c *gin.Context) {
 		Settings map[string]any `json:"settings"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			cosy.ErrHandler(c, plugin.ErrSettingsTestTooLarge)
 			return
 		}

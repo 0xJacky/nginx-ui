@@ -90,11 +90,9 @@ func (r *Runner) HandleEvent(published event.Event) {
 	if !ok {
 		return
 	}
-	r.wg.Add(1)
-	go func() {
-		defer r.wg.Done()
+	r.wg.Go(func() {
 		r.TriggerCertificate(certID)
-	}()
+	})
 }
 
 // certIDOf reads cert_id out of the event data.
@@ -145,9 +143,7 @@ func (r *Runner) trigger(key runKey) {
 	r.inflight[key] = state
 	r.mu.Unlock()
 
-	r.wg.Add(1)
-	go func() {
-		defer r.wg.Done()
+	r.wg.Go(func() {
 		for {
 			r.runWithRetries(key)
 
@@ -160,7 +156,7 @@ func (r *Runner) trigger(key runKey) {
 			state.again = false
 			r.mu.Unlock()
 		}
-	}()
+	})
 }
 
 // Wait blocks until every run the runner started has finished, for tests.

@@ -349,7 +349,7 @@ func analyzeNgxConfig(ngxConfig *nginx.NgxConfig) (req QuickConfigRequest) {
 		}
 
 		if params := findDirective(server.Directives, "server_name"); params != "" {
-			for _, name := range strings.Fields(params) {
+			for name := range strings.FieldsSeq(params) {
 				if name == "_" {
 					continue
 				}

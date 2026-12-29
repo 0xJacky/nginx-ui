@@ -54,7 +54,7 @@ func (p accessListPayload) toModel(id uint64) *model.AccessList {
 		rules = append(rules, rule)
 	}
 	return &model.AccessList{
-		Model:    model.Model{ID: id},
+		ID:       id,
 		Name:     p.Name,
 		Slug:     strings.TrimSpace(p.Slug),
 		Fallback: p.Fallback,

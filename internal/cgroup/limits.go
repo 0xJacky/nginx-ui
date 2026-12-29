@@ -136,20 +136,14 @@ func AvailableMemory() (int64, bool) {
 // cgroup quota does not add throughput, it only multiplies peak memory and
 // causes the scheduler to thrash against CFS throttling.
 func AvailableCPUs() int {
-	procs := runtime.GOMAXPROCS(0)
-	if procs < 1 {
-		procs = 1
-	}
+	procs := max(runtime.GOMAXPROCS(0), 1)
 
 	quota, ok := CPUQuota()
 	if !ok {
 		return procs
 	}
 
-	limited := int(math.Ceil(quota))
-	if limited < 1 {
-		limited = 1
-	}
+	limited := max(int(math.Ceil(quota)), 1)
 	if limited < procs {
 		return limited
 	}

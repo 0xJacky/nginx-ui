@@ -50,8 +50,7 @@ func classifyCheckError(err error) string {
 		return ErrorTypeTLS
 	}
 
-	var dnsErr *net.DNSError
-	if errors.As(err, &dnsErr) {
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
 		return ErrorTypeDNS
 	}
 
@@ -69,29 +68,24 @@ func classifyCheckError(err error) string {
 // isTLSError reports whether the failure came from the TLS layer, covering
 // both the handshake itself and certificate chain/hostname validation.
 func isTLSError(err error) bool {
-	var verificationErr *tls.CertificateVerificationError
-	if errors.As(err, &verificationErr) {
+	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
 		return true
 	}
 
-	var unknownAuthorityErr x509.UnknownAuthorityError
-	if errors.As(err, &unknownAuthorityErr) {
+	if _, ok := errors.AsType[x509.UnknownAuthorityError](err); ok {
 		return true
 	}
 
-	var hostnameErr x509.HostnameError
-	if errors.As(err, &hostnameErr) {
+	if _, ok := errors.AsType[x509.HostnameError](err); ok {
 		return true
 	}
 
-	var invalidCertErr x509.CertificateInvalidError
-	if errors.As(err, &invalidCertErr) {
+	if _, ok := errors.AsType[x509.CertificateInvalidError](err); ok {
 		return true
 	}
 
 	// Sent when a plaintext response arrives on a port probed as HTTPS.
-	var recordHeaderErr tls.RecordHeaderError
-	if errors.As(err, &recordHeaderErr) {
+	if _, ok := errors.AsType[tls.RecordHeaderError](err); ok {
 		return true
 	}
 

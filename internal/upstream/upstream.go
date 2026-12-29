@@ -83,9 +83,7 @@ func AvailabilityTestTargets(targets []ProxyTarget) (result map[string]*Status) 
 
 	result = make(map[string]*Status, len(targetsBySocket))
 	remaining := make(map[string]ProxyTarget, len(targetsBySocket))
-	for socket, target := range targetsBySocket {
-		remaining[socket] = target
-	}
+	maps.Copy(remaining, targetsBySocket)
 
 	if p := prober; p != nil {
 		sockets := make([]string, 0, len(targetsBySocket))

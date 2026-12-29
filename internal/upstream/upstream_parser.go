@@ -487,14 +487,14 @@ func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
 			// Fallback: manually extract hostname for URLs with variables
 			// Remove scheme prefix
 			withoutScheme := passURL
-			if strings.HasPrefix(passURL, "https://") {
-				withoutScheme = strings.TrimPrefix(passURL, "https://")
-			} else if strings.HasPrefix(passURL, "http://") {
-				withoutScheme = strings.TrimPrefix(passURL, "http://")
-			} else if strings.HasPrefix(passURL, "grpc://") {
-				withoutScheme = strings.TrimPrefix(passURL, "grpc://")
-			} else if strings.HasPrefix(passURL, "grpcs://") {
-				withoutScheme = strings.TrimPrefix(passURL, "grpcs://")
+			if after, ok := strings.CutPrefix(passURL, "https://"); ok {
+				withoutScheme = after
+			} else if after, ok := strings.CutPrefix(passURL, "http://"); ok {
+				withoutScheme = after
+			} else if after, ok := strings.CutPrefix(passURL, "grpc://"); ok {
+				withoutScheme = after
+			} else if after, ok := strings.CutPrefix(passURL, "grpcs://"); ok {
+				withoutScheme = after
 			}
 
 			// Extract hostname before any path, port, or variable

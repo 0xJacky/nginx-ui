@@ -291,9 +291,9 @@ func parseSortCursor(field string, after []string) (*logstore.SortKey, error) {
 // hitFields renders a row the way Bleve returns stored fields: numbers as
 // float64, every stored string even when empty (Bleve indexes the struct, so
 // json omitempty does not apply), plus the file and group paths.
-func hitFields(h *logstore.Hit, columns []string) map[string]interface{} {
+func hitFields(h *logstore.Hit, columns []string) map[string]any {
 	r := h.Row
-	all := map[string]interface{}{
+	all := map[string]any{
 		"timestamp":       float64(r.Timestamp),
 		"status":          float64(r.Status),
 		"bytes_sent":      float64(r.BytesSent),
@@ -329,7 +329,7 @@ func hitFields(h *logstore.Hit, columns []string) map[string]interface{} {
 	if len(columns) == 0 {
 		return all
 	}
-	out := make(map[string]interface{}, len(columns))
+	out := make(map[string]any, len(columns))
 	for _, c := range columns {
 		if v, ok := all[c]; ok {
 			out[c] = v

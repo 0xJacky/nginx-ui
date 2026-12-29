@@ -17,14 +17,14 @@ import (
 // PerformanceClient represents a WebSocket client for Nginx performance monitoring
 type PerformanceClient struct {
 	conn   *websocket.Conn
-	send   chan interface{}
+	send   chan any
 	ctx    context.Context
 	cancel context.CancelFunc
 	mutex  sync.RWMutex
 	closed bool
 }
 
-func (c *PerformanceClient) trySend(message interface{}) bool {
+func (c *PerformanceClient) trySend(message any) bool {
 	c.mutex.RLock()
 	if c.closed {
 		c.mutex.RUnlock()
@@ -203,7 +203,7 @@ func StreamDetailStatusWS(c *gin.Context) {
 
 	client := &PerformanceClient{
 		conn:   ws,
-		send:   make(chan interface{}, 1024), // Increased buffer size
+		send:   make(chan any, 1024), // Increased buffer size
 		ctx:    ctx,
 		cancel: cancel,
 	}

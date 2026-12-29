@@ -70,13 +70,13 @@ func GetFrontendLicenses() ([]License, error) {
 }
 
 // GetLicenseStats returns statistics about the licenses
-func GetLicenseStats() (map[string]interface{}, error) {
+func GetLicenseStats() (map[string]any, error) {
 	info, err := GetLicenseInfo()
 	if err != nil {
 		return nil, err
 	}
 
-	stats := make(map[string]interface{})
+	stats := make(map[string]any)
 	stats["total_backend"] = len(info.Backend)
 	stats["total_frontend"] = len(info.Frontend)
 	stats["total"] = len(info.Backend) + len(info.Frontend)

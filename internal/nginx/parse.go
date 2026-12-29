@@ -208,11 +208,11 @@ func buildDirectiveComment(d *ast.Directive) string {
 // inlineComment returns the inline comments of a directive, each prefixed
 // with a space, to be written back on the same line.
 func inlineComment(d *ast.Directive) string {
-	var comment string
+	var comment strings.Builder
 	for _, inline := range d.InlineComments {
-		comment += " " + inline.Raw
+		comment.WriteString(" " + inline.Raw)
 	}
-	return comment
+	return comment.String()
 }
 
 func shouldUnwrapRootBlock(block *ast.Block) *ast.Directive {

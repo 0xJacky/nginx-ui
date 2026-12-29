@@ -42,7 +42,7 @@ func handleNginxConfigMkdir(ctx context.Context, request mcpgo.CallToolRequest) 
 		return nil, err
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"message": "Directory created successfully",
 		"path":    fullPath,
 	}

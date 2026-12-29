@@ -115,7 +115,7 @@ func Rename(ctx context.Context, oldName string, newName string) (err error) {
 
 	// update config history
 	b := query.ConfigBackup
-	_, _ = b.Where(b.FilePath.Eq(oldPath)).Updates(map[string]interface{}{
+	_, _ = b.Where(b.FilePath.Eq(oldPath)).Updates(map[string]any{
 		"filepath": newPath,
 		"name":     newName,
 	})

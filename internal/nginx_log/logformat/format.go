@@ -21,14 +21,15 @@ const (
 
 // UpstreamFormatDirective returns the format as a directive for the http block.
 func UpstreamFormatDirective() string {
-	directive := "log_format " + UpstreamFormatName
+	var directive strings.Builder
+	directive.WriteString("log_format " + UpstreamFormatName)
 	rest := UpstreamFormat
 	for _, start := range []string{`"$http_referer"`, "upstream_addr=", "upstream_response_time="} {
 		part, tail, _ := strings.Cut(rest, start)
-		directive += "\n    '" + part + "'"
+		directive.WriteString("\n    '" + part + "'")
 		rest = start + tail
 	}
-	return directive + "\n    '" + rest + "';"
+	return directive.String() + "\n    '" + rest + "';"
 }
 
 // Upstream holds the upstream values of a line as nginx wrote them. A request

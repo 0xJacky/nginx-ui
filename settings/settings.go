@@ -25,7 +25,7 @@ var (
 
 var sections = orderedmap.NewOrderedMap[string, any]()
 
-var envPrefixMap = map[string]interface{}{
+var envPrefixMap = map[string]any{
 	// Cosy
 	"APP":    settings.AppSettings,
 	"SERVER": settings.ServerSettings,
@@ -300,7 +300,7 @@ func restrictConfFileAccess(confPath string) {
 	}
 }
 
-func parseEnv(ptr interface{}, prefix string) {
+func parseEnv(ptr any, prefix string) {
 	err := env.ParseWithOptions(ptr, env.Options{
 		Prefix:                EnvPrefix + prefix,
 		UseFieldNameByDefault: true,

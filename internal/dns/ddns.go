@@ -583,17 +583,13 @@ func resolvePublicIPs(ctx context.Context, ipVersion string) (ipSnapshot, error)
 	for _, family := range policy.families {
 		switch family {
 		case ipFamilyV4:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				ipv4Res, ipv4Err = fetchAnyIP(ctx, ipv4Endpoints, ipFamilyV4)
-			}()
+			})
 		case ipFamilyV6:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				ipv6Res, ipv6Err = fetchAnyIP(ctx, ipv6Endpoints, ipFamilyV6)
-			}()
+			})
 		}
 	}
 	wg.Wait()
@@ -717,7 +713,7 @@ func parseIPString(val string, family ipFamily) (string, error) {
 		return ip.String(), nil
 	}
 
-	for _, token := range strings.Fields(trimmed) {
+	for token := range strings.FieldsSeq(trimmed) {
 		cleaned := strings.Trim(token, " ,;[](){}<>")
 		if ip := parseExpectedIP(cleaned, family); ip != nil {
 			return ip.String(), nil
