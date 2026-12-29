@@ -107,14 +107,28 @@ To restore, download the `.zip` and the `.key` file from the bucket and follow [
 
 1. On the old server, [create a backup](#create-a-backup).
 2. Install the same or a newer version of Nginx UI on the new server.
-3. To keep all credentials, stop Nginx UI on the new server and copy the `[crypto]` section from the old `app.ini` to the new one, then start it. The new server then treats the backup as its own, and restores protected settings, such as the Nginx paths, as they were on the old server. Skip this step if the paths differ.
+3. Stop Nginx UI on the new server, copy the `[crypto]` section from the old `app.ini` to the new one, then start it. The new server then treats the backup as its own, and restores all credentials and the protected settings, such as the Nginx paths, as they were on the old server. If you cannot do this, see [Without the old `[crypto]` section](#without-the-old-crypto-section).
 4. Open the new server in the browser. In the setup, enter the install secret and select **Restore from Backup**.
 5. Upload the file, enter the security token and start the restore.
-6. Sign in with an account from the old server.
+6. Sign in with an account from the old server. The address changes to the port of the old server when Nginx UI is started the next time.
 7. Install the [plugins](./plugins) again. A plugin that is not on the disk shows as **Missing**.
 8. Copy website files, and certificates stored outside the Nginx configuration directory.
-9. If you skipped step 3, enter the credentials listed under [What is kept from this server](#what-is-kept-from-this-server) again.
-10. Point the DNS records to the new server after your sites work there.
+9. Point the DNS records to the new server after your sites work there.
+
+::: warning
+The Nginx configuration directory must have the same path on both servers, also when you only restore Nginx UI. Otherwise the restore stops, because the links in `sites-enabled` point to the old path.
+:::
+
+### Without the old [crypto] section {#without-the-old-crypto-section}
+
+If the old `app.ini` is lost, leave out step 3. After the restore, the browser shows the install page again, because the new server has no session secret yet:
+
+1. Stop Nginx UI on the new server.
+2. In the `[app]` section of `app.ini`, set `JwtSecret` to a long random value, for example the output of `openssl rand -hex 32`.
+3. Start Nginx UI and sign in with an account from the old server.
+4. Enter the credentials listed under [What is kept from this server](#what-is-kept-from-this-server) again.
+
+The settings of plugins cannot be decrypted in this case, and Nginx UI then does not load any plugin. The log shows `Plugin discovery` with an error. Copy the `[crypto]` section whenever you can.
 
 ## Troubleshooting
 
@@ -124,6 +138,8 @@ To restore, download the `.zip` and the `.key` file from the bucket and follow [
 | Invalid backup manifest signature | The token belongs to another backup, or the file was changed |
 | Backup integrity verification failed | The file is damaged. Download it again |
 | This backup uses an unsupported legacy format | The file was made before v2.3.4 and cannot be restored |
+| `archive symlink … points outside allowed roots` | The Nginx configuration directory has another path than on the server of the backup. Use the same path |
+| The install page appears again after a restore | See [Without the old `[crypto]` section](#without-the-old-crypto-section) |
 | Path not in granted access paths | Add the path to [GrantedAccessPath](./config-backup#grantedaccesspath) and restart Nginx UI |
 | S3 configuration is incomplete | Fill in the bucket and both parts of the access key |
 

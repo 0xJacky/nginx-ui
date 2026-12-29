@@ -88,6 +88,13 @@ configuration and reloads Nginx. If the test or the reload fails, it puts the
 previous file back. A disabled stream is only written, and tested when you enable
 it.
 
+::: warning
+After a failed save, **Saved successfully** can appear next to the error message.
+The error counts: the change was not saved. In **Advance Mode** the editor also
+loads the saved file again and your changes are gone, so copy the text before you
+save a larger change.
+:::
+
 Some directives need an extra confirmation. See
 [Restricted directives](./configs#restricted-directives).
 
@@ -104,7 +111,7 @@ streams.
 | --- | --- | --- |
 | Disable | The switch in the **Status** column, or **Basic** in the editor | Removes the stream from `streams-enabled` and reloads Nginx |
 | **Duplicate** | List | Copies the file under a new name. The copy is disabled. Change its port before you enable it |
-| **Rename** | **Basic** in the editor | Renames the file and keeps its history |
+| **Rename** | **Basic** in the editor | Renames the file and keeps its history. The new name stays, even when the configuration test then fails |
 | **Delete** | List | Deletes the file. Disable the stream first, or Nginx UI refuses |
 
 Streams have no maintenance mode.
@@ -123,6 +130,9 @@ In the **Basic** tab, choose a **Namespace**, select nodes under
 nodes. The access lists, snippets and certificates the stream uses are sent
 along. See
 [Sites and streams synced to other nodes](./manage-multi-host-nginx-with-cluster#sites-and-streams-synced-to-other-nodes).
+
+A stream can be moved to another namespace, but not taken out of all namespaces
+again.
 
 ## Troubleshooting
 

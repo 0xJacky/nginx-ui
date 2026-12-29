@@ -8,7 +8,7 @@ Only administrators can change other users. A read-only user sees the user list 
 
 1. Open **Manage Users** and select **Add**.
 2. Enter a **Username** of up to 255 characters. It must not be in use.
-3. Enter a **Password** of up to 72 characters, or generate one.
+3. Enter a **Password** of up to 72 characters, or generate one. Do not start or end it with a space: the sign-in page removes these spaces, so the password would be refused.
 4. Choose the **Role**: **Administrator** or **Read-only**.
 5. Optional: turn on **Require MFA for this user**. You need a second factor on your own account to do this.
 6. Select **Save**.

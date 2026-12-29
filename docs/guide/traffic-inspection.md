@@ -23,6 +23,8 @@ The **Intelligence** menu shows what your sites serve, which requests fail or ar
 
 The site is now marked **Inspected**, and its requests appear on **Overview** as soon as Nginx serves them. The existing logs of the site are kept.
 
+A site or stream that is synchronized to other nodes, or served only by them, cannot be inspected from this page. Turn inspection on in the Nginx UI of the node.
+
 Nginx UI adds an `access_log` line to every server block of the file, and the log format to `nginx.conf`. It tests the configuration first and undoes the change if the test fails. For configuration that Nginx UI does not manage, copy the lines under **Configure nginx by hand**.
 
 ::: warning Nginx in another container or on another host

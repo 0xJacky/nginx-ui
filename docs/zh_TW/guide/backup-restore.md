@@ -107,14 +107,28 @@ GrantedAccessPath = /var/backups/nginx-ui
 
 1. 在舊伺服器上[建立備份](#create-a-backup)。
 2. 在新伺服器上安裝相同或更新版本的 Nginx UI。
-3. 要保留所有認證資訊，請停止新伺服器上的 Nginx UI，把舊 `app.ini` 中的 `[crypto]` 區段複製到新的 `app.ini`，再啟動。這樣新伺服器會把這份備份當作自己的備份，受保護的設定（例如 Nginx 路徑）也會還原成舊伺服器上的值。如果兩台伺服器的路徑不同，請略過這一步。
+3. 停止新伺服器上的 Nginx UI，把舊 `app.ini` 中的 `[crypto]` 區段複製到新的 `app.ini`，再啟動。這樣新伺服器會把這份備份當作自己的備份，所有認證資訊和受保護的設定（例如 Nginx 路徑）都會還原成舊伺服器上的值。如果無法做到，請參閱[沒有舊的 `[crypto]` 區段時](#without-the-old-crypto-section)。
 4. 在瀏覽器中開啟新伺服器。在安裝精靈中輸入安裝金鑰，然後選擇 **從備份中恢復**。
 5. 上傳檔案，填寫安全代碼，開始還原。
-6. 使用舊伺服器上的帳號登入。
+6. 使用舊伺服器上的帳號登入。Nginx UI 下次啟動時，存取的連接埠會變為舊伺服器使用的連接埠。
 7. 重新安裝[外掛](./plugins)。磁碟上不存在的外掛會顯示為 **缺失**。
 8. 複製網站檔案，以及存放在 Nginx 設定目錄之外的憑證。
-9. 如果略過了第 3 步，請重新填寫[哪些內容保留本機的值](#what-is-kept-from-this-server)中列出的認證資訊。
-10. 確認網站在新伺服器上正常後，再把 DNS 記錄指向新伺服器。
+9. 確認網站在新伺服器上正常後，再把 DNS 記錄指向新伺服器。
+
+::: warning 注意
+兩台伺服器的 Nginx 設定目錄路徑必須相同，只還原 Nginx UI 時也是如此。否則還原會中止，因為 `sites-enabled` 中的連結指向舊路徑。
+:::
+
+### 沒有舊的 [crypto] 區段時 {#without-the-old-crypto-section}
+
+如果舊的 `app.ini` 已遺失，請略過第 3 步。還原完成後，瀏覽器會再次顯示安裝頁面，因為新伺服器還沒有工作階段金鑰：
+
+1. 停止新伺服器上的 Nginx UI。
+2. 在 `app.ini` 的 `[app]` 區段中，把 `JwtSecret` 設為一個足夠長的隨機值，例如 `openssl rand -hex 32` 的輸出。
+3. 啟動 Nginx UI，使用舊伺服器上的帳號登入。
+4. 重新填寫[哪些內容保留本機的值](#what-is-kept-from-this-server)中列出的認證資訊。
+
+這種情況下外掛的設定無法解密，Nginx UI 也就不會載入任何外掛，日誌中會出現帶有 `Plugin discovery` 的錯誤。只要有可能，請複製 `[crypto]` 區段。
 
 ## 疑難排解 {#troubleshooting}
 
@@ -124,6 +138,8 @@ GrantedAccessPath = /var/backups/nginx-ui
 | 無效的備份清單簽名 | 安全代碼屬於另一份備份，或檔案被修改過 |
 | 備份完整性驗證失敗 | 檔案已損壞，請重新下載 |
 | 此備份使用了不支援的舊版格式 | 檔案由 v2.3.4 之前的版本建立，無法還原 |
+| `archive symlink … points outside allowed roots` | Nginx 設定目錄的路徑與備份所在伺服器不同。請使用相同的路徑 |
+| 還原後再次出現安裝頁面 | 請參閱[沒有舊的 `[crypto]` 區段時](#without-the-old-crypto-section) |
 | 路徑不在授予的存取路徑中 | 把路徑新增到 [GrantedAccessPath](./config-backup#grantedaccesspath)，然後重新啟動 Nginx UI |
 | S3 配置不完整 | 填寫儲存桶，以及存取金鑰的兩個部分 |
 

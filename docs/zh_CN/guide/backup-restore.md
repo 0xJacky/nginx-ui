@@ -107,14 +107,28 @@ GrantedAccessPath = /var/backups/nginx-ui
 
 1. 在旧服务器上[创建备份](#create-a-backup)。
 2. 在新服务器上安装相同或更新版本的 Nginx UI。
-3. 要保留所有凭据，请停止新服务器上的 Nginx UI，把旧 `app.ini` 中的 `[crypto]` 分区复制到新的 `app.ini`，再启动。这样新服务器会把这份备份当作自己的备份，受保护的设置（例如 Nginx 路径）也会恢复成旧服务器上的值。如果两台服务器的路径不同，请跳过这一步。
+3. 停止新服务器上的 Nginx UI，把旧 `app.ini` 中的 `[crypto]` 分区复制到新的 `app.ini`，再启动。这样新服务器会把这份备份当作自己的备份，所有凭据和受保护的设置（例如 Nginx 路径）都会恢复成旧服务器上的值。如果无法做到，参阅[没有旧的 `[crypto]` 分区时](#without-the-old-crypto-section)。
 4. 在浏览器中打开新服务器。在安装向导中输入安装密钥，然后选择 **从备份还原**。
 5. 上传文件，填写安全令牌，开始还原。
-6. 使用旧服务器上的账号登录。
+6. 使用旧服务器上的账号登录。Nginx UI 下次启动时，访问端口会变为旧服务器使用的端口。
 7. 重新安装[插件](./plugins)。磁盘上不存在的插件会显示为 **缺失**。
 8. 复制网站文件，以及存放在 Nginx 配置目录之外的证书。
-9. 如果跳过了第 3 步，请重新填写[哪些内容保留本机的值](#what-is-kept-from-this-server)中列出的凭据。
-10. 确认站点在新服务器上正常后，再把 DNS 记录指向新服务器。
+9. 确认站点在新服务器上正常后，再把 DNS 记录指向新服务器。
+
+::: warning 注意
+两台服务器的 Nginx 配置目录路径必须相同，只恢复 Nginx UI 时也是如此。否则恢复会中止，因为 `sites-enabled` 中的链接指向旧路径。
+:::
+
+### 没有旧的 [crypto] 分区时 {#without-the-old-crypto-section}
+
+如果旧的 `app.ini` 已丢失，请跳过第 3 步。恢复完成后，浏览器会再次显示安装页面，因为新服务器还没有会话密钥：
+
+1. 停止新服务器上的 Nginx UI。
+2. 在 `app.ini` 的 `[app]` 分区中，把 `JwtSecret` 设为一个足够长的随机值，例如 `openssl rand -hex 32` 的输出。
+3. 启动 Nginx UI，使用旧服务器上的账号登录。
+4. 重新填写[哪些内容保留本机的值](#what-is-kept-from-this-server)中列出的凭据。
+
+这种情况下插件的设置无法解密，Nginx UI 也就不会加载任何插件，日志中会出现带有 `Plugin discovery` 的错误。只要有可能，请复制 `[crypto]` 分区。
 
 ## 故障排查 {#troubleshooting}
 
@@ -124,6 +138,8 @@ GrantedAccessPath = /var/backups/nginx-ui
 | 无效的备份清单签名 | 令牌属于另一份备份，或文件被修改过 |
 | 备份完整性验证失败 | 文件已损坏，请重新下载 |
 | 此备份使用了不受支持的旧版格式 | 文件由 v2.3.4 之前的版本创建，无法恢复 |
+| `archive symlink … points outside allowed roots` | Nginx 配置目录的路径与备份所在服务器不同。请使用相同的路径 |
+| 恢复后再次出现安装页面 | 参阅[没有旧的 `[crypto]` 分区时](#without-the-old-crypto-section) |
 | 路径不在授予的访问路径中 | 把路径添加到 [GrantedAccessPath](./config-backup#grantedaccesspath)，然后重启 Nginx UI |
 | S3 配置不完整 | 填写存储桶，以及访问密钥的两个部分 |
 

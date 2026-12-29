@@ -62,6 +62,30 @@ enabled or recovered later: the user has to create new tokens. When an administr
 
 The IP whitelist of Nginx UI applies to the MCP interface as well.
 
+### Behind a reverse proxy
+
+When Nginx runs on the same host or in the same container as Nginx UI and passes
+requests to `127.0.0.1:9000`, the MCP interface only accepts the host name
+`localhost`. Other requests get `403` with `Forbidden: invalid Host header`. This
+also applies to port 80 of the official Docker image. Add a location for MCP
+before `location /`:
+
+```nginx
+location /mcp {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+}
+```
+
+In the official Docker image, the file is `/etc/nginx/conf.d/nginx-ui.conf`. A
+client that can reach port `9000` of Nginx UI directly does not need this.
+
 ### Resources
 
 Resources are readable information in MCP. Nginx UI offers none at present: read the

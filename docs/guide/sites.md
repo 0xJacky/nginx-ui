@@ -124,6 +124,11 @@ the error. Nginx keeps running with the previous configuration. The test always
 covers the whole Nginx configuration, so an error in another file also stops the
 save.
 
+::: warning
+When a save fails in **Advance Mode**, the editor loads the saved file again and
+your changes are gone. Copy the text before you save a larger change.
+:::
+
 Some directives, such as the njs and Perl ones, need an extra confirmation. See
 [Restricted directives](./configs#restricted-directives).
 
@@ -160,7 +165,8 @@ before you start. To use your own page, see
   disabled and has no namespace, description or sync nodes. Change its
   `server_name` before you enable it.
 - **Rename** is under **Basic** in the editor. The history and the certificates
-  stay linked to the site. You cannot rename a site in maintenance.
+  stay linked to the site. You cannot rename a site in maintenance. The new
+  name stays, even when the configuration test then fails.
 - **Delete** in the list works only for a disabled site. It also removes the
   certificate records of the site, so these certificates are no longer renewed.
 

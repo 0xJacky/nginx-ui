@@ -5,7 +5,7 @@ Use this method on macOS, or on Linux if you already use Homebrew.
 ## Prerequisites
 
 - **macOS**: macOS 11 Big Sur or later (Intel or Apple Silicon)
-- **Linux**: x86_64 or ARM64
+- **Linux**: x86_64 or ARM64, and a C compiler. Homebrew refuses the installation without one. On Debian and Ubuntu, run `sudo apt install build-essential`
 - [Homebrew](https://brew.sh/)
 - Nginx, for example from `brew install nginx`
 

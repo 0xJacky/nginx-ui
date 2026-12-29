@@ -5,7 +5,7 @@
 ## 前提條件 {#prerequisites}
 
 - **macOS**：macOS 11 Big Sur 或更高版本（Intel 或 Apple Silicon）
-- **Linux**：x86_64 或 ARM64
+- **Linux**：x86_64 或 ARM64，並且需要 C 編譯器，否則 Homebrew 會拒絕安裝。在 Debian 和 Ubuntu 上請執行 `sudo apt install build-essential`
 - [Homebrew](https://brew.sh/)
 - Nginx，例如透過 `brew install nginx` 安裝
 

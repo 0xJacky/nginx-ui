@@ -77,8 +77,8 @@ over the same path.
 
 Nginx UI prepares the site for the validation, verifies that the domain leads
 to this server, requests the certificate and adds the HTTPS server. The card
-shows each step. At the end it reports **HTTPS is enabled** with the paths of the
-certificate and the private key.
+shows each step. At the end the message **HTTPS is enabled** appears, the card
+disappears, and the editor shows a second server tab that serves HTTPS.
 
 If a step fails, the site keeps serving plain HTTP. Read the message, fix the
 cause and click **Retry**.
