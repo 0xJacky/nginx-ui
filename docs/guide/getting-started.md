@@ -67,6 +67,8 @@ To manage an Nginx that runs on the host, use the [installation script](./instal
 to it as described in [Manage host Nginx from Docker](./manage-host-nginx-from-docker).
 :::
 
+<Diagram name="docker-image" />
+
 ### Docker Deploy Example
 
 ```bash

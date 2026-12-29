@@ -10,3 +10,13 @@ Issue。最后，不要忘记给我们的项目<del>一键三连</del>点个 Sta
 3. 提交您的修改 (`git commit -m 'Add some AmazingFeature'`)
 4. 推送到您的分支 (`git push origin feature/AmazingFeature`)
 5. 创建一个 Pull Request
+
+## 文档中的图 {#diagrams-in-the-documentation}
+
+在页面中写 `<Diagram name="cluster" />` 会画出 `docs/.vitepress/theme/diagram/figures/cluster.ts` 中的图。每个图的文件包含：
+
+- 图注，以及供屏幕阅读器使用的描述；
+- 英文、简体中文和繁体中文的文字，因此三种语言的页面共用一个文件；
+- 两套布局，标明每个方框的位置：`wide` 用于正文栏，宽度不超过 640；`narrow` 用于手机，宽度不超过 330。
+
+要添加新图，请复制一个相近的图，并在 `figures/index.ts` 中登记。请在明暗两种主题和手机宽度下检查效果。

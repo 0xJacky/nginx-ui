@@ -57,6 +57,8 @@ server {
 
 ## Balance connections across servers
 
+<Diagram name="stream" />
+
 1. Open the stream in **Basic Mode** and expand **Upstream**.
 2. Click **Add Upstream** and enter a name, such as `postgres`.
 3. Add a `server` directive for each target.

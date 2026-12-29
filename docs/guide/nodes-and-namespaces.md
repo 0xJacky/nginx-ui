@@ -100,6 +100,8 @@ When you save an enabled site into a namespace with **Deploy Mode** **Remote**, 
 
 ## How changes reach the nodes
 
+<Diagram name="namespaces" />
+
 - **When you save.** Saving, enabling, disabling, renaming or deleting a site or stream sends the change to the sync nodes of its namespace and to the nodes selected on the site or stream itself.
 - **When you select Sync.** **Sync** on the **Namespaces** page sends the namespace with all of its sites and streams, and overwrites those files on the nodes.
 - **On a schedule.** **Automatic** does the same as **Sync** at every interval. Changes made directly on a node are overwritten. You get a notification only when something fails.

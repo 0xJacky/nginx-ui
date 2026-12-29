@@ -58,6 +58,8 @@ To limit only a sign-in page, move the `limit_req` line from the server to the l
 
 ## Behind a proxy or CDN
 
+<Diagram name="behind-proxy" />
+
 Access lists, blocklists, rate limits and traffic inspection look at the address of the client. Behind a proxy or CDN
 that is the address of the proxy, so one limit would hit everybody and an allowed or blocked address would never match.
 Tell Nginx which proxies to believe:

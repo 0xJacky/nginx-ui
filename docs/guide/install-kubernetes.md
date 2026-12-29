@@ -4,6 +4,8 @@ The official Helm chart deploys the bundled Nginx UI container, including its
 own Nginx instance. It is an application deployment, not a Kubernetes Ingress
 Controller.
 
+<Diagram name="kubernetes" />
+
 ## Requirements
 
 - Kubernetes 1.25 or newer

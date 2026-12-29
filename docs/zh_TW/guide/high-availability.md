@@ -4,6 +4,8 @@
 
 Nginx UI 和 Keepalived 各有分工：Nginx UI 讓兩台伺服器的設定保持一致，Keepalived 決定由哪一台回應請求。Nginx UI 不管理 `keepalived.conf`，因為其中一旦出錯，您用來管理的位址也會中斷。
 
+<Diagram name="high-availability" />
+
 ## 開始之前 {#before-you-start}
 
 - 在兩台伺服器上安裝 Nginx UI，並把它們連接為節點，參閱[使用叢集節點管理多主機 Nginx](./manage-multi-host-nginx-with-cluster)。對於需要由另一台伺服器接管的每個網站、Upstream 群組和憑證，都把另一台伺服器選為同步節點。

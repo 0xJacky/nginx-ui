@@ -2,6 +2,8 @@
 
 本範例將執行在 `http://127.0.0.1:9000/` 上的 Nginx UI 透過 HTTPS 發佈到一個網域上，HTTP 請求會被重新導向。
 
+<Diagram name="reverse-proxy" />
+
 如果 Nginx UI 不是執行在官方 Docker 映像檔中，請把反向代理的位址加入 `app.ini` 並重新啟動 Nginx UI：
 
 ```ini

@@ -2,6 +2,8 @@
 
 Use this guide when Nginx UI runs in Docker and needs to manage an nginx instance installed directly on the same host.
 
+<Diagram name="docker-host" />
+
 ::: info Prerequisites
 - Linux host with nginx running under systemd, or macOS with nginx running through `brew services`
 - Docker installed on the same host

@@ -2,6 +2,8 @@
 
 官方 Helm Chart 部署內建 Nginx 的 Nginx UI 容器。它是一個一般應用程式，不是 Kubernetes Ingress Controller。
 
+<Diagram name="kubernetes" />
+
 ## 系統需求 {#requirements}
 
 - Kubernetes 1.25 或更高版本

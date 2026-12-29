@@ -10,6 +10,8 @@ Typical use: a control plane exposes services that reach this host through a
 tunnel (for example frp remote ports bound on `127.0.0.1`) under public
 host names on port 443.
 
+<Diagram name="ingress" />
+
 ## Authentication
 
 Every endpoint is under `/api` and accepts the usual credentials:

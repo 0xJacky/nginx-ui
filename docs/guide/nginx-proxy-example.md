@@ -3,6 +3,8 @@
 This example publishes Nginx UI, which runs on `http://127.0.0.1:9000/`, on a domain over HTTPS. Requests over HTTP are
 redirected.
 
+<Diagram name="reverse-proxy" />
+
 If Nginx UI does not run in the official Docker image, add the address of the reverse proxy to `app.ini` and restart
 Nginx UI:
 

@@ -12,6 +12,8 @@ with `proxy_pass http://<name>;`. Every save runs `nginx -t`, reloads Nginx, and
 
 Groups work for sites, not for TCP and UDP streams.
 
+<Diagram name="upstream" />
+
 ## Create a group
 
 1. Open **Upstream** > **Upstream Groups** and click **Create Upstream**.

@@ -231,6 +231,8 @@ your changes. Only a single address is supported.
 
 In this section, we will introduce configuration options in Nginx UI for controlling Nginx services running in another Docker container.
 
+<Diagram name="two-containers" />
+
 ### ContainerName
 - Type: `string`
 - Version: `>= v2.0.0-rc.6`

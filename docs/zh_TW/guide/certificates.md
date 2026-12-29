@@ -6,6 +6,8 @@
 
 變更操作需要管理員角色。啟用雙因素驗證的帳戶需要先完成二次驗證。[唯讀使用者](./user-roles)可以檢視憑證列表與部署目標。
 
+<Diagram name="certificate" />
+
 ## 選擇方式 {#choose-a-method}
 
 | 方式 | 適用情境 | 前提 | 由 Nginx UI 續期 |

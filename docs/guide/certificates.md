@@ -6,6 +6,8 @@ To give one site HTTPS, start from the [site editor](./sites) instead: it issues
 
 Changes need the administrator role. An account with two-factor authentication confirms them with a second factor first. [Read-only users](./user-roles) see the list and the deploy targets.
 
+<Diagram name="certificate" />
+
 ## Choose a method
 
 | Method | Use it when | Needs | Renewed by Nginx UI |

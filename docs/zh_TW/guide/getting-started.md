@@ -63,6 +63,8 @@ Nginx UI 監聽連接埠 `9000`。檔案路徑、更新和解除安裝方法參�
 如需管理宿主機上的 Nginx，請使用[安裝指令碼](./install-script-linux)，或參照[在 Docker 中管理宿主機 Nginx](./manage-host-nginx-from-docker) 讓容器連線到宿主機。
 :::
 
+<Diagram name="docker-image" />
+
 ### Docker 部署範例 {#docker-deploy-example}
 
 ```bash

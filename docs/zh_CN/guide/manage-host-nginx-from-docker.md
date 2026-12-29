@@ -2,6 +2,8 @@
 
 当 Nginx UI 运行在 Docker 中，并需要管理同一宿主机上原生安装的 nginx 时，可按本文完成配置。
 
+<Diagram name="docker-host" />
+
 ::: info 前置条件
 - 通过 systemd 运行 nginx 的 Linux 宿主机，或通过 `brew services` 运行 nginx 的 macOS 宿主机
 - 同一宿主机上已安装 Docker

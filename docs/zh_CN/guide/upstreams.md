@@ -11,6 +11,8 @@ Upstream 分组是一组服务器，Nginx 在它们之间分配请求。您只�
 
 分组只适用于站点，不适用于 TCP 和 UDP 流。
 
+<Diagram name="upstream" />
+
 ## 创建分组 {#create-a-group}
 
 1. 打开 **上游** > **Upstream 分组**，点击 **创建 Upstream**。

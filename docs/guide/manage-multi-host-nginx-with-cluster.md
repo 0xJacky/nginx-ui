@@ -15,6 +15,8 @@ When you want to manage nginx on multiple hosts from a single Nginx UI dashboard
 
 ## Recommended topology
 
+<Diagram name="cluster" />
+
 | Layer | Role | Notes |
 |---|---|---|
 | Browser | Opens the lead Nginx UI instance | Use one dashboard for daily operation |

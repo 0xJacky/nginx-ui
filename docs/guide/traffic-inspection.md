@@ -14,6 +14,8 @@ The **Intelligence** menu shows what your sites serve, which requests fail or ar
 
 **Events**, **Findings** and exports are for administrators. [Read-only users](./user-roles) see the other pages, without paths and user agents.
 
+<Diagram name="inspection" />
+
 ## Turn it on
 
 1. Open **Preference** > **Intelligence**.

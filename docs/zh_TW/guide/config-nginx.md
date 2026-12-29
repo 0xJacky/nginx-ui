@@ -218,6 +218,8 @@ services:
 
 在本節中，我們將會介紹 Nginx UI 中關於控制運行在另一個 Docker 容器中的 Nginx 服務的設定選項。
 
+<Diagram name="two-containers" />
+
 ### ContainerName
 - 類型：`string`
 - 版本：`>= v2.0.0-rc.6`

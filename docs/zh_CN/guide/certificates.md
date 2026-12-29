@@ -6,6 +6,8 @@
 
 修改操作需要管理员角色。启用了双因素认证的账户需要先完成二次验证。[只读用户](./user-roles)可以查看证书列表和部署目标。
 
+<Diagram name="certificate" />
+
 ## 选择方式 {#choose-a-method}
 
 | 方式 | 适用场景 | 前提 | 由 Nginx UI 续期 |

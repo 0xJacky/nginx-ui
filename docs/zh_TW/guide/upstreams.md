@@ -11,6 +11,8 @@ Upstream 群組是一組伺服器，Nginx 在它們之間分配請求。您只�
 
 群組只適用於網站，不適用於 TCP 和 UDP 串流。
 
+<Diagram name="upstream" />
+
 ## 建立群組 {#create-a-group}
 
 1. 開啟 **上游** > **Upstream 群組**，點選 **建立 Upstream**。

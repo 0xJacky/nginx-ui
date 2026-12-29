@@ -50,6 +50,8 @@ server {
 
 ## 在多台服务器之间分配连接 {#balance-connections-across-servers}
 
+<Diagram name="stream" />
+
 1. 在 **基本模式** 下打开 Stream，展开 **Upstream**。
 2. 点击 **添加上游**，输入名称，例如 `postgres`。
 3. 为每个目标添加一条 `server` 指令。

@@ -7,6 +7,8 @@ Nginx UI and Keepalived have separate tasks: Nginx UI keeps the configuration of
 decides which one answers. Nginx UI does not manage `keepalived.conf`, since a mistake there cuts off the address you
 manage it through.
 
+<Diagram name="high-availability" />
+
 ## Before you start
 
 - Install Nginx UI on both servers and connect them as nodes, see

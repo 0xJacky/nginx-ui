@@ -63,6 +63,8 @@ Nginx UI 监听端口 `9000`。文件路径、更新和卸载方法参见 [使�
 如需管理宿主机上的 Nginx，请使用[安装脚本](./install-script-linux)，或参照[在 Docker 中管理宿主机 Nginx](./manage-host-nginx-from-docker) 让容器连接宿主机。
 :::
 
+<Diagram name="docker-image" />
+
 ### Docker 部署示例 {#docker-deploy-example}
 
 ```bash
