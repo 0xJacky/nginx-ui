@@ -37,6 +37,8 @@ export default {
   40046: () => $gettext('Browsers accept a SameSite=None cookie only when it is Secure'),
   40047: () => $gettext('Session persistence is set by its switch; remove the sticky directive from the additional directives'),
   40048: () => $gettext('Every server is draining or disabled, so new clients would get an error; keep one server on'),
+  40049: () => $gettext('Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by spaces'),
+  40050: () => $gettext('Looking up servers while nginx runs needs nginx {0} or later'),
   40401: () => $gettext('Upstream not found: {0}'),
   40901: () => $gettext('Upstream already exists: {0}'),
   40902: () => $gettext('An upstream with this name is already defined in {0}'),

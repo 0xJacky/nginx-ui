@@ -61,6 +61,11 @@ type Upstream struct {
 	Zone     bool     `json:"zone"`
 	ZoneSize string   `json:"zone_size,omitempty"`
 	Servers  []Server `json:"servers"`
+	// Resolve makes nginx look up the domains of the servers while it runs. It
+	// follows address changes then, and also starts when a domain cannot be
+	// resolved. Resolver holds the parameters of the resolver directive.
+	Resolve  bool   `json:"resolve"`
+	Resolver string `json:"resolver,omitempty"`
 	// Sticky turns on session persistence; nil leaves it off.
 	Sticky *Sticky `json:"sticky,omitempty"`
 	// ExtraDirectives holds any other upstream-level directives, one per line,
@@ -134,6 +139,7 @@ func (u *Upstream) Normalize() {
 	u.ExtraDirectives = strings.TrimSpace(u.ExtraDirectives)
 	u.ZoneSize = strings.TrimSpace(u.ZoneSize)
 	u.liftZoneFromExtra()
+	u.normalizeResolve()
 	if u.Zone && u.ZoneSize == "" {
 		u.ZoneSize = DefaultZoneSize
 	}
@@ -267,6 +273,10 @@ func (u *Upstream) Validate() error {
 		}
 	}
 
+	if err := u.validateResolve(); err != nil {
+		return err
+	}
+
 	return u.validateSessions()
 }
 
@@ -335,7 +345,14 @@ func (u *Upstream) Render() string {
 		fmt.Fprintf(&b, "    zone %s %s;\n", u.Name, u.ZoneSize)
 	}
 
+	if u.Resolve {
+		fmt.Fprintf(&b, "    resolver %s;\n", u.Resolver)
+	}
+
 	for _, s := range u.Servers {
+		if u.Resolve && s.hasDomain() {
+			s.Params = strings.TrimSpace(s.Params + " resolve")
+		}
 		fmt.Fprintf(&b, "    server %s;\n", renderServer(s))
 	}
 
@@ -440,6 +457,7 @@ type Directive struct {
 func FromDirectives(name string, directives []Directive) *Upstream {
 	u := &Upstream{Name: name, Servers: make([]Server, 0)}
 	var extra []string
+	resolver := ""
 	for _, d := range directives {
 		params := strings.TrimSpace(d.Params)
 		switch d.Name {
@@ -471,6 +489,11 @@ func FromDirectives(name string, directives []Directive) *Upstream {
 		case "server":
 			u.Servers = append(u.Servers, parseServer(params))
 			continue
+		case "resolver":
+			if resolver == "" {
+				resolver = params
+				continue
+			}
 		case "sticky":
 			if s, ok := parseSticky(params); ok && u.Sticky == nil {
 				u.Sticky = s
@@ -492,6 +515,9 @@ func FromDirectives(name string, directives []Directive) *Upstream {
 			line += " " + params
 		}
 		extra = append(extra, line+";")
+	}
+	if resolver != "" && !u.liftResolve(resolver) {
+		extra = append(extra, "resolver "+resolver+";")
 	}
 	u.ExtraDirectives = strings.Join(extra, "\n")
 	return u

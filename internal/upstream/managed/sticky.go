@@ -180,6 +180,9 @@ func (u *Upstream) CheckSubmitted() error {
 	if (u.Sticky != nil || draining) && !supportsSticky() {
 		return cosy.WrapErrorWithParams(ErrStickyUnsupported, stickySince)
 	}
+	if u.Resolve && !supportsResolve() {
+		return cosy.WrapErrorWithParams(ErrResolveUnsupported, resolveSince)
+	}
 	if draining && !open {
 		return ErrAllServersDraining
 	}
