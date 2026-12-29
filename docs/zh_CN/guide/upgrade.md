@@ -1,0 +1,150 @@
+# 升级 Nginx UI
+
+可以在 Web 界面中升级，也可以使用安装 Nginx UI 时所用的工具升级。如果从 v2 升级，请先阅读[升级到 v3](./upgrade-v3)。
+
+## 升级之前 {#before-you-upgrade}
+
+1. 阅读发行说明。**升级** 页面会在版本下方显示它。
+2. [创建备份](./backup-restore#create-a-backup)，并保存安全令牌。
+3. 停止 Nginx UI，再复制一份存放 `app.ini` 和数据库的目录。[退回旧版本](#roll-back)时需要它。
+
+   | 安装方式 | 目录 |
+   | --- | --- |
+   | Docker | 挂载到 `/etc/nginx-ui` 的卷 |
+   | Linux 安装脚本 | `/usr/local/etc/nginx-ui`，OpenWrt 上为 `/etc/nginx-ui` |
+   | 其他 | `app.ini` 所在目录 |
+
+4. 使用集群时，请安排升级所有节点。版本不同的节点无法[切换](./nodes-and-namespaces#switch-to-a-node)。
+
+::: warning
+官方 Docker 镜像在同一个容器中运行 Nginx 和 Nginx UI，替换容器期间站点无法访问。使用其他方式时只会重启 Nginx UI，站点不受影响。
+:::
+
+## 选择升级方式 {#choose-a-method}
+
+| 安装方式 | 升级方式 |
+| --- | --- |
+| Linux 安装脚本 | [Web 界面](#upgrade-in-the-web-interface)或[脚本](#linux-install-script) |
+| Docker，已挂载 Docker socket | [Web 界面](#upgrade-in-the-web-interface)或[新镜像](#docker) |
+| Docker，未挂载 socket | 只能使用[新镜像](#docker) |
+| Kubernetes | [Helm](#other-installations) |
+| Homebrew、WinGet、OpenWrt 软件包 | [包管理器](#other-installations) |
+
+## 在 Web 界面中升级 {#upgrade-in-the-web-interface}
+
+需要管理员账号，并且服务器能直接或通过 [GithubProxy](./config-http#githubproxy) 访问 GitHub。
+
+1. 打开 **系统** > **升级**。选中其他节点时不显示此页面，请先切换回 **本地**。
+2. 选择 **通道**。
+3. 点击 **升级**。已是最新版本时，按钮显示为 **重新安装**；在开发通道上显示为 **安装**。
+4. 如果账号启用了两步验证，请完成验证。
+5. 等待页面以新版本重新加载。
+
+具体过程取决于安装方式：
+
+- **可执行文件。** Nginx UI 下载发行版，检查签名和摘要，替换自己的可执行文件并重启。运行 Nginx UI 的用户必须能写入该文件所在的目录。
+- **Docker，已挂载 socket。** Nginx UI 拉取带有新版本标签的 `uozi/nginx-ui` 镜像，停止容器，再以相同的名称和卷启动新容器。如果新容器无法启动，会重新启动旧容器。
+
+::: warning 未挂载 socket 的 Docker
+如果容器中没有 `/var/run/docker.sock`，或设置了 `NGINX_UI_IGNORE_DOCKER_SOCKET=true`，Web 界面只会替换容器内的程序，重新创建容器后改动就会丢失。请改为拉取新镜像。
+:::
+
+::: warning Docker 升级不会复制的选项
+新容器会保留环境变量、卷、端口、标签、重启策略、网络模式和特权模式。其他选项不会复制，例如额外的 hosts、添加的 capabilities、附加的网络和资源限制。如果使用了这些选项，请[拉取新镜像](#docker)。
+:::
+
+## 发布通道 {#release-channels}
+
+| 通道 | 获得的版本 |
+| --- | --- |
+| **稳定** | 最新正式版，生产环境请使用它 |
+| **预发布** | 最新预发布版；如果正式版更新，则为正式版 |
+| **开发版** | 开发分支的最新构建，可能不稳定 |
+
+Nginx UI 会记住上次升级使用的通道，参阅 [UpgradeChannel](./config-node#upgradechannel)。
+
+## 升级多个节点 {#upgrade-several-nodes}
+
+1. 先升级主节点。
+2. 打开 **节点**，勾选节点。
+3. 点击 **升级**，选择通道，然后点击 **执行**。
+
+节点会逐个升级。如果某个节点失败，日志会显示原因，并继续升级下一个。每个节点按自己的安装方式升级，因此上面关于 Docker 的说明同样适用。
+
+## Docker
+
+使用 Docker Compose：
+
+```shell
+docker compose pull nginx-ui
+docker compose up -d nginx-ui
+```
+
+使用 `docker run` 时，拉取镜像，删除容器，再用相同的选项重新启动：
+
+```shell
+docker pull uozi/nginx-ui:latest
+docker stop nginx-ui
+docker rm nginx-ui
+docker run -dit --name=nginx-ui ... uozi/nginx-ui:latest
+```
+
+数据保存在 `/etc/nginx` 和 `/etc/nginx-ui` 的卷中。删除容器之前，请确认两者都已挂载。
+
+如果使用 Compose，并且之前在 Web 界面中升级过，请在下次执行 `docker compose up` 之前先拉取镜像。Web 界面按版本号拉取镜像，本地的 `latest` 可能更旧。
+
+## Linux 安装脚本 {#linux-install-script}
+
+再次执行安装命令即可。它会替换程序，并保留您的配置：
+
+```shell
+bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
+```
+
+要使用其他通道或已下载的文件，参阅[安装脚本](./install-script-linux)。
+
+## 其他安装方式 {#other-installations}
+
+| 安装方式 | 命令 |
+| --- | --- |
+| [Homebrew](./install-homebrew) | `brew upgrade nginx-ui`，然后 `brew services restart nginx-ui` |
+| [WinGet](./install-winget) | `winget upgrade nginx-ui` |
+| [OpenWrt](./install-openwrt) | `apk update`，然后 `apk upgrade nginx-ui` |
+| [Kubernetes](./install-kubernetes) | `helm repo update nginx-ui`，然后 `helm upgrade nginx-ui nginx-ui/nginx-ui --namespace nginx-ui --reuse-values` |
+
+## 退回旧版本 {#roll-back}
+
+新版本可能会更改数据库，而且无法转换回去。因此退回旧版本时，需要同时使用升级前复制的数据。
+
+1. 停止 Nginx UI。
+2. 用您的副本替换 `app.ini` 所在的目录。升级后在 Nginx UI 中做的改动会丢失。
+3. 安装旧版本：
+   - **Docker**：把镜像改为旧版本，例如 `uozi/nginx-ui:v3.4.0`，然后重新创建容器。
+   - **Linux 安装脚本**：从 [GitHub 发布页面](https://github.com/0xJacky/nginx-ui/releases)下载与您的架构对应的旧版本压缩包，然后执行
+
+     ```shell
+     bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --local ./nginx-ui-linux-64.tar.gz
+     ```
+
+4. 启动 Nginx UI，在 **系统** > **关于** 中检查版本。
+
+::: warning
+不支持用户角色的旧版本会把所有用户都当作管理员。退回到这类版本之前，请先禁用[只读用户](./user-roles#things-to-know)。
+:::
+
+## 故障排查 {#troubleshooting}
+
+| 提示 | 处理方法 |
+| --- | --- |
+| update already in progress | 等待正在进行的升级结束 |
+| permission denied | 运行 Nginx UI 的用户无法写入程序目录。请用安装脚本或包管理器升级 |
+| release signature is missing 或 invalid | 下载不完整，或内容在途中被更改。检查 GithubProxy，然后重试 |
+| upgrader core platform is unsupported | 没有适用于该系统的构建。请使用其他安装方式 |
+| 无法验证升级 | 新版本在 5 分钟内没有响应。检查服务或容器及其日志 |
+| failed to pull image | Docker 宿主机无法访问镜像仓库。请手动拉取镜像 |
+
+## 相关内容 {#related}
+
+- [升级到 v3](./upgrade-v3)
+- [备份与恢复](./backup-restore)
+- [节点与命名空间](./nodes-and-namespaces)

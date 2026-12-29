@@ -61,27 +61,42 @@ features such as online access to Nginx logs, automatic testing and reloading of
 dark mode, and responsive web design. Built with Go and Vue, Nginx UI ensures a seamless and efficient experience for
 managing your Nginx server.
 
-## Our Team
+## Find Your Way
 
-<VPTeamMembers size="small" :members="members" />
+Find the task you have in mind and go to its guide:
+
+| I want to | Guide |
+| --- | --- |
+| Install Nginx UI and finish the setup | [Getting Started](./getting-started) |
+| Put a first site online with HTTPS | [Create your first site](./first-site) |
+| Manage sites, TCP/UDP streams and configuration files | [Sites](./sites), [Streams](./streams), [Configuration files](./configs) |
+| Balance requests across several servers | [Upstream groups](./upstreams) |
+| Issue, import and renew certificates | [Certificates](./certificates) |
+| Manage DNS records and dynamic DNS | [DNS and DDNS](./dns) |
+| Restrict who can reach a site | [Protect sites](./protect-sites) |
+| Watch servers, sites and traffic | [Dashboard](./dashboard), [Nginx logs](./logs), [Traffic intelligence](./traffic-inspection) |
+| Get a message when something fails | [Notifications](./notifications) |
+| Add users, single sign-on and MFA | [Users and sign-in](./users) |
+| Run several servers | [Nodes and namespaces](./nodes-and-namespaces) |
+| Back up, move or upgrade an installation | [Back up and restore](./backup-restore), [Upgrade Nginx UI](./upgrade) |
+| Add functions with plugins | [Use plugins](./plugins) |
+| Automate changes from scripts or AI agents | [Command line](./cli), [Ingress API](./ingress), [MCP](./mcp) |
+| Fix a problem | [Troubleshooting](./troubleshooting) |
 
 ## Features
 
-- Online statistics for server indicators such as CPU usage, memory usage, load average, and disk usage.
-- Configurations are automatically backed up after modifications, allowing you to compare any versions or restore to any previous version.
-- Support for mirroring operations to multiple cluster nodes, easily manage multi-server environments.
-- Export encrypted Nginx / Nginx UI configurations for quick deployment and recovery to new environments.
-- Enhanced Online ChatGPT Assistant with support for multiple models, including displaying Deepseek-R1's chain of thought to help you better understand and optimize configurations.
-- One-click deployment and automatic renewal Let's Encrypt certificates.
-- Online editing websites configurations with our self-designed **NgxConfigEditor** which is a user-friendly block
-  editor for nginx configurations, or **Ace Code Editor** which supports **LLM Code Completion** and highlighting nginx configuration syntax.
-- View Nginx logs online, with indexed search, a traffic dashboard and visitor maps.
-- Plugin system: install signed plugins from the marketplace, an uploaded file or an offline directory, for example the official DNS-01 plugin with the DNS providers for certificates.
-- Written in Go and Vue, distribution is a single executable binary.
-- Automatically test configuration file and reload nginx after saving configuration.
-- Web Terminal.
-- Dark Mode.
-- Responsive Web Design.
+- Edit sites in a block editor or in a code editor with syntax highlighting and LLM code completion.
+- Test the configuration and reload Nginx after a change. Earlier versions are kept, so you can compare and restore them.
+- Issue Let's Encrypt certificates and renew them automatically.
+- Watch CPU, memory, load, disk and network, with a history, and the status of your sites and upstream servers.
+- Search indexed Nginx logs, and see traffic on a dashboard and visitor maps.
+- Give each user an administrator or read-only role, and protect accounts with MFA, passkeys and single sign-on.
+- Mirror operations to several nodes.
+- Export encrypted backups of the Nginx and Nginx UI configuration.
+- Ask an AI assistant about a configuration, with the model provider you choose.
+- Install signed plugins from the marketplace, an uploaded file or an offline directory.
+- Use a web terminal, dark mode and a responsive layout.
+- Run it as a single executable, built with Go and Vue.
 
 ## Available Platforms
 
@@ -107,3 +122,6 @@ As non-native English speakers, we strive for accuracy, but we know there's alwa
 
 Thanks to our amazing community, additional languages are also available! To contribute translations, see the [translation guide](./dev-translate).
 
+## Our Team
+
+<VPTeamMembers size="small" :members="members" />

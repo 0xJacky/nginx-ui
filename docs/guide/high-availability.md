@@ -10,7 +10,7 @@ manage it through.
 ## Before you start
 
 - Install Nginx UI on both servers and connect them as nodes, see
-  [Manage multiple hosts](./manage-multi-host-nginx-with-cluster.md). Choose the other server as a sync node of every
+  [Manage multiple hosts](./manage-multi-host-nginx-with-cluster). Choose the other server as a sync node of every
   site, upstream group and certificate it should be able to serve.
 - Both servers need an address in the same network segment, and the VIP must be a free address of it. Most cloud
   providers do not allow this. Use their floating IP or load balancer there.
@@ -82,7 +82,7 @@ On the second server change four values:
 | `unicast_src_ip` | `192.0.2.11` | `192.0.2.12` |
 | `unicast_peer` | `192.0.2.12` | `192.0.2.11` |
 
-`weight` must be larger than the difference of the priorities, so that a server without a working Nginx falls behind the
+The absolute value of `weight` must be larger than the difference of the priorities, so that a server without a working Nginx falls behind the
 other one. `virtual_router_id` must not be used by another VRRP group in the same network.
 
 Test the file with `keepalived -t`, then start the service on both servers.

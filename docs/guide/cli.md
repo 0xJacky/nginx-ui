@@ -1,13 +1,13 @@
 # Command Line Interface
 
 The `nginx-ui ctl` command manages a running Nginx UI instance through its
-management API. It is intended for infrastructure-as-code, configuration-as-code,
+management API. It is available since `v2.5.3`. It is intended for infrastructure-as-code, configuration-as-code,
 deployment automation, and remote administration.
 
 ## Create an access token
 
-1. Sign in to Nginx UI as an administrator.
-2. Open **Preferences > Access Tokens**.
+1. Sign in to Nginx UI as an administrator. Read-only users can create tokens too, but only with read scopes.
+2. Open **Preference** > **Access Tokens** and select **Create Token**.
 3. Create a token with the smallest required scope and an expiration date.
 4. Copy the token immediately. Nginx UI does not display it again.
 
@@ -18,74 +18,104 @@ The API scopes are:
 | `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests except [those that act on something](#get-requests-that-act-on-something), with stored secrets hidden |
 | `api:write` | Mutating management API requests and API read access, including stored secrets except plugin form values |
 
-`api:read` is a read-only role and never receives stored secrets. Responses
-keep their shape and every non-secret field, but secret values are replaced by
-`__NGINX_UI_REDACTED__`. This covers notifier configuration values, site health
-check header values, request bodies, the user information and query values of
-monitor, probe and click URLs and of the request path, also where a check error,
-a title or a notification quotes such a URL, DNS provider credentials attached to DNS domains, and
-the private key in certificate details. A stored address that holds a password,
-a token, a query or a fragment is shown only as scheme, host and port, for
-example `http://proxy.example:3128`, and as `__NGINX_UI_REDACTED__` when the host
+The other two scopes, `mcp:read` and `mcp:write`, are for [MCP clients](./mcp).
+
+### What a read token does not see
+
+`api:read` is a read-only role and never receives stored secrets. Use an
+`api:write` token when automation needs to export keys or read the other stored
+credentials.
+
+**Redacted values.** Responses keep their shape and every non-secret field, but
+secret values are replaced by `__NGINX_UI_REDACTED__`:
+
+- notifier configuration values;
+- header values and request bodies of site health checks;
+- the user information and query values of monitor, probe and click URLs and of
+  the request path, also where a check error, a title or a notification quotes
+  such a URL;
+- DNS provider credentials attached to DNS domains;
+- the private key in certificate details. The certificate there holds only the
+  certificates of its file, without a private key or other content kept in the
+  same file. Of the challenge options of a certificate (`challenge_config`), only
+  `credential_id` and boolean values are shown.
+
+**Addresses.** A stored address that holds a password, a token, a query or a
+fragment is shown only as scheme, host and port, for example
+`http://proxy.example:3128`. It is shown as `__NGINX_UI_REDACTED__` when the host
 cannot be told for sure, such as for an address without a scheme or a password
-with an unescaped `/`, `?` or `#`. Other addresses are shown in full,
-unless an `@` in the path leaves a doubt. A secret in the path itself is not
-recognized. This applies to the proxies, mirrors and endpoints in the settings, the proxy and CA
-address of an ACME account, the S3 endpoint of an automatic backup, and plugin
-catalogs, also where an error or a notification quotes one. An error about an
-address that is not a valid URL says only that. A plugin catalog with a hidden
-part ends in a short mark, such as `#1f0c9ab24d7e`, that tells it apart from a
-similar one. Send the address back as you received it in the `source` parameter
-of the plugin marketplace. The mark changes when Nginx UI restarts. The certificate in the certificate details holds
-only the certificates of its file, without a private key or other content kept
-in the same file. Of the challenge options of a certificate
-(`challenge_config`), only `credential_id` and boolean values are shown. The
-DNS credential, ACME account and
-auto-backup endpoints omit their credential fields for every service token,
-including the S3 keys and the form values of a plugin storage backend
-(`storage_config`). The form values of a plugin probe kind on a site health
-check (`probe_config`) are replaced by `__NGINX_UI_REDACTED__` for every service
-token as well, `api:write` included, because the plugin defines that form and
-any of its values may be a credential. Saving a health check back with the
-`probe_config` it returned, every value still the placeholder, or without
-`probe_config`, keeps the stored values as long as the probe kind and the probe
-target URL stay the same. To change the kind, the target or any value, send
-every value; the placeholder mixed with other values is refused. This keeps the
-values out of API answers; it does not limit what else an `api:write` token may
-do, such as exporting a backup. Reading a
-secret file through `GET /api/config`, `GET /api/sites/:name`,
-`GET /api/streams/:name` or `GET /api/snippets/:file`, or rendering it with
-`GET /api/templates/block/:name?origin=custom`, is refused with `403` and error code
-`40019`: a `.key` or `.htpasswd` file, any file containing a PEM or PGP private
-key block, and any file that the Nginx configuration names in
-`ssl_certificate_key`, `ssl_password_file` or `ssl_key_log` (including the
-`proxy_`, `grpc_`, `uwsgi_` and other module variants), `ssl_session_ticket_key`,
-`ssl_ech_file`, `quic_host_key`, `auth_basic_user_file` or `auth_jwt_key_file`.
-The configuration is read the way Nginx reads it, following every `include`.
+with an unescaped `/`, `?` or `#`. Other addresses are shown in full, unless an
+`@` in the path leaves a doubt. A secret in the path itself is not recognized.
+
+- This applies to the proxies, mirrors and endpoints in the settings, the proxy
+  and CA address of an ACME account, the S3 endpoint of an automatic backup, and
+  plugin catalogs, also where an error or a notification quotes one. An error
+  about an address that is not a valid URL says only that.
+- A plugin catalog with a hidden part ends in a short mark, such as
+  `#1f0c9ab24d7e`, that tells it apart from a similar one. Send the address back
+  as you received it in the `source` parameter of the plugin marketplace. The
+  mark changes when Nginx UI restarts.
+
+**Secret files.** Reading a secret file is refused with `403` and error code
+`40019`. This covers `GET /api/config`, `GET /api/sites/:name`,
+`GET /api/streams/:name`, `GET /api/snippets/:file` and rendering with
+`GET /api/templates/block/:name?origin=custom`. Secret files are:
+
+- `.key` and `.htpasswd` files;
+- any file containing a PEM or PGP private key block;
+- any file that the Nginx configuration names in `ssl_certificate_key`,
+  `ssl_password_file` or `ssl_key_log` (including the `proxy_`, `grpc_`, `uwsgi_`
+  and other module variants), `ssl_session_ticket_key`, `ssl_ech_file`,
+  `quic_host_key`, `auth_basic_user_file` or `auth_jwt_key_file`. The
+  configuration is read the way Nginx reads it, following every `include`.
+
 Revisions of those files in configuration history are redacted, and snippet and
-template lists show such a snippet under its file name, without the details from its
-header.
-A log below the configuration directory is refused in the same way, and a search
-of the configuration list does not match its content unless a remote node runs an
-older version.
-Certificates and other configuration files stay readable. When a remote node
-(`X-Node-ID`) runs a version that does not confirm it applies this rule, reading
-any file, site, stream or snippet of that node, and searching its configuration, site or
-stream list, is refused with `403` and error code `40304` until the node is
-upgraded; its snippet and template lists show every snippet under its file name,
-without the details from its header. The site navigation
-WebSocket feed of a remote node (`X-Node-ID`) is refused with `403` and error
-code `40301`, because the controller does not redact this feed. Use
-`GET /api/site_navigation` instead. Reading assistant conversations
-(`GET /api/llm_sessions`, `GET /api/llm_sessions/:session_id` and
-`GET /api/llm_messages`) is refused with `403`, because a conversation is free
-text that may quote configuration and credentials. Older log lines
-(`GET /api/nginx_log/entries`) are refused with `403` as well. The live log feed
-(`GET /api/nginx_log`) replaces the values of credential parameters, such as
-`token` or `X-Secure-Session-ID`, with `[REDACTED]` for every service token, and
-leaves out the rest of a line whose beginning it did not read. An older version on
-a remote node does not replace them for an `api:write` token. Use an `api:write` token
-when automation needs to export keys or read the other stored credentials.
+template lists show such a snippet under its file name, without the details from
+its header. A log below the configuration directory is refused in the same way,
+and a search of the configuration list does not match its content unless a remote
+node runs an older version. Certificates and other configuration files stay
+readable.
+
+**Conversations and logs.**
+
+- Reading assistant conversations (`GET /api/llm_sessions`,
+  `GET /api/llm_sessions/:session_id` and `GET /api/llm_messages`) is refused with
+  `403`, because a conversation is free text that may quote configuration and
+  credentials.
+- Older log lines (`GET /api/nginx_log/entries`) are refused with `403` as well.
+
+**Remote nodes** (`X-Node-ID`).
+
+- When a node runs a version that does not confirm it applies the rule for secret
+  files, reading any file, site, stream or snippet of that node, and searching its
+  configuration, site or stream list, is refused with `403` and error code `40304`
+  until the node is upgraded. Its snippet and template lists show every snippet
+  under its file name, without the details from its header.
+- The site navigation WebSocket feed of a node is refused with `403` and error
+  code `40301`, because the controller does not redact this feed. Use
+  `GET /api/site_navigation` instead.
+
+### What no token sees
+
+These rules apply to every service token, `api:write` included:
+
+- The DNS credential, ACME account and auto-backup endpoints omit their
+  credential fields, including the S3 keys and the form values of a plugin
+  storage backend (`storage_config`).
+- The form values of a plugin probe kind on a site health check (`probe_config`)
+  are replaced by `__NGINX_UI_REDACTED__`, because the plugin defines that form
+  and any of its values may be a credential. Saving a health check back with the
+  `probe_config` it returned, every value still the placeholder, or without
+  `probe_config`, keeps the stored values as long as the probe kind and the probe
+  target URL stay the same. To change the kind, the target or any value, send
+  every value; the placeholder mixed with other values is refused.
+- The live log feed (`GET /api/nginx_log`) replaces the values of credential
+  parameters, such as `token` or `X-Secure-Session-ID`, with `[REDACTED]`, and
+  leaves out the rest of a line whose beginning it did not read. An older version
+  on a remote node does not replace them for an `api:write` token.
+
+This keeps the values out of API answers. It does not limit what else an
+`api:write` token may do, such as exporting a backup.
 
 ### GET requests that act on something
 
@@ -135,7 +165,7 @@ signed by a trusted publisher included), name a signing key in
 permissions are not approved yet stays disabled until an administrator approves
 them), push a `community` plugin to cluster nodes or make it sync automatically,
 change the marketplace sources, answer the
-[marketplace requests](./config-plugin.md#marketplace-requests) question or
+[marketplace requests](./config-plugin#marketplace-requests) question or
 dismiss its notice, or change the settings that decide what can be
 installed: `developer_mode`, `allow_community_plugins`,
 `allow_insecure_download_url`, `allow_uploads`, `trusted_public_keys`,
@@ -171,6 +201,20 @@ arguments.
 
 For a private certificate authority, pass its PEM bundle with `--ca-file`.
 Use `--node-id` to route a supported request to a specific cluster node.
+A request times out after 30 seconds; change this with `--timeout`, for example
+`--timeout 2m`.
+
+### Interactive administrator token
+
+Some commands below refuse a service token and need the session token of a
+signed-in administrator instead. The web interface sends it in the
+`Authorization` request header of its API requests, where you can copy it with
+the developer tools of your browser. It is valid for up to 24 hours and ends
+when you sign out or change your password.
+
+`ctl` cannot complete a two-factor verification. If the account has a second
+factor, commands that change users or tokens are refused with `401`; use the web
+interface for them.
 
 ## Common operations
 
@@ -180,12 +224,28 @@ List users with an `api:read` service token:
 nginx-ui ctl --token-file /run/secrets/nginx-ui-token users list
 ```
 
-Create a user with an interactive administrator token:
+Create a user with an [interactive administrator token](#interactive-administrator-token):
 
 ```bash
 nginx-ui ctl --token-file /run/secrets/admin-session-token users create \
   --name deploy-user --password-file /run/secrets/deploy-user-password
 ```
+
+::: warning
+`users create` creates an administrator. To create a read-only user, send the
+role through the generic command:
+
+```bash
+nginx-ui ctl --token-file /run/secrets/admin-session-token api \
+  --method POST --data-file user.json users
+```
+
+with `user.json` containing
+`{"name": "viewer", "password": "<password>", "role": "read_only", "status": true}`.
+:::
+
+`users create` accepts passwords of up to 20 characters. The web interface and
+the API accept up to 72.
 
 The predefined-user environment variables remain useful for the initial user
 in skip-installation deployments. After installation, use the web interface or
@@ -207,7 +267,7 @@ nginx-ui ctl --token-file /run/secrets/nginx-ui-token certificates import \
 The dedicated certificate commands omit certificate and private-key PEM data
 from their output so CI logs do not capture key material.
 
-Check certificates for [advisories](./cert-migration.md), such as settings a
+Check certificates for [advisories](./cert-migration), such as settings a
 certificate authority no longer issues, and ignore or fix them:
 
 ```bash
@@ -224,7 +284,7 @@ action, so it can gate a pipeline. `--cert` takes a certificate ID, and
 `--all-certs` ignores a rule for every certificate. On the node itself,
 `nginx-ui cert audit`, `cert ignore`, `cert unignore` and `cert fix` do the same
 without a running server or a token; see
-[Command Line](./cert-migration.md#command-line) in the migration guide.
+[Command Line](./cert-migration#command-line) in the migration guide.
 
 Inspect and control Nginx:
 
@@ -241,7 +301,7 @@ The generic `api` command provides coverage for management operations that do
 not have a dedicated command:
 
 ```bash
-nginx-ui ctl --token-file /run/secrets/nginx-ui-token api sites?page=1
+nginx-ui ctl --token-file /run/secrets/nginx-ui-token api 'sites?page=1'
 nginx-ui ctl --token-file /run/secrets/nginx-ui-token api \
   --method POST --data-file site.json sites
 ```
@@ -267,8 +327,10 @@ wording of the message.
 
 ## Token lifecycle
 
-Creating, rotating, and revoking service tokens requires an interactive
-administrator token, including any required two-factor verification:
+Listing, creating, rotating, and revoking service tokens requires an
+[interactive administrator token](#interactive-administrator-token). For an
+account with a second factor, only `tokens list` works; manage the tokens under
+**Preference** > **Access Tokens** instead:
 
 ```bash
 nginx-ui ctl --token-file /run/secrets/admin-session-token tokens list
@@ -279,3 +341,10 @@ nginx-ui ctl --token-file /run/secrets/admin-session-token tokens revoke TOKEN_I
 ```
 
 Rotation invalidates the previous token immediately. Revocation is permanent.
+
+## Related
+
+- [Users and sign-in](./users)
+- [User roles](./user-roles)
+- [MCP](./mcp)
+- [Certificate migration guide](./cert-migration)

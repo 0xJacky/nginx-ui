@@ -1,17 +1,17 @@
 # User Roles
 
-Every user has one of two roles:
+Every user has one of two roles, available since `v3.3.0`:
 
 | Role | What it may do |
 |---|---|
 | Administrator | Everything, including changing the Nginx configuration and opening a terminal on the host |
 | Read-only | Look at the configuration and the status, and manage their own account |
 
-Set the role in **Manage Users**. Users that existed before roles were introduced are administrators, and so is a user created through the API without a role.
+Set the role in **Manage Users**, see [Users and sign-in](./users#change-a-user). Users that existed before roles were introduced are administrators, and so is a user created through the API without a role.
 
 ## What a read-only user can do
 
-A read-only user sees what an [access token](./cli) with the `api:read` scope sees:
+A read-only user sees what an [access token](./cli#create-an-access-token) with the `api:read` scope sees:
 
 - sites, streams, configuration files, certificates, DNS records, nodes and settings, with stored secrets such as private keys and credentials hidden, also the password in the address of a proxy or a plugin catalog, of which only the scheme, host and port are shown;
 - the dashboards, new lines of the Nginx logs as they are written, with the values of credential parameters such as `token`, and of the `code` and `state` of a single sign-on login, replaced, notifications and the list of users;
@@ -43,4 +43,11 @@ The server checks the role on every request. The web interface only hides what w
 ## Things to know
 
 - **Nodes.** Another node trusts this instance, not the person behind it. The role is checked here, before a request is passed on. Users of the other node are separate accounts with their own roles.
-- **Downgrading.** A version without roles treats every user as an administrator. Disable read-only users before you downgrade.
+- **Downgrading.** A version without roles treats every user as an administrator. [Disable](./users#disable-a-user) or delete read-only users before you downgrade.
+
+## Related
+
+- [Users and sign-in](./users)
+- [MFA policy and recovery](./mfa)
+- [OIDC](./config-oidc)
+- [Command Line Interface](./cli)

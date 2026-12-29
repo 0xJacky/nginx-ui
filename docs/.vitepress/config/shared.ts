@@ -47,5 +47,5 @@ export const sharedConfig = defineConfig({
         }
     },
 
-    ignoreDeadLinks: true
+    ignoreDeadLinks: 'localhostLinks'
 })

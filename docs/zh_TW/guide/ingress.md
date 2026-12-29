@@ -97,12 +97,12 @@
 |---|---|
 | `name` | 1–40 個字元，`[a-z0-9-]`，以字母或數字開頭與結尾；在所有擁有者之間不得重複 |
 | `owner` | 1–64 個字元，`[A-Za-z0-9._-]` |
-| `hosts` | 至少一個；DNS 名稱（允許 IDN，依原樣儲存並以 punycode 呈現）；`*.` 萬用字元僅能搭配 `tls.mode` 為 `cert` 或 `none`，或 `dns01` 驗證方式；一個主機只能屬於一個 Ingress |
+| `hosts` | 至少一個；DNS 名稱（允許 IDN，依原樣儲存並以 punycode 呈現），至少兩層，不能是 IP 位址；`*.` 萬用字元僅能搭配 `tls.mode` 為 `cert` 或 `none`，或 `dns01` 驗證方式；一個主機只能屬於一個 Ingress |
 | `backends[].name` | 1–16 個字元，`[a-z0-9-]`；在該 Ingress 內不得重複 |
 | `backends[].lb` | `round_robin`（預設）、`least_conn`、`ip_hash` |
-| `backends[].keepalive` | 每個 nginx worker 與該 backend 保持的閒置連線數；`0`（預設）沿用 nginx 的預設值。websocket 路由的一般請求也會重複使用這些連線 |
-| `backends[].servers[].address` | `host:port`，其中 IP 主機必須位於 `[ingress] AllowedBackends` 之內（預設為 `127.0.0.1/32`、`::1/128`），連接埠不限；每個 backend 至少要有一個 server |
-| `routes[].path_prefix` | 以 `/` 開頭，不得包含空格、`;`、`{`、`}`、引號、控制字元或 `#`；在該 Ingress 內不得重複；最長前綴優先 |
+| `backends[].keepalive` | 每個 nginx worker 與該 backend 保持的閒置連線數，最多 10000；`0`（預設）沿用 nginx 的預設值。websocket 路由的一般請求也會重複使用這些連線 |
+| `backends[].servers[].address` | `host:port`，其中 IP 主機必須位於 [`AllowedBackends`](./config-ingress#allowedbackends) 之內（預設為 `127.0.0.1/32`、`::1/128`），連接埠不限；每個 backend 至少要有一個 server |
+| `routes[].path_prefix` | 以 `/` 開頭，不得包含空格、`;`、`{`、`}`、引號、反斜線、控制字元或 `#`；不能位於 `/.well-known/acme-challenge` 之下；在該 Ingress 內不得重複；最長前綴優先 |
 | `routes[].backend` | 必須是該 Ingress 中某個 backend 的名稱 |
 | timeouts | nginx 時間值（`60s`、`5m`） |
 | sizes | nginx 大小值（`0`、`512k`、`64m`、`1g`） |
@@ -111,7 +111,9 @@
 | `tls.challenge` | `http01`（預設）或 `dns01`（需要 `dns_credential_id`） |
 | `tls.key_type` | 與憑證簽發相同（`2048`、`3072`、`4096`、`P256`、`P384`）；預設為 `2048` |
 | `policy.rate_limit` | 依用戶端位址計算；`rps` 為 1–10000，`burst` 為 0–100000 |
-| `policy.extra_headers` | 標頭名稱為 `[A-Za-z0-9-]`，值不得包含 `;`、`{`、`}`、引號與控制字元 |
+| `policy.extra_headers` | 傳送給 backend 的請求標頭：名稱為 `[A-Za-z0-9-]`，值不得包含 `;`、`{`、`}`、引號、反斜線與控制字元。`Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`Upgrade` 與 `Connection` 由 Ingress 自行設定，不允許指定 |
+
+`ip_hash` 不能與 `backup` server 同時使用。一個 Ingress 最多包含 100 個主機、32 個 backend（每個最多 64 個 server）、100 條路由與 32 個額外標頭，每個 `allow_cidrs` 最多 256 項。
 
 ## 產生的檔案
 
@@ -234,11 +236,11 @@ Condition 的 reason：
 - `cert`：直接使用 `cert_id` 指定的憑證；它必須涵蓋每個主機。
 - `none`：僅 HTTP。
 
-無論間隔如何設定，第一次調和都會在 Nginx UI 啟動一分鐘後執行，之後每隔 `[ingress] ReconcileIntervalMinutes`（預設為 5）執行一次。它會重寫內容已與 spec 不符的產生檔案，更新 `cert_not_after` 與 server 健康狀態，並恢復憑證簽發。套用成功後也會立即更新所套用 Ingress 的健康狀態，因此新的 server 不必等待下一次調和。
+無論間隔如何設定，第一次調和都會在 Nginx UI 啟動一分鐘後執行，之後每隔 [`ReconcileIntervalMinutes`](./config-ingress#reconcileintervalminutes)（預設為 5）分鐘執行一次。它會重寫內容已與 spec 不符的產生檔案，更新 `cert_not_after` 與 server 健康狀態，並恢復憑證簽發。套用成功後也會立即更新所套用 Ingress 的健康狀態，因此新的 server 不必等待下一次調和。
 
 ## 在介面中檢視 Ingress
 
-側邊選單中的 **Ingresses** 會列出所有 Ingress，包含其擁有者、主機、階段、憑證到期時間、backend 健康狀態（健康的 server 數量相對於全部 server，以及有多少已以 `down` 摘除；在檢查器取得結果之前顯示為灰色，未檢查的 server 不會被算作不健康），以及已套用的版本與最新版本（`gen 2/3` 表示版本 3 仍在等待套用）。可依擁有者篩選，或依名稱、主機或外部 ID 搜尋。頁面開啟期間，列表會每隔數秒自動重新整理。
+側邊選單中的 **Ingress** 會列出所有 Ingress，包含其擁有者、主機、階段、憑證到期時間、backend 健康狀態（健康的 server 數量相對於全部 server，以及有多少已以 `down` 摘除；在檢查器取得結果之前顯示為灰色，未檢查的 server 不會被算作不健康），以及已套用的版本與最新版本（`gen 2/3` 表示版本 3 仍在等待套用）。可依擁有者篩選，或依名稱、主機或外部 ID 搜尋。頁面開啟期間，列表會每 10 秒自動重新整理。
 
 詳細資料抽屜會以易讀的形式顯示 spec（主機、附帶各 server 健康狀態的 backend（未檢查時顯示 **無資料**）、路由、TLS 與 policy）、各 condition 及其 reason 與訊息（包含套用失敗時的 `nginx -t` 輸出），以及產生的網站設定。可進行兩項操作：
 
@@ -249,7 +251,7 @@ Condition 的 reason：
 
 產生的網站在網站列表中會帶有 **Ingress** 標籤，並在網站編輯器中顯示連回該 Ingress 的警告。這類網站的儲存、重新命名、啟用、停用、進入維護模式與刪除皆會被鎖定。請在編輯器中開啟 **仍然編輯**（或勾選網站列表批次工具列中的核取方塊），即可帶著強制旗標送出變更；下一次調和仍會將其覆寫。
 
-## 設定
+## 設定 {#settings}
 
 ```ini
 [ingress]
@@ -258,9 +260,10 @@ AllowedBackends = ::1/128
 ReconcileIntervalMinutes = 5
 ```
 
-`AllowedBackends` 列出 backend server 可以指向的 CIDR 或位址，這些位址上的任何連接埠都允許。它是受保護的設定：只能在 `app.ini` 或環境變數（`NGINX_UI_INGRESS_ALLOWED_BACKENDS`）中變更，無法透過 API 修改。不寫這個鍵或寫成空的 `AllowedBackends =` 時使用預設值。
+`AllowedBackends` 限制 backend server 可以指向的位址，`ReconcileIntervalMinutes` 決定每隔多久重寫發生偏移的檔案。
+詳見 [Ingress 設定](./config-ingress)。
 
-## 錯誤
+## 錯誤 {#errors}
 
 錯誤使用一般的回應主體 `{ "scope": "ingress", "code": 40901, "message": "…", "params": [...] }`。與大多數 Nginx UI 端點不同，Ingress 端點會以代碼前三位數字所代表的 HTTP 狀態回應，因此控制器只需依賴狀態碼即可。若要做特定處理，請比對 `scope` 與 `code`。
 
@@ -273,7 +276,7 @@ Scope `ingress`：
 | 40002 | 400 | 擁有者無效 |
 | 40003 | 400 | 主機無效 |
 | 40004 | 400 | backend 無效 |
-| 40005 | 400 | backend server 超出允許的位址或連接埠範圍 |
+| 40005 | 400 | backend server 不在[允許的位址](./config-ingress#allowedbackends)範圍內 |
 | 40006 | 400 | 路由無效 |
 | 40007 | 400 | tls 無效 |
 | 40008 | 400 | policy 無效 |

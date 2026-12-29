@@ -8,11 +8,13 @@ MCP (Model Context Protocol) is a special interface provided by Nginx UI that al
 
 The MCP module is divided into five main functional areas:
 
-- [Configuration File Management](./mcp-config.md) - Various operations for managing Nginx configuration files
-- [Nginx Service Management](./mcp-nginx.md) - Control and monitor Nginx service status
-- [Certificate Management](./mcp-certificate.md) - List certificates and issue new ones
-- [Upstream Status](./mcp-upstream.md) - See which backend servers answer
-- [Traffic Inspection](./mcp-inspect.md) - Investigate requests, attacks and clients, and block them
+- [Configuration File Management](./mcp-config) - Various operations for managing Nginx configuration files
+- [Nginx Service Management](./mcp-nginx) - Control and monitor Nginx service status
+- [Certificate Management](./mcp-certificate) - List certificates and issue new ones
+- [Upstream Status](./mcp-upstream) - See which backend servers answer
+- [Traffic Inspection](./mcp-inspect) - Investigate requests, attacks and clients, and block them
+
+Plugins can add more tools, see [MCP tools of plugins](/plugin/capabilities/mcp).
 
 ## Interface
 
@@ -32,15 +34,16 @@ message endpoint. Both transports use the same authentication and tool scopes.
 
 ## Authentication
 
-Create a service token in **Preferences > Access Tokens** and grant it the
+Create a service token in **Preference** > **Access Tokens** and grant it the
 smallest MCP scope the client needs:
 
 - `mcp:read` permits resources and read-only tools. Stored secrets are hidden:
-  `nginx_config_get` refuses private key files (a `.key` file or any file
-  containing a PEM private key block) and logs, and `nginx_config_history` replaces the
-  content of private key and log revisions with `__NGINX_UI_REDACTED__`.
+  `nginx_config_get` refuses secret files (such as private keys and password files)
+  and logs, and `nginx_config_history` replaces the content of their revisions
+  with `__NGINX_UI_REDACTED__`.
 - `mcp:write` permits mutating tools and includes MCP read access, including
-  private key files read through `nginx_config_get`.
+  secret files read through `nginx_config_get`. Only an administrator can create a
+  token with this scope. The tools of plugins need it too.
 
 Send the token in the `Authorization` header:
 
@@ -54,11 +57,39 @@ rejected to prevent leakage through logs and browser history.
 
 A token is bound to the user who created it. When that user is disabled or
 deleted, its tokens are revoked, and they stay revoked if the account is
-enabled or recovered later: the user has to create new tokens.
+enabled or recovered later: the user has to create new tokens. When an administrator becomes a
+[read-only user](./user-roles), the tokens with a write scope are revoked.
+
+The IP whitelist of Nginx UI applies to the MCP interface as well.
+
+### Behind a reverse proxy
+
+When Nginx runs on the same host or in the same container as Nginx UI and passes
+requests to `127.0.0.1:9000`, the MCP interface only accepts the host name
+`localhost`. Other requests get `403` with `Forbidden: invalid Host header`. This
+also applies to port 80 of the official Docker image. Add a location for MCP
+before `location /`:
+
+```nginx
+location /mcp {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_http_version 1.1;
+    proxy_set_header Host localhost;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+}
+```
+
+In the official Docker image, the file is `/etc/nginx/conf.d/nginx-ui.conf`. A
+client that can reach port `9000` of Nginx UI directly does not need this.
 
 ### Resources
 
-Resources are readable information provided by MCP, such as Nginx status.
+Resources are readable information in MCP. Nginx UI offers none at present: read the
+Nginx status with the tool `nginx_status`.
 
 ### Tools
 

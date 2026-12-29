@@ -22,7 +22,9 @@ helm repo add nginx-ui https://cloud.nginxui.com/helm
 helm repo update nginx-ui
 helm install nginx-ui nginx-ui/nginx-ui \
   --namespace nginx-ui \
-  --create-namespace
+  --create-namespace \
+  --set 'extraEnv[0].name=NGINX_UI_IGNORE_DOCKER_SOCKET' \
+  --set-string 'extraEnv[0].value=true'
 ```
 
 Wait for the Deployment and both PersistentVolumeClaims:
@@ -39,7 +41,7 @@ kubectl port-forward -n nginx-ui service/nginx-ui 8080:80
 ```
 
 Open `http://127.0.0.1:8080`. Read the one-time installation secret from the
-persistent Nginx UI data volume:
+persistent Nginx UI data volume within 10 minutes after the start of the pod:
 
 ```shell
 kubectl exec -n nginx-ui deployment/nginx-ui -- \
@@ -86,6 +88,19 @@ Claims created by the chart carry `helm.sh/resource-policy: keep` by default.
 Uninstalling the release therefore leaves user configuration and the database
 intact. Delete retained claims manually only after backing up their contents.
 
+## Environment variables
+
+Set `extraEnv` to pass [environment variables](./env) to Nginx UI:
+
+```yaml
+extraEnv:
+  - name: NGINX_UI_IGNORE_DOCKER_SOCKET
+    value: "true"
+```
+
+A pod has no Docker socket. This variable turns off the functions that need it. Without it, the missing socket fails the
+system check and blocks the install wizard.
+
 ## Upgrade
 
 ```shell
@@ -95,6 +110,11 @@ helm upgrade nginx-ui nginx-ui/nginx-ui \
   --reuse-values
 ```
 
-The release pipeline tests a fresh install, writes a marker to the Nginx UI data
-claim, performs an upgrade that recreates the pod, and verifies that the marker
-and `/healthz` endpoint remain available.
+The upgrade stops the old pod before it starts the new one, so Nginx is not
+available for a short time.
+
+## Related
+
+- [Getting started](./getting-started#finish-the-install-wizard)
+- [Upgrade Nginx UI](./upgrade)
+- [Back up and restore](./backup-restore)

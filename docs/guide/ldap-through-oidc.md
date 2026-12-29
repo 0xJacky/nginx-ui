@@ -148,7 +148,7 @@ Use a private window for each account, so that an existing login does not get in
 | Password changed | Applies to the next login |
 | Account disabled or deleted | No new login once authentik knows. Open Nginx UI sessions go on |
 
-Nginx UI asks the provider only at login. An open session lasts up to 24 hours, and access tokens last until they expire. **When someone has to lose access at once, disable the user in Nginx UI** as well as in the directory: this ends the sessions and the tokens.
+Nginx UI asks the provider only at login. An open session lasts up to 24 hours, and access tokens last until they expire. **When someone has to lose access at once, delete the user in Nginx UI** as well as in the directory: this ends the sessions and the tokens, and you can restore the user from the trash. To keep the user in the list, [disable](./users#disable-a-user) it instead.
 
 Second factors belong to authentik in this setup, unless you turn on [MFARequiredForSSO](./config-auth#mfarequiredforsso).
 
@@ -162,12 +162,12 @@ To let the groups take over, delete the user, delete it from the trash as well, 
 
 | Symptom | Likely cause |
 |---|---|
-| The login page has no SSO button | `ClientId`, `Endpoint` or `RedirectUri` is empty, or Nginx UI cannot use the endpoint. The log says why |
+| The login page has no **OIDC Login** button | `ClientId`, `Endpoint` or `RedirectUri` is empty, or Nginx UI cannot use the endpoint. The log says why |
 | The log says that the issuer URL did not match | `Endpoint` differs from the issuer, often only in the slash at the end |
 | The log says that the token uses an unsupported algorithm | No signing key is selected in the authentik provider |
 | authentik reports a redirect URI error | `RedirectUri` and the URI in authentik differ |
 | "Your account is not in a group that may use Nginx UI", although it is | The group name differs, the source has not been synced since the change, or the groups are missing in the ID token |
-| "This Nginx UI user was deleted" | A user in the trash keeps its name. Recover it, or delete it permanently |
+| "This Nginx UI user was deleted" | A user in the trash keeps its name. [Restore](./users#delete-or-recover-a-user) it, or delete it permanently |
 
 To see what Nginx UI receives, use the preview of the provider in authentik, or decode an ID token, and look for `groups` and `preferred_username`.
 

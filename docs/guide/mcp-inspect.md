@@ -1,6 +1,6 @@
 # MCP Traffic Inspection
 
-The inspect tools let an AI agent investigate the traffic that traffic inspection (the **Intelligence** menu) records:
+The inspect tools let an AI agent investigate the traffic that [traffic inspection](./config-inspect) (the **Intelligence** menu) records:
 what a site serves, who attacks it, which requests fail or are slow, and which clients to block. They only have data
 while inspection runs and for the sites and streams it is turned on for.
 

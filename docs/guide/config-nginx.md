@@ -1,51 +1,50 @@
 # Nginx
 
-In this section, we will introduce configuration options in Nginx UI about Nginx control commands, log paths, and other parameters.
+This section covers the paths, log files and control commands of the Nginx instance that Nginx UI manages.
+
+You can change the listen addresses, the stub status port and the maintenance page in **Preference** > **Nginx**. The
+paths and commands are read-only there: set them in the `[nginx]` section of `app.ini` or with an
+[environment variable](./env#nginx), then restart Nginx UI.
+
+```ini
+[nginx]
+ConfigDir       = /etc/nginx
+LogDirWhiteList = /var/log/nginx,/var/log/sites
+RestartCmd      = systemctl restart nginx
+```
 
 ::: tip Tip
 Starting from Nginx UI v2.0.0-beta.3, we have renamed the `nginx_log` configuration item to `nginx`.
 :::
 
 ## Logs
-Nginx logs are crucial for monitoring, troubleshooting, and maintaining your web server. They provide valuable insights into server performance, user behavior, and potential issues.
 
 ### AccessLogPath
 
 - Type: `string`
 
-This option is used to set the path for Nginx access logs in Nginx UI, allowing us to view log content online.
+This option sets the path of the default access log, which you can view in the log viewer.
 
-::: tip Tip
-In Nginx UI v2, we parse the output of the `nginx -V` command to get the default path for Nginx access logs.
-
-If you need to set a different path, you can use this option.
-:::
+If it is empty, Nginx UI takes the path from the output of `nginx -V`. If that is not a regular file, it takes the path
+from the output of `nginx -T`.
 
 ### ErrorLogPath
 
 - Type: `string`
 
-This option is used to set the path for Nginx error logs in Nginx UI, allowing us to view log content online.
-
-::: tip Tip
-In Nginx UI v2, we parse the output of the `nginx -V` command to get the default path for Nginx error logs.
-
-If you need to set a different path, you can use this option.
-:::
+This option sets the path of the default error log. If it is empty, Nginx UI looks for the path in the same way as for
+`AccessLogPath`.
 
 ### LogDirWhiteList
 
 - Type: `[]string`
-- Version：`>= v2.0.0-beta.36`
+- Version: `>= v2.0.0-beta.36`
 - Example: `/var/log/nginx,/var/log/sites`
 
-This option is used to set the whitelist of directories for the Nginx logs viewer in Nginx UI.
+This option lists additional directories from which logs can be read.
 
-::: warning Warning
-For security reasons, you must specify the directories where the logs are stored. 
-
-Only logs within these directories can be viewed online.
-:::
+The directories of `AccessLogPath` and `ErrorLogPath` and the Nginx prefix are always allowed. Nginx UI refuses to open a
+log anywhere else, so add the directory if your sites write their logs to another place.
 
 ## Service Monitoring and Control
 
@@ -54,30 +53,33 @@ In this section, we will introduce configuration options in Nginx UI for monitor
 ### ConfigDir
 - Type: `string`
 
-This option is used to set the path for the Nginx configuration folder.
+This option sets the path of the Nginx configuration directory, which contains `sites-available`, `sites-enabled` and
+`conf.d`.
 
-In Nginx UI v2, we parse the output of the `nginx -V` command to get the default path for the Nginx configuration file.
+If it is empty, Nginx UI takes the directory from the output of `nginx -V`, and `/etc/nginx` if the output does not
+contain it.
 
-If you need to override the default path, you can use this option.
+### ConfigPath
+- Type: `string`
+- Environment Variable: `NGINX_UI_NGINX_CONFIG_PATH`
+- Example: `/etc/nginx/nginx.conf`
+
+This option sets the path of the main configuration file. If it is empty, Nginx UI takes the path from the output of
+`nginx -V`, and `nginx.conf` in the configuration directory if the output does not contain it.
 
 ### PIDPath
 - Type: `string`
 
-This option is used to set the path for the Nginx PID file. Nginx UI determines the running status of the Nginx service by checking if this file exists.
+This option sets the path of the Nginx PID file. Nginx UI uses this file to find out whether Nginx is running.
 
-In Nginx UI v2, we parse the output of the `nginx -V` command to get the default path for the Nginx PID file.
-
-If you need to override the default path, you can use this option.
+If it is empty, Nginx UI takes the path from the output of `nginx -V` or `nginx -T`, and then looks for
+`/var/run/nginx.pid`, `/run/nginx.pid` and `/tmp/nginx.pid`.
 
 ### SbinPath
 - Type: `string`
 - Version: `>= v2.1.10`
 
-This option is used to set the path for the Nginx executable file.
-
-By default, Nginx UI will try to find the Nginx executable file in `$PATH`.
-
-If you need to override the default path, you can use this option.
+This option sets the path of the Nginx executable. If it is empty, Nginx UI looks for `nginx` in `$PATH`.
 
 ### TestConfigCmd
 - Type: `string`
@@ -94,28 +96,30 @@ This option is used to set the command for reloading the Nginx configuration.
 ### RestartCmd
 - Type: `string`
 
+This option sets the command that restarts Nginx. Nginx UI also uses it when you reload Nginx while it is not running.
+
 ::: tip Tip
-We recommend users who manage Nginx with systemd to set this value to `systemctl restart nginx`.
-Otherwise, after restarting Nginx in the Nginx UI, you will not be able to get the accurate status of Nginx in systemctl.
+If systemd manages Nginx, set this option to `systemctl restart nginx`.
+Otherwise systemd does not know the state of Nginx after a restart from Nginx UI.
 :::
 
-If this option is left empty, Nginx UI will use the following command to stop the Nginx service:
+If this option is empty, Nginx UI stops a running Nginx with:
 
 ```bash
 start-stop-daemon --stop --quiet --oknodo --retry=TERM/30/KILL/5 --pidfile $PID
 ```
 
-If the `--sbin-path` path cannot be obtained from `nginx -V`, Nginx UI will use the following command to start the Nginx service:
-
-```bash
-nginx
-```
-
-If the `--sbin-path` path can be obtained, Nginx UI will use the following command to start the Nginx service:
+Then it starts Nginx with:
 
 ```bash
 start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 ```
+
+If it does not find the Nginx executable, it runs `nginx` instead. On a system without `start-stop-daemon`, such as macOS
+or Windows, a restart fails until you set this option.
+
+In the official Docker image, an empty value means `nginx -s stop`: the process supervisor of the image starts Nginx again.
+Do not set a command that starts Nginx itself there.
 
 ::: tip Host via SSH mode
 In Host via SSH mode, a non-empty `TestConfigCmd`, `ReloadCmd` or `RestartCmd` is run on the host through `/bin/sh -c` as the SSH user. When they are empty, Nginx UI tests with the host nginx binary and reloads or restarts through systemd or launchd instead. See [Manage Host Nginx from Docker](manage-host-nginx-from-docker.md).
@@ -134,7 +138,7 @@ Make sure the port you set is not being used by other services.
 
 ## Listen Address
 
-These options set the address that the `listen` directives generated by Nginx UI bind to: the default site template, the quick setup, the server added when HTTPS is enabled, the "Enable TLS" switch and ingresses. You can set them in Settings > Nginx, which suggests the addresses of the network interfaces when Nginx runs on the same machine as Nginx UI.
+These options set the address that the `listen` directives generated by Nginx UI bind to: the default site template, the quick setup, the server added when HTTPS is enabled, the "Enable TLS" switch and ingresses. You can set them in **Preference** > **Nginx**, which suggests the addresses of the network interfaces when Nginx runs on the same machine as Nginx UI.
 
 They are useful on a host with several addresses where another service holds port 80 or 443 on one of them. A wildcard `listen 443 ssl;` would then fail to bind with `Address already in use`, while `listen 192.0.2.10:443 ssl;` only takes the port on the address of Nginx.
 
@@ -178,7 +182,7 @@ This option is used to set the directory that Nginx UI reads custom maintenance 
 - Environment Variable: `NGINX_UI_NGINX_MAINTENANCE_TEMPLATE`
 - Example: `maintenance.html`
 
-This option is used to select a custom HTML template for the Nginx UI maintenance page. You can set it through the environment variable or in Settings > Nginx.
+This option is used to select a custom HTML template for the Nginx UI maintenance page. You can set it through the environment variable or in **Preference** > **Nginx**.
 
 Only the file name is used. Path components in the configured value are ignored, and the template is loaded from the maintenance directory in the following order:
 
@@ -200,6 +204,28 @@ services:
     environment:
       - NGINX_UI_NGINX_MAINTENANCE_TEMPLATE=maintenance.html
 ```
+
+### MaintenanceHost
+- Type: `string`
+- Default: empty
+- Version: `>= v2.6.0`
+- Environment Variable: `NGINX_UI_NGINX_MAINTENANCE_HOST`
+- Example: `http://192.0.2.20:9000`
+
+This option sets the server that delivers the maintenance page. If it is empty, Nginx fetches the page from this Nginx UI
+instance on the local machine. Set it when Nginx reaches Nginx UI at another address, for example from another container.
+
+The value is `http://` or `https://`, a host name or IP address, and an optional port. A path is not allowed.
+
+### MaintenanceBypassIP
+- Type: `string`
+- Default: empty
+- Version: `>= v2.6.0`
+- Environment Variable: `NGINX_UI_NGINX_MAINTENANCE_BYPASS_IP`
+- Example: `203.0.113.10`
+
+Requests from this IPv4 or IPv6 address still reach the original site while it is in maintenance mode, so you can test
+your changes. Only a single address is supported.
 
 ## Container Control
 
@@ -237,7 +263,7 @@ For deployments where Nginx UI runs in a Docker container but Nginx is installed
 
 ### Quick start
 
-1. From the Web UI, go to **Preferences → Nginx**, select **Host via SSH** mode, and open the setup wizard.
+1. From the Web UI, go to **Preference** > **Nginx**, select **Host via SSH** as the **Nginx Control Mode**, and open the setup wizard.
 2. Follow the five-step wizard (**SSH Target**, **Trust & Test**, **Detect Platform**, **Access & Install**, **Verify**): choose or generate a keypair, trust the host key and test the connection, detect the service manager and nginx paths, pick the file access mode and apply the generated container and host snippets, then run the verification.
 3. Once all checks pass, save the configuration.
 
@@ -250,23 +276,25 @@ nginx-ui host-setup test
 
 ### Configuration fields
 
-| Field | Description |
+These keys belong to the `[nginx]` section of `app.ini`. They exist since v2.6.0, `SbinPath` since v2.1.10.
+
+| Key | Description |
 |---|---|
-| `host_mode` | Set to `ssh` to enable this mode |
-| `host_access_mode` | `sftp` or `mounted`. Required in SSH mode: whether the container reaches the host nginx files over SFTP or through bind mounts |
-| `host_key_source` | `generated` (default), `existing` or `provided`: where the SSH private key comes from |
-| `host_address` | Remote `host:port` |
-| `host_user` | SSH user on the host |
-| `host_private_key_path` | Private key path inside the container |
-| `host_known_hosts_path` | known_hosts allow-list path inside the container |
-| `host_sudo_prefix` | Prefix used for privileged commands. Default `sudo -n` |
-| `host_service_manager` | `systemd` (default) or `launchd` |
-| `host_systemd_unit_name` | Default `nginx.service` |
-| `host_systemctl_path` | Default `/bin/systemctl` |
-| `host_launchd_service` | Default `homebrew.mxcl.nginx` |
-| `host_launchctl_path` | Default `/bin/launchctl` |
-| `host_config_dir` | Host-side nginx config directory |
-| `host_log_dir` | Host-side nginx log directory |
-| `sbin_path` | Optional in SSH mode: the nginx binary on the host. When empty, Nginx UI resolves the service manager default (`/usr/sbin/nginx` for systemd, `/opt/homebrew/opt/nginx/bin/nginx` for launchd) and stores it when the control settings are saved. The generated sudoers allow-list matches the resolved path exactly |
+| `HostMode` | Set to `ssh` to enable this mode |
+| `HostAccessMode` | `sftp` or `mounted`. Required in SSH mode: whether the container reaches the host nginx files over SFTP or through bind mounts |
+| `HostKeySource` | `generated`, `existing` or `provided`: where the SSH private key comes from. When empty, `generated` for the default key path and `existing` for any other |
+| `HostAddress` | Remote `host:port` |
+| `HostUser` | SSH user on the host |
+| `HostPrivateKeyPath` | Private key path inside the container. Default `/etc/nginx-ui/host_key` |
+| `HostKnownHostsPath` | known_hosts allow-list path inside the container. Default `/etc/nginx-ui/known_hosts` |
+| `HostSudoPrefix` | Prefix used for privileged commands. Default `sudo -n`. Not used with launchd |
+| `HostServiceManager` | `systemd` (default) or `launchd` |
+| `HostSystemdUnitName` | Default `nginx.service` |
+| `HostSystemctlPath` | Default `/bin/systemctl` |
+| `HostLaunchdService` | Default `homebrew.mxcl.nginx` |
+| `HostLaunchctlPath` | Default `/bin/launchctl` |
+| `HostConfigDir` | Host-side nginx config directory |
+| `HostLogDir` | Host-side nginx log directory |
+| `SbinPath` | Optional in SSH mode: the nginx binary on the host. When empty, Nginx UI resolves the service manager default (`/usr/sbin/nginx` for systemd, `/opt/homebrew/opt/nginx/bin/nginx` for launchd) and stores it when the control settings are saved. The generated sudoers allow-list matches the resolved path exactly |
 
 See also: [Manage Host Nginx from Docker](manage-host-nginx-from-docker.md) and [Manage Multi-Host Nginx with Cluster](manage-multi-host-nginx-with-cluster.md).

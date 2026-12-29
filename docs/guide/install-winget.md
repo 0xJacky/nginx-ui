@@ -1,311 +1,142 @@
 # Install with Winget
 
-This installation method is designed for Windows users who have the Windows Package Manager (winget) available.
+Use this method on Windows with the Windows Package Manager.
 
 ## Prerequisites
 
-- **Windows**: Windows 10 version 1709 (build 16299) or later
-- [Windows Package Manager (winget)](https://learn.microsoft.com/en-us/windows/package-manager/winget/) installed
+- Windows 10 version 1709 or later. The web terminal needs version 1809 or later
+- [Windows Package Manager (winget)](https://learn.microsoft.com/windows/package-manager/winget/)
+- [Nginx for Windows](https://nginx.org/en/docs/windows.html)
 
-If you don't have winget installed, you can install it from the [Microsoft Store](https://www.microsoft.com/store/productId/9NBLGGH4NNS1) or download it from the [GitHub releases page](https://github.com/microsoft/winget-cli/releases).
+If you don't have winget, install it from the [Microsoft Store](https://www.microsoft.com/store/productId/9NBLGGH4NNS1) or the [release page](https://github.com/microsoft/winget-cli/releases).
 
 ## Installation
 
-### Install Nginx UI
+Run the commands in PowerShell.
 
-```powershell
-winget install 0xJacky.nginx-ui
-```
+1. Install Nginx UI, then open a new PowerShell window so that the `nginx-ui` command is found:
 
-This command will:
-- Download and install the latest stable version of Nginx UI to `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\`
-- Set up the necessary dependencies
-- Add nginx-ui to your system PATH
+   ```powershell
+   winget install 0xJacky.nginx-ui
+   ```
 
-**Note**: The installation process does not create any configuration files. You will need to create the configuration manually or let Nginx UI create it on first run.
+2. Create a directory for the configuration and the database:
 
-### Verify Installation
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\nginx-ui"
+   ```
 
-After installation, you can verify that Nginx UI is installed correctly:
+3. Start Nginx UI. It creates `app.ini` in this directory:
 
-```powershell
-nginx-ui --version
-```
+   ```powershell
+   nginx-ui -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
+   ```
 
-### Installation Directory
+4. Read the install secret in a second window. It is valid for 10 minutes after the start:
 
-WinGet installs Nginx UI to the user's local directory:
-- **Installation Path**: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\`
-- **Executable Path**: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe`
+   ```powershell
+   Get-Content "$env:LOCALAPPDATA\nginx-ui\.install_secret"
+   ```
 
-You can access this directory using:
-```powershell
-cd "%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\"
-```
+5. Open `http://localhost:9000` and [finish the install wizard](./getting-started#finish-the-install-wizard).
 
-## Service Management
-
-On Windows, Nginx UI can be run as a Windows Service or manually started from the command line.
-
-### Install as Windows Service
-
-Since Nginx UI doesn't have built-in Windows service management, you need to manually register it using `sc.exe`:
-
-```powershell
-# Create the service (run as Administrator)
-# Note: WinGet installs to user's local directory
-sc create nginx-ui binPath= "%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe serve" start= auto
-
-# Start the service
-sc start nginx-ui
-```
-
-### Manual Service Management
-
-You can manage the service using Windows Service Manager or PowerShell:
-
-```powershell
-# Start the service
-Start-Service nginx-ui
-
-# Stop the service
-Stop-Service nginx-ui
-
-# Restart the service
-Restart-Service nginx-ui
-
-# Check service status
-Get-Service nginx-ui
-```
-
-### Set Service to Start Automatically
-
-The service is already configured to start automatically with `start= auto` in the creation command above. To change this later:
-
-```powershell
-Set-Service -Name nginx-ui -StartupType Automatic
-```
-
-## Running Manually
-
-If you prefer to run Nginx UI manually instead of as a service:
-
-```powershell
-# Run in foreground
-nginx-ui
-
-# Run with custom config
-nginx-ui serve -config C:\path\to\your\app.ini
-
-# Run directly from installation directory
-"%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe" serve
-
-# Run in background (using Start-Job)
-Start-Job -ScriptBlock { nginx-ui serve }
-```
+To check the installed version, run `nginx-ui --version`.
 
 ## Configuration
 
-The configuration file needs to be created manually or will be created on first run. It should be located at:
+With the commands on this page, the files are stored here:
 
-- **Default Path**: `%LOCALAPPDATA%\nginx-ui\app.ini`
-- **Alternative Path**: `C:\ProgramData\nginx-ui\app.ini`
+| Item | Path |
+|---|---|
+| Configuration file | `%LOCALAPPDATA%\nginx-ui\app.ini` |
+| Database, install secret and plugins | `%LOCALAPPDATA%\nginx-ui\` |
 
-Data is typically stored in:
-- `%LOCALAPPDATA%\nginx-ui\`
-- `C:\ProgramData\nginx-ui\`
+::: warning
+Always start Nginx UI with `-config`. Without it, Nginx UI uses `app.ini` in the current directory and starts as a new installation if there is none.
+:::
 
-### Creating Configuration
+If `nginx.exe` is not in your `PATH`, add its location to `app.ini` and restart Nginx UI:
 
-You can either:
-1. **Let Nginx UI create it automatically** - Run nginx-ui for the first time and it will create a default configuration in the current working directory
-2. **Create manually** - Create the directories and configuration file yourself
-
-To create the configuration directory and file manually:
-```powershell
-# Create the configuration directory
-New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\nginx-ui"
-
-# Create a basic configuration file
-@"
-[app]
-PageSize = 10
-
-[server]
-Host = 0.0.0.0
-Port = 9000
-RunMode = release
-
-[cert]
-HTTPChallengePort = 9180
-
-[terminal]
-StartCmd = cmd.exe
-"@ | Out-File -FilePath "$env:LOCALAPPDATA\nginx-ui\app.ini" -Encoding utf8
+```ini
+[nginx]
+SbinPath  = C:\nginx\nginx.exe
+ConfigDir = C:\nginx\conf
 ```
 
-The default configuration includes:
-```ini
-[app]
-PageSize = 10
+To restart Nginx from the web interface, you also need a [`RestartCmd`](./config-nginx#restartcmd). All options are listed in the [settings reference](./config-server).
 
-[server]
-Host = 0.0.0.0
-Port = 9000
-RunMode = release
+## Start Nginx UI automatically
 
-[cert]
-HTTPChallengePort = 9180
+Nginx UI cannot run as a Windows service on its own, so a service created with `sc.exe` does not start. Use a scheduled task that starts Nginx UI when you sign in to Windows. Stop a running Nginx UI first, then run as administrator:
 
-[terminal]
-StartCmd = cmd.exe
+```powershell
+$dir      = "$env:LOCALAPPDATA\nginx-ui"
+$action   = New-ScheduledTaskAction -Execute (Get-Command nginx-ui).Source -Argument "-config `"$dir\app.ini`"" -WorkingDirectory $dir
+$trigger  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName "Nginx UI" -Action $action -Trigger $trigger -Settings $settings
+Start-ScheduledTask -TaskName "Nginx UI"
+```
+
+Manage the task with these commands:
+
+| Action | Command |
+|---|---|
+| Start | `Start-ScheduledTask -TaskName "Nginx UI"` |
+| Stop | `Stop-ScheduledTask -TaskName "Nginx UI"` |
+| Show the status | `Get-ScheduledTask -TaskName "Nginx UI"` |
+
+## Windows Firewall
+
+To open Nginx UI from another device, allow the port. Run as administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName "Nginx UI" -Direction Inbound -Protocol TCP -LocalPort 9000 -Action Allow
 ```
 
 ## Updating
 
-### Update Nginx UI
+Stop Nginx UI before you update it:
 
 ```powershell
-winget upgrade nginx-ui
+Stop-ScheduledTask -TaskName "Nginx UI"
+winget upgrade 0xJacky.nginx-ui
+Start-ScheduledTask -TaskName "Nginx UI"
 ```
 
-### Update all packages
-
-```powershell
-winget upgrade --all
-```
+A new version can take some time to appear in winget after its release.
 
 ## Uninstallation
 
-### Stop and Uninstall Service
-
 ```powershell
-# Stop the service first
-sc stop nginx-ui
-
-# Delete the service
-sc delete nginx-ui
-
-# Uninstall the package
-winget uninstall nginx-ui
+Stop-ScheduledTask -TaskName "Nginx UI"
+Unregister-ScheduledTask -TaskName "Nginx UI"
+winget uninstall 0xJacky.nginx-ui
 ```
 
-### Remove Configuration and Data
+The configuration and the database stay on the disk. To delete them as well:
 
 ::: warning
-
-This will permanently delete all your configurations, sites, certificates, and data. Make sure to backup any important data before proceeding.
-
+This permanently deletes the settings, the users and the database of Nginx UI. Back up what you need first.
 :::
 
 ```powershell
-# Remove configuration and data directories
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nginx-ui"
-Remove-Item -Recurse -Force "$env:PROGRAMDATA\nginx-ui"
 ```
 
 ## Troubleshooting
 
-### Port Conflicts
+| Problem | Solution |
+|---|---|
+| Nginx UI does not start | Stop the task and start Nginx UI in a PowerShell window as in step 3 of the [installation](#installation). The window shows the log |
+| Port `9000` is in use | Find the program with `netstat -ano \| findstr :9000`, or change `Port` in the `[server]` section of `app.ini` |
+| The install wizard appears again | Nginx UI was started without `-config` or with another file. See [Configuration](#configuration) |
+| Access is denied when you save or reload | Your Windows user needs write access to the Nginx directory |
 
-If you encounter port conflicts (default port is 9000), you need to modify the configuration file:
-
-1. **Edit the configuration file:**
-   ```powershell
-   notepad "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   ```
-
-2. **Change the port in the `[server]` section:**
-   ```ini
-   [server]
-   Host = 0.0.0.0
-   Port = 9001
-   RunMode = release
-   ```
-
-3. **Restart the service:**
-   ```powershell
-   Restart-Service nginx-ui
-   ```
-
-### Windows Firewall
-
-If you have issues accessing Nginx UI from other devices, you may need to configure Windows Firewall:
-
-```powershell
-# Allow Nginx UI through Windows Firewall (TCP and UDP)
-New-NetFirewallRule -DisplayName "Nginx UI TCP" -Direction Inbound -Protocol TCP -LocalPort 9000 -Action Allow
-New-NetFirewallRule -DisplayName "Nginx UI UDP" -Direction Inbound -Protocol UDP -LocalPort 9000 -Action Allow
-```
-
-### Viewing Service Logs
-
-To troubleshoot service issues, you can view logs:
-
-#### Windows Event Viewer
-
-1. Open Event Viewer (`eventvwr.msc`)
-2. Navigate to Windows Logs > Application
-3. Look for events from "nginx-ui" source
-
-#### Service Logs
-
-If Nginx UI is configured to write logs to files:
-
-```powershell
-# View log files (if configured)
-Get-Content "$env:LOCALAPPDATA\nginx-ui\logs\nginx-ui.log" -Tail 50
-```
-
-### Permission Issues
-
-If you encounter permission issues:
-
-1. **Run as Administrator:** Some operations may require administrator privileges
-2. **Check folder permissions:** Ensure Nginx UI has read/write access to its configuration and data directories
-3. **Antivirus software:** Some antivirus programs may interfere with Nginx UI operation
-
-### Service Won't Start
-
-If the service fails to start:
-
-1. **Check service status:**
-   ```powershell
-   Get-Service nginx-ui
-   ```
-
-2. **Verify configuration file exists (create if needed):**
-   ```powershell
-   Test-Path "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   # If it returns False, create the configuration directory and file first
-   ```
-
-3. **Try running manually to see error messages:**
-   ```powershell
-   nginx-ui serve -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   # Or run directly from installation directory:
-   & "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe" serve -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   ```
-
-4. **Check for port conflicts:**
-   ```powershell
-   # Check if port 9000 is already in use
-   netstat -an | findstr :9000
-   ```
-
-## Getting Help
-
-If you encounter any issues:
-
-1. Check the [official documentation](https://nginxui.com)
-2. Search for existing issues on [GitHub](https://github.com/0xJacky/nginx-ui/issues)
-3. Create a new issue if your problem isn't already reported
+For other problems, see [Troubleshooting](./troubleshooting).
 
 ## Next Steps
 
-After installation, you can:
-
-1. Access the web interface at `http://localhost:9000`
-2. Complete the initial setup wizard
-3. Start configuring your Nginx sites
-4. Explore the [configuration guides](./config-server) for advanced setups
+- [Create your first site](./first-site)
+- [Nginx proxy example](./nginx-proxy-example)
+- [Back up and restore](./backup-restore)

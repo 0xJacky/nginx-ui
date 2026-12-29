@@ -28,7 +28,7 @@ On macOS, use the existing login user that runs `brew services`; do not create a
 
 ## Step 2: SSH Target — generate the keypair via Nginx UI
 
-Open **Preferences → Nginx → Nginx Control Mode → Edit**, select **Host via SSH**, then click **Open SSH setup wizard**. Editing the control mode requires a verified two-factor session.
+Open **Preference** > **Nginx** > **Nginx Control Mode** > **Edit**, select **Host via SSH**, then click **Open SSH setup wizard**. Editing the control mode requires a verified two-factor session.
 
 The wizard has five steps: **SSH Target**, **Trust & Test**, **Detect Platform**, **Access & Install** and **Verify**. The steps below follow the same order.
 
@@ -235,7 +235,7 @@ Use **Advanced cleanup** only for `known_hosts` entries that you have verified a
 :::
 
 ::: warning `same_host` warns "remote host detected"
-Your `host_address` resolves to a different machine. SSH mode does **not** work cross-host; see [Manage Multi-Host Nginx with Cluster](manage-multi-host-nginx-with-cluster.md).
+Your `host_address` resolves to a different machine. SSH mode does **not** work cross-host; see [Manage Multi-Host Nginx with Cluster](./manage-multi-host-nginx-with-cluster).
 :::
 
 ## CLI reference
@@ -271,5 +271,5 @@ Unlike the wizard, `test` runs every check group: connection, platform, privileg
 
 ## Related docs
 
-- [Nginx configuration reference](config-nginx.md#host-ssh-control)
-- [Manage Multi-Host Nginx with Cluster](manage-multi-host-nginx-with-cluster.md)
+- [Nginx configuration reference](./config-nginx#host-ssh-control)
+- [Manage Multi-Host Nginx with Cluster](./manage-multi-host-nginx-with-cluster)

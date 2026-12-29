@@ -1,191 +1,118 @@
 # 即刻开始
 
-## 尝试一下
+本页带您从零开始，直到首次登录：
 
-您可以通过 [演示](https://demo.nginxui.com) 直接试用 Nginx UI。
+1. [选择安装方式](#installation)并安装 Nginx UI。
+2. [获取安装密钥](#getting-the-install-secret)。
+3. 在启动后 10 分钟内[完成安装向导](#finish-the-install-wizard)。
+4. 首次登录时[设置两步验证](#two-factor-authentication-on-the-first-sign-in)。
+5. [创建第一个站点](./first-site)。
 
-- 用户名：admin
-- 密码：admin
+## 尝试一下 {#try-it-now}
 
-## 使用前注意
+无需安装，您可以直接在[演示站点](https://demo.nginxui.com)中试用 Nginx UI。
 
-Nginx UI 遵循 Debian 的网页服务器配置文件标准。创建的网站配置文件将会放置于 Nginx
-配置文件夹（自动检测）下的 `sites-available` 中，启用后的网站将会创建一份配置文件软连接到 `sites-enabled`
-文件夹。您可能需要提前调整配置文件的组织方式。
+- 用户名：`admin`
+- 密码：`admin`
 
-对于非 Debian (及 Ubuntu) 系统，您可能需要将 `nginx.conf` 配置文件中的内容修改为如下所示的 Debian 风格。
+## 使用前注意 {#before-use}
+
+如果使用 Docker 镜像，请跳过本节，镜像已经按此方式配置好。
+
+Nginx UI 遵循 Debian 的目录结构：站点保存在 Nginx 配置目录下的 `sites-available` 中，启用的站点会链接到 `sites-enabled`。如果您的 `nginx.conf` 没有引用这些目录（在 Debian 和 Ubuntu 以外的系统上很常见），请在 `http` 块中添加：
 
 ```nginx
 http {
-	# ...
-	include /etc/nginx/conf.d/*.conf;
-	include /etc/nginx/sites-enabled/*;
+    # ...
+    include /etc/nginx/conf.d/*.conf;
+    include /etc/nginx/sites-enabled/*;
 }
 ```
 
-更多信息请参阅：[debian/conf/nginx.conf](https://salsa.debian.org/nginx-team/nginx/-/blob/debian/latest/debian/conf/nginx.conf#L60-L61)
+安装向导也会检查这一项，并可以为您添加。
 
-## 安装
+## 安装 {#installation}
 
-我们提供多种安装方式以满足不同需求：
+| 您的系统 | 安装方式 |
+|---|---|
+| Linux，管理主机上的 Nginx | [安装脚本](./install-script-linux) |
+| Docker，使用容器内的 Nginx | [Docker 镜像](#install-with-docker) |
+| 已安装 Homebrew 的 macOS 或 Linux | [Homebrew](./install-homebrew) |
+| Windows | [Winget](./install-winget) |
+| Kubernetes | [Helm Chart](./install-kubernetes) |
+| OpenWrt 25.12 或更高版本 | [APK 软件源](./install-openwrt) |
+| Unraid | [Community Applications 模板](./install-unraid) |
+| 其他情况 | [下载发行版](https://github.com/0xJacky/nginx-ui/releases/latest)并[直接运行可执行文件](#run-executable-directly)，或[自行构建](./build) |
 
-- **macOS/Linux**: 使用 [Homebrew](./install-homebrew) 最简单的安装方式
-- **Windows**: 使用 [Winget](./install-winget) Windows 包管理器安装
-- **Linux**: 使用 [安装脚本](./install-script-linux) 直接控制主机上的 Nginx
-- **Docker**: 通过 [Docker 安装](#使用-docker) 使用我们提供的包含 Nginx 的镜像
-- **高级用户**: 从 [最新发行版](https://github.com/0xJacky/nginx-ui/releases/latest) 下载并 [通过执行文件运行](#通过执行文件运行)，或者 [手动构建](./build)
+除 Docker 镜像外，您需要先安装好 Nginx。
 
-第一次运行 Nginx UI 时，请在浏览器中访问 `http://<your_server_ip>:<listen_port>` 完成后续配置。
-
-此外，我们提供了一个使用 Nginx 反向代理 Nginx UI 的 [示例](./nginx-proxy-example)，您可在安装完成后使用。
-
-### 获取安装 Secret
-
-首次启动时，Nginx UI 会要求输入一次性的安装 Secret，网页安装流程才能继续。
-这个 Secret 保存在与 `app.ini` 同目录下的隐藏文件 `.install_secret` 中。
-
-不同安装方式下，获取 Secret 的方式如下：
-
-- **Linux 安装脚本**：脚本会在服务启动后直接把 Secret 打印到终端。如果错过了，可以读取 `$DATA_PATH/.install_secret`，默认路径是 `/usr/local/etc/nginx-ui/.install_secret`。
-- **Homebrew**：在 `app.ini` 所在目录读取 `.install_secret`，例如 `/opt/homebrew/etc/nginx-ui/.install_secret`、`/usr/local/etc/nginx-ui/.install_secret` 或 `/home/linuxbrew/.linuxbrew/etc/nginx-ui/.install_secret`。
-- **Docker / Docker Compose**：在宿主机上映射到 `/etc/nginx-ui` 的目录中读取 `.install_secret`。如果没有挂载该目录，可以执行 `docker exec <容器名> cat /etc/nginx-ui/.install_secret`。
-- **Winget**：在 `app.ini` 所在目录读取 `.install_secret`，通常是 `%LOCALAPPDATA%\nginx-ui\.install_secret` 或 `C:\ProgramData\nginx-ui\.install_secret`。
-- **直接运行可执行文件 / 手动构建**：在通过 `-config` 指定的配置文件所在目录读取 `.install_secret`。
-
-这个 Secret 只在首次安装窗口期内有效；安装完成或超时后会被自动删除。
-
-### 首次登录时的两步验证
-
-安装向导默认开启“对所有用户强制启用 MFA”。安装完成后，首次登录会要求绑定 TOTP 验证器应用，
-并显示恢复代码，请将其保存在 Nginx UI 以外的地方。如需跳过，可以在安装向导中关闭该开关，或设置
-`NGINX_UI_AUTH_MFA_REQUIRED=false`。详见 [MFA 策略与恢复](/guide/mfa#new-installations)（英文）。
-
-## 使用 Homebrew 安装
-
-对于 macOS 和 Linux 用户，您可以使用 Homebrew 安装 Nginx UI，这是最简单的安装方式。
-
-::: tip 提示
-
-此安装方式适用于 macOS 和 Linux。对于其他操作系统，请使用其他安装方式。
-
-:::
-
-### 安装
+## 使用 Homebrew 安装 {#install-with-homebrew}
 
 ```bash
 brew install 0xjacky/tools/nginx-ui
-```
-
-### 启动服务
-
-```bash
-# 启动服务
 brew services start nginx-ui
-
-# 或者在前台运行
-nginx-ui
 ```
 
-### 停止服务
+Nginx UI 监听端口 `9000`。文件路径、更新和卸载方法参见 [使用 Homebrew 安装](./install-homebrew)。
 
-```bash
-brew services stop nginx-ui
-```
+## 使用 Docker {#install-with-docker}
 
-### 升级
-
-```bash
-brew upgrade nginx-ui
-```
-
-### 卸载
-
-```bash
-# 首先停止服务
-brew services stop nginx-ui
-
-# 卸载软件包
-brew uninstall nginx-ui
-
-# 可选：移除 tap
-brew untap 0xjacky/tools
-```
-
-::: warning 警告
-
-卸载后，配置文件和数据将保留在：
-- **macOS**: `~/Library/Application Support/nginx-ui/`
-- **Linux**: `~/.local/share/nginx-ui/` 或 `~/.config/nginx-ui/`
-
-如果您想要完全删除所有数据，请手动删除这些目录。
-
-:::
-
-## 使用 Docker
-
-您可以在 docker 中使用我们提供的 `uozi/nginx-ui:latest` [镜像](https://hub.docker.com/r/uozi/nginx-ui)
-，此镜像基于 `nginx:latest` 构建。您可以直接将其监听到 80 和 443 端口以取代宿主机上的 Nginx。
+镜像 [uozi/nginx-ui](https://hub.docker.com/r/uozi/nginx-ui) 基于 Nginx 官方镜像构建，包含 Nginx 和 Nginx UI，可以取代宿主机上的 Nginx。
 
 ::: tip 提示
-
-官方 Docker 镜像监听容器的 `80` 和 `443` 端口。
-对容器 `80` 端口的请求会被反向代理到 `127.0.0.1:9000` 上的 Nginx UI 后端。
-请通过映射到容器 `80` 端口的宿主机端口访问 Nginx UI。
-首次使用时，映射到 `/etc/nginx` 的目录必须为空文件夹。
-如果你想要托管静态文件，可以直接将文件夹映射入容器中。
-
+如需管理宿主机上的 Nginx，请使用[安装脚本](./install-script-linux)，或参照[在 Docker 中管理宿主机 Nginx](./manage-host-nginx-from-docker) 让容器连接宿主机。
 :::
 
-::: warning 警告
-
-如果您想要管理主机上的 Nginx，请选择其他安装方式。
-如果您在使用 Linux，我们建议使用 [安装脚本](./install-script-linux) 安装。
-
-:::
-
-### Docker 部署示例
+### Docker 部署示例 {#docker-deploy-example}
 
 ```bash
 docker run -dit \
   --name=nginx-ui \
   --restart=always \
-  -e TZ=Asia/Shanghai \
-  -v /mnt/user/appdata/nginx:/etc/nginx \
-  -v /mnt/user/appdata/nginx-ui:/etc/nginx-ui \
+  -e TZ=Etc/UTC \
+  -v /srv/nginx:/etc/nginx \
+  -v /srv/nginx-ui:/etc/nginx-ui \
   -v /var/www:/var/www \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -p 8080:80 -p 8443:443 \
   uozi/nginx-ui:latest
 ```
 
-在这个示例中，容器的`80`端口和`443`端口分别映射到主机的`8080`端口和`8443`端口。
-您需要访问`http://<your_server_ip>:8080`来访问 Nginx UI。
+打开 `http://<your_server_ip>:8080`。容器内的 Nginx 监听 `80` 和 `443` 端口，并把 `80` 端口的请求转发给 Nginx UI。如需让它在标准端口上提供站点服务，请改为映射 `80:80` 和 `443:443`。
 
-镜像内置了官方 DNS-01 插件，首次启动时会自动安装。已安装的插件保存在 `/etc/nginx-ui/plugins` 中，因此请像示例中那样把 `/etc/nginx-ui` 挂载为卷。详见 [升级到 v3](./upgrade-v3.md)。
+| 挂载 | 用途 |
+|---|---|
+| `/etc/nginx` | Nginx 配置。首次启动时该目录必须为空，容器才能写入初始配置 |
+| `/etc/nginx-ui` | `app.ini`、数据库、安装密钥和插件。请务必保存在卷上 |
+| `/var/www` | 站点的静态文件 |
+| `/var/run/docker.sock` | 用于升级 Nginx UI 自身的容器，以及控制另一个容器中的 Nginx |
 
-## 通过执行文件运行
+::: warning 警告
+能够访问 Docker Socket 等同于拥有宿主机的 root 权限。如果不需要这些功能，请去掉该挂载并添加 `-e NGINX_UI_IGNORE_DOCKER_SOCKET=true`。没有此变量时，缺少 Socket 会导致系统检查失败，安装向导无法继续。
+:::
 
-不建议直接运行 Nginx UI 可执行文件用于非测试目的。
-我们建议在 Linux 上将其配置为守护进程或使用 [安装脚本](./install-script-linux)。
+镜像内置了官方 DNS-01 插件，首次启动时会自动安装。
 
-### 配置
+## 通过执行文件运行 {#run-executable-directly}
+
+手动运行可执行文件仅适用于测试。长期使用时，请将其设置为服务，或使用[安装脚本](./install-script-linux)。
+
+### 配置 {#config}
 
 ```shell
-echo '[server]\nPort = 9000' > app.ini
+printf '[server]\nPort = 9000\n' > app.ini
 ```
 
 ::: tip 提示
-
-在没有 `app.ini` 时服务器仍然可以启动，它将默认侦听端口 `9000`。
-
+没有 `app.ini` 时 Nginx UI 也能启动，此时它监听端口 `9000` 并创建该文件。
 :::
 
-### 运行
+### 运行 {#run}
 
 ::: code-group
 
 ```shell [终端]
-nginx-ui -config app.ini
+./nginx-ui -config app.ini
 ```
 
 ```shell [后台]
@@ -194,13 +121,12 @@ nohup ./nginx-ui -config app.ini -pidfile nginx-ui.pid &
 
 :::
 
-
-### 停止
+### 停止 {#stop}
 
 ::: code-group
 
 ```shell [终端]
-^C   # 按住 Ctrl+C
+^C   # Ctrl+C
 ```
 
 ```shell [后台]
@@ -208,3 +134,40 @@ kill -TERM "$(cat nginx-ui.pid)"
 ```
 
 :::
+
+## 获取安装密钥 {#getting-the-install-secret}
+
+安装向导会要求输入一次性密钥，以确保只有能访问服务器的人才能完成安装。安装完成之前，Nginx UI 每次启动都会生成新的密钥，并保存在 `app.ini` 同目录下的 `.install_secret` 中。
+
+| 安装方式 | 查看位置 |
+|---|---|
+| Linux 安装脚本 | 脚本结束时会打印。之后可查看 `/usr/local/etc/nginx-ui/.install_secret`，如果设置了 `DATA_PATH`，则为 `$DATA_PATH/.install_secret` |
+| Homebrew | `$(brew --prefix)/etc/nginx-ui/.install_secret` |
+| Docker | `docker exec <容器名> cat /etc/nginx-ui/.install_secret`，或挂载到 `/etc/nginx-ui` 的目录 |
+| Winget 和可执行文件 | Nginx UI 所用 `app.ini` 所在的目录 |
+
+Nginx UI 也会把密钥写入日志，例如可以用 `docker logs <容器名>` 查看。
+
+密钥在启动后 10 分钟内有效。超时后安装向导会被锁定，重启 Nginx UI 即可获得新的密钥。
+
+## 完成安装向导 {#finish-the-install-wizard}
+
+1. 在浏览器中打开 `http://<your_server_ip>:<port>`。端口为 `9000`，使用 Docker 时为您映射的端口。
+2. 输入 **安装密钥**，点击 **验证密钥**。
+3. 查看 **系统检查**。对于红色的项目，点击旁边的 **尝试修复**。如果没有该按钮，请参阅[故障排查](./troubleshooting#self-check)。黄色的项目不影响安装。
+4. 点击 **下一步**。
+5. 在 **新安装** 中填写邮箱、用户名和密码。邮箱用于在证书颁发机构注册。如需将已有实例迁移到这台服务器，请改用 **从备份还原**。
+6. 点击 **安装**，随后会打开登录页。
+
+## 首次登录时的两步验证 {#two-factor-authentication-on-the-first-sign-in}
+
+安装向导默认开启 **对所有用户强制启用 MFA**。首次登录时，请绑定验证器应用，并把恢复代码保存在 Nginx UI 以外的地方。
+
+如需跳过，可以在向导中关闭该开关，或在首次启动前设置 `NGINX_UI_AUTH_MFA_REQUIRED=false`。参见 [MFA 策略与恢复](./mfa#new-installations)。
+
+## 后续步骤 {#next-steps}
+
+- [创建第一个站点](./first-site)并配置证书。
+- [为 Nginx UI 配置 HTTPS](./nginx-proxy-example)，并限制可以访问它的人。
+- [备份](./backup-restore)配置。
+- [添加用户](./users)或[连接更多服务器](./nodes-and-namespaces)。

@@ -2,7 +2,9 @@
 
 - 版本：`>= v3.0.0`
 
-插件为 Nginx UI 增加能力，例如 DNS-01 证书所需的 DNS 服务商。插件在 **系统 > 插件** 中管理，本节的选项显示在 **偏好设置 > 插件** 中。如何编写插件，请参阅 [插件开发指南](/zh_CN/plugin/overview)。
+插件为 Nginx UI 增加能力，例如 DNS-01 证书所需的 DNS 服务商。插件在 **系统 > 插件** 中管理，本节的选项显示在 **偏好设置 > 插件** 中。安装和管理插件的步骤，请参阅[插件](./plugins)。如何编写插件，请参阅[插件开发指南](/zh_CN/plugin/overview)。
+
+<span id="installing-plugins"></span>
 
 ## 安装插件
 
@@ -23,7 +25,9 @@
 | `community` | 插件作者 | 开启 [AllowCommunityPlugins](#allowcommunityplugins) 时，确认后安装 |
 | `unsigned` | 无签名或未知密钥 | 仅在 [DeveloperMode](#developermode) 下可以安装 |
 
-插件运行前会列出它申请的权限，在你批准之前一直保持停用。详见 [签名与信任](/zh_CN/plugin/signing)。
+安装对话框会列出插件申请的权限，安装即表示批准。之后的版本如果申请更多权限，会保持停用，直到您批准。详见 [签名与信任](/zh_CN/plugin/signing)。
+
+<span id="marketplace-requests"></span>
 
 ## 插件市场请求
 
@@ -65,6 +69,8 @@
 
 `nginx-ui plugin fetch` 和 `nginx-ui plugin marketplace list` 命令在每次运行时都会访问目录，与答复无关：运行命令本身就是发起请求。
 
+<span id="dns-01-plugin"></span>
+
 ## DNS-01 插件
 
 从 v3.0.0 起，DNS-01 证书使用的 DNS 服务商不再内置在 Nginx UI 中，而是由官方插件 `com.nginxui.dns01` 提供，安装后约占用 60 MB。
@@ -74,6 +80,8 @@
 只有在[允许插件市场请求](#插件市场请求)时才会使用插件市场。在尚无人答复的新安装实例上，或插件市场已关闭时，不会下载该插件：证书页面会提示 DNS-01 插件缺失，从那里安装时会先询问是否允许。
 
 卸载该插件后，除非仍有证书需要 DNS-01，否则不会被重新安装。
+
+<span id="recursive-dns-servers"></span>
 
 ### 递归 DNS 服务器
 

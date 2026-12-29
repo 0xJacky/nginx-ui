@@ -110,12 +110,12 @@ or while the checker is off).
 |---|---|
 | `name` | 1–40 chars, `[a-z0-9-]`, starts and ends with a letter or digit; unique across owners |
 | `owner` | 1–64 chars, `[A-Za-z0-9._-]` |
-| `hosts` | at least one; DNS names (IDN allowed, stored as given and rendered as punycode); `*.` wildcards only with `tls.mode` `cert` or `none` or a `dns01` challenge; a host may belong to one ingress only |
+| `hosts` | at least one; DNS names (IDN allowed, stored as given and rendered as punycode) with at least two labels, no IP addresses; `*.` wildcards only with `tls.mode` `cert` or `none` or a `dns01` challenge; a host may belong to one ingress only |
 | `backends[].name` | 1–16 chars, `[a-z0-9-]`; unique in the ingress |
 | `backends[].lb` | `round_robin` (default), `least_conn`, `ip_hash` |
-| `backends[].keepalive` | idle connections each nginx worker keeps to the backend; `0` (default) leaves the nginx default. Websocket routes reuse them for plain requests too |
-| `backends[].servers[].address` | `host:port` with an IP host inside `[ingress] AllowedBackends` (default `127.0.0.1/32`, `::1/128`) (any port); at least one server per backend |
-| `routes[].path_prefix` | starts with `/`, no spaces, `;`, `{`, `}`, quotes, control characters or `#`; unique in the ingress; longest prefix wins |
+| `backends[].keepalive` | idle connections each nginx worker keeps to the backend, at most 10000; `0` (default) leaves the nginx default. Websocket routes reuse them for plain requests too |
+| `backends[].servers[].address` | `host:port` with an IP host inside [`AllowedBackends`](./config-ingress#allowedbackends) (default `127.0.0.1/32`, `::1/128`) (any port); at least one server per backend |
+| `routes[].path_prefix` | starts with `/`, no spaces, `;`, `{`, `}`, quotes, backslashes, control characters or `#`; not below `/.well-known/acme-challenge`; unique in the ingress; longest prefix wins |
 | `routes[].backend` | names a backend of the ingress |
 | timeouts | nginx time values (`60s`, `5m`) |
 | sizes | nginx sizes (`0`, `512k`, `64m`, `1g`) |
@@ -124,7 +124,10 @@ or while the checker is off).
 | `tls.challenge` | `http01` (default) or `dns01` (needs `dns_credential_id`) |
 | `tls.key_type` | as in certificate issuance (`2048`, `3072`, `4096`, `P256`, `P384`); default `2048` |
 | `policy.rate_limit` | per client address; `rps` 1–10000, `burst` 0–100000 |
-| `policy.extra_headers` | header names `[A-Za-z0-9-]`, values without `;`, `{`, `}`, quotes, control characters |
+| `policy.extra_headers` | request headers sent to the backend: names `[A-Za-z0-9-]`, values without `;`, `{`, `}`, quotes, backslashes, control characters. `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `Upgrade` and `Connection` are set by the ingress itself and refused |
+
+`backup` servers cannot be used with `ip_hash`. An ingress has at most 100 hosts, 32 backends with 64 servers each,
+100 routes, 32 extra headers, and 256 entries per `allow_cidrs`.
 
 ## Generated files
 
@@ -316,7 +319,7 @@ pass starts one.
 - `none`: HTTP only.
 
 A reconcile pass runs one minute after Nginx UI starts, whatever the
-interval, and then every `[ingress] ReconcileIntervalMinutes` (default 5).
+interval, and then every [`ReconcileIntervalMinutes`](./config-ingress#reconcileintervalminutes) (default 5).
 It rewrites generated files whose content no longer matches the spec,
 refreshes `cert_not_after` and the server health, and resumes certificate
 issuance. A successful apply also refreshes the health of the ingresses it
@@ -330,7 +333,7 @@ plus how many are drained with `down`; grey until the checker has a result,
 since an unchecked server is not counted as unhealthy) and the applied generation against the
 latest one (`gen 2/3` means generation 3 is still waiting to be applied).
 Filter by owner, or search by name, host or external ID. The list refreshes
-itself every few seconds while the page is open.
+itself every 10 seconds while the page is open.
 
 The detail drawer shows the spec in readable form (hosts, backends with each
 server's health, **No Data** while unchecked, routes, TLS and policy), the conditions with their reasons
@@ -362,11 +365,8 @@ AllowedBackends = ::1/128
 ReconcileIntervalMinutes = 5
 ```
 
-`AllowedBackends` lists the CIDRs or addresses backend servers may point to;
-any port on those addresses is allowed. It is a protected setting: it can only
-be changed in `app.ini` or the environment
-(`NGINX_UI_INGRESS_ALLOWED_BACKENDS`), not through the API. Leaving it out
-or empty (`AllowedBackends =`) gives the default.
+`AllowedBackends` limits the addresses backend servers may point to. `ReconcileIntervalMinutes` sets how often drifted
+files are rewritten. See [Ingress settings](./config-ingress).
 
 ## Errors
 
@@ -384,7 +384,7 @@ Scope `ingress`:
 | 40002 | 400 | invalid owner |
 | 40003 | 400 | invalid host |
 | 40004 | 400 | invalid backend |
-| 40005 | 400 | backend server outside the allowed addresses or ports |
+| 40005 | 400 | backend server outside the [allowed addresses](./config-ingress#allowedbackends) |
 | 40006 | 400 | invalid route |
 | 40007 | 400 | invalid tls |
 | 40008 | 400 | invalid policy |
