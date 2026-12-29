@@ -146,6 +146,28 @@ func TestSimpleUserAgentParser_Parse(t *testing.T) {
 				DeviceType: "Mobile",
 			},
 		},
+		{
+			name:      "Chrome on Chrome OS",
+			userAgent: "Mozilla/5.0 (X11; CrOS aarch64 15917.71.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.6533.132 Safari/537.36",
+			expectedInfo: UserAgentInfo{
+				Browser:    "Chrome",
+				BrowserVer: "127.0",
+				OS:         "Chrome OS",
+				OSVersion:  "15917.71",
+				DeviceType: "Desktop",
+			},
+		},
+		{
+			name:      "Linux user agent naming Microsoft",
+			userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 MicrosoftPreview",
+			expectedInfo: UserAgentInfo{
+				Browser:    "Chrome",
+				BrowserVer: "120.0",
+				OS:         "Linux",
+				OSVersion:  "",
+				DeviceType: "Desktop",
+			},
+		},
 	}
 
 	for _, tc := range testCases {
