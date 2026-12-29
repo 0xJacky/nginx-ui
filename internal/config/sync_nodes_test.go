@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -48,9 +49,21 @@ func setupSyncNodesTest(t *testing.T) string {
 	require.NoError(t, err)
 	pool.SetMaxOpenConns(1)
 	require.NoError(t, database.AutoMigrate(&model.Config{}, &model.Node{}, &model.Notification{}, &model.ExternalNotify{}))
+	// A sync goes on after it stored its notification: it looks up the external
+	// notifiers in the database of the test, which the cleanup below replaces.
+	var delivered atomic.Int64
+	require.NoError(t, database.Callback().Query().After("gorm:query").Register("test:delivered", func(tx *gorm.DB) {
+		if tx.Statement.Table == "external_notifies" {
+			delivered.Add(1)
+		}
+	}))
 	model.Use(database)
 	query.SetDefault(database)
 	t.Cleanup(func() {
+		require.Eventually(t, func() bool {
+			var stored int64
+			return database.Model(&model.Notification{}).Count(&stored).Error == nil && delivered.Load() >= stored
+		}, 5*time.Second, 5*time.Millisecond, "a sync is still running")
 		model.Use(originalDB)
 		if originalQueryDB != nil {
 			query.SetDefault(originalQueryDB)
