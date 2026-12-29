@@ -86,6 +86,45 @@ func TestTelegramNotifierSendsMessageToConfiguredTopic(t *testing.T) {
 	}
 }
 
+func TestTelegramNotifierEscapesHTMLInText(t *testing.T) {
+	originalFactory := newTelegramHTTPClient
+	t.Cleanup(func() { newTelegramHTTPClient = originalFactory })
+
+	var sentText string
+	newTelegramHTTPClient = func(_ string) (*http.Client, error) {
+		return &http.Client{Transport: telegramRoundTripFunc(
+			func(request *http.Request) (*http.Response, error) {
+				if err := request.ParseForm(); err != nil {
+					t.Fatalf("ParseForm() error = %v", err)
+				}
+				sentText = request.PostForm.Get("text")
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(strings.NewReader(`{"ok":true,"result":{}}`)),
+					Header:     make(http.Header),
+				}, nil
+			},
+		)}, nil
+	}
+
+	message := &ExternalMessage{Notification: &model.Notification{
+		Title:   "Sync Certificate & Key Error",
+		Content: "invalid character '<' looking for beginning of value",
+	}}
+	err := message.SendWithConfigContext(context.Background(), "telegram", "en", map[string]string{
+		"bot_token": "123456:test-token",
+		"chat_id":   "-1001234567890",
+	})
+	if err != nil {
+		t.Fatalf("SendWithConfigContext() error = %v", err)
+	}
+
+	want := "Sync Certificate &amp; Key Error\ninvalid character &#39;&lt;&#39; looking for beginning of value"
+	if sentText != want {
+		t.Fatalf("text = %q, want %q", sentText, want)
+	}
+}
+
 func TestTelegramNotifierRejectsInvalidMessageThreadID(t *testing.T) {
 	message := &ExternalMessage{Notification: &model.Notification{}}
 	err := message.SendWithConfig("telegram", "en", map[string]string{
