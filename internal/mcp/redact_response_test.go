@@ -113,3 +113,18 @@ func TestRedactEvent(t *testing.T) {
 	assert.Contains(t, progress, "EOF")
 	assert.Equal(t, "null", redactText(t, `null`, RedactEvent))
 }
+
+func TestStatusTextsFor(t *testing.T) {
+	const text = `Get "https://u:MARK@feed.example/list": EOF`
+	answer := map[string]any{"name": text, "id": uint64(1<<63 + 1), "items": []any{
+		map[string]any{"last_message": text, "last": map[string]any{"message": text, "last_error": "timed out", "error": ""}},
+	}}
+	assert.Equal(t, answer, StatusTextsFor(false, answer))
+
+	const short = `Get "https://feed.example": EOF`
+	assert.Equal(t, map[string]any{"name": text, "id": json.Number("9223372036854775809"), "items": []any{
+		map[string]any{"last_message": short, "last": map[string]any{"message": short, "last_error": "timed out", "error": ""}},
+	}}, StatusTextsFor(true, answer))
+	assert.Contains(t, answer["items"].([]any)[0].(map[string]any)["last_message"], "MARK", "the answer itself stays")
+	assert.Nil(t, StatusTextsFor(true, make(chan int)))
+}

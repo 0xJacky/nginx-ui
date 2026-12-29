@@ -93,10 +93,10 @@ func GetSocketList(c *gin.Context) {
 		return result[i].Socket < result[j].Socket
 	})
 
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), gin.H{
 		"data":                        result,
 		"global_health_check_enabled": settings.UpstreamCheckSettings.Enabled,
-	})
+	}))
 }
 
 func GetHealthCheckStatus(c *gin.Context) {

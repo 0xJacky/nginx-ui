@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/0xJacky/Nginx-UI/internal/clustersync"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
@@ -74,7 +75,7 @@ func GetSyncTask(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, task)
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), task))
 }
 
 // UpsertNamespace is the receiving end of namespace replication. It creates the

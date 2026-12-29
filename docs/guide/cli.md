@@ -51,6 +51,11 @@ with an unescaped `/`, `?` or `#`. Other addresses are shown in full, unless an
   and CA address of an ACME account, the S3 endpoint of an automatic backup, and
   plugin catalogs, also where an error or a notification quotes one. An error
   about an address that is not a valid URL says only that.
+- The same goes for an address in the status messages of plugins,
+  synchronizations and checks: the last message of a blocklist source or an
+  upstream discovery, the message of a certificate deployment, the last error of
+  a plugin or of DDNS, the results of a synchronization with other nodes, and the
+  message of an upstream check.
 - A plugin catalog with a hidden part ends in a short mark, such as
   `#1f0c9ab24d7e`, that tells it apart from a similar one. Send the address back
   as you received it in the `source` parameter of the plugin marketplace. The

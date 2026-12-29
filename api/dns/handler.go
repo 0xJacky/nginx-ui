@@ -36,9 +36,15 @@ func ListDomains(c *gin.Context) {
 // redactDomainCredential hides the preloaded provider credential values from
 // read-only service tokens. Both maps are redacted because several providers
 // keep secrets such as session tokens among their optional settings. The
-// credential's name, provider and the setting keys stay readable.
+// credential's name, provider and the setting keys stay readable. The addresses
+// in the last DDNS error are shown in short form.
 func redactDomainCredential(domain *model.DnsDomain) model.DnsDomain {
 	redacted := *domain
+	if domain.DDNSConfig != nil {
+		ddns := *domain.DDNSConfig
+		ddns.LastError = internalmcp.RedactAddressesInText(ddns.LastError)
+		redacted.DDNSConfig = &ddns
+	}
 	if domain.DnsCredential == nil || domain.DnsCredential.Config == nil ||
 		domain.DnsCredential.Config.Configuration == nil {
 		return redacted
@@ -272,7 +278,7 @@ func GetDDNSConfig(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, toDDNSResponse(cfg))
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), toDDNSResponse(cfg)))
 }
 
 // ListDDNSConfig returns DDNS overview for all domains.
@@ -316,9 +322,9 @@ func ListDDNSConfig(c *gin.Context) {
 		items = append(items, item)
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), gin.H{
 		"data": items,
-	})
+	}))
 }
 
 // UpdateDDNSConfig updates DDNS settings for a domain and restarts its schedule.

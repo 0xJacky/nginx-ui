@@ -69,7 +69,7 @@ var (
 	results     = func() map[string]*upstream.Status { return upstream.GetUpstreamService().GetAvailabilityMap() }
 )
 
-func handleUpstreamStatus(_ context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
+func handleUpstreamStatus(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
 	args := request.GetArguments()
 	filter := strings.ToLower(strings.TrimSpace(mcp.GetString(args, "filter")))
 	matches := func(parts ...string) bool {
@@ -80,6 +80,14 @@ func handleUpstreamStatus(_ context.Context, request mcpgo.CallToolRequest) (*mc
 		checkNow()
 	}
 	statuses := results()
+	if mcp.IsReadOnlyServiceTokenContext(ctx) {
+		// What a probe reports can quote an address.
+		for _, status := range statuses {
+			if status != nil {
+				status.Message = mcp.RedactAddressesInText(status.Message)
+			}
+		}
+	}
 
 	inGroup := make(map[string]bool)
 	groups := make([]groupView, 0)
