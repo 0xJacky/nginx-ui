@@ -173,7 +173,14 @@ func once(fired map[string]int64, rule string, minute int64) bool {
 func (d *Detector) Inspect(ev *Event) Result {
 	findings := matchSignatures(ev)
 	findings = append(findings, matchProtocol(ev)...)
+	return d.inspect(ev, findings, false)
+}
 
+func (d *Detector) inspectForwarded(ev *Event, findings []Finding) Result {
+	return d.inspect(ev, append([]Finding(nil), findings...), true)
+}
+
+func (d *Detector) inspect(ev *Event, findings []Finding, forwarded bool) Result {
 	now := ev.Time
 	minute := now.Unix() / 60
 
@@ -241,6 +248,17 @@ func (d *Detector) Inspect(ev *Event) Result {
 	}
 	if len(w.hosts) > Thresholds.Hosts && once(p.fired, "host_enumeration", minute) {
 		findings = append(findings, Finding{Rule: "host_enumeration", Category: CategoryScanner, Severity: SeverityMedium, Title: "Many hosts from one client"})
+	}
+	if forwarded {
+		seen := make(map[string]bool, len(findings))
+		unique := findings[:0]
+		for _, finding := range findings {
+			if !seen[finding.Rule] {
+				seen[finding.Rule] = true
+				unique = append(unique, finding)
+			}
+		}
+		findings = unique
 	}
 	if ev.Status >= 500 {
 		p.Errors++

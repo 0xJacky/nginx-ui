@@ -14,6 +14,31 @@ a few `send() failed (111: Connection refused)` lines; they stop once it is runn
 Turn inspection off before you uninstall Nginx UI or go back to a version without it: nothing else removes the
 `access_log` lines, and Nginx would log such an error for every request.
 
+## Cluster forwarding
+
+Sites and streams synchronized to nodes can be inspected on the controller. Before synchronizing an inspected
+configuration, the controller prepares an inspection receiver and the appropriate log format on each node.
+Nodes buffer redacted events in a local SQLite queue; the controller pulls and acknowledges batches and ignores
+retries already committed to its database. When the controller is offline, nodes retain the queue and send it
+after it returns.
+
+All nodes must run a version supporting cluster inspection. The controller's inspection listen address must
+resolve to a fixed loopback IP and port, and that same address must be available to Nginx UI and Nginx on every
+node. Local inspection must be disabled on a forwarding node; a node can forward to only one controller and
+receiver address. The node uses its own inspection capture settings and performs detection before redacting
+and buffering events. Its client scores are therefore node-local.
+
+Before adding synchronization to an already inspected local site or stream, turn inspection off, configure the
+nodes, and then turn inspection on again. This replaces its copied local access logs with an include generated
+separately on each node.
+
+Forwarding ownership and the receiver address remain configured on a node after inspection is disabled. A node
+cannot currently be reassigned to another controller or receiver address through the interface.
+
+The queue has a 512 MiB payload limit. If it fills or cannot be written, new events are dropped and the node
+logs the error; UDP can also lose events before they reach the queue. Recent forwarded events update the
+controller's live client profiles; events delayed by more than a minute do not trigger automatic blocking.
+
 [Read-only users](./user-roles) and access tokens without a write scope see totals, trends, clients, blocks and the rankings
 of hosts, countries, status codes and the like. Single requests, findings, exports, and everything about paths and user
 agents, as a ranking or as a filter, are for administrators only.

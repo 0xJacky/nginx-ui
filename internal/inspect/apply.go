@@ -21,6 +21,7 @@ const (
 	markerCopy = "# nginx-ui inspect: inherited, removed with inspection: "
 	// markerInherited is what earlier builds wrote.
 	markerInherited = "# nginx-ui inspect: inherited access_log, removed with inspection"
+	markerInclude   = "# nginx-ui inspect: inherited include, removed with inspection"
 	// markerOff precedes an inspection log that replaced "access_log off",
 	// which would cancel every access_log of the block, the inspection log
 	// included. The server still writes no file. When it ends with a
@@ -206,7 +207,11 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 		default:
 			lines := make([]string, 0, 2*len(inherited)+1)
 			for _, log := range inherited {
-				lines = append(lines, markerCopy+log, log)
+				if log == IncludeDirective(HTTPInheritedFile) || log == IncludeDirective(StreamInheritedFile) {
+					lines = append(lines, markerInclude, log)
+				} else {
+					lines = append(lines, markerCopy+log, log)
+				}
 			}
 			lines = append(lines, directive)
 			updated = textedit.InsertLines(updated, server, false, anchorOf(server), lines)
@@ -276,9 +281,12 @@ type replacement struct {
 
 func removeFromServer(content string, server *textedit.Statement) string {
 	var logs []*textedit.Statement
+	var includes []*textedit.Statement
 	textedit.Walk(server.Children, func(st *textedit.Statement) {
 		if st.Name == "access_log" {
 			logs = append(logs, st)
+		} else if st.Name == "include" {
+			includes = append(includes, st)
 		}
 	})
 	gone := map[*textedit.Statement]bool{}
@@ -291,6 +299,13 @@ func removeFromServer(content string, server *textedit.Statement) string {
 		marker := textedit.Span{Start: server.BodyStart + m[2], End: server.BodyStart + m[3]}
 		text := content[marker.Start:marker.End]
 		switch {
+		case text == markerInclude:
+			removed = append(removed, marker)
+			include := logBelow(content, marker, includes)
+			if include != nil && directlyBelow(content, marker, include) && len(include.Args) == 1 &&
+				(include.Args[0] == HTTPInheritedFile || include.Args[0] == StreamInheritedFile) {
+				removed = append(removed, textedit.Span{Start: include.Start, End: include.End})
+			}
 		case text == markerInherited || strings.HasPrefix(text, markerCopy):
 			removed = append(removed, marker)
 			log := logBelow(content, marker, logs)

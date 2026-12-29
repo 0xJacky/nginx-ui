@@ -61,6 +61,20 @@ func newConfigBatchItem(name string, files []ConfigFile, overwrite, blocking boo
 		name:     name,
 		blocking: blocking,
 		pushOutcome: func(ctx context.Context, node nodeRef) (outcome, error) {
+			for _, file := range files {
+				targets, err := inspectionTargets(file.Content)
+				if err != nil {
+					return outcome{}, err
+				}
+				if len(targets) > 0 {
+					if node.node == nil {
+						return outcome{}, errors.New("inspection destination is unavailable")
+					}
+					if err := PrepareInspection(ctx, node.node, file.Content); err != nil {
+						return outcome{}, err
+					}
+				}
+			}
 			if slugs := passwordFileSlugs(files); len(slugs) > 0 {
 				return pushBatchWithPasswordFiles(ctx, node, files, slugs, overwrite)
 			}
@@ -198,6 +212,9 @@ func siteItem(name, content, namespace, postAction string, enabled, overwrite bo
 		kind: KindSite,
 		name: name,
 		push: func(ctx context.Context, node nodeRef) error {
+			if err := prepareNodeInspection(ctx, node, content); err != nil {
+				return err
+			}
 			payload := sitePayload{
 				Content:    content,
 				Overwrite:  overwrite,
@@ -223,6 +240,9 @@ func streamItem(name, content, namespace, postAction string, enabled, overwrite 
 		kind: KindStream,
 		name: name,
 		push: func(ctx context.Context, node nodeRef) error {
+			if err := prepareNodeInspection(ctx, node, content); err != nil {
+				return err
+			}
 			payload := sitePayload{
 				Content:    content,
 				Overwrite:  overwrite,

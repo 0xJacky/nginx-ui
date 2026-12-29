@@ -36,6 +36,8 @@ var guardedReads = []string{
 	// Shows assistant conversations.
 	"GET /api/llm_sessions",
 	"GET /api/llm_sessions/:session_id",
+	// Only the authenticated controller may read its forwarding queue.
+	"GET /api/node/inspect/queue",
 }
 
 const guardProbeHeader = "X-Test-Guard-Probe"

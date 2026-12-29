@@ -65,6 +65,16 @@ func TestSignaturesMatchAttacks(t *testing.T) {
 	}
 }
 
+func TestForwardedFindingsUpdateClientProfile(t *testing.T) {
+	d := NewDetector(0)
+	ev := request(nil)
+	finding := Finding{Rule: "sqli", Category: CategoryInjection, Severity: SeverityHigh}
+	result := d.inspectForwarded(ev, []Finding{finding})
+	if len(result.Findings) != 1 || result.Score != SeverityHigh.Weight() {
+		t.Fatalf("forwarded result: %+v", result)
+	}
+}
+
 func TestSignaturesIgnoreOrdinaryTraffic(t *testing.T) {
 	d := NewDetector(0)
 	for _, mod := range []func(*Event){

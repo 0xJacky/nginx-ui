@@ -213,6 +213,11 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving stream to remote node: stream=%q node=%q post_action=%q", name, node.Name, postSyncAction)
+			if err := clustersync.PrepareInspection(ctx, node, content); err != nil {
+				logger.Error(err)
+				notification.Error("Save Remote Stream Error", err.Error(), nil)
+				return
+			}
 			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "", map[string]interface{}{
 				"content":     content,
 				"overwrite":   true,

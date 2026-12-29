@@ -97,6 +97,38 @@ func TestApplyKeepsLoggingOffAtTheHTTPLevel(t *testing.T) {
 	}
 }
 
+func TestApplySyncedInheritedLogs(t *testing.T) {
+	for _, c := range []struct {
+		name, file, format string
+	}{
+		{"http", HTTPInheritedFile, HTTPFormatName},
+		{"stream", StreamInheritedFile, StreamFormatName},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			original := "server {\n    listen 80;\n}\n"
+			include := IncludeDirective(c.file)
+			directive := AccessLogDirective("127.0.0.1:51400", c.format)
+			enabled, changed, err := ApplyToContent(original, directive, []string{include}, true)
+			if err != nil || !changed || !strings.Contains(enabled, markerInclude+"\n    "+include) {
+				t.Fatalf("enable: changed=%v err=%v\n%s", changed, err, enabled)
+			}
+			again, changed, err := ApplyToContent(enabled, directive, []string{include}, true)
+			if err != nil || changed || again != enabled {
+				t.Fatalf("enable again: changed=%v err=%v\n%s", changed, err, again)
+			}
+			disabled, changed, err := ApplyToContent(enabled, directive, nil, false)
+			if err != nil || !changed || disabled != original {
+				t.Fatalf("disable: changed=%v err=%v\n%s", changed, err, disabled)
+			}
+			edited := strings.Replace(enabled, include, "include custom.conf;", 1)
+			disabled, _, err = ApplyToContent(edited, directive, nil, false)
+			if err != nil || !strings.Contains(disabled, "include custom.conf;") {
+				t.Fatalf("edited include was removed: %v\n%s", err, disabled)
+			}
+		})
+	}
+}
+
 func TestApplyNeedsAServer(t *testing.T) {
 	if _, _, err := ApplyToContent("upstream app { server 127.0.0.1:8080; }\n", testDirective, nil, true); err != ErrNoServerBlock {
 		t.Fatalf("err = %v", err)

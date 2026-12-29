@@ -163,6 +163,7 @@ func InitRouter() {
 // remote node is handled here and refused rather than forwarded.
 var NodeRouters = []func(*gin.RouterGroup){
 	cluster.InitNodeRouter,
+	inspect.InitNodeRouter,
 }
 
 // ProxiedRouters are mounted behind AuthRequired and Proxy, so a request that

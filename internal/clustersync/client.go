@@ -21,6 +21,7 @@ type nodeRef struct {
 	id     uint64
 	name   string
 	client *resty.Client
+	node   *model.Node
 }
 
 func newNodeRef(node *model.Node) nodeRef {
@@ -28,7 +29,7 @@ func newNodeRef(node *model.Node) nodeRef {
 	client.SetBaseURL(node.URL)
 	client.SetTimeout(requestTimeout)
 
-	return nodeRef{id: node.ID, name: node.Name, client: client}
+	return nodeRef{id: node.ID, name: node.Name, client: client, node: node}
 }
 
 // resolveNodes loads the enabled nodes for the given ids, preserving the caller

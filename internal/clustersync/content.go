@@ -130,6 +130,11 @@ func CollectConfigFilesReport(root string) ([]ConfigFile, []SkippedFile, error) 
 		if relativeDir == "." {
 			relativeDir = ""
 		}
+		// Inspection formats and inherited logs belong to the receiving node:
+		// its Nginx capabilities and global access logs can differ.
+		if filepath.ToSlash(relativeDir) == "inspect" && strings.HasPrefix(string(content), config.GeneratedHeader) {
+			return nil
+		}
 
 		files = append(files, ConfigFile{
 			BaseDir: filepath.ToSlash(relativeDir),
