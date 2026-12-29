@@ -193,12 +193,11 @@ result for each node. See
 
 Nginx UI keeps the previous content each time you save a change.
 
-1. Switch the editor to **Advance Mode**.
-2. Click **History**.
-3. Select one version and click **Compare with Current**, or select two and click
+1. Click **History**.
+2. Select one version and click **Compare with Current**, or select two and click
    **Compare Selected**.
-4. Click **Restore this version**. The text goes into the editor.
-5. Click **Save**.
+3. Click **Restore this version**. The version goes into the editor.
+4. Click **Save**.
 
 ## Sites managed by an ingress
 

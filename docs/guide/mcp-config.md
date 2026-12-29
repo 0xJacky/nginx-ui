@@ -56,7 +56,7 @@ With `mcp:read`, secret files such as private keys and password files, and logs,
 | `content` | Yes | The content of the file. |
 | `base_dir` | No | The directory of the file. It is created when it does not exist. |
 | `overwrite` | No | `true` replaces an existing file. Otherwise the call fails when the file exists. |
-| `sync_node_ids` | No | IDs of the nodes to copy the file to. |
+| `sync_node_ids` | No | IDs of the nodes to copy the file to. When you replace a file without it, the stored nodes are kept. |
 
 ### Modify Existing Configuration File
 
@@ -66,13 +66,8 @@ With `mcp:read`, secret files such as private keys and password files, and logs,
 |---|---|---|
 | `relative_path` | Yes | The file to change, relative or absolute. |
 | `content` | Yes | The complete new content. |
-| `sync_node_ids` | No | IDs of the nodes to copy the file to. The list replaces the stored one. |
-| `sync_overwrite` | No | `true` replaces the file on the nodes when it exists there. |
-
-::: warning
-Send `sync_node_ids` with every change of a file that is synchronized to nodes. `nginx_config_get` returns the present
-list. A call without it stores an empty list, and the nodes no longer receive the file.
-:::
+| `sync_node_ids` | No | IDs of the nodes to copy the file to. The list replaces the stored one, and an empty list clears it. Without it, the file goes to the stored nodes. |
+| `sync_overwrite` | No | `true` replaces the file on the nodes when it exists there. Without it, the stored setting is kept. |
 
 ### Rename Configuration File
 

@@ -58,8 +58,6 @@ Nginx UI writes the values to `nginx.conf`, tests the configuration and reloads 
 Saving writes every value of the **Performance** tab to `nginx.conf`, also those the file did not set before. Check the values you did not change as well.
 :::
 
-The switch for **Worker Processes** always starts as **Auto**, also when `nginx.conf` sets a number. The number next to it is the current value.
-
 The **Cache** tab only adds the `proxy_cache_path` directive. A site uses the cache once its configuration contains `proxy_cache` with the name of the zone.
 
 ## Check your sites

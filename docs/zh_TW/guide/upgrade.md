@@ -43,14 +43,10 @@
 具體過程取決於安裝方式：
 
 - **執行檔。** Nginx UI 下載發行版，檢查簽章和摘要，取代自己的執行檔並重新啟動。執行 Nginx UI 的使用者必須能寫入該檔案所在的目錄。
-- **Docker，已掛載 socket。** Nginx UI 拉取帶有新版本標籤的 `uozi/nginx-ui` 映像檔，停止容器，再以相同的名稱和磁碟區啟動新容器。如果新容器無法啟動，會重新啟動舊容器。
+- **Docker，已掛載 socket。** Nginx UI 拉取帶有新版本標籤的 `uozi/nginx-ui` 映像檔，停止容器，再以相同的名稱、磁碟區、網路和其他選項啟動新容器。如果新容器無法啟動，會重新啟動舊容器。
 
 ::: warning 未掛載 socket 的 Docker
 如果容器中沒有 `/var/run/docker.sock`，或設定了 `NGINX_UI_IGNORE_DOCKER_SOCKET=true`，Web 介面只會取代容器內的程式，重新建立容器後改動就會遺失。請改為拉取新映像檔。
-:::
-
-::: warning Docker 升級不會複製的選項
-新容器會保留環境變數、磁碟區、連接埠、標籤、重新啟動政策、網路模式和特權模式。其他選項不會複製，例如額外的 hosts、新增的 capabilities、附加的網路和資源限制。如果使用了這些選項，請[拉取新映像檔](#docker)。
 :::
 
 ## 發布通道 {#release-channels}
