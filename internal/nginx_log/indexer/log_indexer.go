@@ -21,7 +21,7 @@ type LogIndexer interface {
 	IndexSingleFile(filePath string) (uint64, *time.Time, *time.Time, error)
 	IndexSingleFileWithProgress(filePath string, progressTracker *ProgressTracker) (uint64, *time.Time, *time.Time, error)
 
-	DeleteIndexByLogGroup(basePath string, logFileManager interface{}) error
+	DeleteIndexByLogGroup(basePath string, logFileManager any) error
 	DeleteIndexByFiles(filesToDelete []string) error
 	DeleteIndexByMainLogPath(mainLogPath string) error
 	DestroyAllIndexes(ctx context.Context) error

@@ -539,8 +539,7 @@ func getAutoRenewNotificationResponse(err error) any {
 		return nil
 	}
 
-	var cosyErr *cosy.Error
-	if errors.As(err, &cosyErr) {
+	if cosyErr, ok := errors.AsType[*cosy.Error](err); ok {
 		return cosyErr
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -167,10 +168,7 @@ func ResolveServerSockets(blocks []ServerBlock, host, port string) []ServerSocke
 		idx := matchServerByName(candidates, host)
 		byName := idx >= 0
 		if !byName {
-			idx = g.fallback
-			if idx < 0 {
-				idx = 0
-			}
+			idx = max(g.fallback, 0)
 		}
 
 		result = append(result, ServerSocket{
@@ -291,7 +289,7 @@ func splitNginxTSections(output string) []nginxTSection {
 		body.Reset()
 	}
 
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		trimmed := strings.TrimRight(line, "\r")
 		if m := nginxTSectionHeader.FindStringSubmatch(trimmed); m != nil {
 			flush()
@@ -396,12 +394,7 @@ func (r *sbIncludeResolver) expand(directives []sbDirective, stack []int) []sbDi
 }
 
 func containsInt(values []int, v int) bool {
-	for _, x := range values {
-		if x == v {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, v)
 }
 
 func parseServerBlocksFromSections(sections []nginxTSection) []ServerBlock {

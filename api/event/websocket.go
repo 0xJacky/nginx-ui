@@ -18,8 +18,8 @@ import (
 
 // WebSocketMessage represents the structure of messages sent to the client
 type WebSocketMessage struct {
-	Event string      `json:"event"`
-	Data  interface{} `json:"data"`
+	Event string `json:"event"`
+	Data  any    `json:"data"`
 }
 
 // Client represents a WebSocket client connection
@@ -66,7 +66,7 @@ func GetHub() *Hub {
 }
 
 // BroadcastMessage implements the WebSocketHub interface
-func (h *Hub) BroadcastMessage(event string, data interface{}) {
+func (h *Hub) BroadcastMessage(event string, data any) {
 	message := WebSocketMessage{
 		Event: event,
 		Data:  data,

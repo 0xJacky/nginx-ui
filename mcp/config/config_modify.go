@@ -105,7 +105,7 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, err
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"name":           filepath.Base(absPath),
 		"content":        content,
 		"file_path":      absPath,

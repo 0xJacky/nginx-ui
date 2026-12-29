@@ -30,14 +30,14 @@ type Ntfy struct {
 }
 
 type NtfyMessage struct {
-	Topic    string        `json:"topic,omitempty"`
-	Message  string        `json:"message,omitempty"`
-	Title    string        `json:"title,omitempty"`
-	Priority int           `json:"priority,omitempty"`
-	Tags     []string      `json:"tags,omitempty"`
-	Click    string        `json:"click,omitempty"`
-	Actions  []interface{} `json:"actions,omitempty"`
-	Icon     string        `json:"icon,omitempty"`
+	Topic    string   `json:"topic,omitempty"`
+	Message  string   `json:"message,omitempty"`
+	Title    string   `json:"title,omitempty"`
+	Priority int      `json:"priority,omitempty"`
+	Tags     []string `json:"tags,omitempty"`
+	Click    string   `json:"click,omitempty"`
+	Actions  []any    `json:"actions,omitempty"`
+	Icon     string   `json:"icon,omitempty"`
 }
 
 func init() {
@@ -85,7 +85,7 @@ func init() {
 
 		// Add actions if provided
 		if ntfyConfig.Actions != "" {
-			var actions []interface{}
+			var actions []any
 			if err := json.Unmarshal([]byte(ntfyConfig.Actions), &actions); err != nil {
 				return fmt.Errorf("invalid actions: %w", err)
 			}

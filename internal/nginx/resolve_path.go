@@ -70,11 +70,11 @@ func ExtractConfigureArg(out, flag string) string {
 	if value[0] == '"' || value[0] == '\'' {
 		quoteChar := value[0]
 		rest := value[1:]
-		closingIdx := strings.IndexByte(rest, quoteChar)
-		if closingIdx == -1 {
+		before, _, ok := strings.Cut(rest, string(quoteChar))
+		if !ok {
 			return strings.TrimSpace(rest)
 		}
-		return strings.TrimSpace(rest[:closingIdx])
+		return strings.TrimSpace(before)
 	}
 
 	cut := len(value)

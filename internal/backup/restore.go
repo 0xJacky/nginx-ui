@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -114,8 +115,8 @@ func Restore(options RestoreOptions) (RestoreResult, error) {
 	var applied []appliedReplacement
 	rollback := func(cause error) error {
 		rollbackErrors := []error{cause}
-		for index := len(applied) - 1; index >= 0; index-- {
-			if rollbackErr := applied[index].Rollback(); rollbackErr != nil {
+		for _, a := range slices.Backward(applied) {
+			if rollbackErr := a.Rollback(); rollbackErr != nil {
 				rollbackErrors = append(rollbackErrors, rollbackErr)
 			}
 		}

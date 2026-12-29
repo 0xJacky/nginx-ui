@@ -119,7 +119,7 @@ func NormalizeLanguage(raw string) string {
 	base, rest, _ := strings.Cut(normalized, "-")
 	if base == "zh" {
 		// The base language alone cannot tell the two Chinese catalogs apart.
-		for _, subtag := range strings.Split(rest, "-") {
+		for subtag := range strings.SplitSeq(rest, "-") {
 			switch subtag {
 			case "hant", "tw", "hk", "mo":
 				if IsLanguage("zh_TW") {

@@ -3,6 +3,7 @@ package translation
 import (
 	"bufio"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 	"sync"
@@ -87,9 +88,7 @@ func merged(langCode string) map[string]any {
 	}
 
 	result := make(map[string]any, len(builtin))
-	for key, value := range builtin {
-		result[key] = value
-	}
+	maps.Copy(result, builtin)
 	// The lowest plugin id comes first and keeps a key a later plugin
 	// declares too. A key the host translates is never replaced.
 	for _, layer := range layers {

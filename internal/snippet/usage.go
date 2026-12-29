@@ -1,6 +1,7 @@
 package snippet
 
 import (
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,9 +84,7 @@ func indexedUsage() (index map[string][]string, ok bool) {
 		return nil, false
 	}
 	includes := make(map[string][]string, len(usage.includes))
-	for file, paths := range usage.includes {
-		includes[file] = paths
-	}
+	maps.Copy(includes, usage.includes)
 	usage.RUnlock()
 
 	index = map[string][]string{}

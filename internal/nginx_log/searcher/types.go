@@ -122,12 +122,12 @@ type SearchResult struct {
 
 // SearchHit represents a single search result
 type SearchHit struct {
-	ID           string                 `json:"id"`
-	Score        float64                `json:"score"`
-	Fields       map[string]interface{} `json:"fields"`
-	Highlighting map[string][]string    `json:"highlighting,omitempty"`
-	Index        string                 `json:"index,omitempty"` // Shard identifier
-	Sort         []string               `json:"sort,omitempty"`  // Sort values, usable as SearchAfter cursor
+	ID           string              `json:"id"`
+	Score        float64             `json:"score"`
+	Fields       map[string]any      `json:"fields"`
+	Highlighting map[string][]string `json:"highlighting,omitempty"`
+	Index        string              `json:"index,omitempty"` // Shard identifier
+	Sort         []string            `json:"sort,omitempty"`  // Sort values, usable as SearchAfter cursor
 }
 
 // ShardResult represents results from a single shard

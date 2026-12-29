@@ -19,7 +19,7 @@ func NewSafeWebSocketWriter(conn *websocket.Conn) *SafeWebSocketWriter {
 }
 
 // WriteJSON writes JSON data with serialized access to the websocket connection.
-func (w *SafeWebSocketWriter) WriteJSON(v interface{}) error {
+func (w *SafeWebSocketWriter) WriteJSON(v any) error {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 

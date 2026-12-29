@@ -148,10 +148,7 @@ func batchOutcome(body []byte) outcome {
 		return outcome{}
 	}
 
-	count := response.Skipped
-	if len(response.SkippedPaths) > count {
-		count = len(response.SkippedPaths)
-	}
+	count := max(len(response.SkippedPaths), response.Skipped)
 
 	return outcome{skippedExisting: count, skippedPaths: response.SkippedPaths}
 }

@@ -183,13 +183,7 @@ func DefaultMemoryQuota() int64 {
 		return maxIndexMemoryQuota
 	}
 
-	quota := available / indexMemoryQuotaFraction
-	if quota < minIndexMemoryQuota {
-		quota = minIndexMemoryQuota
-	}
-	if quota > maxIndexMemoryQuota {
-		quota = maxIndexMemoryQuota
-	}
+	quota := min(max(available/indexMemoryQuotaFraction, minIndexMemoryQuota), maxIndexMemoryQuota)
 	return quota
 }
 

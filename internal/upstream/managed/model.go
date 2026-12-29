@@ -241,7 +241,7 @@ func (u *Upstream) Validate() error {
 				return cosy.WrapErrorWithParams(ErrBackupNotSupported, u.Method)
 			}
 		}
-		for _, param := range strings.Fields(s.Params) {
+		for param := range strings.FieldsSeq(s.Params) {
 			if !reServerParam.MatchString(param) {
 				return cosy.WrapErrorWithParams(ErrInvalidServerParams, s.Params)
 			}
@@ -343,7 +343,7 @@ func (u *Upstream) Render() string {
 		fmt.Fprintf(&b, "    keepalive %d;\n", u.Keepalive)
 	}
 
-	for _, line := range strings.Split(u.ExtraDirectives, "\n") {
+	for line := range strings.SplitSeq(u.ExtraDirectives, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

@@ -344,9 +344,7 @@ func (s *Service) getDisabledSockets() map[string]bool {
 	if s.disabledSocketsCacheValid && s.cachedDisabledSockets != nil {
 		// Return a copy of the cached data
 		result := make(map[string]bool, len(s.cachedDisabledSockets))
-		for k, v := range s.cachedDisabledSockets {
-			result[k] = v
-		}
+		maps.Copy(result, s.cachedDisabledSockets)
 		s.disabledSocketsCacheMutex.RUnlock()
 		return result
 	}
@@ -386,9 +384,7 @@ func (s *Service) getDisabledSockets() map[string]bool {
 
 	// Return a copy to prevent external modification
 	result := make(map[string]bool, len(disabled))
-	for k, v := range disabled {
-		result[k] = v
-	}
+	maps.Copy(result, disabled)
 	return result
 }
 

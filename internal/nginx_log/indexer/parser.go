@@ -79,13 +79,7 @@ func InitLogParser() {
 	// controller throttles the process to a fraction of one, so GOMAXPROCS
 	// would start up to 16 parse goroutines per file on a container that is
 	// only allowed a single core.
-	workerCount := cgroup.AvailableCPUs()
-	if workerCount < 2 {
-		workerCount = 2
-	}
-	if workerCount > maxParserWorkerCount {
-		workerCount = maxParserWorkerCount
-	}
+	workerCount := min(max(cgroup.AvailableCPUs(), 2), maxParserWorkerCount)
 	config.WorkerCount = workerCount
 	// Note: Caching is handled by the CachedUserAgentParser
 

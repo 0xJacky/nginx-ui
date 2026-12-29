@@ -303,24 +303,24 @@ func recordSetProperties(input dns.RecordInput, recordType armdns.RecordType) (*
 		return nil, fmt.Errorf("azuredns: record value is required")
 	}
 
-	props := &armdns.RecordSetProperties{TTL: ptr(normalizeTTL(input.TTL))}
+	props := &armdns.RecordSetProperties{TTL: new(normalizeTTL(input.TTL))}
 
 	switch recordType {
 	case armdns.RecordTypeA:
 		for _, value := range values {
-			props.ARecords = append(props.ARecords, &armdns.ARecord{IPv4Address: ptr(value)})
+			props.ARecords = append(props.ARecords, &armdns.ARecord{IPv4Address: new(value)})
 		}
 
 	case armdns.RecordTypeAAAA:
 		for _, value := range values {
-			props.AaaaRecords = append(props.AaaaRecords, &armdns.AaaaRecord{IPv6Address: ptr(value)})
+			props.AaaaRecords = append(props.AaaaRecords, &armdns.AaaaRecord{IPv6Address: new(value)})
 		}
 
 	case armdns.RecordTypeCNAME:
 		if len(values) > 1 {
 			return nil, fmt.Errorf("azuredns: CNAME record sets accept a single value")
 		}
-		props.CnameRecord = &armdns.CnameRecord{Cname: ptr(values[0])}
+		props.CnameRecord = &armdns.CnameRecord{Cname: new(values[0])}
 
 	case armdns.RecordTypeTXT:
 		for _, value := range values {
@@ -331,12 +331,12 @@ func recordSetProperties(input dns.RecordInput, recordType armdns.RecordType) (*
 
 	case armdns.RecordTypeNS:
 		for _, value := range values {
-			props.NsRecords = append(props.NsRecords, &armdns.NsRecord{Nsdname: ptr(value)})
+			props.NsRecords = append(props.NsRecords, &armdns.NsRecord{Nsdname: new(value)})
 		}
 
 	case armdns.RecordTypePTR:
 		for _, value := range values {
-			props.PtrRecords = append(props.PtrRecords, &armdns.PtrRecord{Ptrdname: ptr(value)})
+			props.PtrRecords = append(props.PtrRecords, &armdns.PtrRecord{Ptrdname: new(value)})
 		}
 
 	case armdns.RecordTypeMX:
@@ -385,8 +385,8 @@ func parseMXValue(value string, fallbackPriority *int) (*armdns.MxRecord, error)
 			return nil, fmt.Errorf("azuredns: invalid MX preference %d", intValue(fallbackPriority))
 		}
 		return &armdns.MxRecord{
-			Preference: ptr(preference),
-			Exchange:   ptr(fields[0]),
+			Preference: new(preference),
+			Exchange:   new(fields[0]),
 		}, nil
 	case 2:
 		preference, err := parseInt32(fields[0], 0, math.MaxUint16)
@@ -394,8 +394,8 @@ func parseMXValue(value string, fallbackPriority *int) (*armdns.MxRecord, error)
 			return nil, fmt.Errorf("azuredns: invalid MX preference %q", fields[0])
 		}
 		return &armdns.MxRecord{
-			Preference: ptr(preference),
-			Exchange:   ptr(fields[1]),
+			Preference: new(preference),
+			Exchange:   new(fields[1]),
 		}, nil
 	default:
 		return nil, fmt.Errorf("azuredns: invalid MX value %q, expected \"<preference> <exchange>\"", value)
@@ -441,10 +441,10 @@ func parseSRVValue(value string, fallbackPriority, fallbackWeight *int) (*armdns
 	}
 
 	return &armdns.SrvRecord{
-		Priority: ptr(priority),
-		Weight:   ptr(weight),
-		Port:     ptr(port),
-		Target:   ptr(target),
+		Priority: new(priority),
+		Weight:   new(weight),
+		Port:     new(port),
+		Target:   new(target),
 	}, nil
 }
 
@@ -460,16 +460,16 @@ func parseCAAValue(value string) (*armdns.CaaRecord, error) {
 			return nil, fmt.Errorf("azuredns: invalid CAA value %q, expected \"<flags> <tag> <value>\"", value)
 		}
 		return &armdns.CaaRecord{
-			Flags: ptr(flags),
-			Tag:   ptr(fields[1]),
-			Value: ptr(unquote(strings.Join(fields[2:], " "))),
+			Flags: new(flags),
+			Tag:   new(fields[1]),
+			Value: new(unquote(strings.Join(fields[2:], " "))),
 		}, nil
 	}
 
 	return &armdns.CaaRecord{
-		Flags: ptr(int32(0)),
-		Tag:   ptr(fields[0]),
-		Value: ptr(unquote(strings.Join(fields[1:], " "))),
+		Flags: new(int32(0)),
+		Tag:   new(fields[0]),
+		Value: new(unquote(strings.Join(fields[1:], " "))),
 	}, nil
 }
 
@@ -480,7 +480,7 @@ func parseCAAValue(value string) (*armdns.CaaRecord, error) {
 // U+FFFD, which would store a corrupted value in Azure.
 func chunkTXT(value string) []*string {
 	if value == "" {
-		return []*string{ptr("")}
+		return []*string{new("")}
 	}
 
 	chunks := make([]*string, 0, len(value)/txtChunkSize+1)
@@ -489,7 +489,7 @@ func chunkTXT(value string) []*string {
 	for start < len(value) {
 		end := start + txtChunkSize
 		if end >= len(value) {
-			chunks = append(chunks, ptr(value[start:]))
+			chunks = append(chunks, new(value[start:]))
 			break
 		}
 
@@ -503,7 +503,7 @@ func chunkTXT(value string) []*string {
 			end = start + txtChunkSize
 		}
 
-		chunks = append(chunks, ptr(value[start:end]))
+		chunks = append(chunks, new(value[start:end]))
 		start = end
 	}
 
@@ -607,8 +607,9 @@ func unquote(value string) string {
 	return trimmed
 }
 
+//go:fix inline
 func ptr[T any](value T) *T {
-	return &value
+	return new(value)
 }
 
 func intValue(value *int) int {

@@ -114,11 +114,11 @@ func payload(datagram []byte) ([]byte, error) {
 	if len(datagram) == 0 || datagram[0] != '<' {
 		return nil, ErrNotInspectMessage
 	}
-	i := bytes.Index(datagram, tagMarker)
-	if i < 0 {
+	_, after, ok := bytes.Cut(datagram, tagMarker)
+	if !ok {
 		return nil, ErrNotInspectMessage
 	}
-	return bytes.TrimRight(datagram[i+len(tagMarker):], "\r\n\x00"), nil
+	return bytes.TrimRight(after, "\r\n\x00"), nil
 }
 
 // Decode reads one syslog datagram. maxBody bounds the request body kept.

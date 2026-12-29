@@ -129,8 +129,7 @@ func prefillSettingsPayload[T any](current *T) T {
 // cloneReferenceFields replaces the slices and maps reachable through the
 // exported fields of a struct with copies.
 func cloneReferenceFields(value reflect.Value) {
-	for i := 0; i < value.NumField(); i++ {
-		field := value.Field(i)
+	for _, field := range value.Fields() {
 		if !field.CanSet() {
 			continue
 		}

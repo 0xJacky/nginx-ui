@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -306,8 +307,8 @@ func shouldWatchDirectory(dirPath string) bool {
 	// in the ancestor portion of the path
 	configRoot := nginx.GetConfPath()
 	relativePath := dirPath
-	if strings.HasPrefix(dirPath, configRoot) {
-		relativePath = strings.TrimPrefix(dirPath, configRoot)
+	if after, ok := strings.CutPrefix(dirPath, configRoot); ok {
+		relativePath = after
 	}
 	lowerRelativePath := strings.ToLower(relativePath)
 
@@ -344,8 +345,8 @@ func isConfigFilePath(filePath string) bool {
 	// in the ancestor portion of the path
 	configRoot := nginx.GetConfPath()
 	relativePath := filePath
-	if strings.HasPrefix(filePath, configRoot) {
-		relativePath = strings.TrimPrefix(filePath, configRoot)
+	if after, ok := strings.CutPrefix(filePath, configRoot); ok {
+		relativePath = after
 	}
 	lowerRelativePath := strings.ToLower(relativePath)
 	sep := string(filepath.Separator)
@@ -380,10 +381,8 @@ func isConfigFilePath(filePath string) bool {
 
 	// Common nginx config file patterns without extension
 	// nginx.conf, mime.types, fastcgi_params, etc.
-	for _, pattern := range configFilePatterns {
-		if baseName == pattern {
-			return true
-		}
+	if slices.Contains(configFilePatterns, baseName) {
+		return true
 	}
 
 	// Exclude common static asset extensions that are definitely not config files

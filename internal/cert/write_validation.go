@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
@@ -161,8 +162,8 @@ func resolveCertificateWritePath(path string) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			for i := len(tail) - 1; i >= 0; i-- {
-				resolved = filepath.Join(resolved, tail[i])
+			for _, t := range slices.Backward(tail) {
+				resolved = filepath.Join(resolved, t)
 			}
 			return filepath.Clean(resolved), nil
 		} else if !os.IsNotExist(err) {

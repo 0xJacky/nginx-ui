@@ -57,7 +57,7 @@ func handleNginxConfigGet(ctx context.Context, request mcpgo.CallToolRequest) (*
 		return nil, err
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"name":           stat.Name(),
 		"content":        string(content),
 		"file_path":      absPath,

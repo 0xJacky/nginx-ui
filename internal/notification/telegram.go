@@ -77,8 +77,7 @@ func sanitizeTelegramError(err error, token string) error {
 	if err == nil {
 		return nil
 	}
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		sanitized := &url.Error{
 			Op:  urlErr.Op,
 			URL: redactTelegramToken(urlErr.URL, token),

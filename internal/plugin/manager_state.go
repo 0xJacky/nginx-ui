@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"sort"
@@ -472,9 +473,7 @@ func normalizeSettings(schema *protocol.SettingsSchema, values, stored map[strin
 	if schema == nil {
 		// Without a schema the plugin owns the shape of its settings.
 		next := make(map[string]any, len(values))
-		for key, value := range values {
-			next[key] = value
-		}
+		maps.Copy(next, values)
 		return next, nil
 	}
 

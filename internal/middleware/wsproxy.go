@@ -326,7 +326,7 @@ func upgradesToWebSocket(header http.Header) bool {
 
 func hasHeaderToken(values []string, token string) bool {
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if strings.EqualFold(strings.TrimSpace(part), token) {
 				return true
 			}

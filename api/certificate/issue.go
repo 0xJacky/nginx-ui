@@ -49,8 +49,7 @@ type IssueCertResponse struct {
 // message is the only copy the websocket carries.
 func issueErrorResponse(err error, hint *acmehint.Hint) IssueCertResponse {
 	resp := IssueCertResponse{Status: Error, Message: err.Error(), Hint: hint}
-	var cErr *cosy.Error
-	if errors.As(err, &cErr) {
+	if cErr, ok := errors.AsType[*cosy.Error](err); ok {
 		resp.Error = cErr
 	}
 	return resp

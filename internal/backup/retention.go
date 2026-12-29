@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -73,7 +74,7 @@ func expiredBackupFiles(names []string, pattern *regexp.Regexp, keep int) []stri
 	if len(backupTimes) <= keep {
 		return nil
 	}
-	sort.Slice(backupTimes, func(i, j int) bool { return backupTimes[i] < backupTimes[j] })
+	slices.Sort(backupTimes)
 
 	var expired []string
 	for _, backupTime := range backupTimes[:len(backupTimes)-keep] {
@@ -181,7 +182,7 @@ func applyRetentionPolicy(autoBackup *model.AutoBackup, result *ExecutionResult)
 			autoBackup.Name, conflictNames)
 		notification.Warning("Auto Backup Retention Skipped",
 			"Old backups of task %{backup_name} were not deleted because task %{conflict_names} writes backups with the same file names to the same storage location. Rename one of the tasks or change its storage path.",
-			map[string]interface{}{
+			map[string]any{
 				"backup_id":      autoBackup.ID,
 				"backup_name":    autoBackup.Name,
 				"conflict_names": conflictNames,

@@ -225,10 +225,7 @@ func writeDirective(buf *strings.Builder, d *ast.Directive, st *Style) bool {
 	paramIndent := st.StartIndent + st.Indent
 
 	for _, p := range d.Parameters {
-		targetLine := p.RelativeLine
-		if targetLine < currentRelLine {
-			targetLine = currentRelLine
-		}
+		targetLine := max(p.RelativeLine, currentRelLine)
 
 		if targetLine > currentRelLine {
 			// Flush pre-semicolon comments attached to currentRelLine before breaking the line.

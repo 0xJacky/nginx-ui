@@ -1,6 +1,7 @@
 package site
 
 import (
+	"maps"
 	"net"
 	"path/filepath"
 	"regexp"
@@ -47,9 +48,7 @@ func GetAllIndexedSites() map[string]*Index {
 	defer siteIndexMutex.RUnlock()
 
 	result := make(map[string]*Index, len(IndexedSites))
-	for k, v := range IndexedSites {
-		result[k] = v
-	}
+	maps.Copy(result, IndexedSites)
 	return result
 }
 

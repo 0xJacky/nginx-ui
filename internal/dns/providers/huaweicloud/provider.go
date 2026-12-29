@@ -88,7 +88,7 @@ func (p *provider) ListRecords(ctx context.Context, domain string, filter dns.Re
 	request := &hwmodel.ListRecordSetsWithLineRequest{
 		ZoneType: &zoneType,
 		ZoneId:   &zoneID,
-		Limit:    pointer(pageSize),
+		Limit:    new(pageSize),
 	}
 	if recordType := strings.ToUpper(strings.TrimSpace(filter.Type)); recordType != "" {
 		request.Type = &recordType
@@ -167,8 +167,8 @@ func (p *provider) ListRecordLines(ctx context.Context, domain string) ([]dns.Re
 
 		response, err := p.client.ListPublicZoneLines(&hwmodel.ListPublicZoneLinesRequest{
 			ZoneId: zoneID,
-			Limit:  pointer(pageSize),
-			Offset: pointer(offset),
+			Limit:  new(pageSize),
+			Offset: new(offset),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("huaweicloud: list record lines: %w", err)
@@ -220,7 +220,7 @@ func (p *provider) CreateRecord(ctx context.Context, domain string, input dns.Re
 		Line:    &line,
 	}
 	if input.Comment != "" {
-		body.Description = pointer(input.Comment)
+		body.Description = new(input.Comment)
 	}
 	if recordType != "SRV" && input.Weight != nil {
 		body.Weight = int32Pointer(*input.Weight)
@@ -281,7 +281,7 @@ func (p *provider) UpdateRecord(ctx context.Context, domain string, recordID str
 		Records: &values,
 	}
 	if input.Comment != "" {
-		body.Description = pointer(input.Comment)
+		body.Description = new(input.Comment)
 	}
 	if recordType != "SRV" && input.Weight != nil {
 		body.Weight = int32Pointer(*input.Weight)
@@ -364,7 +364,7 @@ func (p *provider) resolveZoneID(ctx context.Context, domain string) (string, er
 	zoneType := "public"
 	request := &hwmodel.ListPublicZonesRequest{
 		Type:       &zoneType,
-		Limit:      pointer(pageSize),
+		Limit:      new(pageSize),
 		Name:       &requestName,
 		SearchMode: &searchMode,
 	}

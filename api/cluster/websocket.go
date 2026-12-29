@@ -20,8 +20,8 @@ import (
 
 // WebSocketMessage represents the structure of messages sent to the client
 type WebSocketMessage struct {
-	Event string      `json:"event"`
-	Data  interface{} `json:"data"`
+	Event string `json:"event"`
+	Data  any    `json:"data"`
 }
 
 // Client represents a WebSocket client connection for cluster node monitoring
@@ -161,7 +161,7 @@ func (c *Client) handleNodeMonitoring() {
 	interval := 10 * time.Second
 	heartbeatInterval := 30 * time.Second
 
-	getNodeData := func() (interface{}, bool) {
+	getNodeData := func() (any, bool) {
 		// Query nodes directly from database
 		var nodes []model.Node
 		err := model.UseDB().Where("enabled = ?", true).Find(&nodes).Error
@@ -182,7 +182,7 @@ func (c *Client) handleNodeMonitoring() {
 		return result, true
 	}
 
-	getHash := func(data interface{}) string {
+	getHash := func(data any) string {
 		bytes, _ := json.Marshal(data)
 		hash := sha256.New()
 		hash.Write(bytes)

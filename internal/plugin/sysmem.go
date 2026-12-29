@@ -29,10 +29,7 @@ func effectiveMemoryMB(totalMB int, limitBytes int64) int {
 	if limitBytes <= 0 {
 		return max(totalMB, 0)
 	}
-	limitMB := int(limitBytes >> 20)
-	if limitMB < 1 {
-		limitMB = 1
-	}
+	limitMB := max(int(limitBytes>>20), 1)
 	if totalMB <= 0 || limitMB < totalMB {
 		return limitMB
 	}

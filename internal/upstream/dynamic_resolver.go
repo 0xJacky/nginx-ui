@@ -148,8 +148,8 @@ func (dr *DynamicResolver) parseServiceURL(serviceURL string) (*ServiceInfo, err
 
 	// Find service=name parameter
 	for _, part := range parts[1:] {
-		if strings.HasPrefix(part, "service=") {
-			serviceName = strings.TrimPrefix(part, "service=")
+		if after, ok := strings.CutPrefix(part, "service="); ok {
+			serviceName = after
 			serviceName = strings.TrimSpace(serviceName)
 			break
 		}
@@ -200,10 +200,10 @@ func (dr *DynamicResolver) extractServiceName(serviceURL string) string {
 
 		// Parse "service.consul service=redacted-net resolve" format
 		if strings.Contains(serviceURL, "service=") {
-			parts := strings.Fields(serviceURL)
-			for _, part := range parts {
-				if strings.HasPrefix(part, "service=") {
-					serviceName := strings.TrimPrefix(part, "service=")
+			parts := strings.FieldsSeq(serviceURL)
+			for part := range parts {
+				if after, ok := strings.CutPrefix(part, "service="); ok {
+					serviceName := after
 					// Handle edge cases like "service=" or "service=  "
 					serviceName = strings.TrimSpace(serviceName)
 					if serviceName == "" {

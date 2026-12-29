@@ -138,10 +138,9 @@ type StatusResponse struct {
 func GetStatus(c *gin.Context) {
 	svc := inspect.Current()
 	if svc == nil {
-		c.JSON(http.StatusOK, StatusResponse{Status: inspect.Status{
+		c.JSON(http.StatusOK, StatusResponse{
 			Enabled:       settings.InspectSettings.Enabled,
-			ListenAddress: settings.InspectSettings.GetListenAddress(),
-		}})
+			ListenAddress: settings.InspectSettings.GetListenAddress()})
 		return
 	}
 	resp := StatusResponse{Status: svc.Status()}

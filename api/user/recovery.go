@@ -50,7 +50,7 @@ func generateRecoveryCode() (string, error) {
 
 func generateRecoveryCodes(count int) ([]*model.RecoveryCode, error) {
 	recoveryCodes := make([]*model.RecoveryCode, count)
-	for i := 0; i < count; i++ {
+	for i := range count {
 		code, err := generateRecoveryCode()
 		if err != nil {
 			return nil, err

@@ -125,8 +125,7 @@ func storeUploadFile(part *multipart.Part, target string) error {
 
 // uploadReadError classifies a failure while reading the request body.
 func uploadReadError(err error) error {
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return plugin.ErrPackageTooLarge
 	}
 	return cosy.WrapErrorWithParams(plugin.ErrPackageInvalid, err.Error())

@@ -157,11 +157,9 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 var pendingSyncs sync.WaitGroup
 
 func startSyncSave(ctx context.Context, name, content string) {
-	pendingSyncs.Add(1)
-	go func() {
-		defer pendingSyncs.Done()
+	pendingSyncs.Go(func() {
 		syncSave(ctx, name, content)
-	}()
+	})
 }
 
 // WaitForSync blocks until every background replication started by Save has
@@ -213,7 +211,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving stream to remote node: stream=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "", map[string]interface{}{
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "", map[string]any{
 				"content":     content,
 				"overwrite":   true,
 				"post_action": postSyncAction,

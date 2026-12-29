@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -759,9 +760,7 @@ func (pm *ProgressManager) GetAllTrackers() map[string]*ProgressTracker {
 	defer pm.mu.RUnlock()
 
 	result := make(map[string]*ProgressTracker)
-	for path, tracker := range pm.trackers {
-		result[path] = tracker
-	}
+	maps.Copy(result, pm.trackers)
 	return result
 }
 

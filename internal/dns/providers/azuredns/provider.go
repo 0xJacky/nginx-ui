@@ -146,7 +146,7 @@ func (p *provider) CreateRecord(ctx context.Context, domain string, input dns.Re
 	// update of that set instead.
 	response, err := client.CreateOrUpdate(ctx, zone.ResourceGroup, zone.Name, name, recordType,
 		armdns.RecordSet{Properties: props},
-		&armdns.RecordSetsClientCreateOrUpdateOptions{IfNoneMatch: ptr("*")})
+		&armdns.RecordSetsClientCreateOrUpdateOptions{IfNoneMatch: new("*")})
 	if err != nil {
 		if isConflict(err) {
 			return dns.Record{}, fmt.Errorf("azuredns: a DNS record set with the same name and type already exists")
@@ -264,7 +264,7 @@ func (p *provider) recordSetsClient() (*armdns.RecordSetsClient, error) {
 
 // armOptions carries the selected Azure cloud into every management request.
 func (p *provider) armOptions() *arm.ClientOptions {
-	return &arm.ClientOptions{ClientOptions: azcore.ClientOptions{Cloud: p.cloudConfig}}
+	return &arm.ClientOptions{Cloud: p.cloudConfig}
 }
 
 // listRecordSets enumerates the record sets of a zone, narrowing by type when asked.
@@ -366,8 +366,7 @@ func renameNotSupportedError() error {
 }
 
 func isNotFound(err error) bool {
-	var responseErr *azcore.ResponseError
-	if errors.As(err, &responseErr) {
+	if responseErr, ok := errors.AsType[*azcore.ResponseError](err); ok {
 		return responseErr.StatusCode == http.StatusNotFound
 	}
 
@@ -375,8 +374,7 @@ func isNotFound(err error) bool {
 }
 
 func isConflict(err error) bool {
-	var responseErr *azcore.ResponseError
-	if errors.As(err, &responseErr) {
+	if responseErr, ok := errors.AsType[*azcore.ResponseError](err); ok {
 		return responseErr.StatusCode == http.StatusConflict ||
 			responseErr.StatusCode == http.StatusPreconditionFailed
 	}

@@ -481,7 +481,7 @@ func compose(h header, body string) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	out.WriteString(template.HeaderStart + "\n")
-	for _, line := range strings.Split(strings.TrimRight(encoded.String(), "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.TrimRight(encoded.String(), "\n"), "\n") {
 		if line == "" {
 			out.WriteString("#\n")
 			continue
@@ -558,7 +558,7 @@ func ReadFiles(files []string) map[string]string {
 
 func stripComments(content string) string {
 	var out strings.Builder
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		if i := strings.IndexByte(line, '#'); i >= 0 {
 			line = line[:i]
 		}

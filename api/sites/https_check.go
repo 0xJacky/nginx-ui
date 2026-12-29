@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -210,9 +212,7 @@ func certificateCheck(review *site.HTTPSCertificateReview) HTTPSCheck {
 
 	if review.Err != nil {
 		check := errorCheck(httpsCheckCertificate, review.Err)
-		for key, value := range check.Params {
-			params[key] = value
-		}
+		maps.Copy(params, check.Params)
 		check.Params = params
 		return check
 	}
@@ -348,11 +348,8 @@ func formatDiagnostics(diagnostics []site.HTTPSDiagnostic) string {
 func filterDiagnostics(diagnostics []site.HTTPSDiagnostic, codes ...string) []site.HTTPSDiagnostic {
 	var out []site.HTTPSDiagnostic
 	for _, diagnostic := range diagnostics {
-		for _, code := range codes {
-			if diagnostic.Code == code {
-				out = append(out, diagnostic)
-				break
-			}
+		if slices.Contains(codes, diagnostic.Code) {
+			out = append(out, diagnostic)
 		}
 	}
 	return out
@@ -365,8 +362,7 @@ func errorCheck(code string, err error) HTTPSCheck {
 		Status:  site.HTTPSStatusError,
 		Message: err.Error(),
 	}
-	var hintErr *site.HTTPSHintError
-	if errors.As(err, &hintErr) {
+	if hintErr, ok := errors.AsType[*site.HTTPSHintError](err); ok {
 		hint := hintErr.Hint
 		check.Hint = &hint
 		check.Detail = hint.Message

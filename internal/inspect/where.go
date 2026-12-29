@@ -179,7 +179,7 @@ func (c WhereCondition) sql() (string, []any, error) {
 	switch c.Operator {
 	case "in", "not_in":
 		var args []any
-		for _, part := range strings.Split(c.Value, ",") {
+		for part := range strings.SplitSeq(c.Value, ",") {
 			if strings.TrimSpace(part) == "" {
 				continue
 			}

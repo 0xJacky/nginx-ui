@@ -231,7 +231,7 @@ func writeTempFileNextToWithOptions(path string, content []byte, options fileWri
 	prefix := "." + filepath.Base(path) + "."
 
 	var lastErr error
-	for i := 0; i < tempFileCreateAttempts; i++ {
+	for range tempFileCreateAttempts {
 		var random [8]byte
 		if _, err := rand.Read(random[:]); err != nil {
 			return "", err

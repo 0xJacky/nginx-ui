@@ -361,7 +361,7 @@ func hasEncodedPathEscape(path string) bool {
 
 // hasDotPathSegment reports whether path still contains a `.` or `..` segment.
 func hasDotPathSegment(path string) bool {
-	for _, segment := range strings.Split(path, "/") {
+	for segment := range strings.SplitSeq(path, "/") {
 		if segment == "." || segment == ".." {
 			return true
 		}

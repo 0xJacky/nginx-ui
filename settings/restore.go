@@ -161,15 +161,15 @@ func dropLegacyServerKeys(config *ini.File) []string {
 	section := config.Section("server")
 
 	current := map[string]struct{}{}
-	serverType := reflect.TypeOf(cosysettings.Server{})
-	for i := 0; i < serverType.NumField(); i++ {
-		current[iniFieldName(serverType.Field(i))] = struct{}{}
+	serverType := reflect.TypeFor[cosysettings.Server]()
+	for field := range serverType.Fields() {
+		current[iniFieldName(field)] = struct{}{}
 	}
 
 	var dropped []string
-	legacyType := reflect.TypeOf(serverV1{})
-	for i := 0; i < legacyType.NumField(); i++ {
-		name := iniFieldName(legacyType.Field(i))
+	legacyType := reflect.TypeFor[serverV1]()
+	for field := range legacyType.Fields() {
+		name := iniFieldName(field)
 		if _, ok := current[name]; ok || name == "" || !section.HasKey(name) {
 			continue
 		}
@@ -194,8 +194,7 @@ func protectedINIFields(section restoreSettingsSection) ([]string, error) {
 
 	var fields []string
 	sectionType := typeOfSection.Elem()
-	for i := 0; i < sectionType.NumField(); i++ {
-		field := sectionType.Field(i)
+	for field := range sectionType.Fields() {
 		_, manuallyProtected := section.protectedFields[field.Name]
 		if field.Tag.Get("protected") != "true" && !manuallyProtected {
 			continue
@@ -211,7 +210,7 @@ func protectedINIFields(section restoreSettingsSection) ([]string, error) {
 }
 
 func iniFieldName(field reflect.StructField) string {
-	name := strings.Split(field.Tag.Get("ini"), ",")[0]
+	name, _, _ := strings.Cut(field.Tag.Get("ini"), ",")
 	if name == "-" {
 		return ""
 	}

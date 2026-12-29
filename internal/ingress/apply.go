@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -303,7 +304,7 @@ func failAll(res *batchResult, applies, removes []*preparedItem, reason, message
 }
 
 func prepareApply(ing *model.Ingress, cert CertState) *preparedItem {
-	item := &preparedItem{ing: ing, result: &itemResult{ApplyResult: ApplyResult{Name: ing.Name}}}
+	item := &preparedItem{ing: ing, result: &itemResult{Name: ing.Name}}
 	rendered, err := Render(ing, RenderOptions{Cert: cert})
 	if err != nil {
 		item.result.fail(applyReasonRenderFailed, err)
@@ -327,7 +328,7 @@ func prepareApply(ing *model.Ingress, cert CertState) *preparedItem {
 }
 
 func prepareRemove(ing *model.Ingress) *preparedItem {
-	item := &preparedItem{ing: ing, result: &itemResult{ApplyResult: ApplyResult{Name: ing.Name}}}
+	item := &preparedItem{ing: ing, result: &itemResult{Name: ing.Name}}
 	upstreams := make(map[string]string, len(ing.Spec.Backends))
 	for _, b := range ing.Spec.Backends {
 		upstreams[UpstreamName(ing.Name, b.Name)] = ""
@@ -777,8 +778,8 @@ func (t *fileTxn) unlink(target, linkPath string) error {
 // rollback undoes every change in reverse order.
 func (t *fileTxn) rollback() error {
 	errs := make([]error, 0)
-	for i := len(t.undo) - 1; i >= 0; i-- {
-		if err := t.undo[i](); err != nil {
+	for _, v := range slices.Backward(t.undo) {
+		if err := v(); err != nil {
 			errs = append(errs, err)
 		}
 	}

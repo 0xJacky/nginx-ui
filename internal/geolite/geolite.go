@@ -3,6 +3,7 @@ package geolite
 import (
 	"fmt"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 
@@ -189,12 +190,7 @@ func IsChineseIP(loc *IPLocation) bool {
 
 func IsChineseRegion(regionCode string) bool {
 	chineseRegionCodes := []string{"CN", "HK", "MO", "TW"}
-	for _, region := range chineseRegionCodes {
-		if regionCode == region {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(chineseRegionCodes, regionCode)
 }
 
 func firstNonEmpty(values ...string) string {

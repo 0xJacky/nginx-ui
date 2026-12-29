@@ -19,6 +19,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/url"
 	"sort"
 	"strconv"
@@ -76,9 +77,7 @@ func (m *Manager) TestSettings(ctx context.Context, id string, values map[string
 	hasRow := item.row != nil
 	stored := map[string]any{}
 	if hasRow {
-		for key, value := range item.row.Settings {
-			stored[key] = value
-		}
+		maps.Copy(stored, item.row.Settings)
 	}
 	m.mu.RUnlock()
 

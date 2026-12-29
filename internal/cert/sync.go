@@ -86,8 +86,7 @@ func SyncToRemoteServer(c *model.Cert) (err error) {
 				return
 			}
 			logger.Error(err)
-			var answer *nodeAnswerError
-			if !errors.As(err, &answer) {
+			if _, ok := errors.AsType[*nodeAnswerError](err); !ok {
 				notification.Error("Sync Certificate Error", err.Error(), nil)
 			}
 		}()

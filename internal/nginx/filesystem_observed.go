@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -59,13 +60,11 @@ func isTargetFailure(err error) bool {
 	if errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, sftp.ErrSSHFxNoConnection) {
 		return true
 	}
-	var opErr *net.OpError
-	if errors.As(err, &opErr) {
+	if _, ok := errors.AsType[*net.OpError](err); ok {
 		return true
 	}
-	var status *sftp.StatusError
 	var errno syscall.Errno
-	if errors.As(err, &status) {
+	if status, ok := errors.AsType[*sftp.StatusError](err); ok {
 		// The client reports a missing or a lost connection with these
 		// codes; every other status is the server's answer about the path.
 		switch status.FxCode() {
@@ -203,8 +202,8 @@ func resolveTargetPath(fs targetFilesystem, path string) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			for i := len(tail) - 1; i >= 0; i-- {
-				resolved = filepath.Join(resolved, tail[i])
+			for _, t := range slices.Backward(tail) {
+				resolved = filepath.Join(resolved, t)
 			}
 			return filepath.Clean(resolved), nil
 		}

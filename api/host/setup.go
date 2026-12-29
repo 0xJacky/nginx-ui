@@ -58,8 +58,7 @@ func Preview(c *gin.Context) {
 // abortBadRequest answers a validation failure with 400 while keeping the
 // cosy error code and message the frontend maps to a translated string.
 func abortBadRequest(c *gin.Context, err error) {
-	var cErr *cosy.Error
-	if errors.As(err, &cErr) {
+	if cErr, ok := errors.AsType[*cosy.Error](err); ok {
 		c.AbortWithStatusJSON(http.StatusBadRequest, cErr)
 		return
 	}
