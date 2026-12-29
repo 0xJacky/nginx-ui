@@ -16,8 +16,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// start is on a full hour, so the steps of every range line up with it.
-var start = time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
+// start is on a full day, so the steps of every range line up with it. It is a
+// recent one: FlushHistory deletes the rows that expired by the real clock, so
+// the tests would fail once a fixed date is older than the retention.
+var start = time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
 
 func useHistory(t *testing.T, days int) *gorm.DB {
 	t.Helper()
