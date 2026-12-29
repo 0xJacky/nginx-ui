@@ -95,8 +95,8 @@ func reloadContext(ctx context.Context) (stdOut string, stdErr error) {
 		publishReloadResult(stdOut, stdErr)
 	}()
 
-	// Clear the modules cache when reloading Nginx
-	clearModulesCache()
+	// A load_module line may have been added or removed since the last load.
+	ClearModulesCache()
 
 	if !IsRunning() {
 		stdOut, stdErr = restartContext(ctx)
@@ -272,7 +272,7 @@ func startRestart(operationID string, executor ControlFunc) (*ControlOperation, 
 
 func executeRestart() (stdOut string, stdErr error) {
 	startedAt := time.Now()
-	clearModulesCache()
+	ClearModulesCache()
 	stdOut, stdErr = restart()
 	recordConfigLoad(startedAt, stdOut, stdErr)
 	return stdOut, stdErr

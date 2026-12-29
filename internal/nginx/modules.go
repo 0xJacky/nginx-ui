@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/elliotchance/orderedmap/v3"
 )
@@ -21,136 +20,60 @@ type Module struct {
 	Loaded  bool   `json:"loaded"`
 }
 
-// modulesCache stores the cached modules list and related metadata
-var (
-	modulesCache     = orderedmap.NewOrderedMap[string, *Module]()
-	modulesCacheLock sync.RWMutex
-	lastPIDPath      string
-	lastPIDModTime   time.Time
-	lastPIDSize      int64
-)
-
-// clearModulesCache clears the modules cache
-func clearModulesCache() {
-	modulesCacheLock.Lock()
-	defer modulesCacheLock.Unlock()
-
-	modulesCache = orderedmap.NewOrderedMap[string, *Module]()
-	lastPIDPath = ""
-	lastPIDModTime = time.Time{}
-	lastPIDSize = 0
+// pidFileState identifies the nginx process a module list was read from.
+type pidFileState struct {
+	path    string
+	modTime int64
+	size    int64
 }
 
-// ClearModulesCache clears the modules cache (public version for external use)
+// modulesCache is replaced as a whole and never changed in place, so a list
+// that was handed out stays safe to read.
+var (
+	modulesCache     = orderedmap.NewOrderedMap[string, *Module]()
+	modulesPIDFile   pidFileState
+	modulesCacheLock sync.RWMutex
+)
+
+func setModulesCache(modules *orderedmap.OrderedMap[string, *Module], pidFile pidFileState) {
+	modulesCacheLock.Lock()
+	defer modulesCacheLock.Unlock()
+	modulesCache, modulesPIDFile = modules, pidFile
+}
+
+func clearModulesCache() {
+	setModulesCache(orderedmap.NewOrderedMap[string, *Module](), pidFileState{})
+}
+
+// ClearModulesCache makes the next lookup ask nginx again which modules it is
+// built with and which ones its configuration loads.
 func ClearModulesCache() {
+	nginxTOutputCache.set("")
 	clearModulesCache()
 }
 
-// isPIDFileChanged checks if the PID file has changed since the last check
-func isPIDFileChanged() bool {
-	pidPath := GetPIDPath()
-
-	// If PID path has changed, consider it changed
-	if pidPath != lastPIDPath {
-		return true
-	}
-
-	// If Nginx is not running, consider PID changed
-	if !IsRunning() {
-		return true
-	}
-
-	// Check if PID file has changed (modification time or size)
-	fileInfo, err := os.Stat(pidPath)
+// readPIDFile reports false when the PID file is missing or belongs to a
+// container or SSH target, where the module list cannot be tied to a process.
+func readPIDFile() (pidFileState, bool) {
+	path := GetPIDPath()
+	info, err := os.Stat(path)
 	if err != nil {
-		return true
+		return pidFileState{}, false
 	}
-
-	modTime := fileInfo.ModTime()
-	size := fileInfo.Size()
-
-	return modTime != lastPIDModTime || size != lastPIDSize
+	return pidFileState{path: path, modTime: info.ModTime().UnixNano(), size: info.Size()}, true
 }
 
-// updatePIDFileInfo updates the stored PID file information
-func updatePIDFileInfo() {
-	pidPath := GetPIDPath()
-
-	if fileInfo, err := os.Stat(pidPath); err == nil {
-		modulesCacheLock.Lock()
-		defer modulesCacheLock.Unlock()
-
-		lastPIDPath = pidPath
-		lastPIDModTime = fileInfo.ModTime()
-		lastPIDSize = fileInfo.Size()
-	}
-}
-
-// addLoadedDynamicModules discovers modules loaded via load_module statements
-// that might not be present in the configure arguments (e.g., externally installed modules)
-func addLoadedDynamicModules() {
-	// Get nginx -T output to find load_module statements
-	out := getNginxT()
-	if out == "" {
-		return
-	}
-
-	matches := findLoadModuleStatements(out)
-
-	modulesCacheLock.Lock()
-	defer modulesCacheLock.Unlock()
-
-	for _, match := range matches {
-		if len(match) > 1 {
-			// Extract the module name from load_module statement and normalize it
-			loadModuleName := match[1]
-			normalizedName := normalizeModuleNameFromLoadModule(loadModuleName)
-
-			// Check if this module is already in our cache
-			if _, exists := modulesCache.Get(normalizedName); !exists {
-				// This is a module that's loaded but not in configure args
-				// Add it as a dynamic module that's loaded
-				modulesCache.Set(normalizedName, &Module{
-					Name:    normalizedName,
-					Params:  "",
-					Dynamic: true, // Loaded via load_module, so it's dynamic
-					Loaded:  true, // We found it in load_module statements, so it's loaded
-				})
-			}
+// markLoadedModules adds what the load_module lines of the nginx -T output
+// configOutput load, including modules nginx -V does not name because they were
+// installed on their own.
+func markLoadedModules(modules *orderedmap.OrderedMap[string, *Module], configOutput string) {
+	for _, match := range findLoadModuleStatements(configOutput) {
+		name := normalizeModuleNameFromLoadModule(match[1])
+		if module, ok := modules.Get(name); ok {
+			module.Loaded = true
+			continue
 		}
-	}
-}
-
-// updateDynamicModulesStatus checks which dynamic modules are actually loaded in the running Nginx
-func updateDynamicModulesStatus() {
-	modulesCacheLock.Lock()
-	defer modulesCacheLock.Unlock()
-
-	// If cache is empty, there's nothing to update
-	if modulesCache.Len() == 0 {
-		return
-	}
-
-	// Get nginx -T output to check for loaded modules
-	out := getNginxT()
-	if out == "" {
-		return
-	}
-
-	matches := findLoadModuleStatements(out)
-
-	for _, match := range matches {
-		if len(match) > 1 {
-			// Extract the module name from load_module statement and normalize it
-			loadModuleName := match[1]
-			normalizedName := normalizeModuleNameFromLoadModule(loadModuleName)
-
-			// Try to find the module in our cache using the normalized name
-			module, ok := modulesCache.Get(normalizedName)
-			if ok {
-				module.Loaded = true
-			}
-		}
+		modules.Set(name, &Module{Name: name, Dynamic: true, Loaded: true})
 	}
 }
 
@@ -169,15 +92,15 @@ func GetLoadModuleRegex() *regexp.Regexp {
 	// \.so - matches ".so" extension
 	// "? - optional closing quote
 	// \s*; - optional whitespace followed by semicolon
-	return regexp.MustCompile(`load_module\s+"?(?:[^"\s]+/)?([a-zA-Z0-9_-]+)\.so"?\s*;`)
+	return loadModuleRe
 }
+
+var loadModuleRe = regexp.MustCompile(`load_module\s+"?(?:[^"\s]+/)?([a-zA-Z0-9_-]+)\.so"?\s*;`)
 
 // findLoadModuleStatements returns the load_module matches of nginx -T output.
 // nginx -T dumps the configuration files as written, so commented lines are
 // skipped: a commented out load_module does not load its module.
 func findLoadModuleStatements(output string) [][]string {
-	loadModuleRe := GetLoadModuleRegex()
-
 	var matches [][]string
 	for _, line := range strings.Split(output, "\n") {
 		if isCommentedLine(line) {
@@ -257,127 +180,76 @@ func normalizeAddModuleName(addModuleName string) string {
 	return normalized
 }
 
+// GetModules returns the modules nginx is built with or loads.
 func GetModules() *orderedmap.OrderedMap[string, *Module] {
+	pidFile, readable := readPIDFile()
+
 	modulesCacheLock.RLock()
-	cachedModules := modulesCache
+	cached, cachedPIDFile := modulesCache, modulesPIDFile
 	modulesCacheLock.RUnlock()
 
-	// If we have cached modules and PID file hasn't changed, return cached modules
-	if cachedModules.Len() > 0 && !isPIDFileChanged() {
-		return cachedModules
+	sameProcess := readable && pidFile == cachedPIDFile
+	if cached.Len() > 0 && sameProcess && IsRunning() {
+		return cached
+	}
+	// Nginx was restarted outside of Nginx UI, perhaps to load a module.
+	if readable && cachedPIDFile.path != "" && !sameProcess {
+		nginxTOutputCache.set("")
 	}
 
-	// If PID has changed or we don't have cached modules, get fresh modules
-	out := getNginxV()
+	modules := parseConfigureModules(getNginxV())
+	markLoadedModules(modules, getNginxT())
+	setModulesCache(modules, pidFile)
+	return modules
+}
 
-	// Update cache
-	modulesCacheLock.Lock()
-	modulesCache = orderedmap.NewOrderedMap[string, *Module]()
+var (
+	// configureModuleRe finds the --with- parameters with their values.
+	configureModuleRe = regexp.MustCompile(`--with-([a-zA-Z0-9_-]+)(?:_module)?(?:=([^"'\s]+|"[^"]*"|'[^']*'))?`)
+	// addModuleRe matches parameters like --add-module=../ngx_devel_kit-0.3.3
+	// or --add-module=../echo-nginx-module-0.63.
+	addModuleRe = regexp.MustCompile(`--add-module=(?:[^/\s]+/)?([^/\s-]+(?:-[^/\s-]+)*)-[0-9.]+`)
+)
 
-	// Regular expression to find --with- module parameters with values
-	paramRe := regexp.MustCompile(`--with-([a-zA-Z0-9_-]+)(?:_module)?(?:=([^"'\s]+|"[^"]*"|'[^']*'))?`)
-	paramMatches := paramRe.FindAllStringSubmatch(out, -1)
+// parseConfigureModules reads the modules from the configure arguments in the
+// output of nginx -V. Dynamic modules are listed as not loaded.
+func parseConfigureModules(out string) *orderedmap.OrderedMap[string, *Module] {
+	modules := orderedmap.NewOrderedMap[string, *Module]()
 
-	// Extract module names and parameters from --with- matches
-	for _, match := range paramMatches {
-		if len(match) > 1 {
-			module := match[1]
-			var params string
+	for _, match := range configureModuleRe.FindAllStringSubmatch(out, -1) {
+		name := match[1]
+		params := strings.TrimPrefix(match[2], "'")
+		params = strings.TrimPrefix(params, "\"")
+		params = strings.TrimSuffix(params, "'")
+		params = strings.TrimSuffix(params, "\"")
 
-			// Check if there's a parameter value
-			if len(match) > 2 && match[2] != "" {
-				params = match[2]
-				// Remove surrounding quotes if present
-				params = strings.TrimPrefix(params, "'")
-				params = strings.TrimPrefix(params, "\"")
-				params = strings.TrimSuffix(params, "'")
-				params = strings.TrimSuffix(params, "\"")
-			}
-
-			// Special handling for configuration options like cc-opt, not actual modules
-			if module == "cc-opt" || module == "ld-opt" || module == "prefix" {
-				modulesCache.Set(module, &Module{
-					Name:    module,
-					Params:  params,
-					Dynamic: false,
-					Loaded:  true,
-				})
-				continue
-			}
-
-			// Normalize the module name for consistent internal representation
-			normalizedModuleName := normalizeModuleNameFromConfigure(module)
-
-			// Determine if the module is dynamic
-			isDynamic := false
-			if strings.Contains(out, "--with-"+module+"=dynamic") ||
-				strings.Contains(out, "--with-"+module+"_module=dynamic") {
-				isDynamic = true
-			}
-
-			if params == "dynamic" {
-				params = ""
-			}
-
-			modulesCache.Set(normalizedModuleName, &Module{
-				Name:    normalizedModuleName,
-				Params:  params,
-				Dynamic: isDynamic,
-				Loaded:  !isDynamic, // Static modules are always loaded
-			})
+		// Configuration options, not modules.
+		if name == "cc-opt" || name == "ld-opt" || name == "prefix" {
+			modules.Set(name, &Module{Name: name, Params: params, Loaded: true})
+			continue
 		}
-	}
 
-	// Regular expression to find --add-module parameters
-	// Matches patterns like: --add-module=../ngx_devel_kit-0.3.3 or --add-module=../echo-nginx-module-0.63
-	addModuleRe := regexp.MustCompile(`--add-module=(?:[^/\s]+/)?([^/\s-]+(?:-[^/\s-]+)*)-[0-9.]+`)
-	addModuleMatches := addModuleRe.FindAllStringSubmatch(out, -1)
-
-	// Extract module names from --add-module matches
-	for _, match := range addModuleMatches {
-		if len(match) > 1 {
-			moduleName := match[1]
-			// Convert dashes to underscores for consistency
-			normalizedName := strings.ReplaceAll(moduleName, "-", "_")
-			// Further normalize the name
-			finalNormalizedName := normalizeAddModuleName(normalizedName)
-
-			// Add-modules are statically compiled, so they're always loaded but not dynamic
-			modulesCache.Set(finalNormalizedName, &Module{
-				Name:    finalNormalizedName,
-				Params:  "",
-				Dynamic: false, // --add-module creates static modules
-				Loaded:  true,  // Static modules are always loaded
-			})
+		dynamic := strings.Contains(out, "--with-"+name+"=dynamic") ||
+			strings.Contains(out, "--with-"+name+"_module=dynamic")
+		if params == "dynamic" {
+			params = ""
 		}
+
+		name = normalizeModuleNameFromConfigure(name)
+		modules.Set(name, &Module{Name: name, Params: params, Dynamic: dynamic, Loaded: !dynamic})
 	}
 
-	modulesCacheLock.Unlock()
+	// --add-module compiles a module in, so it is always loaded.
+	for _, match := range addModuleRe.FindAllStringSubmatch(out, -1) {
+		name := normalizeAddModuleName(match[1])
+		modules.Set(name, &Module{Name: name, Loaded: true})
+	}
 
-	// Also check for modules loaded via load_module statements that might not be in configure args
-	addLoadedDynamicModules()
-
-	// Update dynamic modules status by checking if they're actually loaded
-	updateDynamicModulesStatus()
-
-	// Update PID file info
-	updatePIDFileInfo()
-
-	return modulesCache
+	return modules
 }
 
 // IsModuleLoaded checks if a module is loaded in Nginx
 func IsModuleLoaded(module string) bool {
-	// Get fresh modules to ensure we have the latest state
-	GetModules()
-
-	modulesCacheLock.RLock()
-	defer modulesCacheLock.RUnlock()
-
-	status, exists := modulesCache.Get(module)
-	if !exists {
-		return false
-	}
-
-	return status.Loaded
+	status, exists := GetModules().Get(module)
+	return exists && status.Loaded
 }

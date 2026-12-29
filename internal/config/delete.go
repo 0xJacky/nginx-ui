@@ -7,54 +7,40 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/query"
+	"gorm.io/gen/field"
 )
+
+// directoryRange returns the bounds of the paths below dir: from <= path < to.
+// A LIKE pattern would also match the siblings that share the prefix, such as
+// app.conf for app, and takes "_" in a name as a wildcard. "0" is the character
+// that follows "/".
+func directoryRange(dir string) (from, to string) {
+	dir = strings.TrimSuffix(dir, "/")
+	return dir + "/", dir + "0"
+}
 
 // CleanupDatabaseRecords removes related database records after deletion
 func CleanupDatabaseRecords(fullPath string, isDir bool) error {
-	q := query.Config
 	g := query.LLMSession
+	q := query.Config
 	b := query.ConfigBackup
 
+	sessions, configs, backups := g.Path.Eq(fullPath), q.Filepath.Eq(fullPath), b.FilePath.Eq(fullPath)
 	if isDir {
-		// For directories, clean up all records under the directory
-		pathPattern := fullPath + "%"
-
-		// Delete ChatGPT logs
-		_, err := g.Where(g.Path.Like(pathPattern)).Delete()
-		if err != nil {
-			return err
-		}
-
-		// Delete config records
-		_, err = q.Where(q.Filepath.Like(pathPattern)).Delete()
-		if err != nil {
-			return err
-		}
-
-		// Delete backup records
-		_, err = b.Where(b.FilePath.Like(pathPattern)).Delete()
-		if err != nil {
-			return err
-		}
-	} else {
-		// For files, delete specific records
-		_, err := g.Where(g.Path.Eq(fullPath)).Delete()
-		if err != nil {
-			return err
-		}
-
-		_, err = q.Where(q.Filepath.Eq(fullPath)).Delete()
-		if err != nil {
-			return err
-		}
-
-		_, err = b.Where(b.FilePath.Eq(fullPath)).Delete()
-		if err != nil {
-			return err
-		}
+		from, to := directoryRange(fullPath)
+		sessions = field.And(g.Path.Gte(from), g.Path.Lt(to))
+		configs = field.And(q.Filepath.Gte(from), q.Filepath.Lt(to))
+		backups = field.And(b.FilePath.Gte(from), b.FilePath.Lt(to))
 	}
 
-	return nil
+	if _, err := g.Where(sessions).Delete(); err != nil {
+		return err
+	}
+	if _, err := q.Where(configs).Delete(); err != nil {
+		return err
+	}
+	_, err := b.Where(backups).Delete()
+	return err
 }
 
 // IsProtectedPath checks if the path is protected and should not be deleted
