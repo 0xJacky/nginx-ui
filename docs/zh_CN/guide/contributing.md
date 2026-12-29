@@ -13,15 +13,10 @@ Issue。最后，不要忘记给我们的项目<del>一键三连</del>点个 Sta
 
 ## 文档中的图 {#diagrams-in-the-documentation}
 
-`docs/` 中的图是 [Mermaid](https://mermaid.js.org/) 流程图，构建时会生成 SVG。`accTitle` 会显示为图注，`accDescr` 向屏幕阅读器描述图的内容，缺少任意一项时构建会失败。`:::ui` 用于标出 Nginx UI。
+在页面中写 `<Diagram name="cluster" />` 会画出 `docs/.vitepress/theme/diagram/figures/cluster.ts` 中的图。每个图的文件包含：
 
-````md
-```mermaid
-flowchart LR
-  accTitle: 图注
-  accDescr: 用一两句话说明图的内容。
-  B["浏览器"] --> U["Nginx UI"]:::ui
-```
-````
+- 图注，以及供屏幕阅读器使用的描述；
+- 英文、简体中文和繁体中文的文字，因此三种语言的页面共用一个文件；
+- 两套布局，标明每个方框的位置：`wide` 用于正文栏，宽度不超过 640；`narrow` 用于手机，宽度不超过 330。
 
-请让英文和两种中文页面中的图保持一致，并尽量不要让图宽于正文。
+要添加新图，请复制一个相近的图，并在 `figures/index.ts` 中登记。请在明暗两种主题和手机宽度下检查效果。

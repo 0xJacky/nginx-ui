@@ -4,17 +4,7 @@ The official Helm chart deploys the bundled Nginx UI container, including its
 own Nginx instance. It is an application deployment, not a Kubernetes Ingress
 Controller.
 
-```mermaid
-flowchart TB
-  accTitle: What the chart deploys
-  accDescr: Requests go through an optional Ingress and the Service to one pod. In the pod, Nginx on port 80 passes them to Nginx UI on port 9000. Two persistent volume claims hold /etc/nginx and /etc/nginx-ui.
-  B["Browser"] --> I["Ingress<br/>optional"] --> S["Service<br/>:80"] --> N
-  subgraph P["Pod"]
-    N["Nginx<br/>:80"] --> U["Nginx UI<br/>:9000"]:::ui
-  end
-  N --- V1[("PVC<br/>/etc/nginx")]
-  U --- V2[("PVC<br/>/etc/nginx-ui")]
-```
+<Diagram name="kubernetes" />
 
 ## Requirements
 

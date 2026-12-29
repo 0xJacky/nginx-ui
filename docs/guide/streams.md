@@ -57,18 +57,7 @@ server {
 
 ## Balance connections across servers
 
-```mermaid
-flowchart LR
-  accTitle: A stream with a backup server
-  accDescr: Clients connect to Nginx on TCP port 5432. Nginx passes the connections to 192.0.2.10 port 5432. The server 192.0.2.11 is a backup that is used only when the first one is not available.
-  C["Clients"] -->|"TCP :5432"| N["Nginx"]
-  subgraph G["upstream postgres"]
-    A["192.0.2.10:5432"]
-    B["192.0.2.11:5432"]
-  end
-  N --> A
-  N -.->|"backup"| B
-```
+<Diagram name="stream" />
 
 1. Open the stream in **Basic Mode** and expand **Upstream**.
 2. Click **Add Upstream** and enter a name, such as `postgres`.

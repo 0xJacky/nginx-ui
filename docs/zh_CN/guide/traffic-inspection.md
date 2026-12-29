@@ -14,15 +14,7 @@
 
 **事件**、**检测结果** 和导出仅限管理员使用。[只读用户](./user-roles)可以查看其他页面，但其中不包含路径和 User-Agent。
 
-```mermaid
-flowchart LR
-  accTitle: Nginx 把每个请求报告给 Nginx UI
-  accDescr: 客户端把请求发给 Nginx，Nginx 再转发到您的应用。Nginx 同时通过 UDP 127.0.0.1:51400 把每个请求报告给 Nginx UI。Nginx UI 把它们存入 inspect.db，并向 Nginx 提供封锁列表。
-  C["客户端"] --> N["Nginx"] --> A["您的应用"]
-  N -.->|"报告<br/>UDP 127.0.0.1:51400"| U["Nginx UI"]:::ui
-  U --> D[("inspect.db")]
-  U -->|"封锁列表"| N
-```
+<Diagram name="inspection" />
 
 ## 开启流量检测 {#turn-it-on}
 

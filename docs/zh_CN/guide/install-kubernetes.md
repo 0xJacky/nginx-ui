@@ -2,17 +2,7 @@
 
 官方 Helm Chart 部署内置 Nginx 的 Nginx UI 容器。它是一个普通应用，不是 Kubernetes Ingress Controller。
 
-```mermaid
-flowchart TB
-  accTitle: Chart 部署的内容
-  accDescr: 请求经过可选的 Ingress 和 Service 到达唯一的 Pod。Pod 中的 Nginx 在 80 端口接收请求，再转发到 9000 端口的 Nginx UI。两个 PVC 分别保存 /etc/nginx 和 /etc/nginx-ui。
-  B["浏览器"] --> I["Ingress<br/>可选"] --> S["Service<br/>:80"] --> N
-  subgraph P["Pod"]
-    N["Nginx<br/>:80"] --> U["Nginx UI<br/>:9000"]:::ui
-  end
-  N --- V1[("PVC<br/>/etc/nginx")]
-  U --- V2[("PVC<br/>/etc/nginx-ui")]
-```
+<Diagram name="kubernetes" />
 
 ## 系统要求 {#requirements}
 

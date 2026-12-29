@@ -63,16 +63,7 @@ Nginx UI 監聽連接埠 `9000`。檔案路徑、更新和解除安裝方法參�
 如需管理宿主機上的 Nginx，請使用[安裝指令碼](./install-script-linux)，或參照[在 Docker 中管理宿主機 Nginx](./manage-host-nginx-from-docker) 讓容器連線到宿主機。
 :::
 
-```mermaid
-flowchart LR
-  accTitle: 官方映像檔的內部結構
-  accDescr: 瀏覽器存取宿主機的 8080 和 8443 連接埠，它們對應到容器中 Nginx 的 80 和 443 連接埠。Nginx 把請求轉送到 9000 連接埠的 Nginx UI，同時也提供您自己的網站。
-  B["瀏覽器"] -->|"宿主機連接埠<br/>8080, 8443"| N
-  subgraph C["容器"]
-    N["Nginx<br/>:80, :443"] --> U["Nginx UI<br/>:9000"]:::ui
-    N --> S["您的網站"]
-  end
-```
+<Diagram name="docker-image" />
 
 ### Docker 部署範例 {#docker-deploy-example}
 

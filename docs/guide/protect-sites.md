@@ -58,14 +58,7 @@ To limit only a sign-in page, move the `limit_req` line from the server to the l
 
 ## Behind a proxy or CDN
 
-```mermaid
-flowchart LR
-  accTitle: Nginx sees the address of the proxy, not of the visitors
-  accDescr: Two visitors, 203.0.113.7 and 203.0.113.8, reach Nginx through a proxy or CDN. Without further configuration, Nginx sees 192.0.2.80, the address of the proxy, for both.
-  A["Visitor<br/>203.0.113.7"] --> P["Proxy or CDN<br/>192.0.2.80"]
-  B["Visitor<br/>203.0.113.8"] --> P
-  P -->|"source 192.0.2.80"| N["Nginx"]
-```
+<Diagram name="behind-proxy" />
 
 Access lists, blocklists, rate limits and traffic inspection look at the address of the client. Behind a proxy or CDN
 that is the address of the proxy, so one limit would hit everybody and an allowed or blocked address would never match.

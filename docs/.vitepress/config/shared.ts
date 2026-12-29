@@ -1,6 +1,5 @@
 import { defineConfig } from 'vitepress'
 import { projectUrl, editLinkPattern } from './common'
-import { mermaidMarkdown } from './mermaid'
 
 export const commitRef = process.env.COMMIT_REF ?
     `<a href="${projectUrl}/commit/${process.env.COMMIT_REF}">` + process.env.COMMIT_REF.slice(0, 8) + '</a>' :
@@ -20,10 +19,6 @@ export const sharedConfig = defineConfig({
     ],
 
     lastUpdated: true,
-
-    markdown: {
-        config: mermaidMarkdown
-    },
 
     themeConfig: {
         logo: '/assets/logo.svg',

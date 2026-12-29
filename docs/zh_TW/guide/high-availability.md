@@ -4,24 +4,7 @@
 
 Nginx UI 和 Keepalived 各有分工：Nginx UI 讓兩台伺服器的設定保持一致，Keepalived 決定由哪一台回應請求。Nginx UI 不管理 `keepalived.conf`，因為其中一旦出錯，您用來管理的位址也會中斷。
 
-```mermaid
-flowchart TB
-  accTitle: Keepalived 切換位址，Nginx UI 複製設定
-  accDescr: 用戶端使用虛擬位址 192.0.2.100。它平時指向伺服器 1，故障後指向伺服器 2。兩台伺服器上的 Keepalived 透過 VRRP 通訊。伺服器 1 上的 Nginx UI 把設定傳送到伺服器 2。
-  C["用戶端"] --> V["VIP 192.0.2.100"]
-  V -->|"平時"| N1
-  V -.->|"故障後"| N2
-  subgraph A["伺服器 1 192.0.2.11"]
-    N1["Nginx + Keepalived"]
-    U1["Nginx UI"]:::ui
-  end
-  subgraph B["伺服器 2 192.0.2.12"]
-    N2["Nginx + Keepalived"]
-    U2["Nginx UI"]:::ui
-  end
-  N1 <-->|"VRRP"| N2
-  U1 -->|"設定"| U2
-```
+<Diagram name="high-availability" />
 
 ## 開始之前 {#before-you-start}
 

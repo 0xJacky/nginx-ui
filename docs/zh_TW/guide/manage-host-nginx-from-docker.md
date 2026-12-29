@@ -2,19 +2,7 @@
 
 當 Nginx UI 執行在 Docker 中，並需要管理同一宿主機上原生安裝的 nginx 時，可按本文完成設定。
 
-```mermaid
-flowchart LR
-  accTitle: Nginx UI 在容器中，Nginx 在宿主機上
-  accDescr: 在同一台宿主機上，Nginx UI 執行在 Docker 容器中。它透過 SSH 向宿主機上的 Nginx 傳送命令，並透過 SFTP 或掛載讀寫設定和日誌。
-  subgraph H["宿主機"]
-    subgraph D["Docker 容器"]
-      U["Nginx UI"]:::ui
-    end
-    U -->|"SSH：測試、重新載入"| N["Nginx"]
-    U -->|"SFTP 或掛載"| F["設定、日誌"]
-    N --- F
-  end
-```
+<Diagram name="docker-host" />
 
 ::: info 前置條件
 - 透過 systemd 執行 nginx 的 Linux 宿主機，或透過 `brew services` 執行 nginx 的 macOS 宿主機

@@ -100,19 +100,7 @@ When you save an enabled site into a namespace with **Deploy Mode** **Remote**, 
 
 ## How changes reach the nodes
 
-```mermaid
-flowchart LR
-  accTitle: A site goes to the sync nodes of its namespace and to its own
-  accDescr: On the main node, a site in a namespace goes to node 1 and node 2, the sync nodes of the namespace. A site without a namespace goes to node 2 and node 3, which are selected on the site itself.
-  subgraph M["Main node"]
-    S1["Site in a namespace"]
-    S2["Site without a namespace"]
-  end
-  S1 -->|"namespace"| A["Node 1"]:::ui
-  S1 -->|"namespace"| B["Node 2"]:::ui
-  S2 -->|"own selection"| B
-  S2 -->|"own selection"| C["Node 3"]:::ui
-```
+<Diagram name="namespaces" />
 
 - **When you save.** Saving, enabling, disabling, renaming or deleting a site or stream sends the change to the sync nodes of its namespace and to the nodes selected on the site or stream itself.
 - **When you select Sync.** **Sync** on the **Namespaces** page sends the namespace with all of its sites and streams, and overwrites those files on the nodes.

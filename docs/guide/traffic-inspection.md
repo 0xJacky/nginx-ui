@@ -14,15 +14,7 @@ The **Intelligence** menu shows what your sites serve, which requests fail or ar
 
 **Events**, **Findings** and exports are for administrators. [Read-only users](./user-roles) see the other pages, without paths and user agents.
 
-```mermaid
-flowchart LR
-  accTitle: Nginx reports each request to Nginx UI
-  accDescr: Clients send requests to Nginx, which passes them to your application. Nginx also reports every request to Nginx UI over UDP on 127.0.0.1 port 51400. Nginx UI stores them in inspect.db and gives Nginx the list of blocked clients.
-  C["Clients"] --> N["Nginx"] --> A["Your application"]
-  N -.->|"report<br/>UDP 127.0.0.1:51400"| U["Nginx UI"]:::ui
-  U --> D[("inspect.db")]
-  U -->|"blocklist"| N
-```
+<Diagram name="inspection" />
 
 ## Turn it on
 

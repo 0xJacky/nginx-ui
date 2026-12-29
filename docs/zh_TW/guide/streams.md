@@ -50,18 +50,7 @@ server {
 
 ## 在多台伺服器之間分配連線 {#balance-connections-across-servers}
 
-```mermaid
-flowchart LR
-  accTitle: 帶有備用伺服器的 Stream
-  accDescr: 用戶端連線到 Nginx 的 TCP 5432 連接埠，Nginx 把連線轉送到 192.0.2.10:5432。192.0.2.11 是備用伺服器，只在前者無法使用時使用。
-  C["用戶端"] -->|"TCP :5432"| N["Nginx"]
-  subgraph G["upstream postgres"]
-    A["192.0.2.10:5432"]
-    B["192.0.2.11:5432"]
-  end
-  N --> A
-  N -.->|"備用"| B
-```
+<Diagram name="stream" />
 
 1. 在 **基本模式** 下開啟 Stream，展開 **Upstream**。
 2. 點選 **添加上游**，輸入名稱，例如 `postgres`。

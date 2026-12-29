@@ -4,18 +4,7 @@
 
 典型用法：控制平面透過通道（例如綁定在 `127.0.0.1` 上的 frp 遠端連接埠）將服務連到這台主機，並以 443 連接埠上的公開主機名稱對外提供服務。
 
-```mermaid
-flowchart TB
-  accTitle: 控制器透過通道發佈服務
-  accDescr: 控制器透過 Nginx UI 的 API 宣告 ingress，Nginx UI 寫入 Nginx 設定和憑證。用戶端透過 HTTPS 存取 Nginx 的 443 連接埠，Nginx 把請求轉送到 127.0.0.1 上的通道連接埠，再到達服務。
-  K["控制器"] -->|"API"| U
-  C["用戶端"] -->|"HTTPS :443"| N
-  subgraph H["主機"]
-    U["Nginx UI"]:::ui -->|"設定、憑證"| N["Nginx"]
-    N --> F["通道連接埠<br/>127.0.0.1"]
-  end
-  F --> S["服務"]
-```
+<Diagram name="ingress" />
 
 ## 認證
 

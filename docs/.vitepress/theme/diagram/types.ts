@@ -2,7 +2,8 @@
 export type Text = string | [en: string, zhCN: string, zhTW: string]
 
 export type IconName =
-  | 'app' | 'browser' | 'certificate' | 'cloud' | 'database' | 'nginx' | 'nodes' | 'ui'
+  | 'address' | 'app' | 'browser' | 'certificate' | 'cloud' | 'container' | 'controller' | 'database'
+  | 'directory' | 'files' | 'key' | 'nginx' | 'nodes' | 'split' | 'tunnel' | 'ui' | 'users'
 
 export interface DiagramNode {
   x: number
@@ -21,6 +22,8 @@ export interface DiagramGroup {
   title: Text
   /** Set on the right when a line comes in at the top left. */
   titleAtEnd?: boolean
+  /** Inside another group */
+  nested?: boolean
 }
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'
@@ -37,6 +40,8 @@ export interface DiagramEdge {
   label?: Text
   /** Where the line turns: x for a line that starts sideways, y for one that starts up or down. */
   turn?: number
+  /** Moves the two ends along their sides, away from the middle. */
+  shift?: [from: number, to: number]
   /** For a tree: the line leaves the bottom of the node at this x and goes straight down. */
   rail?: number
   /** Center of the label. Defaults to the middle of the last straight part. */

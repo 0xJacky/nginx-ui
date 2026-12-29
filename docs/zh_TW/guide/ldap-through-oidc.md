@@ -2,15 +2,7 @@
 
 Nginx UI 本身不直接連線至 LDAP 伺服器。如需使用 LDAP 或 Active Directory 帳戶登入，請在中間部署一個身分提供者：由它讀取目錄並驗證密碼，Nginx UI 則透過 [OpenID Connect](./config-oidc) 讓使用者登入。
 
-```mermaid
-flowchart LR
-  accTitle: 身分提供者位於 Nginx UI 與目錄之間
-  accDescr: 瀏覽器開啟 Nginx UI，並在身分提供者處登入。Nginx UI 與身分提供者使用 OpenID Connect。只有身分提供者透過 LDAPS 存取 LDAP 或 Active Directory。
-  B["瀏覽器"] --> U["Nginx UI<br/>使用者、角色"]:::ui
-  B -->|"登入"| P["身分提供者<br/>登入、MFA"]
-  U <-->|"OpenID Connect"| P
-  P -->|"LDAPS"| L["LDAP / AD<br/>帳戶、群組"]
-```
+<Diagram name="ldap" />
 
 本指南使用 [authentik](https://goauthentik.io)。選單名稱以 authentik 2026.11 為準，其他版本可能有所不同。使用其他產品時，請參閱[其他提供者](#other-providers)。
 

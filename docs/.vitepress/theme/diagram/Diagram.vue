@@ -67,7 +67,7 @@ const variants = computed(() => (['wide', 'narrow'] as const).map((name) => {
         </marker>
       </defs>
 
-      <g v-for="(group, i) in layout.groups" :key="i" class="group">
+      <g v-for="(group, i) in layout.groups" :key="i" class="group" :class="{ nested: group.nested }">
         <rect :x="group.x" :y="group.y" :width="group.width" :height="group.height" rx="14" />
         <text :class="{ end: group.titleAtEnd }" :x="group.titleAtEnd ? group.x + group.width - 16 : group.x + 16" :y="group.y + 24">{{ t(group.title) }}</text>
       </g>
@@ -145,6 +145,10 @@ svg {
 .group {
   rect {
     fill: var(--vp-c-bg-soft);
+  }
+
+  &.nested rect {
+    fill: var(--vp-c-default-soft);
   }
 
   text {
@@ -263,5 +267,6 @@ figcaption {
   font-size: 13px;
   line-height: 20px;
   text-align: center;
+  text-wrap: balance;
 }
 </style>

@@ -1,6 +1,7 @@
 import type { Diagram } from '../types'
+import { terms } from '../terms'
 
-const browser = { width: 152, icon: 'browser', title: ['Browser', '浏览器', '瀏覽器'] } as const
+const browser = { width: 152, icon: 'browser', title: terms.browser } as const
 const nginx = { width: 176, icon: 'nginx', title: 'Nginx', detail: ['Port 443', '443 端口', '443 連接埠'] } as const
 const ui = { width: 176, icon: 'ui', title: 'Nginx UI', detail: '127.0.0.1:9000' } as const
 const server = ['Server', '服务器', '伺服器'] as [string, string, string]
@@ -36,7 +37,7 @@ export default {
       ui: { ...ui, x: 44, y: 240 },
     },
     edges: [
-      { from: 'browser.bottom', to: 'nginx.top', label: 'HTTPS', labelAt: [132, 84] },
+      { from: 'browser.bottom', to: 'nginx.top', label: 'HTTPS', labelAt: [162, 78] },
       { from: 'nginx.bottom', to: 'ui.top' },
     ],
   },

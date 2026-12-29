@@ -12,15 +12,10 @@
 
 ## 文件中的圖 {#diagrams-in-the-documentation}
 
-`docs/` 中的圖是 [Mermaid](https://mermaid.js.org/) 流程圖，建構時會產生 SVG。`accTitle` 會顯示為圖說，`accDescr` 向螢幕閱讀器描述圖的內容，缺少任一項時建構會失敗。`:::ui` 用於標出 Nginx UI。
+在頁面中寫 `<Diagram name="cluster" />` 會畫出 `docs/.vitepress/theme/diagram/figures/cluster.ts` 中的圖。每個圖的檔案包含：
 
-````md
-```mermaid
-flowchart LR
-  accTitle: 圖說
-  accDescr: 用一兩句話說明圖的內容。
-  B["瀏覽器"] --> U["Nginx UI"]:::ui
-```
-````
+- 圖說，以及供螢幕閱讀器使用的描述；
+- 英文、簡體中文和繁體中文的文字，因此三種語言的頁面共用一個檔案；
+- 兩套版面，標明每個方框的位置：`wide` 用於正文欄，寬度不超過 640；`narrow` 用於手機，寬度不超過 330。
 
-請讓英文和兩種中文頁面中的圖保持一致，並儘量不要讓圖寬於正文。
+要新增圖，請複製一個相近的圖，並在 `figures/index.ts` 中登記。請在明暗兩種主題和手機寬度下檢查效果。

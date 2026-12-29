@@ -14,16 +14,10 @@ simply open an issue with the tag "enhancement". Don't forget to give the projec
 
 ## Diagrams in the documentation
 
-Diagrams in `docs/` are [Mermaid](https://mermaid.js.org/) flowcharts, which the build turns into SVG. `accTitle` becomes the
-caption and `accDescr` describes the diagram to screen readers. The build fails without them. `:::ui` marks Nginx UI.
+`<Diagram name="cluster" />` in a page draws the figure `docs/.vitepress/theme/diagram/figures/cluster.ts`. A figure holds:
 
-````md
-```mermaid
-flowchart LR
-  accTitle: Caption
-  accDescr: One or two sentences that say what the diagram shows.
-  B["Browser"] --> U["Nginx UI"]:::ui
-```
-````
+- the caption, and a description for screen readers;
+- the texts in English, Simplified and Traditional Chinese, so one file serves all three pages;
+- two layouts with the position of every box: `wide` for the text column, up to 640 wide, and `narrow` for phones, up to 330 wide.
 
-Keep the diagrams of the English and both Chinese pages the same, and prefer a layout that is not wider than the text.
+To add one, copy a figure that looks similar and list it in `figures/index.ts`. Check it in both themes and at phone width.

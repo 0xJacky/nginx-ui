@@ -231,20 +231,7 @@ your changes. Only a single address is supported.
 
 In this section, we will introduce configuration options in Nginx UI for controlling Nginx services running in another Docker container.
 
-```mermaid
-flowchart LR
-  accTitle: Nginx UI and Nginx in two containers
-  accDescr: Nginx UI runs in one container and Nginx in another. Nginx UI sends commands to the Nginx container through docker.sock. Both containers mount the same configuration and log directories.
-  subgraph A["Nginx UI container"]
-    U["Nginx UI"]:::ui
-  end
-  subgraph B["Nginx container"]
-    N["Nginx"]
-  end
-  U -->|"docker.sock: test, reload"| N
-  U --> V[("Shared mounts: configuration, logs")]
-  N --> V
-```
+<Diagram name="two-containers" />
 
 ### ContainerName
 - Type: `string`

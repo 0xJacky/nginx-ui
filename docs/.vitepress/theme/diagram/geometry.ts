@@ -6,9 +6,10 @@ const arrowGap = 3
 
 type Point = [x: number, y: number]
 
-function port(node: DiagramNode, side: Side, gap: number): Point {
-  const middleX = node.x + node.width / 2
-  const middleY = node.y + nodeHeight / 2
+function port(node: DiagramNode, side: Side, gap: number, shift = 0): Point {
+  const sideways = side === 'left' || side === 'right'
+  const middleX = node.x + node.width / 2 + (sideways ? 0 : shift)
+  const middleY = node.y + nodeHeight / 2 + (sideways ? shift : 0)
   switch (side) {
     case 'top': return [middleX, node.y - gap]
     case 'bottom': return [middleX, node.y + nodeHeight + gap]
@@ -20,8 +21,8 @@ function port(node: DiagramNode, side: Side, gap: number): Point {
 function pointsOf(edge: DiagramEdge, layout: DiagramLayout): Point[] {
   const [fromName, fromSide] = edge.from.split('.') as [string, Side]
   const [toName, toSide] = edge.to.split('.') as [string, Side]
-  const start = port(layout.nodes[fromName], fromSide, edge.both ? arrowGap : 0)
-  const end = port(layout.nodes[toName], toSide, arrowGap)
+  const start = port(layout.nodes[fromName], fromSide, edge.both ? arrowGap : 0, edge.shift?.[0])
+  const end = port(layout.nodes[toName], toSide, arrowGap, edge.shift?.[1])
   const startsSideways = fromSide === 'left' || fromSide === 'right'
   const endsSideways = toSide === 'left' || toSide === 'right'
 

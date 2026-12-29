@@ -1,6 +1,7 @@
 import type { Diagram } from '../types'
+import { terms } from '../terms'
 
-const browser = { icon: 'browser', title: ['Browser', '浏览器', '瀏覽器'] } as const
+const browser = { icon: 'browser', title: terms.browser } as const
 const ui = { icon: 'ui', title: 'Nginx UI' } as const
 const nginx = { icon: 'nginx', title: 'Nginx' } as const
 const lead = ['Host A, lead node', '主机 A，主节点', '主機 A，主節點'] as [string, string, string]
