@@ -8,9 +8,9 @@ import { authHeaders, callApi, gotoRoute, isDemoTarget, routeUrl, rowNamed, wait
 // container, see README.md.
 
 const NAME = 'e2e-reader'
-// For an account that only exists on the target of this run. The form takes
-// 20 characters at most.
-const PASSWORD = randomUUID().slice(0, 18)
+// For an account that only exists on the target of this run. It is longer than
+// the 20 characters the form once cut a password to without a word.
+const PASSWORD = `e2e-${randomUUID()}`
 
 async function submitLogin(page: Page, password: string) {
   await page.goto(routeUrl('/login'))
