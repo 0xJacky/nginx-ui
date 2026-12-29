@@ -153,4 +153,6 @@ export const msg = [
   $gettext('[Nginx UI] The new certificate was issued, but the old one could not be revoked and may stay valid until it expires: %{error}'),
   $gettext('[Nginx UI] Writing certificate private key to disk'),
   $gettext('[Nginx UI] Writing certificate to disk'),
+  $gettext('in time'),
+  $gettext('too late'),
 ]
