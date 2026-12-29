@@ -28,22 +28,6 @@ func ResolveNamespace(name string) *model.Namespace {
 	return streamModel.Namespace
 }
 
-// ResolveNamespaceByID returns the namespace with the given id, or nil when the
-// id is zero or unknown.
-func ResolveNamespaceByID(namespaceID uint64) *model.Namespace {
-	if namespaceID == 0 {
-		return nil
-	}
-
-	n := query.Namespace
-	namespace, err := n.Where(n.ID.Eq(namespaceID)).First()
-	if err != nil {
-		return nil
-	}
-
-	return namespace
-}
-
 // IsRemoteDeploy reports whether the stream belongs to a namespace that only
 // deploys to remote nodes. Such streams never touch the local Nginx instance.
 func IsRemoteDeploy(name string) bool {

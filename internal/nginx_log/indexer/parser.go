@@ -130,31 +130,6 @@ func ReleaseLogParser() {
 	logParser.Store(nil)
 }
 
-// IsLogParserInitialized returns true if the global parser singleton has been created.
-func IsLogParserInitialized() bool {
-	return getLogParser() != nil
-}
-
-// ParseLogLine parses a raw log line into a structured LogDocument using optimized parsing
-func ParseLogLine(line string) (*LogDocument, error) {
-	if line == "" {
-		return nil, nil
-	}
-
-	activeParser := getLogParser()
-	if activeParser == nil {
-		return nil, ErrLogParserNotInitialized
-	}
-
-	// Use parser for single line processing
-	entry, err := activeParser.ParseLine(line)
-	if err != nil {
-		return nil, err
-	}
-
-	return convertToLogDocument(entry, "", ""), nil
-}
-
 // ParseLogStreamBatches parses a stream of log data in bounded batches,
 // invoking fn with each converted batch of LogDocuments as soon as it is
 // ready. Only one batch is held in memory at a time, so peak memory stays
@@ -194,28 +169,6 @@ func ParseLogStreamBatches(ctx context.Context, reader io.Reader, filePath strin
 	}
 
 	return parseResult.Processed, parseResult.Failed, err
-}
-
-// ParseLogStream parses a stream of log data and returns all documents in
-// one slice. Prefer ParseLogStreamBatches for whole-file indexing — this
-// variant accumulates everything in memory and is only appropriate for
-// bounded inputs such as incremental tails.
-func ParseLogStream(ctx context.Context, reader io.Reader, filePath string) ([]*LogDocument, error) {
-	var docs []*LogDocument
-	processed, failed, err := ParseLogStreamBatches(ctx, reader, filePath, func(batch []*LogDocument) error {
-		docs = append(docs, batch...)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	if processed > 0 {
-		logger.Infof("ParseStream processed %d lines with %.2f%% error rate",
-			processed, float64(failed)/float64(processed)*100)
-	}
-
-	return docs, nil
 }
 
 // convertToLogDocument converts parser.AccessLogEntry to indexer.LogDocument.

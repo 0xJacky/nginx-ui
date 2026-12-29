@@ -114,19 +114,6 @@ func (h *Hub) run() {
 	}
 }
 
-// BroadcastMessage sends a message to all connected clients
-func (h *Hub) BroadcastMessage(event string, data any) {
-	message := WebSocketMessage{
-		Event: event,
-		Data:  data,
-	}
-	select {
-	case h.broadcast <- message:
-	default:
-		logger.Warn("Cluster node broadcast channel full, message dropped")
-	}
-}
-
 // WebSocket upgrader configuration
 var upgrader = websocket.Upgrader{
 	CheckOrigin:     middleware.CheckWebSocketOrigin,

@@ -65,17 +65,6 @@ func nonNilSkipped(skipped []SkippedFile) []SkippedFile {
 	return skipped
 }
 
-// SyncNodes replicates the selected kinds of local content to the given nodes.
-// A full scope is the one-click "bring this new node up to date" action.
-func SyncNodes(ctx context.Context, nodeIDs []uint64, scope Scope) (*Summary, error) {
-	nodes, items, err := prepareNodes(nodeIDs, scope)
-	if err != nil {
-		return nil, err
-	}
-
-	return run(ctx, nodes, items), nil
-}
-
 func prepareNodes(nodeIDs []uint64, scope Scope) ([]nodeRef, []item, error) {
 	if scope.IsEmpty() {
 		return nil, nil, ErrEmptyScope

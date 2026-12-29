@@ -49,7 +49,6 @@ type window struct {
 	requests      int
 	notFound      int
 	authFailures  int
-	serverErrors  int
 	sessions      int
 	emptySessions int
 	hosts         map[string]struct{}

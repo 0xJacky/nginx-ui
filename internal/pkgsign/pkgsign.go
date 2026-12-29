@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"aead.dev/minisign"
-	"github.com/0xJacky/Nginx-UI/internal/releasesign"
 )
 
 var (
@@ -84,11 +83,6 @@ func signerKey(signature []byte, trustedKeys []string) (uint64, minisign.PublicK
 		return keyID, minisign.PublicKey{}, fmt.Errorf("%w: %016X", ErrSignatureKeyUnknown, keyID)
 	}
 	return keyID, publicKey, nil
-}
-
-// VerifyFileWithReleaseKeys verifies against the release keys pinned in the binary.
-func VerifyFileWithReleaseKeys(path string, signature []byte) (uint64, error) {
-	return VerifyFile(path, signature, releasesign.TrustedPublicKeys())
 }
 
 // ParseTrustedKeys parses minisign public keys and indexes them by key id.

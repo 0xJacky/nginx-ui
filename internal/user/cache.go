@@ -266,17 +266,3 @@ func InvalidateUserCache(userID uint64) {
 	userKey := fmt.Sprintf("%s%d", userCachePrefix, userID)
 	cache.Del(userKey)
 }
-
-// ClearExpiredTokens removes expired tokens from cache
-func ClearExpiredTokens() {
-	cacheMutex.Lock()
-	defer cacheMutex.Unlock()
-
-	now := time.Now().Unix()
-
-	// Note: ristretto doesn't provide a way to iterate over all keys
-	// Expired tokens will be removed when accessed via GetCachedTokenData/GetCachedShortTokenData
-	// or when the cache reaches capacity limits
-
-	logger.Debug(fmt.Sprintf("Cache cleanup completed at %d", now))
-}

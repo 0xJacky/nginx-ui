@@ -146,18 +146,6 @@ func (d *fileEventDebouncer) debounce(filePath string, delay time.Duration, fn f
 	})
 }
 
-func (d *fileEventDebouncer) stop() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-
-	d.stopped = true
-	// Stop and clear all pending timers
-	for path, timer := range d.timers {
-		timer.Stop()
-		delete(d.timers, path)
-	}
-}
-
 var (
 	scanner            *Scanner
 	scannerInitMutex   sync.Mutex
@@ -1083,63 +1071,6 @@ func (s *Scanner) scanDirectoryRecursiveInternal(ctx context.Context, root strin
 	}
 
 	return nil
-}
-
-// Shutdown cleans up scanner resources
-func (s *Scanner) Shutdown() {
-	logger.Info("Starting scanner shutdown...")
-
-	// Cancel context to signal all goroutines to stop
-	if s.cancel != nil {
-		s.cancel()
-	}
-
-	// Stop debouncer to prevent new scans
-	if s.debouncer != nil {
-		s.debouncer.stop()
-	}
-
-	// Close watcher first to stop file events
-	if s.watcher != nil {
-		s.watcher.Close()
-		s.watcher = nil
-	}
-
-	// Stop ticker
-	if s.scanTicker != nil {
-		s.scanTicker.Stop()
-		s.scanTicker = nil
-	}
-
-	// Wait for all goroutines to finish with timeout
-	done := make(chan struct{})
-	go func() {
-		s.wg.Wait()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-		logger.Info("All scanner goroutines completed successfully")
-	case <-time.After(scanConfig.ShutdownTimeout):
-		logger.Warn("Timeout waiting for scanner goroutines to complete")
-	}
-
-	// Clear the global scanner instance to force recreation on next use
-	scannerInitMutex.Lock()
-	scanner = nil
-	// Reset initialization state for next restart
-	scannerInitMutex.Unlock()
-
-	logger.Info("Scanner shutdown completed and global instance cleared for recreation")
-}
-
-// IsScanningInProgress returns whether a scan is currently running
-func IsScanningInProgress() bool {
-	s := GetScanner()
-	s.scanMutex.RLock()
-	defer s.scanMutex.RUnlock()
-	return s.scanning
 }
 
 // ForceReleaseResources performs aggressive cleanup of all file system resources

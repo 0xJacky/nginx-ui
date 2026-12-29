@@ -28,18 +28,6 @@ func GetAvailability(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
-// GetUpstreamDefinitions returns all upstream definitions for debugging
-func GetUpstreamDefinitions(c *gin.Context) {
-	service := upstream.GetUpstreamService()
-
-	result := gin.H{
-		"upstreams":        service.GetAllUpstreamDefinitions(),
-		"last_update_time": service.GetLastUpdateTime(),
-	}
-
-	c.JSON(http.StatusOK, result)
-}
-
 // availabilityPushInterval is how often availability results are pushed while
 // a WebSocket client is connected.
 const availabilityPushInterval = 5 * time.Second

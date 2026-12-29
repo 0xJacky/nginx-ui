@@ -160,11 +160,6 @@ func (wm *WSManager) BroadcastUpdate(sites []*sitecheck.SiteInfo) {
 	}
 }
 
-// GetManager returns the global WebSocket manager instance
-func GetManager() *WSManager {
-	return wsManager
-}
-
 // InitWebSocketNotifications sets up the callback for site check updates
 func InitWebSocketNotifications() {
 	sitecheck.SetUpdateCallback(func(sites []*sitecheck.SiteInfo) {

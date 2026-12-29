@@ -529,15 +529,6 @@ func Chmod(path string, mode os.FileMode) error {
 	return fs.Chmod(path, mode)
 }
 
-func Chtimes(path string, atime, mtime time.Time) error {
-	fs, err := targetFS()
-	if err != nil {
-		return err
-	}
-	defer noteTargetChange()
-	return fs.Chtimes(path, atime, mtime)
-}
-
 func Glob(pattern string) ([]string, error) {
 	fs, err := targetFS()
 	if err != nil {

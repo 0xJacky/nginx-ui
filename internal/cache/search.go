@@ -831,26 +831,6 @@ func (si *SearchIndexer) Close() error {
 
 // Convenience functions for different search types
 
-// SearchSites searches only site configurations
-func SearchSites(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "site", limit)
-}
-
-// SearchStreams searches only stream configurations
-func SearchStreams(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "stream", limit)
-}
-
-// SearchConfigs searches only general configurations
-func SearchConfigs(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "config", limit)
-}
-
-// SearchAll searches across all configuration types
-func SearchAll(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().Search(ctx, query, limit)
-}
-
 // resetMemoryUsage clears the content budget. The caller holds indexMutex.
 func (si *SearchIndexer) resetMemoryUsage() {
 	si.totalContentSize = 0

@@ -190,20 +190,6 @@ func (plan *stagedNginxRestore) Cleanup() {
 	}
 }
 
-// restoreNginxConfigs restores nginx configuration files
-func restoreNginxConfigs(nginxBackupDir string) error {
-	plan, err := prepareNginxConfigs(nginxBackupDir)
-	if err != nil {
-		return err
-	}
-	defer plan.Cleanup()
-	applied, err := plan.Apply()
-	if err != nil {
-		return err
-	}
-	return applied.Commit()
-}
-
 // cleanDirectoryPreservingStructure removes all files and subdirectories in a directory
 // but preserves the directory structure itself and handles mount points correctly.
 func cleanDirectoryPreservingStructure(dir string) error {
@@ -398,23 +384,6 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 		return fail(err)
 	}
 	return plan, nil
-}
-
-// restoreNginxUIConfig restores nginx-ui configuration files.
-func restoreNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) ([]string, error) {
-	plan, err := prepareNginxUIConfig(nginxUIBackupDir, trustLevel)
-	if err != nil {
-		return nil, err
-	}
-	defer plan.Cleanup()
-	applied, err := plan.Apply()
-	if err != nil {
-		return nil, err
-	}
-	if err := applied.Commit(); err != nil {
-		return nil, err
-	}
-	return plan.skippedSettings, nil
 }
 
 func restoredDatabaseName(configContent []byte) (string, error) {
