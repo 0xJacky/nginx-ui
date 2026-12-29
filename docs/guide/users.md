@@ -87,11 +87,11 @@ An administrator has to configure [WebAuthn](./config-webauthn) once before anyo
 2. Enter a **Name** and your **Current Password**, then confirm.
 3. Follow the dialog of the browser within 30 seconds.
 
-A passkey replaces the password at sign-in and also confirms sensitive operations. Do not keep it as your only second factor: the sign-in page then asks for the passkey and does not accept a recovery code. Set up an authenticator app as well, or register a second passkey on another device.
+A passkey replaces the password at sign-in and also confirms sensitive operations. If it is your only second factor, generate [recovery codes](#recovery-codes) as well: the sign-in page asks for one when the passkey cannot be used. You can also set up an authenticator app, or register a second passkey on another device.
 
 ### Recovery codes
 
-A recovery code replaces the TOTP code once when you do not have your authenticator. There are 16 codes.
+A recovery code replaces the TOTP code or the passkey once when you do not have your authenticator. There are 16 codes.
 
 - **View Recovery Codes** shows them again; used codes are struck through.
 - **Generate New Recovery Codes** replaces all of them. The old codes stop working.
@@ -147,7 +147,7 @@ If everyone is blocked together, Nginx UI probably sees the address of your reve
 |---|---|
 | Forgotten password | An administrator sets a new one in **Manage Users**. For the initial user, run [`reset-password`](./reset-password) on the server |
 | Lost authenticator | Use a recovery code. Without one, an administrator selects **MFA Settings** > **Reset MFA** |
-| Lost passkey, and no authenticator app | A recovery code does not help here. An administrator selects **MFA Settings** > **Reset MFA** |
+| Lost passkey, and no authenticator app | Sign in with your password, dismiss the dialog of the browser and enter a recovery code. Without one, an administrator selects **MFA Settings** > **Reset MFA** |
 | The only administrator lost every factor | Run [`reset-mfa`](./mfa#resetting-lost-credentials) on the server |
 | "Session not found" while adding a passkey | The 30 seconds were over. Start again |
 | "WebAuthn settings are not configured" at sign-in | The account uses a passkey, but the [WebAuthn](./config-webauthn) settings are missing. Restore them, or reset the MFA of the user |

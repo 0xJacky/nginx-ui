@@ -281,6 +281,26 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
       ngxConfigStore.setNgxConfig(r.tokenized)
   }
 
+  /**
+   * Puts a version from the history into the editor. Basic mode saves the
+   * structured form, so the text has to be parsed into it first.
+   */
+  async function restoreContent(content: string) {
+    if (!advanceMode.value) {
+      const seq = loadSeq
+      const restored: NgxConfig = await ngx.tokenize_config(content)
+      // Another site may have taken over the store while this was in flight.
+      if (seq !== loadSeq)
+        return
+      ngxConfigStore.setNgxConfig({
+        ...restored,
+        name: ngxConfig.value.name,
+        file_name: ngxConfig.value.file_name,
+      })
+    }
+    configText.value = content
+  }
+
   async function handleModeChange(advanced: CheckedType) {
     loading.value = true
 
@@ -383,6 +403,7 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
     reset,
     save,
     hasUnsavedChanges,
+    restoreContent,
     handleModeChange,
   }
 })

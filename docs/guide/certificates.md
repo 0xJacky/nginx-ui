@@ -92,7 +92,7 @@ When you edit the certificate later, it is signed again with the same private ke
 
 To register files that already exist, enter their paths and leave the contents blank.
 
-An imported certificate does not renew. To replace it, open it, select **Show contents**, paste the new certificate and key, and save. Then reload Nginx, because saving an imported certificate does not reload it.
+An imported certificate does not renew. To replace it, open it, select **Show contents**, paste the new certificate and key, and save. Nginx UI tests the configuration and reloads Nginx. If Nginx rejects the new files, the previous ones are put back.
 
 ## Discover certificates on disk
 
@@ -152,7 +152,7 @@ A deploy target sends certificates to a service outside Nginx, such as a CDN. Th
 5. Select **Dry Run** to check the target without changing anything.
 6. Save, and make sure **Status** is on.
 
-Nginx UI pushes an ACME certificate after every issuance and renewal. A failed push is tried again after 30 seconds, 2 minutes and 10 minutes, then a notification reports it. Self-signed and imported certificates are not pushed on their own: use **Deploy Now**, which makes one attempt. **History** shows the last 20 results for each certificate.
+Nginx UI pushes ACME and self-signed certificates after every issuance and renewal. A failed push is tried again after 30 seconds, 2 minutes and 10 minutes, then a notification reports it. Imported certificates are not pushed on their own: use **Deploy Now**, which makes one attempt. **History** shows the last 20 results for each certificate.
 
 ::: warning
 A push hands the private key to the plugin and to the target. Only add targets you trust with it.

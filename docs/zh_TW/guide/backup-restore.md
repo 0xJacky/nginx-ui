@@ -53,7 +53,7 @@ Nginx UI 會在改動任何內容之前檢查檔案的完整性。如果某一�
 | 使用者和密碼 | 還原 | 還原 |
 | 一次性密碼金鑰和復原碼 | 還原 | 清除，需要重新設定 |
 | 存取權杖 | 還原 | 撤銷，需要重新建立 |
-| DNS 認證資訊、ACME 帳戶金鑰、通知管道、S3 金鑰 | 還原 | 其中的金鑰被清除，需要重新填寫 |
+| DNS 認證資訊、ACME 帳戶金鑰、通知管道、備份儲存金鑰、外掛設定、部署目標，以及封鎖清單、服務探索和監控外掛的設定 | 還原 | 其中的金鑰被清除，需要重新填寫 |
 | 節點 | 還原 | 還原，但沒有認證資訊，需要重新填寫每個節點的[節點金鑰](./nodes-and-namespaces#add-a-node) |
 
 ## 定時自動備份 {#schedule-automatic-backups}
@@ -121,14 +121,7 @@ GrantedAccessPath = /var/backups/nginx-ui
 
 ### 沒有舊的 [crypto] 區段時 {#without-the-old-crypto-section}
 
-如果舊的 `app.ini` 已遺失，請略過第 3 步。還原完成後，瀏覽器會再次顯示安裝頁面，因為新伺服器還沒有工作階段金鑰：
-
-1. 停止新伺服器上的 Nginx UI。
-2. 在 `app.ini` 的 `[app]` 區段中，把 `JwtSecret` 設為一個足夠長的隨機值，例如 `openssl rand -hex 32` 的輸出。
-3. 啟動 Nginx UI，使用舊伺服器上的帳號登入。
-4. 重新填寫[哪些內容保留本機的值](#what-is-kept-from-this-server)中列出的認證資訊。
-
-這種情況下外掛的設定無法解密，Nginx UI 也就不會載入任何外掛，日誌中會出現帶有 `Plugin discovery` 的錯誤。只要有可能，請複製 `[crypto]` 區段。
+如果舊的 `app.ini` 已遺失，請略過第 3 步。還原完成後，使用舊伺服器上的帳號登入，並重新填寫[哪些內容保留本機的值](#what-is-kept-from-this-server)中列出的認證資訊，包括外掛的設定。
 
 ## 疑難排解 {#troubleshooting}
 
@@ -139,7 +132,6 @@ GrantedAccessPath = /var/backups/nginx-ui
 | 備份完整性驗證失敗 | 檔案已損壞，請重新下載 |
 | 此備份使用了不支援的舊版格式 | 檔案由 v2.3.4 之前的版本建立，無法還原 |
 | `archive symlink … points outside allowed roots` | Nginx 設定目錄的路徑與備份所在伺服器不同。請使用相同的路徑 |
-| 還原後再次出現安裝頁面 | 請參閱[沒有舊的 `[crypto]` 區段時](#without-the-old-crypto-section) |
 | 路徑不在授予的存取路徑中 | 把路徑新增到 [GrantedAccessPath](./config-backup#grantedaccesspath)，然後重新啟動 Nginx UI |
 | S3 配置不完整 | 填寫儲存桶，以及存取金鑰的兩個部分 |
 

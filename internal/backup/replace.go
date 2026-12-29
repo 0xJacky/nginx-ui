@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 )
 
 type stagedFileReplacement struct {
@@ -242,6 +243,9 @@ type appliedDirectoryReplacement struct {
 	hadOriginal  bool
 }
 
+// renameDirectory is a seam for tests.
+var renameDirectory = os.Rename
+
 func applyDirectoryWithRollback(candidate, destination string) (*appliedDirectoryReplacement, error) {
 	parent := filepath.Dir(destination)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -271,8 +275,10 @@ func applyDirectoryWithRollback(candidate, destination string) (*appliedDirector
 	}
 	rollbackPath := filepath.Join(rollbackDir, "original")
 
-	if err := os.Rename(destination, rollbackPath); err != nil {
-		if isDeviceBusyError(err) {
+	if err := renameDirectory(destination, rollbackPath); err != nil {
+		// A container without a volume for this directory may keep it in an
+		// image layer, and overlayfs refuses to move a directory from there.
+		if isDeviceBusyError(err) || errors.Is(err, syscall.EXDEV) {
 			_ = os.RemoveAll(rollbackDir)
 			return applyMountedDirectoryWithRollback(candidate, destination)
 		}

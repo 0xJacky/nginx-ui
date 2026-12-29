@@ -50,8 +50,17 @@ function finishLogin(kind: Kind) {
   return send(`${kind}_login`, () => ({}))
 }
 
+const passwordLogin = mock<(name: string, password: string, otp: string, recoveryCode: string) => Promise<object>>()
+const finishPasskey = mock<() => Promise<object>>()
+const startAuthentication = mock<() => Promise<object>>()
+
+mock.module('@simplewebauthn/browser', () => ({
+  startAuthentication,
+}))
 mock.module('@/api/auth', () => ({
   default: {
+    login: passwordLogin,
+    finish_passkey_pre_auth: finishPasskey,
     get_oidc_uri: () => startLogin('oidc'),
     get_casdoor_uri: () => startLogin('casdoor'),
     oidc_login: () => finishLogin('oidc'),
@@ -78,6 +87,7 @@ const router = {
 const user = {
   isLogin: false,
   login: mock(),
+  passkeyLogin: mock(),
   fetchShortToken: async () => {},
   getCurrentUser: async () => {},
   markLanguageRestored() {},
@@ -203,6 +213,28 @@ const Login: Component = (await import('../src/views/other/Login.vue')).default
 
 type Slots = Record<string, () => unknown>
 const slotOnly = (_: unknown, { slots }: { slots: Slots }) => slots.default?.()
+const AForm = vue.defineComponent({
+  setup(_, { slots, expose }) {
+    expose({
+      validate: async () => {},
+      clearValidate() {},
+    })
+    return () => slots.default?.()
+  },
+})
+// Types into the field of the recovery step.
+let typeRecoveryCode: (value: string) => void
+const AInput = vue.defineComponent({
+  props: { placeholder: String },
+  emits: ['update:value'],
+  setup(props, { emit }) {
+    return () => {
+      if (props.placeholder === 'xxxxx-xxxxx')
+        typeRecoveryCode = value => emit('update:value', value)
+      return null
+    }
+  },
+})
 const AButton = (_: unknown, { slots }: { slots: Slots }) => h('button', null, slots.default?.() as string)
 
 let root: FakeNode
@@ -237,11 +269,15 @@ async function openPage(search = '') {
   for (const name of [
     'ALayout',
     'ALayoutContent',
-    'AForm',
     'AFormItem',
+    'AFlex',
+    'ADivider',
+    'ASpaceCompact',
   ])
     app.component(name, slotOnly)
   app.component('AButton', AButton)
+  app.component('AForm', AForm)
+  app.component('AInput', AInput)
   app.mount(root)
   unmount = () => app.unmount()
   await flush()
@@ -307,6 +343,10 @@ beforeEach(() => {
   pending = []
   calls = []
   user.login.mockClear()
+  user.passkeyLogin.mockClear()
+  passwordLogin.mockReset()
+  finishPasskey.mockReset()
+  startAuthentication.mockReset()
   // The page logs why a login failed.
   console.error = mock()
 })
@@ -401,4 +441,62 @@ test('the login page offers both providers when it is opened', async () => {
 
   await expectLoginCanStart('oidc')
   await expectLoginCanStart('casdoor')
+})
+
+describe('login of an account whose only second factor is a passkey', () => {
+  const dismissed = new Error('The operation either timed out or was not allowed.')
+
+  function passkeyStep(hasRecoveryCodes: boolean) {
+    return {
+      code: 198,
+      pre_auth_id: 'pre-auth',
+      options: { publicKey: {} },
+      recovery_codes_generated: hasRecoveryCodes || undefined,
+    }
+  }
+
+  test('a recovery code replaces a passkey that cannot be used', async () => {
+    passwordLogin.mockResolvedValueOnce(passkeyStep(true))
+    startAuthentication.mockRejectedValueOnce(dismissed)
+    await openPage()
+    await click('Login')
+
+    expect(findButton('Login')).toBeUndefined()
+    passwordLogin.mockResolvedValueOnce({ code: 200, token: 'token' })
+    typeRecoveryCode(' aaaaa-bbbbb ')
+    await click('Recovery')
+
+    expect(passwordLogin).toHaveBeenLastCalledWith('', '', '', 'aaaaa-bbbbb')
+    expect(user.login).toHaveBeenCalledWith('token')
+  })
+
+  test('the passkey can be tried again', async () => {
+    passwordLogin.mockResolvedValue(passkeyStep(true))
+    startAuthentication.mockRejectedValueOnce(dismissed).mockResolvedValueOnce({ rawId: 'raw' })
+    finishPasskey.mockResolvedValueOnce({ token: 'token' })
+    await openPage()
+    await click('Login')
+    await click('Authenticate with a passkey')
+
+    expect(passwordLogin).toHaveBeenLastCalledWith('', '', '', '')
+    expect(user.passkeyLogin).toHaveBeenCalledWith('raw', 'token')
+  })
+
+  test('the step leads back to the form', async () => {
+    passwordLogin.mockResolvedValueOnce(passkeyStep(true))
+    startAuthentication.mockRejectedValueOnce(dismissed)
+    await openPage()
+    await click('Login')
+    await click('Back to sign in')
+    expect(findButton('Login')).toBeDefined()
+  })
+
+  test('an account without recovery codes stays on the form', async () => {
+    passwordLogin.mockResolvedValueOnce(passkeyStep(false))
+    startAuthentication.mockRejectedValueOnce(dismissed)
+    await openPage()
+    await click('Login')
+    expect(findButton('Login')).toBeDefined()
+    expect(findButton('Recovery')).toBeUndefined()
+  })
 })

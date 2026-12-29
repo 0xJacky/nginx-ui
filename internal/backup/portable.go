@@ -3,6 +3,7 @@ package backup
 import (
 	"fmt"
 
+	"github.com/0xJacky/Nginx-UI/model"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -13,16 +14,34 @@ type portableCredentialColumn struct {
 	column string
 }
 
-var portableCredentialColumns = []portableCredentialColumn{
+// portableCredentialExtraColumns are encrypted with the instance key by their
+// own code instead of the json[aes] serializer.
+var portableCredentialExtraColumns = []portableCredentialColumn{
 	{table: "users", column: "otp_secret"},
-	{table: "users", column: "recovery_codes"},
-	{table: "dns_credentials", column: "config"},
-	{table: "acme_users", column: "key"},
-	{table: "certs", column: "resource"},
-	{table: "external_notifies", column: "config"},
-	{table: "auto_backups", column: "s3_access_key_id"},
-	{table: "auto_backups", column: "s3_secret_access_key"},
 	{table: "nodes", column: "encrypted_legacy_secret"},
+}
+
+// encryptedSerializer is the gorm serializer of columns encrypted with the
+// instance key.
+const encryptedSerializer = "json[aes]"
+
+// portableCredentialColumns lists every column encrypted with the instance key.
+// The serialized ones come from the models, so a new encrypted field is covered
+// without a change here.
+func portableCredentialColumns(database *gorm.DB) ([]portableCredentialColumn, error) {
+	columns := append([]portableCredentialColumn(nil), portableCredentialExtraColumns...)
+	for _, prototype := range model.GenerateAllModel() {
+		statement := &gorm.Statement{DB: database}
+		if err := statement.Parse(prototype); err != nil {
+			return nil, fmt.Errorf("parse model %T: %w", prototype, err)
+		}
+		for _, field := range statement.Schema.Fields {
+			if field.DBName != "" && field.TagSettings["SERIALIZER"] == encryptedSerializer {
+				columns = append(columns, portableCredentialColumn{table: statement.Schema.Table, column: field.DBName})
+			}
+		}
+	}
+	return columns, nil
 }
 
 // invalidatePortableCredentials removes data encrypted with the source
@@ -41,7 +60,11 @@ func invalidatePortableCredentials(databasePath string) error {
 	}
 	defer sqlDatabase.Close()
 
-	for _, credential := range portableCredentialColumns {
+	columns, err := portableCredentialColumns(database)
+	if err != nil {
+		return err
+	}
+	for _, credential := range columns {
 		if !database.Migrator().HasTable(credential.table) || !database.Migrator().HasColumn(credential.table, credential.column) {
 			continue
 		}

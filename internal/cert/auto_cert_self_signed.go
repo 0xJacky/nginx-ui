@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/uozi-tech/cosy/logger"
@@ -75,6 +76,10 @@ func renewSelfSignedCert(certModel *model.Cert, now time.Time, policy RenewalPol
 
 	runRenewalStep(certModel, func() { updateAutoRenewStatus(certModel, now, "") })
 	runRenewalStep(certModel, func() { notifyRenewed(targetName) })
+	// Deploy targets and plugins follow this event.
+	runRenewalStep(certModel, func() {
+		event.PublishCertIssued(certModel.ID, targetName, certModel.Domains, true)
+	})
 	runRenewalStep(certModel, func() { syncRenewedCertificate(certModel) })
 }
 

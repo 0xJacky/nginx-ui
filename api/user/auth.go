@@ -47,6 +47,9 @@ type LoginResponse struct {
 	PreAuthID        string `json:"pre_auth_id,omitempty"`
 	Options          any    `json:"options,omitempty"`
 	MFAStage         string `json:"mfa_stage,omitempty"`
+	// RecoveryCodesGenerated tells the passkey step of a login that a recovery
+	// code can be used instead. Only sent after the password was accepted.
+	RecoveryCodesGenerated bool `json:"recovery_codes_generated,omitempty"`
 }
 
 // loginClientBanned reports whether clientIP has used up its login attempts

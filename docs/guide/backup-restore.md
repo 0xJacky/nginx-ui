@@ -53,7 +53,7 @@ How much of `app.ini` and the database is restored depends on where the backup w
 | Users and passwords | Restored | Restored |
 | One-time password secrets and recovery codes | Restored | Removed, set them up again |
 | Access tokens | Restored | Revoked, create new ones |
-| DNS credentials, ACME account keys, notification channels, S3 keys | Restored | The secrets are removed, enter them again |
+| DNS credentials, ACME account keys, notification channels, backup storage keys, plugin settings, deploy targets, and the settings of blocklists, service discovery and monitoring plugins | Restored | The secrets are removed, enter them again |
 | Nodes | Restored | Restored without authentication, enter each [Node Secret](./nodes-and-namespaces#add-a-node) again |
 
 ## Schedule automatic backups
@@ -121,14 +121,7 @@ The Nginx configuration directory must have the same path on both servers, also 
 
 ### Without the old [crypto] section {#without-the-old-crypto-section}
 
-If the old `app.ini` is lost, leave out step 3. After the restore, the browser shows the install page again, because the new server has no session secret yet:
-
-1. Stop Nginx UI on the new server.
-2. In the `[app]` section of `app.ini`, set `JwtSecret` to a long random value, for example the output of `openssl rand -hex 32`.
-3. Start Nginx UI and sign in with an account from the old server.
-4. Enter the credentials listed under [What is kept from this server](#what-is-kept-from-this-server) again.
-
-The settings of plugins cannot be decrypted in this case, and Nginx UI then does not load any plugin. The log shows `Plugin discovery` with an error. Copy the `[crypto]` section whenever you can.
+If the old `app.ini` is lost, leave out step 3. After the restore, sign in with an account from the old server and enter the credentials listed under [What is kept from this server](#what-is-kept-from-this-server) again. This includes the settings of your plugins.
 
 ## Troubleshooting
 
@@ -139,7 +132,6 @@ The settings of plugins cannot be decrypted in this case, and Nginx UI then does
 | Backup integrity verification failed | The file is damaged. Download it again |
 | This backup uses an unsupported legacy format | The file was made before v2.3.4 and cannot be restored |
 | `archive symlink … points outside allowed roots` | The Nginx configuration directory has another path than on the server of the backup. Use the same path |
-| The install page appears again after a restore | See [Without the old `[crypto]` section](#without-the-old-crypto-section) |
 | Path not in granted access paths | Add the path to [GrantedAccessPath](./config-backup#grantedaccesspath) and restart Nginx UI |
 | S3 configuration is incomplete | Fill in the bucket and both parts of the access key |
 
