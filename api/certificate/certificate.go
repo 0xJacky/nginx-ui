@@ -297,7 +297,7 @@ func AddCert(c *gin.Context) {
 					SSLCertificate:        sslCertificate,
 					SSLCertificateKey:     sslCertificateKey,
 				}
-				err := content.WriteFile()
+				err := applyCertificateContent(content)
 				if err != nil {
 					ctx.AbortWithError(err)
 					return
@@ -346,7 +346,7 @@ func ModifyCert(c *gin.Context) {
 				SSLCertificate:        sslCertificate,
 				SSLCertificateKey:     sslCertificateKey,
 			}
-			err := content.WriteFile()
+			err := applyCertificateContent(content)
 			if err != nil {
 				ctx.AbortWithError(err)
 				return

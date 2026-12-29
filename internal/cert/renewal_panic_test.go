@@ -291,6 +291,24 @@ func withNginxCommands(t *testing.T) {
 	settings.NginxSettings.RestartCmd = "true"
 }
 
+// Deploy targets and plugins learn about a renewal from this event.
+func TestSelfSignedRenewalIsPublished(t *testing.T) {
+	pt := newPanicTest(t)
+	withNginxCommands(t)
+	record := pt.dueSelfSigned(t, "example.com")
+
+	RenewSelfSignedCerts()
+	pt.assertRenewed(t, record.ID)
+	require.Equal(t, []event.Type{event.TypeCertRenewed}, pt.eventTypes())
+	data, ok := pt.events[0].Data.(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, record.ID, data["cert_id"])
+
+	// Nothing is due any more, so nothing is announced again.
+	RenewSelfSignedCerts()
+	assert.Len(t, pt.eventTypes(), 1)
+}
+
 func TestSelfSignedRenewalContinuesAfterAPanicBeforeTheWrite(t *testing.T) {
 	pt := newPanicTest(t)
 	withNginxCommands(t)
