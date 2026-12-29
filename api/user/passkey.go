@@ -105,6 +105,8 @@ func beginPasskeyPreAuthentication(c *gin.Context, currentUser *model.User) {
 		Message:   "Passkey verification is required",
 		PreAuthID: preAuthID,
 		Options:   options,
+
+		RecoveryCodesGenerated: currentUser.RecoveryCodeGenerated(),
 	})
 }
 

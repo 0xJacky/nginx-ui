@@ -13,6 +13,8 @@ export interface AuthResponse {
   secure_session_ttl?: number
   mfa_stage?: 'setup' | 'verify'
   pre_auth_id?: string
+  /** Sent with a passkey request when a recovery code can be used instead. */
+  recovery_codes_generated?: boolean
   options?: {
     publicKey: PublicKeyCredentialRequestOptionsJSON
   }

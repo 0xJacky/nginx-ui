@@ -13,6 +13,7 @@ import SetLanguage from '@/components/SetLanguage'
 import SwitchAppearance from '@/components/SwitchAppearance'
 import Authorization from '@/components/TwoFA'
 import MFALogin from '@/components/TwoFA/MFALogin.vue'
+import PasskeyRecovery from '@/components/TwoFA/PasskeyRecovery.vue'
 import gettext from '@/gettext'
 import { loadDayjsLocale } from '@/lib/helper/dayjsLocale'
 import { normalizeLanguageCode } from '@/lib/helper/i18n'
@@ -27,6 +28,9 @@ const loading = ref(false)
 const { message } = useGlobalApp()
 const enabled2FA = ref(false)
 const mfaPreAuthId = ref('')
+// Offers a recovery code after the passkey of an account without an
+// authenticator app could not be used.
+const canRecoverPasskey = ref(false)
 
 // Debug data for development
 const debugData = computed(() => ({
@@ -192,7 +196,8 @@ async function onSubmit() {
   modelRef.username = modelRef.username.trim()
   modelRef.password = modelRef.password.trim()
 
-  if (!enabled2FA.value) {
+  // The later steps replace the form; its values were validated before.
+  if (!enabled2FA.value && !canRecoverPasskey.value) {
     if (!formRef.value)
       return
     try {
@@ -229,6 +234,8 @@ async function onSubmit() {
           if (!r.pre_auth_id || !r.options?.publicKey)
             throw new Error('Passkey pre-authentication response is incomplete')
 
+          // Shown when the passkey fails below; a login that succeeds leaves the page.
+          canRecoverPasskey.value = !!r.recovery_codes_generated
           const assertion = await startAuthentication({ optionsJSON: r.options.publicKey })
           const verified = await auth.finish_passkey_pre_auth({
             pre_auth_id: r.pre_auth_id,
@@ -378,6 +385,17 @@ function handleOTPSubmit(code: string, recovery: string) {
   })
 }
 
+function submitPasskeyRecovery(code = '') {
+  recoveryCode.value = code
+  return onSubmit()
+}
+
+function cancelPasskeyRecovery() {
+  canRecoverPasskey.value = false
+  recoveryCode.value = ''
+  modelRef.password = ''
+}
+
 passkey.get_config_status().then(r => {
   passkeyConfigStatus.value = r.status
 })
@@ -450,6 +468,13 @@ async function handlePasskeyLogin() {
               @submit-o-t-p="handleOTPSubmit"
             />
           </div>
+
+          <PasskeyRecovery
+            v-else-if="canRecoverPasskey"
+            @retry="submitPasskeyRecovery()"
+            @recover="submitPasskeyRecovery"
+            @cancel="cancelPasskeyRecovery"
+          />
 
           <AForm v-else id="components-form-demo-normal-login" ref="formRef" :model="modelRef" :rules="rulesRef">
             <AFormItem name="username">

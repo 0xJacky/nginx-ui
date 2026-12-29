@@ -1,12 +1,15 @@
 package user
 
 import (
+	"context"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
+	"github.com/0xJacky/Nginx-UI/internal/passkey"
+	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -85,4 +88,37 @@ func TestTakePasskeyPreAuthSessionRejectsMalformedAndWrongType(t *testing.T) {
 		_, ok = takePasskeyPreAuthSession(sessionID)
 	})
 	assert.False(t, ok)
+}
+
+// The login page offers a recovery code in place of the passkey, but only for
+// accounts that have one, and only after the password was accepted.
+func TestPasskeyLoginStepReportsRecoveryCodes(t *testing.T) {
+	router, db := setupLoginBanFixture(t, nil)
+	enablePasskeyForTest(t)
+	passkey.Init(context.Background())
+	// The password alone starts the passkey step when MFA is not enforced.
+	require.NoError(t, db.Create(&model.Passkey{UserID: 1, RawID: "credential", Credential: &webauthn.Credential{ID: []byte("credential")}}).Error)
+
+	login := func(body LoginUser) LoginResponse {
+		t.Helper()
+		body.Name = "admin"
+		_, response := postLoginRequest(router, "192.0.2.7:1234", "", body)
+		return response
+	}
+
+	response := login(LoginUser{Password: verifyPassword})
+	require.Equal(t, PasskeyRequired, response.Code)
+	assert.False(t, response.RecoveryCodesGenerated)
+
+	var account model.User
+	require.NoError(t, db.First(&account, 1).Error)
+	account.RecoveryCodes = model.RecoveryCodes{Codes: []*model.RecoveryCode{{Code: "aaaaa-bbbbb"}}}
+	require.NoError(t, db.Model(&account).Select("recovery_codes").Updates(&account).Error)
+
+	response = login(LoginUser{Password: verifyPassword})
+	require.Equal(t, PasskeyRequired, response.Code)
+	assert.True(t, response.RecoveryCodesGenerated)
+
+	response = login(LoginUser{Password: verifyPassword, RecoveryCode: "aaaaa-bbbbb"})
+	assert.Equal(t, LoginSuccess, response.Code)
 }
