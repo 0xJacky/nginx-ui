@@ -94,8 +94,7 @@ func validateNginxControlSettings(payload nginxControlSettingsPayload) error {
 // cosy.ErrHandler would report the same body as 500, which is wrong for
 // input the operator can correct.
 func abortBadRequest(c *gin.Context, err error) {
-	var cErr *cosy.Error
-	if errors.As(err, &cErr) {
+	if cErr, ok := errors.AsType[*cosy.Error](err); ok {
 		c.AbortWithStatusJSON(http.StatusBadRequest, cErr)
 		return
 	}

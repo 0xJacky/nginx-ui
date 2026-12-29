@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -77,8 +78,7 @@ func sanitizeTelegramError(err error, token string) error {
 	if err == nil {
 		return nil
 	}
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		sanitized := &url.Error{
 			Op:  urlErr.Op,
 			URL: redactTelegramToken(urlErr.URL, token),
@@ -135,9 +135,12 @@ func init() {
 			}
 		}
 
+		// In HTML mode Telegram rejects the whole message if it contains a
+		// stray "<".
+		text := html.EscapeString(msg.GetTitle(n.Language) + "\n" + msg.GetContent(n.Language))
 		params := url.Values{
 			"chat_id":    {strconv.FormatInt(chatIDInt, 10)},
-			"text":       {msg.GetTitle(n.Language) + "\n" + msg.GetContent(n.Language)},
+			"text":       {text},
 			"parse_mode": {telegramParseModeHTML},
 		}
 		if messageThreadID > 0 {

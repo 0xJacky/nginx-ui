@@ -43,14 +43,10 @@
 具体过程取决于安装方式：
 
 - **可执行文件。** Nginx UI 下载发行版，检查签名和摘要，替换自己的可执行文件并重启。运行 Nginx UI 的用户必须能写入该文件所在的目录。
-- **Docker，已挂载 socket。** Nginx UI 拉取带有新版本标签的 `uozi/nginx-ui` 镜像，停止容器，再以相同的名称和卷启动新容器。如果新容器无法启动，会重新启动旧容器。
+- **Docker，已挂载 socket。** Nginx UI 拉取带有新版本标签的 `uozi/nginx-ui` 镜像，停止容器，再以相同的名称、卷、网络和其他选项启动新容器。如果新容器无法启动，会重新启动旧容器。
 
 ::: warning 未挂载 socket 的 Docker
 如果容器中没有 `/var/run/docker.sock`，或设置了 `NGINX_UI_IGNORE_DOCKER_SOCKET=true`，Web 界面只会替换容器内的程序，重新创建容器后改动就会丢失。请改为拉取新镜像。
-:::
-
-::: warning Docker 升级不会复制的选项
-新容器会保留环境变量、卷、端口、标签、重启策略、网络模式和特权模式。其他选项不会复制，例如额外的 hosts、添加的 capabilities、附加的网络和资源限制。如果使用了这些选项，请[拉取新镜像](#docker)。
 :::
 
 ## 发布通道 {#release-channels}

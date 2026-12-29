@@ -15,7 +15,7 @@
         "@formkit/auto-animate": "^0.11.0",
         "@nginxui/plugin-market-ui": "^0.1.0",
         "@simplewebauthn/browser": "^14.2.0",
-        "@uozi-admin/curd": "^6.1.1",
+        "@uozi-admin/curd": "^6.1.2",
         "@uozi-admin/request": "^2.9.1",
         "@vue/reactivity": "^3.5.48",
         "@vue/shared": "^3.5.48",
@@ -23,7 +23,6 @@
         "@vueuse/core": "^15.1.0",
         "@vueuse/integrations": "^15.1.0",
         "@vueuse/router": "^15.1.0",
-        "@xterm/addon-attach": "^0.12.0",
         "@xterm/addon-fit": "^0.11.0",
         "@xterm/xterm": "^6.0.0",
         "antdv-next": "~1.8.7",
@@ -41,7 +40,6 @@
         "pinia-plugin-persistedstate": "^4.7.1",
         "sortablejs": "^1.15.7",
         "splitpanes": "^4.1.2",
-        "sse.js": "^2.8.0",
         "universal-cookie": "^8.1.2",
         "unocss": "^66.15.0",
         "uuid": "^14.0.3",
@@ -125,7 +123,7 @@
     "@types/lodash": "^4.17.28",
     "@types/nprogress": "^0.2.3",
     "@types/sortablejs": "^1.15.9",
-    "@uozi-admin/curd": "^6.1.1",
+    "@uozi-admin/curd": "^6.1.2",
     "@uozi-admin/request": "^2.9.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitejs/plugin-vue-jsx": "^5.1.8",
@@ -137,7 +135,6 @@
     "@vueuse/core": "^15.1.0",
     "@vueuse/integrations": "^15.1.0",
     "@vueuse/router": "^15.1.0",
-    "@xterm/addon-attach": "^0.12.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "ace-builds": "^1.45.2",
@@ -159,7 +156,6 @@
     "postcss": "^8.5.35",
     "sortablejs": "^1.15.7",
     "splitpanes": "^4.1.2",
-    "sse.js": "^2.8.0",
     "typescript": "5.9.3",
     "universal-cookie": "^8.1.2",
     "unocss": "^66.15.0",
@@ -774,7 +770,7 @@
 
     "@unocss/vite": ["@unocss/vite@66.15.0", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@unocss/config": "66.15.0", "@unocss/core": "66.15.0", "@unocss/inspector": "66.15.0", "chokidar": "^5.0.0", "magic-string": "^1.5.2", "pathe": "^2.0.3", "tinyglobby": "^0.2.17", "unplugin-utils": "^0.3.2" }, "peerDependencies": { "vite": "^5.0.0-0 || ^6.0.0-0 || ^7.0.0-0 || ^8.0.0-0" } }, "sha512-ntkqUaY+/MZJevsQFmRnxvQ5SNrdMnBux8ZVf4zRMmWht9up0C+KTkpbs1YqN26zVV4ZjR8sJrGiEPBcfYj5HQ=="],
 
-    "@uozi-admin/curd": ["@uozi-admin/curd@6.1.1", "", { "dependencies": { "scroll-into-view-if-needed": "^3.2.1", "sortablejs": "^1.15.7", "vue-i18n": "^11.4.20", "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz" }, "peerDependencies": { "@antdv-next/icons": ">=1.1.2", "@vueuse/core": "^14.4.0 || ^15.0.0", "@vueuse/router": "^14.4.0 || ^15.0.0", "antdv-next": ">=1.5.6", "dayjs": ">=1.11.23", "lodash-es": ">=4.18.1", "vue": "^3.5.43", "vue-router": ">=5.3.1" }, "bin": { "generate-curd-translations": "./bin/generate-curd-translations.mjs" } }, "sha512-dWp8D/CpzraqSG3z7oHHBRPmV49eJTs5nPeyMaetKS6nZsFpYm/jpmrCGdvCvS2bzf1lOZoyH24Nyd9zg/jiNQ=="],
+    "@uozi-admin/curd": ["@uozi-admin/curd@6.1.2", "", { "dependencies": { "scroll-into-view-if-needed": "^3.2.1", "sortablejs": "^1.15.7", "vue-i18n": "^11.4.20", "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz" }, "peerDependencies": { "@antdv-next/icons": ">=1.1.2", "@vueuse/core": "^14.4.0 || ^15.0.0", "@vueuse/router": "^14.4.0 || ^15.0.0", "antdv-next": ">=1.5.6", "dayjs": ">=1.11.23", "lodash-es": ">=4.18.1", "vue": "^3.5.43", "vue-router": ">=5.3.1" }, "bin": { "generate-curd-translations": "./bin/generate-curd-translations.mjs" } }, "sha512-MtErevs+uoks+nl+hH6vuIp5xEK+xRANHCKr2B3OOgqd8k2TpiuHNASq9aPwPBfI+kx2u1aRCgMdXwIbI1JLSA=="],
 
     "@uozi-admin/request": ["@uozi-admin/request@2.9.1", "", { "dependencies": { "axios": "^1.12.2" }, "peerDependencies": { "lodash-es": ">=4.17.21" } }, "sha512-DM4RfCtPL4Hp9TQRJsW9FAjstHIoHZMAgP/Ul51ikWYxyHUvzQ8zzfItnj7hv2pEiee6jLuEwUyQh1RwwSE9sA=="],
 
@@ -923,8 +919,6 @@
     "@vueuse/router": ["@vueuse/router@15.1.0", "", { "dependencies": { "@vueuse/shared": "15.1.0" }, "peerDependencies": { "vue": "^3.5.0", "vue-router": "^4.0.0 || ^5.0.0" } }, "sha512-muyX+JmyxV87ugzcNA3IVYikxonk3kg3WLNpD21ZAne10g00rHhG64h85gVwFwYW8Otpp4tEp3X1T/ntilZwWw=="],
 
     "@vueuse/shared": ["@vueuse/shared@15.1.0", "", { "peerDependencies": { "vue": "^3.5.0" } }, "sha512-JAbQLO+vOULt8MPR4oRbvstBuztTTMIX4LOfCGeBvp9JSgj5OppZDing3gKDrmlyUQvYYFSPIX4dxkfJgdsxWQ=="],
-
-    "@xterm/addon-attach": ["@xterm/addon-attach@0.12.0", "", {}, "sha512-1lxvXM4JYSm60lbFmE8WMOy2oF2ip3Ye8jWorSAmwy7x8FiC53netEJ5RguL8+FSRj79MUQsNCb2hprY2QA2ig=="],
 
     "@xterm/addon-fit": ["@xterm/addon-fit@0.11.0", "", {}, "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="],
 
@@ -1687,8 +1681,6 @@
     "splitpanes": ["splitpanes@4.1.2", "", { "peerDependencies": { "vue": "^3.2.0" } }, "sha512-frNchoCv7w0nMQEuaDGgMGMU6jv3NhN6bBGQVfCNgwJdVcYaRmi1dwYDjp7SifAoUFdiQjBRB254LJNidzo15Q=="],
 
     "srvx": ["srvx@1.0.8", "", { "bin": { "srvx": "./bin/srvx.mjs" } }, "sha512-ngFS/J6St4PJfHRHGjr78xkPPtbyXtdMOLNE4x/XZunEK3OhV7aGUWMHf9WTUEy6wm1U0W4okkd82ZFFWRVQTw=="],
-
-    "sse.js": ["sse.js@2.8.0", "", {}, "sha512-35RyyFYpzzHZgMw9D5GxwADbL6gnntSwW/rKXcuIy1KkYCPjW6oia0moNdNRhs34oVHU1Sjgovj3l7uIEZjrKA=="],
 
     "stream-parser": ["stream-parser@0.3.1", "", { "dependencies": { "debug": "2" } }, "sha512-bJ/HgKq41nlKvlhccD5kaCr/P+Hu0wPNKPJOH7en+YrJu/9EgqUF+88w5Jb6KNcjOFMhfX4B2asfeAtIGuHObQ=="],
 

@@ -15,10 +15,7 @@ import (
 
 // GetNginxLogPage handles retrieving a page of log content from a log file
 func GetNginxLogPage(c *gin.Context) {
-	page := cast.ToInt64(c.Query("page"))
-	if page < 0 {
-		page = 0
-	}
+	page := max(cast.ToInt64(c.Query("page")), 0)
 
 	var control controlStruct
 	if !cosy.BindAndValid(c, &control) {

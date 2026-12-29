@@ -472,7 +472,7 @@ func indexFileFromPosition(pi indexer.LogIndexer, filePath string, startPosition
 }
 
 // setFileIndexStatus updates the index status for a file in the database using enhanced status management
-func setFileIndexStatus(logPath, status string, logFileManager interface{}) error {
+func setFileIndexStatus(logPath, status string, logFileManager any) error {
 	if logFileManager == nil {
 		return fmt.Errorf("log file manager not available")
 	}

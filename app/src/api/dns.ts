@@ -110,6 +110,14 @@ export const dnsApi = {
   listRecords(domainId: number, params?: RecordListParams) {
     return http.get<{ data: DNSRecord[], pagination: Pagination }>(`${baseDomainUrl}/${domainId}/records`, { params })
   },
+  /** Lists the records on every page, not only the first one. */
+  async listAllRecords(domainId: number, filters?: Pick<RecordListParams, 'name' | 'type'>) {
+    const firstPage = await dnsApi.listRecords(domainId, { ...filters, page: 1, per_page: 200 })
+    const { total } = firstPage.pagination
+    if (total <= firstPage.data.length)
+      return firstPage
+    return dnsApi.listRecords(domainId, { ...filters, page: 1, per_page: total })
+  },
   listRecordLines(domainId: number) {
     return http.get<{ data: DNSRecordLine[] }>(`${baseDomainUrl}/${domainId}/record-lines`)
   },

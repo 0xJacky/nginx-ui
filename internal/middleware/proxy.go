@@ -267,9 +267,9 @@ func readProxyJSONResponse(response *http.Response, route string) (map[string]an
 		return nil, err
 	}
 
-	if route == pluginUpdatesProxyRoute {
-		// The one answer to redact that is a bare list. It is handled like the
-		// list of any other answer, see rewriteProxyJSONResponse.
+	if answersBareList(route) {
+		// A bare list is handled like the list of any other answer, see
+		// rewriteProxyJSONResponse.
 		var list []any
 		if err := json.Unmarshal(body, &list); err != nil {
 			return nil, fmt.Errorf("redact service token response for %s: %w", route, err)
@@ -425,7 +425,7 @@ func rewriteProxyJSONResponse(response *http.Response, route string, redact prox
 		}
 		return refuseProxyResponse(response, route, refusal)
 	}
-	if route == pluginUpdatesProxyRoute {
+	if answersBareList(route) {
 		return writeProxyJSONResponse(response, route, payload["data"])
 	}
 	selectProxyCatalogSource(payload, route, response.Request)

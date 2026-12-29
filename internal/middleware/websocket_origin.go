@@ -177,7 +177,7 @@ func getForwardedParam(forwardedValue, key string) string {
 	}
 
 	firstEntry := firstHeaderValue(forwardedValue)
-	for _, part := range strings.Split(firstEntry, ";") {
+	for part := range strings.SplitSeq(firstEntry, ";") {
 		name, value, ok := strings.Cut(strings.TrimSpace(part), "=")
 		if !ok || !strings.EqualFold(name, key) {
 			continue

@@ -250,15 +250,13 @@ var pendingSyncs sync.WaitGroup
 // a large batch does not make a node test all of them at the same time.
 func startSync(ctx context.Context, changes []*change) {
 	ctx = context.WithoutCancel(ctx)
-	pendingSyncs.Add(1)
-	go func() {
-		defer pendingSyncs.Done()
+	pendingSyncs.Go(func() {
 		for _, c := range changes {
 			if c.SyncNodes > 0 {
 				syncChange(ctx, c.Kind, c.Name)
 			}
 		}
-	}()
+	})
 }
 
 func syncChange(ctx context.Context, kind site.CertificateUsageKind, name string) {

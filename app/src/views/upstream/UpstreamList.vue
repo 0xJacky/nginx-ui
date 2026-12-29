@@ -35,6 +35,8 @@ const externalUpstreams = ref<ExternalUpstream[]>([])
 const managedDir = ref('')
 const inheritedSyncNodeIds = ref<number[]>([])
 const isStickySupported = ref(false)
+const isResolveSupported = ref(false)
+const systemResolver = ref('')
 const isLoading = ref(false)
 
 const isEditorOpen = ref(false)
@@ -156,6 +158,8 @@ async function loadData() {
     managedDir.value = res.dir
     inheritedSyncNodeIds.value = res.inherited_sync_node_ids ?? []
     isStickySupported.value = res.sticky_supported ?? false
+    isResolveSupported.value = res.resolve_supported ?? false
+    systemResolver.value = res.system_resolver ?? ''
   }
   finally {
     isLoading.value = false
@@ -706,6 +710,8 @@ function confirmDelete(record: ManagedUpstreamDetail) {
       :name="editingName"
       :inherited-sync-node-ids="inheritedSyncNodeIds"
       :is-sticky-supported="isStickySupported"
+      :is-resolve-supported="isResolveSupported"
+      :system-resolver="systemResolver"
       @saved="loadData"
     />
 

@@ -43,25 +43,6 @@ Authorization: Bearer nui_pat_...
 
 Nginx UI 的 IP 白名單同樣適用於 MCP 介面。
 
-### 位於反向代理之後 {#behind-a-reverse-proxy}
-
-如果 Nginx 與 Nginx UI 執行在同一主機或同一容器中，並把請求轉送到 `127.0.0.1:9000`，MCP 介面只接受主機名稱 `localhost`，其他請求會回傳 `403` 和 `Forbidden: invalid Host header`。官方 Docker 映像檔的 80 連接埠也是如此。請在 `location /` 之前為 MCP 新增一個 location：
-
-```nginx
-location /mcp {
-    proxy_pass http://127.0.0.1:9000;
-    proxy_http_version 1.1;
-    proxy_set_header Host localhost;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header Connection "";
-    proxy_buffering off;
-    proxy_read_timeout 1h;
-}
-```
-
-在官方 Docker 映像檔中，該檔案是 `/etc/nginx/conf.d/nginx-ui.conf`。能直接連線到 Nginx UI `9000` 連接埠的用戶端不需要這項設定。
-
 ### 資源（Resource）
 
 資源是 MCP 中可讀取的資訊。Nginx UI 目前不提供資源，請使用 `nginx_status` 工具讀取 Nginx 狀態。

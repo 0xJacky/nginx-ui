@@ -44,7 +44,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		// Send validation failure notification
 		notification.Error("Auto Backup Configuration Error",
 			"Storage configuration validation failed for backup task %{backup_name}, error: %{error}",
-			map[string]interface{}{
+			map[string]any{
 				"backup_id":   autoBackup.ID,
 				"backup_name": autoBackup.Name,
 				"error":       err.Error(),
@@ -72,7 +72,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		// Send failure notification
 		notification.Error("Auto Backup Failed",
 			"Backup task %{backup_name} failed to execute, error: %{error}",
-			map[string]interface{}{
+			map[string]any{
 				"backup_id":   autoBackup.ID,
 				"backup_name": autoBackup.Name,
 				"error":       backupErr.Error(),
@@ -90,7 +90,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		// Send storage failure notification
 		notification.Error("Auto Backup Storage Failed",
 			"Backup task %{backup_name} failed during storage upload, error: %{error}",
-			map[string]interface{}{
+			map[string]any{
 				"backup_id":   autoBackup.ID,
 				"backup_name": autoBackup.Name,
 				"error":       uploadErr.Error(),
@@ -111,7 +111,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 	// Send success notification
 	notification.Success("Auto Backup Completed",
 		"Backup task %{backup_name} completed successfully, file: %{file_path}",
-		map[string]interface{}{
+		map[string]any{
 			"backup_id":   autoBackup.ID,
 			"backup_name": autoBackup.Name,
 			"file_path":   result.FilePath,
@@ -399,7 +399,7 @@ func isPathInsideBaseDir(baseDir, targetPath string) bool {
 // Returns:
 //   - error: Database error if update fails
 func updateBackupStatus(id uint64, status model.BackupStatus, errorMsg string) error {
-	_, err := query.AutoBackup.Where(query.AutoBackup.ID.Eq(id)).Updates(map[string]interface{}{
+	_, err := query.AutoBackup.Where(query.AutoBackup.ID.Eq(id)).Updates(map[string]any{
 		"last_backup_status": status,
 		"last_backup_error":  errorMsg,
 	})
@@ -418,7 +418,7 @@ func updateBackupStatus(id uint64, status model.BackupStatus, errorMsg string) e
 // Returns:
 //   - error: Database error if update fails
 func updateBackupStatusWithTime(id uint64, status model.BackupStatus, errorMsg string, backupTime *time.Time) error {
-	_, err := query.AutoBackup.Where(query.AutoBackup.ID.Eq(id)).Updates(map[string]interface{}{
+	_, err := query.AutoBackup.Where(query.AutoBackup.ID.Eq(id)).Updates(map[string]any{
 		"last_backup_status": status,
 		"last_backup_error":  errorMsg,
 		"last_backup_time":   backupTime,

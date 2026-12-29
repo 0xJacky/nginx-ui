@@ -161,10 +161,9 @@ func completeMFAPreAuth(c *gin.Context, s *mfaPreAuth, u *model.User, id string,
 	c.JSON(http.StatusOK, struct {
 		LoginResponse
 		RecoveryCodes *model.RecoveryCodes `json:"recovery_codes,omitempty"`
-	}{LoginResponse: LoginResponse{
+	}{
 		Code: LoginSuccess, Message: "ok", AccessTokenPayload: token,
-		SecureSessionID: ssid, SecureSessionTTL: int(user.SecureSessionDuration().Seconds()),
-	}, RecoveryCodes: codes})
+		SecureSessionID: ssid, SecureSessionTTL: int(user.SecureSessionDuration().Seconds()), RecoveryCodes: codes})
 }
 
 func initMFAPreAuthRouter(r *gin.RouterGroup) {

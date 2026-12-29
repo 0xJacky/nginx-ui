@@ -27,15 +27,14 @@ var nginxConfigModifyTool = mcpgo.NewTool(
 	mcpgo.WithDescription("Modify an existing Nginx configuration file"),
 	mcpgo.WithString("relative_path", mcpgo.Description("The relative path to the configuration file")),
 	mcpgo.WithString("content", mcpgo.Description("The new content of the configuration file")),
-	mcpgo.WithBoolean("sync_overwrite", mcpgo.Description("Whether to overwrite existing files when syncing")),
-	mcpgo.WithArray("sync_node_ids", mcpgo.Description("IDs of nodes to sync the configuration to")),
+	mcpgo.WithBoolean("sync_overwrite", mcpgo.Description("Whether to overwrite existing files when syncing. Omit to keep the saved setting")),
+	mcpgo.WithArray("sync_node_ids", mcpgo.Description("IDs of nodes to sync the configuration to. Omit to keep the saved nodes, pass an empty array to clear them")),
 )
 
 func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
 	args := request.GetArguments()
 	relativePath := mcp.GetString(args, "relative_path")
 	content := mcp.GetString(args, "content")
-	syncOverwrite := mcp.GetBool(args, "sync_overwrite")
 
 	if relativePath == "" {
 		return nil, fmt.Errorf("argument 'relative_path' is required")
@@ -44,14 +43,7 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, fmt.Errorf("argument 'content' is required")
 	}
 
-	// Convert sync_node_ids from []interface{} to []uint64
-	syncNodeIdsInterface := mcp.GetSlice(args, "sync_node_ids")
-	syncNodeIds := make([]uint64, 0)
-	for _, id := range syncNodeIdsInterface {
-		if idFloat, ok := id.(float64); ok {
-			syncNodeIds = append(syncNodeIds, uint64(idFloat))
-		}
-	}
+	syncNodeIds, hasSyncNodeIds := mcp.GetNodeIDs(args, "sync_node_ids")
 
 	absPath, err := config.ResolveAbsoluteOrRelativeConfPath(relativePath)
 	if err != nil {
@@ -86,6 +78,15 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, err
 	}
 
+	// An argument the client left out keeps the saved sync setting.
+	if !hasSyncNodeIds {
+		syncNodeIds = cfg.SyncNodeIds
+	}
+	syncOverwrite := cfg.SyncOverwrite
+	if args["sync_overwrite"] != nil {
+		syncOverwrite = mcp.GetBool(args, "sync_overwrite")
+	}
+
 	// Update database record
 	_, err = q.Where(q.Filepath.Eq(absPath)).
 		Select(q.SyncNodeIds, q.SyncOverwrite).
@@ -105,7 +106,7 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, err
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"name":           filepath.Base(absPath),
 		"content":        content,
 		"file_path":      absPath,

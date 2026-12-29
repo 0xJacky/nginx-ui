@@ -713,6 +713,26 @@ msgstr "設定檔案測試成功"
 msgid "Warning"
 msgstr "警告"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"網域名稱無法解析時 Nginx 無法啟動，因此所有網站都會受影響。請啟動缺少的伺服"
+"器、停用此設定，或改用在執行時解析網域名稱的 Upstream 群組。"
+
+msgid "Open %{name}"
+msgstr "開啟 %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "停用 %{name} 並重新載入 Nginx？"
+
+msgid "Disable"
+msgstr "停用"
+
+msgid "Disable %{name}"
+msgstr "停用 %{name}"
+
 msgid "Drag to reorder"
 msgstr "拖曳以調整順序"
 
@@ -2319,60 +2339,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "無法取得效能資料"
-
-msgid "Worker Processes"
-msgstr "worker 行程"
-
-msgid "Master Process"
-msgstr "主行程"
-
-msgid "Cache Processes"
-msgstr "快取行程"
-
-msgid "Other Processes"
-msgstr "其他行程"
-
-msgid "Active connections"
-msgstr "活躍連線"
-
-msgid "Total handshakes"
-msgstr "總握手次數"
-
-msgid "Total connections"
-msgstr "總連線數"
-
-msgid "Total requests"
-msgstr "總請求數"
-
-msgid "Read requests"
-msgstr "讀取請求"
-
-msgid "Responses"
-msgstr "回應"
-
-msgid "Waiting processes"
-msgstr "等待過程"
-
-msgid "Number of worker processes"
-msgstr "worker 行程數"
-
-msgid "Master process"
-msgstr "主行程"
-
-msgid "Cache manager processes"
-msgstr "快取管理行程"
-
-msgid "Other Nginx processes"
-msgstr "其他 Nginx 行程"
-
-msgid "Nginx CPU usage rate"
-msgstr "Nginx CPU 使用率"
-
-msgid "Nginx Memory usage"
-msgstr "Nginx 記憶體使用量"
-
-msgid "Maximum number of connections per worker process"
-msgstr "每個 worker 行程最大連線數"
 
 msgid "Apply restricted nginx directives?"
 msgstr "套用受限的 nginx 指令？"
@@ -4340,6 +4306,14 @@ msgid ""
 "keep one server on"
 msgstr ""
 "所有伺服器都在排空或已關閉，新用戶端會收到錯誤；請至少保留一台開啟的伺服器"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr "DNS 伺服器無效：{0}；請填寫 127.0.0.11 這樣的位址，多個位址以空格分隔"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "執行時解析伺服器網域名稱需要 nginx {0} 或更新版本"
 
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
@@ -7632,6 +7606,9 @@ msgstr "收藏"
 msgid "Current active connections"
 msgstr "目前使用中連線數"
 
+msgid "Worker Processes"
+msgstr "worker 行程"
+
 msgid "Modules cache refreshed"
 msgstr "模組快取已刷新"
 
@@ -7897,6 +7874,48 @@ msgstr "指標"
 msgid "Value"
 msgstr "數值"
 
+msgid "Active connections"
+msgstr "活躍連線"
+
+msgid "Total handshakes"
+msgstr "總握手次數"
+
+msgid "Total connections"
+msgstr "總連線數"
+
+msgid "Total requests"
+msgstr "總請求數"
+
+msgid "Read requests"
+msgstr "讀取請求"
+
+msgid "Responses"
+msgstr "回應"
+
+msgid "Waiting processes"
+msgstr "等待過程"
+
+msgid "Number of worker processes"
+msgstr "worker 行程數"
+
+msgid "Master process"
+msgstr "主行程"
+
+msgid "Cache manager processes"
+msgstr "快取管理行程"
+
+msgid "Other Nginx processes"
+msgstr "其他 Nginx 行程"
+
+msgid "Nginx CPU usage rate"
+msgstr "Nginx CPU 使用率"
+
+msgid "Nginx Memory usage"
+msgstr "Nginx 記憶體使用量"
+
+msgid "Maximum number of connections per worker process"
+msgstr "每個 worker 行程最大連線數"
+
 msgid "Request statistics"
 msgstr "請求統計"
 
@@ -7933,6 +7952,15 @@ msgid ""
 msgstr ""
 "提示：您可以通過增加 worker_processes 或 worker_connections 來提高並行處理能"
 "力"
+
+msgid "Master Process"
+msgstr "主行程"
+
+msgid "Cache Processes"
+msgstr "快取行程"
+
+msgid "Other Processes"
+msgstr "其他行程"
 
 msgid "Process Distribution"
 msgstr "行程分布"
@@ -8195,9 +8223,6 @@ msgstr "失敗通知"
 
 msgid "Enable"
 msgstr "啟用"
-
-msgid "Disable"
-msgstr "停用"
 
 msgid "Notifications are enabled"
 msgstr "通知已啟用"
@@ -16140,6 +16165,23 @@ msgid ""
 "Session persistence is off, so a draining server gets no requests, the same "
 "as Off."
 msgstr "工作階段保持未開啟，因此排空的伺服器收不到任何請求，與關閉相同。"
+
+msgid "Look Up Domains While Running"
+msgstr "執行時解析網域名稱"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx 會跟隨伺服器的位址變化，網域名稱無法解析時也能啟動。不開啟時，只要有一"
+"個網域名稱無法解析，Nginx 和所有網站都無法啟動。"
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "需要 nginx 1.27.3 或更新版本"
+
+msgid "DNS Servers"
+msgstr "DNS 伺服器"
 
 msgid "Session Persistence"
 msgstr "工作階段保持"

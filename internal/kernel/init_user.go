@@ -18,9 +18,7 @@ func InitUser(ctx context.Context) {
 	// if user is not found, create a new user
 	if user.ID == 0 {
 		db.Create(&model.User{
-			Model: model.Model{
-				ID: 1,
-			},
+			ID:   1,
 			Name: "admin",
 		})
 		return

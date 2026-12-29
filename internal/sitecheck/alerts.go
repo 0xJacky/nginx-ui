@@ -82,10 +82,7 @@ func evaluateSiteHealthAlert(config *model.SiteConfig, info *SiteInfo) {
 	now := siteHealthAlertNow()
 	if isAlertFailure(policy, info) {
 		state.ConsecutiveFailures++
-		threshold := policy.FailureThreshold
-		if threshold < 1 {
-			threshold = 1
-		}
+		threshold := max(policy.FailureThreshold, 1)
 
 		shouldNotify := state.ConsecutiveFailures >= threshold && !state.FailureNotified
 		if state.FailureNotified && policy.CooldownSeconds > 0 && state.LastNotifiedAt != nil {

@@ -602,23 +602,6 @@ func dumpNonServerDirectives(block *ast.Block) string {
 	return strings.Join(dumped, "\n")
 }
 
-// extractDirectives extracts all directives with a specific name from a server block
-func extractDirectives(server *ast.Directive, name string) []*ast.Directive {
-	var directives []*ast.Directive
-
-	if server == nil || server.Block == nil {
-		return directives
-	}
-
-	for _, directive := range server.Block.Directives {
-		if directive.Name == name {
-			directives = append(directives, directive)
-		}
-	}
-
-	return directives
-}
-
 // extractMaintenanceServerDirectives extracts directives needed by the generated maintenance server.
 func extractMaintenanceServerDirectives(server *ast.Directive, baseDir string) []*ast.Directive {
 	expander := newMaintenanceIncludeExpander()

@@ -118,52 +118,6 @@ func (s *Service) CreateDomain(ctx context.Context, input DomainInput) (*model.D
 	return domain, nil
 }
 
-// GetDomain returns a single domain with credential information.
-func (s *Service) GetDomain(ctx context.Context, id uint64) (*model.DnsDomain, error) {
-	return loadDomain(ctx, id)
-}
-
-// UpdateDomain updates domain metadata and credential association.
-func (s *Service) UpdateDomain(ctx context.Context, id uint64, input DomainInput) (*model.DnsDomain, error) {
-	domain, err := loadDomain(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	newDomain, err := normalizeDomain(input.Domain)
-	if err != nil {
-		return nil, err
-	}
-
-	cred, err := loadCredential(ctx, input.DnsCredentialID)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := ensureDomainUnique(ctx, newDomain, cred.ID, domain.ID); err != nil {
-		return nil, err
-	}
-
-	_, err = query.DnsDomain.WithContext(ctx).
-		Where(query.DnsDomain.ID.Eq(domain.ID)).
-		Updates(&model.DnsDomain{
-			Domain:          newDomain,
-			Description:     strings.TrimSpace(input.Description),
-			DnsCredentialID: cred.ID,
-		})
-	if err != nil {
-		return nil, err
-	}
-
-	return loadDomain(ctx, id)
-}
-
-// DeleteDomain removes the domain entry.
-func (s *Service) DeleteDomain(ctx context.Context, id uint64) error {
-	_, err := query.DnsDomain.WithContext(ctx).Where(query.DnsDomain.ID.Eq(id)).Delete()
-	return err
-}
-
 // ListRecords lists DNS records for the given domain.
 func (s *Service) ListRecords(ctx context.Context, domainID uint64, opts RecordListOptions) ([]Record, error) {
 	domain, provider, err := s.prepareProvider(ctx, domainID)

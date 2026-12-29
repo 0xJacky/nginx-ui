@@ -11,8 +11,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
 	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
-	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/query"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -101,48 +99,8 @@ func handleNginxConfigRename(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, ErrFileAlreadyExists
 	}
 
-	err = nginx.Rename(origFullPath, newFullPath)
-	if err != nil {
+	if err = config.Rename(ctx, origFullPath, newFullPath, syncNodeIds); err != nil {
 		return nil, err
-	}
-
-	// update LLM records
-	g := query.LLMSession
-	q := query.Config
-	cfg, err := q.Where(q.Filepath.Eq(origFullPath)).FirstOrInit()
-	if err != nil {
-		return nil, err
-	}
-
-	if !stat.IsDir() {
-		_, _ = g.Where(g.Path.Eq(newFullPath)).Delete()
-		_, _ = g.Where(g.Path.Eq(origFullPath)).Update(g.Path, newFullPath)
-		// for file, the sync policy for this file is used
-		syncNodeIds = cfg.SyncNodeIds
-	} else {
-		// is directory, update all records under the directory
-		_, _ = g.Where(g.Path.Like(origFullPath+"%")).Update(g.Path, g.Path.Replace(origFullPath, newFullPath))
-	}
-
-	_, err = q.Where(q.Filepath.Eq(origFullPath)).Updates(&model.Config{
-		Filepath: newFullPath,
-		Name:     newName,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	b := query.ConfigBackup
-	_, _ = b.Where(b.FilePath.Eq(origFullPath)).Updates(map[string]interface{}{
-		"filepath": newFullPath,
-		"name":     newName,
-	})
-
-	if len(syncNodeIds) > 0 {
-		err = config.SyncRenameOnRemoteServer(ctx, origFullPath, newFullPath, syncNodeIds)
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	result := map[string]interface{}{

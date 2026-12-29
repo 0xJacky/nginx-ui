@@ -767,6 +767,28 @@ msgstr "Ficheiro de configuração testado com sucesso"
 msgid "Warning"
 msgstr "Aviso"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"O Nginx não consegue arrancar enquanto este domínio for desconhecido, pelo "
+"que todos os sites são afetados. Inicie o servidor em falta, desative esta "
+"configuração ou use um grupo de upstream que resolva os domínios durante a "
+"execução."
+
+msgid "Open %{name}"
+msgstr "Abrir %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "Desativar %{name} e recarregar o Nginx?"
+
+msgid "Disable"
+msgstr "Desativar"
+
+msgid "Disable %{name}"
+msgstr "Desativar %{name}"
+
 msgid "Drag to reorder"
 msgstr "Arraste para reordenar"
 
@@ -2507,60 +2529,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Falha ao obter dados de desempenho"
-
-msgid "Worker Processes"
-msgstr "Processos de trabalho"
-
-msgid "Master Process"
-msgstr "Processo mestre"
-
-msgid "Cache Processes"
-msgstr "Processos de Cache"
-
-msgid "Other Processes"
-msgstr "Outros processos"
-
-msgid "Active connections"
-msgstr "Ligações ativas"
-
-msgid "Total handshakes"
-msgstr "Aperto de mãos total"
-
-msgid "Total connections"
-msgstr "Conexões totais"
-
-msgid "Total requests"
-msgstr "Pedidos totais"
-
-msgid "Read requests"
-msgstr "Pedidos de leitura"
-
-msgid "Responses"
-msgstr "Respostas"
-
-msgid "Waiting processes"
-msgstr "Processos em espera"
-
-msgid "Number of worker processes"
-msgstr "Número de processos de trabalho"
-
-msgid "Master process"
-msgstr "Processo principal"
-
-msgid "Cache manager processes"
-msgstr "Processos de gestão de cache"
-
-msgid "Other Nginx processes"
-msgstr "Outros processos Nginx"
-
-msgid "Nginx CPU usage rate"
-msgstr "Taxa de utilização da CPU do Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "Uso de memória do Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Número máximo de conexões por processo de trabalho"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Aplicar diretivas restritas do nginx?"
@@ -4682,6 +4650,17 @@ msgid ""
 msgstr ""
 "Todos os servidores estão em drenagem ou desativados, pelo que os novos "
 "clientes receberiam um erro; mantenha um servidor ligado"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Servidores DNS inválidos: {0}; use endereços como 127.0.0.11 separados por "
+"espaços"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr ""
+"Resolver os servidores durante a execução precisa do nginx {0} ou posterior"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream não encontrado: {0}"
@@ -8216,6 +8195,9 @@ msgstr "Favorito"
 msgid "Current active connections"
 msgstr "Ligações ativas atuais"
 
+msgid "Worker Processes"
+msgstr "Processos de trabalho"
+
 msgid "Modules cache refreshed"
 msgstr "Cache de módulos atualizado"
 
@@ -8485,6 +8467,48 @@ msgstr "Indicador"
 msgid "Value"
 msgstr "Valor"
 
+msgid "Active connections"
+msgstr "Ligações ativas"
+
+msgid "Total handshakes"
+msgstr "Aperto de mãos total"
+
+msgid "Total connections"
+msgstr "Conexões totais"
+
+msgid "Total requests"
+msgstr "Pedidos totais"
+
+msgid "Read requests"
+msgstr "Pedidos de leitura"
+
+msgid "Responses"
+msgstr "Respostas"
+
+msgid "Waiting processes"
+msgstr "Processos em espera"
+
+msgid "Number of worker processes"
+msgstr "Número de processos de trabalho"
+
+msgid "Master process"
+msgstr "Processo principal"
+
+msgid "Cache manager processes"
+msgstr "Processos de gestão de cache"
+
+msgid "Other Nginx processes"
+msgstr "Outros processos Nginx"
+
+msgid "Nginx CPU usage rate"
+msgstr "Taxa de utilização da CPU do Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "Uso de memória do Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Número máximo de conexões por processo de trabalho"
+
 msgid "Request statistics"
 msgstr "Estatísticas de pedidos"
 
@@ -8521,6 +8545,15 @@ msgid ""
 msgstr ""
 "Dica: Pode aumentar a capacidade de processamento concorrente aumentando "
 "worker_processes ou worker_connections."
+
+msgid "Master Process"
+msgstr "Processo mestre"
+
+msgid "Cache Processes"
+msgstr "Processos de Cache"
+
+msgid "Other Processes"
+msgstr "Outros processos"
 
 msgid "Process Distribution"
 msgstr "Distribuição de processos"
@@ -8796,9 +8829,6 @@ msgstr "Notificações de falha"
 
 msgid "Enable"
 msgstr "Activar"
-
-msgid "Disable"
-msgstr "Desativar"
 
 msgid "Notifications are enabled"
 msgstr "As notificações estão ativadas"
@@ -17394,6 +17424,24 @@ msgid ""
 msgstr ""
 "A persistência de sessão está desligada, por isso um servidor em drenagem "
 "não recebe pedidos, tal como Desligado."
+
+msgid "Look Up Domains While Running"
+msgstr "Resolver Domínios Durante a Execução"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"O Nginx acompanha as mudanças de endereço dos servidores e arranca mesmo "
+"quando um domínio não pode ser resolvido. Sem esta opção, um único domínio "
+"desconhecido impede o Nginx e todos os sites de arrancar."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "Precisa do nginx 1.27.3 ou posterior"
+
+msgid "DNS Servers"
+msgstr "Servidores DNS"
 
 msgid "Session Persistence"
 msgstr "Persistência de sessão"

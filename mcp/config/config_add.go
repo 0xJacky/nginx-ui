@@ -27,7 +27,7 @@ var nginxConfigAddTool = mcpgo.NewTool(
 	mcpgo.WithString("content", mcpgo.Description("The content of the configuration file")),
 	mcpgo.WithString("base_dir", mcpgo.Description("The base directory for the configuration")),
 	mcpgo.WithBoolean("overwrite", mcpgo.Description("Whether to overwrite an existing file")),
-	mcpgo.WithArray("sync_node_ids", mcpgo.Description("IDs of nodes to sync the configuration to")),
+	mcpgo.WithArray("sync_node_ids", mcpgo.Description("IDs of nodes to sync the configuration to. When overwriting a file, omit to keep the saved nodes")),
 )
 
 func handleNginxConfigAdd(ctx context.Context, request mcpgo.CallToolRequest) (*mcpgo.CallToolResult, error) {
@@ -44,14 +44,7 @@ func handleNginxConfigAdd(ctx context.Context, request mcpgo.CallToolRequest) (*
 		return nil, fmt.Errorf("argument 'content' is required")
 	}
 
-	// Convert sync_node_ids from []interface{} to []uint64
-	syncNodeIdsInterface := mcp.GetSlice(args, "sync_node_ids")
-	syncNodeIds := make([]uint64, 0)
-	for _, id := range syncNodeIdsInterface {
-		if idFloat, ok := id.(float64); ok {
-			syncNodeIds = append(syncNodeIds, uint64(idFloat))
-		}
-	}
+	syncNodeIds, hasSyncNodeIds := mcp.GetNodeIDs(args, "sync_node_ids")
 
 	dir, err := config.ResolveConfPath(baseDir)
 	if err != nil {
@@ -113,6 +106,17 @@ func handleNginxConfigAdd(ctx context.Context, request mcpgo.CallToolRequest) (*
 	}
 
 	q := query.Config
+	// Overwriting a file replaces its record below. Sync nodes the client did
+	// not name are carried over.
+	if !hasSyncNodeIds {
+		stored, err := q.Where(q.Filepath.Eq(path)).Limit(1).Find()
+		if err != nil {
+			return nil, err
+		}
+		if len(stored) > 0 {
+			syncNodeIds = stored[0].SyncNodeIds
+		}
+	}
 	_, err = q.Where(q.Filepath.Eq(path)).Delete()
 	if err != nil {
 		return nil, err
@@ -135,7 +139,7 @@ func handleNginxConfigAdd(ctx context.Context, request mcpgo.CallToolRequest) (*
 		return nil, err
 	}
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"name":      name,
 		"content":   content,
 		"file_path": path,

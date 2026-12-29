@@ -258,7 +258,7 @@ async function openDrawer(record: DDNSDomainItem) {
 async function loadRecords(domainId: number) {
   recordsLoading.value = true
   try {
-    const res = await dnsApi.listRecords(domainId, { per_page: 200 })
+    const res = await dnsApi.listAllRecords(domainId)
     records.value = res.data
   }
   finally {

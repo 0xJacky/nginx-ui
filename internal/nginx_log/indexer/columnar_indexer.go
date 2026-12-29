@@ -216,7 +216,7 @@ func (ci *ColumnarIndexer) IndexSingleFileWithProgress(filePath string, progress
 
 // DeleteIndexByLogGroup drops every file of a log group: all segments
 // written under the group, plus any file the metadata lists for it.
-func (ci *ColumnarIndexer) DeleteIndexByLogGroup(basePath string, logFileManager interface{}) error {
+func (ci *ColumnarIndexer) DeleteIndexByLogGroup(basePath string, logFileManager any) error {
 	store, err := ci.liveStore()
 	if err != nil {
 		return err

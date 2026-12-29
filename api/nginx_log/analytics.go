@@ -106,11 +106,11 @@ type SummaryStats struct {
 }
 
 type AdvancedSearchResponseAPI struct {
-	Entries []map[string]interface{} `json:"entries"`
-	Total   uint64                   `json:"total"`
-	Took    int64                    `json:"took"` // Milliseconds
-	Query   string                   `json:"query"`
-	Summary SummaryStats             `json:"summary"`
+	Entries []map[string]any `json:"entries"`
+	Total   uint64           `json:"total"`
+	Took    int64            `json:"took"` // Milliseconds
+	Query   string           `json:"query"`
+	Summary SummaryStats     `json:"summary"`
 	// QueryWarnings lists parts of the query that looked like a filter but
 	// were searched as text.
 	QueryWarnings []logstore.SyntaxWarning `json:"query_warnings,omitempty"`
@@ -229,7 +229,7 @@ func splitCommaSeparated(value string) []string {
 	return result
 }
 
-func toOptionalString(value interface{}) string {
+func toOptionalString(value any) string {
 	s, ok := value.(string)
 	if !ok {
 		return ""
@@ -273,7 +273,7 @@ func displayCountryName(regionCode string, countryNameZH string, useChineseName 
 	return code
 }
 
-func buildStructuredIPLocationLabel(entry map[string]interface{}, useChineseName bool) string {
+func buildStructuredIPLocationLabel(entry map[string]any, useChineseName bool) string {
 	baseParts := make([]string, 0, 3)
 	if regionCode := displayCountryName(
 		toOptionalString(entry["region_code"]),
@@ -309,7 +309,7 @@ func buildStructuredIPLocationLabel(entry map[string]interface{}, useChineseName
 	return baseLabel + " · " + customLabel
 }
 
-func enrichEntryWithIPLocationLabel(entry map[string]interface{}, useChineseName bool) map[string]interface{} {
+func enrichEntryWithIPLocationLabel(entry map[string]any, useChineseName bool) map[string]any {
 	if entry == nil {
 		return entry
 	}
@@ -468,7 +468,7 @@ func AdvancedSearchLogs(c *gin.Context) {
 	// --- Transform the searcher result to the API response structure ---
 
 	// 1. Extract entries from hits
-	entries := make([]map[string]interface{}, len(result.Hits))
+	entries := make([]map[string]any, len(result.Hits))
 	for i, hit := range result.Hits {
 		entries[i] = enrichErrorLogEntry(enrichEntryWithIPLocationLabel(hit.Fields, useChineseName))
 	}
@@ -622,7 +622,7 @@ func GetLogEntries(c *gin.Context) {
 	useChineseName := isChineseLanguageRequest(c)
 
 	// Convert search hits to simple entries format
-	var entries []map[string]interface{}
+	var entries []map[string]any
 	for _, hit := range result.Hits {
 		entries = append(entries, redactEntry(enrichEntryWithIPLocationLabel(hit.Fields, useChineseName)))
 	}
@@ -635,7 +635,7 @@ func GetLogEntries(c *gin.Context) {
 
 // redactEntry replaces the values of credential parameters in every text field
 // of an entry: the raw line, the path and the Referer hold the same request.
-func redactEntry(entry map[string]interface{}) map[string]interface{} {
+func redactEntry(entry map[string]any) map[string]any {
 	for field, value := range entry {
 		if text, ok := value.(string); ok {
 			entry[field] = audit.RedactLogLine(text)
@@ -1081,7 +1081,7 @@ func isCustomMMDBEnabled() bool {
 	return strings.TrimSpace(nginxSettings.NginxLogSettings.IndexCustomMMDB) != ""
 }
 
-func buildCityCustomLabel(city string, fields map[string]interface{}) string {
+func buildCityCustomLabel(city string, fields map[string]any) string {
 	base := strings.TrimSpace(city)
 	if base == "" {
 		return ""
@@ -1372,7 +1372,7 @@ func GetGeoStats(c *gin.Context) {
 	}
 
 	// Convert to []interface{} for JSON serialization
-	statsInterface := make([]interface{}, len(stats))
+	statsInterface := make([]any, len(stats))
 	for i, stat := range stats {
 		statsInterface[i] = stat
 	}
@@ -1413,7 +1413,7 @@ func rejectErrorLog(c *gin.Context, logPath string) bool {
 // enrichErrorLogEntry adds the parts of an error log entry the index does not
 // keep, re-read from its raw line: message, process, connection, server,
 // upstream, host and request.
-func enrichErrorLogEntry(entry map[string]interface{}) map[string]interface{} {
+func enrichErrorLogEntry(entry map[string]any) map[string]any {
 	level, _ := entry["level"].(string)
 	raw, _ := entry["raw"].(string)
 	if level == "" || raw == "" {

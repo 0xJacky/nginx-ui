@@ -59,8 +59,7 @@ func sameCosyError(err, target error) bool {
 
 // rpcMessage is the peer message of a JSON-RPC error, or the error text.
 func rpcMessage(err error) string {
-	var perr *protocol.Error
-	if errors.As(err, &perr) {
+	if perr, ok := errors.AsType[*protocol.Error](err); ok {
 		return perr.Message
 	}
 	return err.Error()

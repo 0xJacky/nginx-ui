@@ -155,25 +155,9 @@ func UpgradeStepOne(channel string, progressChan chan<- float64) (err error) {
 	// Set up the command for the temp container to execute step 2
 	upgradeCmd := []string{"nginx-ui", "upgrade-docker-step2"}
 
-	// Add old container name as environment variable
-	containerEnv := containerInfo.Config.Env
-	containerEnv = append(containerEnv, fmt.Sprintf("NGINX_UI_CONTAINER_NAME=%s", currentContainerName))
-
 	// Create temp container using new image
-	_, err = cli.ContainerCreate(
-		ctx,
-		&container.Config{
-			Image:      fmt.Sprintf("%s:%s", ImageName, tag),
-			Entrypoint: upgradeCmd,
-			Env:        containerEnv,
-		},
-		&container.HostConfig{
-			Binds: containerInfo.HostConfig.Binds,
-		},
-		nil,
-		nil,
-		tempContainerName,
-	)
+	helper := upgradeHelperSpec(containerInfo, currentContainerName, fmt.Sprintf("%s:%s", ImageName, tag), upgradeCmd)
+	_, err = cli.ContainerCreate(ctx, helper.config, helper.hostConfig, helper.networking, nil, tempContainerName)
 	if err != nil {
 		return cosy.WrapErrorWithParams(ErrFailedToCreateTempContainer, err.Error())
 	}
@@ -200,7 +184,7 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 	defer cli.Close()
 
 	// Get old container name from environment variable, fallback to settings if not available
-	currentContainerName := os.Getenv("NGINX_UI_CONTAINER_NAME")
+	currentContainerName := os.Getenv(containerNameEnv)
 	if currentContainerName == "" {
 		return ErrOldContainerNameNotFound
 	}
@@ -262,73 +246,50 @@ func UpgradeStepTwo(ctx context.Context) (err error) {
 	}
 
 	// 3. Use the old config to create and start a new container with the updated image
-	// Create new container with original config but using the new image
-	newContainerEnv := oldContainerInfo.Config.Env
-	// Pass the old container name to the new container
-	newContainerEnv = append(newContainerEnv, fmt.Sprintf("NGINX_UI_CONTAINER_NAME=%s", currentContainerName))
-
-	_, err = cli.ContainerCreate(
-		ctx,
-		&container.Config{
-			Image:        newImage,
-			Cmd:          oldContainerInfo.Config.Cmd,
-			Env:          newContainerEnv,
-			Entrypoint:   oldContainerInfo.Config.Entrypoint,
-			Labels:       oldContainerInfo.Config.Labels,
-			ExposedPorts: oldContainerInfo.Config.ExposedPorts,
-			Volumes:      oldContainerInfo.Config.Volumes,
-			WorkingDir:   oldContainerInfo.Config.WorkingDir,
-		},
-		&container.HostConfig{
-			Binds:         oldContainerInfo.HostConfig.Binds,
-			PortBindings:  oldContainerInfo.HostConfig.PortBindings,
-			RestartPolicy: oldContainerInfo.HostConfig.RestartPolicy,
-			NetworkMode:   oldContainerInfo.HostConfig.NetworkMode,
-			Mounts:        oldContainerInfo.HostConfig.Mounts,
-			Privileged:    oldContainerInfo.HostConfig.Privileged,
-		},
-		nil,
-		nil,
-		currentContainerName,
-	)
-	if err != nil {
-		// If creation fails, try to recover
-		recoverErr := cli.ContainerRename(ctx, currentContainerName+OldSuffix, currentContainerName)
-		if recoverErr == nil {
-			// Start old container
-			recoverErr = cli.ContainerStart(ctx, currentContainerName, container.StartOptions{})
-			if recoverErr == nil {
-				return fmt.Errorf("failed to create new container, recovered to old container: %w", err)
-			}
-		}
-		return fmt.Errorf("failed to create new container and failed to recover: %w", err)
-	}
-
-	// Start the new container
-	err = cli.ContainerStart(ctx, currentContainerName, container.StartOptions{})
-	if err != nil {
+	spec := replacementSpec(oldContainerInfo, currentContainerName, newImage, cli.ClientVersion())
+	if err = startReplacement(ctx, cli, spec, currentContainerName); err != nil {
 		logger.Error("Failed to start new container:", err)
-		// If startup fails, try to recover
-		// First remove the failed new container
-		removeErr := cli.ContainerRemove(ctx, currentContainerName, container.RemoveOptions{Force: true})
-		if removeErr != nil {
-			logger.Error("Failed to remove failed new container:", removeErr)
+		if recoverErr := restoreOldContainer(ctx, cli, currentContainerName); recoverErr != nil {
+			return fmt.Errorf("failed to start new container and failed to recover (%v): %w", recoverErr, err)
 		}
-
-		// Rename the old container back to original
-		recoverErr := cli.ContainerRename(ctx, currentContainerName+OldSuffix, currentContainerName)
-		if recoverErr == nil {
-			// Start old container
-			recoverErr = cli.ContainerStart(ctx, currentContainerName, container.StartOptions{})
-			if recoverErr == nil {
-				return fmt.Errorf("failed to start new container, recovered to old container: %w", err)
-			}
-		}
-		return fmt.Errorf("failed to start new container and failed to recover: %w", err)
+		return fmt.Errorf("failed to start new container, recovered to old container: %w", err)
 	}
 
 	logger.Info("Docker OTA upgrade step 2 completed successfully. New container is running.")
 	return nil
+}
+
+// startReplacement creates and starts the container described by spec. A
+// container it could not finish is removed again, so its name is free.
+func startReplacement(ctx context.Context, cli *client.Client, spec containerSpec, name string) error {
+	created, err := cli.ContainerCreate(ctx, spec.config, spec.hostConfig, spec.networking, nil, name)
+	if err != nil {
+		return fmt.Errorf("create container: %w", err)
+	}
+
+	for networkName, endpoint := range spec.extraNetworks {
+		if err = cli.NetworkConnect(ctx, networkName, created.ID, endpoint); err != nil {
+			err = fmt.Errorf("connect to network %s: %w", networkName, err)
+			break
+		}
+	}
+	if err == nil {
+		err = cli.ContainerStart(ctx, created.ID, container.StartOptions{})
+	}
+	if err != nil {
+		if removeErr := cli.ContainerRemove(ctx, created.ID, container.RemoveOptions{Force: true}); removeErr != nil {
+			logger.Error("Failed to remove failed new container:", removeErr)
+		}
+	}
+	return err
+}
+
+// restoreOldContainer gives the old container its name back and starts it.
+func restoreOldContainer(ctx context.Context, cli *client.Client, name string) error {
+	if err := cli.ContainerRename(ctx, name+OldSuffix, name); err != nil {
+		return err
+	}
+	return cli.ContainerStart(ctx, name, container.StartOptions{})
 }
 
 // UpgradeStepThree Trigger in the new container
@@ -342,7 +303,7 @@ func UpgradeStepThree() error {
 	defer cli.Close()
 
 	// Get old container name from environment variable, fallback to settings if not available
-	currentContainerName := os.Getenv("NGINX_UI_CONTAINER_NAME")
+	currentContainerName := os.Getenv(containerNameEnv)
 	if currentContainerName == "" {
 		return nil
 	}

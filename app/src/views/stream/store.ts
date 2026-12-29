@@ -1,4 +1,5 @@
 import type { CertificateInfo } from '@/api/cert'
+import type { NgxConfig } from '@/api/ngx'
 import type { Stream } from '@/api/stream'
 import type { CheckedType } from '@/types'
 import config from '@/api/config'
@@ -115,6 +116,8 @@ export const useStreamEditorStore = defineStore('streamEditor', () => {
       // of reporting a parse error and reloading from disk.
       if (!isRestrictedDirectivesNotApplied(error))
         handleParseError(error as { error?: string, message: string })
+      // The caller must not report success or test the configuration.
+      throw error
     }
     finally {
       saving.value = false
@@ -147,6 +150,26 @@ export const useStreamEditorStore = defineStore('streamEditor', () => {
 
     if (r.tokenized)
       ngxConfigStore.setNgxConfig(r.tokenized)
+  }
+
+  /**
+   * Puts a version from the history into the editor. Basic mode saves the
+   * structured form, so the text has to be parsed into it first.
+   */
+  async function restoreContent(content: string) {
+    if (!advanceMode.value) {
+      const target = name.value
+      const restored: NgxConfig = await ngx.tokenize_config(content)
+      // Another stream may have taken over the store while this was in flight.
+      if (name.value !== target)
+        return
+      ngxConfigStore.setNgxConfig({
+        ...restored,
+        name: ngxConfig.value.name,
+        file_name: ngxConfig.value.file_name,
+      })
+    }
+    configText.value = content
   }
 
   async function handleModeChange(advanced: CheckedType) {
@@ -193,6 +216,7 @@ export const useStreamEditorStore = defineStore('streamEditor', () => {
     init,
     reset,
     save,
+    restoreContent,
     handleModeChange,
   }
 })

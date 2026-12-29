@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -195,12 +196,8 @@ func (b *hostBackend) CredentialsGet(pluginID, kind, id string) (*protocol.HostC
 
 	config := map[string]string{}
 	if credential.Config != nil && credential.Config.Configuration != nil {
-		for key, value := range credential.Config.Configuration.Credentials {
-			config[key] = value
-		}
-		for key, value := range credential.Config.Configuration.Additional {
-			config[key] = value
-		}
+		maps.Copy(config, credential.Config.Configuration.Credentials)
+		maps.Copy(config, credential.Config.Configuration.Additional)
 	}
 
 	providerCode := credential.ProviderCode

@@ -43,14 +43,10 @@ This needs an administrator account and access to GitHub, directly or through th
 What happens depends on the installation:
 
 - **Program file.** Nginx UI downloads the release, checks its signature and digest, replaces its own program file and restarts. The user that runs Nginx UI must be allowed to write to the directory of the file.
-- **Docker with the socket.** Nginx UI pulls the image `uozi/nginx-ui` with the tag of the new version, stops the container, and starts a new one with the same name and volumes. If the new container does not start, the old one is started again.
+- **Docker with the socket.** Nginx UI pulls the image `uozi/nginx-ui` with the tag of the new version, stops the container, and starts a new one with the same name, volumes, networks and other options. If the new container does not start, the old one is started again.
 
 ::: warning Docker without the socket
 Without `/var/run/docker.sock` in the container, or with `NGINX_UI_IGNORE_DOCKER_SOCKET=true`, the web interface replaces only the program inside the container. The change is lost when the container is created again. Pull a new image instead.
-:::
-
-::: warning Options the Docker upgrade does not copy
-The new container keeps the environment, volumes, ports, labels, restart policy, network mode and privileged mode. Other options, such as extra hosts, added capabilities, additional networks and resource limits, are not copied. If you use them, [pull a new image](#docker).
 :::
 
 ## Release channels

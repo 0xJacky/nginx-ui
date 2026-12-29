@@ -3,6 +3,7 @@ package inspect
 import (
 	"container/list"
 	"math"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -49,7 +50,6 @@ type window struct {
 	requests      int
 	notFound      int
 	authFailures  int
-	serverErrors  int
 	sessions      int
 	emptySessions int
 	hosts         map[string]struct{}
@@ -314,10 +314,8 @@ func (d *Detector) hostInsights(ev *Event, minute int64) []Finding {
 }
 
 func appendRecent(rules []string, rule string) []string {
-	for _, r := range rules {
-		if r == rule {
-			return rules
-		}
+	if slices.Contains(rules, rule) {
+		return rules
 	}
 	rules = append(rules, rule)
 	if len(rules) > 8 {

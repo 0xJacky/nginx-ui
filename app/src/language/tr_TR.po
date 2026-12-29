@@ -758,6 +758,27 @@ msgstr "Yapılandırma dosyası başarıyla test edildi"
 msgid "Warning"
 msgstr "Uyarı"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"Bu alan adı bilinmediği sürece Nginx başlatılamaz, bu nedenle tüm siteler "
+"etkilenir. Eksik sunucuyu başlatın, bu yapılandırmayı devre dışı bırakın "
+"veya alan adlarını çalışırken çözümleyen bir upstream grubu kullanın."
+
+msgid "Open %{name}"
+msgstr "%{name} öğesini aç"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "%{name} devre dışı bırakılsın ve Nginx yeniden yüklensin mi?"
+
+msgid "Disable"
+msgstr "Devre Dışı Bırak"
+
+msgid "Disable %{name}"
+msgstr "%{name} öğesini devre dışı bırak"
+
 msgid "Drag to reorder"
 msgstr "Sıralamak için sürükleyin"
 
@@ -2498,60 +2519,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Performans verileri alınamadı"
-
-msgid "Worker Processes"
-msgstr "Çalışan Süreçler"
-
-msgid "Master Process"
-msgstr "Ana Süreç"
-
-msgid "Cache Processes"
-msgstr "Önbellek İşlemleri"
-
-msgid "Other Processes"
-msgstr "Diğer İşlemler"
-
-msgid "Active connections"
-msgstr "Aktif bağlantılar"
-
-msgid "Total handshakes"
-msgstr "Toplam el sıkışma"
-
-msgid "Total connections"
-msgstr "Toplam bağlantılar"
-
-msgid "Total requests"
-msgstr "Toplam istekler"
-
-msgid "Read requests"
-msgstr "Okuma istekleri"
-
-msgid "Responses"
-msgstr "Yanıtlar"
-
-msgid "Waiting processes"
-msgstr "Bekleme süreçleri"
-
-msgid "Number of worker processes"
-msgstr "Çalışan işlem sayısı"
-
-msgid "Master process"
-msgstr "Ana süreç"
-
-msgid "Cache manager processes"
-msgstr "Önbellek yönetici süreçleri"
-
-msgid "Other Nginx processes"
-msgstr "Diğer Nginx işlemleri"
-
-msgid "Nginx CPU usage rate"
-msgstr "Nginx CPU kullanım oranı"
-
-msgid "Nginx Memory usage"
-msgstr "Nginx Bellek Kullanımı"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Çalışan işlem başına maksimum bağlantı sayısı"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Kısıtlı nginx yönergeleri uygulansın mı?"
@@ -4629,6 +4596,16 @@ msgid ""
 msgstr ""
 "Tüm sunucular boşaltılıyor veya devre dışı, bu nedenle yeni istemciler hata "
 "alır; bir sunucuyu açık bırakın"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Geçersiz DNS sunucuları: {0}; 127.0.0.11 gibi adresleri boşlukla ayırarak "
+"kullanın"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "Sunucuları çalışırken çözümlemek için nginx {0} veya üstü gerekir"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream bulunamadı: {0}"
@@ -8134,6 +8111,9 @@ msgstr "Favori"
 msgid "Current active connections"
 msgstr "Mevcut aktif bağlantılar"
 
+msgid "Worker Processes"
+msgstr "Çalışan Süreçler"
+
 msgid "Modules cache refreshed"
 msgstr "Modül önbelleği yenilendi"
 
@@ -8404,6 +8384,48 @@ msgstr "Gösterge"
 msgid "Value"
 msgstr "Değer"
 
+msgid "Active connections"
+msgstr "Aktif bağlantılar"
+
+msgid "Total handshakes"
+msgstr "Toplam el sıkışma"
+
+msgid "Total connections"
+msgstr "Toplam bağlantılar"
+
+msgid "Total requests"
+msgstr "Toplam istekler"
+
+msgid "Read requests"
+msgstr "Okuma istekleri"
+
+msgid "Responses"
+msgstr "Yanıtlar"
+
+msgid "Waiting processes"
+msgstr "Bekleme süreçleri"
+
+msgid "Number of worker processes"
+msgstr "Çalışan işlem sayısı"
+
+msgid "Master process"
+msgstr "Ana süreç"
+
+msgid "Cache manager processes"
+msgstr "Önbellek yönetici süreçleri"
+
+msgid "Other Nginx processes"
+msgstr "Diğer Nginx işlemleri"
+
+msgid "Nginx CPU usage rate"
+msgstr "Nginx CPU kullanım oranı"
+
+msgid "Nginx Memory usage"
+msgstr "Nginx Bellek Kullanımı"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Çalışan işlem başına maksimum bağlantı sayısı"
+
 msgid "Request statistics"
 msgstr "İstek istatistikleri"
 
@@ -8440,6 +8462,15 @@ msgid ""
 msgstr ""
 "İpucu: worker_processes veya worker_connections değerlerini artırarak "
 "eşzamanlı işleme kapasitesini artırabilirsiniz."
+
+msgid "Master Process"
+msgstr "Ana Süreç"
+
+msgid "Cache Processes"
+msgstr "Önbellek İşlemleri"
+
+msgid "Other Processes"
+msgstr "Diğer İşlemler"
 
 msgid "Process Distribution"
 msgstr "Süreç Dağılımı"
@@ -8710,9 +8741,6 @@ msgstr "Hata Bildirimleri"
 
 msgid "Enable"
 msgstr "Etkinleştir"
-
-msgid "Disable"
-msgstr "Devre Dışı Bırak"
 
 msgid "Notifications are enabled"
 msgstr "Bildirimler etkin"
@@ -17237,6 +17265,24 @@ msgid ""
 msgstr ""
 "Oturum kalıcılığı kapalı, bu nedenle boşaltılan sunucu hiç istek almaz; "
 "Kapalı ile aynıdır."
+
+msgid "Look Up Domains While Running"
+msgstr "Alan Adlarını Çalışırken Çözümle"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx sunucuların adres değişikliklerini izler ve bir alan adı çözümlenemese "
+"bile başlar. Bu seçenek olmadan tek bir bilinmeyen alan adı Nginx'in ve tüm "
+"sitelerinin başlamasını engeller."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "nginx 1.27.3 veya üstü gerekir"
+
+msgid "DNS Servers"
+msgstr "DNS Sunucuları"
 
 msgid "Session Persistence"
 msgstr "Oturum Kalıcılığı"

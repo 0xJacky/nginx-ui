@@ -123,6 +123,16 @@ watch(name, value => {
   editorStore.init(value)
 }, { immediate: true })
 
+async function restoreVersion(content?: string) {
+  try {
+    await editorStore.restoreContent(content ?? '')
+  }
+  catch {
+    // The request already reported why the version cannot be shown in basic
+    // mode; the editor keeps its content.
+  }
+}
+
 async function save() {
   try {
     await editorStore.save()
@@ -316,8 +326,9 @@ async function save() {
 
     <ConfigHistory
       v-model:visible="showHistory"
-      v-model:current-content="configText"
+      :current-content="configText"
       :filepath="filepath"
+      @update:current-content="restoreVersion"
     />
 
     <QuickSetupModal

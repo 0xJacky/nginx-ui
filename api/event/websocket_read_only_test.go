@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/clustersync"
 	"github.com/0xJacky/Nginx-UI/internal/kernel"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -57,19 +58,25 @@ func TestEventFeedHidesURLCredentialsFromReadOnlyClients(t *testing.T) {
 		"plugins": "Example", "updates": []any{map[string]any{"source": "https://u:MARK@catalog.example/index.json"}},
 	}}
 	GetHub().BroadcastMessage("notification", notification)
+	// The results of a synchronization quote what a node answered.
+	GetHub().BroadcastMessage("cluster_sync_task", &clustersync.Task{Label: "Sync results", Summary: &clustersync.Summary{
+		Results: []clustersync.Result{{Error: "responded 500: https://u:MARK@catalog.example/index.json"}},
+	}})
 
 	for target, readOnly := range clients {
 		conn := connections[target]
 		require.NoError(t, conn.SetReadDeadline(time.Now().Add(5*time.Second)))
-		for {
-			_, frame, err := conn.ReadMessage()
-			require.NoError(t, err, target)
-			if !strings.Contains(string(frame), "Plugin updates available") {
-				continue
+		for _, title := range []string{"Plugin updates available", "Sync results"} {
+			for {
+				_, frame, err := conn.ReadMessage()
+				require.NoError(t, err, target)
+				if !strings.Contains(string(frame), title) {
+					continue
+				}
+				assert.Contains(t, string(frame), "catalog.example", target)
+				assert.Equal(t, !readOnly, strings.Contains(string(frame), "MARK"), target)
+				break
 			}
-			assert.Contains(t, string(frame), "catalog.example", target)
-			assert.Equal(t, !readOnly, strings.Contains(string(frame), "MARK"), target)
-			break
 		}
 	}
 }

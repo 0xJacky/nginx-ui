@@ -126,8 +126,8 @@ func cloneReferences(value reflect.Value) {
 			cloneReferences(value.Index(i))
 		}
 	case reflect.Struct:
-		for i := 0; i < value.NumField(); i++ {
-			if field := value.Field(i); field.CanSet() {
+		for _, field := range value.Fields() {
+			if field.CanSet() {
 				cloneReferences(field)
 			}
 		}
@@ -326,7 +326,7 @@ func settingEnvVars(section, name string) []string {
 	if !ok {
 		return nil
 	}
-	envName := strings.Split(field.Tag.Get("env"), ",")[0]
+	envName, _, _ := strings.Cut(field.Tag.Get("env"), ",")
 	if envName == "" {
 		envName = toEnvName(field.Name)
 	}

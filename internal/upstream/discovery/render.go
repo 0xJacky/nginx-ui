@@ -120,7 +120,7 @@ func Render(upstreamName string, targets []Target, extraDirectives string) (Rend
 		b.WriteString(strconv.Itoa(s.weight))
 		b.WriteString(";\n")
 	}
-	for _, line := range strings.Split(strings.ReplaceAll(extraDirectives, "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(extraDirectives, "\r\n", "\n"), "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			b.WriteString("    ")
 			b.WriteString(line)
@@ -156,7 +156,7 @@ func serverHost(address string) (string, bool) {
 	if len(host) == 0 || len(host) > maxHostNameLength {
 		return "", false
 	}
-	for _, label := range strings.Split(host, ".") {
+	for label := range strings.SplitSeq(host, ".") {
 		if !hostLabelPattern.MatchString(label) {
 			return "", false
 		}

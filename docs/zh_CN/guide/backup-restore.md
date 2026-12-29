@@ -53,7 +53,7 @@ Nginx UI 会在改动任何内容之前检查文件的完整性。如果某一�
 | 用户和密码 | 恢复 | 恢复 |
 | 一次性密码密钥和恢复代码 | 恢复 | 清除，需要重新设置 |
 | 访问令牌 | 恢复 | 吊销，需要重新创建 |
-| DNS 凭证、ACME 账户密钥、通知渠道、S3 密钥 | 恢复 | 其中的密钥被清除，需要重新填写 |
+| DNS 凭证、ACME 账户密钥、通知渠道、备份存储密钥、插件设置、部署目标，以及封锁列表、服务发现和监控插件的设置 | 恢复 | 其中的密钥被清除，需要重新填写 |
 | 节点 | 恢复 | 恢复，但没有认证信息，需要重新填写每个节点的[节点密钥](./nodes-and-namespaces#add-a-node) |
 
 ## 定时自动备份 {#schedule-automatic-backups}
@@ -121,14 +121,7 @@ GrantedAccessPath = /var/backups/nginx-ui
 
 ### 没有旧的 [crypto] 分区时 {#without-the-old-crypto-section}
 
-如果旧的 `app.ini` 已丢失，请跳过第 3 步。恢复完成后，浏览器会再次显示安装页面，因为新服务器还没有会话密钥：
-
-1. 停止新服务器上的 Nginx UI。
-2. 在 `app.ini` 的 `[app]` 分区中，把 `JwtSecret` 设为一个足够长的随机值，例如 `openssl rand -hex 32` 的输出。
-3. 启动 Nginx UI，使用旧服务器上的账号登录。
-4. 重新填写[哪些内容保留本机的值](#what-is-kept-from-this-server)中列出的凭据。
-
-这种情况下插件的设置无法解密，Nginx UI 也就不会加载任何插件，日志中会出现带有 `Plugin discovery` 的错误。只要有可能，请复制 `[crypto]` 分区。
+如果旧的 `app.ini` 已丢失，请跳过第 3 步。恢复完成后，使用旧服务器上的账号登录，并重新填写[哪些内容保留本机的值](#what-is-kept-from-this-server)中列出的凭据，包括插件的设置。
 
 ## 故障排查 {#troubleshooting}
 
@@ -139,7 +132,6 @@ GrantedAccessPath = /var/backups/nginx-ui
 | 备份完整性验证失败 | 文件已损坏，请重新下载 |
 | 此备份使用了不受支持的旧版格式 | 文件由 v2.3.4 之前的版本创建，无法恢复 |
 | `archive symlink … points outside allowed roots` | Nginx 配置目录的路径与备份所在服务器不同。请使用相同的路径 |
-| 恢复后再次出现安装页面 | 参阅[没有旧的 `[crypto]` 分区时](#without-the-old-crypto-section) |
 | 路径不在授予的访问路径中 | 把路径添加到 [GrantedAccessPath](./config-backup#grantedaccesspath)，然后重启 Nginx UI |
 | S3 配置不完整 | 填写存储桶，以及访问密钥的两个部分 |
 

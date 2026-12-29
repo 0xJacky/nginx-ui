@@ -10,7 +10,7 @@ import { isLoopbackUrl } from './loopback'
 import { createRegistry } from './registry'
 import { removePluginRoutes, trackPluginRoute } from './routeRemovers'
 import { unmetSharedRange } from './semver'
-import { takePendingPlugin } from './shared'
+import { loadSharedLibraries, takePendingPlugin } from './shared'
 import { usePluginStore } from './store'
 import { unregisterPluginTranslations } from './translations'
 
@@ -31,6 +31,7 @@ const bundles = createBundleSource<WebappEntry>(entry =>
   // The bundle hands its definition over on a global, so no other script of
   // the page runs until it has been taken.
   scriptQueue.run(async () => {
+    await loadSharedLibraries()
     await injectScript(withVersion(entry.bundle_url, entry.version))
     return takePendingPlugin(entry.id)
   }))

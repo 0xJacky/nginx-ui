@@ -173,7 +173,7 @@ func (p *provider) CreateRecord(ctx context.Context, domain string, input dns.Re
 		Content:  record.Content,
 		TTL:      int(record.TTL),
 		Priority: toOptionalPriority(record.Priority),
-		Proxied:  boolPtr(record.Proxied),
+		Proxied:  new(record.Proxied),
 		Comment:  record.Comment,
 	}, nil
 }
@@ -216,7 +216,7 @@ func (p *provider) UpdateRecord(ctx context.Context, domain string, recordID str
 		Content:  record.Content,
 		TTL:      int(record.TTL),
 		Priority: toOptionalPriority(record.Priority),
-		Proxied:  boolPtr(record.Proxied),
+		Proxied:  new(record.Proxied),
 		Comment:  record.Comment,
 	}, nil
 }
@@ -331,15 +331,9 @@ func normalizeTTL(ttl int) int {
 	return ttl
 }
 
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
+//go:fix inline
 func boolPtr(v bool) *bool {
-	return &v
+	return new(v)
 }
 
 func setField[T any](target *T, present *bool, value T) {

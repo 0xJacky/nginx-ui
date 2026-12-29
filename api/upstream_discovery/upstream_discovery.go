@@ -82,10 +82,14 @@ func viewOf(binding *model.UpstreamDiscovery, redact bool) bindingView {
 }
 
 // setView adds the file to every binding and keeps the credentials of a
-// binding away from MCP service tokens, which only read.
+// binding away from MCP service tokens, which only read. A read-only caller
+// gets the addresses in the last message in short form.
 func setView(ctx *cosy.Ctx[model.UpstreamDiscovery]) {
 	redact := internalmcp.IsServiceTokenRequest(ctx.Context)
-	ctx.SetTransformer(func(binding *model.UpstreamDiscovery) bindingView { return viewOf(binding, redact) })
+	readOnly := internalmcp.IsReadOnlyServiceTokenRequest(ctx.Context)
+	ctx.SetTransformer(func(binding *model.UpstreamDiscovery) any {
+		return internalmcp.StatusTextsFor(readOnly, viewOf(binding, redact))
+	})
 }
 
 // validateBinding checks the upstream name, the provider, the required

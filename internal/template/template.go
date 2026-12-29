@@ -43,7 +43,7 @@ const (
 type Variable struct {
 	Type  string                       `json:"type" toml:"type"` // string, boolean, select
 	Name  map[string]string            `json:"name" toml:"name,omitempty"`
-	Value interface{}                  `json:"value" toml:"value"`
+	Value any                          `json:"value" toml:"value"`
 	Mask  map[string]map[string]string `json:"mask,omitempty" toml:"mask,omitempty"`
 }
 

@@ -159,7 +159,7 @@ func isManagedDir(confPath, path string) bool {
 	if relative == snippet.DirName+"/"+snippet.ReservedDirName {
 		return true
 	}
-	top := strings.SplitN(relative, "/", 2)[0]
+	top, _, _ := strings.Cut(relative, "/")
 
 	return strings.HasPrefix(top, "sites-") || strings.HasPrefix(top, "streams-")
 }

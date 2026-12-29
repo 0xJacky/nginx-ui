@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/http"
-	"path"
 	"strings"
 	"time"
 
@@ -402,35 +401,5 @@ func AuthRequiredWS() gin.HandlerFunc {
 		}
 		c.Writer = &mfaResponseWriter{ResponseWriter: c.Writer, user: u}
 		c.Next()
-	}
-}
-
-type ServerFileSystemType struct {
-	http.FileSystem
-}
-
-func (f ServerFileSystemType) Exists(prefix string, _path string) bool {
-	file, err := f.Open(path.Join(prefix, _path))
-	if file != nil {
-		defer func(file http.File) {
-			err = file.Close()
-			if err != nil {
-				logger.Error("file not found", err)
-			}
-		}(file)
-	}
-	return err == nil
-}
-
-// CacheJs is a middleware that send header to client to cache js file
-func CacheJs() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if strings.Contains(c.Request.URL.String(), "js") {
-			c.Header("Cache-Control", "max-age: 1296000")
-			if c.Request.Header.Get("If-Modified-Since") == settings.LastModified {
-				c.AbortWithStatus(http.StatusNotModified)
-			}
-			c.Header("Last-Modified", settings.LastModified)
-		}
 	}
 }

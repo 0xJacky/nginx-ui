@@ -21,9 +21,7 @@ func authorizeWithInstallSecret(c *gin.Context, secret string) error {
 	}
 
 	initUser := &model.User{
-		Model: model.Model{
-			ID: 1,
-		},
+		ID:     1,
 		Name:   "admin",
 		Status: true,
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -552,12 +553,8 @@ func runBisect(ctx context.Context, applies, removes []*model.Ingress, states ma
 	for _, part := range [][]unit{units[:half], units[half:]} {
 		a, r := split(part)
 		sub := runBisect(ctx, a, r, states)
-		for name, result := range sub.applies {
-			merged.applies[name] = result
-		}
-		for name, result := range sub.removes {
-			merged.removes[name] = result
-		}
+		maps.Copy(merged.applies, sub.applies)
+		maps.Copy(merged.removes, sub.removes)
 		merged.changed = append(merged.changed, sub.changed...)
 		merged.removed = append(merged.removed, sub.removed...)
 	}

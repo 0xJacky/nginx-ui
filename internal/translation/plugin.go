@@ -3,6 +3,7 @@ package translation
 import (
 	"bufio"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 	"sync"
@@ -65,7 +66,7 @@ func merged(langCode string) map[string]any {
 	}
 	if len(pluginCatalogs) == 0 {
 		pluginMutex.RUnlock()
-		return webDict[langCode]
+		return webCatalog(langCode)
 	}
 	ids := make([]string, 0, len(pluginCatalogs))
 	for pluginID := range pluginCatalogs {
@@ -81,15 +82,13 @@ func merged(langCode string) map[string]any {
 	}
 	pluginMutex.RUnlock()
 
-	builtin := webDict[langCode]
+	builtin := webCatalog(langCode)
 	if len(layers) == 0 {
 		return builtin
 	}
 
 	result := make(map[string]any, len(builtin))
-	for key, value := range builtin {
-		result[key] = value
-	}
+	maps.Copy(result, builtin)
 	// The lowest plugin id comes first and keeps a key a later plugin
 	// declares too. A key the host translates is never replaced.
 	for _, layer := range layers {

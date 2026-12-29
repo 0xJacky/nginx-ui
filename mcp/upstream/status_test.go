@@ -3,8 +3,10 @@ package upstream
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/0xJacky/Nginx-UI/internal/upstream/serverstate"
 	mcpgo "github.com/mark3labs/mcp-go/mcp"
@@ -120,4 +122,25 @@ func TestUpstreamStatusFilter(t *testing.T) {
 	body = call(t, map[string]any{"filter": "nothing"})
 	assert.NotNil(t, body.Upstreams)
 	assert.NotNil(t, body.Direct)
+}
+
+// What a probe reports can quote an address.
+func TestUpstreamStatusShortensAddressesForReadOnlyClients(t *testing.T) {
+	setup(t)
+	results = func() map[string]*upstream.Status {
+		status := upstream.Status{Message: `Get "https://u:MARK@check.example/": EOF`}
+		failed := status
+		return map[string]*upstream.Status{"10.0.0.9:5432": &status, "127.0.0.1:9000": &failed}
+	}
+	for ctx, short := range map[context.Context]bool{
+		context.Background(): false,
+		mcp.WithReadOnlyServiceToken(context.Background()): true,
+	} {
+		result, err := handleUpstreamStatus(ctx, mcpgo.CallToolRequest{})
+		require.NoError(t, err)
+		text := result.Content[0].(mcpgo.TextContent).Text
+		assert.Equal(t, 2, strings.Count(text, "check.example"))
+		assert.Equal(t, !short, strings.Contains(text, "MARK"))
+		assert.Equal(t, short, strings.Contains(text, "https://check.example"))
+	}
 }

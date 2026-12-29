@@ -73,10 +73,10 @@ func retarget(content string, from []string, target string) (string, bool, error
 	changed := false
 	// From the last to the first, so the offsets of the earlier ones stay
 	// valid.
-	for i := len(servers) - 1; i >= 0; i-- {
-		children := servers[i].Children
-		for j := len(children) - 1; j >= 0; j-- {
-			st := children[j]
+	for _, server := range slices.Backward(servers) {
+		children := server.Children
+		for _, st := range slices.Backward(children) {
+
 			if !isInspectLog(st) || !slices.Contains(from, st.Args[0]) {
 				continue
 			}
@@ -168,8 +168,8 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 	updated, changed := content, false
 	// From the last server to the first, so the offsets of the earlier ones
 	// stay valid.
-	for i := len(servers) - 1; i >= 0; i-- {
-		server := servers[i]
+	for _, server := range slices.Backward(servers) {
+
 		var logs []*textedit.Statement
 		var off *textedit.Statement
 		inspected := false
@@ -262,8 +262,8 @@ var offDirective = regexp.MustCompile(`^access_log\s+(off|"off"|'off')\s*;$`)
 func removeFrom(content string, servers []*textedit.Statement) (string, bool, error) {
 	updated := content
 	// From the last to the first, so the offsets of the earlier ones stay valid.
-	for i := len(servers) - 1; i >= 0; i-- {
-		updated = removeFromServer(updated, servers[i])
+	for _, server := range slices.Backward(servers) {
+		updated = removeFromServer(updated, server)
 	}
 	return updated, updated != content, nil
 }
@@ -335,8 +335,8 @@ func removeFromServer(content string, server *textedit.Statement) string {
 			removed = append(removed, textedit.Span{Start: st.Start, End: st.End})
 		}
 	}
-	for i := len(restored) - 1; i >= 0; i-- {
-		r := restored[i]
+	for _, r := range slices.Backward(restored) {
+
 		content = content[:r.Start] + r.text + content[r.End:]
 		for j := range removed {
 			if removed[j].Start >= r.End {

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { NginxConfigInfo } from '@/api/ngx'
-import type { CheckedType } from '@/types'
 import SizeInput from './SizeInput.vue'
 import TimeInput from './TimeInput.vue'
 
@@ -10,13 +9,16 @@ const performanceConfig = defineModel<NginxConfigInfo>({
   }) as NginxConfigInfo,
 })
 
-const workerProcessAutoMode = ref<boolean>(true)
-
-function handleWorkerProcessAutoModeChange(checked: CheckedType) {
-  if (checked) {
-    performanceConfig.value.worker_processes = 'auto'
-  }
-}
+// The server reports the mode separately: worker_processes holds the resolved
+// number of processes even when the file says "auto".
+const isWorkerProcessAuto = computed({
+  get: () => performanceConfig.value.process_mode === 'auto',
+  set: (isAuto: boolean) => {
+    performanceConfig.value.process_mode = isAuto
+      ? 'auto'
+      : 'manual'
+  },
+})
 </script>
 
 <template>
@@ -27,13 +29,12 @@ function handleWorkerProcessAutoModeChange(checked: CheckedType) {
     >
       <ASpace>
         <ASwitch
-          v-model:checked="workerProcessAutoMode"
+          v-model:checked="isWorkerProcessAuto"
           :checked-children="$gettext('Auto')"
           :un-checked-children="$gettext('Manual')"
-          @change="handleWorkerProcessAutoModeChange"
         />
         <AInputNumber
-          v-if="!workerProcessAutoMode"
+          v-if="!isWorkerProcessAuto"
           v-model:value="performanceConfig.worker_processes"
           :min="1"
           :max="32"

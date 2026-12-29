@@ -95,12 +95,14 @@ func viewOf(source *model.BlocklistSource, redact bool, usedBy []string) sourceV
 }
 
 // setView adds the file and site usage to every source and keeps the
-// credentials of a source away from MCP service tokens, which only read.
+// credentials of a source away from MCP service tokens, which only read. A
+// read-only caller gets the addresses in the last message in short form.
 func setView(ctx *cosy.Ctx[model.BlocklistSource]) {
 	redact := internalmcp.IsServiceTokenRequest(ctx.Context)
+	readOnly := internalmcp.IsReadOnlyServiceTokenRequest(ctx.Context)
 	refs := internalblocklist.ScanSiteReferences(internalblocklist.Default().ConfDir())
-	ctx.SetTransformer(func(source *model.BlocklistSource) sourceView {
-		return viewOf(source, redact, refs[source.ID])
+	ctx.SetTransformer(func(source *model.BlocklistSource) any {
+		return internalmcp.StatusTextsFor(readOnly, viewOf(source, redact, refs[source.ID]))
 	})
 }
 

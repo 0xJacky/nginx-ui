@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -1019,9 +1020,7 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, values map[string
 	row := item.row
 	stored := map[string]any{}
 	if row != nil {
-		for key, value := range row.Settings {
-			stored[key] = value
-		}
+		maps.Copy(stored, row.Settings)
 	}
 	m.mu.RUnlock()
 
@@ -1088,9 +1087,7 @@ func layerSettings(manifest *protocol.Manifest, values map[string]any) map[strin
 			}
 		}
 	}
-	for key, value := range values {
-		merged[key] = value
-	}
+	maps.Copy(merged, values)
 	return merged
 }
 

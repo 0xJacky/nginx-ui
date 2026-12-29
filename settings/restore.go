@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	cosysettings "github.com/uozi-tech/cosy/settings"
 	"gopkg.in/ini.v1"
 )
@@ -148,6 +149,26 @@ func BuildRestoreConfig(backupPath, currentPath string, preserveProtected bool) 
 	return output, skipped, nil
 }
 
+// EnsureSessionSecret returns the configuration in content with a new
+// app.JwtSecret when it has none.
+func EnsureSessionSecret(content []byte) ([]byte, error) {
+	config, err := ini.LoadSources(ini.LoadOptions{AllowShadows: true}, content)
+	if err != nil {
+		return nil, fmt.Errorf("load restored settings: %w", err)
+	}
+	section := config.Section("app")
+	if strings.TrimSpace(section.Key("JwtSecret").String()) != "" {
+		return content, nil
+	}
+	section.Key("JwtSecret").SetValue(uuid.NewString())
+
+	output, err := encodeConf(config)
+	if err != nil {
+		return nil, fmt.Errorf("serialize restored settings: %w", err)
+	}
+	return output, nil
+}
+
 // dropLegacyServerKeys removes the v1 [server] keys from a portable backup.
 // A non-empty server.JwtSecret makes the next settings.Init run migrate(),
 // which copies these keys into the v2 sections wherever the restored value is
@@ -161,15 +182,15 @@ func dropLegacyServerKeys(config *ini.File) []string {
 	section := config.Section("server")
 
 	current := map[string]struct{}{}
-	serverType := reflect.TypeOf(cosysettings.Server{})
-	for i := 0; i < serverType.NumField(); i++ {
-		current[iniFieldName(serverType.Field(i))] = struct{}{}
+	serverType := reflect.TypeFor[cosysettings.Server]()
+	for field := range serverType.Fields() {
+		current[iniFieldName(field)] = struct{}{}
 	}
 
 	var dropped []string
-	legacyType := reflect.TypeOf(serverV1{})
-	for i := 0; i < legacyType.NumField(); i++ {
-		name := iniFieldName(legacyType.Field(i))
+	legacyType := reflect.TypeFor[serverV1]()
+	for field := range legacyType.Fields() {
+		name := iniFieldName(field)
 		if _, ok := current[name]; ok || name == "" || !section.HasKey(name) {
 			continue
 		}
@@ -194,8 +215,7 @@ func protectedINIFields(section restoreSettingsSection) ([]string, error) {
 
 	var fields []string
 	sectionType := typeOfSection.Elem()
-	for i := 0; i < sectionType.NumField(); i++ {
-		field := sectionType.Field(i)
+	for field := range sectionType.Fields() {
 		_, manuallyProtected := section.protectedFields[field.Name]
 		if field.Tag.Get("protected") != "true" && !manuallyProtected {
 			continue
@@ -211,7 +231,7 @@ func protectedINIFields(section restoreSettingsSection) ([]string, error) {
 }
 
 func iniFieldName(field reflect.StructField) string {
-	name := strings.Split(field.Tag.Get("ini"), ",")[0]
+	name, _, _ := strings.Cut(field.Tag.Get("ini"), ",")
 	if name == "-" {
 		return ""
 	}

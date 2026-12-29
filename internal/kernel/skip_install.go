@@ -100,9 +100,7 @@ func registerPredefinedUser(ctx context.Context) {
 	if notFound {
 		// Create the initial user when the database is empty
 		err = u.Create(&model.User{
-			Model: model.Model{
-				ID: 1,
-			},
+			ID:       1,
 			Name:     pUser.Name,
 			Password: string(pwd),
 		})

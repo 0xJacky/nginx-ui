@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/cert"
+	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -108,6 +109,7 @@ func GenerateSelfSignedCert(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
+	event.PublishCertIssued(certModel.ID, certModel.Name, certModel.Domains, false)
 
 	if err = cert.SyncToRemoteServer(certModel); err != nil {
 		notification.Error("Sync Certificate Error", err.Error(), nil)
@@ -171,6 +173,7 @@ func ModifySelfSignedCert(c *gin.Context) {
 	}
 
 	nginx.Reload()
+	event.PublishCertIssued(certModel.ID, certModel.Name, certModel.Domains, true)
 
 	if err = cert.SyncToRemoteServer(certModel); err != nil {
 		notification.Error("Sync Certificate Error", err.Error(), nil)

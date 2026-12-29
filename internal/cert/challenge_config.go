@@ -2,6 +2,7 @@ package cert
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/0xJacky/Nginx-UI/settings"
 )
@@ -68,10 +69,8 @@ func holdsMaskedValue(value any) bool {
 			}
 		}
 	case []any:
-		for _, item := range typed {
-			if holdsMaskedValue(item) {
-				return true
-			}
+		if slices.ContainsFunc(typed, holdsMaskedValue) {
+			return true
 		}
 	}
 	return false

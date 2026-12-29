@@ -837,19 +837,20 @@ func isProxyEnv(entry string) bool {
 // mergeNoProxy appends the entries of extra that base does not list yet.
 func mergeNoProxy(base, extra string) string {
 	seen := map[string]bool{}
-	for _, item := range strings.Split(base, ",") {
+	for item := range strings.SplitSeq(base, ",") {
 		seen[strings.TrimSpace(item)] = true
 	}
-	merged := base
-	for _, item := range strings.Split(extra, ",") {
+	var merged strings.Builder
+	merged.WriteString(base)
+	for item := range strings.SplitSeq(extra, ",") {
 		item = strings.TrimSpace(item)
 		if item == "" || seen[item] {
 			continue
 		}
 		seen[item] = true
-		merged += "," + item
+		merged.WriteString("," + item)
 	}
-	return merged
+	return merged.String()
 }
 
 func isHostOnlyEnv(entry string) bool {

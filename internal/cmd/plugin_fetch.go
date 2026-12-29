@@ -99,7 +99,7 @@ func FetchPlugin(ctx context.Context, command *cli.Command) error {
 // which FetchPackage takes as the platform of this node.
 func splitPlatforms(value string) []string {
 	platforms := make([]string, 0, 4)
-	for _, item := range strings.Split(value, ",") {
+	for item := range strings.SplitSeq(value, ",") {
 		item = strings.ToLower(strings.TrimSpace(item))
 		if item == "" || slices.Contains(platforms, item) {
 			continue

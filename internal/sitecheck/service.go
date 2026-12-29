@@ -200,30 +200,6 @@ func (s *Service) Start() {
 	})
 }
 
-// Stop stops the site checking service
-func (s *Service) Stop() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if !s.running {
-		return
-	}
-
-	sl := logger.NewSessionLogger(s.ctx)
-
-	s.running = false
-	sl.Debug("Stopping site checking service")
-
-	s.cancel()
-}
-
-// Restart restarts the site checking service
-func (s *Service) Restart() {
-	s.Stop()
-	time.Sleep(100 * time.Millisecond) // Brief pause
-	s.Start()
-}
-
 // periodicCheck runs periodic site checks
 func (s *Service) periodicCheck() {
 	sl := logger.NewSessionLogger(s.ctx)
@@ -348,15 +324,6 @@ func (s *Service) GetSites() []*SiteInfo {
 
 	// Apply custom ordering from database
 	return s.applySiteOrdering(sites)
-}
-
-// GetSiteByURL returns a specific site by URL
-func (s *Service) GetSiteByURL(url string) *SiteInfo {
-	sites := s.checker.GetSites()
-	if site, exists := sites[url]; exists {
-		return site
-	}
-	return nil
 }
 
 // IsRunning returns whether the service is currently running

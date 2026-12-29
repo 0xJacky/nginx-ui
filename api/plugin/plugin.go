@@ -33,7 +33,7 @@ type logsResponse struct {
 
 // GetPluginList returns every plugin this node knows about.
 func GetPluginList(c *gin.Context) {
-	c.JSON(http.StatusOK, plugin.GetManager().List())
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), plugin.GetManager().List()))
 }
 
 // GetSpec advertises the plugin protocol this node implements.
@@ -321,8 +321,7 @@ func TestPluginSettings(c *gin.Context) {
 		Settings map[string]any `json:"settings"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			cosy.ErrHandler(c, plugin.ErrSettingsTestTooLarge)
 			return
 		}

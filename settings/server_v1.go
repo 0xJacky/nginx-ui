@@ -86,7 +86,7 @@ func isZeroValue(v reflect.Value) bool {
 	return reflect.DeepEqual(v.Interface(), zeroValue)
 }
 
-func mergeStructs(src, dst interface{}) {
+func mergeStructs(src, dst any) {
 	dstVal := reflect.ValueOf(dst).Elem()
 	srcVal := reflect.ValueOf(src).Elem()
 

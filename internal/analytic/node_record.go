@@ -523,8 +523,8 @@ func nodeAnalyticRecord(nodeModel *model.Node, ctx context.Context) error {
 		wasOnline := NodeMap[nodeModel.ID] != nil && NodeMap[nodeModel.ID].Status
 		if NodeMap[nodeModel.ID] == nil {
 			NodeMap[nodeModel.ID] = &Node{
-				Node:     nodeModel,
-				NodeStat: NodeStat{Status: true, ResponseAt: time.Now()},
+				Node:   nodeModel,
+				Status: true, ResponseAt: time.Now(),
 			}
 		} else {
 			var fullNode Node

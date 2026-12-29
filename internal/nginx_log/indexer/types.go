@@ -183,13 +183,7 @@ func DefaultMemoryQuota() int64 {
 		return maxIndexMemoryQuota
 	}
 
-	quota := available / indexMemoryQuotaFraction
-	if quota < minIndexMemoryQuota {
-		quota = minIndexMemoryQuota
-	}
-	if quota > maxIndexMemoryQuota {
-		quota = maxIndexMemoryQuota
-	}
+	quota := min(max(available/indexMemoryQuotaFraction, minIndexMemoryQuota), maxIndexMemoryQuota)
 	return quota
 }
 
@@ -201,86 +195,6 @@ func clampInt(value, minValue, maxValue int) int {
 		return maxValue
 	}
 	return value
-}
-
-// GetConfig returns configuration optimized for specific scenarios
-func GetConfig(scenario string) *Config {
-	base := DefaultIndexerConfig()
-	maxProcs := availableCPUs()
-
-	switch scenario {
-	case "high_throughput":
-		// Maximize throughput at cost of higher latency
-		// Aggressively utilize multi-core CPUs
-		base.WorkerCount = maxProcs * 4 // Aggressive worker scaling for I/O-bound operations
-		if maxProcs >= 16 {
-			base.BatchSize = 5000 // Very large batches for 16+ cores
-		} else if maxProcs >= 8 {
-			base.BatchSize = 4000 // Large batches for 8+ cores
-		} else {
-			base.BatchSize = 3000 // Standard high-throughput batch size
-		}
-		base.FlushInterval = 10 * time.Second
-
-	case "low_latency":
-		// Minimize latency with reasonable throughput
-		base.WorkerCount = int(float64(maxProcs) * 1.5)
-		base.BatchSize = 500
-		base.FlushInterval = 2 * time.Second
-
-	case "balanced":
-		// Balanced performance (same as default)
-		// Already set by DefaultIndexerConfig()
-
-	case "memory_constrained":
-		// Reduce memory usage
-		base.WorkerCount = max(2, maxProcs/2)
-		base.BatchSize = 250
-		base.MemoryQuota = 256 * 1024 * 1024 // 256MB
-
-	case "cpu_intensive":
-		// CPU-heavy workloads (parsing, etc.)
-		// Optimized for maximum CPU utilization on multi-core systems
-		base.WorkerCount = maxProcs * 4 // Even more workers for CPU-bound tasks
-		if maxProcs >= 16 {
-			base.BatchSize = 4500 // Large batches to keep all cores busy
-		} else if maxProcs >= 8 {
-			base.BatchSize = 3500
-		} else {
-			base.BatchSize = 2500
-		}
-
-	case "max_performance":
-		// Maximum performance mode - uses all available resources
-		// WARNING: This will consume significant CPU and memory
-		base.WorkerCount = maxProcs * 5    // Maximum workers
-		base.ShardCount = max(8, maxProcs) // More shards for parallelism
-		if maxProcs >= 16 {
-			base.BatchSize = 6000                     // Very large batches for maximum throughput
-			base.MemoryQuota = 2 * 1024 * 1024 * 1024 // 2GB
-		} else if maxProcs >= 8 {
-			base.BatchSize = 5000
-			base.MemoryQuota = 1536 * 1024 * 1024 // 1.5GB
-		} else {
-			base.BatchSize = 4000
-		}
-		base.FlushInterval = 15 * time.Second   // Less frequent flushes for larger batches
-		base.MaxSegmentSize = 128 * 1024 * 1024 // 128MB segments
-	}
-
-	// A scenario must never raise the quota above what the container is allowed
-	// to use: when a cgroup memory limit is visible it wins over the profile.
-	if available, ok := availableMemory(); ok && available > 0 {
-		if budget := DefaultMemoryQuota(); base.MemoryQuota > budget {
-			base.MemoryQuota = budget
-		}
-	}
-
-	// IndexDocuments waits for completion, so retaining thousands of whole
-	// batches cannot improve worker throughput and only expands peak memory.
-	base.MaxQueueSize = max(4, base.WorkerCount*2)
-
-	return base
 }
 
 // Document represents a document to be indexed
@@ -415,33 +329,6 @@ type BatchWriterInterface interface {
 	Flush() (*IndexResult, error)
 	Size() int
 	Reset()
-}
-
-// MetricsCollector collects and reports indexing metrics
-type MetricsCollector interface {
-	RecordIndexOperation(docs int, duration time.Duration, success bool)
-	RecordBatchOperation(batchSize int, duration time.Duration)
-	RecordOptimization(duration time.Duration, success bool)
-	GetMetrics() *Metrics
-	Reset()
-}
-
-// Metrics represents comprehensive indexing metrics
-type Metrics struct {
-	TotalOperations    int64   `json:"total_operations"`
-	SuccessOperations  int64   `json:"success_operations"`
-	FailedOperations   int64   `json:"failed_operations"`
-	TotalDocuments     int64   `json:"total_documents"`
-	TotalBatches       int64   `json:"total_batches"`
-	OptimizationCount  int64   `json:"optimization_count"`
-	IndexingRate       float64 `json:"indexing_rate"` // docs per second
-	SuccessRate        float64 `json:"success_rate"`
-	AverageLatencyMS   float64 `json:"average_latency_ms"`
-	MinLatencyMS       float64 `json:"min_latency_ms"`
-	MaxLatencyMS       float64 `json:"max_latency_ms"`
-	AverageThroughput  float64 `json:"average_throughput"` // docs per second
-	AverageBatchTimeMS float64 `json:"average_batch_time_ms"`
-	AverageOptTimeS    float64 `json:"average_optimization_time_s"`
 }
 
 // Priority levels for indexing jobs

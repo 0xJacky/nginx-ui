@@ -504,11 +504,9 @@ func backendHealth(spec *model.IngressSpec, avail map[string]*upstream.Status, c
 // ingresses in the background, so a new or changed ingress does not wait for
 // the next reconcile pass. A variable so tests can observe it.
 var refreshHealthAfterApply = func(names []string) {
-	healthRefreshes.Add(1)
-	go func() {
-		defer healthRefreshes.Done()
+	healthRefreshes.Go(func() {
 		refreshBackendHealth(names)
-	}()
+	})
 }
 
 // healthRefreshes tracks the refreshes refreshHealthAfterApply started; the

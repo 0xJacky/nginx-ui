@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/uozi-tech/cosy"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 // The functions below work on decoded JSON, so a handler and the node proxy
@@ -203,6 +204,35 @@ func RedactIngress(decoded any) {
 	})
 }
 
+// statusTextFields are the fields that hold the outcome of a run: of a plugin, a
+// synchronization, a deployment or a check of a server.
+var statusTextFields = []string{"error", "last_error", "last_message", "message"}
+
+// RedactStatusTexts hides the credentials of the URLs in every status text of
+// an answer, wherever it is in it.
+func RedactStatusTexts(decoded any) {
+	redactStrings(decoded, "", func(field, value string) string {
+		if slices.Contains(statusTextFields, field) {
+			return RedactAddressesInText(value)
+		}
+		return value
+	})
+}
+
+// StatusTextsFor returns an answer as it is, or for a read-only caller after
+// RedactStatusTexts. An answer that cannot be encoded is nil for that caller.
+func StatusTextsFor(readOnly bool, answer any) any {
+	if !readOnly {
+		return answer
+	}
+	redacted, err := RedactedJSON(answer, RedactStatusTexts)
+	if err != nil {
+		logger.Error("Failed to redact the status texts of an answer:", err)
+		return nil
+	}
+	return redacted
+}
+
 // RedactErrorAnswer hides the credentials of the URLs in every text of an error
 // answer, whatever its shape.
 func RedactErrorAnswer(decoded any) {
@@ -210,17 +240,15 @@ func RedactErrorAnswer(decoded any) {
 }
 
 // RedactEvent hides the credentials of the URLs in an event of the event feed:
-// those in the details of a notification, and those the error of a failed
-// plugin installation quotes.
+// those in the details of a notification, and those a status text quotes, such as
+// the error of a failed plugin installation or the results of a synchronization.
 func RedactEvent(decoded any) {
 	event, _ := decoded.(map[string]any)
 	if details, ok := event["details"].(map[string]any); ok {
 		RedactNotificationDetails(details)
 		return
 	}
-	if text, ok := event["message"].(string); ok {
-		event["message"] = RedactAddressesInText(text)
-	}
+	RedactStatusTexts(event)
 }
 
 // RedactAdvisories hides the credentials of the CA address in the details of

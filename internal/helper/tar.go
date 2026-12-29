@@ -99,8 +99,3 @@ func extractTarRegFile(dstPath string, hdr *tar.Header, tr *tar.Reader) error {
 	}
 	return nil
 }
-
-func ExistDir(dirname string) bool {
-	fi, err := os.Stat(dirname)
-	return (err == nil || os.IsExist(err)) && fi.IsDir()
-}

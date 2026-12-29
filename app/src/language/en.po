@@ -679,6 +679,24 @@ msgstr ""
 msgid "Warning"
 msgstr ""
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+
+msgid "Open %{name}"
+msgstr ""
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr ""
+
+msgid "Disable"
+msgstr ""
+
+msgid "Disable %{name}"
+msgstr ""
+
 msgid "Drag to reorder"
 msgstr ""
 
@@ -2219,60 +2237,6 @@ msgid ""
 msgstr ""
 
 msgid "Failed to get performance data"
-msgstr ""
-
-msgid "Worker Processes"
-msgstr ""
-
-msgid "Master Process"
-msgstr ""
-
-msgid "Cache Processes"
-msgstr ""
-
-msgid "Other Processes"
-msgstr ""
-
-msgid "Active connections"
-msgstr ""
-
-msgid "Total handshakes"
-msgstr ""
-
-msgid "Total connections"
-msgstr ""
-
-msgid "Total requests"
-msgstr ""
-
-msgid "Read requests"
-msgstr ""
-
-msgid "Responses"
-msgstr ""
-
-msgid "Waiting processes"
-msgstr ""
-
-msgid "Number of worker processes"
-msgstr ""
-
-msgid "Master process"
-msgstr ""
-
-msgid "Cache manager processes"
-msgstr ""
-
-msgid "Other Nginx processes"
-msgstr ""
-
-msgid "Nginx CPU usage rate"
-msgstr ""
-
-msgid "Nginx Memory usage"
-msgstr ""
-
-msgid "Maximum number of connections per worker process"
 msgstr ""
 
 msgid "Apply restricted nginx directives?"
@@ -4213,6 +4177,14 @@ msgstr ""
 msgid ""
 "Every server is draining or disabled, so new clients would get an error; "
 "keep one server on"
+msgstr ""
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 
 msgid "Upstream not found: {0}"
@@ -7405,6 +7377,9 @@ msgstr ""
 msgid "Current active connections"
 msgstr ""
 
+msgid "Worker Processes"
+msgstr ""
+
 msgid "Modules cache refreshed"
 msgstr ""
 
@@ -7668,6 +7643,48 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
+msgid "Active connections"
+msgstr ""
+
+msgid "Total handshakes"
+msgstr ""
+
+msgid "Total connections"
+msgstr ""
+
+msgid "Total requests"
+msgstr ""
+
+msgid "Read requests"
+msgstr ""
+
+msgid "Responses"
+msgstr ""
+
+msgid "Waiting processes"
+msgstr ""
+
+msgid "Number of worker processes"
+msgstr ""
+
+msgid "Master process"
+msgstr ""
+
+msgid "Cache manager processes"
+msgstr ""
+
+msgid "Other Nginx processes"
+msgstr ""
+
+msgid "Nginx CPU usage rate"
+msgstr ""
+
+msgid "Nginx Memory usage"
+msgstr ""
+
+msgid "Maximum number of connections per worker process"
+msgstr ""
+
 msgid "Request statistics"
 msgstr ""
 
@@ -7701,6 +7718,15 @@ msgstr ""
 msgid ""
 "Tips: You can increase the concurrency processing capacity by increasing "
 "worker_processes or worker_connections"
+msgstr ""
+
+msgid "Master Process"
+msgstr ""
+
+msgid "Cache Processes"
+msgstr ""
+
+msgid "Other Processes"
 msgstr ""
 
 msgid "Process Distribution"
@@ -7951,9 +7977,6 @@ msgid "Failure Notifications"
 msgstr ""
 
 msgid "Enable"
-msgstr ""
-
-msgid "Disable"
 msgstr ""
 
 msgid "Notifications are enabled"
@@ -15684,6 +15707,21 @@ msgstr ""
 msgid ""
 "Session persistence is off, so a draining server gets no requests, the same "
 "as Off."
+msgstr ""
+
+msgid "Look Up Domains While Running"
+msgstr ""
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr ""
+
+msgid "DNS Servers"
 msgstr ""
 
 msgid "Session Persistence"

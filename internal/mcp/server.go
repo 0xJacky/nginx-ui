@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -18,13 +19,28 @@ var (
 		server.WithLogging(),
 		server.WithRecovery(),
 	)
+	// The DNS rebinding protection of mcp-go refuses every request that reaches
+	// Nginx UI over loopback with a public host name, which is what a reverse
+	// proxy on the same host sends, including the one in the official Docker
+	// image. It protects servers that trust whoever can reach them. Every request
+	// here must carry a credential in a header, which a browser never attaches on
+	// its own, so a rebound page is refused by the authentication instead.
 	sseServer = server.NewSSEServer(
 		mcpServer,
 		server.WithSSEEndpoint("/mcp"),
 		server.WithMessageEndpoint("/mcp_message"),
+		server.WithSSEDisableLocalhostProtection(true),
+		server.WithKeepAliveInterval(sseKeepAliveInterval),
 	)
-	streamableHTTPServer = server.NewStreamableHTTPServer(mcpServer)
+	streamableHTTPServer = server.NewStreamableHTTPServer(
+		mcpServer,
+		server.WithDisableLocalhostProtection(true),
+	)
 )
+
+// sseKeepAliveInterval keeps an idle event stream, which carries the whole
+// session, within the 60 seconds after which Nginx closes a silent upstream.
+const sseKeepAliveInterval = 30 * time.Second
 
 const (
 	MimeTypeJSON = "application/json"
@@ -54,6 +70,9 @@ func AddTool(tool mcp.Tool, handler func(ctx context.Context, request mcp.CallTo
 
 func ServeHTTP(c *gin.Context) {
 	request := c.Request
+	// Event streams have to pass a proxy that buffers responses, the default of
+	// Nginx.
+	c.Header("X-Accel-Buffering", "no")
 	if request.URL.Path == "/mcp" && (request.Method != http.MethodGet ||
 		request.Header.Get("Mcp-Session-Id") != "" || request.Header.Get("MCP-Protocol-Version") != "") {
 		streamableHTTPServer.ServeHTTP(c.Writer, request)

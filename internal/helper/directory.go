@@ -3,6 +3,7 @@ package helper
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/uozi-tech/cosy/logger"
@@ -25,8 +26,8 @@ func resolvePathWithExistingSymlinks(path string) (string, error) {
 				return "", err
 			}
 
-			for i := len(tail) - 1; i >= 0; i-- {
-				resolvedPath = filepath.Join(resolvedPath, tail[i])
+			for _, t := range slices.Backward(tail) {
+				resolvedPath = filepath.Join(resolvedPath, t)
 			}
 
 			return filepath.Clean(resolvedPath), nil

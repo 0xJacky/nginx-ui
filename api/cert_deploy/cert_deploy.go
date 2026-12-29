@@ -285,14 +285,15 @@ func listKinds(c *gin.Context) {
 }
 
 // listDeployments returns the latest outcomes of a target, newest first,
-// optionally of one certificate.
+// optionally of one certificate. A read-only caller gets the addresses in their
+// messages in short form.
 func listDeployments(c *gin.Context) {
 	deployments, err := deploy.Deployments(cast.ToUint64(c.Param("id")), cast.ToUint64(c.Query("cert_id")), deploymentsLimit)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": deployments})
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), gin.H{"data": deployments}))
 }
 
 // certificateTarget is a target bound to a certificate with its latest
@@ -306,7 +307,7 @@ type certificateTarget struct {
 }
 
 // listCertificateTargets returns every target bound to a certificate with
-// its latest outcome.
+// its latest outcome, see listDeployments.
 func listCertificateTargets(c *gin.Context) {
 	certID := cast.ToUint64(c.Param("id"))
 	targets, err := deploy.TargetsOf(certID)
@@ -328,7 +329,7 @@ func listCertificateTargets(c *gin.Context) {
 			Last:     deploy.LatestDeployment(target.ID, certID),
 		})
 	}
-	c.JSON(http.StatusOK, gin.H{"data": list})
+	c.JSON(http.StatusOK, internalmcp.StatusTextsFor(internalmcp.IsReadOnlyServiceTokenRequest(c), gin.H{"data": list}))
 }
 
 // testTargetRequest is a target configuration to try against a certificate.

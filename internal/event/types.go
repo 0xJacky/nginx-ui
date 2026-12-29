@@ -38,8 +38,8 @@ const (
 
 // Event represents a generic event structure
 type Event struct {
-	Type Type        `json:"type"`
-	Data interface{} `json:"data"`
+	Type Type `json:"type"`
+	Data any  `json:"data"`
 }
 
 // ProcessingStatusData represents the data for processing status events

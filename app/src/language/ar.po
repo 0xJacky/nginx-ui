@@ -743,6 +743,27 @@ msgstr "تم اختبار ملف التكوين بنجاح"
 msgid "Warning"
 msgstr "تحذير"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"لا يمكن لـ Nginx أن يبدأ ما دام هذا النطاق غير معروف، ولذلك تتأثر جميع "
+"المواقع. شغّل الخادم المفقود، أو عطّل هذا الإعداد، أو استخدم مجموعة upstream "
+"تبحث عن النطاقات أثناء التشغيل."
+
+msgid "Open %{name}"
+msgstr "فتح %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "تعطيل %{name} وإعادة تحميل Nginx؟"
+
+msgid "Disable"
+msgstr "تعطيل"
+
+msgid "Disable %{name}"
+msgstr "تعطيل %{name}"
+
 msgid "Drag to reorder"
 msgstr "اسحب لإعادة الترتيب"
 
@@ -2414,60 +2435,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "فشل في الحصول على بيانات الأداء"
-
-msgid "Worker Processes"
-msgstr "عمليات العامل"
-
-msgid "Master Process"
-msgstr "العملية الرئيسية"
-
-msgid "Cache Processes"
-msgstr "عمليات الذاكرة المؤقتة"
-
-msgid "Other Processes"
-msgstr "العمليات الأخرى"
-
-msgid "Active connections"
-msgstr "الاتصالات النشطة"
-
-msgid "Total handshakes"
-msgstr "إجمالي المصافحات"
-
-msgid "Total connections"
-msgstr "إجمالي الاتصالات"
-
-msgid "Total requests"
-msgstr "إجمالي الطلبات"
-
-msgid "Read requests"
-msgstr "طلبات القراءة"
-
-msgid "Responses"
-msgstr "الردود"
-
-msgid "Waiting processes"
-msgstr "عمليات الانتظار"
-
-msgid "Number of worker processes"
-msgstr "عدد عمليات العامل"
-
-msgid "Master process"
-msgstr "العملية الرئيسية"
-
-msgid "Cache manager processes"
-msgstr "عمليات مدير الذاكرة المؤقتة"
-
-msgid "Other Nginx processes"
-msgstr "عمليات Nginx الأخرى"
-
-msgid "Nginx CPU usage rate"
-msgstr "معدل استخدام وحدة المعالجة المركزية لـ Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "استخدام ذاكرة Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "الحد الأقصى لعدد الاتصالات لكل عملية عامل"
 
 msgid "Apply restricted nginx directives?"
 msgstr "تطبيق توجيهات nginx المقيّدة؟"
@@ -4485,6 +4452,14 @@ msgstr ""
 "جميع الخوادم قيد التفريغ أو معطلة، لذا سيتلقى العملاء الجدد خطأً؛ أبقِ خادمًا "
 "واحدًا قيد التشغيل"
 
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr "خوادم DNS غير صالحة: {0}؛ استخدم عناوين مثل 127.0.0.11 مفصولة بمسافات"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "يتطلب البحث عن الخوادم أثناء تشغيل nginx الإصدار nginx {0} أو أحدث"
+
 msgid "Upstream not found: {0}"
 msgstr "لم يتم العثور على upstream: {0}"
 
@@ -4598,7 +4573,7 @@ msgid "Invalid commit SHA"
 msgstr "SHA الالتزام غير صالحة"
 
 msgid "Release API request failed: {0}"
-msgstr "Falied to request Release API: {0}"
+msgstr "فشل طلب Release API: {0}"
 
 msgid "This field should not be empty"
 msgstr "يجب ألا يكون هذا الحقل فارغًا"
@@ -6952,7 +6927,7 @@ msgid "Not issued yet"
 msgstr "لم يتم إصدارها بعد"
 
 msgid "Not After"
-msgstr "ليس بعد"
+msgstr "صالح حتى"
 
 msgid "Expiring soon"
 msgstr "تنتهي قريبًا"
@@ -7899,6 +7874,9 @@ msgstr "المفضلة"
 msgid "Current active connections"
 msgstr "الاتصالات النشطة الحالية"
 
+msgid "Worker Processes"
+msgstr "عمليات العامل"
+
 msgid "Modules cache refreshed"
 msgstr "تم تحديث ذاكرة التخزين المؤقت للوحدات"
 
@@ -8167,6 +8145,48 @@ msgstr "المؤشر"
 msgid "Value"
 msgstr "القيمة"
 
+msgid "Active connections"
+msgstr "الاتصالات النشطة"
+
+msgid "Total handshakes"
+msgstr "إجمالي المصافحات"
+
+msgid "Total connections"
+msgstr "إجمالي الاتصالات"
+
+msgid "Total requests"
+msgstr "إجمالي الطلبات"
+
+msgid "Read requests"
+msgstr "طلبات القراءة"
+
+msgid "Responses"
+msgstr "الردود"
+
+msgid "Waiting processes"
+msgstr "عمليات الانتظار"
+
+msgid "Number of worker processes"
+msgstr "عدد عمليات العامل"
+
+msgid "Master process"
+msgstr "العملية الرئيسية"
+
+msgid "Cache manager processes"
+msgstr "عمليات مدير الذاكرة المؤقتة"
+
+msgid "Other Nginx processes"
+msgstr "عمليات Nginx الأخرى"
+
+msgid "Nginx CPU usage rate"
+msgstr "معدل استخدام وحدة المعالجة المركزية لـ Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "استخدام ذاكرة Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "الحد الأقصى لعدد الاتصالات لكل عملية عامل"
+
 msgid "Request statistics"
 msgstr "إحصائيات الطلبات"
 
@@ -8203,6 +8223,15 @@ msgid ""
 msgstr ""
 "نصيحة: يمكنك زيادة سعة معالجة التزامن عن طريق زيادة worker_processes أو "
 "worker_connections"
+
+msgid "Master Process"
+msgstr "العملية الرئيسية"
+
+msgid "Cache Processes"
+msgstr "عمليات الذاكرة المؤقتة"
+
+msgid "Other Processes"
+msgstr "العمليات الأخرى"
 
 msgid "Process Distribution"
 msgstr "توزيع العمليات"
@@ -8476,9 +8505,6 @@ msgstr "إشعارات الفشل"
 msgid "Enable"
 msgstr "تفعيل"
 
-msgid "Disable"
-msgstr "تعطيل"
-
 msgid "Notifications are enabled"
 msgstr "الإشعارات مفعّلة"
 
@@ -8551,7 +8577,7 @@ msgid "Health checks paused"
 msgstr "تم إيقاف فحوصات السلامة مؤقتًا"
 
 msgid "Save Order"
-msgstr "حفظ الطلب"
+msgstr "حفظ الترتيب"
 
 msgid "Inspect overall system status, CPU, memory, and runtime metrics."
 msgstr ""
@@ -8690,7 +8716,7 @@ msgid "Failed to refresh sites"
 msgstr "فشل في تحديث المواقع"
 
 msgid "Order saved successfully"
-msgstr "تم حفظ الطلب بنجاح"
+msgstr "تم حفظ الترتيب بنجاح"
 
 msgid "Failed to save order"
 msgstr "فشل حفظ الترتيب"
@@ -9283,7 +9309,7 @@ msgid "Group record results"
 msgstr "نتائج سجلات المجموعة"
 
 msgid "Retry failed"
-msgstr "فشلت إعادة المحاولة"
+msgstr "إعادة محاولة العمليات الفاشلة"
 
 msgid "Record updated"
 msgstr "تم تحديث السجل"
@@ -9618,7 +9644,7 @@ msgstr[4] "%{total} خادمًا"
 msgstr[5] "%{total} خادم"
 
 msgid "%{count} down"
-msgstr "%{count} متبقي"
+msgstr "%{count} متوقف"
 
 msgid "Filter by owner"
 msgstr "تصفية حسب المالك"
@@ -15658,7 +15684,7 @@ msgstr ""
 "يحدّث كل موقع يستخدمه."
 
 msgid "Search snippets"
-msgstr "مقتطفات البحث"
+msgstr "البحث في المقتطفات"
 
 msgid "No snippets yet"
 msgstr "لا توجد مقاطع بعد"
@@ -16654,7 +16680,7 @@ msgid "Current Version"
 msgstr "الإصدار الحالي"
 
 msgid "Arch"
-msgstr "أرك"
+msgstr "المعمارية"
 
 msgid "Executable Path"
 msgstr "مسار الملف التنفيذي"
@@ -16831,6 +16857,23 @@ msgid ""
 "as Off."
 msgstr ""
 "ثبات الجلسة متوقف، لذا لا يتلقى الخادم قيد التفريغ أي طلبات، كما في الإيقاف."
+
+msgid "Look Up Domains While Running"
+msgstr "البحث عن النطاقات أثناء التشغيل"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"يتابع Nginx تغيّر عناوين الخوادم، ويبدأ حتى عند تعذّر العثور على أحد النطاقات. "
+"وبدون ذلك يمنع نطاق واحد غير معروف Nginx وجميع مواقعه من البدء."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "يتطلب nginx 1.27.3 أو أحدث"
+
+msgid "DNS Servers"
+msgstr "خوادم DNS"
 
 msgid "Session Persistence"
 msgstr "ثبات الجلسة"

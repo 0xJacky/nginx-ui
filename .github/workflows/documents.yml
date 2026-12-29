@@ -62,7 +62,9 @@ jobs:
 
       - name: Deploy
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
-        run: bunx wrangler pages deploy "docs/.vitepress/dist/" --commit-dirty=true --project-name=nginxui
+        # Wrangler takes the branch from the checkout and publishes any branch but
+        # main as a preview. A manual run is meant for the live site.
+        run: bunx wrangler pages deploy "docs/.vitepress/dist/" --commit-dirty=true --project-name=nginxui ${{ github.event_name == 'workflow_dispatch' && '--branch=main' || '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}

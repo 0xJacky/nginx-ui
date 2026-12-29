@@ -78,7 +78,7 @@ func updateSiteOrderBatchByIds(orderedIds []uint64) error {
 	records := make([]*model.SiteConfig, 0, len(orderedIds))
 	for i, id := range orderedIds {
 		records = append(records, &model.SiteConfig{
-			Model:       model.Model{ID: id},
+			ID:          id,
 			CustomOrder: i,
 		})
 	}

@@ -376,7 +376,7 @@ func knownHostsLineMatches(hostField string, hostPort string) bool {
 	}
 
 	matched := false
-	for _, pattern := range strings.Split(hostField, ",") {
+	for pattern := range strings.SplitSeq(hostField, ",") {
 		pattern = strings.TrimSpace(pattern)
 		if pattern == "" {
 			continue

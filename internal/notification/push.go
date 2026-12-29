@@ -168,14 +168,10 @@ func pushWithExternalTargets(nType model.NotificationType, title string, content
 
 // deliver sends a stored notification to the clients and external services.
 func deliver(data *model.Notification, externalNotifyIDs []uint64, targeted bool) {
-	// Use event system instead of direct broadcast
 	event.Publish(event.Event{
 		Type: event.TypeNotification,
 		Data: data,
 	})
-
-	// Keep the old broadcast for backward compatibility
-	broadcast(data)
 
 	extNotify := &ExternalMessage{data}
 	if targeted {

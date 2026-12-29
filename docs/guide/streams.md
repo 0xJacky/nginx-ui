@@ -102,10 +102,8 @@ previous file back. A disabled stream is only written, and tested when you enabl
 it.
 
 ::: warning
-After a failed save, **Saved successfully** can appear next to the error message.
-The error counts: the change was not saved. In **Advance Mode** the editor also
-loads the saved file again and your changes are gone, so copy the text before you
-save a larger change.
+After a failed save in **Advance Mode**, the editor loads the saved file again and
+your changes are gone, so copy the text before you save a larger change.
 :::
 
 Some directives need an extra confirmation. See
@@ -131,10 +129,9 @@ Streams have no maintenance mode.
 
 ## Restore an earlier version
 
-1. Switch the editor to **Advance Mode**.
-2. Click **History**, select a version and click **Compare with Current**.
-3. Click **Restore this version**.
-4. Click **Save**.
+1. Click **History**, select a version and click **Compare with Current**.
+2. Click **Restore this version**.
+3. Click **Save**.
 
 ## Deploy a stream to other nodes
 

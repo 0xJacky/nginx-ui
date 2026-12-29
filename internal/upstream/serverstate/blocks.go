@@ -176,9 +176,9 @@ func ParseBlocks(content string) []Block {
 	// enclosing returns the innermost upstream block the parser is in, even
 	// inside a block nested in it.
 	enclosing := func() int {
-		for i := len(stack) - 1; i >= 0; i-- {
-			if stack[i].upstream >= 0 {
-				return stack[i].upstream
+		for _, s := range slices.Backward(stack) {
+			if s.upstream >= 0 {
+				return s.upstream
 			}
 		}
 		return -1

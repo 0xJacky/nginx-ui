@@ -111,7 +111,7 @@ output on the server with `nginx -t`.
 | `[emerg] ... in /etc/nginx/...:12` | A mistake in this file and line. Correct it in the editor |
 | `bind() to 0.0.0.0:80 failed (98: Address already in use)` | Another program uses the port. Find it with `ss -ltnp`. If it uses the port on one address only, set a [listen address](./config-nginx#listen-address) |
 | `cannot load certificate` | The file is missing or cannot be read. Check the certificate of the site |
-| `host not found in upstream` | Nginx cannot resolve the name of a proxy target. Check the name and the DNS of the server |
+| `host not found in upstream` | Nginx cannot resolve the name of a proxy target. Check the name and the DNS of the server, or let an upstream group [look it up while Nginx runs](./upstreams#servers-with-a-domain-name) |
 | `Permission denied` | Nginx UI does not run with enough rights. The installation script runs it as `root` |
 | `start-stop-daemon` was not found | The system has no such program. Set [`RestartCmd`](./config-nginx#restartcmd) |
 | **Nginx Control** shows **Stopped** although Nginx runs | The PID file is wrong. Set [`PIDPath`](./config-nginx#pidpath) |

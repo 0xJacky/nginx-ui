@@ -473,7 +473,7 @@ func (pm *PersistenceManager) ResetIndexingTasks(keepPaths ...string) error {
 		tx = tx.Where("path NOT IN ?", keepPaths)
 	}
 
-	err = tx.Updates(map[string]interface{}{
+	err = tx.Updates(map[string]any{
 		"index_status":     string(IndexStatusNotIndexed),
 		"queue_position":   0,
 		"error_message":    "",

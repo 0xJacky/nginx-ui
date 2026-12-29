@@ -233,18 +233,3 @@ func GetKeyType(pemStr string) (string, error) {
 		return "", nil
 	}
 }
-
-// GetKeyTypeFromPath determines the key type from a certificate file.
-// Returns "2048", "3072", "4096", "8192", "P256", "P384" or empty string.
-func GetKeyTypeFromPath(path string) (string, error) {
-	if path == "" {
-		return "", ErrCertPathIsEmpty
-	}
-
-	bytes, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-
-	return GetKeyType(string(bytes))
-}

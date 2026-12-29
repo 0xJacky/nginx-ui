@@ -35,10 +35,7 @@ func (stubStatus) StubStatus() *performance.StubStatusData {
 
 	// Waiting is the remainder by definition; clamp so a wide reading/writing
 	// draw can never produce a negative count.
-	waiting := active - reading - writing
-	if waiting < 0 {
-		waiting = 0
-	}
+	waiting := max(active-reading-writing, 0)
 
 	accepts := acceptsBase + int(bucket%100_000)*acceptsRate
 
