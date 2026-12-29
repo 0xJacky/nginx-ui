@@ -1,5 +1,20 @@
 # Cert
 
+These options belong to the `[cert]` section of `app.ini` and are shown in **Preference** > **Cert**. For the tasks around
+certificates and DNS, see [Certificates](./certificates) and [DNS](./dns).
+
+## Email
+
+- Version：`>= v2.0.0-beta.37`
+- Type: `string`
+
+The contact address of the default ACME account, **System Initial User**. Nginx UI registers this account with the CA
+in [`CADir`](#cadir) at startup, or when a certificate is first requested. It is used for every certificate that
+has no [ACME user](./certificates#add-an-acme-user) of its own. Without an address, such a certificate cannot be issued.
+
+The setup page of a new installation fills in this option. The web interface shows it, but you can only change it in
+`app.ini` or with the environment variable `NGINX_UI_CERT_EMAIL`.
+
 ## CADir
 - Type: `string`
 - Version：`>= v2.0.0-beta.37`
@@ -61,8 +76,8 @@ With **Revoke Old Certificate** turned on, the replaced certificate is revoked o
 fails, the new certificate still counts as issued or renewed, and a warning tells you that the old one may stay valid until it
 expires. Nginx UI does not try to revoke it again.
 
-The `RenewalInterval` name is retained for configuration compatibility. Existing configured values are preserved and
-are interpreted as days of remaining validity after upgrading.
+The key in `app.ini` is `RenewalInterval`. The name is retained for configuration compatibility. Existing configured values
+are preserved and are interpreted as days of remaining validity after upgrading.
 
 For short-lived ACME certificates, Nginx UI uses the server-provided ACME Renewal Information (ARI) schedule when
 available. If ARI is unavailable, or if the configured threshold is not shorter than the certificate lifetime, Nginx UI
@@ -106,9 +121,9 @@ certificates for the same domains in 7 days, so Nginx UI reports a value below 7
 - Type: `int`
 - Default: `9180`
 
-This option is used to set the port for backend listening in the HTTP01 challenge mode when obtaining Let's Encrypt
-certificates. The HTTP01 challenge is a domain validation method used by Let's Encrypt to verify that you control the
-domain for which you're requesting a certificate.
+The port on which Nginx UI answers HTTP-01 challenges while a certificate is issued. The CA requests
+`/.well-known/acme-challenge/` on port 80 of the domain, and Nginx has to pass these requests to this port. When you change
+the port, update the `proxy_pass` of that location in your sites too.
 
 The value must be a port number between 1 and 65535. Nginx UI uses `9180` instead of a value that is not one.
 
@@ -122,14 +137,15 @@ key files before using discovery.
 
 ## DNS Domain Management
 
-- Version：`>= v2.2.2`
-- Supported providers: Alibaba Cloud DNS, Azure DNS, Cloudflare, Huawei Cloud DNS, Tencent Cloud DNS
+- Version：`>= v2.3.0`
+- Supported providers: Alibaba Cloud DNS, Azure DNS, Cloudflare, Huawei Cloud DNS, Tencent Cloud DNS. Since v3.5.0, a
+  plugin with the `dns.records` capability can add more.
 
-You can now register DNS domains inside Nginx-UI (Certificates → DNS Domains) and bind them to an existing DNS Credential.
-For every registered domain the UI exposes a full DNS record management experience (list, create, update, delete) that talks directly to the provider's API.
-This allows you to verify domains for certificate issuance and perform day-to-day DNS maintenance without leaving the dashboard.
+Register a DNS domain in **DNS** > **DNS Domains** and bind it to a DNS credential to list, create, update and delete its
+records. Nginx UI calls the API of the provider directly. A registered domain is not needed to issue certificates: a DNS-01
+certificate uses the credential itself. See [DNS](./dns) for the steps.
 
-> Make sure the selected DNS Credential contains the API tokens and permissions required by the provider to edit DNS records.
+The credential needs the permission to edit DNS records at the provider.
 
 ## Link a Site to DNS Records
 
@@ -169,6 +185,7 @@ right away.
 - Version：`>= v3.0.0`
 
 The DNS providers used to solve the DNS-01 challenge are provided by the official plugin `com.nginxui.dns01`, not by
-Nginx UI itself. When a certificate uses DNS-01 and the plugin is missing, Nginx UI installs it automatically, and the
-official Docker image ships with it. See [Plugin](./config-plugin.md#dns-01-plugin) and
+Nginx UI itself. When a certificate uses DNS-01 and the plugin is missing, Nginx UI installs it automatically if the
+[marketplace requests](./config-plugin.md#marketplace-requests) are allowed or the package is available offline. The official
+Docker image ships with it. See [Plugin](./config-plugin.md#dns-01-plugin) and
 [Upgrading to v3](./upgrade-v3.md).

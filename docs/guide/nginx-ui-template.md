@@ -1,19 +1,19 @@
 # Config Template
 
-Nginx UI Template provides out-of-the-box configuration templates for users. In `NgxConfigEditor`, we offer a UI where users can quickly insert configurations from the template into the current configuration file.
-In this document, we will describe the file format and syntax of it.
+Nginx UI comes with configuration templates that you can insert into a site from the **Config Template** tab of the site editor.
+This page describes the file format of a template.
 
-The configuration templates are stored in `template/block`, and we welcome you to share your own configuration templates by open a [PR](https://github.com/0xJacky/nginx-ui/pulls).
+The built-in templates are stored in `template/block` of the source code. To share your own, open a [pull request](https://github.com/0xJacky/nginx-ui/pulls).
 
 ::: tip
-Please note, you need to recompile the backend after modifying or adding new configuration files.
+Built-in templates are compiled into Nginx UI, so rebuild the backend after you change or add one. To add a template to a running instance, create a [snippet](./snippets) instead. It uses the same format, with the header written as comments.
 :::
 
 ## File Format
 
-Nginx UI Template file consists of two parts: the file header and the actual Nginx configuration.
+A template is a `.conf` file with a file header, an optional [custom section](#custom-section) and the Nginx configuration.
 
-Below is a configuration template for reverse proxy, which we will use as a basis to introduce the file format and related syntax of Nginx UI Template.
+The example below is a shortened version of the built-in reverse proxy template.
 
 ```nginx configuration
 # Nginx UI Template Start
@@ -75,7 +75,6 @@ location / {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $http_host;
 
         proxy_pass {{ .scheme }}://{{ .host }}:{{ .port }}/;
  }
@@ -83,7 +82,7 @@ location / {
 
 ## File Header
 
-The file header should be placed between `# Nginx UI Template Start` and `# Nginx UI Template End`, and should follow the toml syntax.
+The first line of the file must be `# Nginx UI Template Start`. The header ends at `# Nginx UI Template End` and uses TOML syntax.
 
 The file header includes the following fields:
 
@@ -91,7 +90,7 @@ The file header includes the following fields:
 |:------------------------------:|:---------------------------------------------------------------------:|:---------------------------------------------:|:--------:|
 |             `name`             |                       Name of the configuration                       |                    string                     |   Yes    |
 |            `author`            |                                Author                                 |                    string                     |   Yes    |
-|         `description`          |     Desciption, uses a toml dictionary for multi-language support     |                toml dictionary                |   Yes    |
+|         `description`          |     Description, uses a toml dictionary for multi-language support     |                toml dictionary                |   Yes    |
 | `variables.VariableName.type`  |  Variable type, currently supports `boolean`, `string` and `select`   |                    string                     |   Yes    |
 | `variables.VariableName.name`  | Variable display name, is a toml dictionary to support multi-language |                toml dictionary                |   Yes    |
 | `variables.VariableName.value` |                     Default value of the variable                     | boolean/string (according to type definition) |    No    |
@@ -133,11 +132,11 @@ value = 9000
 # Nginx UI Template End
 ```
 
-The name, author, and description will be displayed in the configuration list as a summary.
+The template list shows the name, the author and the description.
 
 ![Config template list](/assets/nginx-ui-template/en/config-template-list.png)
 
-When you click the "View" button, a dialog will appear, as shown below.
+**View** opens a dialog with the variables:
 
 <img src="/assets/nginx-ui-template/en/config-ui.png" width="350px" title="Config Modal" />
 
@@ -149,12 +148,19 @@ The following table shows the relationship between the variable type and the UI 
 | `string`      | input      |
 | `select`      | select     |
 
+## Custom section
+
+Lines between `# Nginx UI Custom Start` and `# Nginx UI Custom End` belong outside the `server` block, for example a `map`. Nginx UI adds them to **Custom** in the site editor. The section is optional and can use the variables of the header.
+
 ## Nginx Configuration
+
 The Nginx configuration should be provided after the file header. This part will be parsed using the Go `text/template` library. This library provides powerful template generation capabilities, including conditional judgment, looping, and complex text processing, etc.
 For more information, please check [Go Documentation](https://pkg.go.dev/text/template).
 
 The variables defined in the header can be used in this part, such as `.scheme`, `.host` and `.port`.
-Please note that you need to define the variables in the header in advance before using them in this part.
+Define a variable in the header before you use it here.
+
+The configuration is inserted into a `server` block. Its `location` blocks go to **Locations**, and all other directives go to **Directives**.
 
 Here is an example:
 
@@ -173,16 +179,14 @@ location / {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $http_host;
-        proxy_set_header Forwarded $proxy_add_forwarded;
 
         proxy_pass {{ .scheme }}://{{ .host }}:{{ .port }}/;
  }
 ```
 
-When users change the form, the system will automatically generate new configuration content based on the template and the input of user.
+When you change a value in the dialog, Nginx UI renders the template again.
 
-In addition to the variables defined in the template header, we also provide macro-defined variables, as shown in the table below:
+Every template can also use these variables, without defining them in the header:
 
 | Variable Name |        Description        |
 |:-------------:|:-------------------------:|
@@ -193,4 +197,7 @@ In addition to the variables defined in the template header, we also provide mac
 | ACCESSLOG | Default access log of Nginx, e.g. `/var/log/nginx/access.log` |
 | UNIQUEID | Eight hexadecimal digits that differ each time the template is rendered, for names that must be unique, such as a `log_format` |
 
-The variables above can be used directly in the configuration part without definition in the header.
+## Related
+
+- [Snippets](./snippets)
+- [Sites](./sites#templates-and-snippets)

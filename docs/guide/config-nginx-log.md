@@ -1,6 +1,16 @@
 # Nginx Log
 
-Nginx UI lists the log files it finds in your Nginx configuration, together with the default access and error logs of Nginx. You can read a log page by page or follow it live. This needs no setup.
+Nginx UI lists the log files it finds in your Nginx configuration, together with the default access and error logs of Nginx. You can read a log page by page or follow it live. This needs no setup. For the steps in the web interface, see [Nginx Logs](./logs).
+
+## Logs in containers
+
+The official Nginx container image links `access.log` and `error.log` to the output of the container (`/dev/stdout` and `/dev/stderr`). These are not regular files, so Nginx UI can neither show nor index them. The Nginx UI image, which contains Nginx, writes regular files instead.
+
+When Nginx runs in a container of its own:
+
+1. Write the logs to other files, for example `access_log /var/log/nginx/example.access.log;`.
+2. Mount that directory into both containers at the same path.
+3. Add the directory to [LogDirWhiteList](./config-nginx#logdirwhitelist) if it is not the one of the default logs.
 
 ## Log Analytics
 
@@ -10,7 +20,7 @@ Log analytics is built into Nginx UI. Once indexing is enabled, Nginx UI indexes
 - a traffic dashboard with requests, visitors, status codes, top pages, browsers, operating systems and devices;
 - visitor maps by country, and by province and city when the GeoLite2 City database is installed.
 
-Enable indexing with **Enable Advanced Indexing** on the log list, or with [IndexingEnabled](#indexingenabled). Nginx UI then indexes the existing logs and, after that, reads only what was appended. Rotated files, including files renamed by logrotate, files copied by `copytruncate` and files compressed to `.gz`, are recognised by their content and are not indexed twice.
+Enable indexing with **Enable Advanced Indexing** in **Nginx Log** > **Log List**, or with [IndexingEnabled](#indexingenabled). The dialog on the log list only continues when the GeoLite2 City database or a [custom database](#indexcustommmdb) is installed, and offers the download; the setting does not need one. Nginx UI then indexes the existing logs and, after that, reads only what was appended. Rotated files, including files renamed by logrotate, files copied by `copytruncate` and files compressed to `.gz`, are recognised by their content and are not indexed twice.
 
 The index is a column store kept in the `logstore` directory inside [IndexPath](#indexpath). It is usually much smaller than the raw logs.
 
@@ -38,13 +48,13 @@ A term that looks like a filter but is not one is searched as text, and the log 
 
 ### IP location
 
-Countries are resolved from the GeoLite2 Country database embedded in Nginx UI, so the world map works without any download. Provinces and cities need the GeoLite2 City database, which you download from **Preferences > GeoLite**. It is saved as `GeoLite2-City.mmdb` next to `app.ini`. You can also use a custom database, see [IndexCustomMMDB](#indexcustommmdb).
+Countries are resolved from the GeoLite2 Country database embedded in Nginx UI, so the world map works without any download. Provinces and cities need the GeoLite2 City database, which you download from **Preference** > **GeoLite**. It is saved as `GeoLite2-City.mmdb` next to `app.ini`. You can also use a custom database, see [IndexCustomMMDB](#indexcustommmdb).
 
 Location is stored while a line is indexed. After you install or change a database, rebuild the index of a log to apply it to lines that were already indexed.
 
 ### Upstream traffic
 
-**Upstream > Upstream Traffic** shows requests, 4xx and 5xx errors, traffic and response times for every upstream server. The figures come from the indexed access logs, so indexing has to be enabled.
+**Upstream** > **Upstream Traffic** shows requests, 4xx and 5xx errors, traffic and response times for every upstream server. The figures come from the indexed access logs, so indexing has to be enabled.
 
 The `combined` log format of Nginx does not record which server answered a request. Add a format that does to the `http` block of `nginx.conf`:
 
@@ -150,7 +160,7 @@ If `GeoLite2-City.mmdb` exists beside `app.ini`, it takes precedence over `Index
 Configuring a path does not download or generate the file.
 :::
 
-Preferences > GeoLite shows the configured custom database and hides the download of the GeoLite2 database while `IndexCustomMMDB` is set.
+**Preference** > **GeoLite** shows the configured custom database and hides the download of the GeoLite2 database while `IndexCustomMMDB` is set.
 
 ### Build a custom database
 

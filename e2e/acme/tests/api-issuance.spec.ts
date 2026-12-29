@@ -110,7 +110,18 @@ async function issueThenRedirectEverything(page: import('@playwright/test').Page
   expect(redirect.location).toBe(`https://${domain}/.well-known/acme-challenge/probe`)
   expectPebbleCertificate(domain)
 
-  return issueViaWebSocket(page, domain, [domain])
+  return issueWithNewAuthorization(page, domain)
+}
+
+// Pebble reuses a valid authorization one time in a hundred even with
+// PEBBLE_AUTHZREUSE=0, because it compares a random number from 0 to 99 with
+// "greater than". Such an issuance succeeds without a look at the challenge
+// route, so it says nothing about the site: issue again.
+async function issueWithNewAuthorization(page: import('@playwright/test').Page, domain: string) {
+  let result = await issueViaWebSocket(page, domain, [domain])
+  for (let retry = 0; retry < 3 && JSON.stringify(result.messages).includes('Authorization is already valid'); retry++)
+    result = await issueViaWebSocket(page, domain, [domain])
+  return result
 }
 
 test('a site whose port 80 only redirects to HTTPS reissues when the HTTPS server routes the challenge', async ({ page }) => {

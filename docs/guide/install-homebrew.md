@@ -1,102 +1,72 @@
 # Install with Homebrew
 
-This installation method is designed for macOS and Linux users who have already installed Homebrew.
+Use this method on macOS, or on Linux if you already use Homebrew.
 
 ## Prerequisites
 
-- **macOS**: macOS 11 Big Sur or later (amd64 / arm64)
-- **Linux**: Most modern Linux distributions (Ubuntu, Debian, CentOS, etc.)
-- [Homebrew](https://brew.sh/) installed on your system
-
-If you don't have Homebrew installed, you can install it with:
-
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
+- **macOS**: macOS 11 Big Sur or later (Intel or Apple Silicon)
+- **Linux**: x86_64 or ARM64, and a C compiler. Homebrew refuses the installation without one. On Debian and Ubuntu, run `sudo apt install build-essential`
+- [Homebrew](https://brew.sh/)
+- Nginx, for example from `brew install nginx`
 
 ## Installation
 
-### Install Nginx UI
+1. Install Nginx UI. This also adds the `0xjacky/tools` tap and creates a default `app.ini`.
 
-```bash
-brew install 0xjacky/tools/nginx-ui
-```
+   ```bash
+   brew install 0xjacky/tools/nginx-ui
+   ```
 
-This command will:
-- Add the `0xjacky/tools` tap to your Homebrew
-- Download and install the latest stable version of Nginx UI
-- Set up the necessary dependencies
-- Create default configuration files and directories
+2. On macOS, [tell Nginx UI where Nginx is](#set-the-restart-command-for-nginx).
 
-### Verify Installation
+3. Start the service:
 
-After installation, you can verify that Nginx UI is installed correctly:
+   ```bash
+   brew services start nginx-ui
+   ```
 
-```bash
-nginx-ui --version
-```
+4. Read the install secret. It is valid for 10 minutes after the start:
+
+   ```bash
+   cat $(brew --prefix)/etc/nginx-ui/.install_secret
+   ```
+
+5. Open `http://localhost:9000` and [finish the install wizard](./getting-started#finish-the-install-wizard).
+
+To check the installed version, run `nginx-ui --version`.
 
 ## Service Management
 
-Nginx UI can be managed as a system service using Homebrew's service management features.
-
-### Start Service
-
-```bash
-# Start the service and enable it to start at boot
-brew services start nginx-ui
-
-# Or start the service for the current session only
-brew services run nginx-ui
-```
-
-### Stop Service
-
-```bash
-brew services stop nginx-ui
-```
-
-### Restart Service
-
-```bash
-brew services restart nginx-ui
-```
-
-### Check Service Status
-
-```bash
-brew services list | grep nginx-ui
-```
+| Action | Command |
+|---|---|
+| Start now and at every login | `brew services start nginx-ui` |
+| Start now only | `brew services run nginx-ui` |
+| Stop | `brew services stop nginx-ui` |
+| Restart | `brew services restart nginx-ui` |
+| Show the status and the log files | `brew services info nginx-ui` |
 
 ## Running Manually
 
-If you prefer to run Nginx UI manually instead of as a service:
+Stop the service first, then start Nginx UI with the same configuration:
 
 ```bash
-# Run in foreground
-nginx-ui
-
-# Run with custom config
-nginx-ui serve -config /path/to/your/app.ini
-
-# Run in background
-nohup nginx-ui serve &
+nginx-ui -config $(brew --prefix)/etc/nginx-ui/app.ini
 ```
+
+Without `-config`, Nginx UI uses `app.ini` in the current directory and creates it if it does not exist.
 
 ## Configuration
 
-The configuration file is automatically created during installation and located at:
+| Item | Path |
+|---|---|
+| Configuration file | `$(brew --prefix)/etc/nginx-ui/app.ini` |
+| Database, install secret and plugins | `$(brew --prefix)/etc/nginx-ui/` |
+| Logs | `$(brew --prefix)/var/log/nginx-ui.log`, `$(brew --prefix)/var/log/nginx-ui.err.log` |
 
-- **macOS (Apple Silicon)**: `/opt/homebrew/etc/nginx-ui/app.ini`
-- **macOS (Intel)**: `/usr/local/etc/nginx-ui/app.ini`
-- **Linux**: `/home/linuxbrew/.linuxbrew/etc/nginx-ui/app.ini`
+`brew --prefix` is `/opt/homebrew` on Apple Silicon, `/usr/local` on Intel and `/home/linuxbrew/.linuxbrew` on Linux.
 
-Data is stored in:
-- **macOS (Apple Silicon)**: `/opt/homebrew/var/nginx-ui/`
-- **macOS (Intel)**: `/usr/local/var/nginx-ui/`
-- **Linux**: `/home/linuxbrew/.linuxbrew/var/nginx-ui/`
+The default `app.ini` contains:
 
-The default configuration includes:
 ```ini
 [app]
 PageSize = 10
@@ -113,199 +83,58 @@ HTTPChallengePort = 9180
 StartCmd = login
 ```
 
-## Updating
+Restart the service after you change the file. All options are listed in the [settings reference](./config-server).
 
-### Update Nginx UI
+### Tell Nginx UI where Nginx is {#set-the-restart-command-for-nginx}
 
-```bash
-brew upgrade nginx-ui
+A Homebrew service does not see the programs in the Homebrew directory. Without the full path, Nginx UI does not find Nginx, and the system check in the install wizard shows red entries. macOS also lacks the program that Nginx UI uses to restart Nginx by default. Add this to `app.ini`, then restart Nginx UI:
+
+```ini
+[nginx]
+SbinPath   = /opt/homebrew/bin/nginx
+RestartCmd = /opt/homebrew/bin/brew services restart nginx
 ```
 
-### Update Homebrew and all packages
+These paths are for Apple Silicon. On other systems, replace `/opt/homebrew` with the output of `brew --prefix`.
+
+## Updating
 
 ```bash
-brew update && brew upgrade
+brew update
+brew upgrade nginx-ui
+brew services restart nginx-ui
 ```
 
 ## Uninstallation
 
-### Stop and Uninstall
-
 ```bash
-# Stop the service first
 brew services stop nginx-ui
-
-# Uninstall the package
 brew uninstall nginx-ui
+brew untap 0xjacky/tools   # optional
 ```
 
-### Remove the Tap (Optional)
-
-If you no longer need the tap:
-
-```bash
-brew untap 0xjacky/tools
-```
-
-### Remove Configuration and Data
+The configuration and the database stay on the disk. To delete them as well, remove the directories:
 
 ::: warning
-
-This will permanently delete all your configurations, sites, certificates, and data. Make sure to backup any important data before proceeding.
-
+This permanently deletes the settings, the users and the database of Nginx UI. The Nginx configuration is not affected. Back up what you need first.
 :::
 
 ```bash
-# macOS (Apple Silicon)
-sudo rm -rf /opt/homebrew/etc/nginx-ui/
-sudo rm -rf /opt/homebrew/var/nginx-ui/
-
-# macOS (Intel)
-sudo rm -rf /usr/local/etc/nginx-ui/
-sudo rm -rf /usr/local/var/nginx-ui/
-
-# Linux
-sudo rm -rf /home/linuxbrew/.linuxbrew/etc/nginx-ui/
-sudo rm -rf /home/linuxbrew/.linuxbrew/var/nginx-ui/
+rm -rf $(brew --prefix)/etc/nginx-ui $(brew --prefix)/var/nginx-ui
 ```
 
 ## Troubleshooting
 
-### Port Conflicts
+| Problem | Solution |
+|---|---|
+| The service does not start | Read the error log, or [run Nginx UI manually](#running-manually) to see the message |
+| Port `9000` or `9180` is in use | Find the program with `lsof -i :9000`, or change `Port` or `HTTPChallengePort` in `app.ini` |
+| `Permission denied` when you save or reload | The service runs as your user. This user needs write access to the Nginx configuration directory |
 
-If you encounter port conflicts (default port is 9000), you need to modify the configuration file:
-
-1. **Edit the configuration file:**
-   ```bash
-   # macOS (Apple Silicon)
-   sudo nano /opt/homebrew/etc/nginx-ui/app.ini
-
-   # macOS (Intel)
-   sudo nano /usr/local/etc/nginx-ui/app.ini
-
-   # Linux
-   sudo nano /home/linuxbrew/.linuxbrew/etc/nginx-ui/app.ini
-   ```
-
-2. **Change the port in the `[server]` section:**
-   ```ini
-   [server]
-   Host = 0.0.0.0
-   Port = 9001
-   RunMode = release
-   ```
-
-3. **Restart the service:**
-   ```bash
-   brew services restart nginx-ui
-   ```
-
-### Viewing Service Logs
-
-To troubleshoot service issues, you can view the logs using these commands:
-
-#### Homebrew Service Logs
-
-Nginx UI's Homebrew formula includes proper log configuration:
-
-```bash
-# View service status and log file paths
-brew services info nginx-ui
-
-# View standard output logs
-tail -f $(brew --prefix)/var/log/nginx-ui.log
-
-# View error logs
-tail -f $(brew --prefix)/var/log/nginx-ui.err.log
-
-# View both logs simultaneously
-tail -f $(brew --prefix)/var/log/nginx-ui.log $(brew --prefix)/var/log/nginx-ui.err.log
-```
-
-#### systemd Logs (Linux)
-
-For Linux systems using systemd:
-
-```bash
-# View service logs
-journalctl -u homebrew.mxcl.nginx-ui -f
-
-# View recent logs
-journalctl -u homebrew.mxcl.nginx-ui --since "1 hour ago"
-```
-
-#### Manual Debugging
-
-If you need to debug service issues, you can run manually to see output:
-
-```bash
-# Run in foreground to see all output
-nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini
-
-# Check if the service is running
-ps aux | grep nginx-ui
-```
-
-### Permission Issues
-
-If you encounter permission issues when managing Nginx configurations:
-
-1. Make sure your user has the necessary permissions to read/write Nginx configuration files
-2. You might need to run Nginx UI with elevated privileges for certain operations
-3. Check file permissions:
-   ```bash
-   # Check configuration file permissions
-   ls -la $(brew --prefix)/etc/nginx-ui/app.ini
-
-   # Check data directory permissions
-   ls -la $(brew --prefix)/var/nginx-ui/
-   ```
-
-### Service Won't Start
-
-If the service fails to start:
-
-1. **Check the service status:**
-   ```bash
-   brew services list | grep nginx-ui
-   ```
-
-2. **Verify the configuration file exists and is valid:**
-   ```bash
-   # Check if config file exists
-   ls -la $(brew --prefix)/etc/nginx-ui/app.ini
-
-   # Test configuration
-   nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini --help
-   ```
-
-3. **Try running manually to see error messages:**
-   ```bash
-   nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini
-   ```
-
-4. **Check for port conflicts:**
-   ```bash
-   # Check if port 9000 is already in use
-   lsof -i :9000
-
-   # Check if HTTP challenge port is in use
-   lsof -i :9180
-   ```
-
-## Getting Help
-
-If you encounter any issues:
-
-1. Check the [official documentation](https://nginxui.com)
-2. Search for existing issues on [GitHub](https://github.com/0xJacky/nginx-ui/issues)
-3. Create a new issue if your problem isn't already reported
+For other problems, see [Troubleshooting](./troubleshooting).
 
 ## Next Steps
 
-After installation, you can:
-
-1. Access the web interface at `http://localhost:9000`
-2. Complete the initial setup wizard
-3. Start configuring your Nginx sites
-4. Explore the [configuration guides](./config-server) for advanced setups
+- [Create your first site](./first-site)
+- [Nginx proxy example](./nginx-proxy-example)
+- [Back up and restore](./backup-restore)

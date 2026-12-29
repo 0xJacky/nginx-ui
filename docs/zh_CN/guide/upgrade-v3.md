@@ -1,6 +1,6 @@
 # 升级到 v3
 
-按原来的安装方式正常升级即可，其余迁移由 Nginx UI v3 在首次启动时完成。本页说明磁盘上的变化，以及无外网节点需要注意的事项。
+按原来的安装方式[正常升级](./upgrade)即可，其余迁移由 Nginx UI v3 在首次启动时完成。本页说明磁盘上的变化，以及无外网节点需要注意的事项。
 
 ## DNS-01 证书
 
@@ -14,7 +14,7 @@ DNS-01 证书使用的 DNS 服务商已从 Nginx UI 中移出，改由官方插�
 
 插件安装完成后，之前等待该插件的证书会立即续期。如果无法安装，Nginx UI 会发出通知，在插件安装之前 DNS-01 证书不会续期。
 
-DNS 凭证会保留，使用它们的证书无需确认即可继续续期。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值会在插件首次安装时复制到插件设置中。
+DNS 凭证会保留，使用它们的证书无需确认即可继续续期。[RecursiveNameservers](./config-cert#recursivenameservers) 的值会在插件首次安装时复制到插件设置中。
 
 ### 无外网的节点
 
@@ -28,7 +28,7 @@ nginx-ui plugin fetch com.nginxui.dns01 --platform linux-amd64
 
 ## 日志索引
 
-日志分析仍然内置在 Nginx UI 中。索引从 Bleve 改为列式存储，占用的磁盘空间小得多。如果开启了索引，v3 首次启动时会从索引目录（默认为 `app.ini` 同一目录下的 `log-index`）中删除旧的索引目录，并把所有日志重新索引到其中的 `logstore` 子目录。重建期间，搜索、仪表盘和地图的数据会逐步补全。详见 [Nginx Log](./config-nginx-log.md)。
+日志分析仍然内置在 Nginx UI 中。索引从 Bleve 改为列式存储，占用的磁盘空间小得多。如果开启了索引，v3 首次启动时会从索引目录（默认为 `app.ini` 同一目录下的 `log-index`）中删除旧的索引目录，并把所有日志重新索引到其中的 `logstore` 子目录。重建期间，搜索、仪表盘和地图的数据会逐步补全。详见 [Nginx Log](./config-nginx-log)。
 
 ## 插件目录
 
@@ -40,4 +40,4 @@ nginx-ui plugin fetch com.nginxui.dns01 --platform linux-amd64
 | Linux 安装脚本 | `/usr/local/etc/nginx-ui/plugins` |
 | 其他 | `app.ini` 所在目录下的 `plugins` |
 
-请把该目录与配置目录的其他内容一起保留。插件相关选项见 [Plugin](./config-plugin.md)。
+请把该目录与配置目录的其他内容一起保留。插件相关选项见 [Plugin](./config-plugin)。

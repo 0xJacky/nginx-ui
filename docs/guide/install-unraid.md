@@ -17,8 +17,9 @@ instance. The default host paths are:
 | `/mnt/user/appdata/nginx-ui/nginx` | `/etc/nginx` |
 | `/mnt/user/appdata/nginx-ui/www` | `/var/www` |
 
-Open `http://<unraid-address>:8080` after installation. The initial secret is
+Open `http://<unraid-address>:8080` after installation. The install secret is
 stored at `/mnt/user/appdata/nginx-ui/.install_secret` with the default mapping.
+Finish the setup within 10 minutes after the start of the container.
 Installed plugins, including the bundled DNS-01 plugin, are kept in
 `/mnt/user/appdata/nginx-ui/plugins`.
 
@@ -43,8 +44,8 @@ Before installing:
 
 The SWAG template mounts `/var/run/docker.sock` so Nginx UI can test, reload,
 and restart Nginx in the other container. Docker socket access is
-root-equivalent host access. Restrict Nginx UI access, use a strong installation
-secret, and never expose port `9000` directly to the internet.
+root-equivalent host access. Restrict access to Nginx UI, keep two-factor
+authentication on, and never expose port `9000` directly to the internet.
 
 ## PUID and PGID
 
@@ -52,3 +53,8 @@ The official Nginx UI image is not a LinuxServer image and does not consume
 `PUID` or `PGID`. The official templates intentionally omit both variables.
 Adding them does not change the container user and is not a fix for SWAG's Nginx
 configuration.
+
+## Related
+
+- [Getting started](./getting-started#finish-the-install-wizard)
+- [Container control](./config-nginx#container-control)

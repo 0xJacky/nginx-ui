@@ -1,10 +1,90 @@
+---
+outline: [2, 3]
+---
+
 # Access Lists
 
-An access list is a named, ordered set of `allow` and `deny` rules. Nginx UI writes each list to
-`nginx-ui/access/<identifier>.conf` below the Nginx configuration directory, and sites, streams and locations use it
-through a single `include`. Changing the list updates every site that uses it.
+An access list is a named, ordered set of `allow` and `deny` rules. Use one to open a site only to known addresses, or to
+keep some addresses out. Sites, streams and locations share a list, and changing it updates all of them.
 
-Manage lists on the **Access Lists** page, and choose one for a server or a location in the site editor.
+Nginx UI writes each list to `nginx-ui/access/<identifier>.conf` in the Nginx configuration directory. Sites use it
+through a single `include`.
+
+If your sites are behind a proxy or CDN, [configure the real client address](./protect-sites#behind-a-proxy-or-cdn)
+first. Otherwise Nginx compares the rules with the address of the proxy.
+
+## Create a list
+
+1. Open **Access Lists** and click **Create Access List**.
+2. Enter a **Name**. The **Identifier** is derived from it and names the file. You cannot change it later.
+3. Add **Rules** with **Allow**, **Deny** or **Use list**, and enter an address for each. Drag a rule to change its
+   place.
+4. Choose what happens to **Everything else**: **Deny (403)** or **Allow**.
+5. Check the **File Preview** and click **Save**.
+
+Nginx checks the rules from top to bottom, and the first match decides.
+
+| Rule | Value |
+| --- | --- |
+| **Allow**, **Deny** | An IPv4 or IPv6 address, a network such as `192.0.2.0/24`, `all`, or `unix:` for connections over a Unix socket. |
+| **Use list** | Another access list. Its rules are inserted at this place. Its own **Everything else** is not used. |
+
+A list has at most 1000 rules. Lists cannot refer to each other in a circle.
+
+For example, to let only an office network in, add **Allow** `203.0.113.0/24` and set **Everything else** to
+**Deny (403)**. To block a single network, add **Deny** `198.51.100.0/24` and set **Everything else** to **Allow**.
+
+## Use a list for a site or stream
+
+1. Open the site or stream in the editor.
+2. In the basic mode, find **Access Control** in the server and choose the list. In the advanced mode, use
+   **Access Control** in the **Basic** tab of the side panel, which sets every server of the file.
+3. Save the site or stream.
+
+**Public** removes the list again.
+
+A location of a site has its own **Access** setting:
+
+| Choice | Effect |
+| --- | --- |
+| **Inherit from server** | The list of the server applies. |
+| **Public** | Everyone can reach the location, whatever the server says. |
+| A list | Only this list applies. It replaces the list of the server. |
+
+When a server uses a list, the location of the ACME challenge (`/.well-known/acme-challenge`) stays public, so that
+certificates can still be renewed. **Restrict anyway** removes this exception. Renewals over HTTP-01 then fail.
+
+### Set access for several sites at once
+
+1. Open **Sites List** or **Manage Streams** and select the entries.
+2. Click **Access**.
+3. Choose a list or **Public** and click **Apply**.
+
+The choice applies to every server block of the selected entries. Locations with their own setting keep it. Entries that
+could not be changed are listed with the reason.
+
+## Change or delete a list
+
+**Edit** opens the list. **Used By** in the editor shows the lists, sites and streams that use it. When you save a list
+that is in use, Nginx UI tests the configuration and reloads Nginx. If Nginx rejects it, the previous rules stay in
+place.
+
+A list can only be deleted when nothing uses it. Switch the sites, streams and lists under **Used By** to another list
+first.
+
+When a site or stream is synchronized to other nodes, the lists it uses are copied along. Later changes to a list are
+sent to the same nodes.
+
+## Warnings
+
+A warning does not keep you from saving, but the list may not do what you want:
+
+| Warning | Meaning |
+| --- | --- |
+| Rule *n* matches every address | The rules below it never apply. Move it to the end or remove it. |
+| Rule *n* sets bits below the prefix | `192.0.2.1/24` is read as `192.0.2.0/24`. |
+| This list allows every address | It has no **Deny** rule, and **Everything else** is **Allow**. |
+| This list has no rules | Only **Everything else** applies. |
 
 ## Update a list through the API
 
@@ -50,3 +130,18 @@ A rejected update answers with an error and leaves the previous rules in place.
 reload fails because another part of the configuration was broken in the meantime, the list stays stored,
 `reload_error` holds the reason, Nginx UI sends a notification, and it tries again every minute. Pending updates survive a
 restart of Nginx UI.
+
+## Troubleshooting
+
+| Problem | Cause and solution |
+| --- | --- |
+| The editor shows **Custom rules** and the choice is locked | The server or location has `allow` or `deny` directives that Nginx UI did not write. Remove them from the directives first. |
+| Everyone gets `403`, or nobody is blocked | Nginx sees the address of a proxy. See [Behind a proxy or CDN](./protect-sites#behind-a-proxy-or-cdn). |
+| Saving fails with an Nginx test error | Nginx rejected the whole configuration, possibly because of another file. The message contains the output of `nginx -t`. |
+| A list is marked **Reload pending** | An API client asked to [share reloads](#share-one-reload-between-frequent-updates). Hover over the mark for the time of the reload. |
+
+## Related
+
+- [Choose a protection](./protect-sites)
+- [Blocklists](./blocklists)
+- [Password files](./basic-auth)

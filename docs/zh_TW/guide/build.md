@@ -9,7 +9,7 @@
 - Bun 版本 1.4.3（由 `package.json` 固定）
 - Node.js 版本 21 或更新（用於下方的 `npx browserslist` 命令）
 
-你需要在建構專案之前執行以下命令更新瀏覽器列表資料庫。
+您需要在建構專案之前執行以下命令更新瀏覽器列表資料庫。
   ```shell
   npx browserslist@latest --update-db
   ```
