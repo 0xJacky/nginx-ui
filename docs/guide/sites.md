@@ -124,10 +124,8 @@ the error. Nginx keeps running with the previous configuration. The test always
 covers the whole Nginx configuration, so an error in another file also stops the
 save.
 
-::: warning
-When a save fails in **Advance Mode**, the editor loads the saved file again and
-your changes are gone. Copy the text before you save a larger change.
-:::
+When a save fails, the file keeps its previous content and the editor keeps your
+changes. Correct them and save again.
 
 Some directives, such as the njs and Perl ones, need an extra confirmation. See
 [Restricted directives](./configs#restricted-directives).

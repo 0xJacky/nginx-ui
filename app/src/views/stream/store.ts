@@ -112,10 +112,11 @@ export const useStreamEditorStore = defineStore('streamEditor', () => {
     }
     catch (error) {
       // A dismissed confirmation left the file untouched and was explained
-      // by its own dialog, so the editor keeps the content as it is instead
-      // of reporting a parse error and reloading from disk.
+      // by its own dialog, so it is not reported as a parse error. Either way
+      // the editor keeps what the operator wrote: the file still holds the
+      // previous version, and loading it would discard the changes.
       if (!isRestrictedDirectivesNotApplied(error))
-        handleParseError(error as { error?: string, message: string })
+        showParseError(error as { error?: string, message: string })
       // The caller must not report success or test the configuration.
       throw error
     }
@@ -124,10 +125,15 @@ export const useStreamEditorStore = defineStore('streamEditor', () => {
     }
   }
 
-  function handleParseError(e: { error?: string, message: string }) {
+  function showParseError(e: { error?: string, message: string }) {
     console.error(e)
     parseErrorStatus.value = true
     parseErrorMessage.value = e.message
+  }
+
+  // For a file that could not be loaded: shows its text next to the error.
+  function handleParseError(e: { error?: string, message: string }) {
+    showParseError(e)
     const target = name.value
     config.getItem(`streams-available/${encodeURIComponent(target)}`).then(r => {
       // Another stream may have taken over the store while this was in flight.
