@@ -1,7 +1,10 @@
 # Install Script
 
-This shell script currently only supports Linux systems. If you are using another operating system,
-please refer to the [quick start](./getting-started) guide for manual installation or use Docker.
+This script installs Nginx UI as a service on Linux and manages the Nginx on the same machine. On other systems, choose
+another method in [Getting started](./getting-started#installation).
+
+Run the script as `root`. OpenWrt does not have `bash`: run `apk add bash curl` first. It supports systemd, OpenRC, OpenWrt and init.d, and systems with `apt`, `dnf`, `yum`, `zypper`,
+`pacman`, `opkg` or `apk`.
 
 ## Install or Upgrade
 
@@ -22,7 +25,7 @@ install.sh install [OPTIONS]
 | `-l, --local <file>`  | Install Nginx UI from a local file (`string`)                                                                   |
 | `-p, --proxy <url>`   | Download through a proxy server (`string`)<br/>e.g., `-p http://127.0.0.1:8118` or `-p socks5://127.0.0.1:1080` |
 | `-r, --reverse-proxy` | Download through a reverse proxy server (`string`)<br/>e.g., `-r https://cloud.nginxui.com/`                          |
-| `-c, --channel <channel>` | Specify the version channel (`string`)<br/>Available channels: `stable` (default), `prerelease`, `dev`
+| `-c, --channel <channel>` | Specify the version channel (`string`)<br/>Available channels: `stable` (default), `prerelease`, `dev` |
 
 #### Version Channels
 
@@ -53,16 +56,34 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel de
 
 :::
 
-The default listening port is `9000`, and the default HTTP Challenge port is `9180`.
-If there is a port conflict, please modify `/usr/local/etc/nginx-ui/app.ini` manually,
-then use `systemctl restart nginx-ui` to restart the Nginx UI service.
-For more information, please check [reference for config](./config-server).
+### Files
 
-After the service starts for the first time, the script prints a one-time install secret for the web setup.
-If you miss the terminal output, read the hidden file `.install_secret` in the config directory.
-By default, this file is located at `/usr/local/etc/nginx-ui/.install_secret`.
-If you override `DATA_PATH`, read `$DATA_PATH/.install_secret` instead.
+| Item | Path | On OpenWrt |
+|---|---|---|
+| Executable | `/usr/local/bin/nginx-ui` | `/usr/bin/nginx-ui` |
+| `app.ini`, database, install secret and plugins | `/usr/local/etc/nginx-ui/` | `/etc/nginx-ui/` |
 
+An update keeps the existing `app.ini` and the database.
+
+You can choose another directory with the environment variable `DATA_PATH`. The service files start Nginx UI with the
+default path, so change the path in the service file as well.
+
+### After the installation
+
+1. Copy the install secret that the script prints at the end. If you miss it, read it from the file. It is valid for 10
+   minutes after the start:
+
+   ```shell
+   cat /usr/local/etc/nginx-ui/.install_secret
+   ```
+
+2. Open `http://<your_server_ip>:9000` and [finish the install wizard](./getting-started#finish-the-install-wizard).
+
+If port `9000`, or port `9180` for HTTP-01 certificates, is in use, change `Port` in the `[server]` section or
+`HTTPChallengePort` in the `[cert]` section of `app.ini` and restart the service. All options are listed in the
+[settings reference](./config-server).
+
+If systemd manages Nginx, also set [`RestartCmd`](./config-nginx#restartcmd) to `systemctl restart nginx`.
 
 ## Remove
 

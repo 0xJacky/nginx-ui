@@ -34,9 +34,9 @@ installation.
 Run the following commands as root on OpenWrt 25.12 or newer:
 
 ```shell
-install -d -m 0755 /etc/apk/keys /etc/apk/repositories.d
+mkdir -p /etc/apk/keys /etc/apk/repositories.d
 wget -O /etc/apk/keys/nginx-ui.pem https://cloud.nginxui.com/openwrt/public-key.pem
-arch="$(apk --print-arch)"
+arch="$(. /etc/openwrt_release; echo "$DISTRIB_ARCH")"
 echo "https://cloud.nginxui.com/openwrt/25.12/${arch}/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
 apk update
 apk add nginx-ui

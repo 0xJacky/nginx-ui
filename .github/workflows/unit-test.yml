@@ -147,7 +147,7 @@ jobs:
       - name: Test purge paths with spaces
         run: bash tests/purge_spaces_test.sh
 
-      - name: Verify OpenWrt SDK mirror
+      - name: Verify OpenWrt SDK downloads
         env:
           OPENWRT_VERSION: 25.12.5
         run: |
@@ -162,12 +162,21 @@ jobs:
           )
           checksum_file="$(mktemp)"
           trap 'rm -f "$checksum_file"' EXIT
+          # The release build takes either host. The mirror comes second here: it
+          # answers 401 since 2026-12-29, and retrying that takes a while.
+          fetch() {
+            local host
+            for host in downloads.openwrt.org mirror-03.infra.openwrt.org; do
+              if curl --retry 3 --retry-all-errors --retry-delay 2 \
+                -fsSL "$@" "https://${host}/releases/${OPENWRT_VERSION}/targets/${path}"; then
+                return 0
+              fi
+            done
+            return 1
+          }
           for target in "${targets[@]}"; do
-            base_url="https://mirror-03.infra.openwrt.org/releases/${OPENWRT_VERSION}/targets/${target}"
-            curl --retry 3 --retry-all-errors --retry-delay 2 \
-              -fsSLo "$checksum_file" "${base_url}/sha256sums"
+            path="${target}/sha256sums" fetch -o "$checksum_file"
             sdk_filename="$(awk '$2 ~ /^\*?openwrt-sdk-.*\.Linux-x86_64\.tar\.zst$/ {sub(/^\*/, "", $2); print $2; exit}' "$checksum_file")"
             test -n "$sdk_filename"
-            curl --retry 3 --retry-all-errors --retry-delay 2 \
-              -fsSILo /dev/null "${base_url}/${sdk_filename}"
+            path="${target}/${sdk_filename}" fetch -I -o /dev/null
           done

@@ -58,26 +58,42 @@ Nginx UI 是一個全新的 Nginx 網路管理介面，目的是簡化 Nginx 伺
 日誌、設定檔案的自動測試和過載、網路終端、深色模式和自適應網頁設計等功能。Nginx UI 採用 Go 和 Vue 建構，確保在管理 Nginx
 伺服器時提供無縫高效的體驗。
 
-## 我們的團隊
+## 從哪裡開始
 
-<VPTeamMembers size="small" :members="members" />
+依照您要做的事情找到對應的指南：
+
+| 我想要 | 指南 |
+| --- | --- |
+| 安裝 Nginx UI 並完成初始化 | [即刻開始](./getting-started) |
+| 讓第一個網站以 HTTPS 上線 | [建立第一個網站](./first-site) |
+| 管理網站、TCP/UDP Stream 和設定檔案 | [網站](./sites)、[Stream](./streams)、[設定檔案](./configs) |
+| 在多台伺服器之間做負載平衡 | [Upstream 群組](./upstreams) |
+| 簽發、匯入和續期憑證 | [憑證](./certificates) |
+| 管理 DNS 記錄和動態 DNS | [DNS 與 DDNS](./dns) |
+| 限制誰可以存取網站 | [保護網站](./protect-sites) |
+| 查看伺服器、網站和流量狀況 | [儀錶板](./dashboard)、[Nginx 日誌](./logs)、[流量情報](./traffic-inspection) |
+| 發生故障時收到訊息 | [通知](./notifications) |
+| 新增使用者、單一登入和多重要素驗證 | [使用者與登入](./users) |
+| 管理多台伺服器 | [節點與命名空間](./nodes-and-namespaces) |
+| 備份、遷移或升級 | [備份與還原](./backup-restore)、[升級 Nginx UI](./upgrade) |
+| 用外掛擴充功能 | [使用外掛](./plugins) |
+| 透過指令碼或 AI 代理自動化操作 | [命令列工具](./cli)、[Ingress API](./ingress)、[MCP](./mcp) |
+| 解決問題 | [疑難排解](./troubleshooting) |
 
 ## 特色
 
-- 線上檢視伺服器 CPU、記憶體、系統負載、磁碟使用率等指標
-- 設定修改後會自動備份，可以對比任意版本或恢復到任意版本
-- 支援鏡像操作到多個叢集節點，輕鬆管理多伺服器環境
-- 匯出加密的 Nginx/NginxUI 設定，方便快速部署和恢復到新環境
-- 增強版線上 ChatGPT 助手，支援多種模型，包括顯示 Deepseek-R1 的思考鏈，幫助您更好地理解和最佳化設定
-- 一鍵申請和自動續簽 Let's encrypt 憑證
-- 線上編輯 Nginx 配置檔案，編輯器支援 **大模型代碼補全** 和 Nginx 配置語法突顯
-- 線上檢視 Nginx 日誌，支援索引搜尋、流量面板和訪客地圖
-- 外掛系統：可以從外掛市集、上傳的檔案或離線目錄安裝帶簽章的外掛，例如提供憑證 DNS 服務商的官方 DNS-01 外掛
-- 使用 Go 和 Vue 開發，發行版本為單個可執行檔案
-- 儲存設定後自動測試設定檔案並過載 Nginx
-- 基於網頁瀏覽器的高階命令列終端
-- 支援暗黑模式
-- 自適應網頁設計
+- 用區塊編輯器編輯網站，也可以用支援語法突顯和大型語言模型程式碼補全的程式碼編輯器。
+- 修改後自動測試設定並重新載入 Nginx。歷史版本會保留，可以比較和還原。
+- 簽發 Let's Encrypt 憑證並自動續期。
+- 查看 CPU、記憶體、負載、磁碟和網路及其歷史資料，以及網站和上游伺服器的狀態。
+- 依索引搜尋 Nginx 日誌，並透過流量面板和訪客地圖了解存取情況。
+- 為使用者指派管理員或唯讀角色，並用多重要素驗證、Passkey 和單一登入保護帳號。
+- 把操作同步到多個節點。
+- 匯出加密的 Nginx 和 Nginx UI 設定備份。
+- 使用您選擇的模型服務商，向 AI 助手詢問設定問題。
+- 從外掛市集、上傳的檔案或離線目錄安裝帶簽章的外掛。
+- 提供網頁終端、深色模式和響應式版面。
+- 使用 Go 和 Vue 開發，以單一可執行檔發佈。
 
 ## 可用作業系統
 
@@ -103,16 +119,6 @@ Nginx UI 可在以下作業系統中使用：
 
 此外，感謝熱心的社群貢獻更多語言支援，歡迎參閱[翻譯指南](./dev-translate)參與翻譯，共同打造更完善的多語言體驗！
 
-## 建構基於
+## 我們的團隊
 
-- [The Go Programming Language](https://go.dev)
-- [Gin Web Framework](https://gin-gonic.com)
-- [GORM](http://gorm.io)
-- [Vue 3](https://v3.vuejs.org)
-- [Vite](https://vitejs.dev)
-- [TypeScript](https://www.typescriptlang.org/)
-- [Ant Design Vue](https://antdv.com)
-- [vue3-gettext](https://github.com/jshmrtn/vue3-gettext)
-- [vue3-ace-editor](https://github.com/CarterLi/vue3-ace-editor)
-- [Gonginx](https://github.com/tufanbarisyildirim/gonginx)
-- [lego](https://github.com/go-acme/lego)
+<VPTeamMembers size="small" :members="members" />

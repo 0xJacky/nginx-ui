@@ -28,7 +28,7 @@ macOS 应使用运行 `brew services` 的现有登录用户，不要创建单独
 
 ## 步骤 2：SSH 目标——通过 Nginx UI 生成密钥对
 
-打开**偏好设置 → Nginx → Nginx 控制模式 → 编辑**，选择**通过 SSH 管理宿主机**，再点击**打开 SSH 配置向导**。修改控制模式需要已验证的两步验证会话。
+打开 **偏好设置** > **Nginx** > **Nginx 控制模式** > **编辑**，选择**宿主机（通过 SSH）**，再点击**打开 SSH 配置向导**。修改控制模式需要已验证的两步验证会话。
 
 向导包含五个步骤：**SSH 目标**、**信任与测试**、**检测平台**、**访问与安装**、**验证**。下面的步骤按同样的顺序展开。
 
@@ -37,8 +37,8 @@ macOS 应使用运行 `brew services` 的现有登录用户，不要创建单独
 | 来源 | 行为 |
 | --- | --- |
 | **生成** | Nginx UI 在托管路径 `/etc/nginx-ui/host_key` 生成 ed25519 密钥对。 |
-| **使用已有路径** | Nginx UI 读取容器内你指定路径上已存在的私钥。 |
-| **粘贴或上传** | 你粘贴私钥内容或选择文件，Nginx UI 以 0600 权限存放到托管路径。 |
+| **现有路径** | Nginx UI 读取容器内您指定路径上已存在的私钥。 |
+| **粘贴或上传** | 您粘贴私钥内容或选择文件，Nginx UI 以 0600 权限存放到托管路径。 |
 
 所选来源会保存为 `host_key_source` 设置。不支持加密的私钥。
 
@@ -107,7 +107,7 @@ ssh-keyscan -p 22 host.docker.internal
 
 在**检测平台**步骤中选择服务管理器（**Linux（systemd）**或 **macOS（Homebrew）**）。向导会通过 SSH 执行 `nginx -V`，并填入 nginx 可执行文件、配置、日志和 PID 路径。
 
-每个路径字段会标记为**自动检测**（与宿主机上报值一致）或**手动覆盖**（被你改过）。手动覆盖的字段会显示检测值以及**恢复检测值**操作。修改 nginx 可执行文件路径后，可点击**根据该可执行文件重新检测路径**，重新执行 `nginx -V` 并刷新配置、日志和 PID 路径。
+每个路径字段会标记为**自动检测**（与宿主机上报值一致）或**手动覆盖**（被您改过）。手动覆盖的字段会显示检测值以及**恢复为检测到的值**操作。修改 nginx 可执行文件路径后，可点击**根据此可执行文件重新检测路径**，重新执行 `nginx -V` 并刷新配置、日志和 PID 路径。
 
 nginx 可执行文件路径会保存为 `sbin_path`。如果留空，Nginx UI 会回退到服务管理器的默认值（systemd 为 `/usr/sbin/nginx`，launchd 为 `/opt/homebrew/opt/nginx/bin/nginx`），并在保存配置时写入该默认值。下一步生成的 sudoers 允许列表会精确匹配这个解析后的路径。
 
@@ -185,7 +185,7 @@ docker compose up -d --force-recreate nginx-ui
 - ✓ ssh_connect: 通过 SSH 执行 echo ok 成功
 - ✓ nginx_test: 配置文件检查通过
 
-平台和权限检查属于**访问与安装**步骤中的**配置检查**，应用片段后你已经运行过：
+平台和权限检查属于**访问与安装**步骤中的**配置检查**，应用片段后您已经运行过：
 
 - ✓ host_platform: Linux host matches systemd
 - ✓ systemctl_is_active: 运行中
@@ -229,13 +229,13 @@ macOS 上，`host_platform` 会报告 Darwin，`launchctl_service_loaded` 取代
 2. 重新扫描主机密钥。
 3. 比对向导显示的旧指纹和新指纹。
 4. 在宿主机上或通过服务商控制面板验证新指纹。
-5. 勾选确认框，然后点击**替换已信任密钥**。
+5. 勾选确认框，然后点击**替换受信任的密钥**。
 
 仅在确认不再使用对应 `known_hosts` 条目后，才使用**高级清理**清理。
 :::
 
 ::: warning `same_host` 警告 "remote host detected"
-您的 `host_address` 解析到了不同的机器。SSH 模式**不支持**跨主机使用；请参阅 [使用集群节点管理多主机 Nginx](manage-multi-host-nginx-with-cluster.md)。
+您的 `host_address` 解析到了不同的机器。SSH 模式**不支持**跨主机使用；请参阅 [使用集群节点管理多主机 Nginx](./manage-multi-host-nginx-with-cluster)。
 :::
 
 ## CLI 参考
@@ -271,5 +271,5 @@ nginx-ui host-setup test
 
 ## 相关文档
 
-- [Nginx 配置参考](config-nginx.md#通过-ssh-控制宿主机-nginx)
-- [使用集群节点管理多主机 Nginx](manage-multi-host-nginx-with-cluster.md)
+- [Nginx 配置参考](./config-nginx#host-ssh-control)
+- [使用集群节点管理多主机 Nginx](./manage-multi-host-nginx-with-cluster)

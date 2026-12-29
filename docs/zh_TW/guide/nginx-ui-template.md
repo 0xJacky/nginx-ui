@@ -1,49 +1,49 @@
 # 設定範本
 
-Nginx UI Template 提供了一種開箱即用的設定範本機制。在 NgxConfigEditor 中，我們設計了一個視覺化介面，使使用者能夠方便地將範本中的設定插入到目前的設定檔中。
-在本指南中，我們將介紹這種設定範本的文件格式和語法規則。
-設定範本文件儲存在 `template/block` 目錄中，我們歡迎並期待您透過提交 [PR](https://github.com/0xJacky/nginx-ui/pulls) 的形式分享您編寫的設定範本。
+Nginx UI 內附一組設定範本，您可以在網站編輯器的 **配置模板** 分頁中把它們插入網站。本頁介紹範本的檔案格式。
 
-::: tip
-請注意，每次修改或新增設定檔後，需要重新編譯後端以生效。
+內建範本存放在原始碼的 `template/block` 目錄中。歡迎提交 [PR](https://github.com/0xJacky/nginx-ui/pulls) 分享您撰寫的範本。
+
+::: tip 提示
+內建範本會編譯到 Nginx UI 中，因此修改或新增範本後需要重新編譯後端。要為正在執行的執行個體新增範本，請改為建立[片段](./snippets)。片段使用相同的格式，只是檔案標頭寫成註解。
 :::
 
-## 文件格式
+## 檔案格式 {#file-format}
 
-Nginx UI Template 文件由兩部分組成：文件頭部以及具體的 Nginx 設定。
+範本是一個 `.conf` 檔案，由檔案標頭、選用的[自訂部分](#custom-section)和 Nginx 設定組成。
 
-以下是一個關於反向代理的設定範本，我們將以此範本為基礎向您介紹 Nginx UI Template 的文件格式及相關語法。
+下面的範例是內建反向代理範本的精簡版本。
 
 ```nginx configuration
 # Nginx UI Template Start
 name = "Reverse Proxy"
 author = "@0xJacky"
-description = { en = "Reverse Proxy Config", zh_CN = "反向代理設定"}
+description = { en = "Reverse Proxy Config", zh_CN = "反向代理配置"}
 
 [variables.enableWebSocket]
 type = "boolean"
-name = { en = "Enable WebSocket", zh_CN = "啟用 WebSocket"}
+name = { en = "Enable WebSocket", zh_CN = "启用 WebSocket"}
 value = true
 
 [variables.clientMaxBodySize]
 type = "string"
-name = { en = "Client Max Body Size", zh_CN = "客戶端最大請求內容大小"}
+name = { en = "Client Max Body Size", zh_CN = "客户端最大请求内容大小"}
 value = "1000m"
 
 [variables.scheme]
 type = "select"
-name = { en = "Scheme", zh_CN = "協議"}
+name = { en = "Scheme", zh_CN = "协议"}
 value = "http"
 mask = { http = { en = "HTTP" }, https = { en = "HTTPS" } }
 
 [variables.host]
 type = "string"
-name = { en = "Host", zh_CN = "主機"}
+name = { en = "Host", zh_CN = "主机"}
 value = "127.0.0.1"
 
 [variables.port]
 type = "string"
-name = { en = "Port", zh_CN = "連接埠"}
+name = { en = "Port", zh_CN = "端口"}
 value = 9000
 # Nginx UI Template End
 
@@ -74,17 +74,16 @@ location / {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $http_host;
 
         proxy_pass {{ .scheme }}://{{ .host }}:{{ .port }}/;
  }
 ```
 
-## 文件頭部
+## 檔案標頭 {#file-header}
 
-文件頭部應包含在 `# Nginx UI Template Start` 和 `# Nginx UI Template End` 之間，並遵循 toml 語法。
+檔案的第一行必須是 `# Nginx UI Template Start`。檔案標頭到 `# Nginx UI Template End` 結束，使用 TOML 語法。
 
-文件頭部包含以下欄位：
+檔案標頭包含以下欄位：
 
 |           欄位           |                    描述                    |             類型              | 必要 |
 |:----------------------:|:----------------------------------------:|:---------------------------:|:--:|
@@ -102,41 +101,41 @@ location / {
 # Nginx UI Template Start
 name = "Reverse Proxy"
 author = "@0xJacky"
-description = { en = "Reverse Proxy Config", zh_CN = "反向代理設定"}
+description = { en = "Reverse Proxy Config", zh_CN = "反向代理配置"}
 
 [variables.enableWebSocket]
 type = "boolean"
-name = { en = "Enable WebSocket", zh_CN = "啟用 WebSocket"}
+name = { en = "Enable WebSocket", zh_CN = "启用 WebSocket"}
 value = true
 
 [variables.clientMaxBodySize]
 type = "string"
-name = { en = "Client Max Body Size", zh_CN = "客戶端最大請求內容大小"}
+name = { en = "Client Max Body Size", zh_CN = "客户端最大请求内容大小"}
 value = "1000m"
 
 [variables.scheme]
 type = "select"
-name = { en = "Scheme", zh_CN = "協議"}
+name = { en = "Scheme", zh_CN = "协议"}
 value = "http"
 mask = { http = { en = "HTTP" }, https = { en = "HTTPS" } }
 
 [variables.host]
 type = "string"
-name = { en = "Host", zh_CN = "主機"}
+name = { en = "Host", zh_CN = "主机"}
 value = "127.0.0.1"
 
 [variables.port]
 type = "string"
-name = { en = "Port", zh_CN = "連接埠"}
+name = { en = "Port", zh_CN = "端口"}
 value = 9000
 # Nginx UI Template End
 ```
 
-其中，名稱、作者及描述將會以摘要的形式在設定列表中顯示。
+範本列表會顯示名稱、作者和描述。
 
 ![設定列表](/assets/nginx-ui-template/zh_TW/config-template-list.png)
 
-當您點選「檢視」按鈕，介面會顯示一個對話框，如下圖所示。
+點選 **檢視** 會開啟包含變數的對話框：
 
 <img src="/assets/nginx-ui-template/zh_TW/config-ui.png" width="350px" title="設定 Modal" />
 
@@ -148,12 +147,18 @@ value = 9000
 | `string`  |  輸入框   |
 | `select`  |  選擇框   |
 
+## 自訂部分 {#custom-section}
 
-## Nginx 設定
-Nginx 設定應該在文件頭部之後提供，這部分將使用 Go 的 `text/template` 涵式庫進行解析。這個涵式庫提供了強大的範本生成能力，包括條件判斷、迴圈以及複雜的文字處理等。
+`# Nginx UI Custom Start` 和 `# Nginx UI Custom End` 之間的內容位於 `server` 區塊之外，例如 `map`。Nginx UI 會把它們加入網站編輯器的 **自訂** 中。這一部分是選用的，可以使用檔案標頭中的變數。
+
+## Nginx 設定 {#nginx-configuration}
+
+Nginx 設定應該在檔案標頭之後提供，這部分將使用 Go 的 `text/template` 函式庫進行解析。這個函式庫提供了強大的範本產生能力，包括條件判斷、迴圈以及複雜的文字處理等。
 具體語法可以參考 [Go 文件](https://pkg.go.dev/text/template)。
 
-在頭部中定義的變數可以在這部分中使用，如 `.NoneReferer` 和 `.AllowReferers`。請注意，需要預先在頭部定義變數，才能在這部分中使用。
+在標頭中定義的變數可以在這部分中使用，如 `.scheme`、`.host` 和 `.port`。使用變數之前，需要先在標頭中定義。
+
+這些設定會插入 `server` 區塊。其中的 `location` 區塊進入 **Locations**，其他指令進入 **指令**。
 
 範例如下：
 
@@ -172,24 +177,25 @@ location / {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $http_host;
-        proxy_set_header Forwarded $proxy_add_forwarded;
 
         proxy_pass {{ .scheme }}://{{ .host }}:{{ .port }}/;
  }
 ```
 
-當使用者修改前端的表單後，系統將會根據使用者的輸入和設定範本自動生成新的設定內容。
+在對話框中修改變數的值時，Nginx UI 會重新渲染範本。
 
-除了範本頭部定義的變數，我們還提供了巨集定義的變數，如下表所示：
+所有範本還可以使用以下變數，無需在標頭中定義：
 
 |    變數名     |           描述            |
 |:----------:|:-----------------------:|
-|  HTTPPORT  |     Nginx UI 監聽的連接埠      |
+|  HTTPPORT  |     Nginx UI 設定的 TCP 連接埠      |
 | UNIXSOCKET | Nginx UI 的 Unix 通訊端路徑，使用 TCP 時為空 |
 | NGINXUIUPSTREAM | 指向本機 Nginx UI 的完整 `proxy_pass` 目標，例如 `http://127.0.0.1:9000` 或 `https://unix:/run/nginx-ui/nginx-ui.sock:` |
 | HTTP01PORT | 用於 HTTP01 Challenge 的連接埠 |
 | ACCESSLOG | Nginx 的預設存取日誌，例如 `/var/log/nginx/access.log` |
 | UNIQUEID | 每次渲染範本時都不同的八位十六進位數，用於必須唯一的名稱，例如 `log_format` |
 
-上述變數可以直接在設定部分使用，無需在頭部定義。
+## 相關內容 {#related}
+
+- [片段](./snippets)
+- [網站](./sites#templates-and-snippets)

@@ -1,71 +1,152 @@
 # Server
 
-Nginx UI 配置的服务端部分涉及控制 Nginx UI 服务器的各种设置。在页面中，我们将讨论可用的选项、它们的默认值以及它们的目的。
+`app.ini` 的 `[server]` 分区用于设置 Nginx UI 服务器的地址、协议和各项限制。
+
+**偏好设置** > **服务器** 会显示这些设置，您可以在那里修改 HTTPS、HTTP/2、HTTP/3 和证书。其他选项请在 `app.ini` 中或通过[环境变量](./env#server)设置，然后重启 Nginx UI。
 
 ## Host
-- 类型: `string`
-- 版本: `>= v2.0.0-beta.37`
-- Default：`0.0.0.0`
+- 类型：`string`
+- 版本：`>= v2.0.0-beta.37`
+- 默认值：空，表示监听所有网络接口
+- 示例：`127.0.0.1`
 
-Nginx UI 服务器监听的主机名。此选项用于配置 Nginx UI 服务器监听传入 HTTP 请求的主机名。 更改默认主机名可能有助于提升安全性。
+Nginx UI 监听的地址。如果只允许同一台机器上的反向代理访问 Nginx UI，请设为 `127.0.0.1`。
 
 ## Port
-- Type: `uint`
-- 版本: `>= v2.0.0-beta.37`
+- 类型：`uint`
+- 版本：`>= v2.0.0-beta.37`
 - 默认值：`9000`
 
-此选项用于配置 Nginx UI 服务器监听传入 HTTP 请求的端口。更改默认端口对于避免端口冲突或增强安全性可能很有用。
+Nginx UI 监听的端口。如果端口已被其他服务占用，请修改此选项。
+
+## Unix 域套接字 {#unix-domain-socket}
+
+如需只监听 Unix 域套接字而不监听 TCP，请在 **`[listener]` 分区**中设置 `UnixSocket`。该选项自 v2.7.0 起可用。
+
+```ini
+[listener]
+UnixSocket = /run/nginx-ui/nginx-ui.sock
+```
+
+对应的环境变量为 `NGINX_UI_LISTENER_UNIX_SOCKET`。
+
+- 留空（默认）时，继续使用 `[server]` 分区的 `Host` 和 `Port`。
+- 设置其他值时会替换 TCP 监听。该值必须是绝对路径，且只能包含字母、数字和 `/ . _ - + @ ~`，因为 Nginx UI 会把它写入生成的 Nginx 配置。
+- Windows 不支持 Unix 套接字，`EnableH3` 需要 UDP，也不能与它同时使用。配置了套接字时，设置页面会拒绝启用 HTTP/3。
+- `EnableHTTPS` 对套接字同样有效。此时内置的 Nginx UI 模板和维护配置会使用 `https://unix:`。
+
+### SocketMode
+
+- 类型：`string`
+- 默认值：`0666`
+
+套接字的八进制权限（环境变量 `NGINX_UI_LISTENER_SOCKET_MODE`）。客户端需要写权限才能连接，而反向代理通常以其他用户（例如 `nginx`）运行，因此默认允许所有用户连接。如需限制访问，请设置更严格的权限，例如 `0660`，并限制上级目录的属主和权限。
+
+启动 Nginx UI 之前请先创建上级目录。使用 systemd 时，可以由 `RuntimeDirectory=nginx-ui` 管理。启动时，Nginx UI 会删除异常退出后残留的套接字文件；如果套接字仍在使用中，或该路径是普通文件，Nginx UI 将无法启动。
+
+平滑重启期间套接字保持打开。如需修改套接字路径，或在 TCP 与套接字之间切换，请完全停止 Nginx UI 后再启动：平滑重启后它会继续使用原来的监听方式，并记录一条警告日志。
+
+反向代理的 location 可以这样写：
+
+```nginx
+location / {
+    proxy_pass http://unix:/run/nginx-ui/nginx-ui.sock:;
+}
+```
+
+请求头和 WebSocket 的配置请参考 [Nginx 代理示例](./nginx-proxy-example)。Nginx UI 信任所有连接到该套接字的进程所转发的客户端 IP 请求头，因此只应允许可信的本地进程访问，并让反向代理覆盖这些请求头。没有携带转发请求头的客户端视为 `127.0.0.1`。
 
 ## RunMode
 
 - 类型：`string`
-- 支持的值：`release`，`debug`
+- 支持的值：`release`、`debug`
 - 默认值：`release`（v3.2.0 及更早版本为 `debug`）
 
-此选项用于配置 Nginx UI 服务器的运行模式，主要影响日志打印的级别。在 `release` 模式下，遇到意外错误时只返回 `Server Error`，`debug` 模式会返回错误原文，两种模式的日志里都有详细信息。升级不会改变 `app.ini` 中已有的值。
+运行模式决定 Nginx UI 记录多少日志，以及遇到意外错误时返回什么内容。升级不会改变 `app.ini` 中已有的值。
 
-Nginx UI 的日志分为 6 个级别，分别为 `Debug`、`Info`、`Warn`、`Error`、`Panic` 和 `Fatal`，这些日志级别按照严重程度递增，
+| 模式 | 日志 | 遇到意外错误时的响应 |
+|---|---|---|
+| `release` | `Info` 及以上级别 | `Server Error`，详细信息见日志 |
+| `debug` | 所有级别，以及每条 SQL 及其执行时间和调用者 | 错误原文 |
 
-当使用 `debug` 模式时，Nginx UI 将在控制台打印 SQL 及其执行的时间和调用者，`Debug` 级别或更高等级的日志也会被打印。
-
-当使用 `release` 模式时，Nginx UI 将不会在控制台打印 SQL 的执行时间和调用者， 只有 `Info` 级别或更高等级的日志才会被打印。
+日志级别按严重程度递增依次为 `Debug`、`Info`、`Warn`、`Error`、`Panic` 和 `Fatal`。
 
 ## EnableHTTPS
 
 - 类型：`bool`
 - 默认值：`false`
 
-此选项用于启用 Nginx UI 服务器的 HTTPS 支持。启用后，服务器将同时监听 HTTPS 和 HTTP 请求。
+启用后，Nginx UI 在其端口上提供 HTTPS，不再提供 HTTP。此选项需要同时设置 `SSLCert` 和 `SSLKey`。在 **偏好设置** 中修改后，Nginx UI 会重启。
+
+如果 Nginx UI 前面的反向代理已经终止 TLS，则不需要启用此选项。
+
+## SSLCert
+
+- 类型：`string`
+- 示例：`/etc/nginx/ssl/nginx-ui.example.com/fullchain.cer`
+
+`EnableHTTPS` 所用证书文件的路径。您可以在 **偏好设置** > **服务器** 中选择一个已管理的证书。设置页面只接受 Nginx 配置目录中的文件。
+
+## SSLKey
+
+- 类型：`string`
+- 示例：`/etc/nginx/ssl/nginx-ui.example.com/private.key`
+
+与 `SSLCert` 对应的私钥文件路径。
 
 ## EnableH2
 
 - 类型：`bool`
 - 默认值：`false`
 
-此选项用于启用 Nginx UI 服务器的 HTTP/2 支持。
-
-::: warning 警告
-HTTP/2 需要启用 HTTPS。如果在未启用 HTTPS 的情况下启用 HTTP/2，服务器将在启动时返回错误。
-:::
+此选项用于启用 HTTP/2，需要先启用 `EnableHTTPS`：未启用 HTTPS 时，设置页面会拒绝启用 HTTP/2，在 `app.ini` 中设置也不会生效。
 
 ## EnableH3
 
 - 类型：`bool`
 - 默认值：`false`
 
-此选项用于启用 Nginx UI 服务器的 HTTP/3 支持。
-
-::: warning 警告
-HTTP/3 需要启用 HTTPS。如果在未启用 HTTPS 的情况下启用 HTTP/3，服务器将在启动时返回错误。
-:::
+此选项用于启用 HTTP/3，与 `EnableH2` 一样需要先启用 `EnableHTTPS`。
 
 HTTP/3 监听与 `Port` 相同编号的 UDP 端口。端口不可用时，Nginx UI 会记录一条错误日志，并在没有 HTTP/3 的情况下继续提供其他协议。平滑重启后也是如此，直到下一次完全停止再启动。
+
+## PayloadMaxBytes
+
+- 类型：`int`
+- 默认值：`0`，即 10 MiB
+- 版本：`>= v2.6.0`
+
+Nginx UI 接受的最大请求体，单位为字节。负数表示不限制。上传插件包使用单独的限制。
+
+## DisablePayloadTrim
+
+- 类型：`bool`
+- 默认值：`false`
+- 版本：`>= v3.1.0`
+
+Nginx UI 会删除提交文本首尾的空格和不可见字符。启用此选项可关闭该行为。
+
+## ShutdownTimeoutSeconds
+
+- 类型：`int`
+- 默认值：`0`，即 15 秒
+- 版本：`>= v2.6.0`
+
+Nginx UI 停止时等待进行中请求完成的时间，单位为秒。
+
+## TrustedProxies
+
+- 类型：`[]string`
+- 默认值：空
+- 版本：`>= v3.3.0`
+
+反向代理的地址和网段。Nginx UI 会将此列表与 [`[auth]` 分区的 `TrustedProxies`](./config-auth#trustedproxies) 合并，因此只需设置其中一个，建议使用 `[auth]` 中的选项。
 
 ## ReadHeaderTimeoutSeconds
 
 - 类型：`int`
 - 默认值：`10`
-- 版本：`> v3.2.0`
+- 版本：`>= v3.3.0`
 
 客户端发完请求头的时限，单位为秒。负数表示不限制。
 
@@ -73,201 +154,106 @@ HTTP/3 监听与 `Port` 相同编号的 UDP 端口。端口不可用时，Nginx 
 
 - 类型：`int`
 - 默认值：`120`
-- 版本：`> v3.2.0`
+- 版本：`>= v3.3.0`
 
 没有进行中请求的连接的保留时间，单位为秒。不影响 WebSocket 连接和耗时较长的响应。Nginx UI 前面的反向代理应当更早关闭空闲连接。负数表示不限制。
 
-## HttpHost
-- 类型: `string`
-- Default：`0.0.0.0`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Host` 替代。
-:::
-
-Nginx UI 服务器监听的主机名。此选项用于配置 Nginx UI 服务器监听传入 HTTP 请求的主机名。 更改默认主机名可能有助于提升安全性。
-
-## HttpPort
-- Type: `int`
-- 默认值：`9000`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Port` 替代。
-:::
-
-此选项用于配置 Nginx UI 服务器监听传入 HTTP 请求的端口。更改默认端口对于避免端口冲突或增强安全性可能很有用。
-
-## JwtSecret
-- 类型: `string`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `App.JwtSecret` 替代。
-:::
-
-此选项用于配置 Nginx UI 服务器用于生成 JWT 的密钥。
-
-JWT 是一种用于验证用户身份的标准，它可以在用户登录后生成一个 token，然后在后续的请求中使用该 token 来验证用户身份。
-
-如果您使用一键安装脚本来部署 Nginx UI，脚本将会生成一个 UUID 值并将它设置为此选项的值。
-
-## NodeSecret
-- 类型: `string`
-- 版本: `>= v2.0.0-beta.24, <= 2.0.0-beta.36`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Node.Secret` 替代。
-:::
-
-此密钥用于验证 Nginx UI 服务器之间的通信。
-此外，您可以使用此密钥在不使用密码的情况下访问 Nginx UI API。
-
-## HTTPChallengePort
+## ReadTimeoutSeconds
 
 - 类型：`int`
-- 默认值：`9180`
+- 默认值：`0`，表示不限制
+- 版本：`>= v3.3.0`
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Cert.HTTPChallengePort` 替代。
-:::
+客户端发完整个请求的时限，单位为秒。设置后也会中断较慢的上传。
 
-在获取 Let's Encrypt 证书时，此选项用于在 HTTP01 挑战模式中设置后端监听端口。HTTP01 挑战是 Let's Encrypt
-用于验证您控制请求证书的域的域验证方法。
-
-## Email
-- 类型：`string`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Cert.Email` 替代。
-:::
-
-在获取 Let's Encrypt 证书时，此选项用于设置您的电子邮件地址。Let's Encrypt 会将您的电子邮件地址用于通知您证书的到期时间。
-
-## Database
-
-- 类型：`string`
-- 默认值：`database`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Database.Name` 替代。
-:::
-
-此选项用于设置 Nginx UI 用于存储其数据的 sqlite 数据库的名称。
-
-## StartCmd
-
-- 类型：`string`
-- 默认值：`login`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Terminal.StartCmd` 替代。
-:::
-
-此选项用于设置 Web 终端的启动命令。
-
-::: warning 警告
-出于安全原因，我们将启动命令设置为 `login`，因此您必须通过 Linux 的默认身份验证方法登录。如果您不想每次访问 Web
-终端时都输入用户名和密码进行验证，请将其设置为 `bash` 或 `zsh`（如果已安装）。
-:::
-
-## PageSize
+## WriteTimeoutSeconds
 
 - 类型：`int`
-- 默认值：`10`
+- 默认值：`0`，表示不限制
+- 版本：`>= v3.3.0`
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `App.PageSize` 替代。
-:::
+Nginx UI 响应请求的时限，单位为秒。设置后也会中断下载和其他耗时较长的响应，例如助手的回答。
 
-此选项用于设置 Nginx UI 中列表分页的页面大小。调整页面大小有助于更有效地管理大量数据，但是过大的数量可能会增加服务器的压力。
+## 已废弃的配置项 {#deprecated-keys}
 
-## CADir
+在 v2.0.0-beta.36 及更早版本中，以下配置项属于 `[server]` 分区。使用更新的版本首次启动时，如果 `app.ini` 的该分区中有 `JwtSecret`，Nginx UI 会把这些值迁移到新的配置项。新的配置请直接使用新配置项。
 
-- 类型: `string`
-
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Cert.CADir` 替代。
-:::
-
-在申请 Let's Encrypt 证书时，我们使用 Let's Encrypt 的默认 CA 地址。如果您需要调试或从其他提供商获取证书，您可以将 CADir
-设置为他们的地址。
-
-::: tip 提示
-请注意，CADir 提供的地址需要符合 `RFC 8555` 标准。
-:::
-
-## GithubProxy
+### HttpHost
 
 - 类型：`string`
-- 建议：`https://cloud.nginxui.com/`
+- 替代选项：[`Host`](#host)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Http.GithubProxy` 替代。
-:::
+### HttpPort
 
-对于可能在从 Github 下载资源时遇到困难的用户（如在中国大陆），此选项允许他们为 github.com 设置代理，以提高可访问性。
-
-## CertRenewalInterval
-
-- 版本：`>= v2.0.0-beta.22, <= 2.0.0-beta.36`
 - 类型：`int`
-- 默认值: `7`
+- 替代选项：[`Port`](#port)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Cert.CertRenewalInterval` 替代。
-:::
+### JwtSecret
 
-此选项用于设置 Let's Encrypt 证书的自动续签间隔。默认情况下，Nginx UI 每隔 7 天会自动续签证书。
+- 类型：`string`
+- 替代选项：[`App.JwtSecret`](./config-app#jwtsecret)
 
-## RecursiveNameservers
+### NodeSecret
 
-- 版本：`>= v2.0.0-beta.22, <= 2.0.0-beta.36`
-- 类型: `[]string`
-- 示例: `8.8.8.8:53,1.1.1.1:53`
+- 类型：`string`
+- 替代选项：[`Node.Secret`](./config-node#secret)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Cert.RecursiveNameservers` 替代。
-:::
+### HTTPChallengePort
 
-此选项用于设置 Nginx UI 在申请证书的 DNS 挑战步骤所使用的递归域名服务器。在不配置此项目的情况下，Nginx UI 使用操作系统的域名服务器设置。
+- 类型：`int`
+- 替代选项：[`Cert.HTTPChallengePort`](./config-cert#httpchallengeport)
 
-## SkipInstallation
+### Email
 
-- 版本：`>= v2.0.0-beta.23, <= 2.0.0-beta.36`
-- 类型: `bool`
-- 默认值: `false`
+- 类型：`string`
+- 替代选项：[`Cert.Email`](./config-cert#email)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Node.SkipInstallation` 替代。
-:::
+### Database
 
-通过将此选项设置为 `true`，您可以跳过 Nginx UI 服务器的安装。
-当您希望使用相同的配置文件或环境变量将 Nginx UI 部署到多个服务器时，这非常有用。
+- 类型：`string`
+- 替代选项：[`Database.Name`](./config-database#name)
 
-默认情况下，如果您启用了跳过安装模式，而没有在服务器部分设置 `JWTSecret` 和 `NodeSecret` 选项，
-Nginx UI 将为这两个选项生成一个随机的 UUID 值。
+### StartCmd
 
-此外，如果您也没有在服务器部分设置 `Email` 选项，
-Nginx UI 将不会创建系统初始的 acme 用户，这意味着您无法在此服务器上申请 SSL 证书。
+- 类型：`string`
+- 替代选项：[`Terminal.StartCmd`](./config-terminal#startcmd)
 
-## Name
+### PageSize
 
-- 版本：`>= v2.0.0-beta.23, <= 2.0.0-beta.36`
-- 类型: `string`
+- 类型：`int`
+- 替代选项：[`App.PageSize`](./config-app#pagesize)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Http.InsecureSkipVerify` 替代。
-:::
+### CADir
 
-使用此选项自定义本地服务器的名称，以在环境指示器中显示。
+- 类型：`string`
+- 替代选项：[`Cert.CADir`](./config-cert#cadir)
 
-## InsecureSkipVerify
+### GithubProxy
 
-- 版本：`>= v2.0.0-beta.30, <= 2.0.0-beta.36`
-- 类型: `bool`
+- 类型：`string`
+- 替代选项：[`Http.GithubProxy`](./config-http#githubproxy)
 
-::: warning 警告
-已在 `v2.0.0-beta.37` 中废弃，请使用 `Http.InsecureSkipVerify` 替代。
-:::
+### CertRenewalInterval
 
-此选项用于配置 Nginx UI 服务器在与其他服务器建立 TLS 连接时是否跳过证书验证。
+- 类型：`int`
+- 替代选项：[`Cert.RenewalInterval`](./config-cert#certrenewalinterval)
 
+### RecursiveNameservers
+
+- 类型：`[]string`
+- 替代选项：[`Cert.RecursiveNameservers`](./config-cert#recursivenameservers)
+
+### SkipInstallation
+
+- 类型：`bool`
+- 替代选项：[`Node.SkipInstallation`](./config-node#skipinstallation)
+
+### Name
+
+- 类型：`string`
+- 替代选项：[`Node.Name`](./config-node#name)
+
+### InsecureSkipVerify
+
+- 类型：`bool`
+- 替代选项：[`Http.InsecureSkipVerify`](./config-http#insecureskipverify)

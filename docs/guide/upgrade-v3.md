@@ -1,6 +1,6 @@
 # Upgrading to v3
 
-Upgrade as usual, with the installation method you used. Nginx UI v3 migrates the rest on its first start. This page lists what changes on disk and what to check on a node without internet access.
+[Upgrade as usual](./upgrade), with the installation method you used. Nginx UI v3 migrates the rest on its first start. This page lists what changes on disk and what to check on a node without internet access.
 
 ## DNS-01 Certificates
 
@@ -14,7 +14,7 @@ Nothing has to be done. When a node has DNS-01 certificates, Nginx UI installs a
 
 Certificates that waited for the plugin are renewed as soon as it is installed. If it cannot be installed, Nginx UI shows a notification, and DNS-01 certificates are not renewed until the plugin is there.
 
-Your DNS credentials are kept, and certificates that use them renew without a confirmation. A value of [RecursiveNameservers](./config-cert.md#recursivenameservers) is copied into the plugin settings when the plugin is first installed.
+Your DNS credentials are kept, and certificates that use them renew without a confirmation. A value of [RecursiveNameservers](./config-cert#recursivenameservers) is copied into the plugin settings when the plugin is first installed.
 
 ### Nodes without internet access
 
@@ -28,7 +28,7 @@ Use the platform of the target node in the form `<os>-<arch>`, such as `linux-ar
 
 ## Log Index
 
-Log analytics is still built into Nginx UI. The index moved from Bleve to a column store, which is much smaller on disk. If indexing is enabled, on the first start of v3 Nginx UI removes the old index directories from the index directory (`log-index` next to `app.ini` by default) and indexes every log again into its `logstore` subdirectory. Search, the dashboard and the maps fill up while the rebuild runs. See [Nginx Log](./config-nginx-log.md).
+Log analytics is still built into Nginx UI. The index moved from Bleve to a column store, which is much smaller on disk. If indexing is enabled, on the first start of v3 Nginx UI removes the old index directories from the index directory (`log-index` next to `app.ini` by default) and indexes every log again into its `logstore` subdirectory. Search, the dashboard and the maps fill up while the rebuild runs. See [Nginx Log](./config-nginx-log).
 
 ## Plugin Directory
 
@@ -40,4 +40,4 @@ Installed plugins are kept in the plugin directory, by default `plugins` next to
 | Linux installation script | `/usr/local/etc/nginx-ui/plugins` |
 | Others | `plugins` in the directory that holds `app.ini` |
 
-Keep this directory with the rest of the configuration directory. Plugin options are described in [Plugin](./config-plugin.md).
+Keep this directory with the rest of the configuration directory. Plugin options are described in [Plugin](./config-plugin).

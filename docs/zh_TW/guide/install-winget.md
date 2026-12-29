@@ -1,311 +1,142 @@
 # 使用 Winget 安裝
 
-此安裝方法適用於已安裝 Windows 套件管理員 (winget) 的 Windows 使用者。
+此方法適用於 Windows，使用 Windows 套件管理員安裝。
 
-## 前提條件
+## 前提條件 {#prerequisites}
 
-- **Windows**: Windows 10 版本 1709 (組建 16299) 或更高版本
-- 已安裝 [Windows 套件管理員 (winget)](https://learn.microsoft.com/zh-tw/windows/package-manager/winget/)
+- Windows 10 1709 或更高版本。Web 終端需要 1809 或更高版本
+- [Windows Package Manager (winget)](https://learn.microsoft.com/windows/package-manager/winget/)
+- [Windows 版 Nginx](https://nginx.org/en/docs/windows.html)
 
-如果您尚未安裝 winget，可以從 [Microsoft Store](https://www.microsoft.com/store/productId/9NBLGGH4NNS1) 安裝或從 [GitHub 發布頁面](https://github.com/microsoft/winget-cli/releases) 下載。
+如果沒有 winget，請從 [Microsoft Store](https://www.microsoft.com/store/productId/9NBLGGH4NNS1) 或[發佈頁](https://github.com/microsoft/winget-cli/releases)安裝。
 
-## 安裝
+## 安裝 {#installation}
 
-### 安裝 Nginx UI
+請在 PowerShell 中執行以下命令。
 
-```powershell
-winget install 0xJacky.nginx-ui
-```
+1. 安裝 Nginx UI，然後開啟新的 PowerShell 視窗，以便找到 `nginx-ui` 命令：
 
-此命令將：
-- 下載並安裝最新穩定版本的 Nginx UI 到 `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\`
-- 設定必要的相依性
-- 將 nginx-ui 新增到系統 PATH
+   ```powershell
+   winget install 0xJacky.nginx-ui
+   ```
 
-**注意**：安裝過程不會建立任何設定檔案。您需要手動建立設定檔案，或讓 Nginx UI 在首次執行時建立。
+2. 為設定和資料庫建立目錄：
 
-### 驗證安裝
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\nginx-ui"
+   ```
 
-安裝完成後，您可以驗證 Nginx UI 是否正確安裝：
+3. 啟動 Nginx UI，它會在該目錄中建立 `app.ini`：
 
-```powershell
-nginx-ui --version
-```
+   ```powershell
+   nginx-ui -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
+   ```
 
-### 安裝目錄
+4. 在另一個視窗中讀取安裝密鑰，它在啟動後 10 分鐘內有效：
 
-WinGet 將 Nginx UI 安裝到使用者本機目錄：
-- **安裝路徑**: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\`
-- **可執行檔路徑**: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe`
+   ```powershell
+   Get-Content "$env:LOCALAPPDATA\nginx-ui\.install_secret"
+   ```
 
-您可以使用以下命令存取此目錄：
-```powershell
-cd "%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\"
-```
+5. 開啟 `http://localhost:9000` 並[完成安裝精靈](./getting-started#finish-the-install-wizard)。
 
-## 服務管理
+如需查看已安裝的版本，請執行 `nginx-ui --version`。
 
-在 Windows 上，Nginx UI 可以作為 Windows 服務執行，也可以從命令列手動啟動。
+## 設定 {#configuration}
 
-### 安裝為 Windows 服務
+按照本頁的命令操作時，檔案儲存在以下位置：
 
-由於 Nginx UI 沒有內建的 Windows 服務管理功能，您需要使用 `sc.exe` 手動註冊：
+| 內容 | 路徑 |
+|---|---|
+| 設定檔案 | `%LOCALAPPDATA%\nginx-ui\app.ini` |
+| 資料庫、安裝密鑰和外掛 | `%LOCALAPPDATA%\nginx-ui\` |
 
-```powershell
-# 建立服務（以系統管理員身分執行）
-# 注意：WinGet 安裝到使用者本機目錄
-sc create nginx-ui binPath= "%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe serve" start= auto
+::: warning
+請始終使用 `-config` 啟動 Nginx UI。不帶該參數時，它會使用目前目錄下的 `app.ini`；如果檔案不存在，則會作為全新安裝啟動。
+:::
 
-# 啟動服務
-sc start nginx-ui
-```
+如果 `nginx.exe` 不在 `PATH` 中，請在 `app.ini` 中填寫其位置並重新啟動 Nginx UI：
 
-### 手動服務管理
-
-您可以使用 Windows 服務管理員或 PowerShell 管理服務：
-
-```powershell
-# 啟動服務
-Start-Service nginx-ui
-
-# 停止服務
-Stop-Service nginx-ui
-
-# 重啟服務
-Restart-Service nginx-ui
-
-# 檢查服務狀態
-Get-Service nginx-ui
-```
-
-### 設定服務自動啟動
-
-在上面的建立命令中已經透過 `start= auto` 設定了服務自動啟動。如需後續修改：
-
-```powershell
-Set-Service -Name nginx-ui -StartupType Automatic
-```
-
-## 手動執行
-
-如果您更喜歡手動執行 Nginx UI 而不是作為服務：
-
-```powershell
-# 在前台執行
-nginx-ui
-
-# 使用自訂設定執行
-nginx-ui serve -config C:\path\to\your\app.ini
-
-# 直接從安裝目錄執行
-"%LOCALAPPDATA%\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe" serve
-
-# 在背景執行（使用 Start-Job）
-Start-Job -ScriptBlock { nginx-ui serve }
-```
-
-## 設定
-
-設定檔案需要手動建立或將在首次執行時建立，應位於：
-
-- **預設路徑**: `%LOCALAPPDATA%\nginx-ui\app.ini`
-- **替代路徑**: `C:\ProgramData\nginx-ui\app.ini`
-
-資料通常儲存在：
-- `%LOCALAPPDATA%\nginx-ui\`
-- `C:\ProgramData\nginx-ui\`
-
-### 建立設定
-
-您可以選擇：
-1. **讓 Nginx UI 自動建立** - 首次執行 nginx-ui，它會在當前工作目錄建立預設設定
-2. **手動建立** - 自己建立目錄和設定檔案
-
-手動建立設定目錄和檔案：
-```powershell
-# 建立設定目錄
-New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\nginx-ui"
-
-# 建立基本設定檔案
-@"
-[app]
-PageSize = 10
-
-[server]
-Host = 0.0.0.0
-Port = 9000
-RunMode = release
-
-[cert]
-HTTPChallengePort = 9180
-
-[terminal]
-StartCmd = cmd
-"@ | Out-File -FilePath "$env:LOCALAPPDATA\nginx-ui\app.ini" -Encoding utf8
-```
-
-預設設定包含：
 ```ini
-[app]
-PageSize = 10
-
-[server]
-Host = 0.0.0.0
-Port = 9000
-RunMode = release
-
-[cert]
-HTTPChallengePort = 9180
-
-[terminal]
-StartCmd = cmd
+[nginx]
+SbinPath  = C:\nginx\nginx.exe
+ConfigDir = C:\nginx\conf
 ```
 
-## 更新
+如需在網頁介面中重新啟動 Nginx，還需要設定 [`RestartCmd`](./config-nginx#restartcmd)。所有選項參見[設定參考](./config-server)。
 
-### 更新 Nginx UI
+## 自動啟動 Nginx UI {#start-nginx-ui-automatically}
+
+Nginx UI 本身不支援作為 Windows 服務執行，用 `sc.exe` 建立的服務無法啟動。請改用排定的工作，在您登入 Windows 時啟動 Nginx UI。請先停止正在執行的 Nginx UI，然後以系統管理員身分執行：
 
 ```powershell
-winget upgrade nginx-ui
+$dir      = "$env:LOCALAPPDATA\nginx-ui"
+$action   = New-ScheduledTaskAction -Execute (Get-Command nginx-ui).Source -Argument "-config `"$dir\app.ini`"" -WorkingDirectory $dir
+$trigger  = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName "Nginx UI" -Action $action -Trigger $trigger -Settings $settings
+Start-ScheduledTask -TaskName "Nginx UI"
 ```
 
-### 更新所有軟體套件
+使用以下命令管理該工作：
+
+| 操作 | 命令 |
+|---|---|
+| 啟動 | `Start-ScheduledTask -TaskName "Nginx UI"` |
+| 停止 | `Stop-ScheduledTask -TaskName "Nginx UI"` |
+| 查看狀態 | `Get-ScheduledTask -TaskName "Nginx UI"` |
+
+## Windows 防火牆 {#windows-firewall}
+
+如需從其他裝置存取 Nginx UI，請開放連接埠。以系統管理員身分執行：
 
 ```powershell
-winget upgrade --all
+New-NetFirewallRule -DisplayName "Nginx UI" -Direction Inbound -Protocol TCP -LocalPort 9000 -Action Allow
 ```
 
-## 解除安裝
+## 更新 {#updating}
 
-### 停止並解除安裝服務
+更新前請先停止 Nginx UI：
 
 ```powershell
-# 首先停止服務
-sc stop nginx-ui
-
-# 刪除服務
-sc delete nginx-ui
-
-# 解除安裝軟體套件
-winget uninstall nginx-ui
+Stop-ScheduledTask -TaskName "Nginx UI"
+winget upgrade 0xJacky.nginx-ui
+Start-ScheduledTask -TaskName "Nginx UI"
 ```
 
-### 刪除設定和資料
+新版本發佈後，可能需要一段時間才會出現在 winget 中。
 
-::: warning 警告
+## 解除安裝 {#uninstallation}
 
-這將永久刪除您的所有設定、站點、憑證和資料。請確保在繼續之前備份任何重要資料。
+```powershell
+Stop-ScheduledTask -TaskName "Nginx UI"
+Unregister-ScheduledTask -TaskName "Nginx UI"
+winget uninstall 0xJacky.nginx-ui
+```
 
+設定和資料庫會保留在磁碟上。如需一併刪除：
+
+::: warning
+此操作會永久刪除 Nginx UI 的設定、使用者和資料庫。請先備份需要的內容。
 :::
 
 ```powershell
-# 刪除設定和資料目錄
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\nginx-ui"
-Remove-Item -Recurse -Force "$env:PROGRAMDATA\nginx-ui"
 ```
 
-## 故障排除
+## 疑難排解 {#troubleshooting}
 
-### 連接埠衝突
+| 問題 | 解決方法 |
+|---|---|
+| Nginx UI 無法啟動 | 停止排定的工作，按照[安裝](#installation)的第 3 步在 PowerShell 視窗中啟動 Nginx UI，視窗中會顯示日誌 |
+| 連接埠 `9000` 被佔用 | 用 `netstat -ano \| findstr :9000` 尋找佔用的程式，或修改 `app.ini` 中 `[server]` 區段的 `Port` |
+| 再次出現安裝精靈 | Nginx UI 啟動時沒有使用 `-config`，或使用了其他檔案，參見[設定](#configuration) |
+| 儲存或重新載入時提示存取被拒 | 您的 Windows 使用者需要對 Nginx 目錄有寫入權限 |
 
-如果遇到連接埠衝突（預設連接埠為 9000），您需要修改設定檔案：
+其他問題參見[疑難排解](./troubleshooting)。
 
-1. **編輯設定檔案：**
-   ```powershell
-   notepad "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   ```
+## 後續步驟 {#next-steps}
 
-2. **在 `[server]` 部分更改連接埠：**
-   ```ini
-   [server]
-   Host = 0.0.0.0
-   Port = 9001
-   RunMode = release
-   ```
-
-3. **重啟服務：**
-   ```powershell
-   Restart-Service nginx-ui
-   ```
-
-### Windows 防火牆
-
-如果您在從其他裝置存取 Nginx UI 時遇到問題，可能需要設定 Windows 防火牆：
-
-```powershell
-# 允許 Nginx UI 通過 Windows 防火牆（TCP 和 UDP）
-New-NetFirewallRule -DisplayName "Nginx UI TCP" -Direction Inbound -Protocol TCP -LocalPort 9000 -Action Allow
-New-NetFirewallRule -DisplayName "Nginx UI UDP" -Direction Inbound -Protocol UDP -LocalPort 9000 -Action Allow
-```
-
-### 檢視服務日誌
-
-要排查服務問題，您可以檢視日誌：
-
-#### Windows 事件檢視器
-
-1. 開啟事件檢視器 (`eventvwr.msc`)
-2. 導航到 Windows 日誌 > 應用程式
-3. 查詢來源為 "nginx-ui" 的事件
-
-#### 服務日誌
-
-如果 Nginx UI 設定為將日誌寫入檔案：
-
-```powershell
-# 檢視日誌檔案（如果已設定）
-Get-Content "$env:LOCALAPPDATA\nginx-ui\logs\nginx-ui.log" -Tail 50
-```
-
-### 權限問題
-
-如果遇到權限問題：
-
-1. **以系統管理員身分執行：** 某些操作可能需要系統管理員權限
-2. **檢查資料夾權限：** 確保 Nginx UI 對其設定和資料目錄具有讀/寫存取權限
-3. **防毒軟體：** 某些防毒程式可能會干擾 Nginx UI 的執行
-
-### 服務無法啟動
-
-如果服務啟動失敗：
-
-1. **檢查服務狀態：**
-   ```powershell
-   Get-Service nginx-ui
-   ```
-
-2. **驗證設定檔案是否存在（如需要則建立）：**
-   ```powershell
-   Test-Path "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   # 如果返回 False，請先建立設定目錄和檔案
-   ```
-
-3. **嘗試手動執行以檢視錯誤訊息：**
-   ```powershell
-   nginx-ui serve -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   # 或直接從安裝目錄執行：
-   & "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\0xJacky.nginx-ui__DefaultSource\nginx-ui.exe" serve -config "$env:LOCALAPPDATA\nginx-ui\app.ini"
-   ```
-
-4. **檢查連接埠衝突：**
-   ```powershell
-   # 檢查連接埠 9000 是否已被佔用
-   netstat -an | findstr :9000
-   ```
-
-## 取得協助
-
-如果遇到任何問題：
-
-1. 查看 [官方文件](https://nginxui.com)
-2. 在 [GitHub](https://github.com/0xJacky/nginx-ui/issues) 上搜尋現有問題
-3. 如果問題尚未回報，請建立新的問題
-
-## 下一步
-
-安裝完成後，您可以：
-
-1. 在 `http://localhost:9000` 存取 Web 介面
-2. 完成初始設定精靈
-3. 開始設定您的 Nginx 站點
-4. 探索 [設定指南](./config-server) 進行進階設定
+- [建立第一個網站](./first-site)
+- [Nginx 代理範例](./nginx-proxy-example)
+- [備份與還原](./backup-restore)

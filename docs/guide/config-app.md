@@ -3,18 +3,29 @@
 ## PageSize
 
 - Type: `int`
-- Default: 10
-- Version: `>=v2.0.0-beta.37`
+- Default: `20`
+- Version: `>= v2.0.0-beta.37`
 
-This option is used to set the page size of list pagination in the Nginx UI. Adjusting the page size can help in
-managing large amounts of data more effectively, but a too large number can increase the load on the server.
+This option sets the number of entries on a page of a list. A larger page needs fewer clicks but takes longer to load.
+
+The `app.ini` written by the installation script and the Homebrew and OpenWrt packages sets this option to `10`.
+
+## MaxPageSize
+
+- Type: `int`
+- Default: `0`
+- Version: `>= v3.3.0`
+
+This option limits the number of entries an API client can request on one page. `0` uses the built-in limit of 1000
+entries. A negative value removes the limit. A `PageSize` above the limit stays usable.
 
 ## JwtSecret
+
 - Type: `string`
-- Version: `>=v2.0.0-beta.37`
+- Version: `>= v2.0.0-beta.37`
 
-This option is used to configure the key used by the Nginx UI server to generate JWT.
+This option is the key Nginx UI signs session tokens (JWT) with. Keep it secret: whoever knows it can create valid
+session tokens.
 
-JWT is a standard for verifying user identity. It can generate a token after the user logs in, and then use the token to verify the user's identity in subsequent requests.
-
-If you use the one-click installation script to deploy Nginx UI, the script will generate a UUID value and set it as the value of this option.
+The install wizard generates a random value. With [skip installation](./config-node#skipinstallation) enabled, Nginx UI
+generates it on the first start. An empty value means that Nginx UI is not installed yet, and it shows the install wizard.

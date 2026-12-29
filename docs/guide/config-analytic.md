@@ -1,7 +1,7 @@
 # Analytic
 
 Nginx UI records the CPU usage, network traffic and disk I/O of the server, so
-the charts under **Dashboard > Server** can show the last hour, 12 hours, day or
+the charts under [**Dashboard** > **Server**](./dashboard#view-the-history) can show the last hour, 12 hours, day or
 7 days next to the live view.
 
 One average per minute is recorded. The charts combine several minutes in one
@@ -18,6 +18,8 @@ A crash or power failure loses up to 30 minutes of history.
 - Type: `int`
 - Default: `7`
 - Range: `[0, 30]`
+- Environment Variable: `NGINX_UI_ANALYTIC_HISTORY_DAYS`
+- Version: `>= v3.3.0`
 
 How many days of history are kept. `0` turns it off: nothing is written, the
 recorded history is deleted, and the dashboard only offers the live view. Ranges
@@ -27,6 +29,8 @@ longer than this value are hidden.
 
 - Type: `[]string`
 - Default: empty
+- Environment Variable: `NGINX_UI_ANALYTIC_NETWORK_INTERFACES`
+- Version: `>= v3.3.0`
 
 The network interfaces counted in the network statistics and charts, separated
 by commas. When empty, every active physical interface that has a public or

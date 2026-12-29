@@ -1,90 +1,105 @@
-# Open AI
+# OpenAI
 
-This section is for setting up ChatGPT configurations. Please be aware that we do not check the accuracy of the
-information you provide. If the configuration is incorrect, it might cause API request failures, making the ChatGPT
-assistant unusable.
+The `[openai]` section of `app.ini` sets the provider and the models for the assistant and code completion. Nginx UI works
+with every provider that offers an OpenAI-compatible API.
+
+You can change all these options in **Preference** > **LLM**, which also checks the connection and lists the available
+models. See [AI assistant](./assistant) for the steps.
+
+The models offered in the assistant and their thinking levels are stored in the database, not in `app.ini`.
 
 ## Provider
 
 - Type: `string`
 - Default: `openai`
 
-This option selects a preset for OpenAI-compatible providers.
+This option selects a preset. It sets the address that is used while `BaseUrl` is empty.
 
-- `openai`: Use the default OpenAI endpoint.
-- `atlas_cloud`: Use the Atlas Cloud endpoint `https://api.atlascloud.ai/v1`.
-- `minimax`: Use the MiniMax global OpenAI-compatible endpoint `https://api.minimax.io/v1`.
-- `custom`: Keep using the custom `BaseUrl` value.
+| Value | Address |
+|---|---|
+| `openai` | `https://api.openai.com/v1` |
+| `atlas_cloud` | `https://api.atlascloud.ai/v1` |
+| `minimax` | `https://api.minimax.io/v1` |
+| `custom` | Set it in `BaseUrl` |
 
 ## BaseUrl
 
 - Type: `string`
+- Default: empty
+- Example: `http://localhost:11434/v1`
 
-This option is used to set the base URL of the API. Leave it blank if you do not need to change the URL.
+This option sets the base URL of the API. Leave it empty to use the address of the provider. For a model on your own
+server, for example with Ollama or vLLM, enter the address of its OpenAI-compatible API.
 
-For Atlas Cloud, use `https://api.atlascloud.ai/v1`. Atlas Cloud is OpenAI-compatible, so the existing chat and code
-completion features work without additional backend changes. You can find the Atlas Cloud model guide at
-<https://www.atlascloud.ai/docs/models/get-start>.
+### Atlas Cloud
 
-For MiniMax, the OpenAI-compatible endpoints are `https://api.minimax.io/v1` for global service and
-`https://api.minimaxi.com/v1` for China service. MiniMax also provides Anthropic-compatible endpoints at
-`https://api.minimax.io/anthropic` and `https://api.minimaxi.com/anthropic`; use those with an Anthropic-compatible
-client. This setting requires an OpenAI-compatible endpoint. The MiniMax presets are `MiniMax-M3.1-Flash`,
-`MiniMax-M3`, and `MiniMax-M4`, each with a 1M-token context window and text, image, and video input support at the API level.
-The Flash thinking preset offers low, medium, and high effort without an off option: this model always thinks.
-Leaving the effort unset uses the API default (`max`); `xhigh` and `max` can also be supplied through custom request fields.
-The M3 thinking preset supports off and adaptive thinking; it does not use effort levels.
-M3 prices depend on input length and service tier, while Flash has a single price and does not support `service_tier`.
+Use `https://api.atlascloud.ai/v1` with an Atlas Cloud API key. The models are described in the
+[Atlas Cloud documentation](https://www.atlascloud.ai/docs/models/get-start).
 
-M4 supports up to 262,144 output tokens and always uses adaptive thinking. In the assistant, choose
-Low, Medium, High, Extra high, or Maximum to set `reasoning_effort`. Default leaves the field unset and
-uses the model's `max` effort. The NGINX UI chat composer accepts text.
+### MiniMax
 
-See the MiniMax API docs at <https://platform.minimax.io/docs> and <https://platform.minimaxi.com/docs>,
-and current prices at <https://platform.minimax.io/docs/pricing/overview.md>.
+Use one of the OpenAI-compatible addresses. The Anthropic-compatible addresses of MiniMax do not work here.
+
+| Region | Address | Documentation |
+|---|---|---|
+| Global | `https://api.minimax.io/v1` | <https://platform.minimax.io/docs> |
+| China | `https://api.minimaxi.com/v1` | <https://platform.minimaxi.com/docs> |
+
+Nginx UI has presets for three models. All of them have a context window of 1 million tokens.
+
+| Model | Thinking levels in the assistant | Notes |
+|---|---|---|
+| `MiniMax-M3.1-Flash` | Low, Medium, High | Always thinks |
+| `MiniMax-M3` | Off, High | High turns on adaptive thinking |
+| `MiniMax-M4` | Low, Medium, High, Extra high, Maximum | Always thinks. Up to 262,144 output tokens |
+
+The assistant sends text only. For current prices see the
+[MiniMax price list](https://platform.minimax.io/docs/pricing/overview.md).
 
 ## Token
 
 - Type: `string`
 
-This option is used to set the token of the api of Open AI.
+This option sets the API token of the provider.
 
 ## Proxy
 
 - Type: `string`
+- Default: empty
+- Example: `http://127.0.0.1:1087`
 
-This option is used to configure the proxy for OpenAI's API. If you are unable to access OpenAI's API in your country or
-region, you can use an HTTP proxy and set this option to the corresponding URL.
+This option sets the proxy for requests to the provider. Use it if your server cannot reach the provider directly.
 
 ## Model
 
 - Type: `string`
-- Default: `gpt-3.5-turbo`
+- Default: empty
 
-This option is used to set the chat model. If your account has the privilege to access the gpt-4 model, you can
-configure this option accordingly.
+This option sets the default model. The assistant uses it for new chats and for the titles of chats, and code completion
+uses it when `CodeCompletionModel` is empty. Enter the name exactly as the provider spells it.
 
 ## APIType
 
 - Type: `string`
 - Default: `OPEN_AI`
 
-This option is used to set the type of the API.
+This option sets the type of the API.
 
-- `OPEN_AI`: Use the OpenAI API.
-- `AZURE`: Use the Azure API.
+- `OPEN_AI`: OpenAI and compatible providers.
+- `AZURE`: Azure OpenAI. Set `BaseUrl` to the endpoint of your Azure resource.
 
 ## EnableCodeCompletion
 
-- Type: `boolean`
+- Type: `bool`
 - Default: `false`
-- Version: `>=2.0.0-rc.6`
+- Version: `>= v2.0.0-rc.6`
 
-This option is used to enable the code completion feature in the code editor.
+This option turns on code completion in the configuration editors.
 
 ## CodeCompletionModel
 
 - Type: `string`
-- Version: `>=2.0.0-rc.6`
+- Default: empty, which uses `Model`
+- Version: `>= v2.0.0-rc.6`
 
-This option is used to set the code completion model, leave it blank if you want to use the chat model.
+This option sets the model for code completion.

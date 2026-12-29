@@ -15,63 +15,76 @@ hero:
     actions:
         -   theme: brand
             text: 即刻开始
-            link: /zh_CN/guide/about
+            link: /zh_CN/guide/getting-started
         -   theme: alt
             text: 在 Github 上查看
             link: https://github.com/0xJacky/nginx-ui
 
 features:
+    -   icon: 🛠️
+        title: 站点与 Stream 编辑
+        details: 用区块编辑器或代码编辑器编辑站点和 TCP/UDP Stream，先测试配置，再重载 Nginx。
+        link: /zh_CN/guide/sites
+    -   icon: 🔖
+        title: 证书
+        details: 签发 Let's Encrypt 证书并自动续期，也可以一次替换多个站点上的证书。
+        link: /zh_CN/guide/certificates
+    -   icon: 🌐
+        title: DNS 与 DDNS
+        details: 管理 DNS 记录，并让记录始终指向变化的地址。
+        link: /zh_CN/guide/dns
+    -   icon: ⚖️
+        title: Upstream 分组
+        details: 在多台服务器之间分配请求，保持会话，并在维护前排空服务器。
+        link: /zh_CN/guide/upstreams
+    -   icon: 🛡️
+        title: 站点防护
+        details: 用访问列表、密码文件、封锁列表和限流限制站点访问。
+        link: /zh_CN/guide/protect-sites
     -   icon: 📊
-        title: 服务器指标在线统计
-        details: 实时监控 CPU 使用率、内存使用率、平均负载和磁盘使用情况。
-    -   icon: 💾
-        title: 配置文件自动备份
-        details: 配置修改后会自动备份，可以对比任意版本或恢复到任意版本。
+        title: 仪表盘
+        details: 查看 CPU、内存、负载、磁盘和网络及其历史数据，以及站点状态。
+        link: /zh_CN/guide/dashboard
+    -   icon: 📜
+        title: Nginx 日志
+        details: 实时跟踪日志，按条件搜索，并通过流量面板和访客地图查看访问情况。
+        link: /zh_CN/guide/logs
+    -   icon: 🔎
+        title: 流量情报
+        details: 在 Nginx 处理请求时进行检测，查看检测结果并封锁客户端。
+        link: /zh_CN/guide/traffic-inspection
     -   icon: 🔄
         title: 集群管理
-        details: 支持镜像操作到多个集群节点，轻松管理多服务器环境。
-    -   icon: 📤
-        title: 导出加密配置
-        details: 导出加密的 Nginx / Nginx UI 配置，方便快速部署和恢复到新环境。
-    -   icon: 💬
-        title: 增强版在线 ChatGPT 助手
-        details: 支持多种模型，包括显示 Deepseek-R1 的思考链，帮助您更好地理解和优化配置。
-    -   icon: 🔍
-        title: 代码补全
-        details: 代码编辑器支持代码补全，帮助您更快地编写配置。
-    -   icon: 🤖
-        title: MCP (Model Context Protocol)
-        details: 提供特殊接口让 AI 代理与 Nginx UI 交互，实现自动化配置管理和服务控制。
-    -   icon: 🖱️
-        title: 一键部署和自动续期
-        details: 只需一键即可轻松部署和自动续期 Let's Encrypt 证书。
-    -   icon: 🛠️
-        title: 在线编辑网站配置
-        details: 使用我们的 NgxConfigEditor 区块编辑器或带有 Nginx 语法高亮的 Ace 代码编辑器编辑配置。
-    -   icon: 📜
-        title: 在线查看 Nginx 日志
-        details: 在线查看和实时跟踪 Nginx 日志，按条件搜索，并通过流量面板和访客地图查看访问情况。
+        details: 把操作同步到多个节点，并用命名空间进行组织。
+        link: /zh_CN/guide/nodes-and-namespaces
+    -   icon: 👥
+        title: 用户与角色
+        details: 支持管理员和只读角色、单点登录、Passkey 和多因素认证。
+        link: /zh_CN/guide/users
+    -   icon: 💾
+        title: 备份与历史版本
+        details: 对比并恢复历史版本，按计划导出加密备份。
+        link: /zh_CN/guide/backup-restore
     -   icon: 🧩
         title: 插件系统
-        details: 从插件市场、上传的文件或离线目录安装带签名的插件来扩展功能，例如官方 DNS-01 插件。
-    -   icon: 💻
-        title: 使用 Go 和 Vue 编写
-        details: 平台使用 Go 和 Vue 构建，并作为单个可执行二进制文件分发。
-    -   icon: 🔄
-        title: 自动测试和重新加载配置
-        details: 测试配置文件并在保存更改后自动重新加载 Nginx。
+        details: 从插件市场、上传的文件或离线目录安装带签名的插件来扩展功能。
+        link: /zh_CN/guide/plugins
+    -   icon: 💬
+        title: AI 助手
+        details: 使用您选择的模型服务商询问配置问题、补全代码。
+        link: /zh_CN/guide/assistant
+    -   icon: 🤖
+        title: MCP 与自动化
+        details: 让 AI 代理和脚本通过 MCP、命令行和 Ingress API 管理 Nginx。
+        link: /zh_CN/guide/mcp
     -   icon: 🖥️
-        title: Web 终端
-        details: 访问基于 Web 的终端以便于管理。
-    -   icon: 🌙
-        title: 暗黑模式
-        details: 启用暗黑模式以获得舒适的用户体验。
-    -   icon: 📱
-        title: 响应式网页设计
-        details: 通过响应式网页设计在任何设备上享受无缝体验。
-    -   icon: 🔐
-        title: 双因素认证
-        details: 使用双因素认证保护敏感操作。
+        title: 网页终端
+        details: 在浏览器中打开主机终端。
+        link: /zh_CN/guide/terminal
+    -   icon: 💻
+        title: 单个可执行文件
+        details: 使用 Go 和 Vue 开发，支持 Linux、macOS、Windows、BSD 和 Docker。
+        link: /zh_CN/guide/getting-started
 
 ---
 

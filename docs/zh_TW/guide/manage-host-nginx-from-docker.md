@@ -28,7 +28,7 @@ macOS 應使用執行 `brew services` 的現有登入使用者，不要建立單
 
 ## 步驟 2：SSH 目標——透過 Nginx UI 產生金鑰對
 
-開啟**偏好設定 → Nginx → Nginx 控制模式 → 編輯**，選擇**透過 SSH 管理宿主機**，然後點擊**開啟 SSH 設定精靈**。變更控制模式需要已驗證的雙因素工作階段。
+開啟 **偏好設定** > **Nginx** > **Nginx 控制模式** > **編輯**，選擇**透過 SSH 連線的主機**，然後點擊**開啟 SSH 設定精靈**。變更控制模式需要已驗證的雙因素工作階段。
 
 精靈共有五個步驟：**SSH 目標**、**信任與測試**、**偵測平台**、**存取與安裝**與**驗證**。以下步驟依同樣的順序說明。
 
@@ -37,8 +37,8 @@ macOS 應使用執行 `brew services` 的現有登入使用者，不要建立單
 | 來源 | 行為 |
 | --- | --- |
 | **產生** | Nginx UI 在受管理路徑 `/etc/nginx-ui/host_key` 建立 ed25519 金鑰對。 |
-| **既有路徑** | Nginx UI 讀取容器內已存在的金鑰，路徑由你輸入。 |
-| **貼上或上傳** | 你貼上金鑰或選擇檔案，Nginx UI 以 0600 權限存放於受管理路徑。 |
+| **現有路徑** | Nginx UI 讀取容器內已存在的金鑰，路徑由您輸入。 |
+| **貼上或上傳** | 您貼上金鑰或選擇檔案，Nginx UI 以 0600 權限存放於受管理路徑。 |
 
 所選來源會保存為 `host_key_source` 設定。不支援加密的私鑰。
 
@@ -107,7 +107,7 @@ ssh-keyscan -p 22 host.docker.internal
 
 在**偵測平台**步驟中選擇服務管理器（**Linux (systemd)** 或 **macOS (Homebrew)**）。精靈會透過 SSH 執行 `nginx -V`，並填入 nginx 執行檔、設定、日誌與 PID 路徑。
 
-每個路徑欄位在與宿主機回報的值一致時標示為**自動偵測**，被你改動後則標示為**手動覆寫**。被覆寫的欄位會顯示偵測到的值，並提供**還原偵測值**動作。變更 nginx 執行檔路徑後，可使用**依此執行檔重新偵測路徑**再次執行 `nginx -V`，以重新整理設定檔、日誌與 PID 路徑。
+每個路徑欄位在與宿主機回報的值一致時標示為**自動偵測**，被您改動後則標示為**手動覆寫**。被覆寫的欄位會顯示偵測到的值，並提供**還原為偵測到的值**動作。變更 nginx 執行檔路徑後，可使用**從此執行檔重新偵測路徑**再次執行 `nginx -V`，以重新整理設定檔、日誌與 PID 路徑。
 
 nginx 執行檔路徑會保存為 `sbin_path`。若留空，Nginx UI 會回退到服務管理器的預設值（systemd 為 `/usr/sbin/nginx`，launchd 為 `/opt/homebrew/opt/nginx/bin/nginx`），並在儲存設定時寫入該預設值。下一步產生的 sudoers 允許清單會精確比對這個解析後的路徑。
 
@@ -185,7 +185,7 @@ docker compose up -d --force-recreate nginx-ui
 - ✓ ssh_connect: 透過 SSH 執行 echo ok 成功
 - ✓ nginx_test: 設定檔檢查通過
 
-平台和權限檢查屬於**存取與安裝**步驟中的**設定檢查**，套用片段後你已經執行過：
+平台和權限檢查屬於**存取與安裝**步驟中的**設定檢查**，套用片段後您已經執行過：
 
 - ✓ host_platform: Linux host matches systemd
 - ✓ systemctl_is_active: 執行中
@@ -229,13 +229,13 @@ macOS 上，`host_platform` 會回報 Darwin，`launchctl_service_loaded` 取代
 2. 重新掃描主機金鑰。
 3. 比對精靈顯示的舊指紋和新指紋。
 4. 在宿主機上或透過服務商控制面板驗證新指紋。
-5. 勾選確認框，然後點擊**取代已信任金鑰**。
+5. 勾選確認框，然後點擊**替換受信任的金鑰**。
 
 僅在確認不再使用對應 `known_hosts` 項目後，才使用**進階清理**清理。
 :::
 
 ::: warning `same_host` 警告 "remote host detected"
-您的 `host_address` 解析到了不同的機器。SSH 模式**不支援**跨主機使用；請參閱 [使用叢集節點管理多主機 Nginx](manage-multi-host-nginx-with-cluster.md)。
+您的 `host_address` 解析到了不同的機器。SSH 模式**不支援**跨主機使用；請參閱 [使用叢集節點管理多主機 Nginx](./manage-multi-host-nginx-with-cluster)。
 :::
 
 ## CLI 參考
@@ -271,5 +271,5 @@ nginx-ui host-setup test
 
 ## 相關文件
 
-- [Nginx 設定參考](config-nginx.md#透過-ssh-控制宿主機-nginx)
-- [使用叢集節點管理多主機 Nginx](manage-multi-host-nginx-with-cluster.md)
+- [Nginx 設定參考](./config-nginx#host-ssh-control)
+- [使用叢集節點管理多主機 Nginx](./manage-multi-host-nginx-with-cluster)

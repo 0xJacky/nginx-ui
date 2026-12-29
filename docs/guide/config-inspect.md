@@ -4,7 +4,8 @@
 
 Traffic inspection, the **Intelligence** menu, checks the requests of chosen sites and the sessions of chosen streams for
 attacks, and keeps them in a database of its own, `inspect.db`. Nginx sends them to Nginx UI over syslog, so no access
-log file is read or written. Choose the sites and streams to inspect in **Intelligence > Coverage**.
+log file is read or written. It is off by default. Turn it on under **Preference** > **Intelligence**, and choose the sites
+and streams to inspect in **Intelligence** > **Coverage**. For the steps, see [Traffic intelligence](./traffic-inspection).
 
 Turning inspection off in the settings takes the syslog `access_log` out of every inspected site and stream, and the log
 formats out of `nginx.conf`. Turning it on puts them back, so that nginx never sends to a port nobody listens on. An
@@ -148,17 +149,17 @@ Ordinary visitors can be blocked by mistake:
 - Everybody behind the same address, such as an office, a mobile network or a proxy, is blocked together.
 - A search or a form can contain text that looks like an attack.
 
-To unblock somebody, open **Intelligence > Blocks** and remove the block. Nginx lets the client in again within seconds.
+To unblock somebody, open **Intelligence** > **Blocks** and remove the block. Nginx lets the client in again within seconds.
 The risk score stays, and once the removed block would have ended, a further finding can block the client again: add its
 address to the **Exceptions** on the same page to keep that from happening. Going back to `observe` stops new blocks; the present ones last until they end or you
 remove them. Without a blocklist source of the inspection kind on a site, nobody is denied there.
 
-Run `observe` for a while first, and look at **Intelligence > Clients** to see who would have been blocked.
+Run `observe` for a while first, and look at **Intelligence** > **Clients** to see who would have been blocked.
 :::
 
 `observe` records and scores clients. `enforce` also blocks a client whose risk score reaches `AutoBlockScore`, for
 `AutoBlockMinutes`. Blocks reach nginx through a blocklist source of the inspection kind, which sites apply like any
-other blocklist source.
+other blocklist source. Nothing is denied until you create such a source and apply it to sites.
 
 Each request with findings adds to the risk score of its client, by its most severe finding, up to 30
 points a minute. The score halves every hour:
@@ -177,7 +178,7 @@ clients for their methods, whatever the answer. A 401 to a request that brought 
 are no failed logins. Many 404 answers within a minute still count as a path scan, for a WebDAV client too. UDP sessions
 add nothing, since their source address can be forged. An address from the PROXY protocol is only blocked when the peer
 that sent it is a local or private address or one of the `TrustedProxies`. Loopback and private addresses, the `IPWhiteList` and `TrustedProxies` of the [auth](./config-auth) section,
-and the exceptions of **Intelligence > Blocks** are never blocked automatically. A block that ends can stay in nginx for up to two minutes. Blocks that expired more than a day ago are deleted.
+and the exceptions of **Intelligence** > **Blocks** are never blocked automatically. A block that ends can stay in nginx for up to two minutes. Blocks that expired more than a day ago are deleted.
 
 ::: warning Behind a CDN or a load balancer
 Inspection sees the address nginx puts in `$remote_addr`. Behind a CDN, such as Cloudflare, or a load balancer, that is

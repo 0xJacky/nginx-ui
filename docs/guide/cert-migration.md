@@ -40,15 +40,16 @@ does not renew them.
 
 ## OCSP Must-Staple is no longer issued {#must-staple-unsupported}
 
-**Who is affected**: certificates issued by Let's Encrypt with **OCSP Must-Staple** turned on.
+**Who is affected**: certificates issued by Let's Encrypt with **OCSP Must Staple** turned on.
 
 **Why**: since 2025-05-07 Let's Encrypt rejects every new order and renewal that asks for OCSP Must-Staple, with the
 error `OCSP must-staple extension is no longer available`. Let's Encrypt ended its OCSP service on 2025-08-06. See the
 [Let's Encrypt announcement](https://letsencrypt.org/2024/12/05/ending-ocsp/).
 
-**What to do**: click **Fix** (or run `nginx-ui cert fix --cert <certificate> --rule must_staple_unsupported`). It turns
-OCSP Must-Staple off for the certificate. The certificate in use keeps the extension until it is issued again, so renew
-it afterwards with **Renew now** in the certificate editor.
+**What to do**: click **Turn off and reissue**. It turns OCSP Must-Staple off for the certificate and issues it again. On
+the command line, `nginx-ui cert fix --cert <certificate> --rule must_staple_unsupported` only turns the option off. The
+certificate in use keeps the extension until it is issued again, so renew it afterwards with **Renew now** in the certificate
+editor.
 
 **If ignored**: every renewal fails, and the certificate expires.
 
@@ -60,8 +61,8 @@ it afterwards with **Renew now** in the certificate editor.
 answer `404`. See the
 [Buypass announcement](https://www.buypass.com/products/tls-ssl-certificates/discontinues-issuance-of-tls-ssl-certificates).
 
-**What to do**: choose an ACME account of another certificate authority for the certificate (create one under
-**Certificates > ACME User** first if you have none), then issue the certificate again.
+**What to do**: click **Change ACME user** to open the certificate, and choose an ACME account of another certificate
+authority (create one under **Certificates > ACME User** first if you have none). Then select **Renew now**.
 
 **If ignored**: every renewal fails, and the certificate expires.
 
@@ -88,7 +89,7 @@ often:
   the Let's Encrypt [upcoming features](https://letsencrypt.org/upcoming-features/) and
   [profiles](https://letsencrypt.org/docs/profiles/).
 
-**What to do**: click **Fix** (or run `nginx-ui cert fix --cert <certificate> --rule auto_renewal_disabled`). It turns
+**What to do**: click **Turn on automatic renewal** (or run `nginx-ui cert fix --cert <certificate> --rule auto_renewal_disabled`). It turns
 automatic renewal back on.
 
 **If ignored**: you have to renew the certificate yourself before each expiry.
@@ -127,8 +128,9 @@ disabled or removed. HTTP-01 certificates are not checked.
 periods in which a certificate authority reuses an earlier validation are getting shorter too. See the Let's Encrypt
 [upcoming features](https://letsencrypt.org/upcoming-features/).
 
-**What to do**: the guide lets you choose an existing DNS credential for the certificate. If the provider is missing,
-install and enable the plugin that provides it.
+**What to do**: when the credential is missing, add one if needed (**Open DNS credentials**), then select it in the
+certificate editor and save. When the provider is missing, click **Open plugins**, and install and enable the plugin that
+provides it.
 
 **If ignored**: the next renewal fails.
 
@@ -222,7 +224,8 @@ When an advisory does not apply to you, ignore it. An ignore has one of three sc
 
 An ignore is permanent: it stays until you restore it, and it survives renewals. It is removed together with its
 certificate. Ignored advisories are not counted under **Needs action**, never trigger a notification and do not change
-the exit status of `audit`. They are still listed when you choose to show ignored advisories, and their fix still works.
+the exit status of `audit`. The migration guide lists every ignore under **Ignored**, where **Restore** removes it. The `fix` commands
+still work on ignored advisories.
 
 ## Notifications
 
