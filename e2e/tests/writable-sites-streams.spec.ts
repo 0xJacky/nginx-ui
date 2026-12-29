@@ -100,6 +100,10 @@ test.describe.serial('site', () => {
     const { config } = await callApi<{ config: string }>(page, 'GET', `/api/sites/${SITE}`)
     expect(config).toContain('v2')
     expect(await served(page)).toBe('v2')
+
+    // The refused text stays in the editor, so it can be corrected there.
+    await expect(page.getByText('Nginx Configuration Parse Error')).toBeVisible()
+    await expect(editor).toContainText('no_such_directive')
   })
 
   test('is duplicated as a disabled site', async ({ page }) => {
@@ -162,6 +166,34 @@ test.describe.serial('stream', () => {
     ).click()
     await confirmDialog(page)
     await expect.poll(() => configStatus(page, 'streams', STREAM)).toBe('enabled')
+  })
+
+  test('keeps a refused edit in the editor until it is corrected', async ({ page }) => {
+    await gotoRoute(page, `/streams/${STREAM}`)
+    const editor = page.locator('.ace_editor').first()
+    await expect(editor).toContainText('e2e')
+    const save = async () => {
+      const saved = waitForApiResponse(page, `/api/streams/${STREAM}`, 'POST')
+      await page.locator('.ant-pro-footer-toolbar').getByRole('button', { name: 'Save', exact: true }).click()
+      return await saved
+    }
+
+    await replaceEditorContent(page, editor, content.replace('return', 'no_such_directive'))
+    expect((await save()).ok()).toBe(false)
+    await expect(page.getByText('Nginx Configuration Parse Error')).toBeVisible()
+    await expect(page.getByText('Saved successfully')).toHaveCount(0)
+    await expect(editor).toContainText('no_such_directive')
+    const { config } = await callApi<{ config: string }>(page, 'GET', `/api/streams/${STREAM}`)
+    expect(config).toContain('return "e2e"')
+
+    // Error notifications stay open, and they cover the save button.
+    for (const notice of await page.locator('.ant-notification-notice').getByRole('button', { name: 'Close' }).all())
+      await notice.click()
+    await expect(page.locator('.ant-notification-notice')).toHaveCount(0)
+
+    await replaceEditorContent(page, editor, content)
+    expect((await save()).ok()).toBe(true)
+    await expect(page.getByText('Nginx Configuration Parse Error')).toHaveCount(0)
   })
 
   test('that Nginx refuses is not left enabled', async ({ page }) => {

@@ -11,6 +11,7 @@ Object.assign(globalThis, {
   nextTick,
   ref,
   storeToRefs,
+  $gettext: (text: string) => text,
 })
 
 interface PendingRequest<T> {
@@ -279,23 +280,46 @@ describe.each([
   })
 })
 
-test('a stream that could not be saved is reported to the caller', async () => {
-  const store = useStreamEditorStore()
-  const opened = store.init('a.conf')
-  await nextTick()
-  release(pendingStreams, 'a.conf', streamResponse('a.conf', true))
-  await opened
-  const getConfig = spyOn(config, 'getItem').mockResolvedValue({ content: '# a.conf' } as never)
-  const consoleError = spyOn(console, 'error').mockImplementation(() => {})
-  updateStream.mockRejectedValueOnce(new Error('nginx test failed'))
+describe.each([
+  {
+    kind: 'site',
+    useStore: useSiteEditorStore,
+    pending: pendingSites,
+    response: siteResponse,
+    update: updateSite,
+  },
+  {
+    kind: 'stream',
+    useStore: useStreamEditorStore,
+    pending: pendingStreams,
+    response: streamResponse,
+    update: updateStream,
+  },
+])('a $kind that could not be saved', ({ useStore, pending, response, update }) => {
+  test('is reported to the caller and keeps the changes', async () => {
+    const store = useStore()
+    const opened = store.init('a.conf')
+    await nextTick()
+    release(pending as PendingRequest<Site | Stream>[], 'a.conf', response('a.conf', true))
+    await opened
+    // The file still holds the version from before the changes.
+    const getConfig = spyOn(config, 'getItem').mockResolvedValue({ content: '# a.conf' } as never)
+    const consoleError = spyOn(console, 'error').mockImplementation(() => {})
+    store.configText = '# my changes'
 
-  await expect(store.save()).rejects.toThrow('nginx test failed')
-  expect(store.parseErrorMessage).toBe('nginx test failed')
-  expect(store.saving).toBe(false)
+    update.mockRejectedValueOnce(new Error('nginx test failed'))
+    await expect(store.save()).rejects.toThrow('nginx test failed')
+    await new Promise(resolve => setTimeout(resolve))
+    expect(store.configText).toBe('# my changes')
+    expect(store.parseErrorStatus).toBe(true)
+    expect(store.parseErrorMessage).toContain('nginx test failed')
+    expect(store.saving).toBe(false)
+    expect(getConfig).not.toHaveBeenCalled()
 
-  updateStream.mockResolvedValueOnce(streamResponse('a.conf', true))
-  await store.save()
-  expect(store.parseErrorStatus).toBe(false)
-  getConfig.mockRestore()
-  consoleError.mockRestore()
+    update.mockResolvedValueOnce(response('a.conf', true) as never)
+    await store.save()
+    expect(store.parseErrorStatus).toBe(false)
+    getConfig.mockRestore()
+    consoleError.mockRestore()
+  })
 })

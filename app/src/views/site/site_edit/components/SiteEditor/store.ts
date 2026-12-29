@@ -218,10 +218,11 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
     }
     catch (error) {
       // A dismissed confirmation left the file untouched and was explained
-      // by its own dialog, so the editor keeps the content as it is instead
-      // of reporting a parse error and reloading from disk.
+      // by its own dialog, so it is not reported as a parse error. Either way
+      // the editor keeps what the operator wrote: the file still holds the
+      // previous version, and loading it would discard the changes.
       if (!isRestrictedDirectivesNotApplied(error))
-        await handleParseError(error as CosyError)
+        await showParseError(error as CosyError)
       throw error
     }
     finally {
@@ -229,10 +230,15 @@ export const useSiteEditorStore = defineStore('siteEditor', () => {
     }
   }
 
-  async function handleParseError(e: CosyError) {
+  async function showParseError(e: CosyError) {
     console.error(e)
     parseErrorStatus.value = true
     parseErrorMessage.value = await translateError(e)
+  }
+
+  // For a file that could not be loaded: shows its text next to the error.
+  async function handleParseError(e: CosyError) {
+    await showParseError(e)
     const target = name.value
     config.getItem(`sites-available/${encodeURIComponent(target)}`).then(r => {
       // Another site may have taken over the store while this was in flight.

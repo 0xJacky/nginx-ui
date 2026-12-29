@@ -88,10 +88,8 @@ configuration and reloads Nginx. If the test or the reload fails, it puts the
 previous file back. A disabled stream is only written, and tested when you enable
 it.
 
-::: warning
-After a failed save in **Advance Mode**, the editor loads the saved file again and
-your changes are gone, so copy the text before you save a larger change.
-:::
+When a save fails, the file keeps its previous content and the editor keeps your
+changes. Correct them and save again.
 
 Some directives need an extra confirmation. See
 [Restricted directives](./configs#restricted-directives).
