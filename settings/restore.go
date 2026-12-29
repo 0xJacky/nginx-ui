@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	cosysettings "github.com/uozi-tech/cosy/settings"
 	"gopkg.in/ini.v1"
 )
@@ -146,6 +147,26 @@ func BuildRestoreConfig(backupPath, currentPath string, preserveProtected bool) 
 	}
 	sort.Strings(skipped)
 	return output, skipped, nil
+}
+
+// EnsureSessionSecret returns the configuration in content with a new
+// app.JwtSecret when it has none.
+func EnsureSessionSecret(content []byte) ([]byte, error) {
+	config, err := ini.LoadSources(ini.LoadOptions{AllowShadows: true}, content)
+	if err != nil {
+		return nil, fmt.Errorf("load restored settings: %w", err)
+	}
+	section := config.Section("app")
+	if strings.TrimSpace(section.Key("JwtSecret").String()) != "" {
+		return content, nil
+	}
+	section.Key("JwtSecret").SetValue(uuid.NewString())
+
+	output, err := encodeConf(config)
+	if err != nil {
+		return nil, fmt.Errorf("serialize restored settings: %w", err)
+	}
+	return output, nil
 }
 
 // dropLegacyServerKeys removes the v1 [server] keys from a portable backup.

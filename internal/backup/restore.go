@@ -346,6 +346,22 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 	if err != nil {
 		return nil, err
 	}
+	dbName, err := restoredDatabaseName(configContent)
+	if err != nil {
+		return nil, err
+	}
+	srcDBPath := filepath.Join(nginxUIBackupDir, dbName+".db")
+	destDBPath := filepath.Join(configDir, dbName+".db")
+
+	// A new server has no session secret to keep, and an instance without one
+	// counts as not installed. The restored accounts are the installation, so
+	// give them a secret; a backup without a database leaves the setup open.
+	if _, statErr := os.Stat(srcDBPath); preserveProtected && statErr == nil {
+		if configContent, err = settings.EnsureSessionSecret(configContent); err != nil {
+			return nil, err
+		}
+	}
+
 	stagedConfig, err := stageBytes(cosysettings.ConfPath, configContent, 0o600)
 	if err != nil {
 		return nil, err
@@ -358,13 +374,6 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 		plan.Cleanup()
 		return nil, cause
 	}
-
-	dbName, err := restoredDatabaseName(configContent)
-	if err != nil {
-		return fail(err)
-	}
-	srcDBPath := filepath.Join(nginxUIBackupDir, dbName+".db")
-	destDBPath := filepath.Join(configDir, dbName+".db")
 
 	plan.removals = []string{destDBPath + "-wal", destDBPath + "-shm"}
 	if _, err := os.Stat(srcDBPath); err == nil {
