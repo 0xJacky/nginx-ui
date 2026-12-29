@@ -20,7 +20,7 @@ export async function gotoRoute(page: Page, route: string) {
     expect(response.ok(), `Navigation to ${url} returned ${response.status()}`).toBe(true)
   }
   await expect.poll(() => new URL(page.url()).pathname).toBe('/')
-  await expect.poll(() => new URL(page.url()).hash.split('?')[0]).toBe(url.slice(1))
+  await expect.poll(() => new URL(page.url()).hash.split('?')[0]).toBe(url.slice(1).split('?')[0])
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/)
 }
 
@@ -100,4 +100,34 @@ export function numberFromText(text: string): number {
 
 export async function expectPositiveText(locator: Locator, timeout = 45_000) {
   await expect.poll(async () => numberFromText(await locator.textContent() ?? ''), { timeout }).toBeGreaterThan(0)
+}
+
+// Replaces what an Ace editor holds. The text goes in as one insertion, so the
+// editor neither indents it nor closes its brackets.
+export async function replaceEditorContent(page: Page, editor: Locator, content: string) {
+  await expect(editor).toBeVisible()
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(content)
+}
+
+// A reload of Nginx closes idle connections, and a request sent over one at
+// that moment fails with ECONNRESET. Playwright retries that error only.
+export const retryReset = { maxRetries: 3 }
+
+// Sends an authenticated API request and returns the JSON answer.
+export async function callApi<T = unknown>(
+  page: Page,
+  method: 'DELETE' | 'GET' | 'POST',
+  path: string,
+  data?: unknown,
+): Promise<T> {
+  const response = await page.request.fetch(path, { ...retryReset, method, data, headers: await authHeaders(page) })
+  expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true)
+  const body = await response.text()
+  return (body ? JSON.parse(body) : undefined) as T
+}
+
+export function rowNamed(page: Page, name: string) {
+  return tableRows(page).filter({ has: page.getByText(name, { exact: true }) })
 }
