@@ -1,102 +1,70 @@
 # 使用 Homebrew 安装
 
-此安装方法适用于已经安装了 Homebrew 的 macOS 和 Linux 用户。
+此方法适用于 macOS，以及已经使用 Homebrew 的 Linux。
 
-## 前提条件
+## 前提条件 {#prerequisites}
 
-- **macOS**: macOS 11 Big Sur 或更高版本 (amd64 / arm64)
-- **Linux**: 大多数现代 Linux 发行版（Ubuntu、Debian、CentOS 等）
-- 系统已安装 [Homebrew](https://brew.sh/)
+- **macOS**：macOS 11 Big Sur 或更高版本（Intel 或 Apple Silicon）
+- **Linux**：x86_64 或 ARM64
+- [Homebrew](https://brew.sh/)
+- Nginx，例如通过 `brew install nginx` 安装
 
-如果您尚未安装 Homebrew，可以使用以下命令安装：
+## 安装 {#installation}
 
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
+1. 安装 Nginx UI。该命令还会添加 `0xjacky/tools` tap，并创建默认的 `app.ini`。
 
-## 安装
+   ```bash
+   brew install 0xjacky/tools/nginx-ui
+   ```
 
-### 安装 Nginx UI
+2. 启动服务：
 
-```bash
-brew install 0xjacky/tools/nginx-ui
-```
+   ```bash
+   brew services start nginx-ui
+   ```
 
-此命令将：
-- 将 `0xjacky/tools` tap 添加到您的 Homebrew
-- 下载并安装最新稳定版本的 Nginx UI
-- 设置必要的依赖项
-- 创建默认配置文件和目录
+3. 读取安装密钥，它在启动后 10 分钟内有效：
 
-### 验证安装
+   ```bash
+   cat $(brew --prefix)/etc/nginx-ui/.install_secret
+   ```
 
-安装完成后，您可以验证 Nginx UI 是否正确安装：
+4. 打开 `http://localhost:9000` 并[完成安装向导](./getting-started#finish-the-install-wizard)。
 
-```bash
-nginx-ui --version
-```
+如需查看已安装的版本，请运行 `nginx-ui --version`。
 
-## 服务管理
+## 服务管理 {#service-management}
 
-Nginx UI 可以使用 Homebrew 的服务管理功能作为系统服务进行管理。
+| 操作 | 命令 |
+|---|---|
+| 立即启动，并在每次登录时启动 | `brew services start nginx-ui` |
+| 仅本次启动 | `brew services run nginx-ui` |
+| 停止 | `brew services stop nginx-ui` |
+| 重启 | `brew services restart nginx-ui` |
+| 查看状态和日志文件 | `brew services info nginx-ui` |
 
-### 启动服务
+## 手动运行 {#running-manually}
 
-```bash
-# 启动服务并设置开机自启
-brew services start nginx-ui
-
-# 或者仅为当前会话启动服务
-brew services run nginx-ui
-```
-
-### 停止服务
+请先停止服务，然后使用相同的配置启动 Nginx UI：
 
 ```bash
-brew services stop nginx-ui
+nginx-ui -config $(brew --prefix)/etc/nginx-ui/app.ini
 ```
 
-### 重启服务
+不带 `-config` 时，Nginx UI 会使用当前目录下的 `app.ini`，不存在时会创建该文件。
 
-```bash
-brew services restart nginx-ui
-```
+## 配置 {#configuration}
 
-### 检查服务状态
+| 内容 | 路径 |
+|---|---|
+| 配置文件 | `$(brew --prefix)/etc/nginx-ui/app.ini` |
+| 数据库、安装密钥和插件 | `$(brew --prefix)/etc/nginx-ui/` |
+| 日志 | `$(brew --prefix)/var/log/nginx-ui.log`, `$(brew --prefix)/var/log/nginx-ui.err.log` |
 
-```bash
-brew services list | grep nginx-ui
-```
+`brew --prefix` 在 Apple Silicon 上为 `/opt/homebrew`，在 Intel 上为 `/usr/local`，在 Linux 上为 `/home/linuxbrew/.linuxbrew`。
 
-## 手动运行
+默认的 `app.ini` 内容如下：
 
-如果您更喜欢手动运行 Nginx UI 而不是作为服务：
-
-```bash
-# 在前台运行
-nginx-ui
-
-# 使用自定义配置运行
-nginx-ui serve -config /path/to/your/app.ini
-
-# 在后台运行
-nohup nginx-ui serve &
-```
-
-## 配置
-
-配置文件在安装过程中自动创建，位于：
-
-- **macOS (Apple Silicon)**: `/opt/homebrew/etc/nginx-ui/app.ini`
-- **macOS (Intel)**: `/usr/local/etc/nginx-ui/app.ini`
-- **Linux**: `/home/linuxbrew/.linuxbrew/etc/nginx-ui/app.ini`
-
-数据存储在：
-- **macOS (Apple Silicon)**: `/opt/homebrew/var/nginx-ui/`
-- **macOS (Intel)**: `/usr/local/var/nginx-ui/`
-- **Linux**: `/home/linuxbrew/.linuxbrew/var/nginx-ui/`
-
-默认配置包含：
 ```ini
 [app]
 PageSize = 10
@@ -113,199 +81,55 @@ HTTPChallengePort = 9180
 StartCmd = login
 ```
 
-## 更新
+修改文件后请重启服务。所有选项参见[配置参考](./config-server)。
 
-### 更新 Nginx UI
+### 设置 Nginx 的重启命令 {#set-the-restart-command-for-nginx}
+
+macOS 没有 Nginx UI 默认用来重启 Nginx 的程序。如果 Nginx 以 Homebrew 服务运行，请在 `app.ini` 中添加：
+
+```ini
+[nginx]
+RestartCmd = brew services restart nginx
+```
+
+## 更新 {#updating}
 
 ```bash
+brew update
 brew upgrade nginx-ui
+brew services restart nginx-ui
 ```
 
-### 更新 Homebrew 和所有软件包
+## 卸载 {#uninstallation}
 
 ```bash
-brew update && brew upgrade
-```
-
-## 卸载
-
-### 停止并卸载
-
-```bash
-# 首先停止服务
 brew services stop nginx-ui
-
-# 卸载软件包
 brew uninstall nginx-ui
+brew untap 0xjacky/tools   # 可选
 ```
 
-### 移除 Tap（可选）
+配置和数据库会保留在磁盘上。如需一并删除，请移除以下目录：
 
-如果您不再需要该 tap：
-
-```bash
-brew untap 0xjacky/tools
-```
-
-### 删除配置和数据
-
-::: warning 警告
-
-这将永久删除您的所有配置、站点、证书和数据。请确保在继续之前备份任何重要数据。
-
+::: warning
+此操作会永久删除 Nginx UI 的设置、用户和数据库，Nginx 配置不受影响。请先备份需要的内容。
 :::
 
 ```bash
-# macOS (Apple Silicon)
-sudo rm -rf /opt/homebrew/etc/nginx-ui/
-sudo rm -rf /opt/homebrew/var/nginx-ui/
-
-# macOS (Intel)
-sudo rm -rf /usr/local/etc/nginx-ui/
-sudo rm -rf /usr/local/var/nginx-ui/
-
-# Linux
-sudo rm -rf /home/linuxbrew/.linuxbrew/etc/nginx-ui/
-sudo rm -rf /home/linuxbrew/.linuxbrew/var/nginx-ui/
+rm -rf $(brew --prefix)/etc/nginx-ui $(brew --prefix)/var/nginx-ui
 ```
 
-## 故障排除
+## 故障排查 {#troubleshooting}
 
-### 端口冲突
+| 问题 | 解决方法 |
+|---|---|
+| 服务无法启动 | 查看错误日志，或[手动运行 Nginx UI](#running-manually) 查看报错 |
+| 端口 `9000` 或 `9180` 被占用 | 用 `lsof -i :9000` 查找占用的程序，或修改 `app.ini` 中的 `Port` 或 `HTTPChallengePort` |
+| 保存或重载时提示 `Permission denied` | 服务以您的用户身份运行，该用户需要对 Nginx 配置目录有写权限 |
 
-如果遇到端口冲突（默认端口为 9000），您需要修改配置文件：
+其他问题参见[故障排查](./troubleshooting)。
 
-1. **编辑配置文件：**
-   ```bash
-   # macOS (Apple Silicon)
-   sudo nano /opt/homebrew/etc/nginx-ui/app.ini
+## 后续步骤 {#next-steps}
 
-   # macOS (Intel)
-   sudo nano /usr/local/etc/nginx-ui/app.ini
-
-   # Linux
-   sudo nano /home/linuxbrew/.linuxbrew/etc/nginx-ui/app.ini
-   ```
-
-2. **在 `[server]` 部分更改端口：**
-   ```ini
-   [server]
-   Host = 0.0.0.0
-   Port = 9001
-   RunMode = release
-   ```
-
-3. **重启服务：**
-   ```bash
-   brew services restart nginx-ui
-   ```
-
-### 查看服务日志
-
-要排查服务问题，您可以使用以下命令查看日志：
-
-#### Homebrew 服务日志
-
-Nginx UI 的 Homebrew 配方包含了正确的日志配置：
-
-```bash
-# 查看服务状态和日志文件路径
-brew services info nginx-ui
-
-# 查看标准输出日志
-tail -f $(brew --prefix)/var/log/nginx-ui.log
-
-# 查看错误日志
-tail -f $(brew --prefix)/var/log/nginx-ui.err.log
-
-# 同时查看两个日志文件
-tail -f $(brew --prefix)/var/log/nginx-ui.log $(brew --prefix)/var/log/nginx-ui.err.log
-```
-
-#### systemd 日志 (Linux)
-
-对于使用 systemd 的 Linux 系统：
-
-```bash
-# 查看服务日志
-journalctl -u homebrew.mxcl.nginx-ui -f
-
-# 查看最近的日志
-journalctl -u homebrew.mxcl.nginx-ui --since "1 hour ago"
-```
-
-#### 手动调试
-
-如果需要调试服务问题，可以手动运行以查看输出：
-
-```bash
-# 在前台运行以查看所有输出
-nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini
-
-# 检查服务是否正在运行
-ps aux | grep nginx-ui
-```
-
-### 权限问题
-
-如果在管理 Nginx 配置时遇到权限问题：
-
-1. 确保您的用户具有读写 Nginx 配置文件的必要权限
-2. 对于某些操作，您可能需要以提升的权限运行 Nginx UI
-3. 检查文件权限：
-   ```bash
-   # 检查配置文件权限
-   ls -la $(brew --prefix)/etc/nginx-ui/app.ini
-
-   # 检查数据目录权限
-   ls -la $(brew --prefix)/var/nginx-ui/
-   ```
-
-### 服务无法启动
-
-如果服务启动失败：
-
-1. **检查服务状态：**
-   ```bash
-   brew services list | grep nginx-ui
-   ```
-
-2. **验证配置文件是否存在且有效：**
-   ```bash
-   # 检查配置文件是否存在
-   ls -la $(brew --prefix)/etc/nginx-ui/app.ini
-
-   # 测试配置
-   nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini --help
-   ```
-
-3. **尝试手动运行以查看错误消息：**
-   ```bash
-   nginx-ui serve -config $(brew --prefix)/etc/nginx-ui/app.ini
-   ```
-
-4. **检查端口冲突：**
-   ```bash
-   # 检查端口 9000 是否已被占用
-   lsof -i :9000
-
-   # 检查 HTTP 质询端口是否被占用
-   lsof -i :9180
-   ```
-
-## 获取帮助
-
-如果遇到任何问题：
-
-1. 查看 [官方文档](https://nginxui.com)
-2. 在 [GitHub](https://github.com/0xJacky/nginx-ui/issues) 上搜索现有问题
-3. 如果您的问题尚未报告，请创建新问题
-
-## 下一步
-
-安装完成后，您可以：
-
-1. 访问 `http://localhost:9000` 的 Web 界面
-2. 完成初始设置向导
-3. 开始配置您的 Nginx 站点
-4. 探索 [配置指南](./config-server) 进行高级设置
+- [创建第一个站点](./first-site)
+- [Nginx 代理示例](./nginx-proxy-example)
+- [备份与恢复](./backup-restore)

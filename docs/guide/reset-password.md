@@ -1,6 +1,6 @@
 # Reset Initial User Password
 
-The `reset-password` command allows you to reset the initial administrator account's password to a randomly generated 12-character password that includes uppercase letters, lowercase letters, numbers, and special symbols. It also re-enables the account and makes it an administrator again, so it can recover from a disabled or read-only state. It also helps when no administrator can sign in any more, for example because the only one was [created by OIDC](./config-oidc#creating-users-on-the-first-login) and has left all of its groups.
+The `reset-password` command allows you to reset the initial administrator account's password to a randomly generated 12-character password made of letters, numbers, and special symbols. It also re-enables the account and makes it an administrator again, so it can recover from a disabled or read-only state. It also helps when no administrator can sign in any more, for example because the only one was [created by OIDC](./config-oidc#creating-users-on-the-first-login) and has left all of its groups.
 
 This feature was introduced in `v2.0.0-rc.4`.
 
@@ -15,16 +15,17 @@ nginx-ui reset-password --config=/path/to/app.ini
 The command will:
 1. Generate a secure random password (12 characters)
 2. Reset the password for the initial user account (user ID 1)
-3. Output the new password in the application logs
+3. End all sessions of that user
+4. Output the new password in the application logs
 
 ## Parameters
 
-- `--config`: (Required) Path to the Nginx UI configuration file
+- `--config`: Path to the Nginx UI configuration file. The default is `app.ini` in the current directory
 
 ## Example
 
 ```bash
-# Reset the password using the default config file location
+# Reset the password
 nginx-ui reset-password --config=/path/to/app.ini
 
 # The output will include the generated password
@@ -61,3 +62,6 @@ Replace `<nginx-ui-container>` with your actual container name or ID.
 - The new password will be displayed in the logs, so be sure to copy it immediately
 - You must have access to the server's command line to use this feature
 - The database file must exist for this command to work
+- The command does not change two-factor authentication. If the second factor is lost as well, also run [`reset-mfa`](./mfa#resetting-lost-credentials)
+- If the user was disabled, the access tokens it created are revoked. Create new ones after signing in
+- To reset the password of any other user, an administrator uses [**Manage Users**](./users#change-a-user)

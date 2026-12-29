@@ -2,19 +2,35 @@
 This section describes how to configure Casdoor as an authentication provider for Nginx UI, contributed by @Jraaay.
 
 Casdoor is a powerful and comprehensive identity authentication solution that supports OAuth 2.0, SAML 2.0, LDAP, AD, and multiple social login methods.
-By integrating Casdoor, Nginx UI can leverage these features to improve security and user experience.
+By integrating Casdoor, Nginx UI can use these sign-in methods.
+
+Set these options in `app.ini`, or with [environment variables](./env#casdoor), and restart Nginx UI. The web interface does not show them.
+
+```ini
+[casdoor]
+Endpoint        = https://casdoor.example.com
+ExternalUrl     =
+ClientId        = <client-id>
+ClientSecret    = <client-secret>
+CertificatePath = /etc/nginx-ui/casdoor.pem
+Organization    = example
+Application     = nginx-ui
+RedirectUri     = https://nginx-ui.example.com/
+```
+
+The button **SSO Login** appears on the login page when `ClientId`, `Application`, `RedirectUri` and either `Endpoint` or `ExternalUrl` are set. Finishing a login needs all options except `ExternalUrl`.
 
 ## Endpoint
 - Type: `string`
 
-This is the Endpoint of the Casdoor server. You need to make sure that Nginx UI can access this URL.
+This is the URL of the Casdoor server. Nginx UI exchanges the login code for a token there, so make sure that Nginx UI can access this URL.
 
 ## ExternalUrl
 - Type: `string`
 - Version: `>= v2.0.0-beta.42`
 
-This is the external URL of the Casdoor server. It is used to generate the redirect URI.
-If this option is not configured, the Endpoint will be used as the base URL for the redirect URI.
+This is the URL of the Casdoor server as browsers reach it. The login page sends the browser there.
+Set it when `Endpoint` is an internal address. If this option is not configured, the browser is sent to `Endpoint`.
 
 ## ClientId
 - Type: `string`
@@ -31,8 +47,8 @@ It is necessary to keep your application secure.
 ## CertificatePath
 - Type: `string`
 
-This is the path of the certificate used during the authentication process.
-Make sure it is valid and trusted.
+This is the path, on the Nginx UI server, of the PEM certificate that Casdoor signs the tokens of your application with.
+Nginx UI verifies every token with it, so it must be the certificate selected in the Casdoor application.
 
 ## Organization
 - Type: `string`

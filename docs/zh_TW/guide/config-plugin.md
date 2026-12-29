@@ -2,7 +2,9 @@
 
 - 版本：`>= v3.0.0`
 
-外掛為 Nginx UI 增加功能，例如 DNS-01 憑證所需的 DNS 服務商。外掛在 **系統 > 外掛** 中管理，本節的選項顯示在 **偏好設定 > 外掛** 中。如何撰寫外掛，請參閱 [外掛開發指南](/zh_TW/plugin/overview)。
+外掛為 Nginx UI 增加功能，例如 DNS-01 憑證所需的 DNS 服務商。外掛在 **系統 > 外掛** 中管理，本節的選項顯示在 **偏好設定 > 外掛** 中。安裝和管理外掛的步驟，請參閱[外掛](./plugins)。如何撰寫外掛，請參閱[外掛開發指南](/zh_TW/plugin/overview)。
+
+<span id="installing-plugins"></span>
 
 ## 安裝外掛
 
@@ -23,7 +25,9 @@
 | `community` | 外掛作者 | 開啟 [AllowCommunityPlugins](#allowcommunityplugins) 時，確認後安裝 |
 | `unsigned` | 無簽章或未知金鑰 | 僅在 [DeveloperMode](#developermode) 下可以安裝 |
 
-外掛執行前會列出它要求的權限，在你核准之前一直保持停用。詳見 [簽章與信任](/zh_TW/plugin/signing)。
+安裝對話框會列出外掛要求的權限，安裝即表示核准。之後的版本如果要求更多權限，會保持停用，直到您核准。詳見 [簽章與信任](/zh_TW/plugin/signing)。
+
+<span id="marketplace-requests"></span>
 
 ## 外掛市集請求
 
@@ -65,6 +69,8 @@
 
 `nginx-ui plugin fetch` 和 `nginx-ui plugin marketplace list` 指令在每次執行時都會連線到目錄，與答覆無關：執行指令本身就是發起請求。
 
+<span id="dns-01-plugin"></span>
+
 ## DNS-01 外掛
 
 從 v3.0.0 起，DNS-01 憑證使用的 DNS 服務商不再內建在 Nginx UI 中，而是由官方外掛 `com.nginxui.dns01` 提供，安裝後約佔用 60 MB。
@@ -74,6 +80,8 @@
 只有在[允許外掛市集請求](#外掛市集請求)時才會使用外掛市集。在尚無人答覆的新安裝實例上，或外掛市集已關閉時，不會下載該外掛：憑證頁面會提示缺少 DNS-01 外掛，從那裡安裝時會先詢問是否允許。
 
 解除安裝該外掛後，除非仍有憑證需要 DNS-01，否則不會被重新安裝。
+
+<span id="recursive-dns-servers"></span>
 
 ### 遞迴 DNS 伺服器
 

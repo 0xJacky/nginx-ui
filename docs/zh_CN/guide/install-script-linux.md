@@ -1,29 +1,31 @@
 # 安装脚本
 
-此 shell 脚本仅适用于 Linux 系统。如果您使用的是其他操作系统，请参考 [快速入门](./getting-started) 指南进行手动安装或使用 Docker。
+此脚本在 Linux 上将 Nginx UI 安装为服务，并管理同一台机器上的 Nginx。其他系统请在[即刻开始](./getting-started#installation)中选择其他安装方式。
 
-## 安装或升级
+请以 `root` 身份运行脚本。它支持 systemd、OpenRC、OpenWrt 和 init.d，以及使用 `apt`、`dnf`、`yum`、`zypper`、`pacman`、`opkg` 或 `apk` 的系统。
+
+## 安装或升级 {#install-or-upgrade}
 
 ### `install.sh install`
 
 安装或更新 Nginx UI。
 
-### 用法
+### 用法 {#usage}
 
 ```shell
 install.sh install [OPTIONS]
 ```
 
-### 选项
+### 选项 {#options}
 
 | 选项                    |                                                                                       |
 |-----------------------|---------------------------------------------------------------------------------------|
 | `-l, --local <file>`  | 从本地文件安装 Nginx UI (`string`)                                                           |
 | `-p, --proxy <url>`   | 通过代理服务器下载 (`string`)<br/>例如：`-p http://127.0.0.1:8118` 或 `-p socks5://127.0.0.1:1080` |
 | `-r, --reverse-proxy` | 通过反向代理服务器下载 (`string`)<br/>例如：`-r https://cloud.nginxui.com/`                               |
-| `-c, --channel <channel>` | 指定版本通道 (`string`)<br/>可用通道：`stable`（默认）、`prerelease`、`dev`
+| `-c, --channel <channel>` | 指定版本通道 (`string`)<br/>可用通道：`stable`（默认）、`prerelease`、`dev` |
 
-#### 版本通道
+#### 版本通道 {#version-channels}
 
 | 通道         | 描述                                                      |
 |------------|-----------------------------------------------------------|
@@ -31,18 +33,18 @@ install.sh install [OPTIONS]
 | `prerelease` | 最新预发布版本 - 包含正在测试的新功能，将在稳定版本发布前进行验证                |
 | `dev`      | 来自 dev 分支的最新开发构建 - 包含最新功能但可能不稳定                   |
 
-### 快速使用
+### 快速使用 {#quick-usage}
 
 ::: code-group
 
 ```shell [稳定版（默认）]
 # 安装最新稳定版本
-bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install -r https://cloud.nginxui.com/
+bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 ```
 
 ```shell [预发布版]
 # 安装最新预发布版本
-bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel prerelease -r https://cloud.nginxui.com/
+bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel prerelease
 ```
 
 ```shell [开发版]
@@ -52,33 +54,50 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel de
 
 :::
 
-一键安装脚本默认设置的监听端口为 `9000`，HTTP Challenge 端口默认为 `9180`。如果有端口冲突，请手动修改 `/usr/local/etc/nginx-ui/app.ini`，
-并使用 `systemctl restart nginx-ui` 重启 Nginx UI 服务。更多有关信息，请查看 [配置参考](./config-server)。
+### 文件位置 {#files}
 
-服务首次启动后，安装脚本会在终端中打印网页安装所需的一次性 Secret。
-如果您错过了这段输出，可以读取配置目录中的隐藏文件 `.install_secret`。
-默认路径为 `/usr/local/etc/nginx-ui/.install_secret`。
-如果您自定义了 `DATA_PATH`，请改为读取 `$DATA_PATH/.install_secret`。
+| 内容 | 路径 | OpenWrt 上的路径 |
+|---|---|---|
+| 可执行文件 | `/usr/local/bin/nginx-ui` | `/usr/bin/nginx-ui` |
+| `app.ini`、数据库、安装密钥和插件 | `/usr/local/etc/nginx-ui/` | `/etc/nginx-ui/` |
 
-## 卸载
+更新时会保留已有的 `app.ini` 和数据库。
+
+您可以通过环境变量 `DATA_PATH` 指定其他目录。服务文件使用默认路径启动 Nginx UI，因此还需要修改服务文件中的路径。
+
+### 安装之后 {#after-the-installation}
+
+1. 复制脚本结束时打印的安装密钥。如果错过了，可以从文件中读取。密钥在启动后 10 分钟内有效：
+
+   ```shell
+   cat /usr/local/etc/nginx-ui/.install_secret
+   ```
+
+2. 打开 `http://<your_server_ip>:9000` 并[完成安装向导](./getting-started#finish-the-install-wizard)。
+
+如果端口 `9000` 或用于 HTTP-01 证书的端口 `9180` 已被占用，请修改 `app.ini` 中 `[server]` 分区的 `Port` 或 `[cert]` 分区的 `HTTPChallengePort`，然后重启服务。所有选项参见[配置参考](./config-server)。
+
+如果 Nginx 由 systemd 管理，还请将 [`RestartCmd`](./config-nginx#restartcmd) 设为 `systemctl restart nginx`。
+
+## 卸载 {#remove}
 
 ### `install.sh remove`
 
 卸载 Nginx UI。
 
-### 用法
+### 用法 {#usage-1}
 
 ```shell
 install.sh remove [OPTIONS]
 ```
 
-### 选项
+### 选项 {#options-1}
 
 | 选项        |                                       |
 |-----------|---------------------------------------|
 | `--purge` | 删除所有 Nginx UI 文件，包括日志、配置等 (`boolean`) |
 
-### 快速使用
+### 快速使用 {#quick-usage-1}
 
 ::: code-group
 
@@ -94,25 +113,25 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ remove --purge
 
 :::
 
-## 帮助
+## 帮助 {#help}
 
 ### `install.sh help`
 
 显示可用选项。
 
-### 用法
+### 用法 {#usage-2}
 
 ```shell
 install.sh help
 ```
 
-### 快速使用
+### 快速使用 {#quick-usage-2}
 
 ```shell
-bash -c "$(curl -L -s https://cloud.nginxui.com/install.sh)" @ help
+bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ help
 ```
 
-## 控制服务
+## 控制服务 {#control-service}
 
 通过此脚本，Nginx UI 将作为服务安装。安装脚本会检测您系统的服务管理器并设置相应的服务控制机制。
 

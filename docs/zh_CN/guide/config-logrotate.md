@@ -1,30 +1,28 @@
 # Logrotate
 
-在这个部分，我们将介绍 Nginx UI 中关于 logrotate 的配置选项。
+**logrotate** 用于轮转、压缩和删除日志文件，避免日志占满磁盘。
 
-**logrotate** 旨在简化生成大量日志文件的系统的管理。
-它可以按天、周、月或者文件大小来轮转日志文件，还可以压缩、删除旧的日志文件，以及发送日志文件到指定的邮箱。
+如果 Nginx UI 直接运行在主机上，通常不需要配置本节：大多数 Linux 发行版已经定时运行 logrotate。Docker 容器中没有这样的定时任务，因此需要在容器中启用此选项。启用后，Nginx UI 会按您设置的间隔执行命令。
 
-默认情况下，对于在主机上安装 Nginx UI 的用户，大多数主流的 Linux 发行版都已集成 logrotate，
-所以你不需要修改任何东西。
-
-对于使用 Docker 容器安装 Nginx UI 的用户，你可以手动启用这个选项。
-Nginx UI 的 crontab 任务调度器将会按照你设定的分钟间隔执行 logrotate 命令。
+您可以在 **偏好设置** > **Logrotate** 中修改 **启用 Logrotate** 和 **间隔**。
 
 ## Enabled
+
 - 类型：`bool`
 - 默认值：`false`
 
-这个选项用于在 Nginx UI 中启用 logrotate crontab 任务。
+此选项用于启用 Nginx UI 的 logrotate 定时任务。
 
 ## CMD
+
 - 类型：`string`
 - 默认值：`logrotate /etc/logrotate.d/nginx`
 
-这个选项用于在 Nginx UI 中设置 logrotate 命令。
+此选项用于设置 Nginx UI 执行的命令，只能在 `app.ini` 中或通过环境变量 `NGINX_UI_LOGROTATE_CMD` 修改。
 
 ## Interval
+
 - 类型：`int`
 - 默认值：`1440`
 
-这个选项用于在 Nginx UI 中设置 logrotate crontab 任务的分钟间隔。
+此选项用于设置两次执行之间的间隔，单位为分钟，最小值为 `1`。

@@ -1,6 +1,6 @@
 # 升級到 v3
 
-依原本的安裝方式正常升級即可，其餘遷移由 Nginx UI v3 在首次啟動時完成。本頁說明磁碟上的變化，以及無法連上網際網路的節點需要注意的事項。
+依原本的安裝方式[正常升級](./upgrade)即可，其餘遷移由 Nginx UI v3 在首次啟動時完成。本頁說明磁碟上的變化，以及無法連上網際網路的節點需要注意的事項。
 
 ## DNS-01 憑證
 
@@ -14,7 +14,7 @@ DNS-01 憑證使用的 DNS 服務商已從 Nginx UI 中移出，改由官方外�
 
 外掛安裝完成後，先前等待該外掛的憑證會立即續期。如果無法安裝，Nginx UI 會發出通知，在外掛安裝之前 DNS-01 憑證不會續期。
 
-DNS 憑據會保留，使用它們的憑證無需確認即可繼續續期。[RecursiveNameservers](./config-cert.md#recursivenameservers) 的值會在外掛首次安裝時複製到外掛設定中。
+DNS 認證資訊會保留，使用它們的憑證無需確認即可繼續續期。[RecursiveNameservers](./config-cert#recursivenameservers) 的值會在外掛首次安裝時複製到外掛設定中。
 
 ### 無法連上網際網路的節點
 
@@ -28,7 +28,7 @@ nginx-ui plugin fetch com.nginxui.dns01 --platform linux-amd64
 
 ## 日誌索引
 
-日誌分析仍然內建在 Nginx UI 中。索引從 Bleve 改為欄式儲存，佔用的磁碟空間小得多。如果開啟了索引，v3 首次啟動時會從索引目錄（預設為 `app.ini` 同一目錄下的 `log-index`）中刪除舊的索引目錄，並把所有日誌重新索引到其中的 `logstore` 子目錄。重建期間，搜尋、儀表板和地圖的資料會逐步補齊。詳見 [Nginx Log](./config-nginx-log.md)。
+日誌分析仍然內建在 Nginx UI 中。索引從 Bleve 改為欄式儲存，佔用的磁碟空間小得多。如果開啟了索引，v3 首次啟動時會從索引目錄（預設為 `app.ini` 同一目錄下的 `log-index`）中刪除舊的索引目錄，並把所有日誌重新索引到其中的 `logstore` 子目錄。重建期間，搜尋、儀錶板和地圖的資料會逐步補齊。詳見 [Nginx Log](./config-nginx-log)。
 
 ## 外掛目錄
 
@@ -40,4 +40,4 @@ nginx-ui plugin fetch com.nginxui.dns01 --platform linux-amd64
 | Linux 安裝指令碼 | `/usr/local/etc/nginx-ui/plugins` |
 | 其他 | `app.ini` 所在目錄下的 `plugins` |
 
-請把這個目錄與設定目錄的其他內容一起保留。外掛相關選項請參閱 [Plugin](./config-plugin.md)。
+請把這個目錄與設定目錄的其他內容一起保留。外掛相關選項請參閱 [Plugin](./config-plugin)。

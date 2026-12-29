@@ -56,7 +56,7 @@ The package installs:
 - `/etc/init.d/nginx-ui`
 - `/lib/upgrade/keep.d/nginx-ui`
 
-The default backend listens on port `9000`. Nginx UI configuration and the
+Nginx UI listens on port `9000`. The web terminal starts `/bin/ash`. Nginx UI configuration and the
 procd service registration are preserved across sysupgrade.
 
 ## Service management
@@ -67,7 +67,7 @@ procd service registration are preserved across sysupgrade.
 logread -e nginx-ui
 ```
 
-Read the first-start installation secret with:
+Read the install secret within 10 minutes after the first start:
 
 ```shell
 cat /etc/nginx-ui/.install_secret
@@ -80,6 +80,9 @@ apk update
 apk upgrade nginx-ui
 ```
 
-APK verifies the package hash through the signed `packages.adb` repository
-index. Release packages and indexes are built before the index is uploaded, so
-clients never receive an index that points to an unpublished package.
+APK verifies the package with the signed index of the repository.
+
+## Related
+
+- [Getting started](./getting-started#finish-the-install-wizard)
+- [Upgrade Nginx UI](./upgrade)

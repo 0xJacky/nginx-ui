@@ -1,62 +1,121 @@
-# MCP 配置文件管理
+# MCP 設定檔案管理
 
 ## 簡介
 
-MCP 配置文件管理模組提供了一系列工具和資源，用於管理 Nginx 配置文件。這些功能允許 AI 代理和自動化工具執行各種配置文件操作，包括讀取、創建、修改和組織配置文件。
+這些工具讓 AI 代理和自動化工具讀取、建立、修改和整理 Nginx 設定檔。
+
+讀取需要 `mcp:read` 權限範圍，修改需要 `mcp:write`。參見[認證](./mcp#authentication)。
 
 ## 功能列表
 
-### 獲取 Nginx 配置文件的根目錄路徑
+| 工具 | 權限範圍 | 用途 |
+|---|---|---|
+| `nginx_config_base_path` | `mcp:read` | 取得 Nginx 設定目錄 |
+| `nginx_config_list` | `mcp:read` | 列出目錄中的檔案和子目錄 |
+| `nginx_config_get` | `mcp:read` | 讀取檔案 |
+| `nginx_config_history` | `mcp:read` | 取得檔案的歷史版本 |
+| `nginx_config_add` | `mcp:write` | 建立檔案 |
+| `nginx_config_modify` | `mcp:write` | 修改檔案 |
+| `nginx_config_rename` | `mcp:write` | 重新命名檔案或目錄 |
+| `nginx_config_mkdir` | `mcp:write` | 建立目錄 |
+| `nginx_config_enable` | `mcp:write` | 在 `sites-enabled` 中建立連結以啟用網站 |
 
-- 類型：`tool`
-- 名稱：`nginx_config_base_path`
+除非工具的參數表另有說明，路徑都相對於 Nginx 設定目錄。任何工具都無法存取該目錄之外的檔案。
 
-### 列出配置文件
+### 取得 Nginx 設定檔的根目錄路徑
 
-- 類型：`tool`
-- 名稱：`nginx_config_list`
+`nginx_config_base_path` 沒有參數。
 
-### 獲取配置文件內容
+### 列出設定檔
 
-- 類型：`tool`
-- 名稱：`nginx_config_get`
+`nginx_config_list`
 
-### 添加新的配置文件
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `relative_path` | 否 | 要列出的目錄，預設為設定目錄。不能使用絕對路徑。 |
+| `filter_by_name` | 否 | 只列出名稱包含此文字的項目。 |
 
-- 類型：`tool`
-- 名稱：`nginx_config_add`
+### 取得設定檔內容
 
-### 修改現有配置文件
+`nginx_config_get`
 
-- 類型：`tool`
-- 名稱：`nginx_config_modify`
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `relative_path` | 是 | 要讀取的檔案，相對路徑或絕對路徑皆可。 |
 
-### 重命名配置文件
+使用 `mcp:read` 時，拒絕讀取私鑰、密碼檔案等機密檔案以及日誌。
 
-- 類型：`tool`
-- 名稱：`nginx_config_rename`
+### 新增設定檔
 
-### 創建配置目錄
+`nginx_config_add`
 
-- 類型：`tool`
-- 名稱：`nginx_config_mkdir`
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `name` | 是 | 檔案名稱。 |
+| `content` | 是 | 檔案內容。 |
+| `base_dir` | 否 | 檔案所在的目錄。不存在時會自動建立。 |
+| `overwrite` | 否 | `true` 表示取代既有檔案。否則檔案已存在時呼叫失敗。 |
+| `sync_node_ids` | 否 | 要將檔案複製到的節點的 ID。 |
+
+### 修改現有設定檔
+
+`nginx_config_modify`
+
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `relative_path` | 是 | 要修改的檔案，相對路徑或絕對路徑皆可。 |
+| `content` | 是 | 完整的新內容。 |
+| `sync_node_ids` | 否 | 要將檔案複製到的節點的 ID。此清單會取代已儲存的清單。 |
+| `sync_overwrite` | 否 | `true` 表示節點上已有該檔案時將其取代。 |
+
+::: warning 注意
+修改已同步到節點的檔案時，每次都要傳入 `sync_node_ids`。目前的清單可以透過 `nginx_config_get` 取得。不傳入時會儲存空清單，
+節點將不再收到該檔案。
+:::
+
+### 重新命名設定檔
+
+`nginx_config_rename`
+
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `orig_name` | 是 | 目前名稱。 |
+| `new_name` | 是 | 新名稱。 |
+| `base_path` | 否 | 它所在的目錄。 |
+| `sync_node_ids` | 否 | 重新命名目錄時，需要同步重新命名的節點的 ID。檔案使用其已儲存的節點。 |
+
+### 建立設定目錄
+
+`nginx_config_mkdir`
+
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `folder_name` | 是 | 新目錄的名稱。 |
+| `base_path` | 否 | 在哪個目錄中建立。 |
 
 ### 歷史記錄
 
-- 類型：`tool`
-- 名稱：`nginx_config_history`
+`nginx_config_history`
 
-### 啟用配置文件
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `filepath` | 是 | 檔案的絕對路徑。 |
 
-- 類型：`tool`
-- 名稱：`nginx_config_enable`
-- 描述：啟用之前創建的 Nginx 配置文件（在 sites-enabled 中創建符號連結）
+傳回歷史版本，最新的在前。要還原某個版本，將它的內容傳給 `nginx_config_modify`。
 
-## 使用示例
+### 啟用設定檔
 
-以下是一些使用 MCP 配置文件管理功能的示例：
+`nginx_config_enable`
 
-### 獲取基礎路徑
+| 參數 | 必填 | 說明 |
+|---|---|---|
+| `name` | 是 | 要啟用的檔案的名稱。 |
+| `base_dir` | 否 | 檔案所在的目錄，預設為 `sites-available`。 |
+| `overwrite` | 否 | `true` 表示取代 `sites-enabled` 中既有的連結。 |
+
+## 使用範例
+
+### 取得根目錄路徑
 
 ```json
 {
@@ -65,7 +124,7 @@ MCP 配置文件管理模組提供了一系列工具和資源，用於管理 Ngi
 }
 ```
 
-返回結果示例：
+傳回結果範例：
 
 ```json
 {
@@ -73,60 +132,54 @@ MCP 配置文件管理模組提供了一系列工具和資源，用於管理 Ngi
 }
 ```
 
-### 列出配置文件
+### 列出設定檔
 
 ```json
 {
   "tool": "nginx_config_list",
   "parameters": {
-    "path": "/etc/nginx/conf.d"
+    "relative_path": "conf.d"
   }
 }
 ```
 
-返回結果示例：
+傳回一個陣列，每個檔案或目錄對應一項。其中有用的欄位如下：
 
 ```json
-{
-  "files": [
-    {
-      "name": "default.conf",
-      "is_dir": false,
-      "path": "/etc/nginx/conf.d/default.conf"
-    },
-    {
-      "name": "example.conf",
-      "is_dir": false,
-      "path": "/etc/nginx/conf.d/example.conf"
-    }
-  ]
-}
+[
+  {
+    "name": "default.conf",
+    "modified_at": "2026-12-01T08:00:00Z",
+    "size": 1093,
+    "is_dir": false
+  }
+]
 ```
 
-### 獲取配置文件內容
+### 取得設定檔內容
 
 ```json
 {
   "tool": "nginx_config_get",
   "parameters": {
-    "path": "/etc/nginx/conf.d/default.conf"
+    "relative_path": "conf.d/default.conf"
   }
 }
 ```
 
-### 修改配置文件
+### 修改設定檔
 
 ```json
 {
   "tool": "nginx_config_modify",
   "parameters": {
-    "path": "/etc/nginx/conf.d/default.conf",
+    "relative_path": "conf.d/default.conf",
     "content": "server {\n    listen 80;\n    server_name example.com;\n    location / {\n        root /usr/share/nginx/html;\n        index index.html;\n    }\n}"
   }
 }
 ```
 
-### 啟用配置文件
+### 啟用設定檔
 
 ```json
 {
@@ -139,7 +192,7 @@ MCP 配置文件管理模組提供了一系列工具和資源，用於管理 Ngi
 }
 ```
 
-返回結果示例：
+傳回結果範例：
 
 ```json
 {
@@ -152,6 +205,8 @@ MCP 配置文件管理模組提供了一系列工具和資源，用於管理 Ngi
 
 ## 注意事項
 
-- 所有路徑操作都是相對於 Nginx 配置基礎路徑的
-- 配置文件修改會自動備份，可通過歷史記錄功能恢復
-- 某些操作可能需要驗證配置文件語法正確性 
+- `nginx_config_add`、`nginx_config_modify` 和 `nginx_config_enable` 會測試設定並重新載入 Nginx。Nginx 拒絕時會復原變更，呼叫失敗。
+- `nginx_config_rename` 和 `nginx_config_mkdir` 既不測試也不重新載入。
+- `nginx_config_modify` 會將先前的內容儲存到歷史記錄。帶 `overwrite` 的 `nginx_config_add` 不會。
+- 不能修改由 [Ingress](./ingress) 產生的檔案。
+- 拒絕向 Nginx 載入程式碼的指令，如 `load_module`、`js_*` 和 `perl*`。
