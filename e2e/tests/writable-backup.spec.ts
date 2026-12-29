@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { callApi, gotoRoute, isDemoTarget, waitForApiResponse } from './helpers'
 
@@ -23,6 +23,17 @@ async function restore(page: Page, archive: string, token: string) {
   const restored = waitForApiResponse(page, '/api/restore', 'POST')
   await page.getByRole('button', { name: 'Start Restore' }).click()
   return await restored
+}
+
+async function isUp(request: APIRequestContext) {
+  return await request.get('/healthz').then(response => response.ok(), () => false)
+}
+
+// A restore answers first and restarts Nginx two seconds later. Without this
+// wait, the restart would hit whatever runs next.
+async function waitForNginxRestart(request: APIRequestContext) {
+  await expect.poll(() => isUp(request), { intervals: [100] }).toBe(false)
+  await expect.poll(() => isUp(request)).toBe(true)
 }
 
 test('a downloaded backup restores the Nginx configuration', async ({ page, request }, testInfo) => {
@@ -53,7 +64,7 @@ test('a downloaded backup restores the Nginx configuration', async ({ page, requ
   const restored = await restore(page, archive, token)
   expect(restored.ok(), await restored.text()).toBe(true)
   expect(await storedContent(page)).toBe('# before\n')
-  await expect.poll(async () => (await request.get('/healthz')).ok()).toBe(true)
+  await waitForNginxRestart(request)
 
   await callApi(page, 'POST', '/api/config_delete', { base_path: 'conf.d', name: FILE })
 })
