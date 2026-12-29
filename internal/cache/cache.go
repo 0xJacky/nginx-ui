@@ -22,7 +22,9 @@ func InitInMemoryCache() {
 
 	var err error
 	cache, err = ristretto.NewCache(&ristretto.Config[string, any]{
-		NumCounters: 1e7,     // Track frequency of 10M keys
+		// The counters are allocated up front, about 5 bytes each. Entries have
+		// no cost, so they leave through their TTL and are never evicted.
+		NumCounters: 1e5,
 		MaxCost:     1 << 30, // Maximum cache size: 1GB
 		BufferItems: 64,      // Keys per Get buffer
 	})

@@ -65,7 +65,7 @@ func merged(langCode string) map[string]any {
 	}
 	if len(pluginCatalogs) == 0 {
 		pluginMutex.RUnlock()
-		return webDict[langCode]
+		return webCatalog(langCode)
 	}
 	ids := make([]string, 0, len(pluginCatalogs))
 	for pluginID := range pluginCatalogs {
@@ -81,7 +81,7 @@ func merged(langCode string) map[string]any {
 	}
 	pluginMutex.RUnlock()
 
-	builtin := webDict[langCode]
+	builtin := webCatalog(langCode)
 	if len(layers) == 0 {
 		return builtin
 	}

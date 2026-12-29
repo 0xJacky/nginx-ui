@@ -1,4 +1,9 @@
+import type { Plugin } from 'vite'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import { AntdvNextResolver } from '@antdv-next/auto-import-resolver'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
@@ -10,6 +15,29 @@ import { defineConfig, loadEnv } from 'vite'
 import vitePluginBuildId from 'vite-plugin-build-id'
 import svgLoader from 'vite-svg-loader'
 import { resolveSharedVersions } from './shared-versions'
+
+const gzipAsync = promisify(gzip)
+
+/**
+ * Writes a .gz copy next to every script and stylesheet. The server sends that
+ * copy as it is, see internal/middleware/assets.go, so it never compresses at
+ * run time.
+ */
+function precompress(): Plugin {
+  return {
+    name: 'nginx-ui:precompress',
+    apply: 'build',
+    async writeBundle({ dir = '' }, bundle) {
+      const names = Object.keys(bundle).filter(name => /\.(?:js|css)$/.test(name))
+      await Promise.all(names.map(async name => {
+        const file = join(dir, name)
+        const content = await readFile(file)
+        if (content.length > 1024)
+          await writeFile(`${file}.gz`, await gzipAsync(content, { level: 9 }))
+      }))
+    },
+  }
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -84,6 +112,7 @@ export default defineConfig(({ mode }) => {
         },
       }),
       DefineOptions(),
+      precompress(),
     ],
     css: {
       preprocessorOptions: {

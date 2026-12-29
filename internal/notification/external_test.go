@@ -3,7 +3,6 @@ package notification
 import (
 	"testing"
 
-	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/pofile"
 )
@@ -11,12 +10,14 @@ import (
 func withTranslationDict(t *testing.T, dict map[string]pofile.Dict) {
 	t.Helper()
 
-	original := translation.Dict
-	translation.Dict = dict
-
-	t.Cleanup(func() {
-		translation.Dict = original
-	})
+	original := catalogFor
+	catalogFor = func(lang string) pofile.Dict {
+		if catalog, ok := dict[lang]; ok {
+			return catalog
+		}
+		return dict["en"]
+	}
+	t.Cleanup(func() { catalogFor = original })
 }
 
 func TestExternalMessageGetContentTranslatesAndInterpolates(t *testing.T) {
