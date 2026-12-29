@@ -16,8 +16,8 @@ import (
 	"gorm.io/gorm"
 )
 
-// start is on a full hour, so the steps of every range line up with it.
-var start = time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
+// start is recent and on a full hour, so retention and range steps stay aligned.
+var start = time.Now().UTC().Truncate(time.Hour)
 
 func useHistory(t *testing.T, days int) *gorm.DB {
 	t.Helper()
