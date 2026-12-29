@@ -13,6 +13,7 @@ import { ConfigStatus } from '@/constants'
 import MaintenanceConfigModal from '@/views/site/components/MaintenanceConfigModal.vue'
 import { managedIngressName } from '@/views/site/managedSite'
 import columns from '@/views/site/site_list/columns'
+import NpmImportModal from '@/views/site/site_list/NpmImportModal.vue'
 import SiteDuplicate from '@/views/site/site_list/SiteDuplicate.vue'
 import SiteLogActions from '@/views/site/site_list/SiteLogActions.vue'
 
@@ -96,6 +97,7 @@ async function handleClickAnalytics(name: string) {
 }
 
 const show_duplicator = ref(false)
+const isNpmImportOpen = ref(false)
 
 const target = ref('')
 
@@ -266,6 +268,15 @@ function onMaintenanceConfirm(payload: MaintenancePayload) {
         >
           {{ $gettext('Add') }}
         </AButton>
+        <AButton
+          v-if="!isReadOnly"
+          type="link"
+          size="small"
+          data-testid="npm-import-open"
+          @click="isNpmImportOpen = true"
+        >
+          {{ $gettext('Import') }}
+        </AButton>
       </template>
       <template #beforeCardBody>
         <InspectConfig ref="inspectConfig" :namespace-id="namespaceId" />
@@ -310,6 +321,10 @@ function onMaintenanceConfirm(payload: MaintenancePayload) {
         </APopconfirm>
       </template>
     </StdCurd>
+    <NpmImportModal
+      v-model:open="isNpmImportOpen"
+      @imported="refreshAfterBatchStatusChanged"
+    />
     <SiteDuplicate
       v-model:visible="show_duplicator"
       :name="target"

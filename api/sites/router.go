@@ -31,6 +31,9 @@ func InitRouter(r *gin.RouterGroup) {
 		o.POST("site_navigation/monitors", middleware.RejectInDemo(), CreateMonitor)
 		o.DELETE("site_navigation/monitors/:id", middleware.RejectInDemo(), DeleteMonitor)
 
+		// import from Nginx Proxy Manager
+		o.POST("sites/import/npm/preview", middleware.RejectInDemo(), PreviewNPMImport)
+		o.POST("sites/import/npm", middleware.RejectInDemo(), ImportNPM)
 		// batch enable sites
 		o.POST("sites/batch/enable", BatchEnableSites)
 		// batch disable sites

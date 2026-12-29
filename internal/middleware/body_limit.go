@@ -9,14 +9,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// LargeUploadLimit is the request body cap for routes that receive plugin
-// packages. It matches the maximum plugin package size.
+// LargeUploadLimit is the request body cap for routes that receive a file. It
+// matches the maximum plugin package size.
 const LargeUploadLimit int64 = 256 << 20
 
 // largeUploadRoutes lists the POST paths allowed to carry a large body.
 var largeUploadRoutes = map[string]struct{}{
-	"/api/plugins":         {},
-	"/api/plugins/inspect": {},
+	"/api/plugins":                  {},
+	"/api/plugins/inspect":          {},
+	"/api/sites/import/npm":         {},
+	"/api/sites/import/npm/preview": {},
 }
 
 // uploadBodyKey carries the original body of an upload request past the cosy

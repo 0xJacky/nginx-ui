@@ -56,6 +56,10 @@ var sensitiveRoutes = map[string]routeRedaction{
 	// configuration file check cannot tell which results carry a secret.
 	"GET /mcp": redactResponse,
 
+	// An Nginx Proxy Manager database holds passwords and private keys.
+	"POST /api/sites/import/npm":         redactRequest,
+	"POST /api/sites/import/npm/preview": redactRequest,
+
 	// Service tokens are minted or rotated in the response.
 	"POST /api/mcp/tokens":                redactResponse,
 	"POST /api/mcp/tokens/:id/rotate":     redactResponse,
