@@ -86,6 +86,7 @@ var refusedReads = []string{
 	"GET /api/host/setup/publickey",
 	"GET /api/host/setup/ssh-targets",
 	"GET /api/node/credentials",
+	"GET /api/node/inspect/queue",
 	"GET /api/nodes/:id/credentials",
 	"GET /api/nodes/:id/secret",
 	"GET /api/settings/protected",

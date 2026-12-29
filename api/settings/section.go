@@ -2,6 +2,7 @@ package settings
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"reflect"
 	"slices"
@@ -463,6 +464,12 @@ var upstreamCheckSection = settingsSection[settings.UpstreamCheck]{
 var inspectSection = settingsSection[settings.Inspect]{
 	name:   "inspect",
 	target: func() *settings.Inspect { return settings.InspectSettings },
+	validate: func(payload *settings.Inspect) error {
+		if payload.Enabled && inspect.ForwardingEnabled() {
+			return errors.New("traffic inspection is forwarding to a controller on this node")
+		}
+		return nil
+	},
 	afterSave: func(previous, current settings.Inspect) {
 		if reflect.DeepEqual(previous, current) {
 			return

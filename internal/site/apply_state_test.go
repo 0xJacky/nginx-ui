@@ -2,10 +2,12 @@ package site
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
@@ -14,6 +16,65 @@ import (
 	appsettings "github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/require"
 )
+
+func TestSyncSavePreparesInspectionBeforeSaving(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusConflict} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			confDir, _ := setupSiteMutationTest(t)
+			database := model.UseDB()
+			require.NoError(t, database.AutoMigrate(
+				&model.Namespace{}, &model.Node{}, &model.Notification{}, &model.ExternalNotify{}))
+			originalSecret, originalInstanceID := appsettings.CryptoSettings.Secret, appsettings.NodeSettings.InstanceID
+			t.Cleanup(func() {
+				appsettings.CryptoSettings.Secret = originalSecret
+				appsettings.NodeSettings.InstanceID = originalInstanceID
+			})
+			appsettings.CryptoSettings.Secret = "site-inspect-sync-test-root"
+			appsettings.NodeSettings.InstanceID = "11111111-1111-4111-8111-111111111111"
+			var mu sync.Mutex
+			var paths []string
+			var prepared struct {
+				Address string `json:"address"`
+				Block   string `json:"block"`
+			}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				paths = append(paths, r.URL.Path)
+				if r.URL.Path == "/api/node/inspect/prepare" {
+					if err := json.NewDecoder(r.Body).Decode(&prepared); err != nil {
+						http.Error(w, err.Error(), http.StatusBadRequest)
+						return
+					}
+					w.WriteHeader(status)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"apply_state":"applied"}`))
+			}))
+			t.Cleanup(server.Close)
+			node := &model.Node{Name: "edge", URL: server.URL, Enabled: true, AuthMethod: model.NodeAuthMethodLegacy}
+			require.NoError(t, database.Create(node).Error)
+			secret, err := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(node.ID), []byte("node-secret"))
+			require.NoError(t, err)
+			require.NoError(t, database.Model(node).Update("encrypted_legacy_secret", secret).Error)
+			path := filepath.Join(confDir, "sites-available", "example")
+			require.NoError(t, os.WriteFile(path, []byte("server {}\n"), 0o644))
+			require.NoError(t, database.Create(&model.Site{Path: path, SyncNodeIDs: []uint64{node.ID}}).Error)
+			content := "server { access_log syslog:server=127.0.0.1:51400,tag=nginx_ui_inspect nginx_ui_inspect; }\n"
+			syncSave(context.Background(), "example", content)
+			mu.Lock()
+			defer mu.Unlock()
+			require.Equal(t, "127.0.0.1:51400", prepared.Address)
+			require.Equal(t, "http", prepared.Block)
+			if status == http.StatusOK {
+				require.Equal(t, []string{"/api/node/inspect/prepare", "/api/sites/example"}, paths)
+			} else {
+				require.Equal(t, []string{"/api/node/inspect/prepare"}, paths)
+			}
+		})
+	}
+}
 
 // The sender tells a change that is live on a node from one that only waits
 // for a reload there (issue #2182).

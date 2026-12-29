@@ -484,80 +484,84 @@ func (s *Store) Write(ctx context.Context, b *Batch) error {
 		return nil
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, r := range b.Records {
-			var eventID uint64
-			if r.Store {
-				row, err := s.row(r)
-				if err != nil {
-					return err
-				}
-				if err := tx.Create(row).Error; err != nil {
-					return err
-				}
-				eventID = row.ID
-			}
-			for _, f := range r.Result.Findings {
-				fr := &FindingRow{
-					Ts:       r.Event.Time.UnixMilli(),
-					EventID:  eventID,
-					Kind:     string(r.Event.Kind),
-					Client:   r.Event.RemoteAddr,
-					Country:  r.Event.Country,
-					Host:     hostOf(r.Event),
-					Path:     truncateUTF8(r.Event.URI, 2048),
-					Rule:     f.Rule,
-					Category: f.Category,
-					Severity: severityRank(f.Severity),
-					Title:    f.Title,
-					Field:    f.Field,
-					Evidence: truncateUTF8(f.Evidence, 256),
-				}
-				if err := tx.Create(fr).Error; err != nil {
-					return err
-				}
-			}
-		}
-		for _, row := range b.rollups {
-			err := tx.Clauses(clause.OnConflict{
-				Columns: []clause.Column{{Name: "minute"}, {Name: "kind"}, {Name: "host"}},
-				DoUpdates: clause.Assignments(map[string]any{
-					"requests":           gorm.Expr("requests + ?", row.Requests),
-					"stored":             gorm.Expr("stored + ?", row.Stored),
-					"status_1xx":         gorm.Expr("status_1xx + ?", row.Status1xx),
-					"status_2xx":         gorm.Expr("status_2xx + ?", row.Status2xx),
-					"status_3xx":         gorm.Expr("status_3xx + ?", row.Status3xx),
-					"status_4xx":         gorm.Expr("status_4xx + ?", row.Status4xx),
-					"status_5xx":         gorm.Expr("status_5xx + ?", row.Status5xx),
-					"bytes_sent":         gorm.Expr("bytes_sent + ?", row.BytesSent),
-					"bytes_received":     gorm.Expr("bytes_received + ?", row.BytesReceived),
-					"completed_sent":     gorm.Expr("completed_sent + ?", row.CompletedSent),
-					"completed_received": gorm.Expr("completed_received + ?", row.CompletedReceived),
-					"duration_sum_ms":    gorm.Expr("duration_sum_ms + ?", row.DurationSumMs),
-					"duration_max_ms":    gorm.Expr("MAX(duration_max_ms, ?)", row.DurationMaxMs),
-					"findings":           gorm.Expr("findings + ?", row.Findings),
-					"lat0":               gorm.Expr("lat0 + ?", row.Lat0),
-					"lat1":               gorm.Expr("lat1 + ?", row.Lat1),
-					"lat2":               gorm.Expr("lat2 + ?", row.Lat2),
-					"lat3":               gorm.Expr("lat3 + ?", row.Lat3),
-					"lat4":               gorm.Expr("lat4 + ?", row.Lat4),
-					"lat5":               gorm.Expr("lat5 + ?", row.Lat5),
-					"lat6":               gorm.Expr("lat6 + ?", row.Lat6),
-					"lat7":               gorm.Expr("lat7 + ?", row.Lat7),
-					"lat8":               gorm.Expr("lat8 + ?", row.Lat8),
-					"lat9":               gorm.Expr("lat9 + ?", row.Lat9),
-					"lat10":              gorm.Expr("lat10 + ?", row.Lat10),
-					"lat11":              gorm.Expr("lat11 + ?", row.Lat11),
-					"lat12":              gorm.Expr("lat12 + ?", row.Lat12),
-					"lat13":              gorm.Expr("lat13 + ?", row.Lat13),
-					"lat14":              gorm.Expr("lat14 + ?", row.Lat14),
-				}),
-			}).Create(row).Error
+		return s.writeBatch(tx, b)
+	})
+}
+
+func (s *Store) writeBatch(tx *gorm.DB, b *Batch) error {
+	for _, r := range b.Records {
+		var eventID uint64
+		if r.Store {
+			row, err := s.row(r)
 			if err != nil {
 				return err
 			}
+			if err := tx.Create(row).Error; err != nil {
+				return err
+			}
+			eventID = row.ID
 		}
-		return nil
-	})
+		for _, f := range r.Result.Findings {
+			fr := &FindingRow{
+				Ts:       r.Event.Time.UnixMilli(),
+				EventID:  eventID,
+				Kind:     string(r.Event.Kind),
+				Client:   r.Event.RemoteAddr,
+				Country:  r.Event.Country,
+				Host:     hostOf(r.Event),
+				Path:     truncateUTF8(r.Event.URI, 2048),
+				Rule:     f.Rule,
+				Category: f.Category,
+				Severity: severityRank(f.Severity),
+				Title:    f.Title,
+				Field:    f.Field,
+				Evidence: truncateUTF8(f.Evidence, 256),
+			}
+			if err := tx.Create(fr).Error; err != nil {
+				return err
+			}
+		}
+	}
+	for _, row := range b.rollups {
+		err := tx.Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "minute"}, {Name: "kind"}, {Name: "host"}},
+			DoUpdates: clause.Assignments(map[string]any{
+				"requests":           gorm.Expr("requests + ?", row.Requests),
+				"stored":             gorm.Expr("stored + ?", row.Stored),
+				"status_1xx":         gorm.Expr("status_1xx + ?", row.Status1xx),
+				"status_2xx":         gorm.Expr("status_2xx + ?", row.Status2xx),
+				"status_3xx":         gorm.Expr("status_3xx + ?", row.Status3xx),
+				"status_4xx":         gorm.Expr("status_4xx + ?", row.Status4xx),
+				"status_5xx":         gorm.Expr("status_5xx + ?", row.Status5xx),
+				"bytes_sent":         gorm.Expr("bytes_sent + ?", row.BytesSent),
+				"bytes_received":     gorm.Expr("bytes_received + ?", row.BytesReceived),
+				"completed_sent":     gorm.Expr("completed_sent + ?", row.CompletedSent),
+				"completed_received": gorm.Expr("completed_received + ?", row.CompletedReceived),
+				"duration_sum_ms":    gorm.Expr("duration_sum_ms + ?", row.DurationSumMs),
+				"duration_max_ms":    gorm.Expr("MAX(duration_max_ms, ?)", row.DurationMaxMs),
+				"findings":           gorm.Expr("findings + ?", row.Findings),
+				"lat0":               gorm.Expr("lat0 + ?", row.Lat0),
+				"lat1":               gorm.Expr("lat1 + ?", row.Lat1),
+				"lat2":               gorm.Expr("lat2 + ?", row.Lat2),
+				"lat3":               gorm.Expr("lat3 + ?", row.Lat3),
+				"lat4":               gorm.Expr("lat4 + ?", row.Lat4),
+				"lat5":               gorm.Expr("lat5 + ?", row.Lat5),
+				"lat6":               gorm.Expr("lat6 + ?", row.Lat6),
+				"lat7":               gorm.Expr("lat7 + ?", row.Lat7),
+				"lat8":               gorm.Expr("lat8 + ?", row.Lat8),
+				"lat9":               gorm.Expr("lat9 + ?", row.Lat9),
+				"lat10":              gorm.Expr("lat10 + ?", row.Lat10),
+				"lat11":              gorm.Expr("lat11 + ?", row.Lat11),
+				"lat12":              gorm.Expr("lat12 + ?", row.Lat12),
+				"lat13":              gorm.Expr("lat13 + ?", row.Lat13),
+				"lat14":              gorm.Expr("lat14 + ?", row.Lat14),
+			}),
+		}).Create(row).Error
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ErrNotFound is returned for an event that is not, or no longer, stored.

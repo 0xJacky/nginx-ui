@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/clustersync"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
@@ -24,9 +25,6 @@ var (
 	// nginx would send.
 	ErrNotListening   = errors.New("inspect: traffic inspection is not running, see its status")
 	ErrNoStreamModule = errors.New("inspect: nginx has no stream module")
-	// ErrSynced refuses files that are pushed to other nodes: their nginx
-	// would need the log formats and a receiver of its own.
-	ErrSynced = errors.New("inspect: files synced to other nodes or deployed remotely cannot be inspected from here")
 )
 
 // SendAddress is where nginx sends to: the listen address, with a loopback
@@ -83,6 +81,24 @@ func EnsureInstalled(block string) error {
 	return err
 }
 
+func inheritedFile(block string) string {
+	if block == "stream" {
+		return StreamInheritedFile
+	}
+	return HTTPInheritedFile
+}
+
+func ensureInheritedFile(block string) error {
+	logs, err := inheritedLogs(block)
+	if err != nil {
+		return err
+	}
+	content := config.GeneratedHeader + "\n" + strings.Join(logs, "\n") + "\n"
+	var w config.GeneratedWriter
+	_, err = w.Apply(filepath.Join(nginx.GetConfPath(), inheritedFile(block)), []byte(content))
+	return err
+}
+
 // uninstall takes the log formats and their includes out of the nginx
 // configuration once no site or stream is inspected any more. A log a person
 // wrote elsewhere can still name a format: nginx then refuses the change, the
@@ -111,7 +127,7 @@ func uninstall() error {
 		}
 		return err
 	}
-	for _, file := range []string{HTTPFormatFile, StreamFile} {
+	for _, file := range []string{HTTPFormatFile, StreamFile, HTTPInheritedFile, StreamInheritedFile} {
 		if _, err := w.Remove(filepath.Join(nginx.GetConfPath(), file)); err != nil && !inUse(err) {
 			return err
 		}
@@ -189,7 +205,7 @@ func inheritedLogs(block string) ([]string, error) {
 }
 
 // transform reads a file and returns it with inspection turned on or off.
-func transform(ctx context.Context, path, block, format string, enable bool) (string, bool, error) {
+func transform(ctx context.Context, path, block, format string, enable, replicated bool) (string, bool, error) {
 	raw, err := nginx.ReadFile(path)
 	if err != nil {
 		return "", false, err
@@ -199,7 +215,9 @@ func transform(ctx context.Context, path, block, format string, enable bool) (st
 	}
 	var inherited []string
 	if enable {
-		if inherited, err = inheritedLogs(block); err != nil {
+		if replicated {
+			inherited = []string{IncludeDirective(inheritedFile(block))}
+		} else if inherited, err = inheritedLogs(block); err != nil {
 			return "", false, err
 		}
 	}
@@ -234,13 +252,29 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		if enable && synced(record.Namespace, record.SyncNodeIDs) {
-			return ErrSynced
-		}
 	}
 	if enable {
-		if err := EnsureInstalled("http"); err != nil {
-			return err
+		if synced(record.Namespace, record.SyncNodeIDs) {
+			nodes := site.GetSyncNodes(name)
+			if len(nodes) == 0 {
+				return errors.New("inspect: no enabled sync nodes are available")
+			}
+			directive := AccessLogDirective(SendAddress(), HTTPFormatName)
+			for _, node := range nodes {
+				if err := clustersync.PrepareInspection(ctx, node, directive); err != nil {
+					return err
+				}
+				if !record.Namespace.IsRemoteDeploy() {
+					if err := ensureInheritedFile("http"); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if !record.Namespace.IsRemoteDeploy() {
+			if err := EnsureInstalled("http"); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -248,7 +282,7 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 	// write keeps a concurrent save from being overwritten.
 	release := config.LockApply()
 	defer release()
-	updated, changed, err := transform(ctx, path, "http", HTTPFormatName, enable)
+	updated, changed, err := transform(ctx, path, "http", HTTPFormatName, enable, synced(record.Namespace, record.SyncNodeIDs))
 	if err != nil || !changed {
 		return err
 	}
@@ -279,16 +313,32 @@ func ApplyStream(ctx context.Context, name string, enable bool) error {
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
-		if enable && synced(record.Namespace, record.SyncNodeIDs) {
-			return ErrSynced
-		}
 	}
 	if enable {
-		if err := EnsureInstalled("stream"); err != nil {
-			return err
+		if synced(record.Namespace, record.SyncNodeIDs) {
+			nodes := stream.GetSyncNodes(name)
+			if len(nodes) == 0 {
+				return errors.New("inspect: no enabled sync nodes are available")
+			}
+			directive := AccessLogDirective(SendAddress(), StreamFormatName)
+			for _, node := range nodes {
+				if err := clustersync.PrepareInspection(ctx, node, directive); err != nil {
+					return err
+				}
+				if !record.Namespace.IsRemoteDeploy() {
+					if err := ensureInheritedFile("stream"); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if !record.Namespace.IsRemoteDeploy() {
+			if err := EnsureInstalled("stream"); err != nil {
+				return err
+			}
 		}
 	}
-	updated, changed, err := transform(ctx, path, "stream", StreamFormatName, enable)
+	updated, changed, err := transform(ctx, path, "stream", StreamFormatName, enable, synced(record.Namespace, record.SyncNodeIDs))
 	if err != nil || !changed {
 		return err
 	}

@@ -161,6 +161,10 @@ func Start(ctx context.Context) {
 	lifecycle.Lock()
 	lifecycle.root = ctx
 	lifecycle.Unlock()
+	if err := startSavedForwardWorker(ctx); err != nil {
+		logger.Error("inspect: cannot start forwarding receiver:", err)
+		go retryForwardWorker(ctx)
+	}
 	Restart()
 	// The process can live on after ctx ends, as the connection proxy of the
 	// one that replaced it, so the socket is given up here.
@@ -175,11 +179,15 @@ var following sync.WaitGroup
 // follow brings the nginx configuration in line with the settings, after a
 // start or once a failed start succeeded.
 func follow(ctx context.Context) {
+	if ForwardingEnabled() {
+		return
+	}
 	enabled := settings.InspectSettings.Enabled
 	if !enabled && !installed() {
 		// Inspection was never used: spare the start reading every site.
 		return
 	}
+
 	// The settings page pauses and resumes the sites, but an edit of app.ini
 	// turns inspection off or on without it, and a pause or a resume can
 	// fail. Off, sites that still send to it would fill the error log of
@@ -197,6 +205,23 @@ func follow(ctx context.Context) {
 	}
 	if err := Retarget(ctx); err != nil {
 		logger.Warn("inspect: send to the new listen address:", err)
+	}
+}
+
+func retryForwardWorker(ctx context.Context) {
+	ticker := time.NewTicker(retryDelay)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := startSavedForwardWorker(ctx); err == nil {
+				return
+			} else {
+				logger.Error("inspect: cannot start forwarding receiver:", err)
+			}
+		}
 	}
 }
 
@@ -399,6 +424,7 @@ func (s *Service) run(ctx context.Context) {
 	}()
 
 	var wg sync.WaitGroup
+	wg.Go(func() { s.pollForwarding(ctx) })
 	wg.Go(func() {
 		maintain := func() time.Time {
 			now := time.Now()

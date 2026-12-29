@@ -11,9 +11,11 @@ import (
 // directory, included at the top of the http and stream blocks of nginx.conf:
 // a log_format has to be read before the first access_log that names it.
 const (
-	DirName        = "inspect"
-	HTTPFormatFile = DirName + "/http.conf"
-	StreamFile     = DirName + "/stream.conf"
+	DirName             = "inspect"
+	HTTPFormatFile      = DirName + "/http.conf"
+	StreamFile          = DirName + "/stream.conf"
+	HTTPInheritedFile   = DirName + "/http-inherited.conf"
+	StreamInheritedFile = DirName + "/stream-inherited.conf"
 )
 
 // Install errors.
