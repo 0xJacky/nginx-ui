@@ -47,12 +47,6 @@ func IsValidFileName(name string) bool {
 	return fileNamePattern.MatchString(name)
 }
 
-// TemplateFiles lists the template files of one kind below a template root,
-// in name order. Entries that are not templates are left out.
-func TemplateFiles(fsys fs.FS, kind string) []string {
-	return templateFiles(fsys, kind)
-}
-
 // ValidateFile checks one template of a plugin the way the host reads it:
 // the marker lines, the TOML header, the variable types, and a render with
 // the default values whose output must be valid nginx syntax.

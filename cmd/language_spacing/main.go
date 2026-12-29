@@ -137,7 +137,7 @@ func fixContent(text string) (string, int) {
 	builder.Grow(len(runes) + 16)
 	insertions := 0
 
-	for i := 0; i < len(runes); i++ {
+	for i := range runes {
 		current := runes[i]
 		builder.WriteRune(current)
 

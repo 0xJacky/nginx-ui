@@ -720,12 +720,6 @@ func validateIncludedConfigStatement(statement []string, opts validateOptions) e
 	return validateConfigStatement(statement, opts)
 }
 
-func visitConfigStatements(content []byte, visit func([]string) error) error {
-	return visitTerminatedStatements(content, false, func(statement []string, _ rune) error {
-		return visit(statement)
-	})
-}
-
 // visitConfigStatementsWithSource is visitConfigStatements that also passes
 // what statementSource holds about each statement.
 func visitConfigStatementsWithSource(content []byte, visit func(statement []string, source statementSource) error) error {

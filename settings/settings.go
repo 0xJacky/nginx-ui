@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"time"
 
@@ -19,15 +18,14 @@ import (
 )
 
 var (
-	buildTime    string
-	LastModified string
-	EnvPrefix    = "NGINX_UI_"
-	settingsMu   sync.Mutex
+	buildTime  string
+	EnvPrefix  = "NGINX_UI_"
+	settingsMu sync.Mutex
 )
 
 var sections = orderedmap.NewOrderedMap[string, any]()
 
-var envPrefixMap = map[string]interface{}{
+var envPrefixMap = map[string]any{
 	// Cosy
 	"APP":    settings.AppSettings,
 	"SERVER": settings.ServerSettings,
@@ -57,10 +55,13 @@ var envPrefixMap = map[string]interface{}{
 	"PLUGIN":         PluginSettings,
 }
 
-func init() {
-	t := time.Unix(cast.ToInt64(buildTime), 0)
-	LastModified = strings.ReplaceAll(t.Format(time.RFC1123), "UTC", "GMT")
+// BuildTime returns when the binary was built, the Unix epoch in builds that do
+// not set it.
+func BuildTime() time.Time {
+	return time.Unix(cast.ToInt64(buildTime), 0)
+}
 
+func init() {
 	sections.Set("database", DatabaseSettings)
 	sections.Set("auth", AuthSettings)
 	sections.Set("backup", BackupSettings)
@@ -299,7 +300,7 @@ func restrictConfFileAccess(confPath string) {
 	}
 }
 
-func parseEnv(ptr interface{}, prefix string) {
+func parseEnv(ptr any, prefix string) {
 	err := env.ParseWithOptions(ptr, env.Options{
 		Prefix:                EnvPrefix + prefix,
 		UseFieldNameByDefault: true,

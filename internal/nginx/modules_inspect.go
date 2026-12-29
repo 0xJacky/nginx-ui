@@ -118,7 +118,7 @@ func InspectModulesDirVia(run ScriptFunc, dir string, aliases []string) (Modules
 
 func parseModulesInspection(out string) (ModulesInspection, error) {
 	inspection := ModulesInspection{Aliases: map[string]string{}, Entries: map[string]ModulesEntry{}}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		fields := strings.Split(strings.TrimSuffix(line, "\r"), "\t")
 		switch {
 		case fields[0] == "M" && len(fields) == 2 && inspection.Dir == "":

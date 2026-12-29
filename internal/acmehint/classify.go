@@ -186,11 +186,11 @@ type segment struct {
 // [a: err] [b: err]" message into per-domain segments. Messages without the
 // marker yield a single segment with an empty domain.
 func splitSegments(msg string) []segment {
-	idx := strings.Index(msg, domainsErrorMarker)
-	if idx < 0 {
+	_, after, ok := strings.Cut(msg, domainsErrorMarker)
+	if !ok {
 		return []segment{{text: msg}}
 	}
-	body := msg[idx+len(domainsErrorMarker):]
+	body := after
 	matches := domainSegmentRe.FindAllStringSubmatchIndex(body, -1)
 	if len(matches) == 0 {
 		return []segment{{text: msg}}

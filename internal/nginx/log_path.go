@@ -72,9 +72,9 @@ func getAccessLogPathFromNginxT() string {
 		return ""
 	}
 
-	lines := strings.Split(output, "\n")
+	lines := strings.SplitSeq(output, "\n")
 
-	for _, line := range lines {
+	for line := range lines {
 		// Skip commented lines
 		if isCommentedLine(line) {
 			continue
@@ -116,9 +116,9 @@ func getErrorLogPathFromNginxT() string {
 		return ""
 	}
 
-	lines := strings.Split(output, "\n")
+	lines := strings.SplitSeq(output, "\n")
 
-	for _, line := range lines {
+	for line := range lines {
 		// Skip commented lines
 		if isCommentedLine(line) {
 			continue
@@ -159,9 +159,9 @@ func getPIDPathFromNginxT() string {
 		return ""
 	}
 
-	lines := strings.Split(output, "\n")
+	lines := strings.SplitSeq(output, "\n")
 
-	for _, line := range lines {
+	for line := range lines {
 		// Skip commented lines
 		if isCommentedLine(line) {
 			continue

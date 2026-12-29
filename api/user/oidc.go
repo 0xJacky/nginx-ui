@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -55,9 +56,7 @@ func respondOIDCError(c *gin.Context, redirectUri string, status int, message st
 	}
 
 	payload := gin.H{"message": message}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 
 	c.JSON(status, payload)
 }
@@ -166,7 +165,7 @@ func OIDCCallback(c *gin.Context) {
 		return
 	}
 
-	var claims map[string]interface{}
+	var claims map[string]any
 
 	if err := idToken.Claims(&claims); err != nil {
 		respondOIDCCosyError(c, redirectUri, err)

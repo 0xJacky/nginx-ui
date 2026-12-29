@@ -18,7 +18,7 @@ var nginxConfigBasePathTool = mcp.NewTool(
 func handleNginxConfigBasePath(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	basePath := nginx.GetConfPath()
 
-	result := map[string]interface{}{
+	result := map[string]any{
 		"base_path": basePath,
 	}
 

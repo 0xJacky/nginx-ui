@@ -51,7 +51,7 @@ export function testMessage(params: TestMessageRequest): Promise<{ message: stri
 
 export function listExternalNotifies(): Promise<{ data: ExternalNotify[] }> {
   return http.get(baseUrl, {
-    params: { page: 1, per_page: 1000 },
+    params: { page: 1, page_size: 1000 },
   })
 }
 

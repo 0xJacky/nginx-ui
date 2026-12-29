@@ -28,8 +28,7 @@ type Caller interface {
 
 // AsProtocolError extracts the JSON-RPC error object an error carries.
 func AsProtocolError(err error) (*protocol.Error, bool) {
-	var perr *protocol.Error
-	if errors.As(err, &perr) {
+	if perr, ok := errors.AsType[*protocol.Error](err); ok {
 		return perr, true
 	}
 	return nil, false

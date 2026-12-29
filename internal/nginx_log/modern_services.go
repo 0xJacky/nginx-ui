@@ -265,38 +265,6 @@ const (
 	IndexStatusNotIndexed = string(indexer.IndexStatusNotIndexed)
 )
 
-// GetAllLogsWithIndex returns all cached log paths with their index status
-func GetAllLogsWithIndex(filters ...func(*NginxLogWithIndex) bool) []*NginxLogWithIndex {
-	if manager := GetLogFileManager(); manager != nil {
-		return manager.GetAllLogsWithIndex(filters...)
-	}
-
-	// Fallback: produce basic entries without indexing metadata
-	entries := registryEntriesSnapshot()
-	result := make([]*NginxLogWithIndex, 0, len(entries))
-	for _, c := range entries {
-		lw := &NginxLogWithIndex{
-			Path:        c.Path,
-			Type:        c.Type,
-			Name:        c.Name,
-			ConfigFile:  c.ConfigFile,
-			IndexStatus: IndexStatusNotIndexed,
-		}
-
-		include := true
-		for _, f := range filters {
-			if !f(lw) {
-				include = false
-				break
-			}
-		}
-		if include {
-			result = append(result, lw)
-		}
-	}
-	return result
-}
-
 // GetAllLogsWithIndexGrouped returns logs grouped by their base name
 func GetAllLogsWithIndexGrouped(filters ...func(*NginxLogWithIndex) bool) []*NginxLogWithIndex {
 	if manager := GetLogFileManager(); manager != nil {
@@ -352,21 +320,6 @@ func GetAllLogsWithIndexGrouped(filters ...func(*NginxLogWithIndex) bool) []*Ngi
 // matches the MainLogPath persisted by the indexer.
 func getBaseLogNameBasic(filePath string) string {
 	return utils.MainLogPathFromFile(filePath)
-}
-
-// SetIndexingStatus sets the indexing status for a specific file path
-func SetIndexingStatus(path string, isIndexing bool) {
-	if manager := GetLogFileManager(); manager != nil {
-		manager.SetIndexingStatus(path, isIndexing)
-	}
-}
-
-// GetIndexingFiles returns a list of files currently being indexed
-func GetIndexingFiles() []string {
-	if manager := GetLogFileManager(); manager != nil {
-		return manager.GetIndexingFiles()
-	}
-	return []string{}
 }
 
 // UpdateSearcherShards used to swap freshly built Bleve shards into the

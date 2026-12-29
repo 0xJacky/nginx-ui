@@ -85,7 +85,7 @@ func GetCryptoParams() (params *Params, err error) {
 }
 
 // Decrypt decrypts the data with the private key (nonce, paramEncrypted)
-func Decrypt(paramEncrypted string) (data map[string]interface{}, err error) {
+func Decrypt(paramEncrypted string) (data map[string]any, err error) {
 	// Get crypto params from cache
 	params, ok := getCachedParams()
 	if !ok {

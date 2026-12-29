@@ -50,12 +50,10 @@ func (u *AcmeUser) GetRegistration() *acme.ExtendedAccount {
 
 func (u *AcmeUser) GetPrivateKey() crypto.Signer {
 	return &ecdsa.PrivateKey{
-		PublicKey: ecdsa.PublicKey{
-			Curve: elliptic.P256(),
-			X:     u.Key.X,
-			Y:     u.Key.Y,
-		},
-		D: u.Key.D,
+		Curve: elliptic.P256(),
+		X:     u.Key.X,
+		Y:     u.Key.Y,
+		D:     u.Key.D,
 	}
 }
 

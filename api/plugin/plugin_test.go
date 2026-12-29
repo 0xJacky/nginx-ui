@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	plugin "github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -422,50 +421,39 @@ func TestServePageRejectsEncodedTraversal(t *testing.T) {
 }
 
 func TestStaticRoutesRevalidateAgainstThePluginFile(t *testing.T) {
-	// Embed builds run CacheJs in front of every route, so the handler has to
-	// replace its headers as well.
-	for name, embedChain := range map[string]bool{"static routes": false, "embed chain": true} {
-		t.Run(name, func(t *testing.T) {
-			manager := setupManager(t)
-			installTestPlugin(t, manager, webappManifest("official.alpha"), map[string]string{
-				"webapp/main.js": "export default 1",
-			}, true)
+	manager := setupManager(t)
+	installTestPlugin(t, manager, webappManifest("official.alpha"), map[string]string{
+		"webapp/main.js": "export default 1",
+	}, true)
 
-			engine := gin.New()
-			if embedChain {
-				engine.Use(middleware.CacheJs())
-			}
-			InitStaticRouter(engine)
-			const target = "/plugins/official.alpha/webapp/main.js"
+	engine := gin.New()
+	InitStaticRouter(engine)
+	const target = "/plugins/official.alpha/webapp/main.js"
 
-			first := getStatic(engine, target, "")
-			require.Equal(t, http.StatusOK, first.Code)
-			assert.Equal(t, "no-cache", first.Header().Get("Cache-Control"))
-			assert.Equal(t, "export default 1", first.Body.String())
-			lastModified := first.Header().Get("Last-Modified")
-			require.NotEmpty(t, lastModified)
-			assert.NotEqual(t, settings.LastModified, lastModified)
+	first := getStatic(engine, target, "")
+	require.Equal(t, http.StatusOK, first.Code)
+	assert.Equal(t, "no-cache", first.Header().Get("Cache-Control"))
+	assert.Equal(t, "export default 1", first.Body.String())
+	lastModified := first.Header().Get("Last-Modified")
+	require.NotEmpty(t, lastModified)
+	assert.NotEqual(t, settings.BuildTime().UTC().Format(http.TimeFormat), lastModified)
 
-			if !embedChain {
-				// The host build time says nothing about a plugin file.
-				assert.Equal(t, http.StatusOK, getStatic(engine, target, settings.LastModified).Code)
-			}
+	// The host build time says nothing about a plugin file.
+	assert.Equal(t, http.StatusOK, getStatic(engine, target, settings.BuildTime().UTC().Format(http.TimeFormat)).Code)
 
-			// An unchanged file only revalidates.
-			assert.Equal(t, http.StatusNotModified, getStatic(engine, target, lastModified).Code)
+	// An unchanged file only revalidates.
+	assert.Equal(t, http.StatusNotModified, getStatic(engine, target, lastModified).Code)
 
-			// An upgrade rewrites the file, which is then served fresh.
-			path := filepath.Join(settings.PluginSettings.Dir, "official.alpha", "webapp", "main.js")
-			require.NoError(t, os.WriteFile(path, []byte("export default 2"), 0o644))
-			later := time.Now().Add(time.Minute)
-			require.NoError(t, os.Chtimes(path, later, later))
+	// An upgrade rewrites the file, which is then served fresh.
+	path := filepath.Join(settings.PluginSettings.Dir, "official.alpha", "webapp", "main.js")
+	require.NoError(t, os.WriteFile(path, []byte("export default 2"), 0o644))
+	later := time.Now().Add(time.Minute)
+	require.NoError(t, os.Chtimes(path, later, later))
 
-			fresh := getStatic(engine, target, lastModified)
-			assert.Equal(t, http.StatusOK, fresh.Code)
-			assert.Equal(t, "no-cache", fresh.Header().Get("Cache-Control"))
-			assert.Equal(t, "export default 2", fresh.Body.String())
-		})
-	}
+	fresh := getStatic(engine, target, lastModified)
+	assert.Equal(t, http.StatusOK, fresh.Code)
+	assert.Equal(t, "no-cache", fresh.Header().Get("Cache-Control"))
+	assert.Equal(t, "export default 2", fresh.Body.String())
 }
 
 func TestGetPluginLogsRejectsAnUnknownPlugin(t *testing.T) {

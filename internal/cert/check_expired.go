@@ -148,10 +148,7 @@ func buildExpiryNotificationMessage(stage expiryNotificationStage, days int,
 }
 
 func shortLivedExpiryStage(validity, remaining time.Duration) expiryNotificationStage {
-	criticalThreshold := validity / 24
-	if criticalThreshold < 6*time.Hour {
-		criticalThreshold = 6 * time.Hour
-	}
+	criticalThreshold := max(validity/24, 6*time.Hour)
 
 	switch {
 	case remaining <= criticalThreshold:

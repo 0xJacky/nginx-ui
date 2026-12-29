@@ -3,6 +3,7 @@ package plugin
 import (
 	"context"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -230,9 +231,7 @@ func (m *Manager) syncRow(id string) (*model.Plugin, bool) {
 	}
 	snapshot := *item.row
 	snapshot.Settings = make(map[string]any, len(item.row.Settings))
-	for key, value := range item.row.Settings {
-		snapshot.Settings[key] = value
-	}
+	maps.Copy(snapshot.Settings, item.row.Settings)
 	snapshot.SyncNodeIDs = append([]uint64(nil), item.row.SyncNodeIDs...)
 	return &snapshot, true
 }

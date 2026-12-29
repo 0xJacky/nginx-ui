@@ -60,7 +60,7 @@ func NewParser(config *Config, uaParser UserAgentParser, geoService GeoIPService
 		geoService: geoService,
 		stats:      &ParseStats{},
 		pool: &sync.Pool{
-			New: func() interface{} {
+			New: func() any {
 				return &parseBuffer{
 					fields:    make([][]byte, 0, 16),
 					entry:     &AccessLogEntry{},
@@ -251,9 +251,7 @@ func (p *Parser) parseLinesParallel(ctx context.Context, lines []string, startTi
 
 	// Start worker goroutines
 	for i := 0; i < numWorkers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for line := range lineChan {
 				if entry, err := p.ParseLine(line); err == nil {
 					resultChan <- entry
@@ -261,7 +259,7 @@ func (p *Parser) parseLinesParallel(ctx context.Context, lines []string, startTi
 					errorChan <- err
 				}
 			}
-		}()
+		})
 	}
 
 	// Send lines to workers

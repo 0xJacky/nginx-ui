@@ -206,11 +206,9 @@ var pendingSyncs sync.WaitGroup
 
 // startSync runs a background replication tracked by pendingSyncs.
 func startSync(fn func()) {
-	pendingSyncs.Add(1)
-	go func() {
-		defer pendingSyncs.Done()
+	pendingSyncs.Go(func() {
 		fn()
-	}()
+	})
 }
 
 func startSyncSave(ctx context.Context, name, content string) {
@@ -267,7 +265,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving site to remote node: site=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "", map[string]interface{}{
+			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "", map[string]any{
 				"content":     content,
 				"overwrite":   true,
 				"post_action": postSyncAction,

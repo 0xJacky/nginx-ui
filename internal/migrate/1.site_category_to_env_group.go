@@ -16,7 +16,7 @@ var SiteCategoryToNamespace = &gormigrate.Migration{
 
 		// Step 2: Copy data from site_categories to env_groups
 		if tx.Migrator().HasTable("site_categories") {
-			var siteCategories []map[string]interface{}
+			var siteCategories []map[string]any
 			if err := tx.Table("site_categories").Find(&siteCategories).Error; err != nil {
 				return err
 			}

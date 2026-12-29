@@ -337,23 +337,6 @@ func (s *Service) PerformAvailabilityTest() {
 	// logger.Debug("Availability test completed for", len(results), "targets")
 }
 
-// findUpstreamNameForTarget finds which upstream a target belongs to
-func (s *Service) findUpstreamNameForTarget(target ProxyTarget) string {
-	s.upstreamsMutex.RLock()
-	defer s.upstreamsMutex.RUnlock()
-
-	targetKey := formatSocketAddress(target.Host, target.Port)
-	for name, upstream := range s.Upstreams {
-		for _, server := range upstream.Servers {
-			serverKey := formatSocketAddress(server.Host, server.Port)
-			if serverKey == targetKey {
-				return name
-			}
-		}
-	}
-	return ""
-}
-
 // getDisabledSockets queries the database for disabled sockets with event-driven caching
 func (s *Service) getDisabledSockets() map[string]bool {
 	// Check if cache is valid
@@ -361,9 +344,7 @@ func (s *Service) getDisabledSockets() map[string]bool {
 	if s.disabledSocketsCacheValid && s.cachedDisabledSockets != nil {
 		// Return a copy of the cached data
 		result := make(map[string]bool, len(s.cachedDisabledSockets))
-		for k, v := range s.cachedDisabledSockets {
-			result[k] = v
-		}
+		maps.Copy(result, s.cachedDisabledSockets)
 		s.disabledSocketsCacheMutex.RUnlock()
 		return result
 	}
@@ -403,9 +384,7 @@ func (s *Service) getDisabledSockets() map[string]bool {
 
 	// Return a copy to prevent external modification
 	result := make(map[string]bool, len(disabled))
-	for k, v := range disabled {
-		result[k] = v
-	}
+	maps.Copy(result, disabled)
 	return result
 }
 

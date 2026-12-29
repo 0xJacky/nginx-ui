@@ -35,7 +35,7 @@ func recordFromFields(fields recordFields) dns.Record {
 	if recordType == "SRV" {
 		record.Weight = srvWeight
 	} else if fields.weight != nil {
-		record.Weight = pointer(int(*fields.weight))
+		record.Weight = new(int(*fields.weight))
 	}
 	return record
 }
@@ -52,12 +52,12 @@ func recordContent(recordType string, values []string) (string, *int, *int) {
 	case "MX":
 		content, prefixes, ok := stripCommonNumericPrefixes(trimmed, 1)
 		if ok {
-			return strings.Join(content, "\n"), pointer(prefixes[0]), nil
+			return strings.Join(content, "\n"), new(prefixes[0]), nil
 		}
 	case "SRV":
 		content, prefixes, ok := stripCommonNumericPrefixes(trimmed, 2)
 		if ok {
-			return strings.Join(content, "\n"), pointer(prefixes[0]), pointer(prefixes[1])
+			return strings.Join(content, "\n"), new(prefixes[0]), new(prefixes[1])
 		}
 	}
 
@@ -76,7 +76,7 @@ func stripCommonNumericPrefixes(values []string, count int) ([]string, []int, bo
 		if len(fields) <= count {
 			return nil, nil, false
 		}
-		for prefixIndex := 0; prefixIndex < count; prefixIndex++ {
+		for prefixIndex := range count {
 			parsed, err := strconv.Atoi(fields[prefixIndex])
 			if err != nil {
 				return nil, nil, false
@@ -158,7 +158,7 @@ func hasNumericPrefixes(value string, count int) bool {
 	if len(fields) <= count {
 		return false
 	}
-	for i := 0; i < count; i++ {
+	for i := range count {
 		if _, err := strconv.Atoi(fields[i]); err != nil {
 			return false
 		}
@@ -245,8 +245,9 @@ func int32Pointer(value int) *int32 {
 	return &converted
 }
 
+//go:fix inline
 func pointer[T any](value T) *T {
-	return &value
+	return new(value)
 }
 
 func firstNonEmpty(values ...string) string {

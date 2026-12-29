@@ -52,10 +52,7 @@ func maxConcurrentIndexTasks() int {
 		return configured
 	}
 
-	slots := cgroup.AvailableCPUs() / 2
-	if slots < 1 {
-		slots = 1
-	}
+	slots := max(cgroup.AvailableCPUs()/2, 1)
 	if slots > defaultMaxConcurrentIndexTasks {
 		slots = defaultMaxConcurrentIndexTasks
 	}

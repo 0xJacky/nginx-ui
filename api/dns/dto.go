@@ -7,19 +7,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/model"
 )
 
-type domainListQuery struct {
-	Keyword      string `form:"keyword"`
-	CredentialID uint64 `form:"credential_id"`
-	Page         int    `form:"page"`
-	PerPage      int    `form:"per_page"`
-}
-
-type domainRequest struct {
-	Domain          string `json:"domain" binding:"required"`
-	Description     string `json:"description"`
-	DnsCredentialID uint64 `json:"dns_credential_id" binding:"required"`
-}
-
 type recordListQuery struct {
 	Type    string `form:"type"`
 	Name    string `form:"name"`

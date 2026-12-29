@@ -1,5 +1,7 @@
 package lua
 
+import "slices"
+
 import "strings"
 
 // DefaultMaxDepth is the default maximum Lua block and delimiter nesting depth
@@ -114,10 +116,7 @@ func leadingWhitespace(line string) string {
 }
 
 func longestCommonPrefix(a, b string) string {
-	n := len(a)
-	if len(b) < n {
-		n = len(b)
-	}
+	n := min(len(b), len(a))
 	i := 0
 	for i < n && a[i] == b[i] {
 		i++
@@ -296,12 +295,12 @@ func analyzeStructure(tokens []token, maxDepth int) (*structureInfo, error) {
 	markCommentsMultiline := func() {
 		// Any line comment or multi-line long comment inside an open block or
 		// table makes that immediately enclosing block/table multi-line.
-		for k := len(stack) - 1; k >= 0; k-- {
-			fk := stack[k].kind
+		for _, s := range slices.Backward(stack) {
+			fk := s.kind
 			if fk == frameParen || fk == frameBracket {
 				continue
 			}
-			info.isMultiline[stack[k].openIdx] = true
+			info.isMultiline[s.openIdx] = true
 			break
 		}
 	}
@@ -569,7 +568,7 @@ func emitFormatted(tokens []token, info *structureInfo, startIndent, indentUnit 
 
 	writeIndent := func(level int) {
 		out.WriteString(startIndent)
-		for k := 0; k < level; k++ {
+		for range level {
 			out.WriteString(indentUnit)
 		}
 	}

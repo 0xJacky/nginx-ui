@@ -185,8 +185,8 @@ func ApplyToContent(content string, sourceID uint64, enable bool) (string, bool,
 
 	// Process server blocks from last to first so earlier byte offsets remain
 	// valid while inserting into later blocks.
-	for i := len(servers) - 1; i >= 0; i-- {
-		server := servers[i]
+	for _, server := range slices.Backward(servers) {
+
 		if hasDirectBlocklistInclude(server.Children, sourceID) {
 			continue
 		}

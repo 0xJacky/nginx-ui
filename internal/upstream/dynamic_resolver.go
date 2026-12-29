@@ -148,8 +148,8 @@ func (dr *DynamicResolver) parseServiceURL(serviceURL string) (*ServiceInfo, err
 
 	// Find service=name parameter
 	for _, part := range parts[1:] {
-		if strings.HasPrefix(part, "service=") {
-			serviceName = strings.TrimPrefix(part, "service=")
+		if after, ok := strings.CutPrefix(part, "service="); ok {
+			serviceName = after
 			serviceName = strings.TrimSpace(serviceName)
 			break
 		}
@@ -200,10 +200,10 @@ func (dr *DynamicResolver) extractServiceName(serviceURL string) string {
 
 		// Parse "service.consul service=redacted-net resolve" format
 		if strings.Contains(serviceURL, "service=") {
-			parts := strings.Fields(serviceURL)
-			for _, part := range parts {
-				if strings.HasPrefix(part, "service=") {
-					serviceName := strings.TrimPrefix(part, "service=")
+			parts := strings.FieldsSeq(serviceURL)
+			for part := range parts {
+				if after, ok := strings.CutPrefix(part, "service="); ok {
+					serviceName := after
 					// Handle edge cases like "service=" or "service=  "
 					serviceName = strings.TrimSpace(serviceName)
 					if serviceName == "" {
@@ -287,45 +287,6 @@ func TestDynamicTargets(dynamicTargets []ProxyTarget) map[string]*Status {
 					Latency: 0,
 				}
 			}
-		}
-	}
-
-	return result
-}
-
-// EnhancedAvailabilityTest performs availability test with dynamic DNS resolution support
-// Deprecated: Use TestDynamicTargets for dynamic targets and AvailabilityTest for regular targets
-func EnhancedAvailabilityTest(targets []ProxyTarget) map[string]*Status {
-	result := make(map[string]*Status)
-
-	// Group targets by type
-	dynamicTargets := make([]ProxyTarget, 0)
-	regularTargets := make([]string, 0)
-
-	for _, target := range targets {
-		if target.IsConsul && target.Resolver != "" {
-			dynamicTargets = append(dynamicTargets, target)
-		} else {
-			// Regular target - use properly formatted socket address for traditional AvailabilityTest
-			key := formatSocketAddress(target.Host, target.Port)
-			regularTargets = append(regularTargets, key)
-		}
-	}
-
-	// Use traditional AvailabilityTest for regular targets (more efficient)
-	if len(regularTargets) > 0 {
-		regularResults := AvailabilityTest(regularTargets)
-		// Merge results
-		for k, v := range regularResults {
-			result[k] = v
-		}
-	}
-
-	// Test dynamic targets with DNS resolution
-	if len(dynamicTargets) > 0 {
-		dynamicResults := TestDynamicTargets(dynamicTargets)
-		for k, v := range dynamicResults {
-			result[k] = v
 		}
 	}
 

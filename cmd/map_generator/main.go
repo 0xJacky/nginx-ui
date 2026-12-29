@@ -11,7 +11,7 @@ import (
 func main() {
 	// Define base directory for map components
 	baseDir := "app/src/views/nginx_log/dashboard/components"
-	
+
 	// Map configurations
 	maps := []struct {
 		name     string
@@ -24,7 +24,7 @@ func main() {
 			jsonFile: "world.json",
 		},
 		{
-			name:     "ChinaMapChart", 
+			name:     "ChinaMapChart",
 			url:      "https://cdn.jsdelivr.net/npm/echarts/map/json/china.json",
 			jsonFile: "china.json",
 		},
@@ -74,51 +74,4 @@ func downloadFile(url, filepath string) error {
 	// Write the body to file
 	_, err = io.Copy(out, resp.Body)
 	return err
-}
-
-// moveFile moves a file from src to dst
-func moveFile(src, dst string) error {
-	// Check if source file exists
-	if _, err := os.Stat(src); os.IsNotExist(err) {
-		return fmt.Errorf("source file does not exist: %s", src)
-	}
-
-	// Attempt to rename first (fastest if on same filesystem)
-	if err := os.Rename(src, dst); err == nil {
-		return nil
-	}
-
-	// If rename fails, copy and delete
-	return copyAndDelete(src, dst)
-}
-
-// copyAndDelete copies a file and then deletes the original
-func copyAndDelete(src, dst string) error {
-	// Open source file
-	srcFile, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer srcFile.Close()
-
-	// Create destination file
-	dstFile, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer dstFile.Close()
-
-	// Copy the content
-	_, err = io.Copy(dstFile, srcFile)
-	if err != nil {
-		return err
-	}
-
-	// Sync to ensure all data is written
-	if err := dstFile.Sync(); err != nil {
-		return err
-	}
-
-	// Remove source file
-	return os.Remove(src)
 }

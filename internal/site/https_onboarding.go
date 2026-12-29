@@ -773,8 +773,7 @@ func (o *HTTPSOnboarding) stepError(step string, err error) {
 }
 
 func (o *HTTPSOnboarding) hintFor(step string, err error) *HTTPSHint {
-	var hintErr *HTTPSHintError
-	if errors.As(err, &hintErr) {
+	if hintErr, ok := errors.AsType[*HTTPSHintError](err); ok {
 		hint := hintErr.Hint
 		return &hint
 	}

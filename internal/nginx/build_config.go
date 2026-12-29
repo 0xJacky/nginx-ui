@@ -44,50 +44,50 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 
 	// Upstreams
 	for _, u := range c.Upstreams {
-		upstream := ""
+		var upstream strings.Builder
 		for _, directive := range u.Directives {
-			upstream += buildDirective(directive)
+			upstream.WriteString(buildDirective(directive))
 		}
 		if u.TrailingComments != "" {
-			upstream += buildComments(u.TrailingComments, 1)
+			upstream.WriteString(buildComments(u.TrailingComments, 1))
 		}
 		var comments string
 		if u.Comments != "" {
 			comments = buildComments(u.Comments, 0)
 		}
-		content += fmt.Sprintf("%supstream %s {\n%s}\n\n", comments, u.Name, upstream)
+		content += fmt.Sprintf("%supstream %s {\n%s}\n\n", comments, u.Name, upstream.String())
 	}
 
 	// Servers
 	for _, s := range c.Servers {
-		server := ""
+		var server strings.Builder
 
 		// directives
 		for _, directive := range s.Directives {
 			// A directive without a value is a field that is not filled in.
 			if directive.Raw != "" || directive.Params != "" {
-				server += buildDirective(directive)
+				server.WriteString(buildDirective(directive))
 			}
 		}
 
 		if len(s.Directives) > 0 {
-			server += "\n"
+			server.WriteString("\n")
 		}
 
 		// locations
-		locations := ""
+		var locations strings.Builder
 		for _, location := range s.Locations {
 			var comments string
 			if location.Comments != "" {
 				comments = buildComments(location.Comments, 1)
 			}
-			locations += fmt.Sprintf("%s\tlocation %s {\n%s\n\t}\n\n", comments, location.Path, location.Content)
+			locations.WriteString(fmt.Sprintf("%s\tlocation %s {\n%s\n\t}\n\n", comments, location.Path, location.Content))
 		}
 
-		server += locations
+		server.WriteString(locations.String())
 
 		if s.TrailingComments != "" {
-			server += buildComments(s.TrailingComments, 1)
+			server.WriteString(buildComments(s.TrailingComments, 1))
 		}
 
 		var comments string
@@ -95,7 +95,7 @@ func (c *NgxConfig) BuildConfig() (content string, err error) {
 			comments = buildComments(s.Comments, 0)
 		}
 
-		content += fmt.Sprintf("%sserver {\n%s}\n\n", comments, server)
+		content += fmt.Sprintf("%sserver {\n%s}\n\n", comments, server.String())
 	}
 
 	if c.TrailingComments != "" {

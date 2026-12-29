@@ -423,7 +423,7 @@ func smtpAuthForClient(client *smtp.Client, host, username, password string) smt
 // supportsSMTPAuth reports whether mechanism is present in the space-separated
 // AUTH capability list advertised by the server.
 func supportsSMTPAuth(mechanisms, mechanism string) bool {
-	for _, supported := range strings.Fields(mechanisms) {
+	for supported := range strings.FieldsSeq(mechanisms) {
 		if strings.EqualFold(supported, mechanism) {
 			return true
 		}

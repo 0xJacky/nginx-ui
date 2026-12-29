@@ -9,7 +9,7 @@ import (
 
 // WebSocketHub interface for broadcasting messages
 type WebSocketHub interface {
-	BroadcastMessage(event string, data interface{})
+	BroadcastMessage(event string, data any)
 }
 
 // Bus manages event publishing and WebSocket forwarding

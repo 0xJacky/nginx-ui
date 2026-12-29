@@ -119,7 +119,7 @@ func RebuildIndex(c *gin.Context) {
 // performAsyncRebuild performs the actual rebuild logic asynchronously
 // For incremental indexing of a specific log group, it preserves existing metadata
 // For full rebuilds (path == ""), it clears all metadata first
-func performAsyncRebuild(modernIndexer interface{}, path string) {
+func performAsyncRebuild(modernIndexer any, path string) {
 	processingManager := event.GetProcessingStatusManager()
 
 	// Notify that indexing has started
@@ -259,7 +259,7 @@ func performAsyncRebuild(modernIndexer interface{}, path string) {
 }
 
 // rebuildSingleFile rebuilds index for a single file
-func rebuildSingleFile(modernIndexer interface{}, path string, logFileManager interface{}, progressConfig *indexer.ProgressConfig) (*time.Time, *time.Time) {
+func rebuildSingleFile(modernIndexer any, path string, logFileManager any, progressConfig *indexer.ProgressConfig) (*time.Time, *time.Time) {
 	// Use task scheduler lock if available for unified locking across recovery and manual rebuild
 	scheduler := nginx_log.GetTaskScheduler()
 
@@ -373,7 +373,7 @@ func reportEmptyRebuild(totalGroups int) {
 }
 
 // rebuildAllFiles rebuilds indexes for all files with proper queue management
-func rebuildAllFiles(modernIndexer interface{}, logFileManager interface{}, progressConfig *indexer.ProgressConfig) (*time.Time, *time.Time) {
+func rebuildAllFiles(modernIndexer any, logFileManager any, progressConfig *indexer.ProgressConfig) (*time.Time, *time.Time) {
 	// For full rebuild, we use a special global lock key
 	globalLockKey := "__GLOBAL_REBUILD__"
 

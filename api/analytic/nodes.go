@@ -39,7 +39,7 @@ func GetNodeStat(c *gin.Context) {
 	const fullInfoInterval = 6 // Send full info every 6 iterations (every minute if interval is 10s)
 
 	for {
-		var data interface{}
+		var data any
 
 		// Every fullInfoInterval iterations, send complete node information including version
 		if counter%fullInfoInterval == 0 {

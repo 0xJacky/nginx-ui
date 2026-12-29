@@ -118,8 +118,8 @@ func getListeningPorts() map[int]string {
 	// Try netstat first
 	if cmd := exec.Command("netstat", "-tlnp"); cmd.Err == nil {
 		if output, err := cmd.Output(); err == nil {
-			lines := strings.Split(string(output), "\n")
-			for _, line := range lines {
+			lines := strings.SplitSeq(string(output), "\n")
+			for line := range lines {
 				if strings.Contains(line, "LISTEN") {
 					fields := strings.Fields(line)
 					if len(fields) >= 4 {
@@ -146,8 +146,8 @@ func getListeningPorts() map[int]string {
 	// Fallback to ss command
 	if cmd := exec.Command("ss", "-tlnp"); cmd.Err == nil {
 		if output, err := cmd.Output(); err == nil {
-			lines := strings.Split(string(output), "\n")
-			for _, line := range lines {
+			lines := strings.SplitSeq(string(output), "\n")
+			for line := range lines {
 				if strings.Contains(line, "LISTEN") {
 					fields := strings.Fields(line)
 					if len(fields) >= 4 {

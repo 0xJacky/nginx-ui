@@ -253,7 +253,7 @@ func generateBackendLicenses(repoRoot string) ([]License, error) {
 
 	// Start workers
 	var wg sync.WaitGroup
-	for i := 0; i < maxWorkers; i++ {
+	for i := range maxWorkers {
 		wg.Add(1)
 		go func(workerID int) {
 			defer wg.Done()
@@ -376,7 +376,7 @@ func generateFrontendLicenses(repoRoot string) ([]License, error) {
 
 	// Start workers
 	var wg sync.WaitGroup
-	for i := 0; i < maxWorkers; i++ {
+	for i := range maxWorkers {
 		wg.Add(1)
 		go func(workerID int) {
 			defer wg.Done()
@@ -673,7 +673,7 @@ func tryGetNpmLicense(packageName string) string {
 	}
 
 	var pkg struct {
-		License interface{} `json:"license"`
+		License any `json:"license"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&pkg); err != nil {
@@ -683,7 +683,7 @@ func tryGetNpmLicense(packageName string) string {
 	switch v := pkg.License.(type) {
 	case string:
 		return v
-	case map[string]interface{}:
+	case map[string]any:
 		if t, ok := v["type"].(string); ok {
 			return t
 		}

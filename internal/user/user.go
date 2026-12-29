@@ -351,16 +351,14 @@ func generateJWT(user *model.User, proof LoginProof) (*AccessTokenPayload, error
 	}
 	now := time.Now()
 	claims := JWTClaims{
-		Name:   user.Name,
-		UserID: user.ID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(now.Add(ExpiredTime)),
-			IssuedAt:  jwt.NewNumericDate(now),
-			NotBefore: jwt.NewNumericDate(now),
-			Issuer:    "Nginx UI",
-			Subject:   user.Name,
-			ID:        hex.EncodeToString(sessionID),
-		},
+		Name:      user.Name,
+		UserID:    user.ID,
+		ExpiresAt: jwt.NewNumericDate(now.Add(ExpiredTime)),
+		IssuedAt:  jwt.NewNumericDate(now),
+		NotBefore: jwt.NewNumericDate(now),
+		Issuer:    "Nginx UI",
+		Subject:   user.Name,
+		ID:        hex.EncodeToString(sessionID),
 	}
 
 	unsignedToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -406,7 +404,7 @@ func generateJWT(user *model.User, proof LoginProof) (*AccessTokenPayload, error
 		if current.MFAVersion != user.MFAVersion {
 			return ErrSessionNotFound
 		}
-		account := &model.User{Model: model.Model{ID: current.ID}, MFARequired: current.MFARequired, OTPSecret: current.OTPSecret}
+		account := &model.User{ID: current.ID, MFARequired: current.MFARequired, OTPSecret: current.OTPSecret}
 		stage, err := loginMFAStage(account, proof, tx)
 		if err != nil {
 			return err
@@ -504,7 +502,7 @@ func ValidateJWT(tokenStr string) (claims *JWTClaims, err error) {
 		err = ErrTokenIsEmpty
 		return
 	}
-	token, err := jwt.ParseWithClaims(tokenStr, &JWTClaims{}, func(token *jwt.Token) (interface{}, error) {
+	token, err := jwt.ParseWithClaims(tokenStr, &JWTClaims{}, func(token *jwt.Token) (any, error) {
 		return []byte(cSettings.AppSettings.JwtSecret), nil
 	})
 	if err != nil {

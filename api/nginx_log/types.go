@@ -45,8 +45,8 @@ type PreflightResponse struct {
 
 // AnalyticsResponse represents the response for analytics endpoints
 type AnalyticsResponse struct {
-	Entries []map[string]interface{} `json:"entries"`
-	Count   int                      `json:"count"`
+	Entries []map[string]any `json:"entries"`
+	Count   int              `json:"count"`
 }
 
 // GeoDataResponse represents the response for geographic data
@@ -61,7 +61,7 @@ type GeoRegionResponse struct {
 
 // GeoStatsResponse represents the response for geographic statistics
 type GeoStatsResponse struct {
-	Stats []interface{} `json:"stats"`
+	Stats []any `json:"stats"`
 }
 
 // ErrorResponse represents a standard error response
@@ -85,6 +85,6 @@ type LogListSummary struct {
 
 // LogListResponse represents the response for log list endpoint
 type LogListResponse struct {
-	Data    interface{}    `json:"data"`
+	Data    any            `json:"data"`
 	Summary LogListSummary `json:"summary"`
 }

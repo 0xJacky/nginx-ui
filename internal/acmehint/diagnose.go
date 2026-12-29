@@ -3,6 +3,7 @@ package acmehint
 import (
 	"context"
 	"errors"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -111,11 +112,9 @@ func Diagnose(ctx context.Context, domains []string, opts Options) []Diagnostic 
 	results := make([][]Diagnostic, len(names))
 	var wg sync.WaitGroup
 	for i, name := range names {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			results[i] = diagnoseDomain(ctx, name, resolver, caa, timeout, localSet, localList, opts)
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -330,7 +329,7 @@ func splitList(s string) []string {
 		return nil
 	}
 	var out []string
-	for _, p := range strings.Split(s, ",") {
+	for p := range strings.SplitSeq(s, ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}
@@ -359,9 +358,7 @@ func newDiagnostic(level, code string, params map[string]string) Diagnostic {
 
 func cloneParams(p map[string]string) map[string]string {
 	out := make(map[string]string, len(p)+2)
-	for k, v := range p {
-		out[k] = v
-	}
+	maps.Copy(out, p)
 	return out
 }
 

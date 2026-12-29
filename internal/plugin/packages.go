@@ -307,13 +307,6 @@ func findRelease(entry *CatalogEntry, wantVersion string) *CatalogRelease {
 	return best
 }
 
-// peekPackageManifest reads the manifest of an archive without unpacking it
-// into the plugin directory.
-func peekPackageManifest(archivePath string) (*protocol.Manifest, error) {
-	manifest, _, err := peekPackage(archivePath)
-	return manifest, err
-}
-
 // maxManifestSize caps how much of one plugin.json is held in memory.
 const maxManifestSize = 1 << 20
 

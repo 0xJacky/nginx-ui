@@ -52,6 +52,8 @@ func GetSocketList(c *gin.Context) {
 		configMap[config.Socket] = config
 	}
 
+	upstreamNames := upstreamNamesBySocket(service.GetAllUpstreamDefinitions())
+
 	// Build response
 	result := make([]SocketInfo, 0, len(targets))
 	for _, target := range targets {
@@ -71,16 +73,13 @@ func GetSocketList(c *gin.Context) {
 			status = s
 		}
 
-		// Find which upstream this belongs to
-		upstreamName := findUpstreamForSocket(service, target.ProxyTarget)
-
 		info := SocketInfo{
 			Socket:       socketAddr,
 			Host:         target.Host,
 			Port:         target.Port,
 			Type:         target.Type,
 			IsConsul:     target.IsConsul,
-			UpstreamName: upstreamName,
+			UpstreamName: upstreamNames[socketAddr],
 			LastCheck:    target.LastSeen.Format("2006-01-02 15:04:05"),
 			Status:       status,
 			Enabled:      enabled,
@@ -182,18 +181,18 @@ func UpdateSocketConfig(c *gin.Context) {
 	})
 }
 
-// findUpstreamForSocket finds which upstream a socket belongs to
-func findUpstreamForSocket(service *upstream.Service, target upstream.ProxyTarget) string {
-	socketAddr := formatSocketAddress(target.Host, target.Port)
-	upstreams := service.GetAllUpstreamDefinitions()
-
-	for name, upstream := range upstreams {
-		for _, server := range upstream.Servers {
-			serverAddr := formatSocketAddress(server.Host, server.Port)
-			if serverAddr == socketAddr {
-				return name
+// upstreamNamesBySocket maps every server address to the upstream it belongs
+// to. One that several upstreams share gets the first name in alphabetical
+// order.
+func upstreamNamesBySocket(definitions map[string]*upstream.Definition) map[string]string {
+	names := make(map[string]string, len(definitions))
+	for name, definition := range definitions {
+		for _, server := range definition.Servers {
+			address := formatSocketAddress(server.Host, server.Port)
+			if known, found := names[address]; !found || name < known {
+				names[address] = name
 			}
 		}
 	}
-	return ""
+	return names
 }

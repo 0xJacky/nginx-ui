@@ -207,7 +207,7 @@ func isResolvableTargetPath(p string) bool {
 func parseTargetPaths(out string, count int) map[int]ResolvedTargetPath {
 	results := map[int]ResolvedTargetPath{}
 	conflicting := map[int]bool{}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		fields := strings.Split(strings.TrimSuffix(line, "\r"), "\t")
 		if len(fields) != 5 || fields[0] != "R" || fields[4] != "." {
 			continue

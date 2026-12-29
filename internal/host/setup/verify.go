@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -296,10 +297,8 @@ func checkTargetIsDefaultGateway(hostAddress string) StepOutcome {
 			Detail:      "could not resolve " + host + ": " + err.Error(),
 			Remediation: newStepRemediation(remediationCheckHostAddress)}
 	}
-	for _, address := range addresses {
-		if address == gateway {
-			return StepOutcome{OK: true, Detail: host + " resolves to the container default gateway " + gateway}
-		}
+	if slices.Contains(addresses, gateway) {
+		return StepOutcome{OK: true, Detail: host + " resolves to the container default gateway " + gateway}
 	}
 	return StepOutcome{OK: false, Level: "warning",
 		Detail: host + " resolves to " + strings.Join(addresses, ", ") +
@@ -510,7 +509,7 @@ func mountedHostPathFor(mountInfo []byte, target string) (string, bool) {
 	target = path.Clean(target)
 	bestMountPoint := ""
 	bestRoot := ""
-	for _, line := range strings.Split(string(mountInfo), "\n") {
+	for line := range strings.SplitSeq(string(mountInfo), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 5 {
 			continue

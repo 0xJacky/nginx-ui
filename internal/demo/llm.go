@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -92,9 +93,9 @@ func lastUserMessage(body io.Reader) string {
 		return ""
 	}
 
-	for i := len(req.Messages) - 1; i >= 0; i-- {
-		if req.Messages[i].Role == openai.ChatMessageRoleUser {
-			return req.Messages[i].Content
+	for _, v := range slices.Backward(req.Messages) {
+		if v.Role == openai.ChatMessageRoleUser {
+			return v.Content
 		}
 	}
 	return ""

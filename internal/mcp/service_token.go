@@ -255,7 +255,7 @@ func activeServiceTokenCreator(tx *gorm.DB, creatorID uint64) (*model.User, erro
 	if err != nil {
 		return nil, err
 	}
-	return &model.User{Model: model.Model{ID: creator.ID}, Role: creator.Role}, nil
+	return &model.User{ID: creator.ID, Role: creator.Role}, nil
 }
 
 func VerifyServiceToken(rawToken string, now time.Time) (*ServiceTokenPrincipal, error) {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -435,10 +436,8 @@ func appendListenPort(ports []uint16, arg string) []uint16 {
 		return ports
 	}
 	port := uint16(value)
-	for _, existing := range ports {
-		if existing == port {
-			return ports
-		}
+	if slices.Contains(ports, port) {
+		return ports
 	}
 	return append(ports, port)
 }
@@ -583,11 +582,9 @@ func (d *indexedDocument) score(q *searchQuery) (score float64, content bool, ok
 		return scoreNameExact, false, true
 	}
 	if q.port != 0 {
-		for _, port := range d.ports {
-			if port == q.port {
-				// The port comes from the content, unless the name holds it too.
-				return scorePort, !strings.Contains(name, q.text), true
-			}
+		if slices.Contains(d.ports, q.port) {
+			// The port comes from the content, unless the name holds it too.
+			return scorePort, !strings.Contains(name, q.text), true
 		}
 	}
 	if strings.HasPrefix(name, q.text) {
@@ -795,7 +792,7 @@ func (si *SearchIndexer) RebuildIndex(ctx context.Context) error {
 }
 
 // GetIndexStats returns statistics about the search index
-func (si *SearchIndexer) GetIndexStats() (map[string]interface{}, error) {
+func (si *SearchIndexer) GetIndexStats() (map[string]any, error) {
 	si.indexMutex.RLock()
 	defer si.indexMutex.RUnlock()
 
@@ -806,7 +803,7 @@ func (si *SearchIndexer) GetIndexStats() (map[string]interface{}, error) {
 	// Get memory usage statistics
 	totalContentSize, documentCount, maxMemoryUsage := si.getMemoryUsage()
 
-	return map[string]interface{}{
+	return map[string]any{
 		"document_count":         documentCount,
 		"tracked_document_count": documentCount,
 		"total_content_size":     totalContentSize,
@@ -830,26 +827,6 @@ func (si *SearchIndexer) Close() error {
 }
 
 // Convenience functions for different search types
-
-// SearchSites searches only site configurations
-func SearchSites(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "site", limit)
-}
-
-// SearchStreams searches only stream configurations
-func SearchStreams(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "stream", limit)
-}
-
-// SearchConfigs searches only general configurations
-func SearchConfigs(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().SearchByType(ctx, query, "config", limit)
-}
-
-// SearchAll searches across all configuration types
-func SearchAll(ctx context.Context, query string, limit int) ([]SearchResult, error) {
-	return GetSearchIndexer().Search(ctx, query, limit)
-}
 
 // resetMemoryUsage clears the content budget. The caller holds indexMutex.
 func (si *SearchIndexer) resetMemoryUsage() {

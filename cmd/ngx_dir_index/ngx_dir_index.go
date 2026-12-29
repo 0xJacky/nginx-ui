@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 
 	"path/filepath"
@@ -93,13 +94,7 @@ func main() {
 							}
 						} else {
 							// Check if link already exists to avoid duplicates
-							linkExists := false
-							for _, existingLink := range directive.Links {
-								if existingLink == fullLink {
-									linkExists = true
-									break
-								}
-							}
+							linkExists := slices.Contains(directive.Links, fullLink)
 							if !linkExists {
 								directive.Links = append(directive.Links, fullLink)
 								directives[name] = directive

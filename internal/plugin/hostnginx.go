@@ -110,8 +110,7 @@ func validateSnippetName(name string) error {
 // snippetError turns a rejected configuration into an error the plugin can
 // act on. nginx was not changed in that case.
 func snippetError(err error, what string) error {
-	var testErr *config.TestError
-	if errors.As(err, &testErr) {
+	if testErr, ok := errors.AsType[*config.TestError](err); ok {
 		return jsonrpc.Errorf(protocol.CodeInvalidParams, fmt.Sprintf("nginx rejected the configuration %s, nothing was changed: %v", what, testErr.Err))
 	}
 	return err
@@ -197,8 +196,7 @@ func (b *hostBackend) removeSnippets(pluginID string) error {
 	for _, name := range names {
 		file := filepath.Join(b.snippetDir(pluginID), name+snippetSuffix)
 		_, err := writer.Remove(file)
-		var testErr *config.TestError
-		if errors.As(err, &testErr) {
+		if _, ok := errors.AsType[*config.TestError](err); ok {
 			_, err = writer.Apply(file, []byte("# The plugin "+pluginID+" was uninstalled.\n"))
 		}
 		if err != nil {

@@ -53,7 +53,7 @@ var errClientUnavailable = errors.New("websocket client unavailable")
 // WSClient wraps a websocket connection and handles serialized writes.
 type WSClient struct {
 	conn   *websocket.Conn
-	send   chan interface{}
+	send   chan any
 	mutex  sync.RWMutex
 	closed bool
 	// secretView is the caller's view of the probe secrets. Broadcasts reach
@@ -62,7 +62,7 @@ type WSClient struct {
 	secretView healthCheckSecretView
 }
 
-func (c *WSClient) trySend(v interface{}) bool {
+func (c *WSClient) trySend(v any) bool {
 	c.mutex.RLock()
 	if c.closed {
 		c.mutex.RUnlock()
@@ -111,7 +111,7 @@ func (wm *WSManager) AddConnection(conn *websocket.Conn, secretView healthCheckS
 	defer wm.mutex.Unlock()
 	client := &WSClient{
 		conn:       conn,
-		send:       make(chan interface{}, 16),
+		send:       make(chan any, 16),
 		secretView: secretView,
 	}
 	wm.connections[conn] = client
@@ -158,11 +158,6 @@ func (wm *WSManager) BroadcastUpdate(sites []*sitecheck.SiteInfo) {
 		wm.RemoveConnection(client.conn)
 		client.conn.Close()
 	}
-}
-
-// GetManager returns the global WebSocket manager instance
-func GetManager() *WSManager {
-	return wsManager
 }
 
 // InitWebSocketNotifications sets up the callback for site check updates

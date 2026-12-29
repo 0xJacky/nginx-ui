@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -352,9 +353,7 @@ const ChallengeConfigCredentialID = "credential_id"
 // copy, so callers may modify it freely.
 func (c *ConfigPayload) EffectiveChallengeConfig() map[string]any {
 	out := make(map[string]any, len(c.ChallengeConfig)+1)
-	for k, v := range c.ChallengeConfig {
-		out[k] = v
-	}
+	maps.Copy(out, c.ChallengeConfig)
 	if _, ok := out[ChallengeConfigCredentialID]; !ok && c.DNSCredentialID != 0 {
 		out[ChallengeConfigCredentialID] = strconv.FormatUint(c.DNSCredentialID, 10)
 	}

@@ -29,6 +29,8 @@ var (
 	ErrStickySameSiteNone      = e.New(40046, "browsers accept a SameSite=None cookie only when it is Secure")
 	ErrStickyInExtraDirectives = e.New(40047, "session persistence is set by its switch; remove the sticky directive from the additional directives")
 	ErrAllServersDraining      = e.New(40048, "every server is draining or disabled, so new clients would get an error; keep one server on")
+	ErrInvalidResolver         = e.New(40049, "invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by spaces")
+	ErrResolveUnsupported      = e.New(40050, "looking up servers while nginx runs needs nginx {0} or later")
 	ErrUpstreamNotFound        = e.New(40401, "upstream not found: {0}")
 	ErrUpstreamExists          = e.New(40901, "upstream already exists: {0}")
 	ErrUpstreamNameConflict    = e.New(40902, "an upstream with this name is already defined in {0}")

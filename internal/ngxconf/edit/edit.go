@@ -1,6 +1,7 @@
 package edit
 
 import (
+	"slices"
 	"sort"
 	"strings"
 )
@@ -31,8 +32,8 @@ func RemoveSpans(src string, spans []Span) string {
 	}
 	merged = mergeSpans(src, merged)
 
-	for i := len(merged) - 1; i >= 0; i-- {
-		s := merged[i]
+	for _, s := range slices.Backward(merged) {
+
 		src = src[:s.Start] + src[s.End:]
 	}
 	return src

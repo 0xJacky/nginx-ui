@@ -10,11 +10,3 @@ func FileExists(filepath string) bool {
 
 	return true
 }
-
-func SymbolLinkExists(filepath string) bool {
-	_, err := os.Lstat(filepath)
-	if os.IsNotExist(err) {
-		return false
-	}
-	return true
-}

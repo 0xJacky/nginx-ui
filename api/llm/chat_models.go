@@ -56,8 +56,7 @@ func SaveChatModels(c *gin.Context) {
 	}
 
 	if err := llm.SaveChatModels(models); err != nil {
-		var cErr *cosy.Error
-		if errors.As(err, &cErr) {
+		if cErr, ok := errors.AsType[*cosy.Error](err); ok {
 			c.AbortWithStatusJSON(http.StatusBadRequest, cErr)
 			return
 		}

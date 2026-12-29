@@ -151,7 +151,7 @@ func VersionSatisfies(version, versionRange string) bool {
 	if !ok {
 		return false
 	}
-	for _, alternative := range strings.Split(versionRange, "||") {
+	for alternative := range strings.SplitSeq(versionRange, "||") {
 		if matchAllComparators(target, alternative) {
 			return true
 		}
