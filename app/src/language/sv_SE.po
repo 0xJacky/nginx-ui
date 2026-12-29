@@ -750,6 +750,27 @@ msgstr "Konfigurationsfilen har testats utan fel"
 msgid "Warning"
 msgstr "Varning"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"Nginx kan inte starta så länge den här domänen är okänd, så alla webbplatser "
+"påverkas. Starta servern som saknas, inaktivera den här konfigurationen "
+"eller använd en upstream-grupp som slår upp domäner under drift."
+
+msgid "Open %{name}"
+msgstr "Öppna %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "Inaktivera %{name} och ladda om Nginx?"
+
+msgid "Disable"
+msgstr "Inaktivera"
+
+msgid "Disable %{name}"
+msgstr "Inaktivera %{name}"
+
 msgid "Drag to reorder"
 msgstr "Dra för att ändra ordning"
 
@@ -2485,60 +2506,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Det gick inte att hämta prestandadata"
-
-msgid "Worker Processes"
-msgstr "Worker-processer"
-
-msgid "Master Process"
-msgstr "Master-process"
-
-msgid "Cache Processes"
-msgstr "Cache-processer"
-
-msgid "Other Processes"
-msgstr "Övriga processer"
-
-msgid "Active connections"
-msgstr "Aktiva anslutningar"
-
-msgid "Total handshakes"
-msgstr "Totalt antal handskakningar"
-
-msgid "Total connections"
-msgstr "Totalt antal anslutningar"
-
-msgid "Total requests"
-msgstr "Totalt antal förfrågningar"
-
-msgid "Read requests"
-msgstr "Läsförfrågningar"
-
-msgid "Responses"
-msgstr "Svar"
-
-msgid "Waiting processes"
-msgstr "Väntande processer"
-
-msgid "Number of worker processes"
-msgstr "Antal worker-processer"
-
-msgid "Master process"
-msgstr "Master-process"
-
-msgid "Cache manager processes"
-msgstr "Cachehanterarprocesser"
-
-msgid "Other Nginx processes"
-msgstr "Övriga Nginx-processer"
-
-msgid "Nginx CPU usage rate"
-msgstr "CPU-användning för Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "Minnesanvändning för Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Maximalt antal anslutningar per worker-process"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Verkställa begränsade Nginx-direktiv?"
@@ -4634,6 +4601,16 @@ msgid ""
 msgstr ""
 "Alla servrar dräneras eller är inaktiverade, så nya klienter skulle få ett "
 "fel; behåll en server på"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Ogiltiga DNS-servrar: {0}; använd adresser som 127.0.0.11 åtskilda med "
+"mellanslag"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "Att slå upp servrar under drift kräver nginx {0} eller senare"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream hittades inte: {0}"
@@ -8125,6 +8102,9 @@ msgstr "Lägg till i favoriter"
 msgid "Current active connections"
 msgstr "Aktiva anslutningar just nu"
 
+msgid "Worker Processes"
+msgstr "Worker-processer"
+
 msgid "Modules cache refreshed"
 msgstr "Modulcachen uppdaterades"
 
@@ -8390,6 +8370,48 @@ msgstr "Indikator"
 msgid "Value"
 msgstr "Värde"
 
+msgid "Active connections"
+msgstr "Aktiva anslutningar"
+
+msgid "Total handshakes"
+msgstr "Totalt antal handskakningar"
+
+msgid "Total connections"
+msgstr "Totalt antal anslutningar"
+
+msgid "Total requests"
+msgstr "Totalt antal förfrågningar"
+
+msgid "Read requests"
+msgstr "Läsförfrågningar"
+
+msgid "Responses"
+msgstr "Svar"
+
+msgid "Waiting processes"
+msgstr "Väntande processer"
+
+msgid "Number of worker processes"
+msgstr "Antal worker-processer"
+
+msgid "Master process"
+msgstr "Master-process"
+
+msgid "Cache manager processes"
+msgstr "Cachehanterarprocesser"
+
+msgid "Other Nginx processes"
+msgstr "Övriga Nginx-processer"
+
+msgid "Nginx CPU usage rate"
+msgstr "CPU-användning för Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "Minnesanvändning för Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Maximalt antal anslutningar per worker-process"
+
 msgid "Request statistics"
 msgstr "Förfrågningsstatistik"
 
@@ -8426,6 +8448,15 @@ msgid ""
 msgstr ""
 "Tips: Du kan öka kapaciteten för samtidiga anslutningar genom att höja "
 "worker_processes eller worker_connections"
+
+msgid "Master Process"
+msgstr "Master-process"
+
+msgid "Cache Processes"
+msgstr "Cache-processer"
+
+msgid "Other Processes"
+msgstr "Övriga processer"
 
 msgid "Process Distribution"
 msgstr "Processfördelning"
@@ -8697,9 +8728,6 @@ msgstr "Felaviseringar"
 
 msgid "Enable"
 msgstr "Aktivera"
-
-msgid "Disable"
-msgstr "Inaktivera"
 
 msgid "Notifications are enabled"
 msgstr "Aviseringar är aktiverade"
@@ -17231,6 +17259,24 @@ msgid ""
 msgstr ""
 "Sessionsbindning är av, så en server som dräneras får inga förfrågningar, "
 "samma som Av."
+
+msgid "Look Up Domains While Running"
+msgstr "Slå upp domäner under drift"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx följer adressändringar för servrarna och startar även när en domän "
+"inte kan slås upp. Utan detta hindrar en enda okänd domän Nginx och alla "
+"dess webbplatser från att starta."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "Kräver nginx 1.27.3 eller senare"
+
+msgid "DNS Servers"
+msgstr "DNS-servrar"
 
 msgid "Session Persistence"
 msgstr "Sessionsbindning"

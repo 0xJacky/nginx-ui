@@ -765,6 +765,28 @@ msgstr "Проверка конфигурации успешна"
 msgid "Warning"
 msgstr "Внимание"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"Nginx не может запуститься, пока этот домен неизвестен, поэтому недоступны "
+"все сайты. Запустите недостающий сервер, отключите эту конфигурацию или "
+"используйте группу upstream, которая определяет адреса доменов во время "
+"работы."
+
+msgid "Open %{name}"
+msgstr "Открыть %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "Отключить %{name} и перезагрузить Nginx?"
+
+msgid "Disable"
+msgstr "Отключить"
+
+msgid "Disable %{name}"
+msgstr "Отключить %{name}"
+
 msgid "Drag to reorder"
 msgstr "Перетащите для изменения порядка"
 
@@ -2497,60 +2519,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Не удалось получить данные о производительности"
-
-msgid "Worker Processes"
-msgstr "Рабочие процессы"
-
-msgid "Master Process"
-msgstr "Главный процесс"
-
-msgid "Cache Processes"
-msgstr "Кэш-процессы"
-
-msgid "Other Processes"
-msgstr "Другие процессы"
-
-msgid "Active connections"
-msgstr "Активные соединения"
-
-msgid "Total handshakes"
-msgstr "Всего рукопожатий"
-
-msgid "Total connections"
-msgstr "Всего соединений"
-
-msgid "Total requests"
-msgstr "Всего запросов"
-
-msgid "Read requests"
-msgstr "Запросы на чтение"
-
-msgid "Responses"
-msgstr "Ответы"
-
-msgid "Waiting processes"
-msgstr "Процессы ожидания"
-
-msgid "Number of worker processes"
-msgstr "Количество рабочих процессов"
-
-msgid "Master process"
-msgstr "Главный процесс"
-
-msgid "Cache manager processes"
-msgstr "Процессы менеджера кэша"
-
-msgid "Other Nginx processes"
-msgstr "Другие процессы Nginx"
-
-msgid "Nginx CPU usage rate"
-msgstr "Уровень использования CPU Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "Использование памяти Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Максимальное количество соединений на рабочий процесс"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Применить ограниченные директивы nginx?"
@@ -4636,6 +4604,17 @@ msgid ""
 msgstr ""
 "Все серверы выводятся из работы или отключены, новые клиенты получат ошибку; "
 "оставьте включённым хотя бы один сервер"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Недопустимые DNS-серверы: {0}; укажите адреса, например 127.0.0.11, через "
+"пробел"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr ""
+"Для определения адресов серверов во время работы нужен nginx {0} или новее"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream не найден: {0}"
@@ -8149,6 +8128,9 @@ msgstr "Избранное"
 msgid "Current active connections"
 msgstr "Текущие активные подключения"
 
+msgid "Worker Processes"
+msgstr "Рабочие процессы"
+
 msgid "Modules cache refreshed"
 msgstr "Кэш модулей обновлен"
 
@@ -8418,6 +8400,48 @@ msgstr "Индикатор"
 msgid "Value"
 msgstr "Значение"
 
+msgid "Active connections"
+msgstr "Активные соединения"
+
+msgid "Total handshakes"
+msgstr "Всего рукопожатий"
+
+msgid "Total connections"
+msgstr "Всего соединений"
+
+msgid "Total requests"
+msgstr "Всего запросов"
+
+msgid "Read requests"
+msgstr "Запросы на чтение"
+
+msgid "Responses"
+msgstr "Ответы"
+
+msgid "Waiting processes"
+msgstr "Процессы ожидания"
+
+msgid "Number of worker processes"
+msgstr "Количество рабочих процессов"
+
+msgid "Master process"
+msgstr "Главный процесс"
+
+msgid "Cache manager processes"
+msgstr "Процессы менеджера кэша"
+
+msgid "Other Nginx processes"
+msgstr "Другие процессы Nginx"
+
+msgid "Nginx CPU usage rate"
+msgstr "Уровень использования CPU Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "Использование памяти Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Максимальное количество соединений на рабочий процесс"
+
 msgid "Request statistics"
 msgstr "Статистика запросов"
 
@@ -8454,6 +8478,15 @@ msgid ""
 msgstr ""
 "Совет: Вы можете увеличить пропускную способность обработки параллельных "
 "запросов, увеличив worker_processes или worker_connections."
+
+msgid "Master Process"
+msgstr "Главный процесс"
+
+msgid "Cache Processes"
+msgstr "Кэш-процессы"
+
+msgid "Other Processes"
+msgstr "Другие процессы"
 
 msgid "Process Distribution"
 msgstr "Распределение процессов"
@@ -8729,9 +8762,6 @@ msgstr "Уведомления о сбоях"
 
 msgid "Enable"
 msgstr "Включить"
-
-msgid "Disable"
-msgstr "Отключить"
 
 msgid "Notifications are enabled"
 msgstr "Уведомления включены"
@@ -17331,6 +17361,24 @@ msgid ""
 msgstr ""
 "Закрепление сессий выключено, поэтому выводимый сервер не получает запросов, "
 "как и при «Выкл»."
+
+msgid "Look Up Domains While Running"
+msgstr "Определять адреса доменов во время работы"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx следит за изменением адресов серверов и запускается, даже если домен "
+"не удаётся разрешить. Без этого один неизвестный домен не даёт запуститься "
+"Nginx и всем сайтам."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "Требуется nginx 1.27.3 или новее"
+
+msgid "DNS Servers"
+msgstr "DNS-серверы"
 
 msgid "Session Persistence"
 msgstr "Закрепление сессий"

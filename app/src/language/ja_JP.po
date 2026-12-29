@@ -754,6 +754,27 @@ msgstr "正常に設定ファイルをテストしました"
 msgid "Warning"
 msgstr "警告"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"このドメインを解決できない間は Nginx を起動できないため、すべてのサイトに影響"
+"します。停止しているサーバーを起動するか、この設定を無効にするか、実行中にド"
+"メインを解決する Upstream グループを使用してください。"
+
+msgid "Open %{name}"
+msgstr "%{name} を開く"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "%{name} を無効にして Nginx をリロードしますか？"
+
+msgid "Disable"
+msgstr "無効化"
+
+msgid "Disable %{name}"
+msgstr "%{name} を無効にする"
+
 msgid "Drag to reorder"
 msgstr "ドラッグして並べ替え"
 
@@ -2473,60 +2494,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "パフォーマンスデータの取得に失敗しました"
-
-msgid "Worker Processes"
-msgstr "ワーカープロセス"
-
-msgid "Master Process"
-msgstr "マスタープロセス"
-
-msgid "Cache Processes"
-msgstr "キャッシュプロセス"
-
-msgid "Other Processes"
-msgstr "その他のプロセス"
-
-msgid "Active connections"
-msgstr "アクティブな接続"
-
-msgid "Total handshakes"
-msgstr "総ハンドシェイク数"
-
-msgid "Total connections"
-msgstr "総接続数"
-
-msgid "Total requests"
-msgstr "総リクエスト数"
-
-msgid "Read requests"
-msgstr "読み取りリクエスト"
-
-msgid "Responses"
-msgstr "レスポンス"
-
-msgid "Waiting processes"
-msgstr "待機プロセス"
-
-msgid "Number of worker processes"
-msgstr "ワーカープロセスの数"
-
-msgid "Master process"
-msgstr "マスタープロセス"
-
-msgid "Cache manager processes"
-msgstr "キャッシュ管理プロセス"
-
-msgid "Other Nginx processes"
-msgstr "その他のNginxプロセス"
-
-msgid "Nginx CPU usage rate"
-msgstr "NginxのCPU 使用率"
-
-msgid "Nginx Memory usage"
-msgstr "Nginxメモリ使用量"
-
-msgid "Maximum number of connections per worker process"
-msgstr "ワーカープロセスあたりの最大接続数"
 
 msgid "Apply restricted nginx directives?"
 msgstr "制限付きの nginx ディレクティブを適用しますか？"
@@ -4613,6 +4580,16 @@ msgid ""
 msgstr ""
 "すべてのサーバーがドレイン中または無効のため、新しいクライアントはエラーにな"
 "ります。少なくとも 1 台はオンにしてください"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"DNS サーバーが無効です: {0}。127.0.0.11 のようなアドレスをスペース区切りで入"
+"力してください"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "実行中にサーバーを解決するには nginx {0} 以降が必要です"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream が見つかりません: {0}"
@@ -8067,6 +8044,9 @@ msgstr "お気に入り"
 msgid "Current active connections"
 msgstr "現在のアクティブな接続"
 
+msgid "Worker Processes"
+msgstr "ワーカープロセス"
+
 msgid "Modules cache refreshed"
 msgstr "モジュールキャッシュが更新されました"
 
@@ -8332,6 +8312,48 @@ msgstr "指標"
 msgid "Value"
 msgstr "値"
 
+msgid "Active connections"
+msgstr "アクティブな接続"
+
+msgid "Total handshakes"
+msgstr "総ハンドシェイク数"
+
+msgid "Total connections"
+msgstr "総接続数"
+
+msgid "Total requests"
+msgstr "総リクエスト数"
+
+msgid "Read requests"
+msgstr "読み取りリクエスト"
+
+msgid "Responses"
+msgstr "レスポンス"
+
+msgid "Waiting processes"
+msgstr "待機プロセス"
+
+msgid "Number of worker processes"
+msgstr "ワーカープロセスの数"
+
+msgid "Master process"
+msgstr "マスタープロセス"
+
+msgid "Cache manager processes"
+msgstr "キャッシュ管理プロセス"
+
+msgid "Other Nginx processes"
+msgstr "その他のNginxプロセス"
+
+msgid "Nginx CPU usage rate"
+msgstr "NginxのCPU 使用率"
+
+msgid "Nginx Memory usage"
+msgstr "Nginxメモリ使用量"
+
+msgid "Maximum number of connections per worker process"
+msgstr "ワーカープロセスあたりの最大接続数"
+
 msgid "Request statistics"
 msgstr "リクエスト統計"
 
@@ -8368,6 +8390,15 @@ msgid ""
 msgstr ""
 "ヒント: worker_processes または worker_connections を増やすことで、並列処理能"
 "力を向上させることができます"
+
+msgid "Master Process"
+msgstr "マスタープロセス"
+
+msgid "Cache Processes"
+msgstr "キャッシュプロセス"
+
+msgid "Other Processes"
+msgstr "その他のプロセス"
 
 msgid "Process Distribution"
 msgstr "プロセス分布"
@@ -8638,9 +8669,6 @@ msgstr "失敗通知"
 
 msgid "Enable"
 msgstr "有効にする"
-
-msgid "Disable"
-msgstr "無効化"
 
 msgid "Notifications are enabled"
 msgstr "通知は有効です"
@@ -17086,6 +17114,24 @@ msgid ""
 msgstr ""
 "セッション維持がオフのため、ドレイン中のサーバーにはリクエストが届きません。"
 "オフと同じです。"
+
+msgid "Look Up Domains While Running"
+msgstr "実行中にドメインを解決"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx がサーバーのアドレス変更に追従し、ドメインを解決できない場合でも起動し"
+"ます。オフの場合、解決できないドメインが 1 つあるだけで Nginx とすべてのサイ"
+"トが起動できません。"
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "nginx 1.27.3 以降が必要です"
+
+msgid "DNS Servers"
+msgstr "DNS サーバー"
 
 msgid "Session Persistence"
 msgstr "セッション維持"
