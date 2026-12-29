@@ -111,6 +111,10 @@ export async function replaceEditorContent(page: Page, editor: Locator, content:
   await page.keyboard.insertText(content)
 }
 
+// A reload of Nginx closes idle connections, and a request sent over one at
+// that moment fails with ECONNRESET. Playwright retries that error only.
+export const retryReset = { maxRetries: 3 }
+
 // Sends an authenticated API request and returns the JSON answer.
 export async function callApi<T = unknown>(
   page: Page,
@@ -118,7 +122,7 @@ export async function callApi<T = unknown>(
   path: string,
   data?: unknown,
 ): Promise<T> {
-  const response = await page.request.fetch(path, { method, data, headers: await authHeaders(page) })
+  const response = await page.request.fetch(path, { ...retryReset, method, data, headers: await authHeaders(page) })
   expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(true)
   const body = await response.text()
   return (body ? JSON.parse(body) : undefined) as T

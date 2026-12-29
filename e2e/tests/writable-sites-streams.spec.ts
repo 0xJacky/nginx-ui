@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { callApi, gotoRoute, isDemoTarget, replaceEditorContent, rowNamed, waitForApiResponse } from './helpers'
+import { callApi, gotoRoute, isDemoTarget, replaceEditorContent, retryReset, rowNamed, waitForApiResponse } from './helpers'
 
 // Follows a site and a stream from creation to deletion and asks the running
 // Nginx, not only the interface, whether each change took effect. Needs a
@@ -18,7 +18,7 @@ function siteConfig(version: string) {
 // What Nginx answers for the host of the site. Hosts it does not know go to
 // the interface itself.
 async function served(page: Page) {
-  const response = await page.request.get('/', { headers: { Host: HOST } })
+  const response = await page.request.get('/', { ...retryReset, headers: { Host: HOST } })
   return await response.text()
 }
 
