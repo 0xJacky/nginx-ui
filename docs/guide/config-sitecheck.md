@@ -1,7 +1,10 @@
 # Site Check
 
 The Site Checker probes every `server_name` Nginx serves to keep the Dashboard
-status indicators current. This section controls how aggressively it runs.
+status indicators current. This section controls how aggressively it runs. You can
+also change these settings under **Preference** > **Health Check**, without a
+restart. For the settings of a single site and its alerts, see
+[Check your sites](./dashboard#check-your-sites).
 
 If your `server_name` entries resolve to ingress services that return many A
 records (ngrok, AWS load balancers, Cloudflare), the historical defaults could
@@ -12,7 +15,7 @@ consumer routers (UniFi etc.). See
 ## Monitors for other URLs
 
 Next to the sites Nginx UI serves, the Dashboard can watch any other URL, such
-as a service on another host. Choose **Add Monitor** on the Dashboard's Sites
+as a service on another host (Nginx UI 3.3.0 or later). Choose **Add Monitor** on the Dashboard's Sites
 tab and enter an `http`, `https`, `grpc` or `grpcs` URL. The name is optional
 and defaults to the host.
 
@@ -47,9 +50,9 @@ them.
 - Default: `true`
 - Version: `>= v2.3.6`
 
-When `false`, the Site Checker service does not start: no periodic sweeps run
-and no outbound connections are opened on its behalf. The Dashboard will keep
-showing the last known state (or empty state on first start). Disable this when
+When `false`, no site or monitor is checked and no outbound connections are
+opened for checks. The Dashboard still lists the sites and monitors and marks
+them as **Paused**; no alerts are sent. Disable this when
 you do not need automated health checks, or when the checker is causing
 upstream / network problems.
 
@@ -73,9 +76,13 @@ each.
 - Minimum: `30`
 - Version: `>= v2.3.6`
 
-How often, in seconds, the Site Checker re-sweeps every collected site. The
-default of 5 minutes balances freshness against load. Values below 30 are
-clamped back to the default.
+How often, in seconds, the Site Checker looks for sites that are due for a
+check. The default of 5 minutes balances freshness against load. Values below 30
+are clamped back to the default.
+
+Each site also has a **Check Interval (seconds)** of its own, 300 by default. A
+sweep skips a site that was checked more recently than that. To check a site
+every minute, set both values to `60`.
 
 ## Example
 

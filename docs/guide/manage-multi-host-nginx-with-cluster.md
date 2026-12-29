@@ -22,7 +22,7 @@ When you want to manage nginx on multiple hosts from a single Nginx UI dashboard
 | Peer nodes | Run their own Nginx UI instance | Each peer manages nginx on the same host |
 | Cluster federation | Connects the lead node to peers | Requests run on the selected node |
 
-The lead node does not SSH into other hosts. It forwards operations through the cluster node connection. If a node runs Nginx UI in Docker and manages nginx installed on the same host, configure [Manage Host Nginx from Docker](manage-host-nginx-from-docker.md) on that node only.
+The lead node does not SSH into other hosts. It forwards operations through the cluster node connection. If a node runs Nginx UI in Docker and manages nginx installed on the same host, configure [Manage Host Nginx from Docker](./manage-host-nginx-from-docker) on that node only.
 
 ## Setup
 
@@ -34,15 +34,15 @@ Use the same deployment type on every node when possible. For a native Linux ins
 bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 ```
 
-Docker deployments are also supported. See [Install Script](install-script-linux.md) and [Getting Started](getting-started.md#install-with-docker) for the available installation methods.
+Docker deployments are also supported. See [Install Script](./install-script-linux) and [Getting Started](./getting-started#install-with-docker) for the available installation methods.
 
-### 2. Generate a Node Secret on each peer
+### 2. Copy the Node Secret of each peer
 
-Log into the peer's Web UI, go to **Settings → Node**, copy the **Node Secret**.
+Log into the peer's Web UI, go to **Preference** > **Node** and copy the **Node Secret**.
 
 ### 3. Register peers on the lead node
 
-Configure peer nodes from `app.ini` or Docker environment variables:
+Add each peer on the **Nodes** page, see [Add a node](./nodes-and-namespaces#add-a-node). For an unattended deployment, configure the peers in `app.ini` or with Docker environment variables:
 
 ::: code-group
 
@@ -63,9 +63,11 @@ services:
 
 ### 4. Switch nodes from the Web UI
 
-The node switcher in the top bar routes all subsequent operations to the selected node. Each operation happens **locally on that node**. There is no SSH connection between hosts.
+The node switcher at the top of the sidebar routes all subsequent operations to the selected node. Each operation happens **locally on that node**. There is no SSH connection between hosts. A peer must run the same Nginx UI version as the lead node to be selected, see [Switch to a node](./nodes-and-namespaces#switch-to-a-node).
 
 ## Sites and streams synced to other nodes
+
+To group sites, copy them on a schedule or send them all at once, use [namespaces](./nodes-and-namespaces#create-a-namespace).
 
 When you save, delete, rename, enable or disable a site or stream, the change is
 also sent to its sync nodes and to those of its namespace. The same goes for the
@@ -107,7 +109,7 @@ disabled are not sent later. It stays selected as a sync node, with the tag
 
 The DNS-01 plugin only needs to be installed on the lead node. With a peer
 selected in the node switcher, the certificate dialog of the site editor offers
-**DNS Validation: On the main node**, which is the default. The lead node then:
+**DNS Validation**: **On the main node**, which is the default. The lead node then:
 
 - validates the domain with its own DNS credentials, which never leave it;
 - sends the certificate to the peer, where the site loads it;
@@ -130,5 +132,5 @@ You can have each cluster peer run host_via_ssh internally. In that layout, the 
 
 See also:
 
-- [Cluster configuration reference](config-cluster.md)
-- [Manage Host Nginx from Docker](manage-host-nginx-from-docker.md)
+- [Cluster configuration reference](./config-cluster)
+- [Manage Host Nginx from Docker](./manage-host-nginx-from-docker)

@@ -1,7 +1,19 @@
 # Nginx 反向代理示例
 
-在本指南中，我们将引导您配置 Nginx 服务器以将 HTTP 流量重定向到 HTTPS，并为监听在 `http://127.0.0.1:9000/` 上的 Nginx UI
-设置反向代理。
+本示例将运行在 `http://127.0.0.1:9000/` 上的 Nginx UI 通过 HTTPS 发布到一个域名上，HTTP 请求会被重定向。
+
+如果 Nginx UI 不是运行在官方 Docker 镜像中，请把反向代理的地址添加到 `app.ini` 并重启 Nginx UI：
+
+```ini
+[auth]
+TrustedProxies = 127.0.0.1
+```
+
+没有此设置时，Nginx UI 会忽略转发的客户端地址，所有访客在登录限制和 `IPWhiteList` 中都视为 `127.0.0.1`。请只填写您能控制的代理地址。
+
+如果只能通过该代理访问 Nginx UI，建议同时将 [`Host`](./config-server#host) 设为 `127.0.0.1`。
+
+请替换 `<your_server_name>` 以及证书和私钥的路径：
 
 ```nginx
 server {
@@ -9,7 +21,7 @@ server {
     listen          [::]:80;
 
     server_name     <your_server_name>;
-    rewrite ^(.*)$  https://$host$1 permanent;
+    return 301 https://$host$request_uri;
 }
 
 map $http_upgrade $connection_upgrade {
@@ -41,25 +53,25 @@ server {
 }
 ```
 
-配置文件包括两个 Nginx 服务器块。第一个服务器块侦听 80 端口（HTTP），并将所有传入的 HTTP 请求重定向到 HTTPS。它还监听 IPv6
-地址。将 `<your_server_name>` 替换为您的服务器名称。
+第一个 `server` 块将 HTTP 重定向到 HTTPS。第二个 `server` 块提供 HTTPS，并把请求转发到端口 `9000`。
 
-第二个服务器块监听 443 端口（HTTPS）以及 HTTP/2 协议。同样，它也监听 IPv6 地址。将 `<your_server_name>` 替换为您的服务器名称，并将
-SSL 证书和密钥的路径替换为 `/path/to/ssl_cert` 和 `/path/to/ssl_cert_key`。
+以下请求头对 Nginx UI 很重要：
 
-此外，配置包括一个 `map` 指令，用于根据 `$http_upgrade` 变量设置 `$connection_upgrade` 变量的值，该变量用于 WebSocket 连接。
+| 请求头 | 用途 |
+|---|---|
+| `X-Real-IP`、`X-Forwarded-For` | 访客的地址 |
+| `Host`、`X-Forwarded-Host`、`X-Forwarded-Proto` | 公开访问地址。Nginx UI 会将其与 WebSocket 连接的来源比较 |
+| `Upgrade`、`Connection` | WebSocket 连接。仅当浏览器请求升级时，`map` 块才会将 `Connection` 设为 `upgrade` |
 
-在第二个服务器块中，`location /` 部分包含代理设置，将请求转发到本地端口 `9000`
-。代理设置还包括一些用于正确处理转发请求的标头，如 `Host`、`X-Real-IP`、`X-Forwarded-For`、`X-Forwarded-Proto`、`X-Forwarded-Host`、`Upgrade`
-和 `Connection`。
+如需检查结果，请打开 **系统** > **自我检查**，其中 **WebSocket** 一项应为绿色。
 
-## 限制对 Nginx UI 的访问
+## 限制对 Nginx UI 的访问 {#restrict-access-to-nginx-ui}
 
 如果不想让陌生人看到登录页，请使用下面的方法，而不是设置一个隐藏路径。路径会留在浏览器历史、日志和书签里，
 Nginx UI 也没有提供这样的设置。
 
 - **只允许自己的网络访问。** 在 [`IPWhiteList`](./config-auth.md#ipwhitelist) 中填写 IP 地址或 CIDR 网段，
-  或者给 Nginx UI 所在的站点应用访问控制列表，由 Nginx 直接拒绝其他客户端。
+  或者给 Nginx UI 所在的站点应用[访问列表](./access-lists)，由 Nginx 直接拒绝其他客户端。
 - **通过 VPN 访问**，不对外发布这个站点。
 - **要求客户端证书**，适合没有固定地址的用户。没有您的 CA 所签证书的浏览器只会看到 Nginx 的错误页：
 
@@ -76,7 +88,7 @@ server {
 Nginx 会把它当成错误的 Basic 密码并返回 `401`。
 :::
 
-## 访问日志
+## 访问日志 {#access-log}
 
 浏览器无法为 WebSocket 连接设置请求头，因此部分发往 `/api/` 的请求会在查询字符串中携带凭据。默认的 `combined` 格式会把查询字符串写入访问日志。建议为 Nginx UI 站点使用不含查询字符串的日志格式：
 
@@ -96,7 +108,7 @@ access_log /var/log/nginx/nginx-ui.access.log nginx_ui;
 
 已有的访问日志如果包含查询字符串，请按机密数据处理，包括其备份以及发送到其他系统的副本。请求失败时，错误日志仍可能记录完整的请求行。
 
-### 官方 Docker 镜像
+### 官方 Docker 镜像 {#official-docker-image}
 
 从 v3.3.1 起，官方 Docker 镜像中的 `conf.d/nginx-ui.conf` 以同样的方式不再把查询字符串写入访问日志。日志仍写入 `/var/log/nginx/access.log`。
 
@@ -119,3 +131,9 @@ access_log /var/log/nginx/access.log nginx_ui_docker;
 ```
 
 新文件会为该站点单独设置日志。如果您的 `nginx.conf` 关闭了访问日志、将其写入其他位置或使用了其他格式，请在 server 块中设置，并使用不含查询字符串的格式。此后该文件视为已修改，不会再被替换。如果复制该文件用于其他站点，请在副本中重命名日志格式，因为 Nginx 不允许两个同名的格式。
+
+## 路径前缀后的配对节点 {#paired-nodes-behind-a-path-prefix}
+
+如果节点发布在 `/nui/` 下，请在主控节点上将其 URL 设为 `https://node.example.com/nui`。请使用 `location /nui/`，并在 `proxy_pass http://127.0.0.1:9000/` 末尾保留斜杠，这样后端收到的是 `/api/...`，而不是 `/nui/api/...`。
+
+配对节点之间的 HTTP 请求和 WebSocket 握手会对去掉节点 URL 前缀后的后端路径签名，发出的 URL 仍包含该前缀。其余路径、查询字符串、请求方法和请求体都受签名保护，转发请求头不影响签名的路径。如果代理进一步改写其余路径或查询字符串，签名将失效。

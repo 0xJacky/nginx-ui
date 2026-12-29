@@ -49,7 +49,7 @@ const members = [
 
 <div class="tip custom-block" style="padding-top: 8px">
 
-Just want to try it out? Skip to the [Quickstart](./getting-started).
+Just want to try it out? Skip to the [Quickstart](/guide/getting-started).
 
 </div>
 

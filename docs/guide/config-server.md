@@ -1,66 +1,62 @@
 # Server
 
-The server section of the Nginx UI configuration deals with various settings that control the behavior and operation of
-the Nginx UI server. In this section, we will discuss the available options, their default values, and their purpose.
+The `[server]` section of `app.ini` sets the address, the protocol and the limits of the Nginx UI server.
+
+**Preference** > **Server** shows these settings. You can change HTTPS, HTTP/2, HTTP/3 and the certificate there. Set the
+other options in `app.ini` or with an [environment variable](./env#server), then restart Nginx UI.
 
 ## Host
 - Type: `string`
 - Version: `>= v2.0.0-beta.37`
-- Default：`0.0.0.0`
+- Default: empty, which listens on all interfaces
+- Example: `127.0.0.1`
 
-The hostname on which the Nginx UI server listens for incoming HTTP requests.
-Changing the default hostname can be useful for improving the security of Nginx UI.
+The address on which Nginx UI listens. Set it to `127.0.0.1` when only a reverse proxy on the same machine should reach
+Nginx UI.
 
 ## Port
 - Type: `uint`
 - Version: `>= v2.0.0-beta.37`
 - Default: `9000`
 
-This option is used to configure the port on which the Nginx UI server listens for incoming
-HTTP requests. Changing the default port can be useful for avoiding port conflicts or enhancing security.
+The port on which Nginx UI listens. Change it if another service uses the port.
 
 ## Unix domain socket
 
-To listen only on a Unix domain socket instead of TCP, configure the optional
-`UnixSocket` key in the **`[listener]` section**:
+To listen only on a Unix domain socket instead of TCP, set the `UnixSocket` key in the **`[listener]` section**. It is
+available since v2.7.0.
 
 ```ini
 [listener]
 UnixSocket = /run/nginx-ui/nginx-ui.sock
 ```
 
-The equivalent environment variable is `NGINX_UI_LISTENER_UNIX_SOCKET`. An empty
-value (the default) keeps the existing `[server]` `Host` and `Port` behavior. A
-nonempty value must be an absolute path and replaces the TCP listener. The path
-may only contain letters, digits and `/ . _ - + @ ~`, because it is written as a
-literal upstream into generated Nginx configurations. This mode is not supported
-on Windows or with `EnableH3`, which requires UDP; the settings API rejects
-enabling HTTP/3 while a Unix socket is configured. `EnableHTTPS` still applies to
-the socket, and the built-in Nginx UI template and maintenance configurations use
-`https://unix:` accordingly.
+The equivalent environment variable is `NGINX_UI_LISTENER_UNIX_SOCKET`.
+
+- An empty value (the default) keeps the `Host` and `Port` of the `[server]` section.
+- Any other value replaces the TCP listener. It must be an absolute path of letters, digits and `/ . _ - + @ ~`, because
+  Nginx UI writes it into generated Nginx configurations.
+- Unix sockets are not supported on Windows, or together with `EnableH3`, which needs UDP. While a socket is configured,
+  the settings page refuses to turn on HTTP/3.
+- `EnableHTTPS` also applies to the socket. The built-in Nginx UI template and the maintenance configurations then use
+  `https://unix:`.
 
 ### SocketMode
 
 - Type: `string`
 - Default: `0666`
 
-Octal permission bits applied to the socket right after it is bound (environment
-variable `NGINX_UI_LISTENER_SOCKET_MODE`). Connecting to a Unix socket requires
-write permission, and the reverse proxy usually runs as another user (for example
-the `nginx` worker user), so the default is world-writable. Restrict access with a
-stricter mode such as `0660` together with the parent directory's ownership and
-permissions.
+The octal permissions of the socket (environment variable `NGINX_UI_LISTENER_SOCKET_MODE`). A client needs write
+permission to connect, and the reverse proxy usually runs as another user, such as `nginx`, so everybody can connect by
+default. To restrict access, set a stricter mode such as `0660` and limit the owner and permissions of the parent
+directory.
 
-Create the parent directory before starting Nginx UI. For systemd deployments,
-`RuntimeDirectory=nginx-ui` can manage it. On startup Nginx UI removes a leftover
-socket file from an unclean exit when nothing is listening on it; a socket that is
-still in use, or a regular file at that path, aborts startup with an error.
+Create the parent directory before you start Nginx UI. With systemd, `RuntimeDirectory=nginx-ui` can manage it. On
+startup Nginx UI removes a socket file that an unclean exit left behind. If the socket is still in use, or the path is a
+regular file, Nginx UI does not start.
 
-The socket stays bound through graceful application handover and is removed when
-the owning parent process shuts down. Changing the transport or socket path
-requires a full stop and start of Nginx UI: a graceful reload keeps the parent's
-existing listener, and the restarted program logs a warning and keeps using it
-until the next full restart.
+The socket stays open during a graceful restart. To change the socket path or switch between TCP and a socket, stop
+Nginx UI completely and start it again: after a graceful restart it keeps the old listener and logs a warning.
 
 A reverse proxy location can use:
 
@@ -70,66 +66,110 @@ location / {
 }
 ```
 
-See the [reverse-proxy guide](./nginx-proxy-example.md) for headers and WebSocket
-configuration. Unix socket peers are trusted for forwarded client IP headers, so
-restrict socket access to trusted local processes and configure the reverse proxy
-to overwrite those headers. A client that connects to the socket directly without
-forwarded headers is treated as `127.0.0.1`, the same as a direct loopback TCP
-client.
+See the [Nginx proxy example](./nginx-proxy-example) for the headers and the WebSocket configuration. Nginx UI trusts the
+forwarded client IP headers of every process that connects to the socket, so give access to trusted local processes only
+and let the reverse proxy overwrite these headers. A client that connects without forwarded headers counts as
+`127.0.0.1`.
 
 ## RunMode
 
 - Type: `string`
-- Supported value: `release`，`debug`
+- Supported values: `release`, `debug`
 - Default: `release` (`debug` up to v3.2.0)
 
-This option is used to configure the running mode of the Nginx UI server, which mainly affects the level of log printing.
-In `release` mode, the response to an unexpected error is also just `Server Error`, while `debug` mode returns the text of
-the error. The log has the details in both modes. A value that is already in `app.ini` is not changed by an upgrade.
+The run mode decides how much Nginx UI logs and what an unexpected error returns. An upgrade does not change a value that
+is already in `app.ini`.
 
-The log level of Nginx UI is divided into 6 levels: `Debug`, `Info`, `Warn`, `Error`, `Panic` and `Fatal`. These log levels increase in severity.
+| Mode | Log | Response to an unexpected error |
+|---|---|---|
+| `release` | `Info` and higher | `Server Error`. The details are in the log |
+| `debug` | All levels, and every SQL query with its execution time and caller | The text of the error |
 
-When using the `debug` mode, Nginx UI will print SQL and its execution time and caller on the console, and the log of `Debug` level or higher will also be printed.
-
-When using the `release` mode, Nginx UI will not print the execution time and caller of SQL on the console, and only the log of `Info` level or higher will be printed.
+The levels are `Debug`, `Info`, `Warn`, `Error`, `Panic` and `Fatal`, in increasing severity.
 
 ## EnableHTTPS
 
 - Type: `bool`
 - Default: `false`
 
-This option is used to enable HTTPS support for the Nginx UI server. When enabled, the server will listen for HTTPS requests in addition to HTTP requests.
+This option makes Nginx UI serve HTTPS instead of HTTP on its port. It needs `SSLCert` and `SSLKey`. If you change it in
+**Preference**, Nginx UI restarts.
+
+If a reverse proxy in front of Nginx UI terminates TLS, you do not need this option.
+
+## SSLCert
+
+- Type: `string`
+- Example: `/etc/nginx/ssl/nginx-ui.example.com/fullchain.cer`
+
+The path of the certificate file for `EnableHTTPS`. In **Preference** > **Server** you can pick one of the managed
+certificates. The settings page only accepts files in the Nginx configuration directory.
+
+## SSLKey
+
+- Type: `string`
+- Example: `/etc/nginx/ssl/nginx-ui.example.com/private.key`
+
+The path of the private key that belongs to `SSLCert`.
 
 ## EnableH2
 
 - Type: `bool`
 - Default: `false`
 
-This option is used to enable HTTP/2 support for the Nginx UI server. 
-
-::: warning
-HTTP/2 requires HTTPS to be enabled. If you enable HTTP/2 without enabling HTTPS, the server will return an error during startup.
-:::
+This option turns on HTTP/2. It needs `EnableHTTPS`: the settings page refuses HTTP/2 without HTTPS, and a value set in
+`app.ini` has no effect.
 
 ## EnableH3
 
 - Type: `bool`
 - Default: `false`
 
-This option is used to enable HTTP/3 support for the Nginx UI server.
-
-::: warning
-HTTP/3 requires HTTPS to be enabled. If you enable HTTP/3 without enabling HTTPS, the server will return an error during startup.
-:::
+This option turns on HTTP/3. It needs `EnableHTTPS` in the same way as `EnableH2`.
 
 HTTP/3 listens on the UDP port with the number of `Port`. If it is not available, Nginx UI logs an error and serves the
 other protocols without HTTP/3. This is also the case after a graceful restart, until the next full stop and start.
+
+## PayloadMaxBytes
+
+- Type: `int`
+- Default: `0`, which is 10 MiB
+- Version: `>= v2.6.0`
+
+The largest request body that Nginx UI accepts, in bytes. A negative value removes the limit. Uploads of plugin packages
+have a limit of their own.
+
+## DisablePayloadTrim
+
+- Type: `bool`
+- Default: `false`
+- Version: `>= v3.1.0`
+
+Nginx UI removes spaces and invisible characters at the start and end of submitted text. This option turns that off.
+
+## ShutdownTimeoutSeconds
+
+- Type: `int`
+- Default: `0`, which is 15 seconds
+- Version: `>= v2.6.0`
+
+How long Nginx UI waits for running requests when it stops, in seconds.
+
+## TrustedProxies
+
+- Type: `[]string`
+- Default: empty
+- Version: `>= v3.3.0`
+
+Addresses and networks of reverse proxies. Nginx UI combines this list with
+[`TrustedProxies` of the `[auth]` section](./config-auth#trustedproxies), so use one of them. We recommend the one in
+`[auth]`.
 
 ## ReadHeaderTimeoutSeconds
 
 - Type: `int`
 - Default: `10`
-- Version: `> v3.2.0`
+- Version: `>= v3.3.0`
 
 The time a client has to send the headers of a request, in seconds. A negative value disables the limit.
 
@@ -137,216 +177,111 @@ The time a client has to send the headers of a request, in seconds. A negative v
 
 - Type: `int`
 - Default: `120`
-- Version: `> v3.2.0`
+- Version: `>= v3.3.0`
 
 How long a connection without a running request is kept open, in seconds. WebSocket connections and long responses are not
 affected. A reverse proxy in front of Nginx UI should close its idle connections earlier than that. A negative value
 disables the limit.
 
-## HttpHost
-- Type: `string`
-- Default：`0.0.0.0`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Host` instead.
-:::
-
-The hostname on which the Nginx UI server listens for incoming HTTP requests.
-Changing the default hostname can be useful for improving the security of Nginx UI.
-
-## HttpPort
-- Type: `int`
-- Default: `9000`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Port` instead.
-:::
-
-This option is used to configure the port on which the Nginx UI server listens for incoming
-HTTP requests. Changing the default port can be useful for avoiding port conflicts or enhancing security.
-
-
-## JwtSecret
-- Type: `string`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `App.JwtSecret` instead.
-:::
-
-This option is used to configure the key used by the Nginx UI server to generate JWT.
-
-JWT is a standard for verifying user identity. It can generate a token after the user logs in, and then use the token to verify the user's identity in subsequent requests.
-
-If you use the one-click installation script to deploy Nginx UI, the script will generate a UUID value and set it as the value of this option.
-
-## NodeSecret
-- Type: `string`
-- Version: `>= v2.0.0-beta.24, <= 2.0.0-beta.36`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Node.Secret` instead.
-:::
-
-This secret is used to authenticate the communication between the Nginx UI servers.
-Also, you can use this secret to access the Nginx UI API without a password.
-
-## HTTPChallengePort
+## ReadTimeoutSeconds
 
 - Type: `int`
-- Default: `9180`
+- Default: `0`, which means no limit
+- Version: `>= v3.3.0`
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Cert.HTTPChallengePort` instead.
-:::
+The time a client has to send a whole request, in seconds. A limit also interrupts slow uploads.
 
-This option is used to set the port for backend listening in the HTTP01 challenge mode when obtaining Let's Encrypt
-certificates. The HTTP01 challenge is a domain validation method used by Let's Encrypt to verify that you control the
-domain for which you're requesting a certificate.
-
-## Email
-- Type: `string`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Cert.Email` instead.
-:::
-
-When obtaining a Let's Encrypt certificate, this option is used to set your email address.
-Let's Encrypt will use your email address to notify you of the expiration date of your certificate.
-
-## Database
-
-- Type: `string`
-- Default: `database`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Database.Name` instead.
-:::
-
-This option is used to set the name of the sqlite database used by Nginx UI to store its data.
-
-## StartCmd
-
-- Type: `string`
-- Default: `login`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Terminal.StartCmd` instead.
-:::
-
-This option is used to set the start command of the web terminal.
-
-::: warning
-For security reason, we use `login` as the start command, so you have to log in via the default authentication method of
-the Linux. If you don't want to enter your username and password for verification every time you access the web
-terminal, please set it to `bash` or `zsh` (if installed).
-:::
-
-## PageSize
+## WriteTimeoutSeconds
 
 - Type: `int`
-- Default: 10
+- Default: `0`, which means no limit
+- Version: `>= v3.3.0`
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `App.PageSize` instead.
-:::
+The time Nginx UI has to answer a request, in seconds. A limit also interrupts downloads and other long responses, such
+as the answers of the assistant.
 
-This option is used to set the page size of list pagination in the Nginx UI. Adjusting the page size can help in
-managing large amounts of data more effectively, but a too large number can increase the load on the server.
+## Deprecated keys
 
-## CADir
+Up to v2.0.0-beta.36, the following keys belonged to the `[server]` section. On the first start with a later version,
+Nginx UI moves the values of an `app.ini` that has `JwtSecret` in this section to the new keys. Use the new keys in new
+configurations.
 
-- Type: `string`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Cert.CADir` instead.
-:::
-
-When applying for a Let's Encrypt certificate, we use the default CA address of Let's Encrypt. If you need to debug or
-obtain certificates from other providers, you can set CADir to their address.
-
-::: tip
-Please note that the address provided by
-CADir needs to comply with the `RFC 8555` standard.
-:::
-
-## GithubProxy
+### HttpHost
 
 - Type: `string`
-- Suggestion: `https://cloud.nginxui.com/`
+- Replaced by: [`Host`](#host)
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Http.GithubProxy` instead.
-:::
+### HttpPort
 
-For users who may experience difficulties downloading resources from GitHub (such as in mainland China), this option
-allows them to set a proxy for github.com to improve accessibility.
-
-## CertRenewalInterval
-
-- Version：`>= v2.0.0-beta.22, <= 2.0.0-beta.36`
 - Type: `int`
-- Default value: `7`
+- Replaced by: [`Port`](#port)
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Cert.CertRenewalInterval` instead.
-:::
+### JwtSecret
 
-This option is used to set the automatic renewal interval of the Let's Encrypt certificate.
-By default, Nginx UI will automatically renew the certificate every 7 days.
+- Type: `string`
+- Replaced by: [`App.JwtSecret`](./config-app#jwtsecret)
 
-## RecursiveNameservers
+### NodeSecret
 
-- Version：`>= v2.0.0-beta.22, <= 2.0.0-beta.36`
+- Type: `string`
+- Replaced by: [`Node.Secret`](./config-node#secret)
+
+### HTTPChallengePort
+
+- Type: `int`
+- Replaced by: [`Cert.HTTPChallengePort`](./config-cert#httpchallengeport)
+
+### Email
+
+- Type: `string`
+- Replaced by: [`Cert.Email`](./config-cert#email)
+
+### Database
+
+- Type: `string`
+- Replaced by: [`Database.Name`](./config-database#name)
+
+### StartCmd
+
+- Type: `string`
+- Replaced by: [`Terminal.StartCmd`](./config-terminal#startcmd)
+
+### PageSize
+
+- Type: `int`
+- Replaced by: [`App.PageSize`](./config-app#pagesize)
+
+### CADir
+
+- Type: `string`
+- Replaced by: [`Cert.CADir`](./config-cert#cadir)
+
+### GithubProxy
+
+- Type: `string`
+- Replaced by: [`Http.GithubProxy`](./config-http#githubproxy)
+
+### CertRenewalInterval
+
+- Type: `int`
+- Replaced by: [`Cert.RenewalInterval`](./config-cert#certrenewalinterval)
+
+### RecursiveNameservers
+
 - Type: `[]string`
-- Example: `8.8.8.8:53,1.1.1.1:53`
+- Replaced by: [`Cert.RecursiveNameservers`](./config-cert#recursivenameservers)
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Cert.RecursiveNameservers` instead.
-:::
+### SkipInstallation
 
-This option is used to set the recursive nameservers used by
-Nginx UI in the DNS challenge step of applying for a certificate.
-If this option is not configured, Nginx UI will use the nameservers settings of the operating system.
-
-## SkipInstallation
-
-- Version：`>= v2.0.0-beta.23, <= 2.0.0-beta.36`
 - Type: `bool`
-- Default value: `false`
+- Replaced by: [`Node.SkipInstallation`](./config-node#skipinstallation)
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Node.SkipInstallation` instead.
-:::
+### Name
 
-You can skip the installation of the Nginx UI server by setting this option to `true`.
-This is useful when you want to deploy Nginx UI to multiple servers with
-the same configuration file or environment variables.
-
-By default, if you enabled the skip installation mode without setting the `JWTSecret` and `NodeSecret` options
-in the server section, Nginx UI will generate a random UUID value for these two options.
-
-Plus, if you don't set the `Email` option also in the server section,
-Nginx UI will not create a system initial acme user, this means you can't apply for an SSL certificate in this server.
-
-## Name
-
-- Version：`>= v2.0.0-beta.23, <= 2.0.0-beta.36`
 - Type: `string`
+- Replaced by: [`Node.Name`](./config-node#name)
 
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Http.InsecureSkipVerify` instead.
-:::
+### InsecureSkipVerify
 
-Use this option to customize the name of local server to be displayed in the environment indicator.
-
-## InsecureSkipVerify
-
-- Version：`>= v2.0.0-beta.30, <= 2.0.0-beta.36`
 - Type: `bool`
-
-::: warning
-Deprecated in `v2.0.0-beta.37`, please use `Http.InsecureSkipVerify` instead.
-:::
-
-This option is used to skip the verification of the certificate of servers when Nginx UI sends requests to them.
-
+- Replaced by: [`Http.InsecureSkipVerify`](./config-http#insecureskipverify)

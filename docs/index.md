@@ -15,63 +15,76 @@ hero:
     actions:
         -   theme: brand
             text: Get Started
-            link: /guide/about
+            link: /guide/getting-started
         -   theme: alt
             text: View on Github
             link: https://github.com/0xJacky/nginx-ui
 
 features:
+    -   icon: 🛠️
+        title: Site and Stream Editor
+        details: Edit sites and TCP/UDP streams in a block editor or a code editor. Changes are tested before Nginx reloads.
+        link: /guide/sites
+    -   icon: 🔖
+        title: Certificates
+        details: Issue Let's Encrypt certificates, renew them automatically and replace one on several sites at once.
+        link: /guide/certificates
+    -   icon: 🌐
+        title: DNS and DDNS
+        details: Manage DNS records and keep them pointed at a changing address.
+        link: /guide/dns
+    -   icon: ⚖️
+        title: Upstream Groups
+        details: Balance requests across servers, keep sessions on one server and drain a server before maintenance.
+        link: /guide/upstreams
+    -   icon: 🛡️
+        title: Site Protection
+        details: Restrict sites with access lists, password files, blocklists and rate limits.
+        link: /guide/protect-sites
     -   icon: 📊
-        title: Online Statistics for Server Indicators
-        details: Monitor CPU usage, memory usage, load average, and disk usage in real-time.
-    -   icon: 💾
-        title: Automatic Configuration Backup
-        details: Configurations are automatically backed up after modifications, allowing you to compare any versions or restore to any previous version.
+        title: Dashboards
+        details: Watch CPU, memory, load, disk and network with a history, and the status of your sites.
+        link: /guide/dashboard
+    -   icon: 📜
+        title: Nginx Logs
+        details: Follow logs live, search them with filters, and see traffic on a dashboard and visitor maps.
+        link: /guide/logs
+    -   icon: 🔎
+        title: Traffic Intelligence
+        details: Inspect requests as Nginx serves them, review findings and block clients.
+        link: /guide/traffic-inspection
     -   icon: 🔄
         title: Cluster Management
-        details: Support for mirroring operations to multiple cluster nodes, easily manage multi-server environments.
-    -   icon: 📤
-        title: Encrypted Configuration Export
-        details: Export encrypted Nginx / Nginx UI configurations for quick deployment and recovery to new environments.
-    -   icon: 💬
-        title: Enhanced Online ChatGPT Assistant
-        details: Support for multiple models, including displaying Deepseek-R1's chain of thought to help you better understand and optimize configurations.
-    -   icon: 🔍
-        title: Code Completion
-        details: Code editor supports code completion, help you write configuration faster.
-    -   icon: 🤖
-        title: MCP (Model Context Protocol)
-        details: Provides special interfaces for AI agents to interact with Nginx UI, enabling automated configuration management and service control.
-    -   icon: 🖱️
-        title: One-Click Deployment and Automatic Renewal
-        details: Easily deploy and auto-renew Let's Encrypt certificates with just one click.
-    -   icon: 🛠️
-        title: Online Editing Websites Configurations
-        details: Edit configurations using our NgxConfigEditor block editor or Ace Code Editor with nginx syntax highlighting.
-    -   icon: 📜
-        title: Online View Nginx Logs
-        details: Read and follow your Nginx logs online, search them with filters, and see traffic on a dashboard and visitor maps.
+        details: Mirror operations to several nodes and organize them with namespaces.
+        link: /guide/nodes-and-namespaces
+    -   icon: 👥
+        title: Users and Roles
+        details: Administrator and read-only roles, single sign-on, passkeys and multi-factor authentication.
+        link: /guide/users
+    -   icon: 💾
+        title: Backup and History
+        details: Compare and restore earlier versions, and export encrypted backups on a schedule.
+        link: /guide/backup-restore
     -   icon: 🧩
         title: Plugin System
-        details: Add capabilities with signed plugins from the marketplace, an uploaded file or an offline directory, such as the official DNS-01 plugin.
-    -   icon: 💻
-        title: Written in Go and Vue
-        details: The platform is built with Go and Vue, and distributed as a single executable binary.
-    -   icon: 🔄
-        title: Automatically Test and Reload Configurations
-        details: Test configuration files and reload nginx automatically after saving changes.
+        details: Add functions with signed plugins from the marketplace, an uploaded file or an offline directory.
+        link: /guide/plugins
+    -   icon: 💬
+        title: AI Assistant
+        details: Ask about a configuration and complete code with the model provider you choose.
+        link: /guide/assistant
+    -   icon: 🤖
+        title: MCP and Automation
+        details: Let AI agents and scripts manage Nginx through MCP, the command line and the Ingress API.
+        link: /guide/mcp
     -   icon: 🖥️
         title: Web Terminal
-        details: Access a web-based terminal for easy management.
-    -   icon: 🌙
-        title: Dark Mode
-        details: Enable dark mode for a comfortable user experience.
-    -   icon: 📱
-        title: Responsive Web Design
-        details: Enjoy a seamless experience on any device with responsive web design.
-    -   icon: 🔐
-        title: 2FA Authentication
-        details: Secure sensitive actions with two-factor authentication.
+        details: Open a terminal on the host from the browser.
+        link: /guide/terminal
+    -   icon: 💻
+        title: Single Executable
+        details: Built with Go and Vue, for Linux, macOS, Windows, BSD and Docker.
+        link: /guide/getting-started
 
 ---
 

@@ -1,0 +1,150 @@
+# Upgrade Nginx UI
+
+Upgrade in the web interface or with the tool you installed Nginx UI with. If you come from v2, read [Upgrading to v3](./upgrade-v3) first.
+
+## Before you upgrade
+
+1. Read the release notes. The **Upgrade** page shows them below the version.
+2. [Create a backup](./backup-restore#create-a-backup) and save its security token.
+3. Also copy the directory that holds `app.ini` and the database while Nginx UI is stopped. You need this copy to [go back to the old version](#roll-back).
+
+   | Installation | Directory |
+   | --- | --- |
+   | Docker | The volume mounted at `/etc/nginx-ui` |
+   | Linux install script | `/usr/local/etc/nginx-ui`, on OpenWrt `/etc/nginx-ui` |
+   | Others | The directory of your `app.ini` |
+
+4. In a cluster, plan to upgrade all nodes. You cannot [switch to a node](./nodes-and-namespaces#switch-to-a-node) with a different version.
+
+::: warning
+The official Docker image runs Nginx and Nginx UI in one container. Your sites are offline while the container is replaced. With the other methods only Nginx UI restarts, and the sites keep working.
+:::
+
+## Choose a method
+
+| Installed with | Upgrade with |
+| --- | --- |
+| Linux install script | [Web interface](#upgrade-in-the-web-interface) or [script](#linux-install-script) |
+| Docker with the Docker socket mounted | [Web interface](#upgrade-in-the-web-interface) or [new image](#docker) |
+| Docker without the socket | [New image](#docker) only |
+| Kubernetes | [Helm](#other-installations) |
+| Homebrew, WinGet, OpenWrt package | [Package manager](#other-installations) |
+
+## Upgrade in the web interface
+
+This needs an administrator account and access to GitHub, directly or through the [GithubProxy](./config-http#githubproxy).
+
+1. Open **System** > **Upgrade**. With another node selected this page is hidden, so switch to **Local** first.
+2. Choose the **Channel**.
+3. Select **Upgrade**. On the latest version the button reads **Reinstall**, and on the development channel **Install**.
+4. Confirm with two-factor authentication if your account uses it.
+5. Wait until the page reloads with the new version.
+
+What happens depends on the installation:
+
+- **Program file.** Nginx UI downloads the release, checks its signature and digest, replaces its own program file and restarts. The user that runs Nginx UI must be allowed to write to the directory of the file.
+- **Docker with the socket.** Nginx UI pulls the image `uozi/nginx-ui` with the tag of the new version, stops the container, and starts a new one with the same name and volumes. If the new container does not start, the old one is started again.
+
+::: warning Docker without the socket
+Without `/var/run/docker.sock` in the container, or with `NGINX_UI_IGNORE_DOCKER_SOCKET=true`, the web interface replaces only the program inside the container. The change is lost when the container is created again. Pull a new image instead.
+:::
+
+::: warning Options the Docker upgrade does not copy
+The new container keeps the environment, volumes, ports, labels, restart policy, network mode and privileged mode. Other options, such as extra hosts, added capabilities, additional networks and resource limits, are not copied. If you use them, [pull a new image](#docker).
+:::
+
+## Release channels
+
+| Channel | You get |
+| --- | --- |
+| **Stable** | The latest release. Use this in production |
+| **Pre-release** | The latest pre-release, or the stable release if that is newer |
+| **Dev** | The latest build of the development branch. It can be unstable |
+
+Nginx UI remembers the channel of your last upgrade, see [UpgradeChannel](./config-node#upgradechannel).
+
+## Upgrade several nodes
+
+1. Upgrade the main node first.
+2. Open **Nodes** and select the nodes.
+3. Select **Upgrade**, choose the channel and select **Perform**.
+
+The nodes are upgraded one after the other. If one fails, the log shows the reason and the next one is still upgraded. Each node uses the method of its own installation, so the notes on Docker above apply.
+
+## Docker
+
+With Docker Compose:
+
+```shell
+docker compose pull nginx-ui
+docker compose up -d nginx-ui
+```
+
+With `docker run`, pull the image, remove the container and start it again with the same options:
+
+```shell
+docker pull uozi/nginx-ui:latest
+docker stop nginx-ui
+docker rm nginx-ui
+docker run -dit --name=nginx-ui ... uozi/nginx-ui:latest
+```
+
+Your data stays in the volumes for `/etc/nginx` and `/etc/nginx-ui`. Check that both are mounted before you remove the container.
+
+If you use Compose and upgraded in the web interface before, pull the image before the next `docker compose up`. The web interface pulls the image by version, so your local `latest` can be older.
+
+## Linux install script
+
+Run the installation command again. It replaces the program and keeps your configuration:
+
+```shell
+bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
+```
+
+For another channel or a downloaded file, see [Install script](./install-script-linux).
+
+## Other installations
+
+| Installation | Command |
+| --- | --- |
+| [Homebrew](./install-homebrew) | `brew upgrade nginx-ui`, then `brew services restart nginx-ui` |
+| [WinGet](./install-winget) | `winget upgrade nginx-ui` |
+| [OpenWrt](./install-openwrt) | `apk update`, then `apk upgrade nginx-ui` |
+| [Kubernetes](./install-kubernetes) | `helm repo update nginx-ui`, then `helm upgrade nginx-ui nginx-ui/nginx-ui --namespace nginx-ui --reuse-values` |
+
+## Roll back
+
+A new version may change the database, and there is no way to convert it back. So return to the old version together with the copy of the data you made before the upgrade.
+
+1. Stop Nginx UI.
+2. Replace the directory of `app.ini` with your copy. Changes made in Nginx UI after the upgrade are lost.
+3. Install the old version:
+   - **Docker**: set the image to the old version, for example `uozi/nginx-ui:v3.4.0`, and create the container again.
+   - **Linux install script**: download the archive of the old version for your architecture from [GitHub releases](https://github.com/0xJacky/nginx-ui/releases) and run
+
+     ```shell
+     bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --local ./nginx-ui-linux-64.tar.gz
+     ```
+
+4. Start Nginx UI and check the version on **System** > **About**.
+
+::: warning
+Versions before user roles existed treat every user as an administrator. Disable [read-only users](./user-roles#things-to-know) before you go back to one of them.
+:::
+
+## Troubleshooting
+
+| Message | What to do |
+| --- | --- |
+| update already in progress | Wait until the running upgrade ends |
+| permission denied | The user that runs Nginx UI cannot write to the program directory. Upgrade with the install script or your package manager |
+| release signature is missing or invalid | The download was incomplete or changed on the way. Check the GithubProxy, then try again |
+| upgrader core platform is unsupported | There is no build for this system. Use another installation method |
+| Could not verify the upgrade | The new version did not answer within 5 minutes. Check the service or container and its log |
+| failed to pull image | The Docker host cannot reach the registry. Pull the image by hand |
+
+## Related
+
+- [Upgrading to v3](./upgrade-v3)
+- [Back up and restore](./backup-restore)
+- [Nodes and namespaces](./nodes-and-namespaces)

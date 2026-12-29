@@ -1,18 +1,22 @@
 # Example of Nginx Reverse Proxy
 
-In this guide, we'll walk you through the process of configuring an Nginx server to redirect HTTP traffic to HTTPS and
-set up a reverse proxy for the Nginx UI running on `http://127.0.0.1:9000/`.
+This example publishes Nginx UI, which runs on `http://127.0.0.1:9000/`, on a domain over HTTPS. Requests over HTTP are
+redirected.
 
-When using this configuration outside the official Docker image, add the
-reverse proxy address to the Nginx UI configuration and restart Nginx UI:
+If Nginx UI does not run in the official Docker image, add the address of the reverse proxy to `app.ini` and restart
+Nginx UI:
 
 ```ini
 [auth]
 TrustedProxies = 127.0.0.1
 ```
 
-Only list proxy addresses you control. Nginx UI ignores forwarded client IP
-headers received from other peers.
+Without this entry, Nginx UI ignores the forwarded client address, so every visitor counts as `127.0.0.1` in the sign-in
+limit and in `IPWhiteList`. Only list proxies you control.
+
+If the proxy is the only way to reach Nginx UI, also set [`Host`](./config-server#host) to `127.0.0.1`.
+
+Replace `<your_server_name>` and the paths of the certificate and the key:
 
 ```nginx
 server {
@@ -52,22 +56,17 @@ server {
 }
 ```
 
-The configuration file consists of two Nginx server blocks. The first server block listens on port 80 (HTTP) and
-redirects all incoming HTTP requests to HTTPS. It also listens for IPv6 addresses. Replace `<your_server_name>` with
-your
-server name.
+The first `server` block redirects HTTP to HTTPS. The second one serves HTTPS and passes the requests to port `9000`.
 
-The second server block listens on port 443 (HTTPS) along with the HTTP/2 protocol. Again, it listens for IPv6 addresses
-as well. Replace `<your_server_name>` with your server name and the paths for the SSL certificate and key with
-`/path/to/ssl_cert` and `/path/to/ssl_cert_key`.
+These headers matter to Nginx UI:
 
-Additionally, the configuration includes a map directive for setting the value of the `$connection_upgrade` variable
-based on the $http_upgrade variable, which is used for WebSocket connections.
+| Header | Purpose |
+|---|---|
+| `X-Real-IP`, `X-Forwarded-For` | The address of the visitor |
+| `Host`, `X-Forwarded-Host`, `X-Forwarded-Proto` | The public address. Nginx UI compares it with the origin of WebSocket connections |
+| `Upgrade`, `Connection` | WebSocket connections. The `map` block sets `Connection` to `upgrade` only when the browser asks for it |
 
-Within the second server block, the location `/` section contains proxy settings to forward requests to the local port
-`9000`. The proxy settings also include a number of headers for proper handling of the forwarded requests, such
-as `Host`,
-`X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `Upgrade`, and `Connection`.
+To check the result, open **System** > **Self Check**. The **WebSocket** entry must be green.
 
 ## Restrict access to Nginx UI
 

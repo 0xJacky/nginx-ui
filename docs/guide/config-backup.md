@@ -2,14 +2,16 @@
 
 The backup section of the Nginx UI configuration controls the security and access permissions for backup operations. This section ensures that backup functionality operates within defined security boundaries while providing flexible storage options.
 
+This page is the reference. For the steps to create, schedule and restore backups, see [Back up and restore](./backup-restore).
+
 ## Overview
 
 Nginx UI provides comprehensive backup functionality that includes:
 
 - **Manual Backup**: On-demand backup creation through the web interface
 - **Automatic Backup**: Scheduled backup tasks with visual cron editor
-- **Multiple Backup Types**: Support for Nginx configuration, Nginx UI configuration, or custom directory backups
-- **Storage Options**: Local storage and S3-compatible object storage
+- **Multiple Backup Types**: Nginx and Nginx UI configuration together, or a custom directory
+- **Storage Options**: Local storage, S3-compatible object storage, and storage types added by plugins
 - **Security**: Encrypted backups with AES encryption for configuration data
 
 ## GrantedAccessPath
@@ -42,11 +44,13 @@ GrantedAccessPath = /home/user/backups
 1. **Prefix Matching**: Paths are validated using prefix matching with proper boundary checking
 2. **Path Cleaning**: All paths are normalized to prevent directory traversal attacks (e.g., `../` sequences)
 3. **Exact Boundaries**: `/tmp` allows `/tmp/backup` but not `/tmpfoo` to prevent confusion
-4. **Empty Default**: By default, no custom directory backup operations are allowed for maximum security
+4. **Empty Default**: By default, neither custom directory backups nor local storage are allowed. S3 and plugin destinations need no entry here
+
+A change to this setting takes effect after you restart Nginx UI.
 
 ### Security Considerations
 
-- **Default Security**: The default empty configuration ensures no custom directory backup operations are allowed until explicitly configured
+- **Default Security**: The default empty configuration ensures no custom directory backup and no backup to a local directory is allowed until explicitly configured
 - **Explicit Configuration**: Administrators must consciously define allowed paths
 - **Regular Review**: Periodically review and update allowed paths based on operational needs
 - **Minimal Permissions**: Only grant access to directories that genuinely need backup functionality
@@ -58,7 +62,7 @@ GrantedAccessPath = /home/user/backups
 When backing up Nginx or Nginx UI configurations:
 
 - **Encryption**: All configuration backups are automatically encrypted using AES encryption
-- **Key Management**: Encryption keys are generated automatically and saved alongside backup files
+- **Key Management**: A new key is generated for every backup. A manual backup shows it once as the security token. An automatic backup saves it next to the backup, in a file with the additional extension `.key`
 - **Integrity Verification**: SHA-256 hashes ensure backup integrity
 - **Metadata**: Version information and timestamps are included for restoration context
 
@@ -88,7 +92,8 @@ continue to apply. Protected settings, such as the Nginx test, reload, and
 restart commands, are restored only from an archive signed by this server,
 which includes a full backup exported from it. Archives from elsewhere, such as
 a portable backup from another installation, are restored with this server's
-current protected settings kept.
+current protected settings kept, and with stored credentials removed. See
+[What is kept from this server](./backup-restore#what-is-kept-from-this-server).
 
 ### Custom Directory Backups
 
@@ -113,8 +118,10 @@ For custom directory backups:
 
 For S3-compatible object storage:
 
-- **Required Fields**: Bucket name, access key ID, and secret access key are mandatory
-- **Optional Fields**: Endpoint URL and region can be configured for custom S3 providers
+- **Required Fields**: Endpoint URL, bucket name, access key ID, secret access key, and storage path
+- **Optional Fields**: Region
+- **Encryption in transit**: The connection uses TLS only when the endpoint URL starts with `https://`
+- **Temporary files**: The backup is written to the temporary directory of the system first, and removed after the upload
 
 ## Automatic Backup Scheduling
 
@@ -122,7 +129,7 @@ For S3-compatible object storage:
 
 Automatic backups use a visual cron editor interface that allows you to:
 
-- **Select Frequency**: Choose from daily, weekly, monthly, or custom schedules
+- **Select Frequency**: Choose from daily, weekly, or monthly schedules
 - **Set Time**: Pick specific hours and minutes for backup execution
 - **Preview Schedule**: View human-readable descriptions of the backup schedule
 
@@ -137,7 +144,7 @@ By default, every run of an automatic backup task adds a new backup file and old
 
 - **Default**: `0` keeps all backups
 - **Limit**: A positive number keeps only that many of the newest backups after each successful run and deletes the older ones. A backup that has an encryption key file is deleted together with its `.key` file
-- **Storage**: Works for both local and S3 storage
+- **Storage**: Works for every storage type
 - **Scope**: Only files that follow the task's naming scheme (`<name>_<timestamp>.zip`, or `custom_dir_<name>_<timestamp>.zip` for custom directory backups) directly inside the storage path are considered. Other files are left alone. Characters that are not allowed in file names are replaced with `_` in `<name>`
 - **Shared names**: If another task writes backups with the same file names to the same storage path (for example `web prod` and `web/prod`, or a custom directory task `web` and a task named `custom_dir_web`), their backups cannot be told apart. The task then skips the cleanup and sends a warning notification until one of the tasks is renamed or moved to its own storage path
 - **Renamed tasks**: Backups written before a task was renamed or moved to another storage path no longer match it and are not deleted. Remove them by hand if they are no longer needed

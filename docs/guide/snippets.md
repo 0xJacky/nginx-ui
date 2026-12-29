@@ -7,7 +7,7 @@ outline: [2, 3]
 A snippet keeps a piece of Nginx configuration in one place, such as cache
 rules, security headers or the PHP handler of your sites. Sites include it,
 so changing the snippet changes every site that uses it. Snippets are listed
-under **Manage Sites > Snippets**.
+under **Manage Sites** > **Snippets**.
 
 ## Where Snippets Live
 
@@ -16,9 +16,21 @@ configuration directory, for example `/etc/nginx/snippets/static-cache.conf`.
 This is where many distributions already keep theirs, so a snippet that came
 with Nginx, such as `snippets/fastcgi-php.conf` on Debian, is listed too.
 
-A file is a snippet when its name ends in `.conf` and uses only letters,
-digits, dots, dashes and underscores. The `snippets/plugins` directory is
-reserved and left alone.
+A file is a snippet when its name ends in `.conf`, starts with a letter or
+digit, and uses only letters, digits, dots, dashes and underscores, with at most
+64 characters before `.conf`. The `snippets/plugins` directory is reserved and
+left alone.
+
+## Creating a Snippet
+
+1. Open **Manage Sites** > **Snippets** and click **Create Snippet**.
+2. Write the Nginx configuration in the editor.
+3. On the right, enter a name. **File Name** is filled in from it, and you can
+   change it.
+4. Click **Save**.
+
+To start from an existing template, see [Templates](#built-in-templates). A
+snippet can hold up to 256 KiB.
 
 ## Using a Snippet
 
@@ -34,14 +46,19 @@ There are two ways to use a snippet in a site:
   ```
 
   The site follows every later change of the snippet.
-- **Insert it.** In the site editor, open the config template panel, choose
-  the snippet and click **Insert**. Its content is copied into the site, which
+- **Insert it.** In the site editor, open the **Config Template** tab, click
+  **View** next to the snippet and then **Insert**. Its content is copied into the site, which
   does not follow later changes. **Include** in the same dialog adds the
   directive for you.
 
 Saving a snippet tests the whole configuration with `nginx -t` and reloads
 Nginx. When Nginx rejects the configuration, the previous snippet is kept and
-the error is shown.
+the error is shown. The test covers a snippet only once an enabled site or another
+loaded file includes it.
+
+A snippet with [restricted directives](./configs#restricted-directives), such as
+the njs ones, cannot be saved on the snippet page. Edit the file in
+**Manage Configs** instead, where you can confirm the save.
 
 ::: warning
 A snippet that a site still includes cannot be deleted, since Nginx would
@@ -136,7 +153,7 @@ comments, so Nginx can always include the file:
 return 301 {{ .target }}$request_uri;
 ```
 
-The header uses the format of [Config Template](./nginx-ui-template.md),
+The header uses the format of [Config Template](./nginx-ui-template),
 written as comments, so it can also be edited by hand. A name in English
 only is a plain string; a name with translations is a table of languages,
 like the description.
@@ -146,7 +163,7 @@ like the description.
 **Synchronize** on the snippet page copies every snippet to the nodes you
 choose and keeps them up to date: a saved snippet is copied to them, and a
 deleted one is removed from them. Choose whether snippets that already exist
-on a node are replaced.
+on a node are replaced. Clear the selection to stop synchronizing.
 
 A site synchronized to a node brings the snippets it includes along. They
 are created on the node only where they are missing, never replacing the
@@ -155,6 +172,6 @@ may need to differ. Synchronize the snippets themselves to replace them.
 
 ::: tip
 Synchronizing snippets uses the directory deployment of
-[Manage Multi-Host Nginx with Cluster](./manage-multi-host-nginx-with-cluster.md),
+[Manage Multi-Host Nginx with Cluster](./manage-multi-host-nginx-with-cluster),
 so the snippets directory shows the same targets in **Manage Configs**.
 :::

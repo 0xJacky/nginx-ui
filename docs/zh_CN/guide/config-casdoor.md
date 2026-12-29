@@ -1,18 +1,35 @@
 # Casdoor
 本节介绍如何配置 Casdoor 作为 Nginx UI 的身份验证提供程序，该功能由 @Jraaay 贡献。
 
-Casdoor 是一个强大的、全面的身份认证解决方案，支持 OAuth 2.0、SAML 2.0、LDAP、AD 和多种社交登录方式。通过集成 Casdoor，Nginx UI 可以利用这些功能来提升安全性和用户体验。
+Casdoor 是一个强大的、全面的身份认证解决方案，支持 OAuth 2.0、SAML 2.0、LDAP、AD 和多种社交登录方式。通过集成 Casdoor，Nginx UI 可以使用这些登录方式。
+
+请在 `app.ini` 中设置以下选项，或使用[环境变量](./env#casdoor)，然后重启 Nginx UI。Web 界面不显示这些选项。
+
+```ini
+[casdoor]
+Endpoint        = https://casdoor.example.com
+ExternalUrl     =
+ClientId        = <client-id>
+ClientSecret    = <client-secret>
+CertificatePath = /etc/nginx-ui/casdoor.pem
+Organization    = example
+Application     = nginx-ui
+RedirectUri     = https://nginx-ui.example.com/
+```
+
+设置了 `ClientId`、`Application`、`RedirectUri`，以及 `Endpoint` 或 `ExternalUrl` 之一后，登录页会出现 **SSO 登录** 按钮。完成登录需要除 `ExternalUrl` 以外的所有选项。
 
 ## Endpoint
 - 类型：`string`
 
-这是 Casdoor 服务器的 URL。您需要确保 Nginx UI 可以访问此 URL。
+这是 Casdoor 服务器的 URL。Nginx UI 在此处用登录授权码换取令牌，因此请确保 Nginx UI 可以访问此 URL。
 
 ## ExternalUrl
 - 类型：`string`
-- 版本: `>= v2.0.0-beta.42`
+- 版本：`>= v2.0.0-beta.42`
 
-这是 Casdoor 服务器的外部 URL。它用于生成重定向 URI，在不配置次选项的情况下，将使用 Endpoint 作为重定向 URI 的基本 URL。
+这是浏览器访问 Casdoor 服务器时使用的 URL，登录页会将浏览器引导至此处。
+当 `Endpoint` 是内部地址时请设置此项。未配置时，浏览器会被引导至 `Endpoint`。
 
 ## ClientId
 - 类型：`string`
@@ -27,7 +44,8 @@ Casdoor 是一个强大的、全面的身份认证解决方案，支持 OAuth 2.
 ## CertificatePath
 - 类型：`string`
 
-这是用于身份验证过程中的证书的路径。确保它是有效和可信的。
+这是 Nginx UI 服务器上 PEM 证书的路径，Casdoor 使用该证书为您的应用签名令牌。
+Nginx UI 用它验证每个令牌，因此必须是 Casdoor 应用中选择的证书。
 
 ## Organization
 - 类型：`string`
@@ -44,7 +62,7 @@ Casdoor 是一个强大的、全面的身份认证解决方案，支持 OAuth 2.
 
 这是用户在成功登录或授权后重定向到的 URI。它应与 Casdoor 应用配置中的重定向 URI 一致。
 
-## 账户映射
+## 账户映射 {#account-mapping}
 
 Casdoor 只能登录 Nginx UI 中已存在的用户，不会自动创建账户。
 只有当 Casdoor 返回的访问令牌满足以下全部条件时，登录才会被接受：
@@ -68,7 +86,7 @@ Nginx UI 用户名必须与 Casdoor 用户名（用户的 `Name`，而不是显�
 
 不包含 `owner` 声明的令牌会被拒绝，因为无法校验其所属组织。
 
-由 OIDC 创建的用户只属于其 OIDC 账户，使用相同用户名的 Casdoor 登录会被拒绝。
+由 [OIDC 创建的用户](./config-oidc#creating-users-on-the-first-login)只属于其 OIDC 账户，使用相同用户名的 Casdoor 登录会被拒绝。
 
 当登录被拒绝或找不到对应用户时，错误响应中会包含 `organization`、`resolved_by` 和 `resolved_username`，便于排查映射问题。
 

@@ -2,7 +2,7 @@
 
 - Version: `>= v3.0.0`
 
-Plugins add capabilities to Nginx UI, such as the DNS providers for DNS-01 certificates. They are managed on **System > Plugins**, and the options of this section are shown in **Preferences > Plugins**. Writing a plugin is covered in the [plugin guide](/plugin/overview).
+Plugins add capabilities to Nginx UI, such as the DNS providers for DNS-01 certificates. They are managed on **System > Plugins**, and the options of this section are shown in **Preference > Plugins**. To install and manage plugins step by step, see [Plugins](./plugins). Writing a plugin is covered in the [plugin guide](/plugin/overview).
 
 ## Installing Plugins
 
@@ -23,7 +23,7 @@ Every package is signed. Its signer decides its trust level:
 | `community` | the plugin author | when [AllowCommunityPlugins](#allowcommunityplugins) is on, after a confirmation |
 | `unsigned` | nobody, or an unknown key | only in [DeveloperMode](#developermode) |
 
-Before a plugin runs, it lists the permissions it asks for, and it stays disabled until you approve them. See [Signing and Trust](/plugin/signing) for the details.
+The install dialog lists the permissions a plugin asks for, and installing it approves them. A later version that asks for more stays disabled until you approve it. See [Signing and Trust](/plugin/signing) for the details.
 
 ## Marketplace Requests
 
@@ -53,13 +53,13 @@ On a new installation, the first administrator who signs in is asked once. Until
 - **Allow**: the marketplace works as described above.
 - **Don't allow**: this turns [MarketplaceEnabled](#marketplaceenabled) off. Nginx UI sends none of the requests above, and the API endpoints that read the catalog answer with the error `plugin marketplace is disabled`. Plugins still install from a package file and from the offline `packages` directory. Certificates that use DNS-01 need the DNS-01 plugin: the official Docker image includes it, other installations then install it from a file.
 
-The answer is stored in [MarketplaceConsent](#marketplaceconsent). You can change it at any time in **Preferences > Plugins**. While the requests are allowed, turning the **Enable Marketplace** switch off stops them right away. While they are not, the switch is read-only: **Review and decide** in the **Marketplace Requests** row below it shows this description, and allowing the requests there turns the switch on. Saving the settings never changes the switch or the answer, whatever it sends, so a page that was loaded before another administrator answered cannot undo that answer. Only an administrator signed in to the web UI can answer. A service token cannot, and it cannot change the switch either.
+The answer is stored in [MarketplaceConsent](#marketplaceconsent). You can change it at any time in **Preference > Plugins**. While the requests are allowed, turning the **Enable Marketplace** switch off stops them right away. While they are not, the switch is read-only: **Review and decide** in the **Marketplace Requests** row below it shows this description, and allowing the requests there turns the switch on. Saving the settings never changes the switch or the answer, whatever it sends, so a page that was loaded before another administrator answered cannot undo that answer. Only an administrator signed in to the web UI can answer. A service token cannot, and it cannot change the switch either.
 
 An installation that was already running before Nginx UI started asking keeps working as before, so nothing it relies on stops. It shows this description once as a notice that can be dismissed.
 
 An installation whose marketplace is turned off stays off and is not asked. Earlier versions still read the catalog with the marketplace off when someone opened the Marketplace tab, viewed a plugin, checked for updates or tested a catalog address; now the switch stops these requests too, and the Marketplace tab says that it is turned off. A controller with the marketplace off cannot check the catalog for a withdrawn version before it pushes a plugin to a node.
 
-For an unattended deployment, set `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` to allow the requests without the prompt, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` to turn the marketplace off. The variable answers as long as no administrator has answered, also after it was `false` before. It does not overrule an administrator who did not allow the requests in the web UI: the marketplace then stays off until an administrator allows the requests in **Preferences > Plugins**. Only the environment variable counts as an answer. A `MarketplaceEnabled = true` line in `app.ini` does not, because Nginx UI writes that default into the file itself.
+For an unattended deployment, set `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=true` to allow the requests without the prompt, or `NGINX_UI_PLUGIN_MARKETPLACE_ENABLED=false` to turn the marketplace off. The variable answers as long as no administrator has answered, also after it was `false` before. It does not overrule an administrator who did not allow the requests in the web UI: the marketplace then stays off until an administrator allows the requests in **Preference > Plugins**. Only the environment variable counts as an answer. A `MarketplaceEnabled = true` line in `app.ini` does not, because Nginx UI writes that default into the file itself.
 
 In a cluster every node has its own answer, because every node sends its own requests. A node nobody has answered for yet shows the question on the Marketplace tab of its Plugins page when you select it. Syncing a plugin to such a node still works when the controller has a package for the platform of the node: it pushes that package instead of letting the node download it.
 
@@ -126,7 +126,7 @@ Disabled nodes are skipped, by the automatic sync and by **Sync to nodes** alike
 
 Turns the marketplace on. Without it, Nginx UI sends no [marketplace request](#marketplace-requests), and plugins install from files and from the offline directory only.
 
-The marketplace also needs an answer that allows its requests, see [MarketplaceConsent](#marketplaceconsent). In **Preferences > Plugins** the switch follows that answer: allowing the requests turns it on, declining them turns it off, and saving the settings leaves it as it is. `app.ini` and the environment variable still set it.
+The marketplace also needs an answer that allows its requests, see [MarketplaceConsent](#marketplaceconsent). In **Preference > Plugins** the switch follows that answer: allowing the requests turns it on, declining them turns it off, and saving the settings leaves it as it is. `app.ini` and the environment variable still set it.
 
 ## MarketplaceConsent
 
@@ -160,7 +160,7 @@ URLs of additional plugin catalogs, in the order they are merged. The official c
 - Type: `[]string`
 - Default: empty
 
-Minisign public keys of trusted publishers, each optionally followed by a space and the publisher name. Packages signed with these keys install as `community` plugins, also when they are uploaded or copied into the offline directory. Shown as **Trusted Publishers** in Preferences.
+Minisign public keys of trusted publishers, each optionally followed by a space and the publisher name. Packages signed with these keys install as `community` plugins, also when they are uploaded or copied into the offline directory. Shown as **Trusted Publishers** in **Preference > Plugins**.
 
 ## AllowCommunityPlugins
 

@@ -1,8 +1,18 @@
 # Nginx Log
 
-Nginx UI 会列出从 Nginx 配置中发现的日志文件，以及 Nginx 默认的访问日志和错误日志。你可以分页查看日志，也可以实时跟踪。这些功能无需任何设置。
+Nginx UI 会列出从 Nginx 配置中发现的日志文件，以及 Nginx 默认的访问日志和错误日志。您可以分页查看日志，也可以实时跟踪。这些功能无需任何设置。界面中的操作步骤请参阅 [Nginx 日志](./logs)。
 
-## 日志分析
+## 容器中的日志 {#logs-in-containers}
+
+官方 Nginx 容器镜像将 `access.log` 和 `error.log` 链接到容器的输出（`/dev/stdout` 和 `/dev/stderr`）。它们不是普通文件，因此 Nginx UI 既不能显示，也不能索引。包含 Nginx 的 Nginx UI 镜像则会写入普通文件。
+
+如果 Nginx 运行在单独的容器中：
+
+1. 将日志写入其他文件，例如 `access_log /var/log/nginx/example.access.log;`。
+2. 将该目录以相同的路径挂载到两个容器中。
+3. 如果它不是默认日志所在的目录，请将其加入 [LogDirWhiteList](./config-nginx#logdirwhitelist)。
+
+## 日志分析 {#log-analytics}
 
 日志分析内置在 Nginx UI 中。开启索引后，Nginx UI 会为列出的访问日志和错误日志建立索引，并提供：
 
@@ -10,7 +20,7 @@ Nginx UI 会列出从 Nginx 配置中发现的日志文件，以及 Nginx 默认
 - 流量面板，包括请求数、访客数、状态码、热门页面、浏览器、操作系统和设备；
 - 按国家展示的访客地图；安装 GeoLite2 City 数据库后，还可以细分到省份和城市。
 
-在日志列表中点击 **启用高级索引**，或设置下方的 [IndexingEnabled](#indexingenabled) 即可开启索引。Nginx UI 会先为已有日志建立索引，之后只读取新追加的内容。轮转后的文件，包括被 logrotate 重命名、被 `copytruncate` 复制以及被压缩为 `.gz` 的文件，会按内容识别，不会重复索引。
+在 **Nginx 日志** > **日志列表** 中点击 **启用高级索引**，或设置 [IndexingEnabled](#indexingenabled) 即可开启索引。日志列表中的对话框要求已安装 GeoLite2 City 数据库或[自定义数据库](#indexcustommmdb)，并提供下载；通过配置项开启则没有此要求。Nginx UI 会先为已有日志建立索引，之后只读取新追加的内容。轮转后的文件，包括被 logrotate 重命名、被 `copytruncate` 复制以及被压缩为 `.gz` 的文件，会按内容识别，不会重复索引。
 
 索引是一个列式存储，保存在 [IndexPath](#indexpath) 下的 `logstore` 目录中，体积通常远小于原始日志。
 
@@ -18,7 +28,7 @@ Nginx UI 会列出从 Nginx 配置中发现的日志文件，以及 Nginx 默认
 v2 使用 Bleve 索引。v3 首次启动时会删除旧的索引目录，并把所有日志重新索引到新的存储中。无需任何操作，但日志较大时重建需要一些时间。
 :::
 
-### 搜索语法
+### 搜索语法 {#search-syntax}
 
 搜索框中的关键词和 `字段:值` 过滤条件之间是「与」的关系。在条件前加 `-` 表示排除，用双引号可以把一个短语作为整体。普通关键词按不区分大小写的子串匹配原始日志行。
 
@@ -36,11 +46,47 @@ v2 使用 Bleve 索引。v3 首次启动时会删除旧的索引目录，并把�
 
 看起来像过滤条件但无法识别的内容会按普通文本搜索，日志页面会对此给出提示。
 
-### IP 地理位置
+### IP 地理位置 {#ip-location}
 
-国家信息来自 Nginx UI 内置的 GeoLite2 Country 数据库，因此无需下载任何文件即可显示世界地图。省份和城市需要 GeoLite2 City 数据库，可以在 **偏好设置 > GeoLite** 中下载，文件保存为 `app.ini` 同一目录下的 `GeoLite2-City.mmdb`。也可以使用自定义数据库，参见 [IndexCustomMMDB](#indexcustommmdb)。
+国家信息来自 Nginx UI 内置的 GeoLite2 Country 数据库，因此无需下载任何文件即可显示世界地图。省份和城市需要 GeoLite2 City 数据库，可以在 **偏好设置** > **GeoLite** 中下载，文件保存为 `app.ini` 同一目录下的 `GeoLite2-City.mmdb`。也可以使用自定义数据库，参见 [IndexCustomMMDB](#indexcustommmdb)。
 
 地理位置在日志行建立索引时写入。安装或更换数据库后，需要重建对应日志的索引，已索引的日志行才会使用新的数据。
+
+### 上游流量 {#upstream-traffic}
+
+**上游** > **上游流量** 显示每台上游服务器的请求数、4xx 和 5xx 错误、流量和响应时间。这些数据来自已索引的访问日志，因此必须开启索引。
+
+Nginx 的 `combined` 日志格式不会记录请求由哪台服务器响应。请在 `nginx.conf` 的 `http` 块中添加会记录此信息的格式：
+
+```nginx
+log_format nginx_ui_upstream
+    '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent '
+    '"$http_referer" "$http_user_agent" $request_time '
+    'upstream_addr="$upstream_addr" upstream_status="$upstream_status" '
+    'upstream_response_time="$upstream_response_time" upstream_bytes_received="$upstream_bytes_received"';
+```
+
+然后在每个站点的 `access_log` 指令中使用它：
+
+```nginx
+access_log /var/log/nginx/example.access.log nginx_ui_upstream;
+```
+
+该格式的开头与 `combined` 相同，因此读取日志的其他工具仍可正常工作。`$upstream_bytes_received` 需要 Nginx 1.11.4 或更高版本，旧版本请使用 `$upstream_response_length`。
+
+您也可以使用自己的格式，只要同时满足以下条件：
+
+- 以 `combined` 的字段开头；
+- 包含 `$upstream_addr`；其他列还需要 `$upstream_status`、`$upstream_response_time`，以及 `$upstream_bytes_received` 或 `$upstream_response_length`；
+- 变量之间用文本或空格分隔；
+- 使用默认转义，而不是 `escape=json` 或 `escape=none`。
+
+数据的统计方式：
+
+- 如果 Nginx 将请求转交给另一台服务器，则每台尝试过的服务器各计一次。Nginx 对无法连接的服务器记录状态码 502，对未及时响应的服务器记录 504。
+- 流量是服务器发送的数据量。如果日志格式没有记录，则将返回给客户端的响应大小计入最后一台服务器。
+- 由 Nginx 自身响应的请求不计入，例如来自缓存的响应。
+- 在升级到包含此页面的版本之前索引的日志行没有上游数据。如果这些日志行当时已使用此类格式写入，请重建该日志的索引。
 
 ## IndexingEnabled
 
@@ -114,9 +160,9 @@ NGINX_UI_NGINX_LOG_INDEX_CUSTOM_MMDB=/etc/nginx-ui/enterprise.mmdb
 配置路径不会自动下载或生成文件。
 :::
 
-设置了 `IndexCustomMMDB` 时，**偏好设置 > GeoLite** 会显示所配置的自定义数据库，并隐藏 GeoLite2 数据库的下载操作。
+设置了 `IndexCustomMMDB` 时，**偏好设置** > **GeoLite** 会显示所配置的自定义数据库，并隐藏 GeoLite2 数据库的下载操作。
 
-### 生成自定义数据库
+### 生成自定义数据库 {#build-a-custom-database}
 
 仓库的 [template/custom-mmdb](https://github.com/0xJacky/nginx-ui/tree/dev/template/custom-mmdb) 目录提供了生成脚本和示例数据。
 

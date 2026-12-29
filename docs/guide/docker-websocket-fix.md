@@ -1,29 +1,35 @@
 # WebSocket fix for persisted Docker installations
 
 ::: tip Applies to
-You persisted `/etc/nginx` as a Docker volume from a Nginx UI version older than
-the one that introduced this fix, and Nginx UI is fronted by another reverse proxy
-that terminates TLS (host nginx, Cloudflare, Traefik, ...).
+The official Docker image, when `/etc/nginx` is kept on a volume that an older version of Nginx UI created, and another
+reverse proxy in front of the container terminates TLS (Nginx on the host, Cloudflare, Traefik and so on).
 :::
 
 ## Symptoms
 
-WebSocket connections (terminal, log live tail, ...) fail with origin-mismatch errors.
-This happens because the container's internal nginx was overwriting `X-Forwarded-Proto`
-with its own `$scheme` (`http`), breaking the same-origin check on HTTPS deployments.
+WebSocket connections, such as the terminal and the live log, fail although the rest of the web interface works.
+
+The Nginx inside the container replaced `X-Forwarded-Proto` with its own `$scheme` (`http`). Nginx UI then compares an
+`https://` origin with an `http://` address and refuses the connection.
 
 ## Automatic fix (recommended)
 
-1. Open **System → Self Check**.
-2. Locate **Bundled nginx-ui.conf has WebSocket reverse-proxy fix**.
-3. Click **Attempt to fix**. A timestamped `.bak` file is written next to the original.
+1. Open **System** > **Self Check**.
+2. Find **Bundled nginx-ui.conf has WebSocket reverse-proxy fix**.
+3. Click **Attempt to fix**. Nginx UI saves the original as `nginx-ui.conf.bak.<time>` next to the file, changes the file,
+   tests the configuration and reloads Nginx.
 
 ::: warning If the fix fails
-The original file is restored from backup automatically. The error message includes
-the backup path. See *Manual fix* below.
+Nginx UI restores the original file from the backup. The error message contains the path of the backup. Use the manual
+fix below.
 :::
 
+When you update the container, it also replaces an unchanged old version of the file on its own. Self Check only finds
+files that you changed.
+
 ## Manual fix
+
+Edit `/etc/nginx/conf.d/nginx-ui.conf` in the container:
 
 ::: code-group
 
@@ -47,19 +53,24 @@ map $http_x_forwarded_host $forwarded_host {
 
 :::
 
-After saving, run `docker exec <container> nginx -s reload`.
+If the `location /` block has no `X-Forwarded-Host` line, add the new one.
+
+Then test and reload Nginx:
+
+```bash
+docker exec <container> nginx -t
+docker exec <container> nginx -s reload
+```
 
 ## Opt-out
 
 ::: info
-Set `NGINX_UI_PRESERVE_BUNDLED_CONF=true` on the container to disable the
-startup-time auto-upgrade. The UI-driven fix remains available regardless.
+Set `NGINX_UI_PRESERVE_BUNDLED_CONF=true` on the container to turn off the automatic replacement at startup. The fix in
+Self Check remains available.
 :::
 
-If you delete `/etc/nginx/conf.d/nginx-ui.conf` from an existing persisted
-configuration, startup leaves it deleted. Only a completely empty `/etc/nginx`
-directory is initialized from the bundled templates.
+If you delete `/etc/nginx/conf.d/nginx-ui.conf`, it stays deleted. The container only copies the bundled files into an
+empty `/etc/nginx`.
 
-Set `NGINX_UI_DISABLE_BUNDLED_NGINX=true` when Nginx UI should not manage or run
-the bundled Nginx instance at all. This skips template initialization, keeps the
-bundled Nginx service idle, and excludes bundled-Nginx checks from self-check.
+Set `NGINX_UI_DISABLE_BUNDLED_NGINX=true` when Nginx UI should not run the bundled Nginx at all. The container then does not
+initialize `/etc/nginx`, the bundled Nginx stays idle, and Self Check leaves out this check.
