@@ -173,14 +173,15 @@ func AddNode(c *gin.Context) {
 		AuthUpgradeStatus: authUpgradeStatus,
 		AuthUpgradeStep:   authUpgradeStep,
 	}
+	acceptsPlugins := node.AcceptPluginSync
 	database := model.UseDB()
 	err = database.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(node).Error; err != nil {
 			return err
 		}
-		if !node.AcceptPluginSync {
-			// The column carries a true default, so opting out has to be
-			// written back explicitly.
+		if !acceptsPlugins {
+			// The column carries a true default, which the insert also writes
+			// back into node, so opting out has to be stored explicitly.
 			if err := tx.Model(node).Update("accept_plugin_sync", false).Error; err != nil {
 				return err
 			}

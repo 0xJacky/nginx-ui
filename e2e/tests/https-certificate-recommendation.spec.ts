@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { authHeaders, gotoRoute, isDemoTarget, waitForApiResponse } from './helpers'
+import { authHeaders, gotoRoute, isDemoTarget, retryReset, waitForApiResponse } from './helpers'
 
 // Creates certificates and a site, which the demo allows. Enabling HTTPS on
 // the site (POST /api/sites/:name/https) is refused in demo mode, so the spec
@@ -102,19 +102,19 @@ test('the SSL step preselects the certificate that covers the site', async ({ pa
     await page.getByRole('button', { name: 'Enable HTTPS and finish', exact: true }).click()
     await expect(page.getByText('Site Config Created Successfully', { exact: true })).toBeVisible({ timeout: 60_000 })
 
-    const site = await page.request.get(`/api/sites/${siteName}`, { headers })
+    const site = await page.request.get(`/api/sites/${siteName}`, { ...retryReset, headers })
     expect(site.ok()).toBe(true)
     const config = (await site.json() as { config: string }).config
     expect(config).toContain('listen 443 ssl')
-    const certRecord = await page.request.get(`/api/certs/${abc.id}`, { headers })
+    const certRecord = await page.request.get(`/api/certs/${abc.id}`, { ...retryReset, headers })
     const certPath = (await certRecord.json() as { ssl_certificate_path: string }).ssl_certificate_path
     expect(config).toContain(`ssl_certificate ${certPath};`)
   }
   finally {
-    await page.request.post(`/api/sites/${siteName}/disable`, { headers })
-    await page.request.delete(`/api/sites/${siteName}`, { headers })
+    await page.request.post(`/api/sites/${siteName}/disable`, { ...retryReset, headers })
+    await page.request.delete(`/api/sites/${siteName}`, { ...retryReset, headers })
     for (const cert of created)
-      await page.request.delete(`/api/certs/${cert.id}`, { headers })
+      await page.request.delete(`/api/certs/${cert.id}`, { ...retryReset, headers })
   }
 })
 
