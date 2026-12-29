@@ -32,3 +32,20 @@ func GetSlice(args map[string]any, key string) []any {
 	}
 	return nil
 }
+
+// GetNodeIDs reads a list of node IDs from the arguments map. ok is false when
+// the argument is absent or null, which leaves a stored list as it is; an empty
+// list is an answer of its own and clears it.
+func GetNodeIDs(args map[string]interface{}, key string) (ids []uint64, ok bool) {
+	list := GetSlice(args, key)
+	if list == nil {
+		return nil, false
+	}
+	ids = make([]uint64, 0, len(list))
+	for _, id := range list {
+		if number, isNumber := id.(float64); isNumber {
+			ids = append(ids, uint64(number))
+		}
+	}
+	return ids, true
+}
