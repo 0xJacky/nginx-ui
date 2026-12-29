@@ -15,23 +15,7 @@
 
 ## 推荐拓扑
 
-```mermaid
-flowchart TB
-  accTitle: 一个主节点，每台主机各运行一个 Nginx UI
-  accDescr: 浏览器打开主节点。主节点通过 HTTP 或 HTTPS 把请求转发到各对等节点的 Nginx UI。每个 Nginx UI 只管理本机的 Nginx。
-  B["浏览器"] --> L
-  subgraph H1["主机 A：主节点"]
-    L["Nginx UI"]:::ui --> N1["Nginx"]
-  end
-  L -->|"HTTP(S)"| P1
-  L -->|"HTTP(S)"| P2
-  subgraph H2["主机 B：对等节点"]
-    P1["Nginx UI"]:::ui --> N2["Nginx"]
-  end
-  subgraph H3["主机 C：对等节点"]
-    P2["Nginx UI"]:::ui --> N3["Nginx"]
-  end
-```
+<Diagram name="cluster" />
 
 | 层级 | 作用 | 说明 |
 |---|---|---|

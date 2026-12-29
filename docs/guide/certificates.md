@@ -6,15 +6,7 @@ To give one site HTTPS, start from the [site editor](./sites) instead: it issues
 
 Changes need the administrator role. An account with two-factor authentication confirms them with a second factor first. [Read-only users](./user-roles) see the list and the deploy targets.
 
-```mermaid
-flowchart LR
-  accTitle: Where a certificate goes
-  accDescr: Nginx UI gets the certificate from a certificate authority over ACME. It writes the files for the local Nginx, sends them to sync nodes, and can push them to a deploy target such as a CDN through a plugin.
-  CA["Certificate authority"] <-->|"ACME"| U["Nginx UI"]:::ui
-  U -->|"files, reload"| N["Local Nginx"]
-  U -->|"sync"| R["Other nodes"]
-  U -->|"plugin"| T["Deploy target, such as a CDN"]
-```
+<Diagram name="certificate" />
 
 ## Choose a method
 

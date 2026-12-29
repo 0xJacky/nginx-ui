@@ -6,15 +6,7 @@
 
 修改操作需要管理员角色。启用了双因素认证的账户需要先完成二次验证。[只读用户](./user-roles)可以查看证书列表和部署目标。
 
-```mermaid
-flowchart LR
-  accTitle: 证书会被送到哪里
-  accDescr: Nginx UI 通过 ACME 从证书颁发机构获取证书，写入文件供本机 Nginx 使用，发送到同步节点，还可以通过插件推送到 CDN 等部署目标。
-  CA["证书颁发机构"] <-->|"ACME"| U["Nginx UI"]:::ui
-  U -->|"文件、重载"| N["本机 Nginx"]
-  U -->|"同步"| R["其他节点"]
-  U -->|"插件"| T["部署目标，例如 CDN"]
-```
+<Diagram name="certificate" />
 
 ## 选择方式 {#choose-a-method}
 
