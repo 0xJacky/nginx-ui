@@ -95,6 +95,10 @@ func ListManagedUpstreams(c *gin.Context) {
 		"dir":      managed.Dir(),
 		// Whether the target nginx has session persistence and drain mode.
 		"sticky_supported": managed.SupportsSticky(),
+		// Whether the target nginx looks up servers while it runs, and the DNS
+		// servers of the machine it runs on.
+		"resolve_supported": managed.SupportsResolve(),
+		"system_resolver":   managed.SystemResolver(),
 		// The nodes a new group reaches without choosing any.
 		"inherited_sync_node_ids": managed.InheritedSyncNodeIDs(),
 	})

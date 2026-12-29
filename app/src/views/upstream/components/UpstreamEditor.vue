@@ -25,6 +25,10 @@ const props = defineProps<{
   inheritedSyncNodeIds?: number[]
   // Whether nginx has session persistence and drain mode.
   isStickySupported?: boolean
+  // Whether nginx can look up servers while it runs.
+  isResolveSupported?: boolean
+  // DNS servers of the machine nginx runs on, offered as the default.
+  systemResolver?: string
 }>()
 
 const emit = defineEmits<{
@@ -68,6 +72,8 @@ function createForm(): FormState {
     // New groups share their balancing state across worker processes.
     zone: true,
     zoneSizeKb: DEFAULT_ZONE_SIZE_KB,
+    resolve: false,
+    resolver: props.systemResolver ?? '',
     isSticky: false,
     sticky: defaultSticky(),
     servers: [
@@ -145,6 +151,14 @@ const methodOptions = computed<SelectProps['options']>(() => [
 const cookiePlaceholder = computed(() => stickyCookieName(props.name || form.name))
 
 const stickyRequirement = computed(() => $gettext('Needs nginx 1.29.6 or later'))
+
+const isResolveLocked = computed(() => !props.isResolveSupported && !form.resolve)
+// The addresses that were found are kept in the zone.
+const isZoneRequired = computed(() => !!form.resolve && !/^\s*zone\s/m.test(form.extra_directives ?? ''))
+watch(isZoneRequired, isRequired => {
+  if (isRequired)
+    form.zone = true
+})
 
 // What a group already uses stays editable, so it can be turned off again.
 const isStickyLocked = computed(() => !props.isStickySupported && !form.isSticky)
@@ -249,6 +263,8 @@ async function load() {
       // Groups saved without a zone keep it off until the operator opts in.
       zone: detail.zone,
       zoneSizeKb: zoneSizeToKb(detail.zone_size) ?? DEFAULT_ZONE_SIZE_KB,
+      resolve: detail.resolve ?? false,
+      resolver: detail.resolver || (props.systemResolver ?? ''),
       isSticky: !!detail.sticky,
       sticky: detail.sticky
         ? {
@@ -514,6 +530,35 @@ async function save() {
         </AFormItem>
 
         <AFormItem
+          :label="$gettext('Look Up Domains While Running')"
+          :extra="$gettext('Nginx follows address changes of the servers, and still starts when a domain cannot be resolved. Without it, one unknown domain keeps Nginx and all its sites from starting.')"
+        >
+          <AFlex
+            gap="middle"
+            align="center"
+            wrap
+          >
+            <ATooltip :title="isResolveLocked ? $gettext('Needs nginx 1.27.3 or later') : ''">
+              <ASwitch
+                v-model:checked="form.resolve"
+                :disabled="isManagedLocked || isReadOnly || isResolveLocked"
+                :aria-label="$gettext('Look Up Domains While Running')"
+                data-testid="upstream-resolve-enabled"
+              />
+            </ATooltip>
+            <AInput
+              v-if="form.resolve"
+              v-model:value="form.resolver"
+              class="max-w-80"
+              placeholder="127.0.0.11 valid=10s"
+              :addon-before="$gettext('DNS Servers')"
+              :aria-label="$gettext('DNS Servers')"
+              data-testid="upstream-resolver"
+            />
+          </AFlex>
+        </AFormItem>
+
+        <AFormItem
           :label="$gettext('Session Persistence')"
         >
           <ATooltip :title="isStickyLocked ? stickyRequirement : ''">
@@ -606,6 +651,7 @@ async function save() {
           >
             <ASwitch
               v-model:checked="form.zone"
+              :disabled="isManagedLocked || isReadOnly || isZoneRequired"
               :aria-label="$gettext('Shared Memory Zone')"
               data-testid="upstream-zone-enabled"
             />

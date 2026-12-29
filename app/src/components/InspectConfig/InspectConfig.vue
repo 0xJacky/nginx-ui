@@ -2,10 +2,13 @@
 import type { NgxTestResult } from '@/api/ngx'
 import type { CosyError } from '@/lib/http/types'
 import ngx from '@/api/ngx'
+import site from '@/api/site'
+import stream from '@/api/stream'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { logLevel } from '@/constants/config'
 import { translateError } from '@/lib/http/error'
 import { getInspectAlertKind } from './alert'
+import { findFailingConfig } from './failingConfig'
 
 const props = defineProps<{
   banner?: boolean
@@ -127,6 +130,32 @@ async function test() {
   }
 }
 
+// A sandbox test of a namespace names the files of the sandbox, not the ones
+// that are enabled here.
+const failing = computed(() => props.namespaceId
+  ? undefined
+  : findFailingConfig(data.value?.message))
+const isDisabling = ref(false)
+
+async function disableFailing() {
+  if (!failing.value)
+    return
+  const { kind, name } = failing.value
+  isDisabling.value = true
+  try {
+    await (kind === 'site'
+      ? site
+      : stream).disable(name)
+  }
+  catch {
+    // Another broken file still fails the reload; the new test shows it.
+  }
+  finally {
+    isDisabling.value = false
+  }
+  await test()
+}
+
 defineExpose({
   test,
 })
@@ -227,6 +256,41 @@ defineExpose({
         </div>
         <div v-if="data?.message">
           {{ data?.message }}
+        </div>
+        <div
+          v-if="failing"
+          class="mt-2"
+        >
+          <div v-if="failing.isUnresolvedHost">
+            {{ $gettext('Nginx cannot start while this domain is unknown, so every site is affected. Start the missing server, disable this configuration, or use an upstream group that looks up domains while running.') }}
+          </div>
+          <AFlex
+            class="mt-2"
+            gap="small"
+            wrap
+          >
+            <RouterLink :to="`/${failing.kind}s/${encodeURIComponent(failing.name)}`">
+              <AButton size="small">
+                {{ $gettext('Open %{name}', { name: failing.name }) }}
+              </AButton>
+            </RouterLink>
+            <APopconfirm
+              v-if="!isReadOnly"
+              :title="$gettext('Disable %{name} and reload Nginx?', { name: failing.name })"
+              :ok-text="$gettext('Disable')"
+              :cancel-text="$gettext('Cancel')"
+              @confirm="disableFailing"
+            >
+              <AButton
+                size="small"
+                danger
+                :loading="isDisabling"
+                data-testid="disable-failing-config"
+              >
+                {{ $gettext('Disable %{name}', { name: failing.name }) }}
+              </AButton>
+            </APopconfirm>
+          </AFlex>
         </div>
       </template>
     </AAlert>

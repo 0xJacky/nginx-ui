@@ -110,6 +110,10 @@ export interface ManagedUpstream {
   zone: boolean
   zone_size?: string
   servers: ManagedUpstreamServer[]
+  // Looks up the domains of the servers while nginx runs, with the DNS servers
+  // in `resolver`.
+  resolve?: boolean
+  resolver?: string
   // Absent when session persistence is off.
   sticky?: UpstreamSticky
   extra_directives?: string
@@ -192,6 +196,11 @@ export interface ManagedUpstreamListResponse {
   // False when nginx is too old for session persistence and drain mode.
   // Absent from a node that runs an older Nginx UI, which has neither.
   sticky_supported?: boolean
+  // False when nginx is too old to look up servers while it runs. Absent from
+  // a node that runs an older Nginx UI.
+  resolve_supported?: boolean
+  // DNS servers of the machine nginx runs on; empty when they are unknown.
+  system_resolver?: string
   // Nodes a new group reaches without choosing any.
   inherited_sync_node_ids?: number[]
 }
