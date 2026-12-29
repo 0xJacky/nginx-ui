@@ -4,34 +4,21 @@ package middleware
 
 import (
 	"io/fs"
-	"net/http"
-	"path"
 
 	"github.com/0xJacky/Nginx-UI/app"
-	"github.com/gin-contrib/static"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy/logger"
 )
 
-func mustFs(dir string) static.ServeFileSystem {
-	fsys, err := app.GetDistFS()
-	if err != nil {
-		logger.Error(err)
-		return nil
-	}
-
-	distPath := path.Join("dist", dir)
-	distFS, err := fs.Sub(fsys, distPath)
-	if err != nil {
-		logger.Error(err)
-		return nil
-	}
-
-	return ServerFileSystemType{
-		http.FS(distFS),
-	}
-}
-
+// ServeStatic serves the web app that is embedded in the binary.
 func ServeStatic() gin.HandlerFunc {
-	return static.Serve("/", mustFs(""))
+	fsys, err := app.GetDistFS()
+	if err == nil {
+		fsys, err = fs.Sub(fsys, "dist")
+	}
+	if err != nil {
+		logger.Fatal("Open the embedded web app:", err)
+	}
+	return serveAssets(fsys, settings.BuildTime())
 }

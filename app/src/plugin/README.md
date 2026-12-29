@@ -57,6 +57,11 @@ window.NginxUI = {
 `shared-versions.ts` computes from the installed packages, falling back to the
 dependency ranges in `app/package.json` with the `^` / `~` prefix stripped.
 
+`antdvNext`, `antdvIcons` and `vueuse` are the complete libraries.
+`loadSharedLibraries()` downloads them before the first bundle is injected, so
+bundles and their chunks can rely on them, but a page without plugins does not
+load them. Host code must import what it needs instead of reading them here.
+
 `loadEcharts` shares the charts, components and renderers the host registers
 itself, plus `PieChart` for plugins (`echartsModules.ts`). `echarts/charts`
 and `echarts/components` re-export the whole library, so a module shared from

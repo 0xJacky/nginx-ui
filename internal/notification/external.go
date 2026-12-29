@@ -18,6 +18,10 @@ var (
 	externalNotifierRegistryMutex = &sync.RWMutex{}
 )
 
+// catalogFor returns the catalog messages in a language are translated with.
+// Tests replace it.
+var catalogFor = translation.Dict
+
 type ExternalNotifierHandlerFunc func(ctx context.Context, n *model.ExternalNotify, msg *ExternalMessage) error
 
 func externalNotifierHandler(n *model.ExternalNotify) (ExternalNotifierHandlerFunc, error) {
@@ -178,12 +182,7 @@ func (n *ExternalMessage) GetTypeI18nKey() string {
 func (n *ExternalMessage) GetTypeLabel(lang string) string {
 	key := n.GetTypeI18nKey()
 
-	dict, ok := translation.Dict[lang]
-	if !ok {
-		dict = translation.Dict["en"]
-	}
-
-	label, err := dict.Translate(key)
+	label, err := catalogFor(lang).Translate(key)
 	if err != nil {
 		return key
 	}
@@ -215,12 +214,7 @@ func (n *ExternalMessage) GetTitle(lang string) string {
 		return ""
 	}
 
-	dict, ok := translation.Dict[lang]
-	if !ok {
-		dict = translation.Dict["en"]
-	}
-
-	title, err := dict.Translate(n.Notification.Title)
+	title, err := catalogFor(lang).Translate(n.Notification.Title)
 	if err != nil {
 		return n.Notification.Title
 	}
@@ -237,12 +231,7 @@ func (n *ExternalMessage) GetContent(lang string) string {
 		return n.Notification.Content
 	}
 
-	dict, ok := translation.Dict[lang]
-	if !ok {
-		dict = translation.Dict["en"]
-	}
-
-	content, err := dict.Translate(n.Notification.Content, n.Notification.Details)
+	content, err := catalogFor(lang).Translate(n.Notification.Content, n.Notification.Details)
 	if err != nil {
 		return renderNotificationContent(n.Notification.Content, n.Notification.Details)
 	}

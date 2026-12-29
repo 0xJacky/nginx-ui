@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { ChinaMapData, WorldMapData } from '@/api/nginx_log'
 import { useGeoTranslation } from '@/composables/useGeoTranslation'
-import ChinaMapChart from './ChinaMapChart'
-import WorldMapChart from './WorldMapChart'
 
 const props = defineProps<{
   worldData: WorldMapData[] | null
@@ -18,6 +16,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: []
 }>()
+
+// The map outlines are larger than the rest of the log pages together, and only
+// the dashboard shows them.
+const ChinaMapChart = defineAsyncComponent(() => import('./ChinaMapChart'))
+const WorldMapChart = defineAsyncComponent(() => import('./WorldMapChart'))
 
 const { isChineseLocale } = useGeoTranslation()
 

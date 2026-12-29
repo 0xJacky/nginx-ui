@@ -2,27 +2,73 @@ package translation
 
 import (
 	"encoding/json"
-	"fmt"
-	"io"
+	"io/fs"
 	"log"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/0xJacky/Nginx-UI/app"
 	"github.com/0xJacky/pofile"
 	"github.com/samber/lo"
+	"github.com/uozi-tech/cosy/logger"
 )
 
-// Dict holds the flat built-in catalogs used by backend messages such as
-// notifications. Entries with a msgctxt are left out because pofile.Dict
-// cannot look them up.
-var Dict map[string]pofile.Dict
+// catalog is one built-in catalog, parsed when it is first needed: a server
+// uses one or two of the languages, and parsing all of them costs time on every
+// start and memory for as long as it runs.
+type catalog struct {
+	once sync.Once
+	// flat is used by backend messages such as notifications. Entries with a
+	// msgctxt are left out because pofile.Dict cannot look them up.
+	flat pofile.Dict
+	// web is served to the web app. Entries that share a msgid are merged into
+	// one object keyed by msgctxt, with "" for the entry without a context,
+	// which is the shape vue3-gettext expects.
+	web map[string]any
+}
 
-// webDict holds the catalogs served to the web app. Entries that share a
-// msgid are merged into one object keyed by msgctxt, with "" for the entry
-// without a context, which is the shape vue3-gettext expects.
-var webDict map[string]map[string]any
+// catalogs holds the built-in catalogs by language code. The map itself does
+// not change after init.
+var catalogs map[string]*catalog
+
+// load returns the catalog of a language, nil when there is none.
+func load(langCode string) *catalog {
+	c, found := catalogs[langCode]
+	if !found {
+		return nil
+	}
+	c.once.Do(func() {
+		parsed, err := readCatalog(langCode)
+		if err != nil {
+			logger.Errorf("Load the %s translations: %v", langCode, err)
+			return
+		}
+		c.flat, c.web = buildDicts(parsed)
+	})
+	return c
+}
+
+// Dict returns the catalog backend messages in lang are translated with, the
+// English one when there is none for lang.
+func Dict(lang string) pofile.Dict {
+	if c := load(lang); c != nil {
+		return c.flat
+	}
+	if c := load("en"); c != nil {
+		return c.flat
+	}
+	return nil
+}
+
+// webCatalog returns the built-in entries served to the web app.
+func webCatalog(langCode string) map[string]any {
+	if c := load(langCode); c != nil {
+		return c.web
+	}
+	return nil
+}
 
 // languages lists the language codes of the built-in catalogs, sorted.
 var languages []string
@@ -37,22 +83,15 @@ var catalogCodeByTag map[string]string
 var catalogCodeByBase map[string]string
 
 func init() {
-	Dict = make(map[string]pofile.Dict)
-	webDict = make(map[string]map[string]any)
-
-	fs, err := app.GetDistFS()
+	fsys, err := app.GetDistFS()
 	if err != nil {
 		log.Fatalln("Failed to get DistFS:", err)
 	}
 
-	i18nJson, err := fs.Open("i18n.json")
+	bytes, err := fs.ReadFile(fsys, "i18n.json")
 	if err != nil {
-		log.Fatalln("Failed to open i18n.json:", err)
+		log.Fatalln("Failed to read i18n.json:", err)
 	}
-
-	defer i18nJson.Close()
-
-	bytes, _ := io.ReadAll(i18nJson)
 
 	i18nMap := make(map[string]string)
 
@@ -62,8 +101,9 @@ func init() {
 		return key
 	})
 
-	for _, v := range langCode {
-		handlePo(v)
+	catalogs = make(map[string]*catalog, len(langCode))
+	for _, code := range langCode {
+		catalogs[code] = &catalog{}
 	}
 	sort.Strings(langCode)
 	languages = langCode
@@ -140,33 +180,16 @@ func NormalizeLanguage(raw string) string {
 	return ""
 }
 
-func handlePo(langCode string) {
+func readCatalog(langCode string) (*pofile.Pofile, error) {
 	fsys, err := app.GetDistFS()
 	if err != nil {
-		log.Fatalln("Failed to get DistFS:", err)
+		return nil, err
 	}
-
-	file, err := fsys.Open(fmt.Sprintf("src/language/%s.po", langCode))
-
+	content, err := fs.ReadFile(fsys, "src/language/"+langCode+".po")
 	if err != nil {
-		log.Fatalln(err)
+		return nil, err
 	}
-
-	defer file.Close()
-
-	bytes, err := io.ReadAll(file)
-
-	if err != nil {
-		log.Fatalln(err)
-	}
-
-	p, err := pofile.ParseText(string(bytes))
-
-	if err != nil {
-		log.Fatalln(err)
-	}
-
-	Dict[langCode], webDict[langCode] = buildDicts(p)
+	return pofile.ParseText(string(content))
 }
 
 // buildDicts splits the parsed entries into the flat dictionary used by

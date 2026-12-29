@@ -177,7 +177,7 @@ func TestParsePO(t *testing.T) {
 // translates.
 func builtinEntry(t *testing.T, lang string) (string, string) {
 	t.Helper()
-	for key, value := range webDict[lang] {
+	for key, value := range webCatalog(lang) {
 		if text, ok := value.(string); ok && text != "" && key != "" {
 			return key, text
 		}
@@ -199,7 +199,7 @@ func TestPluginCatalogsNeverOverrideTheHost(t *testing.T) {
 	assert.Equal(t, "B", merged["Plugin only"])
 	assert.Equal(t, "from a", merged["Shared"], "the lowest plugin id wins")
 	assert.Equal(t, "A", GetTranslation("ja_JP")["Plugin only"])
-	assert.NotContains(t, Dict["zh_CN"], "Plugin only", "the built-in catalog is left alone")
+	assert.NotContains(t, Dict("zh_CN"), "Plugin only", "the built-in catalog is left alone")
 	assert.Equal(t, []string{"io.github.a.plugin", "io.github.b.plugin"}, PluginIDs())
 
 	// A second read is served from the cache and equals the first.
@@ -214,7 +214,7 @@ func TestPluginCatalogsFillUntranslatedEntries(t *testing.T) {
 	t.Cleanup(func() { SetPluginCatalogs(nil) })
 	var lang, key string
 	for _, code := range Languages() {
-		for k, value := range webDict[code] {
+		for k, value := range webCatalog(code) {
 			if text, ok := value.(string); ok && text == "" && k != "" {
 				lang, key = code, k
 				break
@@ -230,4 +230,16 @@ func TestPluginCatalogsFillUntranslatedEntries(t *testing.T) {
 
 	SetPluginCatalogs(map[string]Catalog{"io.github.a.plugin": {lang: pofile.Dict{key: "filled"}}})
 	assert.Equal(t, "filled", GetTranslation(lang)[key])
+}
+
+func TestEveryBuiltinCatalogLoads(t *testing.T) {
+	for _, code := range Languages() {
+		assert.NotEmpty(t, webCatalog(code), code)
+		assert.NotNil(t, Dict(code), code)
+	}
+}
+
+func TestDictFallsBackToEnglish(t *testing.T) {
+	assert.Equal(t, Dict("en"), Dict("xx_XX"))
+	assert.Nil(t, GetTranslation("xx_XX"))
 }
