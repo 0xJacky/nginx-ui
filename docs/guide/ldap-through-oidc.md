@@ -2,9 +2,14 @@
 
 Nginx UI does not talk to an LDAP server itself. To sign in with LDAP or Active Directory accounts, put an identity provider in between: it reads the directory and checks the passwords, and Nginx UI signs users in through [OpenID Connect](./config-oidc).
 
-```
-LDAP / Active Directory  <──  identity provider  <──  Nginx UI
-   accounts, groups            login, MFA             user, role
+```mermaid
+flowchart LR
+  accTitle: The identity provider stands between Nginx UI and the directory
+  accDescr: The browser opens Nginx UI and signs in at the identity provider. Nginx UI and the provider use OpenID Connect. Only the provider talks to LDAP or Active Directory, over LDAPS.
+  B["Browser"] --> U["Nginx UI<br/>user, role"]:::ui
+  B -->|"sign-in"| P["Identity provider<br/>login, MFA"]
+  U <-->|"OpenID Connect"| P
+  P -->|"LDAPS"| L["LDAP / AD<br/>accounts, groups"]
 ```
 
 This guide uses [authentik](https://goauthentik.io). Its menu names are those of authentik 2026.11 and may differ in other versions. For something else, see [Other providers](#other-providers).

@@ -2,6 +2,20 @@
 
 Use this guide when Nginx UI runs in Docker and needs to manage an nginx instance installed directly on the same host.
 
+```mermaid
+flowchart LR
+  accTitle: Nginx UI in a container, Nginx on the host
+  accDescr: Inside one host, Nginx UI runs in a Docker container. It sends commands to the Nginx on the host over SSH, and reads and writes the configuration and logs over SFTP or a mount.
+  subgraph H["Host"]
+    subgraph D["Docker container"]
+      U["Nginx UI"]:::ui
+    end
+    U -->|"SSH: test, reload"| N["Nginx"]
+    U -->|"SFTP or mount"| F["Configuration, logs"]
+    N --- F
+  end
+```
+
 ::: info Prerequisites
 - Linux host with nginx running under systemd, or macOS with nginx running through `brew services`
 - Docker installed on the same host

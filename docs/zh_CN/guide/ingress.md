@@ -6,6 +6,19 @@
 
 典型用途：控制平面通过隧道（例如绑定在 `127.0.0.1` 上的 frp 远程端口）把服务接入本机，并在 443 端口上以公网主机名对外提供。
 
+```mermaid
+flowchart TB
+  accTitle: 控制器通过隧道发布服务
+  accDescr: 控制器通过 Nginx UI 的 API 声明 ingress，Nginx UI 写入 Nginx 配置和证书。客户端通过 HTTPS 访问 Nginx 的 443 端口，Nginx 把请求转发到 127.0.0.1 上的隧道端口，再到达服务。
+  K["控制器"] -->|"API"| U
+  C["客户端"] -->|"HTTPS :443"| N
+  subgraph H["主机"]
+    U["Nginx UI"]:::ui -->|"配置、证书"| N["Nginx"]
+    N --> F["隧道端口<br/>127.0.0.1"]
+  end
+  F --> S["服务"]
+```
+
 ## 认证
 
 所有端点都位于 `/api` 之下，并接受常规凭据：

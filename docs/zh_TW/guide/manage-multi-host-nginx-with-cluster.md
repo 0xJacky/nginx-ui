@@ -15,6 +15,24 @@
 
 ## 建議拓撲
 
+```mermaid
+flowchart TB
+  accTitle: 一個主節點，每台主機各執行一個 Nginx UI
+  accDescr: 瀏覽器開啟主節點。主節點透過 HTTP 或 HTTPS 把請求轉送到各對等節點的 Nginx UI。每個 Nginx UI 只管理本機的 Nginx。
+  B["瀏覽器"] --> L
+  subgraph H1["主機 A：主節點"]
+    L["Nginx UI"]:::ui --> N1["Nginx"]
+  end
+  L -->|"HTTP(S)"| P1
+  L -->|"HTTP(S)"| P2
+  subgraph H2["主機 B：對等節點"]
+    P1["Nginx UI"]:::ui --> N2["Nginx"]
+  end
+  subgraph H3["主機 C：對等節點"]
+    P2["Nginx UI"]:::ui --> N3["Nginx"]
+  end
+```
+
 | 層級 | 作用 | 說明 |
 |---|---|---|
 | 瀏覽器 | 開啟主節點的 Nginx UI | 日常操作只需要進入一個控制台 |

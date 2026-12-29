@@ -12,6 +12,17 @@ with `proxy_pass http://<name>;`. Every save runs `nginx -t`, reloads Nginx, and
 
 Groups work for sites, not for TCP and UDP streams.
 
+```mermaid
+flowchart LR
+  accTitle: Several sites share one upstream group
+  accDescr: Two sites, shop.example.com and api.example.com, proxy to the upstream group backend. The group spreads the requests across three servers.
+  S1["shop.example.com"] --> G
+  S2["api.example.com"] --> G
+  G["Upstream group<br/>backend"] --> A["192.0.2.21:8080"]
+  G --> B["192.0.2.22:8080"]
+  G --> C["192.0.2.23:8080"]
+```
+
 ## Create a group
 
 1. Open **Upstream** > **Upstream Groups** and click **Create Upstream**.

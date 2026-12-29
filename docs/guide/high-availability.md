@@ -7,6 +7,25 @@ Nginx UI and Keepalived have separate tasks: Nginx UI keeps the configuration of
 decides which one answers. Nginx UI does not manage `keepalived.conf`, since a mistake there cuts off the address you
 manage it through.
 
+```mermaid
+flowchart TB
+  accTitle: Keepalived moves the address, Nginx UI copies the configuration
+  accDescr: Clients use the virtual address 192.0.2.100. It leads to server 1, and to server 2 after a failure. Keepalived on both servers talks over VRRP. Nginx UI on server 1 sends the configuration to server 2.
+  C["Clients"] --> V["VIP 192.0.2.100"]
+  V -->|"normally"| N1
+  V -.->|"after a failure"| N2
+  subgraph A["Server 1 192.0.2.11"]
+    N1["Nginx + Keepalived"]
+    U1["Nginx UI"]:::ui
+  end
+  subgraph B["Server 2 192.0.2.12"]
+    N2["Nginx + Keepalived"]
+    U2["Nginx UI"]:::ui
+  end
+  N1 <-->|"VRRP"| N2
+  U1 -->|"configuration"| U2
+```
+
 ## Before you start
 
 - Install Nginx UI on both servers and connect them as nodes, see

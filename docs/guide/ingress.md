@@ -10,6 +10,19 @@ Typical use: a control plane exposes services that reach this host through a
 tunnel (for example frp remote ports bound on `127.0.0.1`) under public
 host names on port 443.
 
+```mermaid
+flowchart TB
+  accTitle: A controller publishes a service through a tunnel
+  accDescr: A controller declares ingresses through the API of Nginx UI, which writes the Nginx configuration and the certificate. Clients reach Nginx over HTTPS on port 443. Nginx passes the requests to a tunnel port on 127.0.0.1, which leads to the service.
+  K["Controller"] -->|"API"| U
+  C["Clients"] -->|"HTTPS :443"| N
+  subgraph H["Host"]
+    U["Nginx UI"]:::ui -->|"configuration, certificate"| N["Nginx"]
+    N --> F["Tunnel port<br/>127.0.0.1"]
+  end
+  F --> S["Service"]
+```
+
 ## Authentication
 
 Every endpoint is under `/api` and accepts the usual credentials:

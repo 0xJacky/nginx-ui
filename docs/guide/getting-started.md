@@ -67,6 +67,17 @@ To manage an Nginx that runs on the host, use the [installation script](./instal
 to it as described in [Manage host Nginx from Docker](./manage-host-nginx-from-docker).
 :::
 
+```mermaid
+flowchart LR
+  accTitle: Inside the official image
+  accDescr: The browser uses the host ports 8080 and 8443, which lead to Nginx on ports 80 and 443 in the container. Nginx passes requests to Nginx UI on port 9000 and also serves your own sites.
+  B["Browser"] -->|"host ports<br/>8080, 8443"| N
+  subgraph C["Container"]
+    N["Nginx<br/>:80, :443"] --> U["Nginx UI<br/>:9000"]:::ui
+    N --> S["Your sites"]
+  end
+```
+
 ### Docker Deploy Example
 
 ```bash

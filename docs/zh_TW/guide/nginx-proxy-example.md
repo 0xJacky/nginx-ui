@@ -2,6 +2,16 @@
 
 本範例將執行在 `http://127.0.0.1:9000/` 上的 Nginx UI 透過 HTTPS 發佈到一個網域上，HTTP 請求會被重新導向。
 
+```mermaid
+flowchart LR
+  accTitle: Nginx 位於 Nginx UI 之前
+  accDescr: 瀏覽器透過 HTTPS 存取 Nginx 的 443 連接埠，Nginx 把請求轉送到同一台伺服器上 127.0.0.1:9000 的 Nginx UI。
+  B["瀏覽器"] -->|"HTTPS :443"| N
+  subgraph S["伺服器"]
+    N["Nginx"] -->|"HTTP 127.0.0.1:9000"| U["Nginx UI"]:::ui
+  end
+```
+
 如果 Nginx UI 不是執行在官方 Docker 映像檔中，請把反向代理的位址加入 `app.ini` 並重新啟動 Nginx UI：
 
 ```ini

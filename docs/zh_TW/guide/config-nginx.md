@@ -218,6 +218,21 @@ services:
 
 在本節中，我們將會介紹 Nginx UI 中關於控制運行在另一個 Docker 容器中的 Nginx 服務的設定選項。
 
+```mermaid
+flowchart LR
+  accTitle: Nginx UI 與 Nginx 位於兩個容器中
+  accDescr: Nginx UI 與 Nginx 分別執行在兩個容器中。Nginx UI 透過 docker.sock 向 Nginx 容器傳送命令，兩個容器掛載相同的設定和日誌目錄。
+  subgraph A["Nginx UI 容器"]
+    U["Nginx UI"]:::ui
+  end
+  subgraph B["Nginx 容器"]
+    N["Nginx"]
+  end
+  U -->|"docker.sock: 測試、重新載入"| N
+  U --> V[("共用掛載：設定、日誌")]
+  N --> V
+```
+
 ### ContainerName
 - 類型：`string`
 - 版本：`>= v2.0.0-rc.6`

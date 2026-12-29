@@ -63,6 +63,17 @@ Nginx UI 监听端口 `9000`。文件路径、更新和卸载方法参见 [使�
 如需管理宿主机上的 Nginx，请使用[安装脚本](./install-script-linux)，或参照[在 Docker 中管理宿主机 Nginx](./manage-host-nginx-from-docker) 让容器连接宿主机。
 :::
 
+```mermaid
+flowchart LR
+  accTitle: 官方镜像的内部结构
+  accDescr: 浏览器访问宿主机的 8080 和 8443 端口，它们映射到容器中 Nginx 的 80 和 443 端口。Nginx 把请求转发到 9000 端口的 Nginx UI，同时也提供您自己的站点。
+  B["浏览器"] -->|"宿主机端口<br/>8080, 8443"| N
+  subgraph C["容器"]
+    N["Nginx<br/>:80, :443"] --> U["Nginx UI<br/>:9000"]:::ui
+    N --> S["您的站点"]
+  end
+```
+
 ### Docker 部署示例 {#docker-deploy-example}
 
 ```bash

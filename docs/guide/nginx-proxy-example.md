@@ -3,6 +3,16 @@
 This example publishes Nginx UI, which runs on `http://127.0.0.1:9000/`, on a domain over HTTPS. Requests over HTTP are
 redirected.
 
+```mermaid
+flowchart LR
+  accTitle: Nginx in front of Nginx UI
+  accDescr: The browser reaches Nginx over HTTPS on port 443. Nginx passes the requests to Nginx UI on 127.0.0.1 port 9000 on the same server.
+  B["Browser"] -->|"HTTPS :443"| N
+  subgraph S["Server"]
+    N["Nginx"] -->|"HTTP 127.0.0.1:9000"| U["Nginx UI"]:::ui
+  end
+```
+
 If Nginx UI does not run in the official Docker image, add the address of the reverse proxy to `app.ini` and restart
 Nginx UI:
 

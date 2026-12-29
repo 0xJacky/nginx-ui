@@ -11,6 +11,17 @@ Upstream 群組是一組伺服器，Nginx 在它們之間分配請求。您只�
 
 群組只適用於網站，不適用於 TCP 和 UDP 串流。
 
+```mermaid
+flowchart LR
+  accTitle: 多個網站共用一個 Upstream 群組
+  accDescr: shop.example.com 和 api.example.com 兩個網站都代理到 Upstream 群組 backend，群組把請求分配到三台伺服器。
+  S1["shop.example.com"] --> G
+  S2["api.example.com"] --> G
+  G["Upstream 群組<br/>backend"] --> A["192.0.2.21:8080"]
+  G --> B["192.0.2.22:8080"]
+  G --> C["192.0.2.23:8080"]
+```
+
 ## 建立群組 {#create-a-group}
 
 1. 開啟 **上游** > **Upstream 群組**，點選 **建立 Upstream**。

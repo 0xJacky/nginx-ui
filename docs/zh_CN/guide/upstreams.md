@@ -11,6 +11,17 @@ Upstream 分组是一组服务器，Nginx 在它们之间分配请求。您只�
 
 分组只适用于站点，不适用于 TCP 和 UDP 流。
 
+```mermaid
+flowchart LR
+  accTitle: 多个站点共用一个 Upstream 分组
+  accDescr: shop.example.com 和 api.example.com 两个站点都代理到 Upstream 分组 backend，分组把请求分配到三台服务器。
+  S1["shop.example.com"] --> G
+  S2["api.example.com"] --> G
+  G["Upstream 分组<br/>backend"] --> A["192.0.2.21:8080"]
+  G --> B["192.0.2.22:8080"]
+  G --> C["192.0.2.23:8080"]
+```
+
 ## 创建分组 {#create-a-group}
 
 1. 打开 **上游** > **Upstream 分组**，点击 **创建 Upstream**。

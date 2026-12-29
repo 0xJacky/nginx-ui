@@ -10,3 +10,18 @@ Issue。最后，不要忘记给我们的项目<del>一键三连</del>点个 Sta
 3. 提交您的修改 (`git commit -m 'Add some AmazingFeature'`)
 4. 推送到您的分支 (`git push origin feature/AmazingFeature`)
 5. 创建一个 Pull Request
+
+## 文档中的图 {#diagrams-in-the-documentation}
+
+`docs/` 中的图是 [Mermaid](https://mermaid.js.org/) 流程图，构建时会生成 SVG。`accTitle` 会显示为图注，`accDescr` 向屏幕阅读器描述图的内容，缺少任意一项时构建会失败。`:::ui` 用于标出 Nginx UI。
+
+````md
+```mermaid
+flowchart LR
+  accTitle: 图注
+  accDescr: 用一两句话说明图的内容。
+  B["浏览器"] --> U["Nginx UI"]:::ui
+```
+````
+
+请让英文和两种中文页面中的图保持一致，并尽量不要让图宽于正文。

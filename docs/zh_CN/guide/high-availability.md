@@ -4,6 +4,25 @@
 
 Nginx UI 和 Keepalived 各有分工：Nginx UI 让两台服务器的配置保持一致，Keepalived 决定由哪一台响应请求。Nginx UI 不管理 `keepalived.conf`，因为其中一旦出错，您用来管理的地址也会断开。
 
+```mermaid
+flowchart TB
+  accTitle: Keepalived 切换地址，Nginx UI 复制配置
+  accDescr: 客户端使用虚拟地址 192.0.2.100。它平时指向服务器 1，故障后指向服务器 2。两台服务器上的 Keepalived 通过 VRRP 通信。服务器 1 上的 Nginx UI 把配置发送到服务器 2。
+  C["客户端"] --> V["VIP 192.0.2.100"]
+  V -->|"平时"| N1
+  V -.->|"故障后"| N2
+  subgraph A["服务器 1 192.0.2.11"]
+    N1["Nginx + Keepalived"]
+    U1["Nginx UI"]:::ui
+  end
+  subgraph B["服务器 2 192.0.2.12"]
+    N2["Nginx + Keepalived"]
+    U2["Nginx UI"]:::ui
+  end
+  N1 <-->|"VRRP"| N2
+  U1 -->|"配置"| U2
+```
+
 ## 开始之前 {#before-you-start}
 
 - 在两台服务器上安装 Nginx UI，并把它们连接为节点，参阅[使用集群节点管理多主机 Nginx](./manage-multi-host-nginx-with-cluster)。对于需要由另一台服务器接管的每个站点、Upstream 分组和证书，都把另一台服务器选为同步节点。

@@ -15,6 +15,24 @@ When you want to manage nginx on multiple hosts from a single Nginx UI dashboard
 
 ## Recommended topology
 
+```mermaid
+flowchart TB
+  accTitle: One lead node, and a Nginx UI on every host
+  accDescr: The browser opens the lead node. The lead node forwards requests over HTTP or HTTPS to the Nginx UI of each peer. Every Nginx UI manages only the Nginx on its own host.
+  B["Browser"] --> L
+  subgraph H1["Host A: lead node"]
+    L["Nginx UI"]:::ui --> N1["Nginx"]
+  end
+  L -->|"HTTP(S)"| P1
+  L -->|"HTTP(S)"| P2
+  subgraph H2["Host B: peer"]
+    P1["Nginx UI"]:::ui --> N2["Nginx"]
+  end
+  subgraph H3["Host C: peer"]
+    P2["Nginx UI"]:::ui --> N3["Nginx"]
+  end
+```
+
 | Layer | Role | Notes |
 |---|---|---|
 | Browser | Opens the lead Nginx UI instance | Use one dashboard for daily operation |

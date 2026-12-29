@@ -6,6 +6,16 @@
 
 變更操作需要管理員角色。啟用雙因素驗證的帳戶需要先完成二次驗證。[唯讀使用者](./user-roles)可以檢視憑證列表與部署目標。
 
+```mermaid
+flowchart LR
+  accTitle: 憑證會被送到哪裡
+  accDescr: Nginx UI 透過 ACME 從憑證授權單位取得憑證，寫入檔案供本機 Nginx 使用，傳送到同步節點，還可以透過外掛推送到 CDN 等部署目標。
+  CA["憑證授權單位"] <-->|"ACME"| U["Nginx UI"]:::ui
+  U -->|"檔案、重新載入"| N["本機 Nginx"]
+  U -->|"同步"| R["其他節點"]
+  U -->|"外掛"| T["部署目標，例如 CDN"]
+```
+
 ## 選擇方式 {#choose-a-method}
 
 | 方式 | 適用情境 | 前提 | 由 Nginx UI 續期 |
