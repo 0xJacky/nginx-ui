@@ -708,6 +708,26 @@ msgstr "配置文件测试成功"
 msgid "Warning"
 msgstr "警告"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"域名无法解析时 Nginx 无法启动，因此所有站点都会受影响。请启动缺少的服务器、禁"
+"用此配置，或改用在运行时解析域名的 Upstream 分组。"
+
+msgid "Open %{name}"
+msgstr "打开 %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "禁用 %{name} 并重载 Nginx？"
+
+msgid "Disable"
+msgstr "禁用"
+
+msgid "Disable %{name}"
+msgstr "禁用 %{name}"
+
 msgid "Drag to reorder"
 msgstr "拖动以调整顺序"
 
@@ -2314,60 +2334,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "获取性能数据失败"
-
-msgid "Worker Processes"
-msgstr "工作进程"
-
-msgid "Master Process"
-msgstr "主进程"
-
-msgid "Cache Processes"
-msgstr "缓存进程数"
-
-msgid "Other Processes"
-msgstr "其他流程"
-
-msgid "Active connections"
-msgstr "活跃连接"
-
-msgid "Total handshakes"
-msgstr "握手总数"
-
-msgid "Total connections"
-msgstr "连接总数"
-
-msgid "Total requests"
-msgstr "总请求数"
-
-msgid "Read requests"
-msgstr "读取请求数"
-
-msgid "Responses"
-msgstr "响应"
-
-msgid "Waiting processes"
-msgstr "等待处理"
-
-msgid "Number of worker processes"
-msgstr "工作进程数量"
-
-msgid "Master process"
-msgstr "主进程"
-
-msgid "Cache manager processes"
-msgstr "缓存管理器进程数"
-
-msgid "Other Nginx processes"
-msgstr "其他 Nginx 进程"
-
-msgid "Nginx CPU usage rate"
-msgstr "Nginx CPU 使用率"
-
-msgid "Nginx Memory usage"
-msgstr "Nginx 内存使用量"
-
-msgid "Maximum number of connections per worker process"
-msgstr "每个工作进程的最大连接数"
 
 msgid "Apply restricted nginx directives?"
 msgstr "应用受限的 nginx 指令？"
@@ -4334,6 +4300,14 @@ msgid ""
 "keep one server on"
 msgstr ""
 "所有服务器都在排空或已关闭，新客户端会收到错误；请至少保留一台开启的服务器"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr "DNS 服务器无效：{0}；请填写 127.0.0.11 这样的地址，多个地址用空格分隔"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "运行时解析服务器域名需要 nginx {0} 或更高版本"
 
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
@@ -7625,6 +7599,9 @@ msgstr "收藏"
 msgid "Current active connections"
 msgstr "当前活动连接"
 
+msgid "Worker Processes"
+msgstr "工作进程"
+
 msgid "Modules cache refreshed"
 msgstr "模块缓存已刷新"
 
@@ -7890,6 +7867,48 @@ msgstr "指示器"
 msgid "Value"
 msgstr "值"
 
+msgid "Active connections"
+msgstr "活跃连接"
+
+msgid "Total handshakes"
+msgstr "握手总数"
+
+msgid "Total connections"
+msgstr "连接总数"
+
+msgid "Total requests"
+msgstr "总请求数"
+
+msgid "Read requests"
+msgstr "读取请求数"
+
+msgid "Responses"
+msgstr "响应"
+
+msgid "Waiting processes"
+msgstr "等待处理"
+
+msgid "Number of worker processes"
+msgstr "工作进程数量"
+
+msgid "Master process"
+msgstr "主进程"
+
+msgid "Cache manager processes"
+msgstr "缓存管理器进程数"
+
+msgid "Other Nginx processes"
+msgstr "其他 Nginx 进程"
+
+msgid "Nginx CPU usage rate"
+msgstr "Nginx CPU 使用率"
+
+msgid "Nginx Memory usage"
+msgstr "Nginx 内存使用量"
+
+msgid "Maximum number of connections per worker process"
+msgstr "每个工作进程的最大连接数"
+
 msgid "Request statistics"
 msgstr "请求统计"
 
@@ -7925,6 +7944,15 @@ msgid ""
 "worker_processes or worker_connections"
 msgstr ""
 "提示您可以通过增加 worker_processes 或 worker_connections 来提高并发处理能力"
+
+msgid "Master Process"
+msgstr "主进程"
+
+msgid "Cache Processes"
+msgstr "缓存进程数"
+
+msgid "Other Processes"
+msgstr "其他流程"
 
 msgid "Process Distribution"
 msgstr "进程分布"
@@ -8187,9 +8215,6 @@ msgstr "失败通知"
 
 msgid "Enable"
 msgstr "启用"
-
-msgid "Disable"
-msgstr "禁用"
 
 msgid "Notifications are enabled"
 msgstr "通知已启用"
@@ -16125,6 +16150,23 @@ msgid ""
 "Session persistence is off, so a draining server gets no requests, the same "
 "as Off."
 msgstr "会话保持未开启，因此排空的服务器收不到任何请求，与关闭相同。"
+
+msgid "Look Up Domains While Running"
+msgstr "运行时解析域名"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx 会跟随服务器的地址变化，域名无法解析时也能启动。不开启时，只要有一个域"
+"名无法解析，Nginx 和所有站点都无法启动。"
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "需要 nginx 1.27.3 或更高版本"
+
+msgid "DNS Servers"
+msgstr "DNS 服务器"
 
 msgid "Session Persistence"
 msgstr "会话保持"

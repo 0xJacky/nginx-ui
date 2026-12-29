@@ -98,7 +98,7 @@ Nginx UI 会显示 Nginx 的输出，其中带有 `[emerg]` 的一行会指出�
 | `[emerg] ... in /etc/nginx/...:12` | 该文件的这一行有错误，请在编辑器中改正 |
 | `bind() to 0.0.0.0:80 failed (98: Address already in use)` | 端口被其他程序占用，可用 `ss -ltnp` 查找。如果它只占用某一个地址上的端口，请设置[监听地址](./config-nginx#listen-address) |
 | `cannot load certificate` | 文件不存在或无法读取，请检查站点的证书 |
-| `host not found in upstream` | Nginx 无法解析代理目标的名称，请检查名称和服务器的 DNS |
+| `host not found in upstream` | Nginx 无法解析代理目标的名称，请检查名称和服务器的 DNS，或使用上游组[在运行时解析](./upstreams#servers-with-a-domain-name) |
 | `Permission denied` | Nginx UI 的运行权限不足。安装脚本会让它以 `root` 运行 |
 | 找不到 `start-stop-daemon` | 系统中没有该程序，请设置 [`RestartCmd`](./config-nginx#restartcmd) |
 | Nginx 正在运行，但 **控制 Nginx** 显示 **已停止** | PID 文件不正确，请设置 [`PIDPath`](./config-nginx#pidpath) |

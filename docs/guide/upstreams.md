@@ -43,6 +43,7 @@ Settings of the group:
 | Setting | Meaning |
 | --- | --- |
 | **Session Persistence** | See [Session persistence](#session-persistence). |
+| **Look Up Domains While Running** | See [Servers with a domain name](#servers-with-a-domain-name). |
 | **Shared Memory Zone** | Lets all worker processes share the state of the group. On by default with 64 KB. The minimum is 32 KB. |
 | **Keepalive** | Idle connections each worker keeps open to the servers. `0` leaves the setting out. |
 | **Additional Directives** | Other directives for the upstream block, one per line. |
@@ -124,6 +125,30 @@ requests still arrive.
 - A group needs at least one server that takes new clients. Nginx UI refuses to
   drain the last one, because new clients would get `502 Bad Gateway`.
 
+## Servers with a domain name
+
+By default Nginx looks up the domain of a server once, when it loads its configuration. If it cannot resolve the name
+at that moment, for example because a container is stopped, Nginx does not start, and every other site is down too.
+
+Turn on **Look Up Domains While Running** to avoid this. Nginx then:
+
+- starts even when the domain is unknown;
+- follows address changes without a reload;
+- answers `502 Bad Gateway` only for the sites of this group while the domain is unknown.
+
+**DNS Servers** is filled in with the ones the machine or container of Nginx uses, `127.0.0.11` in a Docker network.
+Add `valid=10s` to look names up more often than their DNS records ask for. The group needs its **Shared Memory Zone**
+for this, so that switch stays on.
+
+### When a site keeps Nginx from starting
+
+**Manage Sites**, **Manage Streams** and **Manage Configs** test the configuration when you open them. When an enabled
+site or stream causes the error, the message names it and offers two actions: **Open** it to correct it, or **Disable**
+it, which also reloads Nginx.
+
+In Docker, the bundled Nginx also serves the panel on port 80. Publish port 9000 as well, so that you can reach the
+panel while Nginx is down.
+
 ## Check the health of servers
 
 Nginx UI regularly connects to every server that your configuration proxies to. The color of a server in the list shows
@@ -192,7 +217,8 @@ Nginx is reloaded only when the servers changed.
 ## Requirements
 
 Session persistence and Drain need Nginx 1.29.6 or later, or an OpenResty built
-on it (1.31.x). The settings are locked with an older version.
+on it (1.31.x). **Look Up Domains While Running** needs Nginx 1.27.3 or later. The
+settings are locked with an older version.
 
 ## Troubleshooting
 

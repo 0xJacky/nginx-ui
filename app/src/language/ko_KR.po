@@ -727,6 +727,27 @@ msgstr "구성 파일 테스트 성공"
 msgid "Warning"
 msgstr "경고"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"이 도메인을 확인할 수 없으면 Nginx를 시작할 수 없으므로 모든 사이트가 영향을 "
+"받습니다. 누락된 서버를 시작하거나, 이 구성을 비활성화하거나, 실행 중에 도메"
+"인을 조회하는 업스트림 그룹을 사용하세요."
+
+msgid "Open %{name}"
+msgstr "%{name} 열기"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "%{name}을(를) 비활성화하고 Nginx를 다시 로드하시겠습니까?"
+
+msgid "Disable"
+msgstr "비활성화"
+
+msgid "Disable %{name}"
+msgstr "%{name} 비활성화"
+
 msgid "Drag to reorder"
 msgstr "끌어서 순서 변경"
 
@@ -2413,60 +2434,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "성능 데이터를 가져오지 못했습니다"
-
-msgid "Worker Processes"
-msgstr "작업자 프로세스"
-
-msgid "Master Process"
-msgstr "마스터 프로세스"
-
-msgid "Cache Processes"
-msgstr "캐시 프로세스"
-
-msgid "Other Processes"
-msgstr "기타 프로세스"
-
-msgid "Active connections"
-msgstr "활성 연결"
-
-msgid "Total handshakes"
-msgstr "총 핸드셰이크 수"
-
-msgid "Total connections"
-msgstr "총 연결 수"
-
-msgid "Total requests"
-msgstr "총 요청 수"
-
-msgid "Read requests"
-msgstr "읽기 요청"
-
-msgid "Responses"
-msgstr "응답"
-
-msgid "Waiting processes"
-msgstr "대기 과정"
-
-msgid "Number of worker processes"
-msgstr "작업 프로세스 수"
-
-msgid "Master process"
-msgstr "마스터 프로세스"
-
-msgid "Cache manager processes"
-msgstr "캐시 관리자 프로세스"
-
-msgid "Other Nginx processes"
-msgstr "기타 Nginx 프로세스"
-
-msgid "Nginx CPU usage rate"
-msgstr "Nginx CPU 사용률"
-
-msgid "Nginx Memory usage"
-msgstr "Nginx 메모리 사용량"
-
-msgid "Maximum number of connections per worker process"
-msgstr "워커 프로세스당 최대 연결 수"
 
 msgid "Apply restricted nginx directives?"
 msgstr "제한된 nginx 지시어를 적용하시겠습니까?"
@@ -4522,6 +4489,16 @@ msgid ""
 msgstr ""
 "모든 서버가 드레인 중이거나 비활성화되어 새 클라이언트에 오류가 발생합니다. "
 "서버 하나는 켜 두세요"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"DNS 서버가 잘못되었습니다: {0}. 127.0.0.11과 같은 주소를 공백으로 구분해 입력"
+"하세요"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "실행 중에 서버를 조회하려면 nginx {0} 이상이 필요합니다"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream을 찾을 수 없습니다: {0}"
@@ -7932,6 +7909,9 @@ msgstr "즐겨찾기"
 msgid "Current active connections"
 msgstr "현재 활성 연결"
 
+msgid "Worker Processes"
+msgstr "작업자 프로세스"
+
 msgid "Modules cache refreshed"
 msgstr "모듈 캐시 새로 고침됨"
 
@@ -8197,6 +8177,48 @@ msgstr "지표"
 msgid "Value"
 msgstr "값"
 
+msgid "Active connections"
+msgstr "활성 연결"
+
+msgid "Total handshakes"
+msgstr "총 핸드셰이크 수"
+
+msgid "Total connections"
+msgstr "총 연결 수"
+
+msgid "Total requests"
+msgstr "총 요청 수"
+
+msgid "Read requests"
+msgstr "읽기 요청"
+
+msgid "Responses"
+msgstr "응답"
+
+msgid "Waiting processes"
+msgstr "대기 과정"
+
+msgid "Number of worker processes"
+msgstr "작업 프로세스 수"
+
+msgid "Master process"
+msgstr "마스터 프로세스"
+
+msgid "Cache manager processes"
+msgstr "캐시 관리자 프로세스"
+
+msgid "Other Nginx processes"
+msgstr "기타 Nginx 프로세스"
+
+msgid "Nginx CPU usage rate"
+msgstr "Nginx CPU 사용률"
+
+msgid "Nginx Memory usage"
+msgstr "Nginx 메모리 사용량"
+
+msgid "Maximum number of connections per worker process"
+msgstr "워커 프로세스당 최대 연결 수"
+
 msgid "Request statistics"
 msgstr "요청 통계"
 
@@ -8233,6 +8255,15 @@ msgid ""
 msgstr ""
 "팁: worker_processes 또는 worker_connections를 늘려 동시 처리 능력을 높일 수 "
 "있습니다"
+
+msgid "Master Process"
+msgstr "마스터 프로세스"
+
+msgid "Cache Processes"
+msgstr "캐시 프로세스"
+
+msgid "Other Processes"
+msgstr "기타 프로세스"
 
 msgid "Process Distribution"
 msgstr "프로세스 분포"
@@ -8501,9 +8532,6 @@ msgstr "실패 알림"
 
 msgid "Enable"
 msgstr "활성화"
-
-msgid "Disable"
-msgstr "비활성화"
 
 msgid "Notifications are enabled"
 msgstr "알림이 활성화되어 있습니다"
@@ -16761,6 +16789,24 @@ msgid ""
 "as Off."
 msgstr ""
 "세션 유지가 꺼져 있어 드레인 중인 서버는 요청을 받지 않으며, 끄기와 같습니다."
+
+msgid "Look Up Domains While Running"
+msgstr "실행 중 도메인 조회"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx가 서버의 주소 변경을 따라가며, 도메인을 확인할 수 없어도 시작됩니다. "
+"이 옵션이 없으면 알 수 없는 도메인 하나 때문에 Nginx와 모든 사이트가 시작되"
+"지 않습니다."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "nginx 1.27.3 이상이 필요합니다"
+
+msgid "DNS Servers"
+msgstr "DNS 서버"
 
 msgid "Session Persistence"
 msgstr "세션 유지"

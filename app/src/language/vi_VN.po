@@ -741,6 +741,27 @@ msgstr "Tệp cấu hình được kiểm tra thành công"
 msgid "Warning"
 msgstr "Lưu ý"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"Nginx không thể khởi động khi chưa phân giải được tên miền này, vì vậy mọi "
+"trang web đều bị ảnh hưởng. Hãy khởi động máy chủ bị thiếu, tắt cấu hình này "
+"hoặc dùng nhóm upstream phân giải tên miền khi đang chạy."
+
+msgid "Open %{name}"
+msgstr "Mở %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "Tắt %{name} và tải lại Nginx?"
+
+msgid "Disable"
+msgstr "Vô hiệu hóa"
+
+msgid "Disable %{name}"
+msgstr "Tắt %{name}"
+
 msgid "Drag to reorder"
 msgstr "Kéo để sắp xếp lại"
 
@@ -2450,60 +2471,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Không thể lấy dữ liệu hiệu suất"
-
-msgid "Worker Processes"
-msgstr "Tiến trình công nhân"
-
-msgid "Master Process"
-msgstr "Tiến trình chính"
-
-msgid "Cache Processes"
-msgstr "Tiến trình bộ nhớ đệm"
-
-msgid "Other Processes"
-msgstr "Các tiến trình khác"
-
-msgid "Active connections"
-msgstr "Kết nối đang hoạt động"
-
-msgid "Total handshakes"
-msgstr "Tổng số bắt tay"
-
-msgid "Total connections"
-msgstr "Tổng số kết nối"
-
-msgid "Total requests"
-msgstr "Tổng số yêu cầu"
-
-msgid "Read requests"
-msgstr "Yêu cầu đọc"
-
-msgid "Responses"
-msgstr "Phản hồi"
-
-msgid "Waiting processes"
-msgstr "Quá trình chờ đợi"
-
-msgid "Number of worker processes"
-msgstr "Số lượng tiến trình worker"
-
-msgid "Master process"
-msgstr "Tiến trình chính"
-
-msgid "Cache manager processes"
-msgstr "Tiến trình quản lý bộ nhớ đệm"
-
-msgid "Other Nginx processes"
-msgstr "Các tiến trình Nginx khác"
-
-msgid "Nginx CPU usage rate"
-msgstr "Tỷ lệ sử dụng CPU của Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "Mức sử dụng bộ nhớ Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Số kết nối tối đa trên mỗi tiến trình worker"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Áp dụng các chỉ thị nginx bị hạn chế?"
@@ -4563,6 +4530,16 @@ msgid ""
 msgstr ""
 "Mọi máy chủ đều đang rút tải hoặc đã tắt nên máy khách mới sẽ gặp lỗi; hãy "
 "giữ một máy chủ bật"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Máy chủ DNS không hợp lệ: {0}; hãy dùng các địa chỉ như 127.0.0.11, cách "
+"nhau bằng dấu cách"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr "Phân giải máy chủ khi đang chạy cần nginx {0} trở lên"
 
 msgid "Upstream not found: {0}"
 msgstr "Không tìm thấy upstream: {0}"
@@ -8028,6 +8005,9 @@ msgstr "Yêu thích"
 msgid "Current active connections"
 msgstr "Kết nối đang hoạt động hiện tại"
 
+msgid "Worker Processes"
+msgstr "Tiến trình công nhân"
+
 msgid "Modules cache refreshed"
 msgstr "Đã làm mới bộ nhớ đệm mô-đun"
 
@@ -8294,6 +8274,48 @@ msgstr "Chỉ số"
 msgid "Value"
 msgstr "Giá trị"
 
+msgid "Active connections"
+msgstr "Kết nối đang hoạt động"
+
+msgid "Total handshakes"
+msgstr "Tổng số bắt tay"
+
+msgid "Total connections"
+msgstr "Tổng số kết nối"
+
+msgid "Total requests"
+msgstr "Tổng số yêu cầu"
+
+msgid "Read requests"
+msgstr "Yêu cầu đọc"
+
+msgid "Responses"
+msgstr "Phản hồi"
+
+msgid "Waiting processes"
+msgstr "Quá trình chờ đợi"
+
+msgid "Number of worker processes"
+msgstr "Số lượng tiến trình worker"
+
+msgid "Master process"
+msgstr "Tiến trình chính"
+
+msgid "Cache manager processes"
+msgstr "Tiến trình quản lý bộ nhớ đệm"
+
+msgid "Other Nginx processes"
+msgstr "Các tiến trình Nginx khác"
+
+msgid "Nginx CPU usage rate"
+msgstr "Tỷ lệ sử dụng CPU của Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "Mức sử dụng bộ nhớ Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Số kết nối tối đa trên mỗi tiến trình worker"
+
 msgid "Request statistics"
 msgstr "Thống kê yêu cầu"
 
@@ -8330,6 +8352,15 @@ msgid ""
 msgstr ""
 "Mẹo: Bạn có thể tăng khả năng xử lý đồng thời bằng cách tăng "
 "worker_processes hoặc worker_connections"
+
+msgid "Master Process"
+msgstr "Tiến trình chính"
+
+msgid "Cache Processes"
+msgstr "Tiến trình bộ nhớ đệm"
+
+msgid "Other Processes"
+msgstr "Các tiến trình khác"
 
 msgid "Process Distribution"
 msgstr "Phân bổ quy trình"
@@ -8599,9 +8630,6 @@ msgstr "Thông báo lỗi"
 
 msgid "Enable"
 msgstr "Bật"
-
-msgid "Disable"
-msgstr "Vô hiệu hóa"
 
 msgid "Notifications are enabled"
 msgstr "Thông báo đang bật"
@@ -17029,6 +17057,24 @@ msgid ""
 msgstr ""
 "Duy trì phiên đang tắt nên máy chủ đang rút tải không nhận yêu cầu nào, "
 "giống như Tắt."
+
+msgid "Look Up Domains While Running"
+msgstr "Phân giải tên miền khi đang chạy"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx theo dõi thay đổi địa chỉ của máy chủ và vẫn khởi động khi không phân "
+"giải được tên miền. Nếu tắt, chỉ một tên miền không xác định cũng khiến "
+"Nginx và mọi trang web không thể khởi động."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "Cần nginx 1.27.3 trở lên"
+
+msgid "DNS Servers"
+msgstr "Máy chủ DNS"
 
 msgid "Session Persistence"
 msgstr "Duy trì phiên"

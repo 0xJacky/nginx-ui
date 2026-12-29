@@ -761,6 +761,27 @@ msgstr "Файл конфігурації успішно протестован�
 msgid "Warning"
 msgstr "Попередження"
 
+msgid ""
+"Nginx cannot start while this domain is unknown, so every site is affected. "
+"Start the missing server, disable this configuration, or use an upstream "
+"group that looks up domains while running."
+msgstr ""
+"Nginx не може запуститися, доки цей домен невідомий, тому недоступні всі "
+"сайти. Запустіть відсутній сервер, вимкніть цю конфігурацію або використайте "
+"групу upstream, яка визначає адреси доменів під час роботи."
+
+msgid "Open %{name}"
+msgstr "Відкрити %{name}"
+
+msgid "Disable %{name} and reload Nginx?"
+msgstr "Вимкнути %{name} і перезавантажити Nginx?"
+
+msgid "Disable"
+msgstr "Вимкнути"
+
+msgid "Disable %{name}"
+msgstr "Вимкнути %{name}"
+
 msgid "Drag to reorder"
 msgstr "Перетягніть, щоб змінити порядок"
 
@@ -2490,60 +2511,6 @@ msgstr ""
 
 msgid "Failed to get performance data"
 msgstr "Не вдалося отримати дані про продуктивність"
-
-msgid "Worker Processes"
-msgstr "Робочі процеси"
-
-msgid "Master Process"
-msgstr "Головний процес"
-
-msgid "Cache Processes"
-msgstr "Кеш-процеси"
-
-msgid "Other Processes"
-msgstr "Інші процеси"
-
-msgid "Active connections"
-msgstr "Активні з’єднання"
-
-msgid "Total handshakes"
-msgstr "Загальна кількість рукостискань"
-
-msgid "Total connections"
-msgstr "Загальна кількість з’єднань"
-
-msgid "Total requests"
-msgstr "Загальна кількість запитів"
-
-msgid "Read requests"
-msgstr "Запити на читання"
-
-msgid "Responses"
-msgstr "Відповіді"
-
-msgid "Waiting processes"
-msgstr "Процеси очікування"
-
-msgid "Number of worker processes"
-msgstr "Кількість робочих процесів"
-
-msgid "Master process"
-msgstr "Головний процес"
-
-msgid "Cache manager processes"
-msgstr "Процеси керування кешем"
-
-msgid "Other Nginx processes"
-msgstr "Інші процеси Nginx"
-
-msgid "Nginx CPU usage rate"
-msgstr "Рівень використання CPU Nginx"
-
-msgid "Nginx Memory usage"
-msgstr "Використання пам'яті Nginx"
-
-msgid "Maximum number of connections per worker process"
-msgstr "Максимальна кількість з’єднань на один робочий процес"
 
 msgid "Apply restricted nginx directives?"
 msgstr "Застосувати обмежені директиви nginx?"
@@ -4620,6 +4587,17 @@ msgid ""
 msgstr ""
 "Усі сервери виводяться з роботи або вимкнені, нові клієнти отримають "
 "помилку; залиште ввімкненим принаймні один сервер"
+
+msgid ""
+"Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by "
+"spaces"
+msgstr ""
+"Неприпустимі DNS-сервери: {0}; вкажіть адреси, наприклад 127.0.0.11, через "
+"пробіл"
+
+msgid "Looking up servers while nginx runs needs nginx {0} or later"
+msgstr ""
+"Для визначення адрес серверів під час роботи потрібен nginx {0} або новіший"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream не знайдено: {0}"
@@ -8125,6 +8103,9 @@ msgstr "Вибране"
 msgid "Current active connections"
 msgstr "Поточні активні з’єднання"
 
+msgid "Worker Processes"
+msgstr "Робочі процеси"
+
 msgid "Modules cache refreshed"
 msgstr "Кеш модулів оновлено"
 
@@ -8395,6 +8376,48 @@ msgstr "Індикатор"
 msgid "Value"
 msgstr "Значення"
 
+msgid "Active connections"
+msgstr "Активні з’єднання"
+
+msgid "Total handshakes"
+msgstr "Загальна кількість рукостискань"
+
+msgid "Total connections"
+msgstr "Загальна кількість з’єднань"
+
+msgid "Total requests"
+msgstr "Загальна кількість запитів"
+
+msgid "Read requests"
+msgstr "Запити на читання"
+
+msgid "Responses"
+msgstr "Відповіді"
+
+msgid "Waiting processes"
+msgstr "Процеси очікування"
+
+msgid "Number of worker processes"
+msgstr "Кількість робочих процесів"
+
+msgid "Master process"
+msgstr "Головний процес"
+
+msgid "Cache manager processes"
+msgstr "Процеси керування кешем"
+
+msgid "Other Nginx processes"
+msgstr "Інші процеси Nginx"
+
+msgid "Nginx CPU usage rate"
+msgstr "Рівень використання CPU Nginx"
+
+msgid "Nginx Memory usage"
+msgstr "Використання пам'яті Nginx"
+
+msgid "Maximum number of connections per worker process"
+msgstr "Максимальна кількість з’єднань на один робочий процес"
+
 msgid "Request statistics"
 msgstr "Статистика запитів"
 
@@ -8431,6 +8454,15 @@ msgid ""
 msgstr ""
 "Порада: Ви можете збільшити потужність обробки паралельних запитів, "
 "збільшивши worker_processes або worker_connections."
+
+msgid "Master Process"
+msgstr "Головний процес"
+
+msgid "Cache Processes"
+msgstr "Кеш-процеси"
+
+msgid "Other Processes"
+msgstr "Інші процеси"
 
 msgid "Process Distribution"
 msgstr "Розподіл процесів"
@@ -8706,9 +8738,6 @@ msgstr "Сповіщення про збої"
 
 msgid "Enable"
 msgstr "Увімкнути"
-
-msgid "Disable"
-msgstr "Вимкнути"
 
 msgid "Notifications are enabled"
 msgstr "Сповіщення увімкнено"
@@ -17273,6 +17302,24 @@ msgid ""
 msgstr ""
 "Закріплення сесій вимкнено, тому сервер у режимі виведення не отримує "
 "запитів, як і за «Вимкнено»."
+
+msgid "Look Up Domains While Running"
+msgstr "Визначати адреси доменів під час роботи"
+
+msgid ""
+"Nginx follows address changes of the servers, and still starts when a domain "
+"cannot be resolved. Without it, one unknown domain keeps Nginx and all its "
+"sites from starting."
+msgstr ""
+"Nginx стежить за зміною адрес серверів і запускається, навіть якщо домен не "
+"вдається розпізнати. Без цього один невідомий домен не дає запуститися Nginx "
+"і всім сайтам."
+
+msgid "Needs nginx 1.27.3 or later"
+msgstr "Потрібен nginx 1.27.3 або новіший"
+
+msgid "DNS Servers"
+msgstr "DNS-сервери"
 
 msgid "Session Persistence"
 msgstr "Закріплення сесій"
