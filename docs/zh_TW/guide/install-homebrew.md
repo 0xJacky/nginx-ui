@@ -17,19 +17,21 @@
    brew install 0xjacky/tools/nginx-ui
    ```
 
-2. 啟動服務：
+2. 在 macOS 上，先[指定 Nginx 的位置](#set-the-restart-command-for-nginx)。
+
+3. 啟動服務：
 
    ```bash
    brew services start nginx-ui
    ```
 
-3. 讀取安裝密鑰，它在啟動後 10 分鐘內有效：
+4. 讀取安裝密鑰，它在啟動後 10 分鐘內有效：
 
    ```bash
    cat $(brew --prefix)/etc/nginx-ui/.install_secret
    ```
 
-4. 開啟 `http://localhost:9000` 並[完成安裝精靈](./getting-started#finish-the-install-wizard)。
+5. 開啟 `http://localhost:9000` 並[完成安裝精靈](./getting-started#finish-the-install-wizard)。
 
 如需查看已安裝的版本，請執行 `nginx-ui --version`。
 
@@ -83,14 +85,17 @@ StartCmd = login
 
 修改檔案後請重新啟動服務。所有選項參見[設定參考](./config-server)。
 
-### 設定 Nginx 的重新啟動命令 {#set-the-restart-command-for-nginx}
+### 指定 Nginx 的位置 {#set-the-restart-command-for-nginx}
 
-macOS 沒有 Nginx UI 預設用來重新啟動 Nginx 的程式。如果 Nginx 以 Homebrew 服務執行，請在 `app.ini` 中加入：
+以 Homebrew 服務執行的程式看不到 Homebrew 目錄中的程式。如果不填寫完整路徑，Nginx UI 會找不到 Nginx，安裝精靈的系統檢查中會出現紅色項目。macOS 也沒有 Nginx UI 預設用來重新啟動 Nginx 的程式。請在 `app.ini` 中加入以下內容，然後重新啟動 Nginx UI：
 
 ```ini
 [nginx]
-RestartCmd = brew services restart nginx
+SbinPath   = /opt/homebrew/bin/nginx
+RestartCmd = /opt/homebrew/bin/brew services restart nginx
 ```
+
+以上是 Apple 晶片的路徑。在其他系統上，請把 `/opt/homebrew` 替換為 `brew --prefix` 的輸出。
 
 ## 更新 {#updating}
 

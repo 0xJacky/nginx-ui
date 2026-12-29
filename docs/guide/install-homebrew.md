@@ -17,19 +17,21 @@ Use this method on macOS, or on Linux if you already use Homebrew.
    brew install 0xjacky/tools/nginx-ui
    ```
 
-2. Start the service:
+2. On macOS, [tell Nginx UI where Nginx is](#set-the-restart-command-for-nginx).
+
+3. Start the service:
 
    ```bash
    brew services start nginx-ui
    ```
 
-3. Read the install secret. It is valid for 10 minutes after the start:
+4. Read the install secret. It is valid for 10 minutes after the start:
 
    ```bash
    cat $(brew --prefix)/etc/nginx-ui/.install_secret
    ```
 
-4. Open `http://localhost:9000` and [finish the install wizard](./getting-started#finish-the-install-wizard).
+5. Open `http://localhost:9000` and [finish the install wizard](./getting-started#finish-the-install-wizard).
 
 To check the installed version, run `nginx-ui --version`.
 
@@ -83,14 +85,17 @@ StartCmd = login
 
 Restart the service after you change the file. All options are listed in the [settings reference](./config-server).
 
-### Set the restart command for Nginx
+### Tell Nginx UI where Nginx is {#set-the-restart-command-for-nginx}
 
-macOS does not have the program that Nginx UI uses to restart Nginx by default. If Nginx runs as a Homebrew service, add this to `app.ini`:
+A Homebrew service does not see the programs in the Homebrew directory. Without the full path, Nginx UI does not find Nginx, and the system check in the install wizard shows red entries. macOS also lacks the program that Nginx UI uses to restart Nginx by default. Add this to `app.ini`, then restart Nginx UI:
 
 ```ini
 [nginx]
-RestartCmd = brew services restart nginx
+SbinPath   = /opt/homebrew/bin/nginx
+RestartCmd = /opt/homebrew/bin/brew services restart nginx
 ```
+
+These paths are for Apple Silicon. On other systems, replace `/opt/homebrew` with the output of `brew --prefix`.
 
 ## Updating
 
