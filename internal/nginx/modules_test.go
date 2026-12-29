@@ -1,12 +1,15 @@
 package nginx
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/stretchr/testify/require"
 )
 
 func TestModuleNameNormalization(t *testing.T) {
@@ -749,4 +752,73 @@ events {}
 	if !IsModuleLoaded(ModuleStream) {
 		t.Fatal("IsModuleLoaded(stream) = false, want true")
 	}
+}
+
+// setupFakeNginx runs a stand-in nginx that was built with a dynamic stream
+// module and prints the returned configuration file for nginx -T.
+func setupFakeNginx(t *testing.T) (confPath, pidPath string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in nginx is a shell script")
+	}
+
+	dir := t.TempDir()
+	confPath, pidPath = filepath.Join(dir, "nginx.conf"), filepath.Join(dir, "nginx.pid")
+	script := "#!/bin/sh\ncase \"$1\" in\n" +
+		"-V) echo 'configure arguments: --with-stream=dynamic' ;;\n" +
+		"-T) cat '" + confPath + "' ;;\nesac\n"
+	sbin := filepath.Join(dir, "nginx")
+	require.NoError(t, os.WriteFile(sbin, []byte(script), 0o755))
+	require.NoError(t, os.WriteFile(confPath, []byte("events {}\n"), 0o644))
+
+	original := *settings.NginxSettings
+	t.Cleanup(func() {
+		*settings.NginxSettings = original
+		resetPathCaches()
+		clearModulesCache()
+	})
+	settings.NginxSettings.SbinPath = sbin
+	settings.NginxSettings.PIDPath = pidPath
+	settings.NginxSettings.ReloadCmd = "true"
+	settings.NginxSettings.RestartCmd = "true"
+	resetPathCaches()
+	clearModulesCache()
+	return confPath, pidPath
+}
+
+const loadStreamConf = "load_module modules/ngx_stream_module.so;\nevents {}\n"
+
+// The stream menu depends on this check. It used to keep the first nginx -T
+// output until Nginx UI itself was restarted.
+func TestIsModuleLoadedSeesModuleAddedBeforeReload(t *testing.T) {
+	confPath, _ := setupFakeNginx(t)
+	require.False(t, IsModuleLoaded(ModuleStream))
+
+	require.NoError(t, os.WriteFile(confPath, []byte(loadStreamConf), 0o644))
+	_, err := Reload()
+	require.NoError(t, err)
+	require.True(t, IsModuleLoaded(ModuleStream))
+
+	require.NoError(t, os.WriteFile(confPath, []byte("events {}\n"), 0o644))
+	Restart()
+	require.False(t, IsModuleLoaded(ModuleStream))
+}
+
+func TestClearModulesCacheReadsConfigurationAgain(t *testing.T) {
+	confPath, _ := setupFakeNginx(t)
+	require.False(t, IsModuleLoaded(ModuleStream))
+
+	require.NoError(t, os.WriteFile(confPath, []byte(loadStreamConf), 0o644))
+	ClearModulesCache()
+	require.True(t, IsModuleLoaded(ModuleStream))
+}
+
+func TestIsModuleLoadedSeesNginxRestartedOutside(t *testing.T) {
+	confPath, pidPath := setupFakeNginx(t)
+	require.NoError(t, os.WriteFile(pidPath, []byte("1"), 0o644))
+	require.False(t, IsModuleLoaded(ModuleStream))
+
+	require.NoError(t, os.WriteFile(confPath, []byte(loadStreamConf), 0o644))
+	require.NoError(t, os.WriteFile(pidPath, []byte("12345"), 0o644))
+	require.True(t, IsModuleLoaded(ModuleStream))
 }
