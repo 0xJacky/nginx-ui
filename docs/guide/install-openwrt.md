@@ -28,7 +28,7 @@ The initial repository supports:
 Check the device architecture before installation:
 
 ```shell
-apk --print-arch
+. /etc/openwrt_release; echo "$DISTRIB_ARCH"
 ```
 
 ARMv5, ARMv6, and MIPS packages are not published in the initial repository.
@@ -38,10 +38,10 @@ ARMv5, ARMv6, and MIPS packages are not published in the initial repository.
 Run these commands as `root`:
 
 ```shell
-install -d -m 0755 /etc/apk/keys /etc/apk/repositories.d
+mkdir -p /etc/apk/keys /etc/apk/repositories.d
 wget -O /etc/apk/keys/nginx-ui.pem \
   https://cloud.nginxui.com/openwrt/public-key.pem
-arch="$(apk --print-arch)"
+arch="$(. /etc/openwrt_release; echo "$DISTRIB_ARCH")"
 repository="https://cloud.nginxui.com/openwrt/25.12/${arch}/packages.adb"
 grep -qxF "$repository" /etc/apk/repositories.d/customfeeds.list 2>/dev/null || \
   echo "$repository" >> /etc/apk/repositories.d/customfeeds.list
@@ -57,7 +57,55 @@ The package installs:
 - `/lib/upgrade/keep.d/nginx-ui`
 
 Nginx UI listens on port `9000`. The web terminal starts `/bin/ash`. Nginx UI configuration and the
-procd service registration are preserved across sysupgrade.
+procd service registration are preserved across sysupgrade. The program itself is not: install the package again after a
+sysupgrade.
+
+## Prepare Nginx
+
+The Nginx package of OpenWrt builds its configuration from UCI and has no `/etc/nginx/nginx.conf`. Nginx UI needs this
+file, and the access and error log. Without them, the system check in the install wizard stays red.
+
+1. Install Nginx if it is missing: `apk add nginx-ssl`.
+2. If `uhttpd` serves LuCI on ports `80` and `443`, Nginx cannot start. Move LuCI to other ports, here `8081` and `8443`:
+
+   ```shell
+   uci -q delete uhttpd.main.listen_http
+   uci -q delete uhttpd.main.listen_https
+   uci add_list uhttpd.main.listen_http='0.0.0.0:8081'
+   uci add_list uhttpd.main.listen_http='[::]:8081'
+   uci add_list uhttpd.main.listen_https='0.0.0.0:8443'
+   uci add_list uhttpd.main.listen_https='[::]:8443'
+   uci commit uhttpd
+   /etc/init.d/uhttpd restart
+   /etc/init.d/nginx restart
+   ```
+
+3. Turn the generated configuration into a normal `nginx.conf` and turn on the logs:
+
+   ```shell
+   /etc/init.d/nginx start
+   cp /var/lib/nginx/uci.conf /etc/nginx/nginx.conf
+   sed -i -e '1i error_log /var/log/nginx/error.log;' \
+     -e 's#access_log off;#access_log /var/log/nginx/access.log;#' /etc/nginx/nginx.conf
+   uci set nginx.global.uci_enable=false
+   uci commit nginx
+   /etc/init.d/nginx restart
+   ```
+
+4. Add the restart command to `/etc/nginx-ui/app.ini`, because the default one does not work with BusyBox:
+
+   ```ini
+   [nginx]
+   RestartCmd = /etc/init.d/nginx restart
+   ```
+
+5. Run `/etc/init.d/nginx-ui restart`.
+6. In the system check of the install wizard, click **Attempt to fix** for the `sites-available` and `sites-enabled` entries.
+
+::: warning
+After step 3, changes to `/etc/config/nginx` have no effect any more. To go back, delete `/etc/nginx/nginx.conf`, set
+`nginx.global.uci_enable` to `true`, commit and restart Nginx.
+:::
 
 ## Service management
 

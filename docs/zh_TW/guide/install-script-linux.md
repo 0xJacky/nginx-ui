@@ -2,7 +2,7 @@
 
 此指令碼在 Linux 上將 Nginx UI 安裝為服務，並管理同一台機器上的 Nginx。其他系統請在[即刻開始](./getting-started#installation)中選擇其他安裝方式。
 
-請以 `root` 身分執行指令碼。它支援 systemd、OpenRC、OpenWrt 和 init.d，以及使用 `apt`、`dnf`、`yum`、`zypper`、`pacman`、`opkg` 或 `apk` 的系統。
+請以 `root` 身分執行指令碼。OpenWrt 沒有內建 `bash`，請先執行 `apk add bash curl`。它支援 systemd、OpenRC、OpenWrt 和 init.d，以及使用 `apt`、`dnf`、`yum`、`zypper`、`pacman`、`opkg` 或 `apk` 的系統。
 
 ## 安裝或升級 {#install-or-upgrade}
 

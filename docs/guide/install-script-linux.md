@@ -3,7 +3,7 @@
 This script installs Nginx UI as a service on Linux and manages the Nginx on the same machine. On other systems, choose
 another method in [Getting started](./getting-started#installation).
 
-Run the script as `root`. It supports systemd, OpenRC, OpenWrt and init.d, and systems with `apt`, `dnf`, `yum`, `zypper`,
+Run the script as `root`. OpenWrt does not have `bash`: run `apk add bash curl` first. It supports systemd, OpenRC, OpenWrt and init.d, and systems with `apt`, `dnf`, `yum`, `zypper`,
 `pacman`, `opkg` or `apk`.
 
 ## Install or Upgrade

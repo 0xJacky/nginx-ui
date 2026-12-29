@@ -2,7 +2,7 @@
 
 此脚本在 Linux 上将 Nginx UI 安装为服务，并管理同一台机器上的 Nginx。其他系统请在[即刻开始](./getting-started#installation)中选择其他安装方式。
 
-请以 `root` 身份运行脚本。它支持 systemd、OpenRC、OpenWrt 和 init.d，以及使用 `apt`、`dnf`、`yum`、`zypper`、`pacman`、`opkg` 或 `apk` 的系统。
+请以 `root` 身份运行脚本。OpenWrt 没有自带 `bash`，请先运行 `apk add bash curl`。它支持 systemd、OpenRC、OpenWrt 和 init.d，以及使用 `apt`、`dnf`、`yum`、`zypper`、`pacman`、`opkg` 或 `apk` 的系统。
 
 ## 安装或升级 {#install-or-upgrade}
 
