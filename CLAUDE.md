@@ -81,6 +81,7 @@ This project is a web-based NGINX management interface built with Go backend and
 - **Frontend**: `bun run dev`, `bun run lint`, `bun run typecheck`, `bun run build`
 - **Backend**: `go generate ./...`, `go build ./...`, run `GOWORK=off go test -tags=unembed -race -cover -count=1 ./...`; for release artifacts reuse the README command with `-tags=jsoniter -ldflags "$LD_FLAGS ..."`.
 - **Demo stack**: `docker-compose -f docker-compose-demo.yml up` to bootstrap the sample environment
+- **End-to-end tests**: `sh e2e/scripts/run-target.sh demo|writable|consent` runs the browser specs against the demo image; see `e2e/README.md` for building it and for how to write a spec. CI runs them in `.github/workflows/e2e.yml`.
 
 
 ## Release Workflow
