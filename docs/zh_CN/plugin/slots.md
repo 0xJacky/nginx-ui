@@ -46,6 +46,7 @@ defineProps<{ context: { options: CertificateOptions } }>()
 | `nginx_log.list.column:{key}` | `{ row }` | 日志列表的额外列。 |
 | `nginx_log.list.row.actions` | `{ row }` | 日志列表中某一行的操作。 |
 | `site.log.actions` | 参见[网站日志操作](#site-log-actions) | 某个网站的日志操作。 |
+| `site.edit.tab:{key}` | `{ siteName }` | 网站编辑器侧边面板中的额外标签页。 |
 
 对 Nginx UI 不认识的插槽名称的注册会被忽略，将来的版本可能会新增插槽。插件为自己定义的插槽以插件 ID 为前缀，参见[命名规则](./naming.md#settings-keys-and-slot-names)。
 
@@ -96,3 +97,21 @@ Nginx UI 一次加载整个列表，并在浏览器中对插件列进行排序�
 | `accessLogInherited`、`errorLogInherited` | 路径是 nginx 默认日志而不是网站自己的日志时为 `true`。 |
 
 默认日志中可能包含其他网站的流量。针对单个网站流量的操作，在路径是继承来的时候应隐藏自己，或者明确说明这一点。
+
+## 网站编辑器标签页 {#site-editor-tabs}
+
+每个 `site.edit.tab:{key}` 注册都会在网站编辑器的侧边面板中、内置标签页之后添加一个标签页，按 `opts.order` 排序，标题为 `opts.label`（没有时使用键名）。它适合放置插件针对单个网站的设置，例如该网站是否需要单点登录：
+
+```ts
+registry.registerSlot('site.edit.tab:sso', SsoSettings, {
+  label: 'Single Sign-On',
+})
+```
+
+组件会收到 `siteName`，即正在编辑的网站，与 `host.sites.list` 返回的名称相同。
+
+`opts.when(ctx)` 收到相同的上下文，决定该网站是否有这个标签页。组件在标签页首次打开时挂载，切换到另一个网站时会重新挂载。
+
+编辑器的**保存**按钮只保存网站本身。标签页需要自带保存方式，例如用一个按钮通过 `registry.http` 把设置发送给插件。网站重命名后名称会改变，因此按名称保存的设置不会自动跟随。
+
+Nginx UI 3.6.0 及更早版本没有这个插槽，会忽略该注册。

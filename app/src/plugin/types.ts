@@ -85,6 +85,7 @@ export type KnownSlotName
     | `nginx_log.list.column:${string}`
     | 'nginx_log.list.row.actions'
     | 'site.log.actions'
+    | `site.edit.tab:${string}`
 
 export type SlotName = KnownSlotName | (string & Record<never, never>)
 
@@ -134,8 +135,8 @@ export interface RegisterSlotOptions {
   /** Return false to skip rendering for a given context. */
   when?: (ctx: SlotContext) => boolean
   /**
-   * Display text of `nginx_log.view:{key}` and `nginx_log.list.column:{key}`,
-   * an English source string the host translates.
+   * Display text of `nginx_log.view:{key}`, `nginx_log.list.column:{key}` and
+   * `site.edit.tab:{key}`, an English source string the host translates.
    */
   label?: string
   /** Makes an `nginx_log.list.column:{key}` column sortable. */
