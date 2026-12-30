@@ -11,6 +11,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
 	"github.com/uozi-tech/cosy/logger"
@@ -88,9 +89,14 @@ func scanForSite(configPath string, content []byte) error {
 		}
 	}
 
-	// Find server blocks
+	// The redirect to HTTPS is only looked for up to the end of the first nested block
 	serverBlockRegex := regexp.MustCompile(`(?ms)server\s*\{[^\{]*((.*?\{.*?\})*?[^\}]*)\}`)
-	serverBlocks := serverBlockRegex.FindAllSubmatch(content, -1)
+
+	// Find server blocks
+	statements, err := textedit.Parse(string(content))
+	if err != nil {
+		logger.Debugf("Failed to parse config %s during site scan: %v", configPath, err)
+	}
 
 	siteIndex := Index{
 		Path:         configPath,
@@ -109,8 +115,16 @@ func scanForSite(configPath string, content []byte) error {
 	}
 	hostMap := make(map[string]hostInfo)
 
-	for _, block := range serverBlocks {
-		serverBlockContent := block[0]
+	for _, server := range textedit.ServerBlocks(statements) {
+		// Read the directives of the server itself, one per line, wherever they are
+		// in the block: Certbot writes its listen directives below the locations.
+		var serverBlockContent []byte
+		for _, st := range server.Children {
+			if !st.HasBody() {
+				serverBlockContent = append(serverBlockContent, content[st.Start:st.End]...)
+				serverBlockContent = append(serverBlockContent, '\n')
+			}
+		}
 
 		// Extract server_name values
 		serverNameMatches := serverNameRegex.FindSubmatch(serverBlockContent)
@@ -146,7 +160,7 @@ func scanForSite(configPath string, content []byte) error {
 		}
 
 		// Check if this server block has HTTPS redirect
-		hasRedirect := returnRegex.Match(serverBlockContent)
+		hasRedirect := returnRegex.Match(serverBlockRegex.Find(content[server.Start:server.End]))
 
 		// Collect listen directives from this server block and its includes
 		listenMatches := listenRegex.FindAllSubmatch(serverBlockContent, -1)
