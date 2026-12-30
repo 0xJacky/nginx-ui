@@ -89,7 +89,7 @@ func scanForSite(configPath string, content []byte) error {
 		}
 	}
 
-	// The redirect to HTTPS is only looked for up to the end of the first nested block
+	// Redirects inside a nested block only count up to the end of the first nested block
 	serverBlockRegex := regexp.MustCompile(`(?ms)server\s*\{[^\{]*((.*?\{.*?\})*?[^\}]*)\}`)
 
 	// Find server blocks
@@ -160,7 +160,8 @@ func scanForSite(configPath string, content []byte) error {
 		}
 
 		// Check if this server block has HTTPS redirect
-		hasRedirect := returnRegex.Match(serverBlockRegex.Find(content[server.Start:server.End]))
+		hasRedirect := returnRegex.Match(serverBlockContent) ||
+			returnRegex.Match(serverBlockRegex.Find(content[server.Start:server.End]))
 
 		// Collect listen directives from this server block and its includes
 		listenMatches := listenRegex.FindAllSubmatch(serverBlockContent, -1)
