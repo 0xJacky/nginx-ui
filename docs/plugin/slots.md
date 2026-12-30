@@ -50,6 +50,7 @@ in the slot.
 | `nginx_log.list.column:{key}` | `{ row }` | An extra column of the log list. |
 | `nginx_log.list.row.actions` | `{ row }` | The actions of one row of the log list. |
 | `site.log.actions` | see [Site Log Actions](#site-log-actions) | The log actions of one site. |
+| `site.edit.tab:{key}` | `{ siteName }` | An extra tab in the side panel of the site editor. |
 
 A registration for a slot name Nginx UI does not know is ignored, and new
 slots may appear in later versions. A slot a plugin defines for its own use
@@ -126,3 +127,34 @@ the log files of one site:
 
 A default log may hold the traffic of other sites. An action about one site's
 traffic should hide itself, or say so, when the path is inherited.
+
+## Site Editor Tabs
+
+Each `site.edit.tab:{key}` registration adds a tab to the side panel of the
+site editor, after the built-in ones, ordered by `opts.order` and titled with
+`opts.label` (the key when there is none). Use it for settings of your plugin
+that belong to one site, such as whether the site requires single sign-on:
+
+```ts
+registry.registerSlot('site.edit.tab:sso', SsoSettings, {
+  label: 'Single Sign-On',
+})
+```
+
+The component receives `siteName`, the site being edited, which is the same
+name `host.sites.list` returns.
+
+`opts.when(ctx)` receives the same context and decides whether the site has
+the tab. The component is mounted when the tab is first opened, and mounted
+again for another site or when the user switches between basic and advanced
+mode. Input that was not saved is lost then.
+
+The side panel is narrow, so on most screens the tab is in the **…** menu at
+the end of the tab bar. Keep the label short.
+
+The **Save** button of the editor saves the site only. A tab needs its own way
+to save, for example a button that sends the settings to the plugin through
+`registry.http`. Site names change when a site is renamed, so settings stored
+under the name do not follow it on their own.
+
+Nginx UI 3.6.0 and earlier do not have this slot and ignore the registration.

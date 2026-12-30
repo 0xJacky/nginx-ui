@@ -4,6 +4,9 @@ import type { SlotContext, SlotRegistration } from './types'
 export const NGINX_LOG_VIEW_SLOT_PREFIX = 'nginx_log.view:'
 export const NGINX_LOG_COLUMN_SLOT_PREFIX = 'nginx_log.list.column:'
 
+/** Slot name prefix of the tabs plugins add to the side panel of the site editor. */
+export const SITE_EDIT_TAB_SLOT_PREFIX = 'site.edit.tab:'
+
 /** One registration of a slot family, with the key taken from the slot name. */
 export interface PrefixedSlotRegistration {
   /** Full slot name, for example `nginx_log.view:search`. */

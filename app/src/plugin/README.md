@@ -92,7 +92,7 @@ marked `failed` and the other plugins keep loading.
 | Member | Description |
 | --- | --- |
 | `registerRoute(route, { parent?, order? })` | Adds a child route under the `Home` layout with `router.addRoute('Home', route)` and records it in the store. `meta.pluginId` is set automatically, and a route without `meta.name` falls back to the plugin name. `parent` names an existing top level sidebar entry (for example `System`) to nest the item under; `order` sorts it inside that group. |
-| `registerSlot(slot, component, { order?, when?, label?, sortValue?, filters? })` | Mounts a component into a host slot. `order` ascending, `when(ctx)` may skip the component for a given context. `label`, `sortValue` and `filters` are read only by the `nginx_log.view:{key}` and `nginx_log.list.column:{key}` slots, see below. |
+| `registerSlot(slot, component, { order?, when?, label?, sortValue?, filters? })` | Mounts a component into a host slot. `order` ascending, `when(ctx)` may skip the component for a given context. `label`, `sortValue` and `filters` are read only by the slots that name them below. |
 | `registerTranslations(locale, messages)` | Keeps messages in a per-plugin layer merged with the host gettext translations, and applies it again after a language switch. The host UI strings win over plugin translations, and among plugins the lowest plugin id wins. English is the source language and used as-is, so register only non-English locales, keyed by the English msgid; empty strings are ignored. |
 | `registerSettingsPanel(component)` | Replaces the schema-driven form on the plugin settings drawer. The component receives `{ settings, save, test? }`; `save` rejects when the save fails, and `test` is set only when the manifest declares `settings_schema.test`. |
 | `loadChunk(name)` | Loads an on-demand chunk declared in `webapp.chunks` and resolves with the exports the chunk handed to `registerChunk`. See Chunks. |
@@ -123,6 +123,7 @@ registered.
 | `nginx_log.list.column:{key}` | One extra column of the log list, titled with `label`, placed after the host columns and before the actions, ordered by `order`. `when(ctx)` is called once per list with `{ type }` and decides whether the column exists at all, header and cells. | `{ row }` |
 | `nginx_log.list.row.actions` | Per row actions of the log list | `{ row }` |
 | `site.log.actions` | Log actions of one site, in the site editor and in the site list. A path is the site's own log directive, else the nginx default log the site falls back to, else an empty string; the matching `...Inherited` flag is true for the fallback. The site list reads the paths from the row, and the editor asks for the default logs only when a plugin registered this slot. | `{ accessLogPath, accessLogInherited, errorLogPath, errorLogInherited, siteName }` |
+| `site.edit.tab:{key}` | An extra tab in the side panel of the site editor, after the built-in tabs, titled with `label` (the key when there is none) and ordered by `order`. `when(ctx)` decides whether the site has the tab. Two plugins may use the same key, each gets its own tab. The component is mounted when its tab is first opened, and again for another site or after a switch between basic and advanced mode. The Save button of the editor does not include anything a plugin edits here. | `{ siteName }` |
 
 ### Log list columns
 

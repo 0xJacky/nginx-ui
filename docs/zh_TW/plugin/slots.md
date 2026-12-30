@@ -46,6 +46,7 @@ defineProps<{ context: { options: CertificateOptions } }>()
 | `nginx_log.list.column:{key}` | `{ row }` | 日誌清單的額外欄。 |
 | `nginx_log.list.row.actions` | `{ row }` | 日誌清單中某一列的操作。 |
 | `site.log.actions` | 參見[網站日誌操作](#site-log-actions) | 某個網站的日誌操作。 |
+| `site.edit.tab:{key}` | `{ siteName }` | 網站編輯器側邊面板中的額外分頁。 |
 
 對 Nginx UI 不認識的插槽名稱的註冊會被忽略，將來的版本可能會新增插槽。外掛為自己定義的插槽以外掛 ID 為前綴，參見[命名規則](./naming.md#settings-keys-and-slot-names)。
 
@@ -96,3 +97,23 @@ Nginx UI 一次載入整份清單，並在瀏覽器中對外掛欄進行排序�
 | `accessLogInherited`、`errorLogInherited` | 路徑是 nginx 預設日誌而不是網站自己的日誌時為 `true`。 |
 
 預設日誌中可能包含其他網站的流量。針對單一網站流量的操作，在路徑是繼承來的時候應隱藏自己，或者明確說明這一點。
+
+## 網站編輯器分頁 {#site-editor-tabs}
+
+每個 `site.edit.tab:{key}` 註冊都會在網站編輯器的側邊面板中、內建分頁之後加入一個分頁，依 `opts.order` 排序，標題為 `opts.label`（沒有時使用鍵名）。它適合放置外掛針對單一網站的設定，例如該網站是否需要單一登入：
+
+```ts
+registry.registerSlot('site.edit.tab:sso', SsoSettings, {
+  label: 'Single Sign-On',
+})
+```
+
+元件會收到 `siteName`，即正在編輯的網站，與 `host.sites.list` 回傳的名稱相同。
+
+`opts.when(ctx)` 收到相同的上下文，決定該網站是否有這個分頁。元件在分頁首次開啟時掛載，切換到另一個網站，或在基本模式與進階模式之間切換時，會重新掛載，未儲存的輸入會遺失。
+
+側邊面板較窄，在大多數螢幕上，外掛的分頁會收在分頁列末尾的 **…** 選單裡，標題請盡量簡短。
+
+編輯器的**儲存**按鈕只儲存網站本身。分頁需要自備儲存方式，例如用一個按鈕透過 `registry.http` 把設定傳送給外掛。網站重新命名後名稱會改變，因此依名稱儲存的設定不會自動跟隨。
+
+Nginx UI 3.6.0 及更早版本沒有這個插槽，會忽略該註冊。

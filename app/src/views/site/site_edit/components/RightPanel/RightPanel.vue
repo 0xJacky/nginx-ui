@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
+import PluginSlotItem from '@/components/PluginSlot/PluginSlotItem.vue'
 import { PortScannerCompact } from '@/components/PortScanner'
 import { useReadOnly } from '@/composables/useReadOnly'
+import { usePluginStore } from '@/plugin/store'
 import { useSiteEditorStore } from '../SiteEditor/store'
 import Basic from './Basic.vue'
 import Chat from './Chat.vue'
 import ConfigTemplate from './ConfigTemplate.vue'
 import DNS from './DNS.vue'
+import { siteEditPluginTabs } from './pluginTabs'
 
 const { isReadOnly } = useReadOnly()
 
 const activeKey = ref('basic')
 
 const editorStore = useSiteEditorStore()
-const { advanceMode, loading } = storeToRefs(editorStore)
+const { advanceMode, loading, name } = storeToRefs(editorStore)
 
 // Get container height for Chat component
 const containerRef = ref<HTMLElement>()
@@ -30,6 +33,23 @@ watch(advanceMode, val => {
   if (val) {
     activeKey.value = 'basic'
   }
+})
+
+const pluginStore = usePluginStore()
+
+const pluginTabContext = computed(() => ({ siteName: name.value ?? '' }))
+
+const pluginTabs = computed(() => siteEditPluginTabs(pluginStore.slots, pluginTabContext.value))
+
+function findPluginTab(key: string) {
+  return pluginTabs.value.find(tab => tab.key === key)
+}
+
+// The open tab goes away with its plugin, for example when that is disabled.
+// While the editor loads the site there is no name yet, which decides nothing.
+watch(pluginTabs, () => {
+  if (pluginTabContext.value.siteName && activeKey.value.startsWith('plugin:') && !findPluginTab(activeKey.value))
+    activeKey.value = 'basic'
 })
 </script>
 
@@ -71,6 +91,10 @@ watch(advanceMode, val => {
               label: $gettext('Port Scanner'),
             }]
             : []),
+          ...pluginTabs.map(tab => ({
+            key: tab.key,
+            label: $gettext(tab.label),
+          })),
         ]"
         :styles="{
           header: {
@@ -99,7 +123,13 @@ watch(advanceMode, val => {
             v-else-if="item.key === 'chat'"
             :chat-height="chatHeight"
           />
-          <PortScannerCompact v-else />
+          <PortScannerCompact v-else-if="item.key === 'port-scanner'" />
+          <div v-else-if="findPluginTab(item.key)" class="px-6 pb-2">
+            <PluginSlotItem
+              :registration="findPluginTab(item.key)!.registration"
+              :context="pluginTabContext"
+            />
+          </div>
         </template>
       </ATabs>
     </ACard>
