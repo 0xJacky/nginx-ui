@@ -146,7 +146,11 @@ name `host.sites.list` returns.
 
 `opts.when(ctx)` receives the same context and decides whether the site has
 the tab. The component is mounted when the tab is first opened, and mounted
-again for another site.
+again for another site or when the user switches between basic and advanced
+mode. Input that was not saved is lost then.
+
+The side panel is narrow, so on most screens the tab is in the **…** menu at
+the end of the tab bar. Keep the label short.
 
 The **Save** button of the editor saves the site only. A tab needs its own way
 to save, for example a button that sends the settings to the plugin through
