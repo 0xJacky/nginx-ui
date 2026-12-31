@@ -1,0 +1,57 @@
+package redact
+
+import (
+	"encoding/base64"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	redacted = "__NGINX_UI_REDACTED__"
+	hidden   = "[hidden]"
+)
+
+func TestOfConfig(t *testing.T) {
+	fields := []Field{{Key: "bucket"}, {Key: "endpoint"}, {Key: "key", Secret: true}}
+	const key = "wJalrXUtn/FEMI+K7"
+	for name, test := range map[string]struct {
+		config     map[string]string
+		text, want string
+	}{
+		"secret field":          {map[string]string{"key": key}, "bad key " + key, "bad key " + redacted},
+		"encoded secret":        {map[string]string{"key": key}, "bad key " + url.QueryEscape(key), "bad key " + redacted},
+		"secret in base64":      {map[string]string{"key": key}, "Basic " + base64.StdEncoding.EncodeToString([]byte("abcd:"+key)), hidden},
+		"short secret":          {map[string]string{"key": "ab"}, "bad key ab", hidden},
+		"declared value":        {map[string]string{"bucket": "backups-2024"}, "no bucket backups-2024", "no bucket backups-2024"},
+		"undeclared value":      {map[string]string{"old_key": "abcdefgh12"}, "bad abcdefgh12", "bad " + redacted},
+		"undeclared short word": {map[string]string{"old_mode": "role", "old_ttl": "60"}, "role after 60 s", "role after 60 s"},
+		"login in an address": {
+			map[string]string{"endpoint": "https://me:pa55word@s3.example.com/x"}, `Get "https://me:pa55word@s3.example.com/x": 403`,
+			`Get "https://s3.example.com": 403`,
+		},
+		"no address in the text": {map[string]string{"endpoint": "https://s3.example.com"}, "s3.example.com:443 refused", "s3.example.com:443 refused"},
+		"nothing configured":     {nil, "plain reason 503", "plain reason 503"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.Equal(t, test.want, OfConfig(fields, test.config).Text(test.text, hidden, 1000))
+		})
+	}
+}
+
+func TestCutKeepsTheRest(t *testing.T) {
+	secrets := OfConfig([]Field{{Key: "key", Secret: true}}, map[string]string{"key": "s3cr3tToken"})
+	require.Equal(t, "a\n  "+redacted+" https://example.com/path", secrets.Cut("a\n  s3cr3tToken https://example.com/path", hidden))
+	require.Equal(t, hidden, secrets.Cut("a S3CR3TTOKEN", hidden))
+	require.Equal(t, hidden, secrets.Cut(strings.Repeat("a", maxCheckedText+1), hidden))
+	require.Equal(t, "", secrets.Cut("", hidden))
+}
+
+func TestJoinCoversEveryConfiguration(t *testing.T) {
+	fields := []Field{{Key: "key", Secret: true}}
+	joined := Join(OfConfig(fields, map[string]string{"key": "abcd1234"}), OfConfig(fields, map[string]string{"key": "abcd1234efgh"}))
+	require.Equal(t, redacted+" "+redacted, joined.Text("abcd1234efgh abcd1234", hidden, 1000))
+	require.Equal(t, "abcde...", joined.Text("abcdefgh", hidden, 5))
+}

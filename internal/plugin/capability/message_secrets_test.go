@@ -180,3 +180,55 @@ func TestPluginErrorsHoldNoSecrets(t *testing.T) {
 		})
 	}
 }
+
+// A plugin can repeat a credential in the text of a result as well.
+func TestPluginResultMessagesHoldNoSecrets(t *testing.T) {
+	const wrapped = "-----BEGIN EC PRIVATE KEY-----\nAAAABBBBCCCC\nDDDD\n-----END EC PRIVATE KEY-----"
+	config := map[string]string{"zone_id": "zone_123", "api_token": messageSecret, "port": "8443"}
+
+	caller := newFakeCaller()
+	caller.results[protocol.MethodDeployPush] = protocol.DeployPushResult{
+		Message: "bound to zone_123 on port 8443 with " + messageSecret + " and " + wrapped + " (HTTP 200)",
+	}
+	message, err := NewDeploySource(deployHost(caller)).Push(t.Context(), "plugin:mycdn", config, deploy.Certificate{}, false)
+	require.NoError(t, err)
+	require.Equal(t, "bound to zone_123 on port "+redactedText+" with "+redactedText+" and "+redactedText+" (HTTP 200)",
+		message, "a value the form does not declare can be a secret")
+
+	caller.results[protocol.MethodDeployPush] = protocol.DeployPushResult{Message: `rejected {"key":"-----BEGIN PRIVATE KEY-----\nAAAA`}
+	message, err = NewDeploySource(deployHost(caller)).Push(t.Context(), "plugin:mycdn", config, deploy.Certificate{}, false)
+	require.NoError(t, err)
+	require.Equal(t, `rejected {"key":"`+redactedText, message)
+
+	caller.results[protocol.MethodProbeCheck] = protocol.ProbeCheckResult{Status: protocol.ProbeStatusDown, Message: "login " + messageSecret + " refused on port 22"}
+	outcome, err := NewProbeSource(probeHost(caller)).Probe(t.Context(), "plugin:tcp-banner", sitecheck.ProbeRequest{
+		Config: map[string]string{"port": "22", "password": messageSecret},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "login "+redactedText+" refused on port 22", outcome.Message)
+}
+
+// The name of a field that no form has can be anything.
+func TestPluginErrorFieldIsNoSecret(t *testing.T) {
+	caller := newFakeCaller()
+	for field, want := range map[string]string{"zone_id": "zone_id", "extra": "extra", messageSecret: redactedText} {
+		caller.errs[protocol.MethodDeployPush] = &protocol.Error{
+			Code: protocol.CodeInvalidConfig, Message: "is wrong", Data: map[string]any{"field": field, "hint": messageSecret},
+		}
+		_, err := NewDeploySource(deployHost(caller)).Push(t.Context(), "plugin:mycdn",
+			map[string]string{"api_token": messageSecret}, deploy.Certificate{}, false)
+		coded, ok := errors.AsType[*cosy.Error](err)
+		require.True(t, ok)
+		require.Equal(t, []string{want, "is wrong"}, coded.Params)
+	}
+}
+
+// The values a manifest sets for a way to sign in are public.
+func TestCredentialRedactorKeepsPublicValues(t *testing.T) {
+	form := &protocol.DNS01ProviderForm{
+		Fields:  []protocol.DNS01ProviderField{{Key: "TOKEN", Secret: true}, {Key: "TTL"}},
+		Methods: []protocol.DNS01ProviderMethod{{Name: "Role", Values: map[string]string{"MODE": "instance-role"}}},
+	}
+	redactor := credentialRedactor(form, map[string]string{"TOKEN": messageSecret, "TTL": "120", "MODE": "instance-role"})
+	require.Equal(t, "instance-role: ttl 120 with "+redactedText, redactor.text(nil, "instance-role: ttl 120 with "+messageSecret))
+}
