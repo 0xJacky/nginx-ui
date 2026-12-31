@@ -58,8 +58,9 @@ var (
 	// The following errors refuse a statement for the path or address it
 	// names, not for its directive, and say so. A path that cannot be
 	// resolved is refused with them as well. They name the path only for the
-	// file being written: the caller sent its content or, where Nginx UI
-	// derives it from a file on disk, may read and write that file.
+	// file being written. The caller sent its content, or Nginx UI derived it
+	// from the configuration on disk for a caller that may change it, such as
+	// the inherited log that inspection copies into a site.
 
 	// ErrConfigLogPathProtected refuses a log below a directory Nginx reads
 	// configuration or modules from.
