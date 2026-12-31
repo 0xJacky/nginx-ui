@@ -33,6 +33,8 @@ Certificates are requested with an ACME account. Without a choice, Nginx UI uses
 
 Changing the email or the CA directory registers a new account. Use **Register** in the edit form to register again.
 
+Stored EAB credentials belong to the CA they were entered for. When you change **CA Dir** to another CA, enter the credentials of the new CA, or clear both fields if it needs none. The change is refused otherwise. Changing only the email, and **Register**, keep using the stored credentials.
+
 ::: tip
 Test a new setup with the Let's Encrypt Staging directory. Failed attempts then do not count against the production rate limits.
 :::
