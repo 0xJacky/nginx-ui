@@ -8,7 +8,7 @@ import ngx from '@/api/ngx'
 import { NginxStatus } from '@/constants'
 import { logLevel } from '@/constants/config'
 import { useGlobalStore } from '@/pinia'
-import { getRestartErrorMessage, isRestartOutcomeUnknown, shouldShowRestartError } from './restartRecovery'
+import { getRestartErrorMessage, getRestartFailureMessage, isRestartOutcomeUnknown, shouldShowRestartError } from './restartRecovery'
 
 const restartPollInterval = 750
 const restartTimeout = 60_000
@@ -105,7 +105,7 @@ async function waitForRestart(operationId: string) {
       continue
 
     if (operation.state === 'failed') {
-      message.error(operation.message || $gettext('Failed to restart Nginx'))
+      message.error(await getRestartFailureMessage(operation) || $gettext('Failed to restart Nginx'))
       return
     }
 

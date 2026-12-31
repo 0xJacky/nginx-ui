@@ -2,7 +2,6 @@ package settings
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"reflect"
 	"runtime"
@@ -281,15 +280,7 @@ func buildNginxSettingsResponse() gin.H {
 	}
 
 	if settings.NginxSettings.RestartCmd == "" {
-		pidPath := nginx.GetPIDPath()
-		if daemon := nginx.GetSbinPath(); daemon != "" {
-			response["restart_cmd"] =
-				fmt.Sprintf("start-stop-daemon --start --quiet --pidfile %s --exec %s", pidPath, daemon)
-		} else {
-			response["restart_cmd"] =
-				fmt.Sprintf("start-stop-daemon --stop --quiet --oknodo --retry=TERM/30/KILL/5"+
-					" --pidfile %s && nginx", pidPath)
-		}
+		response["restart_cmd"] = nginx.DefaultRestartCommand()
 	}
 
 	return response

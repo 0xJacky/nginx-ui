@@ -47,6 +47,9 @@ type ControlOperation struct {
 	Message    string                `json:"message,omitempty"`
 	Level      int                   `json:"level"`
 	ExitCode   *int                  `json:"exit_code,omitempty"`
+	// Error is set for a failure the UI can translate; Message then holds the
+	// same text in English.
+	Error error `json:"error,omitempty"`
 }
 
 var ErrControlOperationRunning = errors.New("another nginx control operation is already running")
@@ -199,6 +202,10 @@ func restartContext(ctx context.Context) (stdOut string, stdErr error) {
 		return runner.Exec(ctx, name, args...)
 	}
 
+	if settings.NginxSettings.ControlMode() == settings.ControlModeLocal && !hasStartStopDaemon() {
+		return restartWithoutStartStopDaemon(ctx)
+	}
+
 	pidPath := GetPIDPath()
 	daemon := GetSbinPath()
 
@@ -305,6 +312,9 @@ func finishRestart(operationID string, executor ControlFunc) {
 		lastControlOperation.Message = message
 		lastControlOperation.Level = level
 		lastControlOperation.ExitCode = exitCode
+		if errors.Is(stdErr, ErrRestartCmdRequired) {
+			lastControlOperation.Error = stdErr
+		}
 	}
 	resultMutex.Unlock()
 
@@ -435,19 +445,8 @@ func isProcessRunning(pidPath string) bool {
 	}
 
 	// Read PID from file
-	pidBytes, err := os.ReadFile(pidPath)
-	if err != nil {
-		return false
-	}
-
-	pidStr := strings.TrimSpace(string(pidBytes))
-	pid, err := strconv.Atoi(pidStr)
-	if err != nil {
-		return false
-	}
-
-	// Check that pid is within int32 and positive bounds
-	if pid <= 0 || pid > math.MaxInt32 {
+	pid := readPID(pidPath)
+	if pid == 0 {
 		return false
 	}
 
@@ -462,4 +461,18 @@ func isProcessRunning(pidPath string) bool {
 	}
 
 	return false
+}
+
+// readPID returns the process ID stored in pidPath, or 0 when the file does not
+// hold a valid one.
+func readPID(pidPath string) int {
+	pidBytes, err := os.ReadFile(pidPath)
+	if err != nil {
+		return 0
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(pidBytes)))
+	if err != nil || pid <= 0 || pid > math.MaxInt32 {
+		return 0
+	}
+	return pid
 }

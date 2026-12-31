@@ -100,7 +100,8 @@ Nginx UI 会显示 Nginx 的输出，其中带有 `[emerg]` 的一行会指出�
 | `cannot load certificate` | 文件不存在或无法读取，请检查站点的证书 |
 | `host not found in upstream` | Nginx 无法解析代理目标的名称，请检查名称和服务器的 DNS，或使用上游组[在运行时解析](./upstreams#servers-with-a-domain-name) |
 | `Permission denied` | Nginx UI 的运行权限不足。安装脚本会让它以 `root` 运行 |
-| 找不到 `start-stop-daemon` | 系统中没有该程序，请设置 [`RestartCmd`](./config-nginx#restartcmd) |
+| 找不到 `start-stop-daemon` | [`RestartCmd`](./config-nginx#restartcmd) 调用了系统中没有的程序。如果 Nginx 由 systemd 管理，请删除此选项，或将其设为 `systemctl restart nginx` |
+| 在此系统上找不到重启 Nginx 的默认方式 | 系统中没有 `start-stop-daemon`，且当前的 Nginx 不是由 systemd 单元启动的。请设置 [`RestartCmd`](./config-nginx#restartcmd)，或停止 Nginx 后用 `systemctl start nginx` 启动 |
 | Nginx 正在运行，但 **控制 Nginx** 显示 **已停止** | PID 文件不正确，请设置 [`PIDPath`](./config-nginx#pidpath) |
 | 在 Nginx UI 中重启后，`systemctl status nginx` 显示 Nginx 已停止 | 请将 `RestartCmd` 设为 `systemctl restart nginx` |
 

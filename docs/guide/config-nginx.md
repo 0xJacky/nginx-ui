@@ -115,8 +115,20 @@ Then it starts Nginx with:
 start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 ```
 
-If it does not find the Nginx executable, it runs `nginx` instead. On a system without `start-stop-daemon`, such as macOS
-or Windows, a restart fails until you set this option.
+If it does not find the Nginx executable, it runs `nginx` instead.
+
+Systems such as AlmaLinux, Rocky Linux, RHEL and Fedora do not have `start-stop-daemon`. There, Nginx UI tests the
+configuration and then restarts the systemd unit of Nginx with `systemctl restart`, if all of these are true:
+
+- systemd runs the system.
+- The unit starts the Nginx executable that Nginx UI uses, see [`SbinPath`](#sbinpath).
+- Nginx is stopped, or this unit started the running Nginx.
+
+A running Nginx can belong to a unit with any name. For a stopped Nginx, only `nginx.service` is used. Nginx UI needs the
+right to restart the unit, so run it as `root`.
+
+In all other cases without `start-stop-daemon`, for example on macOS and Windows, a restart fails and leaves Nginx as it
+is until you set this option. **Preference** > **Nginx** then shows **Not set** for the restart command.
 
 In the official Docker image, an empty value means `nginx -s stop`: the process supervisor of the image starts Nginx again.
 Do not set a command that starts Nginx itself there.

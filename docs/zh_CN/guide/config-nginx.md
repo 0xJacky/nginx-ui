@@ -106,7 +106,17 @@ start-stop-daemon --stop --quiet --oknodo --retry=TERM/30/KILL/5 --pidfile $PID
 start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 ```
 
-如果找不到 Nginx 可执行文件，则改为执行 `nginx`。在没有 `start-stop-daemon` 的系统（例如 macOS 和 Windows）上，必须设置此选项才能重启 Nginx。
+如果找不到 Nginx 可执行文件，则改为执行 `nginx`。
+
+AlmaLinux、Rocky Linux、RHEL 和 Fedora 等系统没有 `start-stop-daemon`。在这些系统上，如果同时满足以下条件，Nginx UI 会先测试配置，再用 `systemctl restart` 重启 Nginx 的 systemd 单元：
+
+- 系统由 systemd 运行。
+- 该单元启动的正是 Nginx UI 使用的 Nginx 可执行文件，参见 [`SbinPath`](#sbinpath)。
+- Nginx 已停止，或正在运行的 Nginx 由该单元启动。
+
+正在运行的 Nginx 可以属于任意名称的单元；Nginx 已停止时，只使用 `nginx.service`。Nginx UI 需要有重启该单元的权限，因此请以 `root` 运行。
+
+在没有 `start-stop-daemon` 的其他情况下（例如 macOS 和 Windows），重启会失败，Nginx 保持原状，直到您设置此选项。此时 **偏好设置** > **Nginx** 中的重启命令显示为 **未设置**。
 
 在官方 Docker 镜像中，此选项为空时等同于 `nginx -s stop`：镜像内的进程管理器会重新启动 Nginx。请勿在那里设置会自行启动 Nginx 的命令。
 

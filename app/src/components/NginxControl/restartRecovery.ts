@@ -1,3 +1,6 @@
+import type { NginxControlOperation } from '@/api/ngx'
+import { translateError } from '@/lib/http/error'
+
 interface RestartErrorResponse {
   status?: number
   data?: {
@@ -28,4 +31,9 @@ export function getRestartErrorMessage(error: unknown): string | undefined {
 export function shouldShowRestartError(error: unknown): boolean {
   const restartError = error as RestartError
   return restartError?.isAxiosError === true || restartError?.response?.status !== undefined
+}
+
+/** Text of a restart that ran and failed: translated when the server sent an error code. */
+export async function getRestartFailureMessage(operation: NginxControlOperation): Promise<string | undefined> {
+  return operation.error ? translateError(operation.error) : operation.message
 }
