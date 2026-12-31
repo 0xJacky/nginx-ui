@@ -108,7 +108,8 @@ applies to sites, streams and included files.
 | Lua that runs when Nginx starts | `init_by_lua*`, `lua_package_path`, `lua_package_cpath` |
 | Commands of the RTMP module | `exec`, `exec_*` |
 | OpenSSL engines | `ssl_engine`, keys that start with `engine:` |
-| Files Nginx writes outside its log, cache and temp directories | `access_log /etc/cron.d/job` |
+| Files Nginx writes outside its log, cache and temp directories | `access_log /etc/cron.d/job`, `access_log /etc/nginx/logs/site.log` |
+| Files from other places | An `include` outside the Nginx configuration directory and a few system directories such as `/etc/letsencrypt`, a `load_module` outside the modules directory |
 | More rights for Nginx | `master_process off`, a worker group such as `docker` or `sudo` |
 | Control sockets of container runtimes | `proxy_pass http://unix:/var/run/docker.sock:/` |
 
@@ -130,12 +131,34 @@ server to whoever wrote them.
 - [Access tokens](./cli) and [MCP](./mcp) cannot save them.
 - `user root` is always refused.
 
+### Log paths {#log-paths}
+
+`access_log` and `error_log` are not restricted themselves, only some paths are.
+Use an absolute path in the Nginx log directory, usually `/var/log/nginx/`.
+Subdirectories work too, but create them first, because Nginx does not:
+
+```nginx
+access_log /var/log/nginx/example.com/access.log;
+```
+
+- The Nginx configuration directory is protected, for example
+  `/etc/nginx/logs/site.log`. A relative path such as `logs/site.log` also ends
+  there when the prefix of Nginx is `/etc/nginx`. `LogDirWhiteList` does not
+  change this.
+- For a log directory elsewhere, such as `/data/logs`, an administrator can add
+  it to [`LogDirWhiteList`](./config-nginx#logdirwhitelist).
+
+In the editors, an administrator sees the confirmation described above instead
+of a message about the path.
+
 ## Troubleshooting
 
 | Message | Cause and solution |
 | --- | --- |
 | **File name is not allowed** | The name does not match the table above. Add `.conf`. |
 | **Included path is not a regular file** | An `include` matches a folder or a device. Make the pattern more precise. |
+| **The log path of … is in a protected location or cannot be checked** | See [Log paths](#log-paths). If the path is already in the log directory, check that Nginx UI can reach the server or container that runs Nginx. |
+| **The log path of … in the included file … is not allowed** | The path is in the named file. Open that file and change it as described in [Log paths](#log-paths). |
 | **File exists** | A file with this name already exists. Open it, or choose another name. |
 
 ## Related

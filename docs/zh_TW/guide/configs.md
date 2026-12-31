@@ -81,7 +81,8 @@ Nginx UI 會寫入檔案，測試整個 Nginx 設定並重新載入 Nginx。如�
 | Nginx 啟動時執行的 Lua | `init_by_lua*`、`lua_package_path`、`lua_package_cpath` |
 | RTMP 模組的指令 | `exec`、`exec_*` |
 | OpenSSL 引擎 | `ssl_engine`、以 `engine:` 開頭的金鑰 |
-| 讓 Nginx 在日誌、快取和暫存目錄之外寫入檔案 | `access_log /etc/cron.d/job` |
+| 讓 Nginx 在日誌、快取和暫存目錄之外寫入檔案 | `access_log /etc/cron.d/job`、`access_log /etc/nginx/logs/site.log` |
+| 來自其他位置的檔案 | Nginx 設定目錄和 `/etc/letsencrypt` 等少數系統目錄之外的 `include`、模組目錄之外的 `load_module` |
 | 提高 Nginx 的權限 | `master_process off`、`docker` 或 `sudo` 等 worker 使用者群組 |
 | 容器執行環境的控制通訊端 | `proxy_pass http://unix:/var/run/docker.sock:/` |
 
@@ -99,12 +100,27 @@ Nginx UI 會寫入檔案，測試整個 Nginx 設定並重新載入 Nginx。如�
 - [存取權杖](./cli)和 [MCP](./mcp) 不能儲存這些指令。
 - `user root` 一律會被拒絕。
 
+### 日誌路徑 {#log-paths}
+
+`access_log` 和 `error_log` 本身不受限制，受限的只是某些路徑。請使用 Nginx 日誌目錄下的絕對路徑，該目錄通常是 `/var/log/nginx/`。子目錄也可以，但需要先建立，因為 Nginx 不會自動建立：
+
+```nginx
+access_log /var/log/nginx/example.com/access.log;
+```
+
+- Nginx 設定目錄受保護，例如 `/etc/nginx/logs/site.log`。當 Nginx 的 prefix 是 `/etc/nginx` 時，`logs/site.log` 這樣的相對路徑也會落在該目錄中。`LogDirWhiteList` 不會改變這一點。
+- 如果日誌目錄在其他位置，例如 `/data/logs`，管理員可以把它加入 [`LogDirWhiteList`](./config-nginx#logdirwhitelist)。
+
+在編輯器中，管理員看到的是上文所述的確認對話框，而不是關於路徑的訊息。
+
 ## 疑難排解 {#troubleshooting}
 
 | 訊息 | 原因和解決方法 |
 | --- | --- |
 | **檔案名稱不允許** | 名稱不符合上表的規則。請加上 `.conf`。 |
 | **包含的路徑不是一般檔案** | 某個 `include` 匹配到了資料夾或裝置。請使用更精確的匹配模式。 |
+| **… 的記錄檔路徑位於受保護的位置，或者無法檢查** | 參見[日誌路徑](#log-paths)。如果路徑已經在日誌目錄中，請檢查 Nginx UI 能否連線到執行 Nginx 的伺服器或容器。 |
+| **包含的檔案 … 中 … 的記錄檔路徑不被允許** | 該路徑寫在訊息提到的檔案裡。請開啟該檔案，按[日誌路徑](#log-paths)中的說明修改。 |
 | **檔案已存在** | 已有同名檔案。請開啟它，或者換一個名稱。 |
 
 ## 相關內容 {#related}

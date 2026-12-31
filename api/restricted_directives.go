@@ -47,8 +47,8 @@ func RecordRestrictedDirectiveSave(c *gin.Context, path string, content string, 
 // confirmation dialog, with every restricted statement the save would enable
 // and the files holding them. An account with no second factor to step up
 // with gets ErrConfigRestrictedDirectiveNeedsTwoFactor instead. A cluster
-// node and a service token keep the plain ErrConfigDirectiveNotAllowed
-// rejection they had before.
+// node and a service token keep the plain validation error, which names the
+// path when that is what was refused.
 func RespondRestrictedDirectiveError(c *gin.Context, path string, content string, err error) bool {
 	var restricted *config.RestrictedDirectiveError
 	if !errors.As(err, &restricted) {

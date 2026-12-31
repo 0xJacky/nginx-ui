@@ -55,4 +55,32 @@ var (
 	// master process opens such files as root, so only a request that passed
 	// the two-factor step-up may place them anywhere else.
 	ErrConfigWritePathNotAllowed = e.New(40030, "nginx directive {0} writes outside the nginx log and temp directories: {1}")
+	// The following errors refuse a statement for the path or address it
+	// names, not for its directive, and say so. A path that cannot be
+	// resolved is refused with them as well. They name the path only for the
+	// file being written. The caller sent its content, or Nginx UI derived it
+	// from the configuration on disk for a caller that may change it, such as
+	// the inherited log that inspection copies into a site.
+
+	// ErrConfigLogPathProtected refuses a log below a directory Nginx reads
+	// configuration or modules from.
+	ErrConfigLogPathProtected = e.New(40031, "the log path of {0} is in a protected location or cannot be checked: {1}. Use an absolute path in the Nginx log directory, usually /var/log/nginx/")
+	// ErrConfigWritePathProtected is ErrConfigLogPathProtected for the other
+	// files and directories Nginx writes, such as a cache.
+	ErrConfigWritePathProtected = e.New(40032, "the path of {0} is in a protected location or cannot be checked: {1}. Use an absolute path in an Nginx log, cache or temp directory")
+	// ErrConfigIncludePathNotTrusted refuses an include that can read files
+	// outside the configuration directory and the trusted system directories.
+	ErrConfigIncludePathNotTrusted = e.New(40033, "the path of {0} is outside the trusted directories or cannot be checked: {1}. Use a path in the Nginx configuration directory")
+	// ErrConfigModulePathNotTrusted refuses a load_module of a file that is
+	// not installed in the modules directory.
+	ErrConfigModulePathNotTrusted = e.New(40034, "{0} does not name an installed Nginx module, or its path cannot be checked: {1}. Use a module in the Nginx modules directory")
+	// ErrConfigContainerSocketNotAllowed refuses an upstream address that is
+	// a container runtime's control socket.
+	ErrConfigContainerSocketNotAllowed = e.New(40035, "{0} connects to the control socket of a container runtime, which gives control over the server")
+	// ErrIncludedLogPathNotAllowed and ErrIncludedPathNotAllowed are the
+	// errors above, and ErrConfigWritePathNotAllowed, for a statement of an
+	// included file. They leave out the path, which the caller may not be
+	// able to read.
+	ErrIncludedLogPathNotAllowed = e.New(40036, "the log path of {1} in the included file {0} is not allowed. Use an absolute path in the Nginx log directory, usually /var/log/nginx/")
+	ErrIncludedPathNotAllowed    = e.New(40037, "the path or address of {1} in the included file {0} is not allowed. Change it in that file")
 )

@@ -107,6 +107,10 @@ describe('saving restricted directives', () => {
     for (const error of [
       rejection(40022, 'site'),
       rejection(50001),
+      rejection(40017),
+      // Refused for its path: no confirmation without the server asking.
+      rejection(40031),
+      rejection(40036),
       new Error('offline'),
       undefined,
     ]) {

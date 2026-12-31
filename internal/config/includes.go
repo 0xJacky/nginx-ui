@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -255,15 +256,40 @@ func (validator *configIncludeValidator) includedDirectiveError(path string, err
 	if !ok || len(cErr.Params) == 0 {
 		return err
 	}
-	// A write path outside nginx's log and temp directories is reported
-	// like any other restricted directive of an included file, by directive
-	// only, so the error never echoes what a file outside the config
-	// directory holds.
-	if !isCosyErrorCode(cErr, ErrConfigDirectiveNotAllowed) && !isCosyErrorCode(cErr, ErrConfigWritePathNotAllowed) {
+	directive := cErr.Params[0]
+	included := includedRejection(cErr, directive)
+	if included == nil {
 		return err
 	}
 
-	return cosy.WrapErrorWithParams(ErrIncludedDirectiveNotAllowed, validator.includedFileName(path), cErr.Params[0])
+	return cosy.WrapErrorWithParams(included, validator.includedFileName(path), directive)
+}
+
+// pathRejections are the errors of a statement refused for the path or
+// address it names.
+var pathRejections = []error{
+	ErrConfigWritePathNotAllowed,
+	ErrConfigLogPathProtected,
+	ErrConfigWritePathProtected,
+	ErrConfigIncludePathNotTrusted,
+	ErrConfigModulePathNotTrusted,
+	ErrConfigContainerSocketNotAllowed,
+}
+
+// includedRejection returns the error that reports got for an included file,
+// or nil when got is no rejection of a directive. It takes the file and the
+// directive only, so the error never echoes a path the included file holds.
+func includedRejection(got *cosy.Error, directive string) error {
+	if isCosyErrorCode(got, ErrConfigDirectiveNotAllowed) {
+		return ErrIncludedDirectiveNotAllowed
+	}
+	if !slices.ContainsFunc(pathRejections, func(want error) bool { return isCosyErrorCode(got, want) }) {
+		return nil
+	}
+	if writesNginxLog(directive) {
+		return ErrIncludedLogPathNotAllowed
+	}
+	return ErrIncludedPathNotAllowed
 }
 
 // isCosyErrorCode reports whether got is the cosy error want.

@@ -81,7 +81,8 @@ Nginx UI 会写入文件，测试整个 Nginx 配置并重载 Nginx。如果测�
 | Nginx 启动时运行的 Lua | `init_by_lua*`、`lua_package_path`、`lua_package_cpath` |
 | RTMP 模块的命令 | `exec`、`exec_*` |
 | OpenSSL 引擎 | `ssl_engine`、以 `engine:` 开头的密钥 |
-| 让 Nginx 在日志、缓存和临时目录之外写入文件 | `access_log /etc/cron.d/job` |
+| 让 Nginx 在日志、缓存和临时目录之外写入文件 | `access_log /etc/cron.d/job`、`access_log /etc/nginx/logs/site.log` |
+| 来自其他位置的文件 | Nginx 配置目录和 `/etc/letsencrypt` 等少数系统目录之外的 `include`、模块目录之外的 `load_module` |
 | 提高 Nginx 的权限 | `master_process off`、`docker` 或 `sudo` 等 worker 用户组 |
 | 容器运行时的控制套接字 | `proxy_pass http://unix:/var/run/docker.sock:/` |
 
@@ -99,12 +100,27 @@ Nginx UI 会写入文件，测试整个 Nginx 配置并重载 Nginx。如果测�
 - [访问令牌](./cli)和 [MCP](./mcp) 不能保存这些指令。
 - `user root` 始终会被拒绝。
 
+### 日志路径 {#log-paths}
+
+`access_log` 和 `error_log` 本身不受限制，受限的只是某些路径。请使用 Nginx 日志目录下的绝对路径，该目录通常是 `/var/log/nginx/`。子目录也可以，但需要先创建，因为 Nginx 不会自动创建：
+
+```nginx
+access_log /var/log/nginx/example.com/access.log;
+```
+
+- Nginx 配置目录受保护，例如 `/etc/nginx/logs/site.log`。当 Nginx 的 prefix 是 `/etc/nginx` 时，`logs/site.log` 这样的相对路径也会落在该目录中。`LogDirWhiteList` 不会改变这一点。
+- 如果日志目录在其他位置，例如 `/data/logs`，管理员可以把它加入 [`LogDirWhiteList`](./config-nginx#logdirwhitelist)。
+
+在编辑器中，管理员看到的是上文所述的确认对话框，而不是关于路径的消息。
+
 ## 故障排查 {#troubleshooting}
 
 | 消息 | 原因和解决方法 |
 | --- | --- |
 | **文件名不允许** | 名称不符合上表的规则。请加上 `.conf`。 |
 | **包含的路径不是普通文件** | 某个 `include` 匹配到了文件夹或设备。请使用更精确的匹配模式。 |
+| **… 的日志路径位于受保护的位置，或者无法检查** | 参见[日志路径](#log-paths)。如果路径已经在日志目录中，请检查 Nginx UI 能否连接到运行 Nginx 的服务器或容器。 |
+| **包含的文件 … 中 … 的日志路径不被允许** | 该路径写在消息提到的文件里。请打开该文件，按[日志路径](#log-paths)中的说明修改。 |
 | **文件已存在** | 已有同名文件。请打开它，或者换一个名称。 |
 
 ## 相关内容 {#related}

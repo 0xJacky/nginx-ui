@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	internalconfig "github.com/0xJacky/Nginx-UI/internal/config"
@@ -53,6 +55,20 @@ func requireMCPCosyError(t *testing.T, err error, want error) {
 	}
 }
 
+// requireMCPPathError checks that a tool refused a statement for its path and
+// says so: the text names the directive and the path.
+func requireMCPPathError(t *testing.T, err error, want error, directive, path string) {
+	t.Helper()
+	requireMCPCosyError(t, err, want)
+	got, _ := errors.AsType[*cosy.Error](err)
+	if !slices.Equal(got.Params, []string{directive, path}) {
+		t.Fatalf("expected params [%q %q], got %q", directive, path, got.Params)
+	}
+	if text := err.Error(); !strings.Contains(text, directive) || !strings.Contains(text, path) || !strings.Contains(text, "path") {
+		t.Fatalf("the message must name the directive and the path, got %q", text)
+	}
+}
+
 // An mcp:write token can never pass the step-up, so it must not load a file
 // from outside the modules directory, nor stage one inside it.
 func TestMCPConfigToolsRejectLoadModuleOutsideModulesDir(t *testing.T) {
@@ -68,26 +84,27 @@ func TestMCPConfigToolsRejectLoadModuleOutsideModulesDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for name, content := range map[string]string{
-		"reported path":    "load_module /etc/nginx/staged/0000000001;\nevents {}\n",
-		"staged file":      "load_module " + staged + ";\nevents {}\n",
-		"dotdot escape":    "load_module modules/../staged/0000000001;\nevents {}\n",
-		"temp path staged": "http { client_body_temp_path " + modulesDir + "; }\n",
-		"access log":       "http { access_log " + modulesDir + "/x.so; }\n",
+	for name, tc := range map[string]struct {
+		directive, path string
+		want            error
+	}{
+		"reported path":    {"load_module", "/etc/nginx/staged/0000000001", internalconfig.ErrConfigModulePathNotTrusted},
+		"staged file":      {"load_module", staged, internalconfig.ErrConfigModulePathNotTrusted},
+		"dotdot escape":    {"load_module", "modules/../staged/0000000001", internalconfig.ErrConfigModulePathNotTrusted},
+		"temp path staged": {"client_body_temp_path", modulesDir, internalconfig.ErrConfigWritePathProtected},
+		"access log":       {"access_log", modulesDir + "/x.so", internalconfig.ErrConfigLogPathProtected},
 	} {
 		t.Run(name, func(t *testing.T) {
-			wantParam := "load_module"
-			if name == "temp path staged" {
-				wantParam = "client_body_temp_path"
-			} else if name == "access log" {
-				wantParam = "access_log"
+			content := tc.directive + " " + tc.path + ";\nevents {}\n"
+			if tc.directive != "load_module" {
+				content = "http { " + tc.directive + " " + tc.path + "; }\n"
 			}
-			requireMCPRestrictedDirectiveError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
+			requireMCPPathError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
 				"name": "app.conf", "content": content,
-			}), wantParam)
-			requireMCPRestrictedDirectiveError(t, callMCPTool(handleNginxConfigModify, map[string]any{
+			}), tc.want, tc.directive, tc.path)
+			requireMCPPathError(t, callMCPTool(handleNginxConfigModify, map[string]any{
 				"relative_path": "nginx.conf", "content": content,
-			}), wantParam)
+			}), tc.want, tc.directive, tc.path)
 		})
 	}
 }
@@ -186,14 +203,19 @@ func TestMCPConfigToolsKeepLoadingInstalledModules(t *testing.T) {
 func TestMCPConfigToolsRejectNginxWritesIntoConfigDir(t *testing.T) {
 	confDir, _ := setupMCPModulesLayout(t)
 	logs := t.TempDir()
-	for content, param := range map[string]string{
-		"http { log_format stage 'load_module $request_body_file;'; server { client_body_in_file_only on; access_log " +
-			filepath.Join(confDir, "modules-enabled", "zz-stage.conf") + " stage; } }\n": "access_log",
-		"include " + filepath.Join(logs, "stage*.conf") + ";\nevents {}\n": "include",
+	target := filepath.Join(confDir, "modules-enabled", "zz-stage.conf")
+	pattern := filepath.Join(logs, "stage*.conf")
+	for _, tc := range []struct {
+		content, directive, path string
+		want                     error
+	}{
+		{"http { log_format stage 'load_module $request_body_file;'; server { client_body_in_file_only on; access_log " + target + " stage; } }\n",
+			"access_log", target, internalconfig.ErrConfigLogPathProtected},
+		{"include " + pattern + ";\nevents {}\n", "include", pattern, internalconfig.ErrConfigIncludePathNotTrusted},
 	} {
-		requireMCPRestrictedDirectiveError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
-			"name": "app.conf", "content": content,
-		}), param)
+		requireMCPPathError(t, callMCPTool(handleNginxConfigAdd, map[string]any{
+			"name": "app.conf", "content": tc.content,
+		}), tc.want, tc.directive, tc.path)
 	}
 }
 
