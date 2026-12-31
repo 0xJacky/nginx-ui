@@ -1,4 +1,4 @@
-package notification
+package redact
 
 import (
 	"encoding/json"
@@ -45,7 +45,7 @@ func addressSecrets(value string) []string {
 		default:
 			secrets = append(secrets, addressHosts(address)...)
 			// The start of a token like "S3cret://x" is no scheme.
-			if isKeyLike(scheme) && strings.ContainsFunc(scheme, func(r rune) bool { return unicode.IsDigit(r) || unicode.IsUpper(r) }) {
+			if IsKeyLike(scheme) && strings.ContainsFunc(scheme, func(r rune) bool { return unicode.IsDigit(r) || unicode.IsUpper(r) }) {
 				secrets = append(secrets, scheme)
 			}
 		}
@@ -59,7 +59,7 @@ func addressSecrets(value string) []string {
 		_, rest := cutAuthority(address)
 		addKeys := func(text, separators string) {
 			for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return strings.ContainsRune(separators, r) }) {
-				if isKeyLike(part) {
+				if IsKeyLike(part) {
 					secrets = append(secrets, writtenForms(part)...)
 				}
 			}
@@ -233,7 +233,7 @@ func credentialSecrets(user, password string, isCertain bool) []string {
 		writtenForms(user+":"+password), writtenForms(password),
 		credentialPieces(password, isCertain), credentialPieces(user, false),
 	)
-	if isKeyLike(user) {
+	if IsKeyLike(user) {
 		secrets = append(secrets, writtenForms(user)...)
 	}
 	return secrets
@@ -248,7 +248,7 @@ func credentialPieces(credential string, withWords bool) []string {
 	for piece := range strings.FieldsFuncSeq(credential, func(r rune) bool {
 		return unicode.IsSpace(r) || strings.ContainsRune(`:/?#@&=;,\`, r)
 	}) {
-		if isKeyLike(piece) || withWords && len(piece) >= minReplacedSecret {
+		if IsKeyLike(piece) || withWords && len(piece) >= minReplacedSecret {
 			pieces = append(pieces, writtenForms(piece)...)
 		}
 	}
