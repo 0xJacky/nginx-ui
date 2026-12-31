@@ -69,4 +69,6 @@ export default {
   50078: () => $gettext('The database of Nginx UI holds no copy of the certificate, so it cannot be revoked'),
   50079: () => $gettext('The renewal stopped because of an internal error, see the log of Nginx UI'),
   50080: () => $gettext('Sending the certificate to the nodes stopped because of an internal error, see the log of Nginx UI'),
+  40001: () => $gettext('Enter the EAB credentials again, or clear both of them, to use a different CA directory'),
+  40901: () => $gettext('The ACME user was changed while it was being registered, so the new account was not saved; try again'),
 }

@@ -1,6 +1,10 @@
 package cert
 
-import "github.com/uozi-tech/cosy"
+import (
+	"net/http"
+
+	"github.com/uozi-tech/cosy"
+)
 
 var (
 	e                                    = cosy.NewErrorScope("cert")
@@ -76,6 +80,8 @@ var (
 	ErrNoCertificateToRevoke      = e.New(50078, "the database of Nginx UI holds no copy of the certificate, so it cannot be revoked")
 	ErrRenewalInterrupted         = e.New(50079, "the renewal stopped because of an internal error, see the log of Nginx UI")
 	ErrCertificateSyncInterrupted = e.New(50080, "sending the certificate to the nodes stopped because of an internal error, see the log of Nginx UI")
+	ErrEABCredentialsRequired     = cosy.WithHTTPStatus(e.New(40001, "Enter the EAB credentials again, or clear both of them, to use a different CA directory"), http.StatusBadRequest)
+	ErrACMEUserChanged            = cosy.WithHTTPStatus(e.New(40901, "The ACME user was changed while it was being registered, so the new account was not saved; try again"), http.StatusConflict)
 )
 
 func NewInvalidKeyTypeError(keyType string) error {

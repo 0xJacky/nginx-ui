@@ -67,9 +67,10 @@ func InitAcmeUserRouter(r *gin.RouterGroup) {
 	r.GET("acme_users/:id/eab", middleware.RequireInteractiveUser(), middleware.RequireSecureSession(), RevealAcmeUserEAB)
 	o := r.Group("", middleware.RequireSecureSession())
 	{
-		o.POST("acme_users", CreateAcmeUser)
-		o.POST("acme_users/:id", ModifyAcmeUser)
-		// Registration creates an account on the upstream CA.
+		// Adding, changing and registering a user send requests to its CA, so
+		// they stay closed in demo mode.
+		o.POST("acme_users", middleware.RejectInDemo(), CreateAcmeUser)
+		o.POST("acme_users/:id", middleware.RejectInDemo(), ModifyAcmeUser)
 		o.POST("acme_users/:id/register", middleware.RejectInDemo(), RegisterAcmeUser)
 		o.DELETE("acme_users/:id", DestroyAcmeUser)
 		o.PATCH("acme_users/:id", RecoverAcmeUser)
