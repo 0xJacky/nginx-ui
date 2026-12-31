@@ -206,7 +206,12 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 		switch {
 		case slices.Contains(templateNotifierFields, key):
 		case isCredential:
-			secrets = append(secrets, partSecrets(value, true)...)
+			parts := partSecrets(value, true)
+			if name, domain, ok := strings.Cut(value, "@"); ok && key == "username" && name != "" && domainName.MatchString(domain) {
+				// The domain of an email address is often a part of the server name.
+				parts = slices.DeleteFunc(parts, func(part string) bool { return part == domain })
+			}
+			secrets = append(secrets, parts...)
 		default:
 			// The words of a text are no keys, but it can hold one.
 			secrets = append(secrets, partSecrets(value, false)...)
@@ -462,8 +467,10 @@ func decodedViews(text string) []string {
 		if decoded := decodeBase64Words(text); decoded != "" {
 			views = append(views, strings.ToLower(decoded))
 		}
-		next := html.UnescapeString(unescapePercent(unescapeBackslash(text)))
-		if next == text {
+		next := unescapePercent(unescapeBackslash(text))
+		// HTML decoding also changes a secret like "a&regb".
+		views = append(views, strings.ToLower(next))
+		if next = html.UnescapeString(next); next == text {
 			break
 		}
 		text = next

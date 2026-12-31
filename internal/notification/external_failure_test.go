@@ -479,6 +479,13 @@ func TestFailureReason(t *testing.T) {
 			pluginType, map[string]string{"region": "text", "endpoint": "Connection to {{title}} lost"},
 			"connection refused: context deadline exceeded", "connection refused: context deadline exceeded",
 		},
+		"email address as user name": {
+			"email", map[string]string{"host": "smtp.example.com", "username": "me@example.com", "password": "hunter22"},
+			"dial tcp: lookup smtp.example.com: i/o timeout", "dial tcp: lookup smtp.example.com: i/o timeout",
+		},
+		"secret like an HTML entity": {
+			"gotify", map[string]string{"token": "rock&regret"}, `{"token":"rock\u0026regret"}`, hiddenFailureReason,
+		},
 		"short user name": {
 			"email", map[string]string{"username": "tim", "password": "hunter22"},
 			"dial tcp 10.0.0.1:587: i/o timeout", "dial tcp 10.0.0.1:587: i/o timeout",

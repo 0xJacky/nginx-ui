@@ -204,18 +204,20 @@ func userInfoSecrets(address string) []string {
 	// The last "@" is behind the authority. Either the user information holds
 	// one of "/?#", or the "@" belongs to the path or the query. In doubt it is
 	// user information, but the words of a path do not count then.
-	host := authority[strings.LastIndex(authority, "@")+1:]
-	name, _, _ := strings.Cut(host, ":")
-	isHost := failureHost.MatchString(host) && (isHostName(name) || strings.Contains(full[:at], "?"))
+	behind := rest[:at-len(authority)]
+	name, _, _ := strings.Cut(authority, ":")
+	// Behind an "@" in the authority is more of the password, not a host. A name
+	// like "gotify" is a host only when a query follows its path.
+	isHost := failureHost.MatchString(authority) &&
+		(isHostName(name) || strings.HasPrefix(behind, "/") && strings.Contains(behind, "?"))
 	user, password, _ := strings.Cut(full[:at], ":")
 	if isHost && len(password) < minReplacedSecret {
 		// More likely a part of the query than a password.
 		user, password = full[:at], ""
 	}
-	if isHost && isHostName(name) && host == authority {
+	if isHost && isHostName(name) {
 		// The host and the port are no pieces, since they tell what failed.
-		return slices.Concat(secrets, writtenForms(full[:at]), writtenForms(password),
-			credentialPieces(rest[:at-len(authority)], false))
+		return slices.Concat(secrets, writtenForms(full[:at]), writtenForms(password), credentialPieces(behind, false))
 	}
 	return append(secrets, credentialSecrets(user, password, !isHost)...)
 }
