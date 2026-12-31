@@ -112,6 +112,48 @@ server {
 	}
 }
 
+func TestNamedUpstreamKeepsProbeSchemeWithVariables(t *testing.T) {
+	tests := []struct {
+		name string
+		pass string
+		want string
+	}{
+		{name: "variable right after the name", pass: "proxy_pass https://secure_backend$request_uri", want: "https"},
+		{name: "variable in the path", pass: "proxy_pass https://secure_backend/api/$1", want: "https"},
+		{name: "name in another case", pass: "proxy_pass https://Secure_Backend$request_uri", want: "https"},
+		{name: "grpcs", pass: "grpc_pass grpcs://secure_backend$request_uri", want: "grpcs"},
+		{name: "plain http", pass: "proxy_pass http://secure_backend$request_uri", want: "http"},
+		{name: "braces around the variable", pass: "proxy_pass https://secure_backend${request_uri}", want: "https"},
+		{name: "variable that continues the name", pass: "proxy_pass https://secure_backend$suffix", want: ""},
+		{name: "variable named like a URI variable", pass: "proxy_pass https://secure_backend$uri_suffix", want: ""},
+		{name: "port", pass: "proxy_pass https://secure_backend:8443$request_uri", want: ""},
+		{name: "variable as the host", pass: "proxy_pass https://$host$request_uri", want: ""},
+		{name: "host of another server", pass: "proxy_pass https://external.example.com$request_uri", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ParseProxyTargetsAndUpstreamsFromRawContent(fmt.Sprintf(`upstream secure_backend {
+    server 127.0.0.1:9000;
+}
+server {
+    location / {
+        %s;
+    }
+}`, tt.pass))
+			if len(result.ProxyTargets) != 1 {
+				t.Fatalf("proxy targets = %+v, want one upstream server", result.ProxyTargets)
+			}
+			if got := result.ProxyTargets[0].Scheme; got != tt.want {
+				t.Errorf("proxy target scheme = %q, want %q", got, tt.want)
+			}
+			if got := result.Upstreams["secure_backend"][0].Scheme; got != tt.want {
+				t.Errorf("upstream definition scheme = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestHTTPSProbeFallsBackToTCPWhenTLSHandshakeFails(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -193,6 +235,12 @@ func (l *synchronizedLog) String() string {
 }
 
 func newTLSProbeServer() (*httptest.Server, *synchronizedLog, *atomic.Int32, *connectionStateRecorder) {
+	return newTLSProbeServerOn(nil)
+}
+
+// newTLSProbeServerOn serves on listener, or on a TCP port of its own when it
+// is nil.
+func newTLSProbeServerOn(listener net.Listener) (*httptest.Server, *synchronizedLog, *atomic.Int32, *connectionStateRecorder) {
 	errorLog := &synchronizedLog{written: make(chan struct{}, 1)}
 	requestCount := &atomic.Int32{}
 	connections := &connectionStateRecorder{closed: make(chan struct{}, 1)}
@@ -201,6 +249,10 @@ func newTLSProbeServer() (*httptest.Server, *synchronizedLog, *atomic.Int32, *co
 	}))
 	server.Config.ErrorLog = log.New(errorLog, "", 0)
 	server.Config.ConnState = connections.record
+	if listener != nil {
+		_ = server.Listener.Close()
+		server.Listener = listener
+	}
 	server.StartTLS()
 	return server, errorLog, requestCount, connections
 }

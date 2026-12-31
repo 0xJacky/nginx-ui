@@ -124,8 +124,8 @@ func ParseProxyTargetsAndUpstreamsFromRawContent(content string) *ParseResult {
 				if target.Host != "" {
 					targets = append(targets, target)
 				}
-			} else if target := parseProxyPassURL(proxyPassURL, "proxy_pass"); target.Host != "" {
-				upstreamSchemes[target.Host] = mergeProbeScheme(upstreamSchemes[target.Host], target.Scheme)
+			} else if ref := upstreamPassRegex.FindStringSubmatch(proxyPassURL); ref != nil {
+				upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
 			}
 		}
 	}
@@ -150,8 +150,8 @@ func ParseProxyTargetsAndUpstreamsFromRawContent(content string) *ParseResult {
 				if target.Host != "" {
 					targets = append(targets, target)
 				}
-			} else if target := parseProxyPassURL(grpcPassURL, "grpc_pass"); target.Host != "" {
-				upstreamSchemes[target.Host] = mergeProbeScheme(upstreamSchemes[target.Host], target.Scheme)
+			} else if ref := upstreamPassRegex.FindStringSubmatch(grpcPassURL); ref != nil {
+				upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
 			}
 		}
 	}
@@ -464,6 +464,12 @@ func findUpstreamName(upstreams map[string][]ProxyTarget, name string) (string, 
 	}
 	return "", false
 }
+
+// upstreamPassRegex reads the scheme and the upstream name of a pass URL. The
+// name has to end where the URI starts, which may be a variable that holds one
+// ("https://app$request_uri"): "https://app$suffix" is some other host, and an
+// upstream block is never used for a URL with a port.
+var upstreamPassRegex = regexp.MustCompile(`^(https?|grpcs?)://([^/?:$]+)(?:[/?]|$|\$\{?(?:request_uri|uri|document_uri)\b)`)
 
 // isUpstreamReference checks if a proxy_pass or grpc_pass URL references an upstream block
 func isUpstreamReference(passURL string, upstreamNames map[string]bool) bool {
