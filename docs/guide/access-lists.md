@@ -75,6 +75,10 @@ first.
 When a site or stream is synchronized to other nodes, the lists it uses are copied along. Later changes to a list are
 sent to the same nodes.
 
+The other nodes receive only the rule file, so the list does not appear under **Access Lists** there. To see its rules,
+open `nginx-ui/access/<identifier>.conf` in **Manage Configs**. Nginx UI does not let you create a list on such a node
+with the same identifier, because that would replace the synchronized rules.
+
 ## Warnings
 
 A warning does not keep you from saving, but the list may not do what you want:
@@ -138,6 +142,7 @@ restart of Nginx UI.
 | The editor shows **Custom rules** and the choice is locked | The server or location has `allow` or `deny` directives that Nginx UI did not write. Remove them from the directives first. |
 | Everyone gets `403`, or nobody is blocked | Nginx sees the address of a proxy. See [Behind a proxy or CDN](./protect-sites#behind-a-proxy-or-cdn). |
 | Saving fails with an Nginx test error | Nginx rejected the whole configuration, possibly because of another file. The message contains the output of `nginx -t`. |
+| Creating a list fails because the rule file already exists | The file was synchronized from another node, or is left over from earlier. Use another identifier. If nothing uses the file, delete `nginx-ui/access/<identifier>.conf` in **Manage Configs** and create the list again. |
 | A list is marked **Reload pending** | An API client asked to [share reloads](#share-one-reload-between-frequent-updates). Hover over the mark for the time of the reload. |
 
 ## Related
