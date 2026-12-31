@@ -112,9 +112,9 @@ AlmaLinux、Rocky Linux、RHEL 和 Fedora 等系統沒有 `start-stop-daemon`。
 
 - 系統由 systemd 執行。
 - 該單元啟動的正是 Nginx UI 使用的 Nginx 執行檔，參見 [`SbinPath`](#sbinpath)。
-- Nginx 已停止，或正在執行的 Nginx 由該單元啟動。
+- Nginx 已停止，或其 PID 檔案記錄的是該單元的主處理程序，參見 [`PIDPath`](#pidpath)。
 
-正在執行的 Nginx 可以屬於任意名稱的單元；Nginx 已停止時，只使用 `nginx.service`。Nginx UI 需要有重新啟動該單元的權限，因此請以 `root` 執行。
+正在執行的 Nginx 可以屬於任意名稱的單元；Nginx 已停止時，只使用 `nginx.service`。Nginx UI 需要有重新啟動該單元的權限，因此請以 `root` 執行。如果該單元使用其他設定檔啟動 Nginx，請設定 [`TestConfigCmd`](#testconfigcmd)，以便測試同一個檔案。以上僅適用於同一系統中的 Nginx，不適用於其他容器中的 Nginx。
 
 在沒有 `start-stop-daemon` 的其他情況下（例如 macOS 和 Windows），重新啟動會失敗，Nginx 維持原狀，直到您設定此選項。此時 **偏好設定** > **Nginx** 中的重新啟動命令顯示為 **未設定**。
 

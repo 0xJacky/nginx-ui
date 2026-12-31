@@ -128,7 +128,7 @@ func TestRestartUsesSystemdUnitWithoutStartStopDaemon(t *testing.T) {
 		{name: "cgroup v1", cgroup: "11:memory:/system.slice/other.service\n1:name=systemd:/system.slice/nginx.service\n", unit: "nginx.service"},
 		{name: "unit with another name", cgroup: "0::/system.slice/openresty.service\n", unit: "openresty.service"},
 		{name: "unit with sub-cgroup", cgroup: "0::/system.slice/nginx-main.service/workers\n", unit: "nginx-main.service"},
-		{name: "unreadable cgroup", cgroup: "", unit: "nginx.service"},
+		{name: "empty cgroup", cgroup: "", unit: "nginx.service"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -190,6 +190,9 @@ func TestRestartLeavesNginxAloneWithoutUsableUnit(t *testing.T) {
 			s.startNginx(unifiedNginxCgroup)
 			s.addUnit("nginx.service", "loaded", os.Getpid()+1, s.sbin)
 		}},
+		{name: "unit runs although the PID file is missing", setup: func(s *localSystem) {
+			s.addUnit("nginx.service", "loaded", 4242, s.sbin)
+		}},
 		{name: "stale PID file names another service", setup: func(s *localSystem) {
 			s.startNginx("0::/system.slice/sshd.service\n")
 			s.addUnit("sshd.service", "loaded", os.Getpid(), s.write("sbin/sshd", ""))
@@ -240,6 +243,18 @@ func TestRestartLeavesNginxAloneWithoutUsableUnit(t *testing.T) {
 			assert.Empty(t, DefaultRestartCommand())
 		})
 	}
+}
+
+func TestRestartFindsUnitWhenCgroupCannotBeRead(t *testing.T) {
+	system := newRHELSystem(t)
+	system.startNginx(unifiedNginxCgroup)
+	system.addUnit("nginx.service", "loaded", os.Getpid(), system.sbin)
+	procDir = filepath.Join(system.dir, "missing")
+
+	_, err := restart()
+
+	require.NoError(t, err)
+	assert.Contains(t, system.commands, "/usr/bin/systemctl restart nginx.service")
 }
 
 func TestRestartKeepsNginxRunningWhenConfigurationIsBroken(t *testing.T) {
@@ -305,7 +320,14 @@ func TestRestartCommandsThatDoNotChange(t *testing.T) {
 		settings.NginxSettings.ContainerName = "nginx"
 
 		assert.Contains(t, DefaultRestartCommand(), "start-stop-daemon --start")
-		assert.Empty(t, system.commands)
+		_, err := restart()
+
+		require.NoError(t, err)
+		require.NotEmpty(t, system.commands)
+		for _, command := range system.commands {
+			assert.NotContains(t, command, "systemctl")
+		}
+		assert.Contains(t, system.commands[len(system.commands)-1], "start-stop-daemon --start")
 	})
 
 	t.Run("SSH host uses its configured unit", func(t *testing.T) {

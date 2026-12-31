@@ -35,5 +35,7 @@ export function shouldShowRestartError(error: unknown): boolean {
 
 /** Text of a restart that ran and failed: translated when the server sent an error code. */
 export async function getRestartFailureMessage(operation: NginxControlOperation): Promise<string | undefined> {
-  return operation.error ? translateError(operation.error) : operation.message
+  return operation.error
+    ? translateError(operation.error)
+    : operation.message
 }

@@ -113,8 +113,8 @@ output on the server with `nginx -t`.
 | `cannot load certificate` | The file is missing or cannot be read. Check the certificate of the site |
 | `host not found in upstream` | Nginx cannot resolve the name of a proxy target. Check the name and the DNS of the server, or let an upstream group [look it up while Nginx runs](./upstreams#servers-with-a-domain-name) |
 | `Permission denied` | Nginx UI does not run with enough rights. The installation script runs it as `root` |
-| `start-stop-daemon` was not found | [`RestartCmd`](./config-nginx#restartcmd) calls a program that this system does not have. If systemd manages Nginx, remove the option or set it to `systemctl restart nginx` |
-| No default way to restart Nginx was found on this system | The system has no `start-stop-daemon`, and no systemd unit started this Nginx. Set [`RestartCmd`](./config-nginx#restartcmd), or stop Nginx and start it with `systemctl start nginx` |
+| `start-stop-daemon` was not found | [`RestartCmd`](./config-nginx#restartcmd) calls a program that this system does not have. If systemd manages Nginx, remove the option or set it to `systemctl restart nginx`. If Nginx runs in another container, set a command that works there |
+| No default way to restart Nginx was found on this system | The system has no `start-stop-daemon`, and Nginx UI found no systemd unit that runs this Nginx. Check [`PIDPath`](./config-nginx#pidpath) and [`SbinPath`](./config-nginx#sbinpath), or set [`RestartCmd`](./config-nginx#restartcmd). If Nginx was started by hand, stop it and run `systemctl start nginx` |
 | **Nginx Control** shows **Stopped** although Nginx runs | The PID file is wrong. Set [`PIDPath`](./config-nginx#pidpath) |
 | `systemctl status nginx` reports a stopped Nginx after a restart in Nginx UI | Set `RestartCmd` to `systemctl restart nginx` |
 

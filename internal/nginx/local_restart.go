@@ -62,8 +62,8 @@ func restartWithoutStartStopDaemon(ctx context.Context) (stdOut string, stdErr e
 
 // findLocalSystemdService returns the systemd unit that manages the nginx of
 // this machine, or nil when there is none. A unit counts only if it starts the
-// nginx binary Nginx UI controls and, while nginx runs, if the running master
-// is the unit's main process. Restarting the unit of an nginx that something
+// nginx binary Nginx UI controls and its main process is the master the PID file
+// names, or neither runs. Restarting the unit of an nginx that something
 // else started would start a second one, which fails on the used ports.
 func findLocalSystemdService(ctx context.Context) *systemdService {
 	runner := resolveRunner()
@@ -99,7 +99,10 @@ func findLocalSystemdService(ctx context.Context) *systemdService {
 	if !state.loaded || !state.startsBinary(GetSbinPath()) {
 		return nil
 	}
-	if masterPID != 0 && state.mainPID != masterPID {
+	// Both are 0 when nginx is stopped. A unit that runs while the PID file says
+	// otherwise means the PID path is wrong. Nginx UI then takes every reload for
+	// a start, and a restart here would drop connections on each saved change.
+	if state.mainPID != masterPID {
 		return nil
 	}
 	return &systemdService{systemctl: systemctl, unit: unit}

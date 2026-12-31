@@ -122,10 +122,12 @@ configuration and then restarts the systemd unit of Nginx with `systemctl restar
 
 - systemd runs the system.
 - The unit starts the Nginx executable that Nginx UI uses, see [`SbinPath`](#sbinpath).
-- Nginx is stopped, or this unit started the running Nginx.
+- Nginx is stopped, or its PID file names the main process of this unit, see [`PIDPath`](#pidpath).
 
 A running Nginx can belong to a unit with any name. For a stopped Nginx, only `nginx.service` is used. Nginx UI needs the
-right to restart the unit, so run it as `root`.
+right to restart the unit, so run it as `root`. If the unit starts Nginx with another configuration file, set
+[`TestConfigCmd`](#testconfigcmd) so that the same file is tested. This applies only to an Nginx on the same system, not to
+one in another container.
 
 In all other cases without `start-stop-daemon`, for example on macOS and Windows, a restart fails and leaves Nginx as it
 is until you set this option. **Preference** > **Nginx** then shows **Not set** for the restart command.
