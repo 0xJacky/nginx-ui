@@ -169,7 +169,8 @@ func installed() bool {
 // stream block, inherit from nginx.conf and the files it includes, as they are
 // on disk now.
 func readInherited(path, block string) (inheritedLogs, error) {
-	raw, err := nginx.ReadFile(nginx.GetConfEntryPath())
+	entry := nginx.GetConfEntryPath()
+	raw, err := nginx.ReadFile(entry)
 	if err != nil {
 		return inheritedLogs{}, err
 	}
@@ -178,7 +179,9 @@ func readInherited(path, block string) (inheritedLogs, error) {
 		read, err := reader.Read(pattern)
 		files := make([]includedFile, 0, len(read))
 		for _, file := range read {
-			files = append(files, includedFile{content: file.Content, edited: config.IsSameFile(file.Path, path)})
+			edited, sameErr := config.IsSameFile(file.Path, path)
+			err = errors.Join(err, sameErr)
+			files = append(files, includedFile{content: file.Content, edited: edited})
 		}
 		return files, err
 	}}
@@ -188,7 +191,12 @@ func readInherited(path, block string) (inheritedLogs, error) {
 			from.defaultLog, from.compiled = nginx.GetAccessLogPath(), false
 		}
 	}
-	return Inherited(string(raw), block, from)
+	found, err := Inherited(string(raw), block, from)
+	if !config.SeesNginxConfig(entry) {
+		// The files may not be the ones nginx reads.
+		found.inEffect = nil
+	}
+	return found, err
 }
 
 // change is a site or stream file with inspection turned on or off, and what

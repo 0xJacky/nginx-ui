@@ -1,6 +1,14 @@
 package config
 
-import "errors"
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
+)
 
 // maxIncludeReaderFiles and maxIncludeReaderBytes bound what one IncludeReader
 // reads. They are above the limits of the validation, since the http block of
@@ -15,14 +23,13 @@ var errIncludeReaderLimit = errors.New("the configuration includes too many file
 // IncludedFile is a file an include statement of the nginx configuration
 // names.
 type IncludedFile struct {
-	// Path has its symbolic links resolved.
 	Path    string
 	Content string
 }
 
 // IncludeReader reads the files include statements of the nginx configuration
-// name, finding them the way nginx and the validation do. It is for a caller
-// that parses the files itself. One reader bounds everything it reads in all.
+// name, finding them the way nginx does. It is for a caller that parses the
+// files itself. One reader bounds everything it reads in all.
 type IncludeReader struct {
 	files, bytes int
 }
@@ -32,12 +39,9 @@ type IncludeReader struct {
 // another one could not be, so a caller that trusts what it finds can tell
 // that something is missing.
 func (r *IncludeReader) Read(pattern string) ([]IncludedFile, error) {
-	matches, err := resolveIncludePattern(includeFullPath(includeBasePath(), pattern))
-	if err != nil {
-		return nil, err
-	}
+	matches, err := resolveIncludePatternStrict(includeFullPath(includeBasePath(), pattern))
 	var files []IncludedFile
-	var errs []error
+	errs := []error{err}
 	for _, match := range matches {
 		if r.files >= maxIncludeReaderFiles {
 			errs = append(errs, errIncludeReaderLimit)
@@ -50,12 +54,43 @@ func (r *IncludeReader) Read(pattern string) ([]IncludedFile, error) {
 			continue
 		}
 		r.bytes += len(content)
-		files = append(files, IncludedFile{Path: canonicalIncludePath(match), Content: string(content)})
+		files = append(files, IncludedFile{Path: match, Content: string(content)})
 	}
 	return files, errors.Join(errs...)
 }
 
-// IsSameFile reports whether two paths lead to one file on the nginx target.
-func IsSameFile(a, b string) bool {
-	return canonicalIncludePath(a) == canonicalIncludePath(b)
+// SeesNginxConfig reports whether what an IncludeReader finds is what nginx
+// reads, given the nginx.conf at entry: the files are the ones nginx sees, by
+// the path rules implemented here, and relative includes start where nginx.conf
+// is. It is false for a container or a mounted host, and for Windows.
+func SeesNginxConfig(entry string) bool {
+	return targetFilesystemMatchesNginx() &&
+		runtime.GOOS != "windows" && nginx.TargetGOOS() != "windows" &&
+		filepath.IsAbs(entry) && filepath.Dir(entry) == filepath.Clean(includeBasePath())
+}
+
+// IsSameFile reports whether two paths lead to one file on the nginx target,
+// through symbolic links, as hard links, or by another case where that may be
+// the same name. An error means that it cannot tell.
+func IsSameFile(a, b string) (bool, error) {
+	resolvedA, err := nginx.EvalSymlinks(a)
+	if err != nil {
+		return false, err
+	}
+	resolvedB, err := nginx.EvalSymlinks(b)
+	if err != nil {
+		return false, err
+	}
+	if strings.EqualFold(filepath.Clean(resolvedA), filepath.Clean(resolvedB)) {
+		return true, nil
+	}
+	infoA, err := nginx.Stat(resolvedA)
+	if err != nil {
+		return false, err
+	}
+	infoB, err := nginx.Stat(resolvedB)
+	if err != nil {
+		return false, err
+	}
+	return os.SameFile(infoA, infoB), nil
 }

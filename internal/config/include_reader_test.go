@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -39,10 +40,58 @@ func TestIncludeReader(t *testing.T) {
 	require.Len(t, files, 1)
 
 	files, err = reader.Read("missing.conf")
-	require.NoError(t, err)
+	require.Error(t, err, "nginx does not start without a file named like this")
 	require.Empty(t, files)
+	for _, pattern := range []string{"missing/*.conf", "*/missing.conf", "missing*"} {
+		files, err = reader.Read(pattern)
+		require.NoError(t, err, "nginx takes a pattern without a match: %s", pattern)
+		require.Empty(t, files)
+	}
+	if os.Geteuid() != 0 {
+		hidden := filepath.Join(dir, "hidden")
+		require.NoError(t, os.Mkdir(hidden, 0o000))
+		t.Cleanup(func() { _ = os.Chmod(hidden, 0o755) })
+		_, err = reader.Read("hidden/*")
+		require.Error(t, err, "a directory that cannot be listed")
+		_, err = reader.Read("hid*/x.conf")
+		require.Error(t, err, "a file that cannot be looked at")
+	}
 
-	require.NoError(t, os.Symlink(filepath.Join(dir, "a.conf"), filepath.Join(dir, "link")))
-	require.True(t, IsSameFile(filepath.Join(dir, "link"), filepath.Join(dir, "a.conf")))
-	require.False(t, IsSameFile(filepath.Join(dir, "link"), filepath.Join(dir, "c.conf")))
+	limited := IncludeReader{files: maxIncludeReaderFiles}
+	_, err = limited.Read("a.conf")
+	require.ErrorIs(t, err, errIncludeReaderLimit)
+	limited = IncludeReader{bytes: maxIncludeReaderBytes}
+	_, err = limited.Read("a.conf")
+	require.Error(t, err)
+
+}
+
+func TestIsSameFile(t *testing.T) {
+	dir := t.TempDir()
+	path := func(name string) string { return filepath.Join(dir, name) }
+	require.NoError(t, os.WriteFile(path("a"), nil, 0o644))
+	require.NoError(t, os.WriteFile(path("b"), nil, 0o644))
+	require.NoError(t, os.Symlink(path("a"), path("link")))
+	require.NoError(t, os.Link(path("a"), path("hard")))
+	for name, want := range map[string]bool{"a": true, "link": true, "hard": true, "b": false} {
+		same, err := IsSameFile(path(name), path("a"))
+		require.NoError(t, err)
+		require.Equal(t, want, same, name)
+	}
+	_, err := IsSameFile(path("a"), path("missing"))
+	require.Error(t, err)
+}
+
+func TestSeesNginxConfig(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("never on Windows")
+	}
+	previous := *settings.NginxSettings
+	t.Cleanup(func() { *settings.NginxSettings = previous })
+	*settings.NginxSettings = settings.Nginx{ConfigDir: "/etc/nginx"}
+	require.True(t, SeesNginxConfig("/etc/nginx/nginx.conf"))
+	require.False(t, SeesNginxConfig("/usr/local/nginx/conf/nginx.conf"), "relative includes start elsewhere")
+	require.False(t, SeesNginxConfig("nginx.conf"))
+	settings.NginxSettings.ContainerName = "nginx"
+	require.False(t, SeesNginxConfig("/etc/nginx/nginx.conf"), "nginx has a file system of its own")
 }

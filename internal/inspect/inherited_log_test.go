@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -33,6 +35,9 @@ type applyHost struct {
 
 func newApplyHost(t *testing.T) *applyHost {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("nginx is a shell script here, and Windows keeps the rules of a save")
+	}
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
 	h := &applyHost{t: t, dir: dir}
@@ -251,7 +256,9 @@ func TestInspectionAcceptsNoOtherLog(t *testing.T) {
 		{name: "an included file that cannot be parsed", block: "access_log logs/access.log main;\n    include conf.d/broken.conf;",
 			files: map[string]string{"conf.d/broken.conf": "access_log off;\n}\n"}},
 		{name: "an included file that cannot be read", block: "access_log logs/access.log main;\n    include conf.*;"},
-		{name: "a line break in the path", block: "access_log \"logs/a\nb.log\" main;"},
+		{name: "a line break in the path", block: "access_log \"logs/a\nb.log\" main;", message: ErrLogLineBreak.Error()},
+		{name: "a line break in a path that is allowed", block: "access_log \"/var/log/nginx/a\nb.log\" main;", message: ErrLogLineBreak.Error()},
+		{name: "an included file that is missing", block: "access_log logs/access.log main;\n    include conf.d/missing.conf;"},
 		{name: "a restricted directive of another kind", block: "access_log logs/access.log main;",
 			server: "server {\n    listen 8080;\n    ssl_engine x;\n    js_content main.x;\n}\n", message: "restricted nginx directive"},
 	} {
@@ -350,4 +357,81 @@ func TestInspectionTurnsOffBesideRestrictedDirectives(t *testing.T) {
 			assert.NotContains(t, h.read(k.file), "access_log")
 		})
 	}
+}
+
+// The built-in log is only in effect while nothing replaces it, so a file that
+// cannot be seen takes the exception away from it as well.
+func TestDefaultLogNeedsEveryIncludedFile(t *testing.T) {
+	h := newApplyHost(t)
+	h.write("sites-available/app", plainServer)
+	h.nginxConf("include conf.d/missing.conf;", "")
+	require.ErrorContains(t, ApplySite(context.Background(), "app", true), restricted)
+	h.write("conf.d/missing.conf", "")
+	require.NoError(t, ApplySite(context.Background(), "app", true))
+}
+
+// A log the edited file adds to the block is recognised when nginx.conf
+// includes the file by a hard link, and the exception needs the files nginx
+// itself reads.
+func TestInEffectNeedsTheFilesOfNginx(t *testing.T) {
+	h := newApplyHost(t)
+	h.nginxConf("access_log logs/access.log main;", "")
+	path := filepath.Join(h.dir, "sites-available", "app")
+	h.write("sites-available/app", plainServer)
+	found, err := readInherited(path, "http")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.inEffect)
+
+	settings.NginxSettings.ContainerName = "nginx"
+	found, err = readInherited(path, "http")
+	settings.NginxSettings.ContainerName = ""
+	require.NoError(t, err)
+	assert.NotEmpty(t, found.lines)
+	assert.Empty(t, found.inEffect, "a container has files of its own")
+
+	found, err = readInherited(filepath.Join(h.dir, "sites-available", "gone"), "http")
+	require.NoError(t, err)
+	assert.Empty(t, found.inEffect, "the edited file cannot be recognised")
+
+	h.write("sites-available/app", "access_log logs/x.log main;\n"+plainServer)
+	require.NoError(t, os.Remove(filepath.Join(h.dir, "sites-enabled", "app")))
+	require.NoError(t, os.Link(path, filepath.Join(h.dir, "sites-enabled", "app")))
+	found, err = readInherited(path, "http")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.inEffect)
+}
+
+// A site that is not enabled is not tested by nginx, so inspection itself has
+// to leave it readable.
+func TestLineBreakDoesNotReachADisabledSite(t *testing.T) {
+	h := newApplyHost(t)
+	h.nginxConf("access_log \"/var/log/nginx/a\nb.log\" main;", "")
+	require.NoError(t, os.Remove(filepath.Join(h.dir, "sites-enabled", "app")))
+	h.write("sites-available/app", plainServer)
+	require.ErrorIs(t, ApplySite(context.Background(), "app", true), ErrLogLineBreak)
+	assert.Equal(t, plainServer, h.read("sites-available/app"))
+
+	own := "server {\n    listen 8080;\n    access_log /var/log/nginx/own.log main;\n}\n"
+	h.write("sites-available/app", own)
+	require.NoError(t, ApplySite(context.Background(), "app", true), "a server that copies nothing is not concerned")
+}
+
+// stream.Save waits for the lock before it looks at the files, as site.Save
+// does.
+func TestStreamSaveWaitsForTheApplyLock(t *testing.T) {
+	h := newApplyHost(t)
+	h.nginxConf("", "")
+	release := config.LockApply()
+	done := make(chan error, 1)
+	go func() {
+		done <- stream.Save(context.Background(), "app", "server { js_content x; }", true, nil, "")
+	}()
+	select {
+	case err := <-done:
+		release()
+		t.Fatalf("the save did not wait: %v", err)
+	case <-time.After(200 * time.Millisecond):
+	}
+	release()
+	require.Error(t, <-done)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -340,6 +341,9 @@ func TestGetInstalledModulesPath(t *testing.T) {
 // GetCompiledAccessLogPath is the log nginx was built with. The access log
 // setting tells Nginx UI where to read and has no say in it.
 func TestGetCompiledAccessLogPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the path rules of nginx on Windows are not followed")
+	}
 	originalNginxVOutput := nginxVOutputCache.value
 	originalPrefix := nginxPrefixCache.value
 	original := *settings.NginxSettings
@@ -355,12 +359,26 @@ func TestGetCompiledAccessLogPath(t *testing.T) {
 		{"--prefix=" + prefix + " --http-log-path=/var/log/nginx/access.log", "/var/log/nginx/access.log"},
 		{"--prefix=" + prefix + " --http-log-path=log/a.log", filepath.Join(prefix, "log", "a.log")},
 		{"--prefix=" + prefix, filepath.Join(prefix, "logs", "access.log")},
+		{"--prefix=" + prefix + "/", filepath.Join(prefix, "logs", "access.log")},
+		{"--with-stream", "/usr/local/nginx/logs/access.log"},
+		{"--prefix=relative", ""},
+		{"--prefix=" + prefix + " --http-log-path=link/../access.log", ""},
+		{"--prefix=/opt/link/../nginx", ""},
 	} {
 		nginxVOutputCache.set("nginx version: nginx/1.27.0\nconfigure arguments: " + tc.arguments + "\n")
 		nginxPrefixCache.set("")
-		if got := GetCompiledAccessLogPath(); got != filepath.Clean(tc.want) {
+		if got := GetCompiledAccessLogPath(); got != tc.want {
 			t.Fatalf("GetCompiledAccessLogPath() with %q = %q, want %q", tc.arguments, got, tc.want)
 		}
+	}
+
+	nginxVOutputCache.set("nginx version: nginx/1.27.0\nconfigure arguments: --prefix=" + prefix + "\n")
+	previousRunner := resolveRunner
+	resolveRunner = func() Runner { return windowsRunner{previousRunner()} }
+	got := GetCompiledAccessLogPath()
+	resolveRunner = previousRunner
+	if got != "" {
+		t.Fatalf("GetCompiledAccessLogPath() of a Windows target = %q, want empty", got)
 	}
 
 	nginxVOutputCache.set("")
@@ -370,3 +388,8 @@ func TestGetCompiledAccessLogPath(t *testing.T) {
 		t.Fatalf("GetCompiledAccessLogPath() without nginx -V = %q, want empty", got)
 	}
 }
+
+// windowsRunner is a runner whose target runs Windows.
+type windowsRunner struct{ Runner }
+
+func (windowsRunner) GOOS() string { return "windows" }

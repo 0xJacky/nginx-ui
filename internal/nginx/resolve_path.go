@@ -1,8 +1,8 @@
 package nginx
 
 import (
-	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
@@ -348,11 +348,13 @@ func GetInstalledModulesPath() string {
 // anywhere above it writes to: --http-log-path as `nginx -V` reports it, or
 // nginx's own default of "logs/access.log", below the prefix when relative.
 //
-// Unlike GetAccessLogPath it follows no setting and never guesses: when
-// `nginx -V` cannot be read it returns "".
+// Unlike GetAccessLogPath it follows no setting and never guesses: it returns
+// "" when `nginx -V` cannot be read, for nginx on Windows, whose path rules
+// differ, and for a path with "..", which leads elsewhere behind a symbolic
+// link than it reads. The path is joined as text, as nginx does it.
 func GetCompiledAccessLogPath() string {
 	out := getNginxV()
-	if out == "" {
+	if out == "" || targetGOOS() == "windows" {
 		return ""
 	}
 
@@ -360,18 +362,17 @@ func GetCompiledAccessLogPath() string {
 	if log == "" {
 		log = "logs/access.log"
 	}
-	// Nginx UI on Windows can manage nginx on a POSIX host, so the target
-	// decides how its paths are read.
-	if targetGOOS() != "windows" {
-		if !path.IsAbs(log) {
-			log = path.Join(GetPrefix(), log)
+	if !strings.HasPrefix(log, "/") {
+		prefix := ExtractConfigureArg(out, "--prefix")
+		if prefix == "" {
+			prefix = defaultNginxPrefix()
 		}
-		return path.Clean(log)
+		log = strings.TrimSuffix(prefix, "/") + "/" + log
 	}
-	if !filepath.IsAbs(log) {
-		log = filepath.Join(GetPrefix(), log)
+	if !strings.HasPrefix(log, "/") || slices.Contains(strings.Split(log, "/"), "..") {
+		return ""
 	}
-	return filepath.Clean(log)
+	return log
 }
 
 // GetModulesPath returns the path of the nginx modules
