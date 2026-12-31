@@ -51,6 +51,7 @@ func Define(title string, content string, details any) *model.Notification {
 }
 
 // SendTestMessageContext sends a test message while honoring cancellation and deadlines.
+// Its error holds no credential of the configuration, so it can be logged and shown.
 func SendTestMessageContext(ctx context.Context, notifyType, language string, config map[string]string) error {
 	timestamp := time.Now().Format(time.DateTime)
 
@@ -62,8 +63,5 @@ func SendTestMessageContext(ctx context.Context, notifyType, language string, co
 	// Create external message and send with direct parameters
 	extNotify := &ExternalMessage{data}
 	err := extNotify.SendWithConfigContext(ctx, notifyType, language, config)
-	if err != nil {
-		return err
-	}
-	return nil
+	return testFailure(&model.ExternalNotify{Type: notifyType, Config: config}, err)
 }

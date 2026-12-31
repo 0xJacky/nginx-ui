@@ -11,7 +11,7 @@ import (
 
 func TestSendTestMessageContextPropagatesCancellation(t *testing.T) {
 	const notifierType = "context-security-test"
-	RegisterExternalNotifier(notifierType, func(
+	registerTestNotifier(t, notifierType, func(
 		ctx context.Context,
 		_ *model.ExternalNotify,
 		_ *ExternalMessage,
@@ -36,7 +36,7 @@ func TestSendTestMessageContextSetsGoToURL(t *testing.T) {
 		settings.WebAuthnSettings.RPOrigins = originalOrigins
 	})
 
-	RegisterExternalNotifier(notifierType, func(
+	registerTestNotifier(t, notifierType, func(
 		_ context.Context,
 		_ *model.ExternalNotify,
 		msg *ExternalMessage,

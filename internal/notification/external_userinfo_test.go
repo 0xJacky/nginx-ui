@@ -167,16 +167,17 @@ func TestLarkCustomNotifier(t *testing.T) {
 		assert.Contains(t, requests[i+1], `Content`)
 	}
 
-	// The client library refuses this message before it sends it.
+	// The secret of the app must not go to an address with a doubtful host.
 	config["domain"] = domain
 	output, err = send()
-	require.ErrorContains(t, err, "send message: ")
-	require.Len(t, requests, 6)
+	require.ErrorContains(t, err, "notifier config field domain is invalid: ")
+	assert.Empty(t, requests)
 	assert.Empty(t, output)
 	requireNoSecret(t, failureReason(testRecord(1, "lark_custom", "", config), err), "Sup3r", "S3cr3t")
 
 	// The client library must not write an error that repeats the request to the
 	// console on its own.
+	delete(config, "domain")
 	http.DefaultTransport = roundTripFunc(func(request *http.Request) (*http.Response, error) {
 		return nil, errors.New("rejected: " + describeRequest(request))
 	})

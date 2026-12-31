@@ -1,11 +1,13 @@
 package notification
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -17,11 +19,14 @@ import (
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/uozi-tech/cosy"
 )
 
 const (
 	// hiddenFailureReason replaces a reason that cannot be made safe to log.
-	hiddenFailureReason = "the reason is not logged because it may contain a credential, send a test message to see it"
+	hiddenFailureReason = "the reason is not logged because it may contain a credential"
+	// hiddenTestReason does the same for the error of a test message.
+	hiddenTestReason = "the reason is hidden because it may contain a credential"
 	// maxFailureReason limits the characters of a logged reason, which can be
 	// the whole answer of a service.
 	maxFailureReason = 500
@@ -95,7 +100,63 @@ func failureReason(record *model.ExternalNotify, err error) (reason string) {
 		// It repeats nothing of the record.
 		return err.Error()
 	}
+	if coded, ok := err.(*cosy.Error); ok && coded.Scope == errorScope && len(coded.Params) == 2 && slices.Contains(fieldHints, coded.Params[1]) {
+		// Nor does the name of a field with a fixed text.
+		return err.Error()
+	}
 	return redactFailure(record, err.Error(), hiddenFailureReason)
+}
+
+// redactedError is an error whose text went through redactFailure. The error it
+// was made of is not kept, since a caller could print it.
+type redactedError struct {
+	text string
+	// shown is the error the API answers with instead of the text.
+	shown error
+}
+
+func (e *redactedError) Error() string { return e.text }
+func (e *redactedError) Unwrap() error { return e.shown }
+
+// testFailure returns the error of a test message without the credentials of
+// the record. It is written to the log and shown to the user. Of an error with a
+// code, the API shows the message and the parameters, so these are redacted one
+// by one.
+func testFailure(record *model.ExternalNotify, err error) (safe error) {
+	defer func() {
+		// The error comes from any library or plugin, and so do its methods.
+		if recover() != nil {
+			safe = &redactedError{text: hiddenTestReason}
+		}
+	}()
+	if err == nil || err == context.Canceled || err == context.DeadlineExceeded {
+		return err
+	}
+	if redacted, ok := err.(*redactedError); ok {
+		// The notifier did it, and knows which links of its text to keep.
+		return redacted
+	}
+	coded, ok := errors.AsType[*cosy.Error](err)
+	if !ok {
+		return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason)}
+	}
+
+	shown := *coded
+	if shown.Scope != errorScope {
+		// The messages of this package are fixed texts.
+		shown.Message = redactFailure(record, shown.Message, hiddenTestReason)
+	}
+	shown.Params = slices.Clone(coded.Params)
+	for i, param := range shown.Params {
+		// The name of a field of the form is no credential, nor is a fixed text.
+		if _, isField := record.Config[param]; param != "" && !isField && !slices.Contains(fieldHints, param) {
+			shown.Params[i] = redactFailure(record, param, hiddenTestReason)
+		}
+	}
+	if err.Error() == coded.Error() {
+		return &shown
+	}
+	return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason), shown: &shown}
 }
 
 // redactFailure removes the credentials of a record from a text. It returns
@@ -145,6 +206,20 @@ func shortenFailureURL(match string) string {
 	return parsed.Scheme + "://" + parsed.Host + match[len(address):]
 }
 
+// shortenFailureAddress returns the part of a configured address that may be
+// logged. The path is the credential of a webhook. A slash at the end stays,
+// because a notifier appends the path of its API right behind it.
+func shortenFailureAddress(address string) string {
+	short := internalmcp.RedactAddress(address)
+	if short == address {
+		short = shortenFailureURL(address)
+	}
+	if strings.HasSuffix(address, "/") && !strings.HasSuffix(short, "/") {
+		short += "/"
+	}
+	return short
+}
+
 // notifierSecrets returns the configured values of a record that must not be
 // logged, and its addresses. An address counts by its parts, since its host
 // tells which service failed.
@@ -180,6 +255,12 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 			}
 		}
 
+		if builtin && record.Type == "lark_custom" && key == "domain" {
+			// The errors name the service this way when the scheme was left out.
+			if service, err := larkServiceURL(value); err == nil {
+				value = service
+			}
+		}
 		if isAddress {
 			secrets = append(secrets, addressSecrets(value)...)
 			if builtin || !isCredential {
@@ -207,7 +288,7 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 		case slices.Contains(templateNotifierFields, key):
 		case isCredential:
 			parts := partSecrets(value, true)
-			if name, domain, ok := strings.Cut(value, "@"); ok && key == "username" && name != "" && domainName.MatchString(domain) {
+			if name, domain, ok := strings.Cut(value, "@"); ok && (key == "username" || builtin && key == "email") && name != "" && domainName.MatchString(domain) {
 				// The domain of an email address is often a part of the server name.
 				parts = slices.DeleteFunc(parts, func(part string) bool { return part == domain })
 			}
@@ -329,7 +410,8 @@ func isPlainField(notifierType, key, value string) bool {
 		_, err := strconv.ParseInt(value, 10, 64)
 		return err == nil
 	case key == "host":
-		return failureHost.MatchString(value)
+		ip, err := netip.ParseAddr(value)
+		return err == nil && ip.Zone() == "" || failureHost.MatchString(value)
 	}
 	return true
 }
@@ -404,11 +486,7 @@ func cutSecrets(text string, secrets, addresses []string) (string, bool) {
 
 	spans := slices.Concat(found...)
 	for _, address := range addresses {
-		short := internalmcp.RedactAddress(address)
-		if short == address {
-			// Its path is the credential of a webhook.
-			short = shortenFailureURL(address)
-		}
+		short := shortenFailureAddress(address)
 		quoted := strconv.Quote(address)
 		spans = find(spans, address, short)
 		spans = find(spans, quoted[1:len(quoted)-1], short)

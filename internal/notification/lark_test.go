@@ -66,7 +66,7 @@ func startFakeLark(t *testing.T) *fakeLark {
 }
 
 func isTokenRequest(r *http.Request) bool {
-	return strings.HasPrefix(r.URL.Path, "/open-apis/auth/")
+	return strings.Contains(r.URL.Path, "/open-apis/auth/")
 }
 
 // captureStderr returns what is written to the standard error output.
@@ -116,7 +116,6 @@ func TestLarkFailuresHoldNoCredentials(t *testing.T) {
 		},
 		"answer that is no JSON": {
 			answer: func(w http.ResponseWriter, r *http.Request, body string) {
-				w.WriteHeader(http.StatusBadGateway)
 				_, _ = io.WriteString(w, "<html>"+r.URL.String()+" "+body+"</html>")
 			},
 			want: "invalid character '<' looking for beginning of value", wantAction: true,

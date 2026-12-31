@@ -42,8 +42,7 @@ func defaultTelegramHTTPClient(httpProxy string) (*http.Client, error) {
 		if err != nil {
 			// Both the message and the reason of a parse error can quote the
 			// proxy password, so neither is passed on.
-			return nil, cosy.WrapErrorWithParams(ErrInvalidNotifierField, "http_proxy",
-				"not a valid URL like http://host:port, special characters in a user name or password must be percent-encoded")
+			return nil, cosy.WrapErrorWithParams(ErrInvalidNotifierField, "http_proxy", hintProxy)
 		}
 		client.Transport = &http.Transport{
 			Proxy: http.ProxyURL(proxyURL),
@@ -114,7 +113,7 @@ func init() {
 		// ChatID must be an integer for telegram service.
 		chatIDInt, err := strconv.ParseInt(telegramConfig.ChatID, 10, 64)
 		if err != nil {
-			return fmt.Errorf("invalid Telegram Chat ID '%s': %w", telegramConfig.ChatID, err)
+			return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "chat_id", hintNumber)
 		}
 
 		// Check if chatIDInt is 0, which might indicate an empty or invalid input was parsed.
@@ -128,10 +127,7 @@ func init() {
 				telegramConfig.MessageThreadID, 10, 64,
 			)
 			if err != nil || messageThreadID <= 0 {
-				return fmt.Errorf(
-					"invalid Telegram Message Thread ID %q",
-					telegramConfig.MessageThreadID,
-				)
+				return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "message_thread_id", hintPositiveNumber)
 			}
 		}
 

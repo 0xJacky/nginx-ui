@@ -33,17 +33,15 @@ func init() {
 // larkError returns the error of a request to Lark, given the code of the
 // answer and the error of the client. The client reports a refusal by the
 // service as an error too, but that one quotes the address of the request, so
-// the code goes first. The address is the credential of a webhook, and the
-// error of a test message is logged and shown as it is, so its text must hold
-// no credentials.
+// the code goes first. The text is redacted here, because only the notifier
+// knows that the link below needs its path.
 func larkError(record *model.ExternalNotify, action string, code int, err error) error {
 	if code != 0 {
-		return fmt.Errorf("send failed with error code %d, please see "+
-			"https://open.larksuite.com/document/ukTMukTMukTM/ugjM14COyUjL4ITN for details", code)
+		return &redactedError{text: fmt.Sprintf("send failed with error code %d, please see "+
+			"https://open.larksuite.com/document/ukTMukTMukTM/ugjM14COyUjL4ITN for details", code)}
 	}
 	if err != nil {
-		return fmt.Errorf("%s: %s", action,
-			redactFailure(record, err.Error(), "the reason is hidden because it may contain a credential"))
+		return &redactedError{text: action + ": " + redactFailure(record, err.Error(), hiddenTestReason)}
 	}
 	return nil
 }
