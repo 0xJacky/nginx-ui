@@ -85,6 +85,18 @@ func TestScanForSiteURLs(t *testing.T) {
 			"server {\n    listen 80;\n    server_name example.com;\n    if ($http_x_forwarded_proto = http) {\n        return 301 https://$host$request_uri;\n    }\n}\n",
 			[]string{"https://example.com"},
 		},
+		"redirect below a location": {
+			"server {\n    listen 80;\n    server_name example.com;\n    location /.well-known/acme-challenge/ {\n        root /srv;\n    }\n    return 301 https://$host$request_uri;\n}\n",
+			[]string{"https://example.com"},
+		},
+		"redirect in a server on one line": {
+			"server { listen 80; server_name example.com; return 301 https://$host$request_uri; }\n",
+			[]string{"https://example.com"},
+		},
+		"redirect to http below a location": {
+			"server {\n    listen 80;\n    server_name example.com;\n    location /static {\n        root /srv;\n    }\n    return 301 http://www.example.com$request_uri;\n}\n",
+			[]string{"http://example.com"},
+		},
 		"redirect of one page below a location": {
 			"server {\n    listen 8080;\n    server_name example.com;\n    location / {\n        root /srv;\n    }\n    if ($request_uri = /old) {\n        return 301 https://other.example.org/new;\n    }\n}\n",
 			[]string{"http://example.com:8080"},
