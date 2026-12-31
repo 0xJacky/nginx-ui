@@ -2,13 +2,13 @@ package notification
 
 import (
 	"context"
-	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/go-lark/lark"
+	"github.com/go-lark/lark/v2"
 	"github.com/uozi-tech/cosy/map2struct"
 )
 
@@ -35,22 +35,50 @@ func init() {
 			return ErrInvalidNotifierConfig
 		}
 
-		return sendLarkCustomApp(ctx, larkCustomConfig, msg.GetTitle(n.Language), msg.GetContent(n.Language))
+		return sendLarkCustomApp(ctx, n, larkCustomConfig, msg.GetTitle(n.Language), msg.GetContent(n.Language))
 	})
+}
+
+// larkHTTPClient is an HTTP client in the form the Lark client asks for.
+type larkHTTPClient struct{ *http.Client }
+
+func (c larkHTTPClient) Do(ctx context.Context, request *http.Request) (*http.Response, error) {
+	return c.Client.Do(request.WithContext(ctx))
 }
 
 // sendLarkCustomApp sends a message to every receiver like the notify library
 // does. That library gives no access to the client below it, which writes the
 // error of a failed request to the standard error output. The error can repeat
 // the request, which holds the app secret.
-func sendLarkCustomApp(ctx context.Context, config *LarkCustom, title, content string) error {
+func sendLarkCustomApp(
+	ctx context.Context,
+	record *model.ExternalNotify,
+	config *LarkCustom,
+	title, content string,
+) error {
 	bot := lark.NewChatBot(config.AppID, config.AppSecret)
 	bot.Logger().SetOutput(io.Discard)
 	bot.SetDomain(lark.DomainLark)
-	bot.SetClient(&http.Client{Timeout: 10 * time.Second})
-	// Without a token the message is refused, and that error is reported. The
-	// bot serves one message, so the token needs no renewal in the background.
-	_, _ = bot.GetTenantAccessTokenInternal(true)
+	bot.SetClient(larkHTTPClient{&http.Client{Timeout: 10 * time.Second}})
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// The bot serves one message, so its token is stored without an end and is
+	// never renewed, which would send the app secret again.
+	bot.SetAutoRenew(false)
+	token, err := bot.GetTenantAccessTokenInternal(ctx)
+	code := 0
+	if token != nil {
+		code = token.Code
+	}
+	if err := larkError(record, "send message", code, err); err != nil {
+		return err
+	}
+	// An error of a message can repeat the token, which is a credential as well.
+	record = &model.ExternalNotify{Type: record.Type, Config: maps.Clone(record.Config)}
+	record.Config["tenant_access_token"] = token.TenantAccessToken
+	bot.SetTenantAccessToken(lark.TenantAccessToken{TenantAccessToken: token.TenantAccessToken})
 
 	send := func(bind func(*lark.MsgBuffer)) error {
 		if err := ctx.Err(); err != nil {
@@ -58,15 +86,12 @@ func sendLarkCustomApp(ctx context.Context, config *LarkCustom, title, content s
 		}
 		message := lark.NewMsgBuffer(lark.MsgPost).Post(lark.NewPostBuilder().Title(title).TextTag(content, 1, false).Render())
 		bind(message)
-		res, err := bot.PostMessage(message.Build())
-		if err != nil {
-			return fmt.Errorf("send message: %w", err)
+		res, err := bot.PostMessage(ctx, message.Build())
+		code := 0
+		if res != nil {
+			code = res.Code
 		}
-		if res.Code != 0 {
-			return fmt.Errorf("send failed with error code %d, please see "+
-				"https://open.larksuite.com/document/ukTMukTMukTM/ugjM14COyUjL4ITN for details", res.Code)
-		}
-		return nil
+		return larkError(record, "send message", code, err)
 	}
 
 	receivers := []func(*lark.MsgBuffer){
