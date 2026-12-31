@@ -2,10 +2,12 @@ package certificate
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/api/audit"
+	"github.com/0xJacky/Nginx-UI/internal/cert"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -19,6 +21,12 @@ import (
 // eabCredentialFields are the request and response fields of the EAB
 // credentials of an ACME user.
 var eabCredentialFields = []string{"eab_key_id", "eab_hmac_key"}
+
+// acmeAccountFields are the CA directory of an ACME user and what belongs to
+// that CA: the account with its key, and the EAB credentials. A change of one
+// saves them all, so two requests at the same time
+// cannot combine the CA of one with the credentials of the other.
+var acmeAccountFields = []string{"CADir", "Key", "Registration", "EABKeyID", "EABHMACKey"}
 
 // newAcmeUserResponse is an ACME user as every answer carries it. The EAB
 // credentials are stored secrets: a stored one is answered as the redaction
@@ -86,6 +94,49 @@ func isKeptEABCredential(value string) bool {
 	return value == "" || value == settings.RedactedSensitiveValue
 }
 
+func postsAny(payload map[string]any, fields ...string) bool {
+	return slices.ContainsFunc(fields, func(field string) bool {
+		_, posted := payload[field]
+		return posted
+	})
+}
+
+// requireEABCredentialsForNewCA refuses to keep the stored EAB credentials of
+// an ACME user whose CA directory changes to another CA. They belong to the
+// stored CA, so registering at another one takes both credentials from the
+// request, or two empty values, which clear them. submitted is what the
+// request held before keepStoredEABCredentials.
+func requireEABCredentialsForNewCA(ctx *cosy.Ctx[model.AcmeUser], submitted map[string]any) error {
+	stored := &ctx.OriginModel
+	if stored.EABKeyID == "" && stored.EABHMACKey == "" ||
+		cert.SameCADirectory(stored.CADir, ctx.Model.CADir) {
+		return nil
+	}
+	keyID, hasKeyID := submitted["eab_key_id"].(string)
+	hmacKey, hasHMACKey := submitted["eab_hmac_key"].(string)
+	keyID, hmacKey = strings.TrimSpace(keyID), strings.TrimSpace(hmacKey)
+	if !hasKeyID || !hasHMACKey ||
+		keyID == settings.RedactedSensitiveValue || hmacKey == settings.RedactedSensitiveValue ||
+		(keyID == "") != (hmacKey == "") {
+		return cert.ErrEABCredentialsRequired
+	}
+	ctx.Model.EABKeyID, ctx.Model.EABHMACKey = keyID, hmacKey
+	return nil
+}
+
+// validNewCADirectory applies the rule of the CA directory in the settings to
+// a changed one. An unchanged one is left alone: it may have been stored
+// before it was checked, and the edit form sends it back with every change.
+func validNewCADirectory(ctx *cosy.Ctx[model.AcmeUser]) bool {
+	if ctx.Model.CADir == "" || ctx.Model.CADir == ctx.OriginModel.CADir ||
+		cosy.GetValidator().Var(ctx.Model.CADir, "url") == nil {
+		return true
+	}
+	ctx.JSON(http.StatusNotAcceptable, cosy.NewValidateError(gin.H{"ca_dir": "url"}))
+	ctx.Abort()
+	return false
+}
+
 func GetAcmeUser(c *gin.Context) {
 	u := query.AcmeUser
 	id := cast.ToUint64(c.Param("id"))
@@ -123,7 +174,7 @@ func CreateAcmeUser(c *gin.Context) {
 	core.SetValidRules(gin.H{
 		"name":                "required",
 		"email":               "required,email",
-		"ca_dir":              "omitempty",
+		"ca_dir":              "omitempty,url",
 		"proxy":               "omitempty",
 		"register_on_startup": "omitempty",
 		"eab_key_id":          "omitempty",
@@ -141,6 +192,7 @@ func CreateAcmeUser(c *gin.Context) {
 }
 
 func ModifyAcmeUser(c *gin.Context) {
+	submittedEAB := make(map[string]any, len(eabCredentialFields))
 	core := cosy.Core[model.AcmeUser](c)
 	core.SetValidRules(gin.H{
 		"name":                "omitempty",
@@ -154,21 +206,33 @@ func ModifyAcmeUser(c *gin.Context) {
 		// Decode the request onto the stored user, so a field the request
 		// leaves out keeps its stored value, also for the registration below.
 		ctx.Model = ctx.OriginModel
+		for _, field := range eabCredentialFields {
+			submittedEAB[field] = ctx.Payload[field]
+		}
 	}, keepStoredEABCredentials).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
+		if !validNewCADirectory(ctx) {
+			return
+		}
 		if ctx.Model.CADir == "" {
 			ctx.Model.CADir = settings.CertSettings.GetCADir()
 		}
+		if err := requireEABCredentialsForNewCA(ctx, submittedEAB); err != nil {
+			ctx.AbortWithError(err)
+			return
+		}
 
-		if ctx.OriginModel.Email != ctx.Model.Email ||
-			ctx.OriginModel.CADir != ctx.Model.CADir {
+		registers := ctx.OriginModel.Email != ctx.Model.Email ||
+			ctx.OriginModel.CADir != ctx.Model.CADir
+		if registers {
 			err := ctx.Model.Register()
 			if err != nil {
 				ctx.AbortWithError(err)
 				return
 			}
-			// Only the posted fields are saved otherwise: store the new
-			// account together with the CA directory it belongs to.
-			ctx.AddSelectedFields("ca_dir", "key", "registration")
+		}
+		// Only the posted fields are saved otherwise.
+		if registers || postsAny(ctx.Payload, "ca_dir", "eab_key_id", "eab_hmac_key") {
+			ctx.AddSelectedFields(acmeAccountFields...)
 		}
 	}).SetNextHandler(respondWithAcmeUser(core)).Modify()
 }
@@ -200,9 +264,17 @@ func RegisterAcmeUser(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	_, err = u.Where(u.ID.Eq(id)).Updates(user)
+	// Store only the new account, and only while the user still has the email
+	// and CA directory it was registered with, as on startup.
+	info, err := u.Where(u.ID.Eq(id), u.Email.Eq(user.Email), u.CADir.Eq(user.CADir)).
+		Select(u.Key, u.Registration).
+		Updates(user)
 	if err != nil {
 		cosy.ErrHandler(c, err)
+		return
+	}
+	if info.RowsAffected == 0 {
+		cosy.ErrHandler(c, cert.ErrACMEUserChanged)
 		return
 	}
 	c.JSON(http.StatusOK, newAcmeUserResponse(user))
