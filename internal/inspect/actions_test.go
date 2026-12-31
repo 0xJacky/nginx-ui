@@ -331,6 +331,8 @@ func TestActionsRefuseTheCopyForAContainer(t *testing.T) {
 	h.NginxConf(log, log)
 	h.Write(siteKind.file, appServer)
 	require.NoError(t, inspect.ApplySite(context.Background(), "app", true))
+	// A save reads the settings in the background.
+	site.WaitForSync()
 	settings.NginxSettings.ContainerName = "nginx"
 	defer func() { settings.NginxSettings.ContainerName = "" }()
 	require.Error(t, site.Duplicate("app", "copy"))
@@ -389,40 +391,42 @@ func TestOwnEditAcceptsNoOtherLog(t *testing.T) {
 		return func(content string) string { return strings.Replace(content, old, new, n) }
 	}
 	for _, kind := range []fileKind{siteKind, streamKind} {
-		save := func(content string) error {
-			return site.Save(context.Background(), "app", content, true, 0, nil, "", site.OwnEdit())
-		}
-		if kind.name == "stream" {
-			save = func(content string) error {
-				return stream.Save(context.Background(), "app", content, true, nil, "", stream.OwnEdit())
+		t.Run(kind.name, func(t *testing.T) {
+			save := func(content string) error {
+				return site.Save(context.Background(), "app", content, true, 0, nil, "", site.OwnEdit())
 			}
-		}
-		h := inspect.NewHost(t)
-		h.NginxConf(log, log)
-		h.Write(kind.file, appServer)
-		require.NoError(t, kind.apply(context.Background(), "app", true))
-		before := h.Read(kind.file)
-		for name, edit := range map[string]func(string) string{
-			"changed":             replace("    "+log, "    access_log logs/other.log main;", 1),
-			"changed with marker": replace(log, "access_log logs/other.log main;", -1),
-			"changed format":      replace("    "+log, "    access_log logs/access.log other;", 1),
-			"added":               replace("listen 8080;", "listen 8080;\n    access_log logs/other.log main;", 1),
-			"added with marker":   replace("listen 8080;", "listen 8080;\n    "+marker+"access_log logs/other.log main;\n    access_log logs/other.log main;", 1),
-			"the same log again":  replace("listen 8080;", "listen 8080;\n    "+log, 1),
-			"moved to a location": replace("    "+log, "    location / {\n        "+log+"\n    }", 1),
-			"another directive":   replace("listen 8080;", "listen 8080;\n    error_log logs/access.log;", 1),
-			"a server moved ahead": func(content string) string {
-				return "server {\n    " + log + "\n}\n" + strings.Replace(content, "    "+log+"\n", "", 1)
-			},
-		} {
-			t.Run(kind.name+"/"+name, func(t *testing.T) {
-				content := edit(before)
-				require.NotEqual(t, before, content)
-				require.ErrorContains(t, save(content), "is in a protected location")
-				assert.Equal(t, before, h.Read(kind.file))
-			})
-		}
-		require.NoError(t, save(before+"# edited\n"))
+			if kind.name == "stream" {
+				save = func(content string) error {
+					return stream.Save(context.Background(), "app", content, true, nil, "", stream.OwnEdit())
+				}
+			}
+			h := inspect.NewHost(t)
+			h.NginxConf(log, log)
+			h.Write(kind.file, appServer)
+			require.NoError(t, kind.apply(context.Background(), "app", true))
+			before := h.Read(kind.file)
+			for name, edit := range map[string]func(string) string{
+				"changed":             replace("    "+log, "    access_log logs/other.log main;", 1),
+				"changed with marker": replace(log, "access_log logs/other.log main;", -1),
+				"changed format":      replace("    "+log, "    access_log logs/access.log other;", 1),
+				"added":               replace("listen 8080;", "listen 8080;\n    access_log logs/other.log main;", 1),
+				"added with marker":   replace("listen 8080;", "listen 8080;\n    "+marker+"access_log logs/other.log main;\n    access_log logs/other.log main;", 1),
+				"the same log again":  replace("listen 8080;", "listen 8080;\n    "+log, 1),
+				"moved to a location": replace("    "+log, "    location / {\n        "+log+"\n    }", 1),
+				"another directive":   replace("listen 8080;", "listen 8080;\n    error_log logs/access.log;", 1),
+				"a server moved ahead": func(content string) string {
+					return "server {\n    " + log + "\n}\n" + strings.Replace(content, "    "+log+"\n", "", 1)
+				},
+			} {
+				t.Run(name, func(t *testing.T) {
+					content := edit(before)
+					require.NotEqual(t, before, content)
+					require.ErrorContains(t, save(content), "is in a protected location")
+					assert.Equal(t, before, h.Read(kind.file))
+				})
+			}
+			require.NoError(t, save(before+"# edited\n"))
+		})
 	}
 }
 
