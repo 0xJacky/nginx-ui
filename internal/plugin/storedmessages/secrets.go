@@ -2,6 +2,8 @@ package storedmessages
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 
@@ -23,7 +25,7 @@ var secretName = regexp.MustCompile(`(?i)(?:^|[_-])(?:key|dsn|webhook|url|uri)$`
 // UI. The plugin does not have to be installed: without its form, the name of a
 // field tells which values to look at, and only those that look like a token
 // count.
-func knownSecrets(db *gorm.DB) redact.Secrets {
+func knownSecrets(db *gorm.DB) (redact.Secrets, error) {
 	var values []string
 	add := func(config map[string]string, declared ...string) {
 		for key, value := range config {
@@ -33,41 +35,42 @@ func knownSecrets(db *gorm.DB) redact.Secrets {
 		}
 	}
 
-	eachConfig(db, func(row *model.AutoBackup) { add(row.StorageConfig) })
-	eachConfig(db, func(row *model.CertDeployTarget) {
-		// The keys that were secret when the values were saved.
-		var declared []string
-		_ = json.Unmarshal([]byte(row.ConfigSecretKeys), &declared)
-		add(row.Config, declared...)
-	})
-	eachConfig(db, func(row *model.BlocklistSource) { add(row.Config) })
-	eachConfig(db, func(row *model.UpstreamDiscovery) { add(row.Config) })
-	eachConfig(db.Where("type LIKE ?", pluginKinds), func(row *model.ExternalNotify) { add(row.Config) })
-	eachConfig(db, func(row *model.SiteConfig) { add(row.ProbeConfig) })
-	eachConfig(db, func(row *model.DnsCredential) {
-		if row.Config != nil && row.Config.Configuration != nil {
-			add(row.Config.Configuration.Credentials)
-			add(row.Config.Configuration.Additional)
-		}
-	})
-	eachConfig(db, func(row *model.Plugin) {
-		for key, value := range row.Settings {
-			if text, ok := value.(string); ok {
-				add(map[string]string{key: text})
+	err := errors.Join(
+		eachConfig(db, func(row *model.AutoBackup) { add(row.StorageConfig) }),
+		eachConfig(db, func(row *model.CertDeployTarget) {
+			// The keys that were secret when the values were saved.
+			var declared []string
+			_ = json.Unmarshal([]byte(row.ConfigSecretKeys), &declared)
+			add(row.Config, declared...)
+		}),
+		eachConfig(db, func(row *model.BlocklistSource) { add(row.Config) }),
+		eachConfig(db, func(row *model.UpstreamDiscovery) { add(row.Config) }),
+		eachConfig(db.Where("type LIKE ?", pluginKinds), func(row *model.ExternalNotify) { add(row.Config) }),
+		eachConfig(db, func(row *model.SiteConfig) { add(row.ProbeConfig) }),
+		eachConfig(db, func(row *model.DnsCredential) {
+			if row.Config != nil && row.Config.Configuration != nil {
+				add(row.Config.Configuration.Credentials)
+				add(row.Config.Configuration.Additional)
 			}
-		}
-	})
-	return redact.OfUnrelated(values...)
+		}),
+		eachConfig(db, func(row *model.Plugin) {
+			for key, value := range row.Settings {
+				if text, ok := value.(string); ok {
+					add(map[string]string{key: text})
+				}
+			}
+		}),
+	)
+	return redact.OfUnrelated(values...), err
 }
 
 // eachConfig visits the rows of a table, also the deleted ones. It loads them
 // one by one, so that a configuration that cannot be decrypted does not hide the
 // others.
-func eachConfig[T any](db *gorm.DB, visit func(row *T)) {
+func eachConfig[T any](db *gorm.DB, visit func(row *T)) error {
 	var ids []uint64
 	if err := db.Unscoped().Model(new(T)).Order("id").Pluck("id", &ids).Error; err != nil {
-		logger.Warnf("Stored plugin messages: the configurations of %T cannot be listed: %v", *new(T), err)
-		return
+		return fmt.Errorf("list the configurations of %T: %w", *new(T), err)
 	}
 	unreadable := 0
 	for _, id := range ids {
@@ -81,4 +84,5 @@ func eachConfig[T any](db *gorm.DB, visit func(row *T)) {
 	if unreadable > 0 {
 		logger.Warnf("Stored plugin messages: %d configurations of %T cannot be read, their secrets are not looked for", unreadable, *new(T))
 	}
+	return nil
 }

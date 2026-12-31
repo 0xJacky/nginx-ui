@@ -148,6 +148,8 @@ func TestWordings(t *testing.T) {
 		"grpcbridge: transport unavailable: " + replacedSecret:                      "grpcbridge: transport unavailable: " + Removed,
 		"plugin handshake failed: context deadline exceeded":                        "plugin handshake failed: context deadline exceeded",
 		"grpcbridge: transport unavailable: the gRPC channel of the plugin is down": "grpcbridge: transport unavailable: the gRPC channel of the plugin is down",
+		"storage config field url is invalid: it is required":                       "storage config field url is invalid: it is required",
+		"plugin handshake failed: jsonrpc: connection closed":                       "plugin handshake failed: jsonrpc: connection closed",
 		"plugin stopped answering pings":                                            "plugin stopped answering pings",
 		"12 entries written, nginx reloaded":                                        "12 entries written, nginx reloaded",
 		"429: too many certificates already issued for a.test":                      "429: too many certificates already issued for a.test",
@@ -263,7 +265,6 @@ func TestNotifications(t *testing.T) {
 	db := setupDatabase(t)
 	require.NoError(t, db.Create(&model.Plugin{PluginID: "com.example.gone", Settings: map[string]any{"token": currentSecret}}).Error)
 	require.NoError(t, db.Create(&model.SiteConfig{SiteName: "probed.test", ProbeKind: "plugin:redis", ProbeConfig: map[string]string{"password": currentSecret}}).Error)
-	require.NoError(t, db.Create(&model.SiteConfig{SiteName: "former.test", ProbeConfig: map[string]string{"password": "x"}}).Error)
 	require.NoError(t, db.Create(&model.SiteConfig{SiteName: "http.test"}).Error)
 
 	const large = json.Number("1234567890123456789")
@@ -284,7 +285,7 @@ func TestNotifications(t *testing.T) {
 	})
 	content := add("Sync Certificate Error", "plugin rpc error: "+replacedSecret, nil)
 	probe := add(siteAlerts[0], "Site %{site}", map[string]any{"site": "probed.test", "error": "NOAUTH " + replacedSecret, "target": "redis://probed.test"})
-	recovered := add(siteAlerts[1], "Site %{site}", map[string]any{"site": "former.test", "error": "slow with " + replacedSecret})
+	recovered := add(siteAlerts[1], "Site %{site}", map[string]any{"site": "probed.test", "error": "slow with " + replacedSecret})
 	silent := add(siteAlerts[0], "Site %{site}", map[string]any{"site": "probed.test", "error": "the probe reported the target as down"})
 	http := add(siteAlerts[0], "Site %{site}", map[string]any{"site": "http.test", "error": "connection refused"})
 	own := add("com.example.gone", "using "+currentSecret, map[string]any{"a": []any{currentSecret, true, nil}})
@@ -309,7 +310,7 @@ func TestNotifications(t *testing.T) {
 	assert.Equal(t, []string{"plugin rpc error: " + Removed}, details.Outer.Params)
 	assert.Equal(t, "plugin rpc error: "+Removed, read("content", content))
 	assert.JSONEq(t, `{"site":"probed.test","error":"`+Removed+`","target":"redis://probed.test"}`, read("details", probe))
-	assert.JSONEq(t, `{"site":"former.test","error":"`+Removed+`"}`, read("details", recovered))
+	assert.JSONEq(t, `{"site":"probed.test","error":"`+Removed+`"}`, read("details", recovered))
 	assert.Equal(t, "using "+settings.RedactedSensitiveValue, read("content", own))
 	assert.JSONEq(t, `{"a":["`+settings.RedactedSensitiveValue+`",true,null]}`, read("details", own))
 	for id, want := range unchanged {
@@ -349,10 +350,11 @@ func TestConfigurationThatCannotBeDecrypted(t *testing.T) {
 func TestUnrelatedTextsStay(t *testing.T) {
 	db := setupDatabase(t)
 	require.NoError(t, db.Create(&model.CertDeployTarget{Name: "t", Kind: "plugin:x", Config: map[string]string{
-		"token": "short", "password": "zone1.example.com", "secret_url": "https://zone1.example.com/hooks", "zone": "zone1.example.com",
+		"token": "short", "password": "zone1.example.com", "secret_url": "https://zone1.example.com/hooks, nas-server01 db-node-01 backup2024 nginxui2024", "zone": "zone1.example.com",
 		"auth_header": "Authorization", "auth_method": "password", "bucket": "backups-2024",
+		"url": "http://NAS-Server01:5000/backup2024", "dsn": "postgres://app:pw@db-node-01:5432/nginxui2024",
 	}}).Error)
-	const message = "Password file: invalid authorization for zone1.example.com, short, backups-2024, see https://zone1.example.com/hooks"
+	const message = "Password file: invalid authorization for zone1.example.com, short, backups-2024, see https://zone1.example.com/hooks, nas-server01 db-node-01 backup2024 nginxui2024"
 	require.NoError(t, db.Create(&model.Notification{Title: "t", Content: message}).Error)
 	clean()
 	assert.Equal(t, message, column(t, db, "notifications", "content", 1))
@@ -363,13 +365,13 @@ func TestSecretsAreFoundByTheirField(t *testing.T) {
 	require.NoError(t, db.Create(&model.CertDeployTarget{
 		Name: "t", Kind: "plugin:x", ConfigSecretKeys: `["account"]`,
 		Config: map[string]string{
-			"account": "4ccount-value", "encryption_key": "3ncryption-value", "webhook_url": "https://hooks.example.com/t0ken-in-path",
+			"account": "4ccount-value", "encryption_key": "3ncryption-value", "dsn": "redis://app:p4ssw0rd-value@db-node-01/0", "webhook_url": "https://hooks.example.com/t0ken-in-path-of-hook",
 		},
 	}).Error)
-	require.NoError(t, db.Create(&model.Cert{Name: "a", LastError: "a 4ccount-value b 3ncryption-value c https://hooks.example.com/t0ken-in-path"}).Error)
+	require.NoError(t, db.Create(&model.Cert{Name: "a", LastError: "a 4ccount-value b 3ncryption-value c https://hooks.example.com/t0ken-in-path-of-hook d p4ssw0rd-value@db-node-01"}).Error)
 	clean()
 	hidden := settings.RedactedSensitiveValue
-	assert.Equal(t, "a "+hidden+" b "+hidden+" c https://hooks.example.com/"+hidden, column(t, db, "certs", "last_error", 1))
+	assert.Equal(t, "a "+hidden+" b "+hidden+" c https://hooks.example.com/"+hidden+" d "+hidden+"@db-node-01", column(t, db, "certs", "last_error", 1))
 }
 
 func TestRunsOnce(t *testing.T) {

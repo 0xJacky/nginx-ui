@@ -10,6 +10,7 @@ import { List, ListItem, ListItemMeta } from '@/components/List'
 import { detailRender } from '@/components/Notification/detailRender'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { NotificationTypeT } from '@/constants'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { useUserStore, useWebSocketEventBusStore } from '@/pinia'
 
 defineProps<{
@@ -169,7 +170,7 @@ function viewAll() {
                 <template #description>
                   <div class="flex justify-between items-center">
                     <div>
-                      {{ $gettext(item.content, item.details ?? undefined) }}
+                      {{ localizeRemovedMessage($gettext(item.content, item.details ?? undefined)) }}
                     </div>
                     <span
                       key="list-loadmore-remove"

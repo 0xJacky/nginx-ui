@@ -65,8 +65,11 @@ func runOnce(ctx context.Context, id string, job func(db *gorm.DB) error) {
 }
 
 func cleanMessages(db *gorm.DB) error {
-	c := cleaner{secrets: knownSecrets(db)}
+	// Without all secrets, the texts of plugins still go.
+	secrets, err := knownSecrets(db)
+	c := cleaner{secrets: secrets}
 	return errors.Join(
+		err,
 		cleanColumn(db, "auto_backups", "last_backup_error", c.text),
 		cleanColumn(db, "blocklist_sources", "last_message", c.text),
 		cleanColumn(db, "upstream_discoveries", "last_message", c.text),
@@ -79,8 +82,11 @@ func cleanMessages(db *gorm.DB) error {
 }
 
 func cleanHistory(db *gorm.DB) error {
-	c := cleaner{secrets: knownSecrets(db)}
+	// Without all secrets, the texts of plugins still go.
+	secrets, err := knownSecrets(db)
+	c := cleaner{secrets: secrets}
 	return errors.Join(
+		err,
 		cleanColumn(db, "certs", "log", c.log),
 		// The message of a successful deployment is the answer of the plugin.
 		cleanColumn(db.Where("status = ?", model.CertDeploymentOK), "cert_deployments", "message",
@@ -139,12 +145,6 @@ func cleanNotifications(db *gorm.DB, c cleaner) error {
 	for _, name := range names {
 		probed[name] = true
 	}
-	// A site that is checked without the probe now can still have its values.
-	eachConfig(db, func(row *model.SiteConfig) {
-		if len(row.ProbeConfig) > 0 {
-			probed[row.SiteName] = true
-		}
-	})
 
 	for last := uint64(0); ; {
 		var rows []struct {

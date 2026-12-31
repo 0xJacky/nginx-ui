@@ -31,7 +31,8 @@ var pluginText = regexp.MustCompile(`plugin rpc error: ` +
 var hostText = regexp.MustCompile(`^(?:` + regexp.QuoteMeta(Removed) +
 	// The template of an error whose parameters are stored next to it.
 	`|\{0\}(?: is invalid: \{1\})?` +
-	`|context deadline exceeded|context canceled` +
+	`|[A-Za-z_]+ is invalid: it is required` +
+	`|context deadline exceeded|context canceled|jsonrpc: connection closed` +
 	`|the gRPC channel of the plugin is down` +
 	`|connecting to \S+ failed \([A-Z_]+\)|connecting to \S+: context (?:deadline exceeded|canceled))$`)
 

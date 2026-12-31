@@ -229,22 +229,39 @@ func CutPrivateKeys(text string) string {
 	return privateKey.ReplaceAllLiteralString(text, settings.RedactedSensitiveValue)
 }
 
+// minAddressKey is the length from which a part of an address counts as a key in
+// OfUnrelated. The names in a path and of a database are shorter.
+const minAddressKey = 16
+
 // OfUnrelated returns the secrets of configured values to look for in a text
 // that may have nothing to do with them. Only a value or a part of it that looks
-// like a token counts, never a word or a host, so that such a text stays as it
-// is.
+// like a token counts, never a word or a host, and of an address only the login
+// and long keys. So such a text stays as it is.
 func OfUnrelated(values ...string) Secrets {
 	var secrets Secrets
 	add := func(value string) {
-		value = strings.TrimSpace(value)
-		if isTokenLike(value) && !strings.Contains(value, "://") && !isHostName(strings.ToLower(value)) {
+		if value = strings.TrimSpace(value); isTokenLike(value) && !isHostName(strings.ToLower(value)) {
 			secrets.values = append(secrets.values, value)
 		}
 	}
 	for _, value := range values {
-		add(value)
+		isAddress := strings.Contains(value, "://")
+		hosts := addressHosts(value)
+		isHost := func(part string) bool {
+			return slices.ContainsFunc(hosts, func(host string) bool { return strings.EqualFold(host, part) })
+		}
+		if !isAddress {
+			add(value)
+		}
 		for _, part := range partSecrets(value, true) {
-			add(part)
+			if !isAddress || len(part) >= minAddressKey && !strings.Contains(part, "://") && !isHost(part) {
+				add(part)
+			}
+		}
+		for _, login := range loginSecrets(value) {
+			if !isHost(login) {
+				add(login)
+			}
 		}
 	}
 	return Join(secrets)
