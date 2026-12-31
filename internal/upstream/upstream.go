@@ -155,9 +155,12 @@ func testTLSLatency(workers chan struct{}, wg *sync.WaitGroup, target ProxyTarge
 	}()
 
 	start := time.Now()
-	address := formatSocketAddress(target.Host, target.Port)
+	network, address := "tcp", formatSocketAddress(target.Host, target.Port)
+	if path, ok := strings.CutPrefix(address, "unix:"); ok {
+		network, address = "unix", path
+	}
 	dialer := &net.Dialer{Timeout: MaxTimeout}
-	conn, err := tls.DialWithDialer(dialer, "tcp", address, &tls.Config{
+	conn, err := tls.DialWithDialer(dialer, network, address, &tls.Config{
 		// Availability checks validate that the endpoint can negotiate TLS. They
 		// intentionally do not duplicate certificate-policy validation performed
 		// by the real proxy request, which may use a private CA or an IP address.
@@ -168,7 +171,7 @@ func testTLSLatency(workers chan struct{}, wg *sync.WaitGroup, target ProxyTarge
 		// Some HTTPS backends intentionally reject generic probe handshakes
 		// (for example mTLS-only policies). Fall back to plain TCP reachability
 		// so the availability check still reflects whether the socket is up.
-		tcpConn, tcpErr := net.DialTimeout("tcp", address, MaxTimeout)
+		tcpConn, tcpErr := net.DialTimeout(network, address, MaxTimeout)
 		if tcpErr != nil {
 			return
 		}
