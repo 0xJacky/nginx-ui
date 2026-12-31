@@ -283,7 +283,7 @@ func TestNotifications(t *testing.T) {
 	encoded, err := json.Marshal(response)
 	require.NoError(t, err)
 	renewal := add("Renew Certificate Error", "failed", map[string]any{
-		"response": response, "nested": string(encoded),
+		"response": response, "nested": string(encoded), "list": "[" + string(encoded) + "]",
 		"outer": map[string]any{"message": "obtain cert error: {0}", "params": []string{"plugin rpc error: " + replacedSecret}},
 	})
 	content := add("Sync Certificate Error", "plugin rpc error: "+replacedSecret, nil)
@@ -306,10 +306,12 @@ func TestNotifications(t *testing.T) {
 			Message string
 			Params  []string
 		}
+		List string
 	}
 	require.NoError(t, json.Unmarshal([]byte(read("details", renewal)), &details))
 	assert.Equal(t, "plugin rpc error: {0}", details.Response.Message)
 	assert.Equal(t, []string{Removed}, details.Response.Params)
+	assert.JSONEq(t, `[{"scope":"plugin","code":55017,"message":"plugin rpc error: {0}","params":["`+Removed+`"]}]`, details.List)
 	assert.Equal(t, []string{"plugin rpc error: " + Removed}, details.Outer.Params)
 	assert.Equal(t, "plugin rpc error: "+Removed, read("content", content))
 	assert.JSONEq(t, `{"site":"probed.test","error":"`+Removed+`","target":"redis://probed.test"}`, read("details", probe))
@@ -375,6 +377,34 @@ func TestSecretsAreFoundByTheirField(t *testing.T) {
 	clean()
 	hidden := settings.RedactedSensitiveValue
 	assert.Equal(t, "a "+hidden+" b "+hidden+" c https://hooks.example.com/"+hidden+" d "+hidden+"@db-node-01", column(t, db, "certs", "last_error", 1))
+}
+
+// Every configuration a plugin gets counts, wherever it is stored.
+func TestSecretsOfEveryConfiguration(t *testing.T) {
+	config := map[string]string{"token": currentSecret}
+	for name, row := range map[string]any{
+		"backup":            &model.AutoBackup{Name: "a", StorageType: "plugin:x", StorageConfig: config},
+		"deploy target":     &model.CertDeployTarget{Name: "a", Kind: "plugin:x", Config: config},
+		"blocklist":         &model.BlocklistSource{Name: "a", Kind: "plugin:x", Config: config},
+		"service discovery": &model.UpstreamDiscovery{UpstreamName: "a", Kind: "plugin:x", Service: "s", Config: config},
+		"notifier":          &model.ExternalNotify{Type: "plugin:x", Language: "en", Config: config},
+		"site probe":        &model.SiteConfig{SiteName: "a", ProbeKind: "plugin:x", ProbeConfig: config},
+		"upstream probe":    &model.UpstreamConfig{Socket: "192.0.2.1:6379", ProbeKind: "plugin:x", ProbeConfig: config},
+		"challenge options": &model.Cert{Name: "a", ChallengeConfig: map[string]any{"token": currentSecret}},
+		"dns credential": &model.DnsCredential{Config: &dns.Config{Configuration: &dns.Configuration{
+			Credentials: config,
+		}}},
+		"plugin":        &model.Plugin{PluginID: "a", Settings: map[string]any{"token": currentSecret}},
+		"nested plugin": &model.Plugin{PluginID: "a", Settings: map[string]any{"tokens": []any{map[string]any{"value": currentSecret}}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			db := setupDatabase(t)
+			require.NoError(t, db.Create(row).Error)
+			require.NoError(t, db.Create(&model.Notification{Title: "t", Content: "refused " + currentSecret}).Error)
+			clean()
+			assert.Equal(t, "refused "+settings.RedactedSensitiveValue, column(t, db, "notifications", "content", 1))
+		})
+	}
 }
 
 func TestRunsOnce(t *testing.T) {

@@ -35,6 +35,22 @@ func knownSecrets(db *gorm.DB) (redact.Secrets, error) {
 		}
 	}
 
+	// Settings and options can also be lists and objects.
+	addAny := func(config map[string]any) {
+		texts := make(map[string]string, len(config))
+		for key, value := range config {
+			switch value := value.(type) {
+			case string:
+				texts[key] = value
+			case []any, map[string]any:
+				if encoded, err := json.Marshal(value); err == nil {
+					texts[key] = string(encoded)
+				}
+			}
+		}
+		add(texts)
+	}
+
 	err := errors.Join(
 		eachConfig(db, func(row *model.AutoBackup) { add(row.StorageConfig) }),
 		eachConfig(db, func(row *model.CertDeployTarget) {
@@ -47,19 +63,15 @@ func knownSecrets(db *gorm.DB) (redact.Secrets, error) {
 		eachConfig(db, func(row *model.UpstreamDiscovery) { add(row.Config) }),
 		eachConfig(db.Where("type LIKE ?", pluginKinds), func(row *model.ExternalNotify) { add(row.Config) }),
 		eachConfig(db, func(row *model.SiteConfig) { add(row.ProbeConfig) }),
+		eachConfig(db, func(row *model.UpstreamConfig) { add(row.ProbeConfig) }),
+		eachConfig(db, func(row *model.Cert) { addAny(row.ChallengeConfig) }),
 		eachConfig(db, func(row *model.DnsCredential) {
 			if row.Config != nil && row.Config.Configuration != nil {
 				add(row.Config.Configuration.Credentials)
 				add(row.Config.Configuration.Additional)
 			}
 		}),
-		eachConfig(db, func(row *model.Plugin) {
-			for key, value := range row.Settings {
-				if text, ok := value.(string); ok {
-					add(map[string]string{key: text})
-				}
-			}
-		}),
+		eachConfig(db, func(row *model.Plugin) { addAny(row.Settings) }),
 	)
 	return redact.OfUnrelated(values...), err
 }

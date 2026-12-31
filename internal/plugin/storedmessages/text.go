@@ -74,7 +74,7 @@ func (c cleaner) text(text string) string {
 func (c cleaner) value(node any) any {
 	switch node := node.(type) {
 	case string:
-		if trimmed := strings.TrimSpace(node); strings.HasPrefix(trimmed, "{") {
+		if trimmed := strings.TrimSpace(node); strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
 			// The answer of a node can be a document of its own.
 			if cleaned, ok := c.document(node, c.value); ok {
 				return cleaned
