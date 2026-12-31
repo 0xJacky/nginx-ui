@@ -19,7 +19,7 @@ const Removed = "the message was removed during an update because it may contain
 // error in the code must not change them.
 var pluginText = regexp.MustCompile(`plugin rpc error: ` +
 	`|plugin handshake failed: ` +
-	`|grpcbridge: transport unavailable: ` +
+	`|` + channelLost +
 	`|(?:storage|deploy target|blocklist source|discovery provider) config field ` +
 	`|^probe field ` +
 	`|^probe plugin:\S+ failed: ` +
@@ -33,8 +33,13 @@ var hostText = regexp.MustCompile(`^(?:` + regexp.QuoteMeta(Removed) +
 	`|\{0\}(?: is invalid: \{1\})?` +
 	`|[A-Za-z_]+ is invalid: it is required` +
 	`|context deadline exceeded|context canceled|jsonrpc: connection closed` +
-	`|the gRPC channel of the plugin is down` +
-	`|connecting to \S+ failed \([A-Z_]+\)|connecting to \S+: context (?:deadline exceeded|canceled))$`)
+	`|the gRPC channel of the plugin is down)$`)
+
+const channelLost = "grpcbridge: transport unavailable: "
+
+// channelText matches what Nginx UI puts behind channelLost. Behind another
+// wording it is an address the plugin used.
+var channelText = regexp.MustCompile(`^connecting to \S+(?: failed \([A-Z_]+\)|: context (?:deadline exceeded|canceled))$`)
 
 // cleaner removes the texts of plugins from stored messages. A text that cannot
 // be told apart from one of Nginx UI only loses the secrets.
@@ -51,7 +56,9 @@ func (c cleaner) text(text string) string {
 			break
 		}
 		from += match[1]
-		if !hostText.MatchString(text[from:]) {
+		isHost := hostText.MatchString(text[from:]) ||
+			strings.HasSuffix(text[:from], channelLost) && channelText.MatchString(text[from:])
+		if !isHost {
 			text = text[:from] + Removed
 			break
 		}
@@ -165,6 +172,10 @@ var logError = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[Error\
 // log cleans the log of an issuance. It holds one JSON document per line, and
 // errors that can have several lines.
 func (c cleaner) log(log string) string {
+	if !c.secrets.In(log) {
+		// Looking for them in every line of a long log takes much longer.
+		c.secrets = redact.Secrets{}
+	}
 	var entries []string
 	for line := range strings.SplitSeq(log, "\n") {
 		if len(entries) == 0 || logError.MatchString(line) || isLogDocument(line) {
