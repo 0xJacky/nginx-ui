@@ -58,10 +58,15 @@ const tabs = computed(() => [
     key: 'settings',
     label: $gettext('Settings'),
   },
-  {
-    key: 'logs',
-    label: $gettext('Logs'),
-  },
+  // Only an administrator may read what a plugin wrote.
+  ...isReadOnly.value
+    ? []
+    : [
+        {
+          key: 'logs',
+          label: $gettext('Logs'),
+        },
+      ],
 ])
 
 const isActive = (key: PluginDrawerTab) => open.value && tab.value === key

@@ -20,6 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 )
 
 const secretLogTestKey = "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIA==\n-----END PRIVATE KEY-----\n"
@@ -358,6 +359,59 @@ func TestLogWebSocketKeepsLogsForReadOnlyToken(t *testing.T) {
 	url, header := startTokenLogServer(t, model.APITokenScopeRead)
 	frames := followLog(t, url, header, files.accessLog, 1, appendLine(t, files.accessLog, entry))
 	require.Equal(t, []string{entry}, frames)
+}
+
+// The log of Nginx UI itself repeats what plugins write to theirs.
+func TestLogWebSocketRefusesOwnLogForReadOnlyToken(t *testing.T) {
+	useShortKeepalive(t)
+	files := setupSecretLogDir(t)
+	previous := *cosysettings.LogSettings
+	t.Cleanup(func() { *cosysettings.LogSettings = previous })
+	cosysettings.LogSettings.EnableFileLog = true
+	cosysettings.LogSettings.Dir = filepath.Join(files.root, "nginx-ui")
+	require.NoError(t, os.Mkdir(cosysettings.LogSettings.Dir, 0o700))
+	infoLog := filepath.Join(cosysettings.LogSettings.Dir, "info.log")
+	errorLog := filepath.Join(cosysettings.LogSettings.Dir, "error.log")
+	backup := filepath.Join(cosysettings.LogSettings.Dir, "info-2026-01-02T03-04-05.000.log")
+	otherLog := filepath.Join(cosysettings.LogSettings.Dir, "info-site.log")
+	linked := filepath.Join(files.root, "ui.log")
+	nginxErrorLog := filepath.Join(files.root, "error.log")
+	for _, path := range []string{infoLog, errorLog, backup, otherLog, nginxErrorLog} {
+		require.NoError(t, os.WriteFile(path, []byte("started\n"), 0o600))
+	}
+	require.NoError(t, os.Symlink(infoLog, linked))
+
+	const line = "[plugin:com.example.demo] written by the plugin"
+	readURL, readHeader := startTokenLogServer(t, model.APITokenScopeRead)
+	writeURL, writeHeader := startTokenLogServer(t, model.APITokenScopeWrite)
+	for _, path := range []string{infoLog, errorLog, backup, linked} {
+		require.Equal(t, []string{config.ErrSecretFileHiddenFromReadOnly.Error()},
+			followLog(t, readURL, readHeader, path, 2, nil), path)
+		require.Equal(t, []string{line},
+			followLog(t, writeURL, writeHeader, path, 1, appendLine(t, path, line)), path)
+	}
+	// The output of Nginx UI holds the same lines, also without log files.
+	cosysettings.LogSettings.EnableFileLog = false
+	stdout, stderr := os.Stdout, os.Stderr
+	t.Cleanup(func() { os.Stdout, os.Stderr = stdout, stderr })
+	for name, output := range map[string]**os.File{"stdout.log": &os.Stdout, "stderr.log": &os.Stderr} {
+		path := filepath.Join(files.root, name)
+		file, err := os.Create(path)
+		require.NoError(t, err)
+		original := *output
+		*output = file
+		frames := followLog(t, readURL, readHeader, path, 2, nil)
+		*output = original
+		require.NoError(t, file.Close())
+		require.Equal(t, []string{config.ErrSecretFileHiddenFromReadOnly.Error()}, frames, name)
+	}
+	cosysettings.LogSettings.EnableFileLog = true
+
+	// A log of nginx with the same name or in the same directory is not affected.
+	for _, path := range []string{nginxErrorLog, otherLog} {
+		require.Equal(t, []string{"nginx error"},
+			followLog(t, readURL, readHeader, path, 1, appendLine(t, path, "nginx error")), path)
+	}
 }
 
 // credentialEntry is the entry of a WebSocket handshake, as the combined format

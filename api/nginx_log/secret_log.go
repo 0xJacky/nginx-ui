@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
@@ -11,6 +13,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log"
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/utils"
 	"github.com/uozi-tech/cosy"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 )
 
 // secretLogHeadBytes bounds how much of a file is read to tell a key file
@@ -65,6 +68,34 @@ func refuseSecretLog(head []byte, opened os.FileInfo, names ...string) error {
 		return config.ErrSecretFileHiddenFromReadOnly
 	}
 	return nil
+}
+
+// ownLogName matches the files Nginx UI writes its own log to, and the backups
+// rotation makes of them.
+var ownLogName = regexp.MustCompile(`^(info|error)(-\d{4}-\d{2}-\d{2}T.+)?\.log(\.gz)?$`)
+
+// isOwnLog reports whether opened belongs to the log of Nginx UI itself, which
+// repeats every line a plugin writes: one of its log files, or the file its
+// output was redirected to. An administrator may have placed either in a
+// directory of the log allowlist.
+func isOwnLog(opened os.FileInfo) bool {
+	for _, output := range []*os.File{os.Stdout, os.Stderr} {
+		if info, err := output.Stat(); err == nil && os.SameFile(info, opened) {
+			return true
+		}
+	}
+	dir := cosysettings.LogSettings.Dir
+	if !cosysettings.LogSettings.EnableFileLog || dir == "" {
+		return false
+	}
+	entries, _ := os.ReadDir(dir)
+	return slices.ContainsFunc(entries, func(entry os.DirEntry) bool {
+		if !ownLogName.MatchString(entry.Name()) {
+			return false
+		}
+		own, err := os.Stat(filepath.Join(dir, entry.Name()))
+		return err == nil && os.SameFile(own, opened)
+	})
 }
 
 // followedHead judges what a feed reads from the head of a file, the part
@@ -176,6 +207,9 @@ func openLocalLog(logPath string, withholdSecrets bool) (*os.File, os.FileInfo, 
 		var head []byte
 		if head, err = io.ReadAll(io.NewSectionReader(file, 0, secretLogHeadBytes)); err == nil {
 			err = refuseSecretLog(head, info, logPath, resolved)
+		}
+		if err == nil && isOwnLog(info) {
+			err = config.ErrSecretFileHiddenFromReadOnly
 		}
 	}
 	if err != nil {

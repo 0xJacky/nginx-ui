@@ -106,6 +106,8 @@ var refusedReads = []string{
 	"GET /api/inspect/events/:id",
 	"GET /api/inspect/findings",
 	"GET /api/inspect/live",
+	// A plugin may write anything to its log, credentials included.
+	"GET /api/plugins/:id/logs",
 	// The host cannot tell what a plugin does on a request.
 	"GET /api/plugins/:id/http/*path",
 }
@@ -250,6 +252,45 @@ func TestLogEntriesNeedWriteScope(t *testing.T) {
 		for _, node := range []string{"", "7"} {
 			response := serveWithNode(http.MethodGet, "/api/nginx_log/entries", token, node)
 			assert.Equal(t, refused, response.Code == http.StatusForbidden, "%s on node %q: %d", scope, node, response.Code)
+		}
+	}
+}
+
+// The logs of a plugin are for administrators and tokens with the write scope,
+// whichever node the request selects. The plugin and node 7 do not exist, so
+// a request that is let through ends there.
+func TestPluginLogsNeedWriteAccess(t *testing.T) {
+	credentials := readOnlyRouteCredentials(t)
+	admin := &model.User{Name: "second admin", Status: true, Role: model.UserRoleAdmin}
+	require.NoError(t, model.UseDB().Create(admin).Error)
+	session, err := internaluser.GenerateJWT(admin)
+	require.NoError(t, err)
+	token := func(scopes ...string) string {
+		_, secret, err := internalmcp.CreateServiceToken("plugin logs", scopes, nil, admin.ID)
+		require.NoError(t, err)
+		return secret
+	}
+	for _, caller := range []struct {
+		name, credential string
+		refused          bool
+	}{
+		{"administrator", session.Token, false},
+		{"api:write token", token(model.APITokenScopeWrite), false},
+		{"read-only user", credentials.reader, true},
+		{"api:read token", token(model.APITokenScopeRead), true},
+		{"api:read token with MCP scopes", token(model.APITokenScopeRead, model.MCPTokenScopeRead, model.MCPTokenScopeWrite), true},
+		{"token of a read-only user", credentials.readerToken, true},
+	} {
+		for _, node := range []string{"", "7"} {
+			response := serveWithNode(http.MethodGet, "/api/plugins/com.example.plugin/logs?lines=5", caller.credential, node)
+			switch {
+			case caller.refused:
+				assert.Equal(t, http.StatusForbidden, response.Code, "%s on node %q: %s", caller.name, node, response.Body)
+			case node == "":
+				assert.Contains(t, response.Body.String(), "plugin not found", caller.name)
+			default:
+				assert.Equal(t, http.StatusServiceUnavailable, response.Code, "%s on node %q: %s", caller.name, node, response.Body)
+			}
 		}
 	}
 }

@@ -110,7 +110,6 @@ var readOnlyUserRoutes = routeSet(
 	"GET /api/notifications",
 	"GET /api/notifications/:id",
 	"GET /api/plugins",
-	"GET /api/plugins/:id/logs",
 	"GET /api/plugins/:id/settings",
 	"GET /api/plugins/:id/usage",
 	"GET /api/plugins/marketplace",

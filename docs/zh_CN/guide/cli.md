@@ -14,7 +14,7 @@ API 作用域如下：
 
 | Scope | 访问权限 |
 | --- | --- |
-| `api:read` | 管理 API 的 `GET`、`HEAD`、`OPTIONS` 请求，[会执行操作的接口](#get-requests-that-act-on-something)除外，已存储的密钥会被隐藏 |
+| `api:read` | 管理 API 的 `GET`、`HEAD`、`OPTIONS` 请求，[会执行操作的接口](#get-requests-that-act-on-something)和插件日志除外，已存储的密钥会被隐藏 |
 | `api:write` | 管理 API 的变更请求，同时包含 API 读取权限，可读取除插件表单值以外的已存储密钥 |
 
 另外两个作用域 `mcp:read` 和 `mcp:write` 供 [MCP 客户端](./mcp)使用。
@@ -78,6 +78,10 @@ API 作用域如下：
 | `/api/llm_messages` | 打开某个文件的助手对话，没有时会创建 |
 | `/api/geolite/download` | 替换 GeoLite 数据库 |
 | `/api/system/restart`、`/api/upgrade/perform` | 重启或升级 Nginx UI |
+
+插件日志（`GET /api/plugins/:id/logs`）不会执行操作，但同样需要管理员权限或 `api:write` 令牌，因为插件可能把密码或令牌写进日志。`v3.6.1` 及更早版本接受 `api:read` 令牌；用它读取插件日志的自动化任务需要改用 `api:write` 令牌。在集群中，请升级接收请求的节点：已升级的节点无法得知是谁向旧版本节点发出了请求。
+
+Nginx UI 自身的日志会重复插件写入的内容。实时日志会拒绝 `api:read` 令牌查看其日志文件（`info.log`、`error.log` 及其备份），以及其输出被重定向到的文件，但无法识别系统日志等副本，也无法识别通过 SFTP 读取的日志。请不要把这些文件放在任何可读取日志的目录中：默认日志所在目录、Nginx prefix 目录，以及 [LogDirWhiteList](./config-nginx#logdirwhitelist)。
 
 `api:read` 令牌访问远程节点（`X-Node-ID`）时，如果途中的服务器可能把路径读成另一个接口，请求会被拒绝，返回 `400` 和错误码 `40003`。这类情况包括再次解码路径、在名称中的 `?` 或 `#` 处截断，以及把反斜杠当作斜杠，例如 `/api/sites/a%252fhttps` 和 `/api/sites/a%3Fb/logs`。包含控制字符的名称，以及超过 8 KB 且含有转义字符的路径也会被拒绝。其他名称照常转发。
 
