@@ -5,6 +5,7 @@ import { datetimeRender, StdCurd } from '@uozi-admin/curd'
 import { FormItem, Input, Tag } from 'antdv-next'
 import { autoBackup, runAutoBackup } from '@/api/backup'
 import { useReadOnly } from '@/composables/useReadOnly'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { translatePluginText } from '@/plugin/text'
 import { CronEditor, StorageConfigEditor, StoredBackups } from './components'
 import { isPluginStorageType, loadPluginBackends, pluginBackends, storageTypeLabel } from './pluginStorage'
@@ -313,7 +314,7 @@ const columns: StdTableColumn[] = [
           <div>
             {statusTag}
             <div class="text-red-500 text-xs mt-1 max-w-xs break-words">
-              {record.last_backup_error}
+              {localizeRemovedMessage(record.last_backup_error)}
             </div>
           </div>
         )

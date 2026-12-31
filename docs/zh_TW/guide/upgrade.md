@@ -108,6 +108,21 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 | [OpenWrt](./install-openwrt) | `apk update`，然後 `apk upgrade nginx-ui` |
 | [Kubernetes](./install-kubernetes) | `helm repo update nginx-ui`，然後 `helm upgrade nginx-ui nginx-ui/nginx-ui --namespace nginx-ui --reuse-values` |
 
+## 外掛的舊訊息 {#old-messages-of-plugins}
+
+在此變更之前，外掛傳回的錯誤訊息可能包含其設定中的密鑰。升級後首次啟動時，Nginx UI 會從已儲存的訊息中移除外掛傳回的文字，包括備份、憑證、DDNS、黑名單、服務探索、Ingress 和外掛的最近錯誤，以及簽發日誌、部署歷史和通知。狀態和時間會保留，Nginx UI 自身的訊息也會保留，但同一則訊息中位於外掛文字之後的內容會一併移除。如果還原舊版本的備份，下次啟動時也會清理其中的訊息。
+
+有些訊息無法判斷來源，例如外掛自行傳送的通知，或者已重新命名、已刪除或不再使用該外掛的網站的告警。對於這些訊息，Nginx UI 只會尋找目前設定中看起來像密鑰的值，舊的密鑰可能仍會保留。如果無法單獨移除密鑰，則移除整則訊息。對於目前由外掛檢查的網站，舊告警中的失敗原因會全部移除，包括內建檢查給出的原因。
+
+以下副本無法由 Nginx UI 清理：
+
+- 磁碟上的日誌檔案
+- 已傳送到其他服務的通知
+- 既有的備份
+- 與助理的對話
+
+如果在其中發現密鑰，請先在所屬的服務中更換，再在 Nginx UI 中填寫新的密鑰。
+
 ## 退回舊版本 {#roll-back}
 
 新版本可能會更改資料庫，而且無法轉換回去。因此退回舊版本時，需要同時使用升級前複製的資料。

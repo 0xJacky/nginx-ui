@@ -4,6 +4,7 @@ import { CloudUploadOutlined } from '@antdv-next/icons'
 import { deployCertificate, listCertificateDeployTargets } from '@/api/cert_deploy'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { translatePluginText } from '@/plugin/text'
 import { summarizeResults } from '../deployTargets'
 
@@ -127,7 +128,7 @@ defineExpose({ reload: load })
             · {{ $gettext('%{count} attempts', { count: item.last.attempts }) }}
           </template>
           <template v-if="item.last.message">
-            · {{ item.last.message }}
+            · {{ localizeRemovedMessage(item.last.message) }}
           </template>
         </div>
       </AFlex>

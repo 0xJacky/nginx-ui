@@ -3,6 +3,7 @@ import type { Cert } from '@/api/cert'
 import { ExclamationCircleFilled, InfoCircleOutlined } from '@antdv-next/icons'
 import { Tag, Tooltip } from 'antdv-next'
 import dayjs from 'dayjs'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { advisoryTitle, worstSeverity } from '../certAdvisory'
 import { certRenewalMethodLabel, certStateLabel, certStateTone, splitVisible } from '../certState'
 import { renderCertUsage } from '../certUsage'
@@ -39,7 +40,7 @@ function renderState(record: Cert) {
     </span>
   )
   if (record.state === 'failed' && record.last_renewal_error)
-    return <Tooltip title={record.last_renewal_error}>{label}</Tooltip>
+    return <Tooltip title={localizeRemovedMessage(record.last_renewal_error)}>{label}</Tooltip>
   return label
 }
 

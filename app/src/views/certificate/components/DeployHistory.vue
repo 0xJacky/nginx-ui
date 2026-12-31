@@ -3,6 +3,7 @@ import type { TableColumnType } from 'antdv-next'
 import type { CertDeployment, CertDeployTarget } from '@/api/cert_deploy'
 import { listDeployments } from '@/api/cert_deploy'
 import { formatDateTime } from '@/lib/helper'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { certificateLabel, loadCertificateOptions } from '../deployTargets'
 
 // The latest pushes of one deploy target.
@@ -95,7 +96,7 @@ const columns: TableColumnType<CertDeployment>[] = [
           </ATag>
         </template>
         <template v-else-if="column.key === 'message'">
-          <span class="break-all">{{ record.message }}</span>
+          <span class="break-all">{{ localizeRemovedMessage(record.message) }}</span>
         </template>
       </template>
     </ATable>

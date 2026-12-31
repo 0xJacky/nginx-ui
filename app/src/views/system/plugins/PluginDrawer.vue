@@ -8,6 +8,7 @@ import { useWindowSize } from '@vueuse/core'
 import { localizedPluginName } from '@/api/plugin'
 import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import LogsPanel from './LogsPanel.vue'
 import PluginOverview from './PluginOverview.vue'
 import { isToggleDisabled, statusOf } from './presets'
@@ -111,7 +112,7 @@ const isActive = (key: PluginDrawerTab) => open.value && tab.value === key
 
     <template #extra>
       <div v-if="props.plugin && status" class="flex items-center gap-3">
-        <ATooltip :title="props.plugin.last_error || status.hint?.() || undefined">
+        <ATooltip :title="localizeRemovedMessage(props.plugin.last_error) || status.hint?.() || undefined">
           <ABadge :status="status.badge" :text="status.label()" />
         </ATooltip>
         <ASwitch

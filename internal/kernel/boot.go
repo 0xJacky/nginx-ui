@@ -33,6 +33,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/passkey"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/capability"
+	"github.com/0xJacky/Nginx-UI/internal/plugin/storedmessages"
 	"github.com/0xJacky/Nginx-UI/internal/security/blocklist"
 	"github.com/0xJacky/Nginx-UI/internal/self_check"
 	"github.com/0xJacky/Nginx-UI/internal/sitecheck"
@@ -104,6 +105,8 @@ func InitAfterDatabase(ctx context.Context) {
 	syncs := []func(ctx context.Context){
 		// First: the others may send notifications.
 		notification.Init,
+		// Before plugin.Init, which reads the last error of every plugin.
+		storedmessages.CleanMessages,
 		InitUser,
 		// Before registerPredefinedUser gives the first account a password,
 		// which is how a new installation is told from an existing one, and
@@ -139,6 +142,7 @@ func InitAfterDatabase(ctx context.Context) {
 		inspect.Start,
 		replicate.Init,
 		clustersync.InitPasswordFileRetry,
+		storedmessages.CleanHistory,
 	}
 
 	for _, v := range asyncs {

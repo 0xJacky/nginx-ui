@@ -7,6 +7,7 @@ import site from '@/api/site'
 import CodeEditor from '@/components/CodeEditor/CodeEditor.vue'
 import { useReadOnly } from '@/composables/useReadOnly'
 import { formatDateTime } from '@/lib/helper'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { certExpiry, hostUrl, isGenerationBehind, serverStatus } from '../ingressStatus'
 import IngressCertExpiry from './IngressCertExpiry.vue'
 import IngressPhaseTag from './IngressPhaseTag.vue'
@@ -577,7 +578,7 @@ watch(() => props.ingress?.name, () => {
             <!-- The table scrolls sideways on small screens, so the long nginx -t
                  output wraps inside a bounded cell instead of widening it. -->
             <div class="min-w-48 max-w-72 whitespace-pre-wrap break-all text-xs">
-              {{ record.message || '-' }}
+              {{ localizeRemovedMessage(record.message) || '-' }}
             </div>
           </template>
           <template v-else-if="column.key === 'last_transition_time'">

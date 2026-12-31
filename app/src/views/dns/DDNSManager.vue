@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { dnsApi } from '@/api/dns'
 import { useReadOnly } from '@/composables/useReadOnly'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { useDnsStore } from '@/pinia/moudule/dns'
 import { translatePluginText } from '@/plugin/text'
 import { toUnicodeDomain } from '@/utils/idnDomain'
@@ -379,7 +380,7 @@ watch(() => ddnsForm.value.ip_version, handleIPVersionChange)
               {{ record.config.enabled ? $gettext('Enabled') : $gettext('Disabled') }}
             </ATag>
             <div v-if="record.config.last_error" class="text-red-500 text-xs">
-              {{ record.config.last_error }}
+              {{ localizeRemovedMessage(record.config.last_error) }}
             </div>
           </template>
           <template v-else-if="column.key === 'interval'">

@@ -5,6 +5,7 @@ import { datetimeRender } from '@uozi-admin/curd'
 import { Tag, Tooltip } from 'antdv-next'
 import dayjs from 'dayjs'
 import { AutoCertState, formatPrivateKeyType } from '@/constants'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { certStateLabel, certStateTone } from '../certState'
 import { renderCertUsage } from '../certUsage'
 
@@ -97,7 +98,7 @@ const columns: StdTableColumn[] = [
         }, () => $gettext('Issuing...'))
       }
       if (record.status === 'failure') {
-        const errorMsg = record.last_error || $gettext('Issuance failed')
+        const errorMsg = localizeRemovedMessage(record.last_error) || $gettext('Issuance failed')
         return h(Tooltip, { title: errorMsg }, () =>
           h(Tag, { color: 'error' }, () => $gettext('Failed')))
       }

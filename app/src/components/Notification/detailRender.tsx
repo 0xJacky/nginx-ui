@@ -3,6 +3,7 @@ import type { PropType } from 'vue'
 import type { CosyError } from '@/lib/http/types'
 import { defineComponent, ref } from 'vue'
 import { NotificationTypeT } from '@/constants'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { translateError } from '@/lib/http/error'
 
 function parseResponsePayload(response: string | object): string | object {
@@ -49,7 +50,7 @@ const ErrorDetails = defineComponent({
 
     parseError(responseString).then(result => {
       if (result) {
-        translatedError.value = result
+        translatedError.value = localizeRemovedMessage(result)
       }
       isLoading.value = false
     })
@@ -98,7 +99,7 @@ export function detailRender(args: Pick<CustomRenderArgs, 'record' | 'text'>) {
     return (
       <div>
         <div>
-          {$gettext(args.record.content, args.record.details)}
+          {localizeRemovedMessage($gettext(args.record.content, args.record.details))}
         </div>
         {args.record.details?.response && !responseIsNoError(args.record.type) && (
           <div>

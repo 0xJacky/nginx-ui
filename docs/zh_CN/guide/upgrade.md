@@ -108,6 +108,21 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 | [OpenWrt](./install-openwrt) | `apk update`，然后 `apk upgrade nginx-ui` |
 | [Kubernetes](./install-kubernetes) | `helm repo update nginx-ui`，然后 `helm upgrade nginx-ui nginx-ui/nginx-ui --namespace nginx-ui --reuse-values` |
 
+## 插件的旧消息 {#old-messages-of-plugins}
+
+在此更改之前，插件返回的错误消息可能包含其配置中的密钥。升级后首次启动时，Nginx UI 会从已存储的消息中移除插件返回的文本，包括备份、证书、DDNS、黑名单、服务发现、Ingress 和插件的最近错误，以及签发日志、部署历史和通知。状态和时间会保留，Nginx UI 自身的消息也会保留，但同一条消息中位于插件文本之后的内容会一并移除。如果恢复旧版本的备份，下次启动时也会清理其中的消息。
+
+有些消息无法判断来源，例如插件自行发送的通知，或者已重命名、已删除或不再使用该插件的站点的告警。对于这些消息，Nginx UI 只会查找当前配置中看起来像密钥的值，旧的密钥可能仍会保留。如果无法单独移除密钥，则移除整条消息。对于目前由插件检查的站点，旧告警中的失败原因会全部移除，包括内置检查给出的原因。
+
+以下副本无法由 Nginx UI 清理：
+
+- 磁盘上的日志文件
+- 已发送到其他服务的通知
+- 已有的备份
+- 与助手的对话
+
+如果在其中发现密钥，请先在所属的服务中更换，再在 Nginx UI 中填写新的密钥。
+
 ## 退回旧版本 {#roll-back}
 
 新版本可能会更改数据库，而且无法转换回去。因此退回旧版本时，需要同时使用升级前复制的数据。

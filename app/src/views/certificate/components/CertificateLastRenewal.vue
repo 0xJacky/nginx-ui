@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Cert } from '@/api/cert'
 import dayjs from 'dayjs'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { lastCertificateLogLines, renderCertificateLog } from '../certLog'
 
 const props = defineProps<{
@@ -55,7 +56,7 @@ const fullLog = computed(() => expanded.value
       class="mb-3"
       type="error"
       show-icon
-      :title="cert.last_renewal_error"
+      :title="localizeRemovedMessage(cert.last_renewal_error)"
     />
 
     <template v-if="preview.length">
