@@ -2,13 +2,11 @@ package capability
 
 import (
 	"context"
-	"regexp"
 	"slices"
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/internal/redact"
-	"github.com/0xJacky/Nginx-UI/settings"
 )
 
 const (
@@ -18,10 +16,6 @@ const (
 	// answer of a service.
 	maxMessage = 4000
 )
-
-// privateKey matches a private key, also one whose line breaks are escaped or
-// whose end is cut off.
-var privateKey = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)`)
 
 // redactor removes the secrets a call hands to a plugin from what the plugin
 // answers. Its messages are logged, stored and shown to people who cannot read
@@ -77,8 +71,7 @@ func (r redactor) text(caller jsonrpc.Caller, message string) string {
 		return ""
 	}
 	secrets := redact.Join(r.secrets, settingsSecrets(caller))
-	message = privateKey.ReplaceAllLiteralString(message, settings.RedactedSensitiveValue)
-	return secrets.Text(message, hiddenMessage, maxMessage)
+	return secrets.Text(redact.CutPrivateKeys(message), hiddenMessage, maxMessage)
 }
 
 // call runs a method of the plugin. Its error holds no secret.

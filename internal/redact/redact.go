@@ -49,6 +49,9 @@ var (
 	byteEscape     = regexp.MustCompile(`\\x[0-9A-Fa-f]{2}`)
 	runeEscape     = regexp.MustCompile(`\\U00[0-9A-Fa-f]{6}`)
 	backslashQuote = regexp.MustCompile(`\\([^A-Za-z0-9])`)
+	// privateKey matches a private key, also one whose line breaks are escaped
+	// or whose end is cut off.
+	privateKey = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)`)
 )
 
 // Secrets are the parts of a configuration that no text may repeat.
@@ -221,6 +224,33 @@ func OfPrivateKey(key string) Secrets {
 	return Secrets{values: secrets}
 }
 
+// CutPrivateKeys returns a text without the private keys in PEM.
+func CutPrivateKeys(text string) string {
+	return privateKey.ReplaceAllLiteralString(text, settings.RedactedSensitiveValue)
+}
+
+// OfUnrelated returns the secrets of configured values to look for in a text
+// that may have nothing to do with them. Only a whole value and the parts of it
+// that look like a token count, never a host or a short word, so that such a
+// text stays as it is.
+func OfUnrelated(values ...string) Secrets {
+	var secrets Secrets
+	add := func(value string) {
+		if value = strings.TrimSpace(value); len(value) >= minPartSecret && !isHostName(strings.ToLower(value)) {
+			secrets.values = append(secrets.values, value)
+		}
+	}
+	for _, value := range values {
+		add(value)
+		for _, part := range partSecrets(value, true) {
+			if isTokenLike(part) {
+				add(part)
+			}
+		}
+	}
+	return Join(secrets)
+}
+
 type secretsContextKey struct{}
 
 // WithSecrets hands the secrets of a call to the one who makes it. Secrets of
@@ -279,6 +309,9 @@ func (s Secrets) cut(text string) (string, bool) {
 	}
 	return cutSecrets(text, s.values, s.addresses)
 }
+
+// In reports whether a text holds one of the secrets in any encoding.
+func (s Secrets) In(text string) bool { return len(s.values) > 0 && s.in(text) }
 
 func (s Secrets) in(text string) bool {
 	views := decodedViews(text)

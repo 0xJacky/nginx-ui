@@ -1,0 +1,70 @@
+package storedmessages
+
+import (
+	"github.com/0xJacky/Nginx-UI/internal/inspect"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/uozi-tech/cosy/logger"
+	"gorm.io/gorm"
+)
+
+const pluginKinds = "plugin:%"
+
+// knownSecrets returns the secrets a plugin gets now. A replaced one is gone, so
+// they only serve for the texts that cannot be told apart from those of Nginx
+// UI. The plugin does not have to be installed: without its form, the name of a
+// field and the look of a value tell what is a secret.
+func knownSecrets(db *gorm.DB) redact.Secrets {
+	var values []string
+	add := func(config map[string]string) {
+		for key, value := range config {
+			if inspect.IsSensitive(key) {
+				values = append(values, value)
+			}
+		}
+	}
+
+	eachConfig(db.Where("storage_type LIKE ?", pluginKinds), func(row *model.AutoBackup) { add(row.StorageConfig) })
+	eachConfig(db, func(row *model.CertDeployTarget) { add(row.Config) })
+	eachConfig(db, func(row *model.BlocklistSource) { add(row.Config) })
+	eachConfig(db, func(row *model.UpstreamDiscovery) { add(row.Config) })
+	eachConfig(db.Where("type LIKE ?", pluginKinds), func(row *model.ExternalNotify) { add(row.Config) })
+	eachConfig(db.Where("probe_kind LIKE ?", pluginKinds), func(row *model.SiteConfig) { add(row.ProbeConfig) })
+	eachConfig(db, func(row *model.DnsCredential) {
+		if row.Config != nil && row.Config.Configuration != nil {
+			add(row.Config.Configuration.Credentials)
+			add(row.Config.Configuration.Additional)
+		}
+	})
+	eachConfig(db, func(row *model.Plugin) {
+		for key, value := range row.Settings {
+			if text, ok := value.(string); ok {
+				add(map[string]string{key: text})
+			}
+		}
+	})
+	return redact.OfUnrelated(values...)
+}
+
+// eachConfig visits the rows of a table, also the deleted ones. It loads them
+// one by one, so that a configuration that cannot be decrypted does not hide the
+// others.
+func eachConfig[T any](db *gorm.DB, visit func(row *T)) {
+	var ids []uint64
+	if err := db.Unscoped().Model(new(T)).Order("id").Pluck("id", &ids).Error; err != nil {
+		logger.Warnf("Stored plugin messages: the configurations of %T cannot be listed: %v", *new(T), err)
+		return
+	}
+	unreadable := 0
+	for _, id := range ids {
+		row := new(T)
+		if err := db.Session(&gorm.Session{NewDB: true}).Unscoped().First(row, id).Error; err != nil {
+			unreadable++
+			continue
+		}
+		visit(row)
+	}
+	if unreadable > 0 {
+		logger.Warnf("Stored plugin messages: %d configurations of %T cannot be read, their secrets are not looked for", unreadable, *new(T))
+	}
+}
