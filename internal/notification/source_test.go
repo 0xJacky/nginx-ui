@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // fakeSource serves the notifier types it was built with.
@@ -98,7 +100,7 @@ func TestBuiltinNotifierShadowsASource(t *testing.T) {
 		t.Fatalf("bark handler = %v, %v", handler, err)
 	}
 	source.rejects = errors.New("rejected")
-	if err = ValidateExternalNotifierConfig(t.Context(), "bark", nil); err != nil {
+	if err = ValidateExternalNotifierConfig(t.Context(), "bark", nil, nil); err != nil {
 		t.Fatalf("a built-in type must not reach the source: %v", err)
 	}
 }
@@ -110,10 +112,34 @@ func TestValidateExternalNotifierConfigAsksTheSource(t *testing.T) {
 		rejects:  rejected,
 	})
 
-	if err := ValidateExternalNotifierConfig(t.Context(), "plugin:mychat", nil); !errors.Is(err, rejected) {
-		t.Fatalf("err = %v, want the source error", err)
+	if err := ValidateExternalNotifierConfig(t.Context(), "plugin:mychat", nil, nil); err == nil || err.Error() != rejected.Error() {
+		t.Fatalf("err = %v, want the text of the source error", err)
 	}
-	if err := ValidateExternalNotifierConfig(t.Context(), "plugin:other", nil); err != nil {
+	if err := ValidateExternalNotifierConfig(t.Context(), "plugin:other", nil, nil); err != nil {
 		t.Fatalf("an unknown type has no validator: %v", err)
 	}
+}
+
+// The first source that rejects a configuration decides, and one that cannot
+// check it leaves the decision to the next.
+func TestUncheckedConfigIsAccepted(t *testing.T) {
+	recorder := recordLog(t)
+	channels := []ExternalNotifierChannel{{
+		Type: "plugin:mychat", Fields: []ExternalNotifierField{{Key: "token", Secret: true}},
+	}}
+	source := &fakeSource{channels: channels, rejects: &UncheckedConfigError{
+		Action: "check of mychat", Err: errors.New("crashed on " + testToken),
+	}}
+	withNotifierSource(t, source)
+	config := map[string]string{"token": testToken}
+
+	require.NoError(t, ValidateExternalNotifierConfig(t.Context(), "plugin:mychat", config, nil))
+	entry := waitForEntries(t, recorder, 1)[0]
+	assert.Contains(t, entry, "check of mychat: crashed on __NGINX_UI_REDACTED__")
+	requireNoSecret(t, entry, testToken)
+
+	withNotifierSource(t, &fakeSource{channels: channels, rejects: errors.New("token " + testToken + " is too short")})
+	err := ValidateExternalNotifierConfig(t.Context(), "plugin:mychat", config, nil)
+	assert.EqualError(t, err, "token __NGINX_UI_REDACTED__ is too short")
+	requireSafeTestError(t, err, []string{testToken})
 }

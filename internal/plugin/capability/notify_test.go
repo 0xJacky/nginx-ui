@@ -120,6 +120,13 @@ func assertNotifierField(t *testing.T, err error, field string) {
 	}
 }
 
+func assertUnchecked(t *testing.T, err error, text string) {
+	t.Helper()
+	if _, ok := errors.AsType[*notification.UncheckedConfigError](err); !ok || err.Error() != text {
+		t.Fatalf("err = %v, want the unchecked error %q", err, text)
+	}
+}
+
 func TestNotifyValidate(t *testing.T) {
 	caller := newFakeCaller()
 	host := notifyHost(caller)
@@ -140,21 +147,24 @@ func TestNotifyValidate(t *testing.T) {
 	}
 	assertNotifierField(t, source.Validate(t.Context(), "plugin:mychat", nil), "webhook_url")
 
-	// Unimplemented, failing or unreachable plugins have no opinion.
+	// A plugin that does not check configurations has no opinion.
 	for _, err := range []error{
 		&protocol.Error{Code: protocol.CodeUnsupported, Message: "unsupported"},
 		&protocol.Error{Code: protocol.CodeMethodNotFound, Message: "unknown"},
-		&protocol.Error{Code: protocol.CodeInternalError, Message: "boom"},
 	} {
 		caller.errs[protocol.MethodNotifyValidate] = err
 		if got := source.Validate(t.Context(), "plugin:mychat", nil); got != nil {
 			t.Fatalf("validate with %v = %v, want nil", err, got)
 		}
 	}
+
+	// A failing or unreachable plugin does not reject the configuration.
+	caller.errs[protocol.MethodNotifyValidate] = &protocol.Error{Code: protocol.CodeInternalError, Message: "boom"}
+	assertUnchecked(t, source.Validate(t.Context(), "plugin:mychat", nil),
+		"[plugin:io.github.example.chat] validate notify channel mychat: boom")
 	host.acquireErr = errors.New("cannot start")
-	if err := source.Validate(t.Context(), "plugin:mychat", nil); err != nil {
-		t.Fatalf("validate of an unreachable plugin = %v, want nil", err)
-	}
+	assertUnchecked(t, source.Validate(t.Context(), "plugin:mychat", nil),
+		"[plugin:io.github.example.chat] cannot validate notify channel mychat: cannot start")
 
 	// Types the source does not serve are not checked at all.
 	if err := source.Validate(t.Context(), "telegram", nil); err != nil {

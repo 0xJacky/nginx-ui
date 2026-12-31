@@ -2,6 +2,8 @@ package capability
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -10,7 +12,6 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/uozi-tech/cosy"
-	"github.com/uozi-tech/cosy/logger"
 )
 
 const (
@@ -130,8 +131,8 @@ func (s *notifySource) send(ctx context.Context, code string, n *model.ExternalN
 
 // Validate asks the owning plugin to check a configuration. Only a
 // CodeInvalidConfig answer rejects it: a plugin that does not implement
-// notify.validate or cannot be reached right now has no opinion, and the
-// delivery reports the problem later.
+// notify.validate has no opinion, and one that cannot be reached right now is
+// reported as an UncheckedConfigError. The delivery reports the problem later.
 func (s *notifySource) Validate(ctx context.Context, notifierType string, config map[string]string) error {
 	code, ok := pluginCode(notifierType)
 	if !ok {
@@ -150,8 +151,10 @@ func (s *notifySource) Validate(ctx context.Context, notifierType string, config
 		defer release()
 	}
 	if err != nil {
-		logger.Warnf("[plugin:%s] cannot validate notify channel %s: %v", pluginID, code, err)
-		return nil
+		return &notification.UncheckedConfigError{
+			Action: fmt.Sprintf("[plugin:%s] cannot validate notify channel %s", pluginID, code),
+			Err:    err,
+		}
 	}
 
 	err = caller.Call(callCtx, protocol.MethodNotifyValidate, protocol.NotifyValidateParams{
@@ -165,6 +168,8 @@ func (s *notifySource) Validate(ctx context.Context, notifierType string, config
 	if field, message, invalid := invalidConfigField(err); invalid {
 		return cosy.WrapErrorWithParams(notification.ErrInvalidNotifierField, field, message)
 	}
-	logger.Warnf("[plugin:%s] validate notify channel %s: %s", pluginID, code, rpcMessage(err))
-	return nil
+	return &notification.UncheckedConfigError{
+		Action: fmt.Sprintf("[plugin:%s] validate notify channel %s", pluginID, code),
+		Err:    errors.New(rpcMessage(err)),
+	}
 }

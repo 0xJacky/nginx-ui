@@ -17,6 +17,8 @@ import (
 var (
 	externalNotifierRegistry      = make(map[string]ExternalNotifierHandlerFunc)
 	externalNotifierRegistryMutex = &sync.RWMutex{}
+	// sendOverride takes the place of every notifier when it is set.
+	sendOverride ExternalNotifierHandlerFunc
 )
 
 // catalogFor returns the catalog messages in a language are translated with.
@@ -25,7 +27,15 @@ var catalogFor = translation.Dict
 
 type ExternalNotifierHandlerFunc func(ctx context.Context, n *model.ExternalNotify, msg *ExternalMessage) error
 
+// externalNotifierHandler returns the notifier of a record. Every message, also
+// a test message, goes through it.
 func externalNotifierHandler(n *model.ExternalNotify) (ExternalNotifierHandlerFunc, error) {
+	externalNotifierRegistryMutex.RLock()
+	override := sendOverride
+	externalNotifierRegistryMutex.RUnlock()
+	if override != nil {
+		return override, nil
+	}
 	if notifier, ok := builtinHandler(n.Type); ok {
 		return notifier, nil
 	}
@@ -47,6 +57,15 @@ func RegisterExternalNotifier(name string, handler ExternalNotifierHandlerFunc) 
 	externalNotifierRegistryMutex.Lock()
 	defer externalNotifierRegistryMutex.Unlock()
 	externalNotifierRegistry[name] = handler
+}
+
+// SetSendOverride fills the slot that replaces the notifiers of all types,
+// including those that are registered later or come from a source. nil empties
+// it. internal/demo fills it on a demo node, nothing else does.
+func SetSendOverride(handler ExternalNotifierHandlerFunc) {
+	externalNotifierRegistryMutex.Lock()
+	defer externalNotifierRegistryMutex.Unlock()
+	sendOverride = handler
 }
 
 type ExternalMessage struct {

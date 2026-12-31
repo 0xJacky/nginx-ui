@@ -2,8 +2,12 @@ package notification
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"sync"
+
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 // ExternalNotifierField is one field of the configuration form of a notifier
@@ -40,9 +44,22 @@ type ExternalNotifierSource interface {
 	// does not serve it right now.
 	Handler(notifierType string) (ExternalNotifierHandlerFunc, bool)
 	// Validate checks a configuration without sending anything. It returns
-	// nil for a type the source does not serve and when it has no opinion.
+	// nil for a type the source does not serve and when it has no opinion,
+	// and an UncheckedConfigError when the check itself fails. The source
+	// must not log its errors, which can repeat a credential.
 	Validate(ctx context.Context, notifierType string, config map[string]string) error
 }
+
+// UncheckedConfigError reports that a source could not check a configuration.
+// It is logged and does not reject the configuration.
+type UncheckedConfigError struct {
+	// Action says what failed. It must not hold a part of the configuration.
+	Action string
+	Err    error
+}
+
+func (e *UncheckedConfigError) Error() string { return e.Action + ": " + e.Err.Error() }
+func (e *UncheckedConfigError) Unwrap() error { return e.Err }
 
 var (
 	externalNotifierSources      []ExternalNotifierSource
@@ -113,14 +130,33 @@ func ExternalNotifierChannels() []ExternalNotifierChannel {
 
 // ValidateExternalNotifierConfig lets the source of a notifier type reject a
 // configuration before it is stored. Built-in types are not checked here.
-func ValidateExternalNotifierConfig(ctx context.Context, notifierType string, config map[string]string) error {
+// stored is the record that is about to change, nil for a new one. The error
+// holds no credential of either configuration, so it can be logged and shown.
+func ValidateExternalNotifierConfig(
+	ctx context.Context,
+	notifierType string,
+	config map[string]string,
+	stored *model.ExternalNotify,
+) error {
 	if _, builtin := builtinHandler(notifierType); builtin {
 		return nil
 	}
 	for _, source := range notifierSources() {
-		if err := source.Validate(ctx, notifierType, config); err != nil {
-			return err
+		err := source.Validate(ctx, notifierType, config)
+		if err == nil {
+			continue
 		}
+		record := &model.ExternalNotify{Type: notifierType, Config: config}
+		var earlier []*model.ExternalNotify
+		if stored != nil {
+			// A plugin that already used the stored credential can repeat it.
+			earlier = append(earlier, stored)
+		}
+		if unchecked, ok := errors.AsType[*UncheckedConfigError](err); ok {
+			logger.Warnf("%s: %s", unchecked.Action, failureReason(record, unchecked.Err, earlier...))
+			continue
+		}
+		return testFailure(record, err, earlier...)
 	}
 	return nil
 }
