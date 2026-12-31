@@ -109,7 +109,7 @@ applies to sites, streams and included files.
 | Commands of the RTMP module | `exec`, `exec_*` |
 | OpenSSL engines | `ssl_engine`, keys that start with `engine:` |
 | Files Nginx writes outside its log, cache and temp directories | `access_log /etc/cron.d/job`, `access_log /etc/nginx/logs/site.log` |
-| Files from other places | An `include` outside the Nginx configuration directory, a `load_module` outside the modules directory |
+| Files from other places | An `include` outside the Nginx configuration directory and a few system directories such as `/etc/letsencrypt`, a `load_module` outside the modules directory |
 | More rights for Nginx | `master_process off`, a worker group such as `docker` or `sudo` |
 | Control sockets of container runtimes | `proxy_pass http://unix:/var/run/docker.sock:/` |
 
@@ -135,7 +135,7 @@ server to whoever wrote them.
 
 `access_log` and `error_log` are not restricted themselves, only some paths are.
 Use an absolute path in the Nginx log directory, usually `/var/log/nginx/`.
-Subdirectories work too:
+Subdirectories work too, but create them first, because Nginx does not:
 
 ```nginx
 access_log /var/log/nginx/example.com/access.log;
@@ -147,6 +147,9 @@ access_log /var/log/nginx/example.com/access.log;
   change this.
 - For a log directory elsewhere, such as `/data/logs`, an administrator can add
   it to [`LogDirWhiteList`](./config-nginx#logdirwhitelist).
+
+In the editors, an administrator sees the confirmation described above instead
+of a message about the path.
 
 ## Troubleshooting
 

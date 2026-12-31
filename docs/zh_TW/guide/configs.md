@@ -82,7 +82,7 @@ Nginx UI 會寫入檔案，測試整個 Nginx 設定並重新載入 Nginx。如�
 | RTMP 模組的指令 | `exec`、`exec_*` |
 | OpenSSL 引擎 | `ssl_engine`、以 `engine:` 開頭的金鑰 |
 | 讓 Nginx 在日誌、快取和暫存目錄之外寫入檔案 | `access_log /etc/cron.d/job`、`access_log /etc/nginx/logs/site.log` |
-| 來自其他位置的檔案 | Nginx 設定目錄之外的 `include`、模組目錄之外的 `load_module` |
+| 來自其他位置的檔案 | Nginx 設定目錄和 `/etc/letsencrypt` 等少數系統目錄之外的 `include`、模組目錄之外的 `load_module` |
 | 提高 Nginx 的權限 | `master_process off`、`docker` 或 `sudo` 等 worker 使用者群組 |
 | 容器執行環境的控制通訊端 | `proxy_pass http://unix:/var/run/docker.sock:/` |
 
@@ -102,7 +102,7 @@ Nginx UI 會寫入檔案，測試整個 Nginx 設定並重新載入 Nginx。如�
 
 ### 日誌路徑 {#log-paths}
 
-`access_log` 和 `error_log` 本身不受限制，受限的只是某些路徑。請使用 Nginx 日誌目錄下的絕對路徑，該目錄通常是 `/var/log/nginx/`，子目錄也可以：
+`access_log` 和 `error_log` 本身不受限制，受限的只是某些路徑。請使用 Nginx 日誌目錄下的絕對路徑，該目錄通常是 `/var/log/nginx/`。子目錄也可以，但需要先建立，因為 Nginx 不會自動建立：
 
 ```nginx
 access_log /var/log/nginx/example.com/access.log;
@@ -110,6 +110,8 @@ access_log /var/log/nginx/example.com/access.log;
 
 - Nginx 設定目錄受保護，例如 `/etc/nginx/logs/site.log`。當 Nginx 的 prefix 是 `/etc/nginx` 時，`logs/site.log` 這樣的相對路徑也會落在該目錄中。`LogDirWhiteList` 不會改變這一點。
 - 如果日誌目錄在其他位置，例如 `/data/logs`，管理員可以把它加入 [`LogDirWhiteList`](./config-nginx#logdirwhitelist)。
+
+在編輯器中，管理員看到的是上文所述的確認對話框，而不是關於路徑的訊息。
 
 ## 疑難排解 {#troubleshooting}
 
