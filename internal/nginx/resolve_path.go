@@ -343,6 +343,29 @@ func GetInstalledModulesPath() string {
 	return filepath.Clean(path)
 }
 
+// GetCompiledAccessLogPath returns the log an http server without an access_log
+// anywhere above it writes to: --http-log-path as `nginx -V` reports it, or
+// nginx's own default of "logs/access.log", below the prefix when relative.
+//
+// Unlike GetAccessLogPath it follows no setting and never guesses: when
+// `nginx -V` cannot be read it returns "".
+func GetCompiledAccessLogPath() string {
+	out := getNginxV()
+	if out == "" {
+		return ""
+	}
+
+	path := ExtractConfigureArg(out, "--http-log-path")
+	if path == "" {
+		path = "logs/access.log"
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(GetPrefix(), path)
+	}
+
+	return filepath.Clean(path)
+}
+
 // GetModulesPath returns the path of the nginx modules
 func GetModulesPath() string {
 	// First try to get from nginx -V output

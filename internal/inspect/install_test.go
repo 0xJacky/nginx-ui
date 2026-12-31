@@ -66,30 +66,39 @@ func TestRemoveIncludes(t *testing.T) {
 }
 
 func TestInherited(t *testing.T) {
-	read := func(pattern string) []string {
+	from := inheritance{defaultLog: "/var/log/nginx/access.log", read: func(pattern string) ([]includedFile, error) {
 		if pattern == "/etc/nginx/conf.d/*.conf" {
-			return []string{"access_log /var/log/nginx/json.log json buffer=32k;\nserver { access_log /x.log; }\n"}
+			return []includedFile{{content: "access_log /var/log/nginx/json.log json buffer=32k;\nserver { access_log /x.log; }\n"}}, nil
 		}
-		return nil
+		return nil, nil
+	}}
+	inherited := func(content, block string, from inheritance) []string {
+		t.Helper()
+		found, err := Inherited(content, block, from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found.lines
 	}
-	got, err := Inherited(nginxConf, "http", read, "/var/log/nginx/access.log")
-	if err != nil {
-		t.Fatal(err)
-	}
+	got := inherited(nginxConf, "http", from)
 	want := "access_log /var/log/nginx/access.log main;|access_log /var/log/nginx/json.log json buffer=32k;"
 	if strings.Join(got, "|") != want {
 		t.Fatalf("got %q", got)
 	}
 
-	got, _ = Inherited("http {\n    include sites/*;\n}\n", "http", nil, "/var/log/nginx/access.log")
+	got = inherited("http {\n    include sites/*;\n}\n", "http", inheritance{defaultLog: "/var/log/nginx/access.log"})
 	if strings.Join(got, "|") != "access_log /var/log/nginx/access.log combined;" {
 		t.Fatalf("without an access_log the default applies, got %q", got)
 	}
-	got, _ = Inherited("http {\n    access_log off;\n}\n", "http", nil, "/var/log/nginx/access.log")
+	got = inherited("http {\n    "+AccessLogDirective("127.0.0.1:51400", HTTPFormatName)+"\n}\n", "http", from)
+	if got != nil {
+		t.Fatalf("a log to inspection replaces the default too, got %q", got)
+	}
+	got = inherited("http {\n    access_log off;\n}\n", "http", from)
 	if got != nil {
 		t.Fatalf("off inherits nothing, got %q", got)
 	}
-	got, _ = Inherited(nginxConf, "stream", read, "/var/log/nginx/access.log")
+	got = inherited(nginxConf, "stream", from)
 	if got != nil {
 		t.Fatalf("a stream server without access_log logs nothing, got %q", got)
 	}

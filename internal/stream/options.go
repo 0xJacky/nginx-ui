@@ -8,8 +8,33 @@ type MutateOption func(*mutateOptions)
 
 type mutateOptions struct {
 	allowRestrictedDirectives bool
+	source                    *derivedSource
 	keepSyncNodes             bool
 	applyState                *config.ApplyState
+}
+
+// derivedSource is the configuration a generated one is derived from.
+type derivedSource struct {
+	path    string
+	content []byte
+}
+
+// DerivedFrom marks the saved configuration as one Nginx UI generated: a
+// restricted statement that the source holds passes without the step-up, see
+// config.ValidateDerivedConfigFile. Only code that takes content from the disk
+// of the server may pass it, never a request.
+func DerivedFrom(path string, content string) MutateOption {
+	return func(o *mutateOptions) {
+		o.source = &derivedSource{path: path, content: []byte(content)}
+	}
+}
+
+// validate checks the content of a stream before it is written to path.
+func (o mutateOptions) validate(path, content string) error {
+	if o.source != nil && !o.allowRestrictedDirectives {
+		return config.ValidateDerivedConfigFile(path, []byte(content), o.source.path, o.source.content)
+	}
+	return config.ValidateConfigFileWithRestricted(path, content, o.allowRestrictedDirectives)
 }
 
 // AllowRestrictedDirectives keeps the restricted js_*, perl* and load_module

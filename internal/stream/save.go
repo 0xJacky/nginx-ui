@@ -18,6 +18,19 @@ import (
 
 // Save saves a site configuration file
 func Save(ctx context.Context, name string, content string, overwrite bool, syncNodeIds []uint64, postAction string, opts ...MutateOption) (err error) {
+	// Hold the apply lock for the whole write -> test -> reload sequence so a
+	// concurrent configuration or stream mutation cannot make this save fail on
+	// somebody else's file. `nginx -t` always covers the whole tree.
+	release := config.LockApply()
+	defer release()
+
+	return SaveLocked(ctx, name, content, overwrite, syncNodeIds, postAction, opts...)
+}
+
+// SaveLocked is Save for a caller that already holds config.LockApply, so it
+// can read the file, change it and write it back without a concurrent save
+// landing in between. It must not be called without the lock.
+func SaveLocked(ctx context.Context, name string, content string, overwrite bool, syncNodeIds []uint64, postAction string, opts ...MutateOption) (err error) {
 	options := resolveMutateOptions(opts)
 
 	path, err := ResolveAvailablePath(name)
@@ -35,7 +48,7 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 		}
 	}
 
-	err = config.ValidateConfigFileWithRestricted(path, content, options.allowRestrictedDirectives)
+	err = options.validate(path, content)
 	if err != nil {
 		return
 	}
@@ -44,12 +57,6 @@ func Save(ctx context.Context, name string, content string, overwrite bool, sync
 	if err != nil {
 		return
 	}
-
-	// Hold the apply lock for the whole write -> test -> reload sequence so a
-	// concurrent configuration or stream mutation cannot make this save fail on
-	// somebody else's file. `nginx -t` always covers the whole tree.
-	release := config.LockApply()
-	defer release()
 
 	snapshot, err := config.CaptureFile(path)
 	if err != nil {

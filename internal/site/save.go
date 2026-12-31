@@ -63,7 +63,7 @@ func SaveLocked(ctx context.Context, name string, content string, overwrite bool
 		return err
 	}
 
-	err = config.ValidateConfigFileWithRestricted(path, content, options.allowRestrictedDirectives)
+	err = options.validate(path, content)
 	if err != nil {
 		return
 	}
