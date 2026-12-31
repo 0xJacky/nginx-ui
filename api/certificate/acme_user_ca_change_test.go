@@ -313,6 +313,18 @@ func TestARenameDoesNotWriteTheAccount(t *testing.T) {
 	assert.Equal(t, "https://newer.example.com/directory", after.CADir)
 }
 
+func TestPostingOnlyTheStoredCAAndCredentialsChangesNothing(t *testing.T) {
+	env := setupAcmeUserAPITest(t)
+	before := env.createWithEAB(t)
+	for _, value := range []string{"", settings.RedactedSensitiveValue} {
+		code, body := env.call(t, http.MethodPost, "/acme_users/"+jsonID(before.ID), map[string]any{
+			"ca_dir": before.CADir, "eab_key_id": value, "eab_hmac_key": value,
+		})
+		require.Equal(t, http.StatusOK, code, body)
+		env.requireUnchanged(t, before)
+	}
+}
+
 // Blanks around a stored directory do not make it another CA.
 func TestAStoredCADirectoryWithBlanksKeepsTheEABCredentials(t *testing.T) {
 	env := setupAcmeUserAPITest(t)

@@ -89,6 +89,17 @@ func keepStoredEABCredentials(ctx *cosy.Ctx[model.AcmeUser]) {
 	}
 }
 
+// dropUnchangedCADirectory drops the stored CA directory the edit form sends
+// back with every change: it is nothing to save, and neither is what belongs
+// to it. A request that holds nothing else keeps it, since a request without
+// any field is refused.
+func dropUnchangedCADirectory(ctx *cosy.Ctx[model.AcmeUser]) {
+	caDir, posted := ctx.Payload["ca_dir"]
+	if posted && (caDir == nil || caDir == ctx.OriginModel.CADir) && len(ctx.Payload) > 1 {
+		delete(ctx.Payload, "ca_dir")
+	}
+}
+
 func isKeptEABCredential(value string) bool {
 	value = strings.TrimSpace(value)
 	return value == "" || value == settings.RedactedSensitiveValue
@@ -223,12 +234,7 @@ func ModifyAcmeUser(c *gin.Context) {
 		for _, field := range eabCredentialFields {
 			submittedEAB[field] = ctx.Payload[field]
 		}
-		// The edit form sends the stored CA directory back with every change.
-		// It is nothing to save, and neither is what belongs to it.
-		if ctx.Payload["ca_dir"] == ctx.OriginModel.CADir && len(ctx.Payload) > 1 {
-			delete(ctx.Payload, "ca_dir")
-		}
-	}, keepStoredEABCredentials).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
+	}, keepStoredEABCredentials, dropUnchangedCADirectory).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
 		if !validNewCADirectory(ctx) {
 			return
 		}
