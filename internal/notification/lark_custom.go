@@ -3,6 +3,7 @@ package notification
 import (
 	"context"
 	"io"
+	"maps"
 	"net/http"
 	"time"
 
@@ -63,8 +64,8 @@ func sendLarkCustomApp(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	// The bot serves one message, so the token needs no renewal, which would send
-	// the app secret again.
+	// The bot serves one message, so its token is stored without an end and is
+	// never renewed, which would send the app secret again.
 	bot.SetAutoRenew(false)
 	token, err := bot.GetTenantAccessTokenInternal(ctx)
 	code := 0
@@ -74,6 +75,9 @@ func sendLarkCustomApp(
 	if err := larkError(record, "send message", code, err); err != nil {
 		return err
 	}
+	// An error of a message can repeat the token, which is a credential as well.
+	record = &model.ExternalNotify{Type: record.Type, Config: maps.Clone(record.Config)}
+	record.Config["tenant_access_token"] = token.TenantAccessToken
 	bot.SetTenantAccessToken(lark.TenantAccessToken{TenantAccessToken: token.TenantAccessToken})
 
 	send := func(bind func(*lark.MsgBuffer)) error {

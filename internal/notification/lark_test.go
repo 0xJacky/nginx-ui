@@ -30,7 +30,7 @@ type fakeLark struct {
 	requests []string
 	// answer handles a request. The body was read before.
 	answer func(w http.ResponseWriter, r *http.Request, body string)
-	// fail makes a request end without an answer.
+	// fail makes a request end without an answer when it returns an error.
 	fail func(request *http.Request) error
 }
 
@@ -54,7 +54,9 @@ func startFakeLark(t *testing.T) *fakeLark {
 		}
 		fake.requests = append(fake.requests, strings.TrimSpace(request.URL.String()+" "+request.Header.Get("Authorization")))
 		if fake.fail != nil {
-			return nil, fake.fail(request)
+			if err := fake.fail(request); err != nil {
+				return nil, err
+			}
 		}
 		local := request.Clone(request.Context())
 		local.URL.Scheme, local.URL.Host, local.Host = address.Scheme, address.Host, address.Host
@@ -255,5 +257,77 @@ func TestLarkCustomAsksForOneToken(t *testing.T) {
 	for _, request := range fake.requests[1:] {
 		assert.Contains(t, request, "/open-apis/im/v1/messages?")
 		assert.Contains(t, request, " Bearer t-1")
+	}
+}
+
+func TestLarkCustomDoesNotRenewAnEmptyToken(t *testing.T) {
+	fake := startFakeLark(t)
+	fake.answer = func(w http.ResponseWriter, _ *http.Request, _ string) { _, _ = io.WriteString(w, `{"code":0}`) }
+	err := testMessage().SendWithConfigContext(context.Background(), "lark_custom", "en", larkChannels()["lark_custom"])
+	require.ErrorContains(t, err, "send message: Tenant access token is empty")
+	require.Len(t, fake.requests, 1)
+}
+
+// The token request succeeds in these cases, and the message fails.
+func TestLarkCustomMessageFailuresHoldNoCredentials(t *testing.T) {
+	const token = "t-g1044ghJRUKJJ5ELPKZAAAC"
+	answerMessage := func(answer func(w http.ResponseWriter, r *http.Request)) func(http.ResponseWriter, *http.Request, string) {
+		return func(w http.ResponseWriter, r *http.Request, _ string) {
+			if isTokenRequest(r) {
+				_, _ = io.WriteString(w, `{"code":0,"tenant_access_token":"`+token+`","expire":7200}`)
+				return
+			}
+			answer(w, r)
+		}
+	}
+	for name, test := range map[string]struct {
+		answer func(w http.ResponseWriter, r *http.Request)
+		fail   func(request *http.Request) error
+		want   string
+	}{
+		"refusal": {
+			answer: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.WriteString(w, `{"code":99991663,"msg":"`+r.Header.Get("Authorization")+`"}`)
+			},
+			want: "send failed with error code 99991663" + larkRefusal,
+		},
+		"answer that is no JSON": {
+			answer: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.WriteString(w, "<html>"+r.Header.Get("Authorization"))
+			},
+			want: "send message: invalid character '<'",
+		},
+		"transport error that repeats the request": {
+			fail: func(request *http.Request) error { return errors.New("rejected: " + describeRequest(request)) },
+			want: `send message: Post "https://open.larksuite.com": rejected: `,
+		},
+		"timeout": {
+			answer: func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() },
+			want:   `send message: Post "https://open.larksuite.com": context deadline exceeded`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake := startFakeLark(t)
+			fake.answer = answerMessage(test.answer)
+			if test.fail != nil {
+				fake.fail = func(request *http.Request) error {
+					if strings.HasPrefix(request.URL.Path, "/open-apis/auth/") {
+						return nil
+					}
+					return test.fail(request)
+				}
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			var err error
+			output := captureStderr(t, func() {
+				err = testMessage().SendWithConfigContext(ctx, "lark_custom", "en", larkChannels()["lark_custom"])
+			})
+			require.Error(t, err)
+			assert.True(t, strings.HasPrefix(err.Error(), test.want), "got %q", err)
+			requireNoSecret(t, output+err.Error(), larkAppSecret, token)
+			assert.Empty(t, output)
+			require.Len(t, fake.requests, 2)
+		})
 	}
 }
