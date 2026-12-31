@@ -138,7 +138,7 @@ func apply(source Source, path, content, userName string) error {
 			}
 		}
 		return site.Save(context.Background(), source.Name, content, true, record.NamespaceID, record.SyncNodeIDs,
-			model.PostSyncActionReloadNginx)
+			model.PostSyncActionReloadNginx, site.OwnEdit())
 	case SourceStream:
 		record := &model.Stream{}
 		if availablePath, err := stream.ResolveAvailablePath(source.Name); err == nil {
@@ -147,7 +147,7 @@ func apply(source Source, path, content, userName string) error {
 				record = found[0]
 			}
 		}
-		return stream.Save(context.Background(), source.Name, content, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
+		return stream.Save(context.Background(), source.Name, content, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
 	default:
 		return config.Save(context.Background(), path, content, nil, userName)
 	}

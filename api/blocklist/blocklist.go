@@ -199,7 +199,7 @@ var (
 	}
 	// saveSite runs with config.LockApply held, see applySiteOne.
 	saveSite = func(ctx context.Context, name, content string, namespaceID uint64, syncNodeIDs []uint64) error {
-		return site.SaveLocked(ctx, name, content, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx)
+		return site.SaveLocked(ctx, name, content, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx, site.OwnEdit())
 	}
 	lockApply = config.LockApply
 )

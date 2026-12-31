@@ -16,6 +16,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/upstream"
@@ -150,7 +151,7 @@ func prepare(req Request) (*plan, error) {
 	if err := config.ValidateConfigFile(managedPath, managedContent); err != nil {
 		return nil, err
 	}
-	if err := config.ValidateConfigFile(sitePath, siteContent); err != nil {
+	if err := inherit.ValidateEdit(sitePath, "http", siteContent); err != nil {
 		return nil, err
 	}
 

@@ -189,7 +189,7 @@ func batchApplyOne(ctx context.Context, kind, name, mode, slug string) error {
 		if record, err := s.Where(s.Path.Eq(path)).First(); err == nil {
 			syncNodeIDs = record.SyncNodeIDs
 		}
-		return stream.Save(ctx, name, updated, true, syncNodeIDs, model.PostSyncActionReloadNginx)
+		return stream.Save(ctx, name, updated, true, syncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
 	}
 
 	s := query.Site
@@ -199,5 +199,5 @@ func batchApplyOne(ctx context.Context, kind, name, mode, slug string) error {
 		namespaceID = record.NamespaceID
 		syncNodeIDs = record.SyncNodeIDs
 	}
-	return site.Save(ctx, name, updated, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx)
+	return site.Save(ctx, name, updated, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx, site.OwnEdit())
 }
