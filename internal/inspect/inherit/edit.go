@@ -144,10 +144,11 @@ func copiesIn(content string) ([]logCopy, error) {
 	return copies, nil
 }
 
-// lineAbove returns the line above the one that offset is on, trimmed.
+// lineAbove returns the line above the one that offset starts, trimmed, or ""
+// when something else is in front of offset on its line.
 func lineAbove(content string, offset int) string {
-	above, _, found := cutLast(content[:offset], "\n")
-	if !found {
+	above, indent, found := cutLast(content[:offset], "\n")
+	if !found || strings.TrimSpace(indent) != "" {
 		return ""
 	}
 	if _, line, found := cutLast(above, "\n"); found {

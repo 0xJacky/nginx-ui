@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	internalaccess "github.com/0xJacky/Nginx-UI/internal/access_list"
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/stream"
@@ -158,6 +159,11 @@ func batchApplyOne(ctx context.Context, kind, name, mode, slug string) error {
 	if err != nil {
 		return err
 	}
+	// Held from the read to the write, so that a save in between is not
+	// overwritten.
+	release := config.LockApply()
+	defer release()
+
 	raw, err := nginx.ReadFile(path)
 	if err != nil {
 		return err
@@ -189,7 +195,7 @@ func batchApplyOne(ctx context.Context, kind, name, mode, slug string) error {
 		if record, err := s.Where(s.Path.Eq(path)).First(); err == nil {
 			syncNodeIDs = record.SyncNodeIDs
 		}
-		return stream.Save(ctx, name, updated, true, syncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
+		return stream.SaveLocked(ctx, name, updated, true, syncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
 	}
 
 	s := query.Site
@@ -199,5 +205,5 @@ func batchApplyOne(ctx context.Context, kind, name, mode, slug string) error {
 		namespaceID = record.NamespaceID
 		syncNodeIDs = record.SyncNodeIDs
 	}
-	return site.Save(ctx, name, updated, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx, site.OwnEdit())
+	return site.SaveLocked(ctx, name, updated, true, namespaceID, syncNodeIDs, model.PostSyncActionReloadNginx, site.OwnEdit())
 }

@@ -70,6 +70,13 @@ func SetEnabled(req Request, userName string) (*Group, error) {
 		return findGroup(canonical, req.Upstream)
 	}
 
+	if source.Type == SourceSite || source.Type == SourceStream {
+		// Held from the read to the write, so that a save in between is not
+		// overwritten. config.Save, for any other file, takes the lock itself.
+		release := config.LockApply()
+		defer release()
+	}
+
 	raw, err := nginx.ReadFile(canonical)
 	if err != nil {
 		return nil, err
@@ -125,7 +132,8 @@ func setManagedDown(name, address string, down bool, userName string) error {
 	return err
 }
 
-// apply saves content through the path the file's own editor uses.
+// apply saves content through the path the file's own editor uses. The caller
+// holds config.LockApply for a site or a stream.
 func apply(source Source, path, content, userName string) error {
 	switch source.Type {
 	case SourceSite:
@@ -137,7 +145,7 @@ func apply(source Source, path, content, userName string) error {
 				record = found[0]
 			}
 		}
-		return site.Save(context.Background(), source.Name, content, true, record.NamespaceID, record.SyncNodeIDs,
+		return site.SaveLocked(context.Background(), source.Name, content, true, record.NamespaceID, record.SyncNodeIDs,
 			model.PostSyncActionReloadNginx, site.OwnEdit())
 	case SourceStream:
 		record := &model.Stream{}
@@ -147,7 +155,7 @@ func apply(source Source, path, content, userName string) error {
 				record = found[0]
 			}
 		}
-		return stream.Save(context.Background(), source.Name, content, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
+		return stream.SaveLocked(context.Background(), source.Name, content, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx, stream.OwnEdit())
 	default:
 		return config.Save(context.Background(), path, content, nil, userName)
 	}
