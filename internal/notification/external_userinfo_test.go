@@ -159,7 +159,7 @@ func TestLarkCustomNotifier(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, output)
 	require.Len(t, requests, 6)
-	assert.Equal(t, `POST https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal/  {"app_id":"cli_app","app_secret":"s3cr3t-app"}`, requests[0])
+	assert.Equal(t, `POST https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal  {"app_id":"cli_app","app_secret":"s3cr3t-app"}`, requests[0])
 	for i, receiver := range [][2]string{{"open_id", "ou_1"}, {"user_id", "u1"}, {"union_id", "on_1"}, {"email", "ops@example.com"}, {"chat_id", "oc_1"}} {
 		assert.Contains(t, requests[i+1], "POST https://open.larksuite.com/open-apis/im/v1/messages?receive_id_type="+receiver[0]+" Bearer t-1 ")
 		assert.Contains(t, requests[i+1], `"receive_id":"`+receiver[1]+`"`)
@@ -181,6 +181,7 @@ func TestLarkCustomNotifier(t *testing.T) {
 		return nil, errors.New("rejected: " + describeRequest(request))
 	})
 	output, err = send()
-	require.ErrorContains(t, err, "rejected: ")
+	require.ErrorContains(t, err, "send message: ")
+	requireNoSecret(t, err.Error(), "s3cr3t-app", "Sup3r", "S3cr3t")
 	assert.Empty(t, output)
 }

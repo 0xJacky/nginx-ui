@@ -83,7 +83,7 @@ The messages of some channels, such as Microsoft Teams and Opush, include a link
 |---|---|
 | **Failed to send test message** | Check that the required fields are filled in and that the server can reach the service. A test ends after 10 seconds. |
 | The test arrives, but notifications do not | Check that the channel is **Enabled** and that **Level** includes the level of the message. |
-| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, choose **Test** in the row of the channel to see it. |
+| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, choose **Test** in the row of the channel to see it. For **Lark** and **Lark Custom**, the test does not show such a reason either. |
 | Site alerts do not arrive | Select the channel in the settings of the site, on the node that runs the check. |
 | Telegram reports an invalid chat ID | Enter the numeric ID, not the name of the chat. |
 | Email reports `unencrypted connection` | The user name and password are not sent without encryption. Set **Encryption** to `tls` or `starttls`. |
