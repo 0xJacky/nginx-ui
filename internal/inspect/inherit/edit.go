@@ -50,15 +50,21 @@ func isRestricted(err error) bool {
 // validateKept decides about content that an ordinary save refuses with
 // refusal. current is what the file at source holds now.
 //
-// The only statements it accepts beyond a save are those that are both a copy
-// in current and in effect in nginx.conf by the test that lets inspection make
-// the copy. nginx writes these logs already, so keeping one opens no path. The
-// marker of a copy alone proves nothing, since a person can type it. content
-// must hold the access_log directives of current unchanged and in the same
-// blocks. Anything unclear leaves the refusal.
+// The only lines it accepts beyond a save are the copies of inspection that are
+// in current too and in effect in nginx.conf by the test that lets inspection
+// make them. nginx writes these logs already, so keeping one opens no path. The
+// marker of a copy alone proves nothing, since a person can type it. The file
+// without these lines has to pass the ordinary check, so nothing else gets
+// through, not even the same directive elsewhere in the file. content must hold
+// the access_log directives of current unchanged and in the same blocks.
+// Anything unclear leaves the refusal.
 func validateKept(path, source, block, current, content string, refusal error) error {
-	copies, err := copiesIn(current)
+	copies, err := copiesIn(content)
 	if err != nil || len(copies) == 0 {
+		return refusal
+	}
+	existing, err := copiesIn(current)
+	if err != nil || !slices.EqualFunc(copies, existing, func(a, b logCopy) bool { return a.line == b.line }) {
 		return refusal
 	}
 	before, err := accessLogs(current)
@@ -70,24 +76,30 @@ func validateKept(path, source, block, current, content string, refusal error) e
 		return refusal
 	}
 
-	entry := nginx.GetConfEntryPath()
 	if logs, err := Read(source, block); err == nil {
-		kept := slices.DeleteFunc(slices.Clone(copies), func(line string) bool {
-			return !slices.Contains(logs.InEffect, line)
+		kept := slices.DeleteFunc(slices.Clone(copies), func(c logCopy) bool {
+			return !slices.Contains(logs.InEffect, c.line)
 		})
 		if len(kept) > 0 {
-			refusal = config.ValidateDerivedConfigFile(path, []byte(content), entry, []byte(strings.Join(kept, "\n")))
-			if refusal == nil {
+			if refusal = config.ValidateConfigFile(path, without(content, kept)); refusal == nil {
 				return nil
 			}
 		}
 	}
-	// This only chooses the message: when nothing but the copies is refused,
-	// turning inspection off helps, since that takes them out.
-	if config.ValidateDerivedConfigFile(path, []byte(content), entry, []byte(strings.Join(copies, "\n"))) == nil {
+	// This only chooses the message: turning inspection off takes out every
+	// copy, so it helps when the rest of the file passes.
+	if isRestricted(refusal) && config.ValidateConfigFile(path, without(content, copies)) == nil {
 		return copyRefused(refusal)
 	}
 	return refusal
+}
+
+// without cuts copies, which are in the order of the file, out of content.
+func without(content string, copies []logCopy) string {
+	for _, c := range slices.Backward(copies) {
+		content = content[:c.Start] + content[c.End:]
+	}
+	return content
 }
 
 // copyRefused is refusal, of a copied log, with what helps.
@@ -99,15 +111,22 @@ func copyRefused(refusal error) error {
 	return cosy.WrapErrorWithParams(config.ErrCopiedLogNotAllowed, refused.Params[1])
 }
 
+// logCopy is an access_log directive inspection copied into a file: its text,
+// and where it is.
+type logCopy struct {
+	textedit.Span
+	line string
+}
+
 // copiesIn returns the access_log directives inspection copied into the
-// inspected servers of a file and nobody changed since: each has the marker
-// with the same directive on the line above it.
-func copiesIn(content string) ([]string, error) {
+// inspected servers of a file and nobody changed since: each is written as
+// inspection writes it, below the marker with the same text.
+func copiesIn(content string) ([]logCopy, error) {
 	roots, err := textedit.Parse(content)
 	if err != nil {
 		return nil, err
 	}
-	var copies []string
+	var copies []logCopy
 	for _, server := range textedit.ServerBlocks(roots) {
 		if !slices.ContainsFunc(server.Children, IsInspectLog) {
 			continue
@@ -117,8 +136,8 @@ func copiesIn(content string) ([]string, error) {
 				continue
 			}
 			line, exact := logLine(st)
-			if exact && lineAbove(content, st.Start) == CopyMarker+line {
-				copies = append(copies, line)
+			if exact && content[st.Start:st.End] == line && lineAbove(content, st.Start) == CopyMarker+line {
+				copies = append(copies, logCopy{textedit.Span{Start: st.Start, End: st.End}, line})
 			}
 		}
 	}

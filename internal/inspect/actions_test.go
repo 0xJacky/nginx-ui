@@ -425,3 +425,31 @@ func TestOwnEditAcceptsNoOtherLog(t *testing.T) {
 		require.NoError(t, save(before+"# edited\n"))
 	}
 }
+
+// Only the copy itself may stay. The same line that a person put elsewhere is
+// refused as without detection, and since turning detection off leaves it there,
+// the message does not suggest that.
+func TestActionsRefuseTheSameLineOfAPerson(t *testing.T) {
+	const log = "access_log logs/access.log main;"
+	own := map[string]string{
+		"in a server":         "server {\n    listen 8082;\n    " + log + "\n}\n",
+		"in a location":       "server {\n    listen 8082;\n    access_log off;\n    location / {\n        " + log + "\n    }\n}\n",
+		"in an included file": "server {\n    listen 8082;\n    access_log off;\n    include conf.d/own.inc;\n}\n",
+	}
+	for name, server := range own {
+		for _, changed := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/nginx.conf changed %t", name, changed), func(t *testing.T) {
+				forActions(t, onePath, log, func(t *testing.T, h inspect.Host, a action) {
+					require.NoError(t, a.kind.apply(context.Background(), "app", true))
+					h.Write("conf.d/own.inc", log+"\n")
+					h.Write(a.kind.file, h.Read(a.kind.file)+server)
+					if changed {
+						h.NginxConf("access_log logs/new.log main;", "access_log logs/new.log main;")
+					}
+					err := refused(t, h, a, "log path of access_log")
+					assert.NotContains(t, err.Error(), turnOff)
+				})
+			})
+		}
+	}
+}
