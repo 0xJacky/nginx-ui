@@ -98,6 +98,12 @@ func Save(list *model.AccessList) (*SaveResult, error) {
 // every save until then shares it. An interval of 0 always reloads at once,
 // which also applies the lists that were still waiting.
 func SaveCoalesced(list *model.AccessList, minInterval time.Duration) (*SaveResult, error) {
+	// Node synchronization and the other saves write rule files under the same
+	// lock. The stored lists are therefore read under it too, so none of them can
+	// change a list or a file between the checks below and the write.
+	release := config.LockApply()
+	defer release()
+
 	lists, err := All()
 	if err != nil {
 		return nil, err
@@ -127,6 +133,12 @@ func SaveCoalesced(list *model.AccessList, minInterval time.Duration) (*SaveResu
 		return nil, err
 	}
 
+	if list.ID == 0 {
+		if err = checkFileUnclaimed(list.Slug); err != nil {
+			return nil, err
+		}
+	}
+
 	combined := append(append([]*model.AccessList{}, others...), list)
 	affected := []*model.AccessList{list}
 	if list.ID != 0 {
@@ -143,9 +155,6 @@ func SaveCoalesced(list *model.AccessList, minInterval time.Duration) (*SaveResu
 		rendered[l.Slug] = content
 		slugs = append(slugs, l.Slug)
 	}
-
-	release := config.LockApply()
-	defer release()
 
 	refs := FilterReferences(ScanReferences(), slugs...)
 
@@ -187,6 +196,23 @@ func SaveCoalesced(list *model.AccessList, minInterval time.Duration) (*SaveResu
 	return result, nil
 }
 
+// checkFileUnclaimed refuses a new list whose rule file already exists. No
+// stored list uses the slug at this point, so the file came from elsewhere,
+// usually from the node that manages the list, and sites and streams may
+// include it. The caller holds the apply lock.
+func checkFileUnclaimed(slug string) error {
+	// FilePath answers with the configuration directory when it cannot resolve
+	// the file or a link leads outside, which would read as an existing file.
+	exists, err := nginx.EntryExists(filepath.Join(Dir(), slug+FileExt))
+	if err != nil {
+		return cosy.WrapErrorWithParams(ErrWriteAccessListFile, err.Error())
+	}
+	if exists {
+		return cosy.WrapErrorWithParams(ErrFileExists, IncludePath(slug))
+	}
+	return nil
+}
+
 // writeFiles renders the files and runs apply, which tests them and usually
 // reloads Nginx. It is nil when nothing includes the files: they are never
 // loaded, so testing them would only let an unrelated broken site block the
@@ -215,6 +241,9 @@ func writeFiles(rendered map[string]string, apply func(*config.FileTransaction) 
 // Delete removes a list and its file. A list that another list, a site or a
 // stream still uses is kept.
 func Delete(id uint64) error {
+	release := config.LockApply()
+	defer release()
+
 	list, err := Get(id)
 	if err != nil {
 		return err
@@ -223,9 +252,6 @@ func Delete(id uint64) error {
 	if err != nil {
 		return err
 	}
-
-	release := config.LockApply()
-	defer release()
 
 	dependents := DirectDependents(id, lists)
 	refs := FilterReferences(ScanReferences(), list.Slug)

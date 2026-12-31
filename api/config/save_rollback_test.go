@@ -188,3 +188,33 @@ func TestSyncConfigBatchAppliesFilesWhenNginxAcceptsThem(t *testing.T) {
 		t.Fatalf("expected synced content, got %q", string(content))
 	}
 }
+
+// The receiving node has no stored access list, only the rule file, and every
+// change on the sending node has to replace it.
+func TestSyncConfigBatchReplacesAccessListRepeatedly(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	router := newConfigMutationRouter()
+
+	for _, address := range []string{"192.0.2.1", "192.0.2.2", "192.0.2.2"} {
+		content := "allow " + address + ";\ndeny all;\n"
+		recorder := performJSONRequest(t, router, http.MethodPost, "/config_sync_batch", gin.H{
+			"overwrite": true,
+			"files": []gin.H{
+				{"base_dir": "nginx-ui/access", "name": "office.conf", "content": content},
+			},
+		}, map[string]string{
+			"Authorization": auth.plainToken,
+		})
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+		}
+
+		stored, err := os.ReadFile(filepath.Join(confDir, "nginx-ui", "access", "office.conf"))
+		if err != nil {
+			t.Fatalf("failed to read access list: %v", err)
+		}
+		if string(stored) != content {
+			t.Fatalf("expected synced content, got %q", string(stored))
+		}
+	}
+}

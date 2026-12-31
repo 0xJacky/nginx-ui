@@ -22,6 +22,7 @@ var (
 	ErrManualRules         = e.New(40015, "{0} contains allow or deny rules that were not written by Nginx UI; remove them first")
 	ErrInvalidMode         = e.New(40016, "unknown access mode {0}")
 	ErrNoteMultiline       = e.New(40017, "rule {0}: the note must be a single line")
+	ErrFileExists          = e.New(40018, "the rule file {0} already exists, but no access list on this node owns it. It may have been synchronized from another node. Use another identifier, or, if the file is a leftover that nothing uses, delete it in Manage Configs first")
 	ErrNginxTestFailed     = e.New(50001, "nginx test failed: {0}")
 	ErrWriteAccessListFile = e.New(50002, "failed to write access list file: {0}")
 )

@@ -17,6 +17,7 @@ export default {
   40015: () => $gettext('{0} contains allow or deny rules that were not written by Nginx UI; remove them first'),
   40016: () => $gettext('Unknown access mode {0}'),
   40017: () => $gettext('Rule {0}: the note must be a single line'),
+  40018: () => $gettext('The rule file {0} already exists, but no access list on this node owns it. It may have been synchronized from another node. Use another identifier, or, if the file is a leftover that nothing uses, delete it in Manage Configs first'),
   50001: () => $gettext('Nginx test failed: {0}'),
   50002: () => $gettext('Failed to write access list file: {0}'),
 }
