@@ -58,7 +58,7 @@ func (r settingsRedactor) error(err error, more ...redact.Secrets) error {
 	if !ok {
 		if errors.Is(err, grpcbridge.ErrUnavailable) {
 			// It can quote a status the plugin sent.
-			if text := err.Error(); r.text(text) != text {
+			if text := err.Error(); redact.Join(append(more, r.secrets)...).Cut(text, hiddenMessage) != text {
 				return grpcbridge.ErrUnavailable
 			}
 		}

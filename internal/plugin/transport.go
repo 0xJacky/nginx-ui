@@ -235,8 +235,10 @@ func (c *timeoutCaller) call(ctx context.Context, method string, params any, res
 		}
 		// The channel broke under this call; the process still answers on
 		// stdio, so the call is retried there.
-		// Its message is not logged, the plugin can have written it.
-		c.route.drop(grpcbridge.ErrUnavailable, false)
+		if c.redactor != nil {
+			err = c.redactor().error(err, redact.FromContext(ctx))
+		}
+		c.route.drop(err, false)
 	}
 	return c.conn.Call(ctx, method, params, result)
 }

@@ -157,10 +157,16 @@ func OfConfig(fields []Field, config map[string]string) Secrets {
 		index := slices.IndexFunc(fields, func(field Field) bool { return field.Key == key })
 		isAddress := strings.Contains(text, "://")
 		switch {
-		case index >= 0 && fields[index].Secret, index < 0 && IsKeyLike(text):
-			secrets.Add(Value{
+		case index >= 0 && fields[index].Secret, index < 0:
+			var value Secrets
+			value.Add(Value{
 				Key: key, Text: text, IsCredential: true, IsAddress: isAddress, IsLoginName: key == "username",
 			})
+			if index < 0 {
+				// It can be anything, and a short item of a list hides every text.
+				value.values = slices.DeleteFunc(value.values, func(part string) bool { return !IsKeyLike(part) })
+			}
+			secrets = Join(secrets, value)
 		case isAddress:
 			// The words of its path are parts of many reasons.
 			hosts := addressHosts(text)
@@ -195,12 +201,17 @@ func queryKeys(address string) []string {
 // OfPrivateKey returns the secrets of a private key in PEM: the whole, its body
 // and every line of it, since a service can repeat a part.
 func OfPrivateKey(key string) Secrets {
-	block, _ := pem.Decode([]byte(key))
-	if block == nil {
+	var secrets []string
+	for block, rest := pem.Decode([]byte(key)); block != nil; block, rest = pem.Decode(rest) {
+		// The parameters of a curve can stand in front of the key.
+		if strings.HasSuffix(block.Type, "PRIVATE KEY") {
+			secrets = append(secrets, base64.StdEncoding.EncodeToString(block.Bytes), hex.EncodeToString(block.Bytes))
+		}
+	}
+	if len(secrets) == 0 {
 		return Secrets{}
 	}
-	body := base64.StdEncoding.EncodeToString(block.Bytes)
-	secrets := []string{strings.TrimSpace(key), body, hex.EncodeToString(block.Bytes)}
+	secrets = append(secrets, strings.TrimSpace(key))
 	for line := range strings.Lines(key) {
 		// A short last line tells nothing, and could be a part of any text.
 		if line = strings.TrimSpace(line); len(line) >= minKeyLine && !strings.HasPrefix(line, "-----") {

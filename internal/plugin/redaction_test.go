@@ -93,6 +93,8 @@ func TestUnavailablePluginHoldsNoSecret(t *testing.T) {
 	redactor := newSettingsRedactor(manifest, map[string]any{"token": "s3cr3tToken"})
 	harmless := fmt.Errorf("%w: connection refused", grpcbridge.ErrUnavailable)
 	require.Equal(t, harmless, redactor.error(harmless))
+	call := redact.OfConfig([]redact.Field{{Key: "key", Secret: true}}, map[string]string{"key": "c4llSecret"})
+	require.Equal(t, grpcbridge.ErrUnavailable, redactor.error(fmt.Errorf("%w: 401 for c4llSecret", grpcbridge.ErrUnavailable), call))
 	require.Equal(t, grpcbridge.ErrUnavailable, redactor.error(fmt.Errorf("%w: 401 for s3cr3tToken", grpcbridge.ErrUnavailable)))
 }
 

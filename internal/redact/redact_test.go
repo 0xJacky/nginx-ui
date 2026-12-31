@@ -35,6 +35,9 @@ func TestOfConfig(t *testing.T) {
 		"declared value":        {map[string]string{"bucket": "backups-2024"}, "no bucket backups-2024", "no bucket backups-2024"},
 		"undeclared value":      {map[string]string{"old_key": "abcdefgh12"}, "bad abcdefgh12", "bad " + redacted},
 		"undeclared short word": {map[string]string{"old_mode": "role", "old_ttl": "60"}, "role after 60 s", "role after 60 s"},
+		"undeclared list": {
+			map[string]string{"old_levels": `["a","warn","abcdefgh12"]`}, "bad gateway, warn abcdefgh12", "bad gateway, warn " + redacted,
+		},
 		"login in an address": {
 			map[string]string{"endpoint": "https://me:pa55word@s3.example.com/x"}, `Get "https://me:pa55word@s3.example.com/x": 403`,
 			`Get "https://s3.example.com": 403`,
@@ -91,6 +94,8 @@ func TestOfPrivateKey(t *testing.T) {
 			}
 		})
 	}
+	parameters := string(pem.EncodeToMemory(&pem.Block{Type: "EC PARAMETERS", Bytes: []byte("curve")}))
+	require.Equal(t, "bad "+redacted, OfPrivateKey(parameters+text).Text("bad "+hex.EncodeToString(der), hidden, 1000))
 	const reason = "the KEY of the PRIVATE KEY does not match, 400"
 	require.Equal(t, reason, secrets.Text(reason, hidden, 1000))
 	require.Equal(t, "KEY", OfPrivateKey("KEY").Text("KEY", hidden, 1000))
