@@ -128,7 +128,7 @@ var kinds = []kind{
 
 const (
 	plainServer = "server {\n    listen 8080;\n}\n"
-	restricted  = "restricted nginx directive"
+	restricted  = "is in a protected location"
 )
 
 // Inspection copies the log a server inherits, so that the server keeps it.
@@ -253,7 +253,7 @@ func TestInspectionAcceptsNoOtherLog(t *testing.T) {
 		{name: "an included file that cannot be read", block: "access_log logs/access.log main;\n    include conf.*;"},
 		{name: "a line break in the path", block: "access_log \"logs/a\nb.log\" main;"},
 		{name: "a restricted directive of another kind", block: "access_log logs/access.log main;",
-			server: "server {\n    listen 8080;\n    ssl_engine x;\n    js_content main.x;\n}\n"},
+			server: "server {\n    listen 8080;\n    ssl_engine x;\n    js_content main.x;\n}\n", message: "restricted nginx directive"},
 	} {
 		for _, k := range kinds {
 			t.Run(k.name+"/"+test.name, func(t *testing.T) {

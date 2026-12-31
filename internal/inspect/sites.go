@@ -165,9 +165,6 @@ func installed() bool {
 	return false
 }
 
-// compiledAccessLog is the log built into nginx. Tests replace it.
-var compiledAccessLog = nginx.GetCompiledAccessLogPath
-
 // readInherited reads what the servers of the file at path, in the http or
 // stream block, inherit from nginx.conf and the files it includes, as they are
 // on disk now.
@@ -186,7 +183,7 @@ func readInherited(path, block string) (inheritedLogs, error) {
 		return files, err
 	}}
 	if block == "http" {
-		from.defaultLog, from.compiled = compiledAccessLog(), true
+		from.defaultLog, from.compiled = nginx.GetCompiledAccessLogPath(), true
 		if from.defaultLog == "" {
 			from.defaultLog, from.compiled = nginx.GetAccessLogPath(), false
 		}

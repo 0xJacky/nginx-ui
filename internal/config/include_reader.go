@@ -2,10 +2,13 @@ package config
 
 import "errors"
 
-// maxIncludeReaderFiles bounds the files one IncludeReader reads. It is above
-// maxConfigIncludeFiles, since the http block of nginx.conf includes every
-// enabled site.
-const maxIncludeReaderFiles = 16384
+// maxIncludeReaderFiles and maxIncludeReaderBytes bound what one IncludeReader
+// reads. They are above the limits of the validation, since the http block of
+// nginx.conf includes every enabled site and may include large geo files.
+const (
+	maxIncludeReaderFiles = 16384
+	maxIncludeReaderBytes = 512 << 20
+)
 
 var errIncludeReaderLimit = errors.New("the configuration includes too many files")
 
@@ -41,7 +44,7 @@ func (r *IncludeReader) Read(pattern string) ([]IncludedFile, error) {
 			break
 		}
 		r.files++
-		content, err := readIncludedFile(match, maxConfigIncludeBytes-r.bytes)
+		content, err := readIncludedFileWithin(match, maxIncludeReaderBytes-r.bytes)
 		if err != nil {
 			errs = append(errs, err)
 			continue

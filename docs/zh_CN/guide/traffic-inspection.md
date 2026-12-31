@@ -29,7 +29,7 @@
 
 Nginx UI 会在文件的每个 server 块中添加一行 `access_log`，并在 `nginx.conf` 中添加日志格式。它会先测试配置，测试失败时撤销修改。对于不由 Nginx UI 管理的配置，请复制 **手动配置 Nginx** 中的内容。
 
-没有自己的 `access_log` 的 server 块使用 `nginx.conf` 中的日志，或 Nginx 的默认日志。只要块中有任意一行 `access_log`，`nginx.conf` 中的日志就不再对它生效，因此 Nginx UI 会把那一行原样复制到该块中。Nginx 本来就在写入这个日志，所以无论它指向哪里，都可以复制。如果它的路径属于[受限](./configs#restricted-directives)路径，例如位于 Nginx 配置目录内，那么在检测开启期间，用编辑器保存该站点时仍需要通常的确认。如需免去确认，请先关闭检测（会移除复制的行），保存后再重新开启。
+没有自己的 `access_log` 的 server 块使用 `nginx.conf` 中的日志，站点还可能使用 Nginx 的默认日志。只要块中有任意一行 `access_log`，`nginx.conf` 中的日志就不再对它生效，因此 Nginx UI 会把那一行原样复制到该块中。Nginx 本来就在写入这个日志，所以无论它指向哪里，都可以复制。如果它的路径属于[受限](./configs#restricted-directives)路径，例如位于 Nginx 配置目录内，那么在检测开启期间，用编辑器保存该文件时仍需要通常的确认（需要两步验证）；应用封锁列表等无法确认的操作会被拒绝。如需免去确认，请先关闭检测（会移除复制的行），完成修改后再重新开启。
 
 ::: warning Nginx 运行在另一个容器或主机中
 Nginx 默认通过 UDP 将请求发送到 `127.0.0.1:51400`。如果 Nginx 与 Nginx UI 不在同一个容器或主机中，请先在 `app.ini` 中设置 [ListenAddress](./config-inspect#listenaddress)。只有 Nginx 应当能访问该地址：任何能向它发送数据的人都可以伪造从未发生过的请求。

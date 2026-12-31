@@ -1,6 +1,7 @@
 package inspect
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,9 +14,10 @@ import (
 
 // Turning inspection on writes access_log directives the site did not hold: the
 // syslog log, which names no path and is accepted, and a copy of the log the
-// server inherits. When that copy is refused, the message names its path, not
-// the syslog log or the directive as such.
-func TestRefusedInspectionLogIsTheInheritedCopy(t *testing.T) {
+// server inherits. Only turning inspection on accepts that copy: any other
+// save still refuses it, and the message names its path, not the syslog log or
+// the directive as such.
+func TestOtherSavesRefuseTheInheritedCopy(t *testing.T) {
 	prefix := t.TempDir()
 	previous := *settings.NginxSettings
 	t.Cleanup(func() { *settings.NginxSettings = previous })
@@ -49,4 +51,30 @@ func TestRefusedInspectionLogIsTheInheritedCopy(t *testing.T) {
 	require.NoError(t, os.WriteFile(snippet, []byte("access_log "+inherited+";\n"), 0o644))
 	err = config.ValidateConfigFile(path, including)
 	require.EqualError(t, err, strings.NewReplacer("{0}", snippet, "{1}", "access_log").Replace(config.ErrIncludedLogPathNotAllowed.Error()))
+}
+
+// Turning inspection on accepts the log of nginx.conf and no other. The message
+// names the path that is refused, not the one that was copied.
+func TestRefusedInspectionNamesThePath(t *testing.T) {
+	for _, k := range kinds {
+		t.Run(k.name, func(t *testing.T) {
+			h := newApplyHost(t)
+			h.nginxConf("access_log logs/access.log main;", "access_log logs/access.log main;")
+			other := filepath.Join(h.dir, "logs", "other.log")
+			own := "server {\n    listen 8080;\n    location / {\n        access_log " + other + " main;\n    }\n}\n"
+			h.write(k.file, own)
+			err := k.apply(context.Background(), "app", true)
+			require.EqualError(t, err, strings.NewReplacer("{0}", "access_log", "{1}", other).Replace(config.ErrConfigLogPathProtected.Error()))
+			require.Equal(t, own, h.read(k.file))
+
+			snippet := filepath.Join(h.dir, "conf.d", "extra.inc")
+			h.write("conf.d/extra.inc", "access_log "+other+" main;\n")
+			h.write(k.file, "server {\n    listen 8080;\n    include conf.d/extra.inc;\n}\n")
+			err = k.apply(context.Background(), "app", true)
+			require.EqualError(t, err, strings.NewReplacer("{0}", snippet, "{1}", "access_log").Replace(config.ErrIncludedLogPathNotAllowed.Error()))
+
+			h.write(k.file, plainServer)
+			require.NoError(t, k.apply(context.Background(), "app", true))
+		})
+	}
 }

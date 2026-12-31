@@ -359,6 +359,11 @@ func GetCompiledAccessLogPath() string {
 	if path == "" {
 		path = "logs/access.log"
 	}
+	// Nginx UI on Windows can manage nginx on a POSIX host, whose paths are
+	// absolute there only.
+	if strings.HasPrefix(path, "/") && targetGOOS() != "windows" {
+		return path
+	}
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(GetPrefix(), path)
 	}

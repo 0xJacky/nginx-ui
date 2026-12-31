@@ -32,6 +32,12 @@ func TestIncludeReader(t *testing.T) {
 	require.Error(t, err, "a directory cannot be read")
 	require.Equal(t, both, files)
 
+	// The validation refuses a file of this size, nginx does not.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "large"), make([]byte, maxConfigIncludeFileBytes+1), 0o644))
+	files, err = reader.Read("large")
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+
 	files, err = reader.Read("missing.conf")
 	require.NoError(t, err)
 	require.Empty(t, files)
