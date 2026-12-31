@@ -11,6 +11,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lua"
+	"github.com/samber/lo"
 	"github.com/uozi-tech/cosy"
 )
 
@@ -221,6 +222,42 @@ type RestrictedDirective struct {
 	File string `json:"file"`
 }
 
+// RestrictionReason says why a restricted statement needs the step-up, so the
+// confirmation can explain it. The frontend knows these values; see
+// app/src/composables/useRestrictedDirectives.ts.
+type RestrictionReason string
+
+const (
+	// RestrictionCode loads, sets up or runs code or commands in Nginx.
+	RestrictionCode RestrictionReason = "code"
+	// RestrictionPrivileges gives the Nginx processes more rights.
+	RestrictionPrivileges RestrictionReason = "privileges"
+	// RestrictionModulePath loads a module that is not installed in the
+	// modules directory.
+	RestrictionModulePath RestrictionReason = "module_path"
+	// RestrictionLogPath and RestrictionWritePath write a log, or another
+	// file or directory, to a path that needs the step-up.
+	RestrictionLogPath   RestrictionReason = "log_path"
+	RestrictionWritePath RestrictionReason = "write_path"
+	// RestrictionIncludePath includes files from outside the trusted
+	// directories.
+	RestrictionIncludePath RestrictionReason = "include_path"
+	// RestrictionContainerSocket connects to a container runtime's control
+	// socket.
+	RestrictionContainerSocket RestrictionReason = "container_socket"
+)
+
+// RestrictedStatement is a RestrictedDirective with why it is restricted.
+type RestrictedStatement struct {
+	RestrictedDirective
+	// Reason is empty when it is not known.
+	Reason RestrictionReason `json:"reason,omitempty"`
+	// Path is the path the statement is restricted for. It is set only for
+	// the file being saved: the caller may not be able to read an included
+	// file.
+	Path string `json:"path,omitempty"`
+}
+
 // RestrictedDirectiveError marks a validation that failed only because the
 // configuration holds a restricted js_*, perl*, RTMP exec* or load_module
 // statement, a Lua statement that acts in the master process while nginx
@@ -265,7 +302,7 @@ type validateOptions struct {
 	// found collects every restricted statement the walk meets, including
 	// the ones allowRestricted lets through, so a caller can report what a
 	// save would enable.
-	found *[]RestrictedDirective
+	found *[]RestrictedStatement
 	// paths decides which load_module and file writing statements point
 	// outside, or into, the nginx modules directory. One policy is shared by
 	// the edited file and every file it includes.
@@ -398,10 +435,29 @@ func ValidateConfigFileWithRestricted(path string, content string, allowRestrict
 // tell "this configuration holds none" from "this walk could not say". An
 // audit record must not read an aborted walk as a clean one.
 func FindRestrictedDirectives(path string, content string) ([]RestrictedDirective, bool) {
-	found := make([]RestrictedDirective, 0, 1)
+	statements, complete := FindRestrictedStatements(path, content)
+	return RestrictedDirectivesOf(statements), complete
+}
+
+// FindRestrictedStatements is FindRestrictedDirectives with why each
+// statement is restricted. A directive restricted for several reasons or
+// paths is reported once for each of them.
+func FindRestrictedStatements(path string, content string) ([]RestrictedStatement, bool) {
+	found := make([]RestrictedStatement, 0, 1)
 	err := validateConfigFile(path, []byte(content), validateOptions{allowRestricted: true, found: &found})
 
-	return dedupeRestrictedDirectives(found), err == nil
+	return lo.Uniq(found), err == nil
+}
+
+// RestrictedDirectivesOf returns the directives of statements in the same
+// order, without repeating a directive from the same file.
+func RestrictedDirectivesOf(statements []RestrictedStatement) []RestrictedDirective {
+	directives := make([]RestrictedDirective, 0, len(statements))
+	for _, statement := range statements {
+		directives = append(directives, statement.RestrictedDirective)
+	}
+
+	return lo.Uniq(directives)
 }
 
 func validateConfigFile(path string, content []byte, opts validateOptions) error {
@@ -434,27 +490,6 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 	}
 
 	return validateConfigIncludes(path, content, opts)
-}
-
-// dedupeRestrictedDirectives drops repeats of the same directive in the same
-// file, which a configuration using one statement several times produces,
-// while keeping the order they were found in.
-func dedupeRestrictedDirectives(found []RestrictedDirective) []RestrictedDirective {
-	if len(found) == 0 {
-		return nil
-	}
-
-	seen := make(map[RestrictedDirective]struct{}, len(found))
-	unique := make([]RestrictedDirective, 0, len(found))
-	for _, directive := range found {
-		if _, ok := seen[directive]; ok {
-			continue
-		}
-		seen[directive] = struct{}{}
-		unique = append(unique, directive)
-	}
-
-	return unique
 }
 
 // IsDataFile reports whether path is a certificate, key or similar data file
@@ -622,7 +657,7 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 	if directive == "load_module" {
 		for _, name := range statement[1:] {
 			if !opts.paths.loadsInstalledModule(name) {
-				return restrictedValueFound(directive, opts, ErrConfigModulePathNotTrusted, name)
+				return restrictedValueFound(directive, RestrictionModulePath, opts, ErrConfigModulePathNotTrusted, name)
 			}
 		}
 		return nil
@@ -630,21 +665,25 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 
 	if directive == "include" {
 		if len(statement) == 2 && !opts.paths.includeStaysInTrustedDirs(statement[1]) {
-			return restrictedValueFound(directive, opts, ErrConfigIncludePathNotTrusted, statement[1])
+			return restrictedValueFound(directive, RestrictionIncludePath, opts, ErrConfigIncludePathNotTrusted, statement[1])
 		}
 		return nil
 	}
 
+	reason := RestrictionWritePath
+	if writesNginxLog(directive) {
+		reason = RestrictionLogPath
+	}
 	for _, name := range nginxWritePathArguments(statement) {
 		if opts.paths.writesIntoProtectedDir(directive, name) {
 			rejection := ErrConfigWritePathProtected
-			if writesNginxLog(directive) {
+			if reason == RestrictionLogPath {
 				rejection = ErrConfigLogPathProtected
 			}
-			return restrictedValueFound(directive, opts, rejection, name)
+			return restrictedValueFound(directive, reason, opts, rejection, name)
 		}
 		if opts.paths.writesOutsideAllowedDirs(directive, name) {
-			return restrictedValueFound(directive, opts, ErrConfigWritePathNotAllowed, name)
+			return restrictedValueFound(directive, reason, opts, ErrConfigWritePathNotAllowed, name)
 		}
 	}
 
@@ -872,7 +911,7 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 	// Proxying to a container runtime's control socket hands every client
 	// that reaches the location the runtime's API, and with it the host.
 	if reachesContainerRuntimeSocket(directive, statement) {
-		return restrictedValueFound(directive, opts, ErrConfigContainerSocketNotAllowed)
+		return restrictedValueFound(directive, RestrictionContainerSocket, opts, ErrConfigContainerSocketNotAllowed)
 	}
 
 	// The njs and Perl modules stay restricted by name in the edited file even
@@ -902,8 +941,20 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 // it stops the validation. The file it was found in is filled in by the
 // include validator, the only place that knows it.
 func restrictedDirectiveFound(directive string, opts validateOptions) error {
+	reason := RestrictionCode
+	if directive == "user" || directive == "master_process" {
+		reason = RestrictionPrivileges
+	}
+	return restrictedStatementFound(directive, reason, "", opts)
+}
+
+func restrictedStatementFound(directive string, reason RestrictionReason, path string, opts validateOptions) error {
 	if opts.found != nil {
-		*opts.found = append(*opts.found, RestrictedDirective{Directive: directive})
+		*opts.found = append(*opts.found, RestrictedStatement{
+			RestrictedDirective: RestrictedDirective{Directive: directive},
+			Reason:              reason,
+			Path:                path,
+		})
 	}
 
 	if opts.record != nil && opts.statement != nil {
@@ -927,9 +978,13 @@ func restrictedDirectiveFound(directive string, opts validateOptions) error {
 // restrictedValueFound is restrictedDirectiveFound for a statement refused
 // for the path or address it names rather than for its directive. The step-up
 // is the same; a caller that cannot take it gets rejection, with the directive
-// and params, instead of reading that the directive itself is forbidden.
-func restrictedValueFound(directive string, opts validateOptions, rejection error, params ...string) error {
-	err := restrictedDirectiveFound(directive, opts)
+// and the path, instead of reading that the directive itself is forbidden.
+func restrictedValueFound(directive string, reason RestrictionReason, opts validateOptions, rejection error, params ...string) error {
+	path := ""
+	if len(params) > 0 {
+		path = params[0]
+	}
+	err := restrictedStatementFound(directive, reason, path, opts)
 	if restricted, ok := errors.AsType[*RestrictedDirectiveError](err); ok {
 		restricted.err = cosy.WrapErrorWithParams(rejection, append([]string{directive}, params...)...)
 	}

@@ -114,7 +114,8 @@ func TestAdministratorStepUpLoadsModuleOutsideModulesDir(t *testing.T) {
 		"name": "app.conf", "content": content,
 	}, map[string]string{"Authorization": auth.plainToken})
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code,
-		"load_module", filepath.Join(confDir, "app.conf"))
+		"load_module", filepath.Join(confDir, "app.conf"),
+		restrictedStatementsJSON(t, restrictedStatement("load_module", filepath.Join(confDir, "app.conf"), internalconfig.RestrictionModulePath, staged)))
 
 	recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
 		"name": "app.conf", "content": content, "allow_restricted_directives": true,
@@ -208,10 +209,13 @@ func TestEngineAndMasterProcessFollowTheStepUp(t *testing.T) {
 	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
 	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
 
-	for _, tc := range []struct{ content, param string }{
-		{"ssl_engine pkcs11;\nevents {}\n", "ssl_engine"},
-		{"events {}\nhttp { server { ssl_certificate_key engine:pkcs11:id; } }\n", "ssl_certificate_key"},
-		{"master_process off;\nevents {}\n", "master_process"},
+	for _, tc := range []struct {
+		content, param string
+		reason         internalconfig.RestrictionReason
+	}{
+		{"ssl_engine pkcs11;\nevents {}\n", "ssl_engine", internalconfig.RestrictionCode},
+		{"events {}\nhttp { server { ssl_certificate_key engine:pkcs11:id; } }\n", "ssl_certificate_key", internalconfig.RestrictionCode},
+		{"master_process off;\nevents {}\n", "master_process", internalconfig.RestrictionPrivileges},
 	} {
 		t.Run(tc.param, func(t *testing.T) {
 			for name, router := range map[string]http.Handler{"service token": newServiceTokenConfigRouter(), "cluster node": newNodeConfigRouter()} {
@@ -230,7 +234,8 @@ func TestEngineAndMasterProcessFollowTheStepUp(t *testing.T) {
 				"name": "app.conf", "content": tc.content,
 			}, otpSecureSessionHeaders(auth))
 			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode,
-				tc.param, filepath.Join(confDir, "app.conf"))
+				tc.param, filepath.Join(confDir, "app.conf"),
+				restrictedStatementsJSON(t, restrictedStatement(tc.param, filepath.Join(confDir, "app.conf"), tc.reason, "")))
 
 			recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
 				"name": "app.conf", "content": tc.content, "allow_restricted_directives": true, "overwrite": true,
@@ -272,7 +277,8 @@ func TestModulesDirOutageFallsBackToTheStepUp(t *testing.T) {
 
 	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
 	recorder := performJSONRequest(t, newConfigMutationRouter(), http.MethodPost, "/config", body(false), otpSecureSessionHeaders(auth))
-	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode, "load_module", snippet)
+	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode, "load_module", snippet,
+		restrictedStatementsJSON(t, restrictedStatement("load_module", snippet, internalconfig.RestrictionModulePath, "")))
 
 	tokenScope, tokenCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedPathNotAllowed)
 	recorder = performJSONRequest(t, newServiceTokenConfigRouter(), http.MethodPost, "/config", body(true), nil)
@@ -303,11 +309,12 @@ func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
 	for _, tc := range []struct {
 		content, param, path string
 		want                 error
+		reason               internalconfig.RestrictionReason
 	}{
 		{"http {\n    log_format stage 'load_module $request_body_file;';\n    server {\n        listen 80;\n        client_body_in_file_only on;\n        access_log " +
-			target + " stage;\n    }\n}\n", "access_log", target, internalconfig.ErrConfigLogPathProtected},
-		{"include " + pattern + ";\nevents {}\n", "include", pattern, internalconfig.ErrConfigIncludePathNotTrusted},
-		{"http { client_body_temp_path " + tempDir + "; }\n", "client_body_temp_path", tempDir, internalconfig.ErrConfigWritePathProtected},
+			target + " stage;\n    }\n}\n", "access_log", target, internalconfig.ErrConfigLogPathProtected, internalconfig.RestrictionLogPath},
+		{"include " + pattern + ";\nevents {}\n", "include", pattern, internalconfig.ErrConfigIncludePathNotTrusted, internalconfig.RestrictionIncludePath},
+		{"http { client_body_temp_path " + tempDir + "; }\n", "client_body_temp_path", tempDir, internalconfig.ErrConfigWritePathProtected, internalconfig.RestrictionWritePath},
 	} {
 		t.Run(tc.param, func(t *testing.T) {
 			for name, router := range map[string]http.Handler{"service token": newServiceTokenConfigRouter(), "cluster node": newNodeConfigRouter()} {
@@ -339,7 +346,8 @@ func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
 				"name": "app.conf", "content": tc.content,
 			}, otpSecureSessionHeaders(auth))
 			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode,
-				tc.param, filepath.Join(confDir, "app.conf"))
+				tc.param, filepath.Join(confDir, "app.conf"),
+				restrictedStatementsJSON(t, restrictedStatement(tc.param, filepath.Join(confDir, "app.conf"), tc.reason, tc.path)))
 
 			recorder = performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
 				"name": "app.conf", "content": tc.content, "allow_restricted_directives": true,

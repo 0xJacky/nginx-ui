@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import { authHeaders, gotoRoute, isDemoTarget } from './helpers'
 
 // The js_* and perl* directives, and the dynamic modules providing them, load
-// code into the Nginx worker. Saving them needs a verified two-factor session
-// from an interactive administrator.
+// code into the Nginx worker, and a log outside the log directories can
+// overwrite other files. Saving them needs a verified two-factor session from
+// an interactive administrator.
 //
 // The public demo never offers that hatch at all: it leaves local config CRUD
 // open to visitors precisely because a config write cannot execute code there,
@@ -14,6 +15,8 @@ import { authHeaders, gotoRoute, isDemoTarget } from './helpers'
 //
 // Codes come from internal/config/errors.go.
 const RESTRICTED_CONTENT = 'server {\n    listen 8443;\n    js_import main from conf.d/main.js;\n}\n'
+// Restricted for its path only, which the dialog has to name.
+const RESTRICTED_LOG = '/etc/nginx/logs/e2e-restricted-directives.log'
 const CONFIG_NAME = 'e2e-restricted-directives.conf'
 
 interface CosyErrorBody {
@@ -84,7 +87,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(editor).toBeVisible()
     await editor.click()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a')
-    await page.keyboard.type(RESTRICTED_CONTENT)
+    await page.keyboard.type(`${RESTRICTED_CONTENT}access_log ${RESTRICTED_LOG};\n`)
     await expect(editor).toContainText('js_import')
 
     await page.getByRole('button', { name: 'Save', exact: true }).first().click()
@@ -95,6 +98,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('Two-factor authentication required')
     await expect(dialog).toContainText('js_import')
+    await expect(dialog).toContainText('run code in Nginx')
+    await expect(dialog).toContainText(`access_log ${RESTRICTED_LOG}`)
+    await expect(dialog).toContainText('An absolute path in the Nginx log directory')
     await testInfo.attach(`restricted-directives-dialog-${theme}`, {
       body: await dialog.screenshot(),
       contentType: 'image/png',

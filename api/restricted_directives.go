@@ -1,7 +1,9 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/api/audit"
@@ -45,7 +47,9 @@ func RecordRestrictedDirectiveSave(c *gin.Context, path string, content string, 
 // An interactive administrator who did not ask for the directives gets
 // ErrConfigRestrictedDirectiveConfirmRequired, which the UI turns into the
 // confirmation dialog, with every restricted statement the save would enable
-// and the files holding them. An account with no second factor to step up
+// and the files holding them. The third parameter is the same list as JSON,
+// with why each statement is restricted (see config.RestrictedStatement); a
+// frontend older than it ignores it. An account with no second factor to step up
 // with gets ErrConfigRestrictedDirectiveNeedsTwoFactor instead. A cluster
 // node and a service token keep the plain validation error, which names the
 // path when that is what was refused.
@@ -80,29 +84,32 @@ func restrictedDirectiveError(c *gin.Context, path string, content string, restr
 		return restricted
 	}
 
-	found, _ := config.FindRestrictedDirectives(path, content)
-	if len(found) == 0 {
+	statements, _ := config.FindRestrictedStatements(path, content)
+	if len(statements) == 0 {
 		// The validation stopped at a statement this second walk no longer
 		// reaches, for instance because an included file changed in between.
 		// Report what stopped it rather than an empty list.
-		found = []config.RestrictedDirective{restricted.Found}
+		statements = []config.RestrictedStatement{{RestrictedDirective: restricted.Found}}
+	}
+	for index := range statements {
+		if statements[index].File == "" {
+			statements[index].File = path
+		}
 	}
 
+	found := config.RestrictedDirectivesOf(statements)
 	directives := make([]string, 0, len(found))
 	files := make([]string, 0, len(found))
-	seenFiles := make(map[string]struct{}, len(found))
 	for _, directive := range found {
 		directives = append(directives, directive.Directive)
+		if !slices.Contains(files, directive.File) {
+			files = append(files, directive.File)
+		}
+	}
 
-		file := directive.File
-		if file == "" {
-			file = path
-		}
-		if _, ok := seenFiles[file]; ok {
-			continue
-		}
-		seenFiles[file] = struct{}{}
-		files = append(files, file)
+	details, err := json.Marshal(statements)
+	if err != nil {
+		return err
 	}
 
 	target := config.ErrConfigRestrictedDirectiveConfirmRequired
@@ -110,5 +117,5 @@ func restrictedDirectiveError(c *gin.Context, path string, content string, restr
 		target = config.ErrConfigRestrictedDirectiveNeedsTwoFactor
 	}
 
-	return cosy.WrapErrorWithParams(target, strings.Join(directives, ", "), strings.Join(files, ", "))
+	return cosy.WrapErrorWithParams(target, strings.Join(directives, ", "), strings.Join(files, ", "), string(details))
 }

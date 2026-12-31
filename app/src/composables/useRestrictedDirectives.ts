@@ -1,13 +1,16 @@
+import type { VNode } from 'vue'
 import type { CosyError } from '@/lib/http/types'
 
 /**
- * Saving configuration that loads code into the Nginx worker — the njs and
- * Perl directives, and the dynamic modules providing them — is refused by
- * default. An interactive administrator with a verified two-factor session
- * may still apply it by repeating the request with the opt-in, which is what
- * this composable asks for and does.
+ * Saving configuration with a restricted directive is refused by default. It
+ * loads code into Nginx, names a path outside the allowed directories, connects
+ * to a container runtime or gives Nginx more rights. An interactive
+ * administrator with a verified two-factor session may still apply it by
+ * repeating the request with the opt-in, which is what this composable asks for
+ * and does.
  *
- * The codes come from internal/config/errors.go.
+ * The codes come from internal/config/errors.go, the reasons from
+ * RestrictionReason in internal/config/validation.go.
  */
 const CONFIG_ERROR_SCOPE = 'config'
 const CONFIRM_REQUIRED_CODE = 40022
@@ -31,15 +34,95 @@ export function isRestrictedDirectivesNotApplied(error: unknown): boolean {
   return error instanceof RestrictedDirectivesNotAppliedError
 }
 
+interface RestrictedStatement {
+  directive: string
+  file: string
+  // Missing when the server is older than the reasons.
+  reason?: string
+  // The path the directive is restricted for. The server leaves it out for an
+  // included file, which the administrator may not be able to read.
+  path?: string
+}
+
 interface RestrictedDirectiveRejection {
-  directives: string[]
+  statements: RestrictedStatement[]
   files: string[]
+}
+
+// The order in which the dialog explains the reasons.
+const KNOWN_REASONS = [
+  'code',
+  'privileges',
+  'container_socket',
+  'module_path',
+  'include_path',
+  'write_path',
+  'log_path',
+] as const
+
+type KnownReason = typeof KNOWN_REASONS[number]
+
+function isKnownReason(reason?: string): reason is KnownReason {
+  return (KNOWN_REASONS as ReadonlyArray<string | undefined>).includes(reason)
+}
+
+function explainReason(reason?: KnownReason): string {
+  switch (reason) {
+    case 'code':
+      return $gettext('These directives load, set up or run code in Nginx. The code gets the rights of Nginx, which can include full control over the server.')
+    case 'privileges':
+      return $gettext('These directives give Nginx more rights than usual. An attack on Nginx can then do more damage to the server.')
+    case 'container_socket':
+      return $gettext('These directives connect to the control socket of a container runtime such as Docker. Everyone who reaches it through Nginx can control the server.')
+    case 'module_path':
+      return $gettext('These modules are not in the Nginx modules directory, or their path cannot be checked. A module is code that gets the rights of Nginx. Most installed modules in that directory need no confirmation.')
+    case 'include_path':
+      return $gettext('These included files are outside the trusted directories, or their path cannot be checked. Nginx applies everything in them, and others may be able to change them. A path in the Nginx configuration directory needs no confirmation.')
+    case 'write_path':
+      return $gettext('Nginx would write to a path that is protected, outside its usual directories, or cannot be checked. This can damage other files or change how Nginx and the server work. An absolute path in an Nginx log, cache or temp directory needs no confirmation.')
+    case 'log_path':
+      return $gettext('Nginx would write a log to a path that is protected, outside its log directories, or cannot be checked. This can damage other files or change how Nginx and the server work. An absolute path in the Nginx log directory, usually /var/log/nginx/, needs no confirmation.')
+    default:
+      return $gettext('These directives can put the server at risk. They may run code in Nginx, use files in protected places, or give others control over the server.')
+  }
 }
 
 function splitParam(param?: string): string[] {
   if (!param)
     return []
   return param.split(',').map(value => value.trim()).filter(Boolean)
+}
+
+function isRestrictedStatement(value: unknown): value is RestrictedStatement {
+  if (!value || typeof value !== 'object')
+    return false
+  const { directive, file, reason, path } = value as Record<string, unknown>
+  return typeof directive === 'string' && typeof file === 'string'
+    && (reason === undefined || typeof reason === 'string')
+    && (path === undefined || typeof path === 'string')
+}
+
+/**
+ * Reads the statements with their reasons. The names in the first parameter
+ * are the complete list on every server version, so a name the reasons do not
+ * cover is kept without one: the dialog must mention every directive.
+ */
+function parseStatements(names: string[], details?: string): RestrictedStatement[] {
+  let statements: RestrictedStatement[] = []
+  try {
+    const parsed: unknown = JSON.parse(details ?? '[]')
+    if (Array.isArray(parsed))
+      statements = parsed.filter(isRestrictedStatement)
+  }
+  catch {
+    // Not the list this version knows. The names are enough.
+  }
+
+  const explained = new Set(statements.map(statement => statement.directive))
+  return [
+    ...statements,
+    ...names.filter(name => !explained.has(name)).map(directive => ({ directive, file: '' })),
+  ]
 }
 
 /**
@@ -60,7 +143,7 @@ function parseRejection(error: unknown, code: number): RestrictedDirectiveReject
       continue
 
     return {
-      directives: splitParam(cosyError.params?.[0]),
+      statements: parseStatements(splitParam(cosyError.params?.[0]), cosyError.params?.[2]),
       files: splitParam(cosyError.params?.[1]),
     }
   }
@@ -74,6 +157,38 @@ function listItems(values: string[]) {
     { class: 'mb-2 pl-5 list-disc' },
     values.map(value => h('li', { class: 'font-mono text-sm break-all' }, value)),
   )
+}
+
+function describeStatement({ directive, file, path }: RestrictedStatement, showFile: boolean): string {
+  const statement = path
+    ? `${directive} ${path}`
+    : directive
+  return showFile && file
+    ? `${statement} (${file})`
+    : statement
+}
+
+/** Lists every restricted directive below the reason it is restricted for. */
+function describeRejection({ statements, files }: RestrictedDirectiveRejection): VNode[] {
+  const reasons = [...KNOWN_REASONS, undefined]
+  const sections = reasons.flatMap(reason => {
+    const group = statements.filter(statement =>
+      (isKnownReason(statement.reason)
+        ? statement.reason
+        : undefined) === reason)
+    if (group.length === 0)
+      return []
+    return [
+      h('p', { class: 'mb-1' }, explainReason(reason)),
+      listItems(group.map(statement => describeStatement(statement, files.length > 1))),
+    ]
+  })
+
+  return [
+    ...sections,
+    h('p', { class: 'mb-1 font-medium' }, $gettext('Found in')),
+    listItems(files),
+  ]
 }
 
 export function useRestrictedDirectives() {
@@ -100,15 +215,12 @@ export function useRestrictedDirectives() {
         cancelText: $gettext('Cancel'),
         appContext: getCurrentInstance()?.appContext,
         content: () => h('div', {}, [
+          ...describeRejection(rejection),
           h(
             'p',
             { class: 'mb-2' },
-            $gettext('This configuration loads code into the Nginx worker processes, which runs with the privileges of Nginx itself. Only apply it if you wrote these directives or trust where they came from.'),
+            $gettext('Only apply this if you wrote these directives or trust where they came from.'),
           ),
-          h('p', { class: 'mb-1 font-medium' }, $gettext('Restricted directives')),
-          listItems(rejection.directives),
-          h('p', { class: 'mb-1 font-medium' }, $gettext('Found in')),
-          listItems(rejection.files),
           h(
             'p',
             { class: 'mb-0 opacity-70' },
@@ -136,9 +248,9 @@ export function useRestrictedDirectives() {
         h(
           'p',
           { class: 'mb-2' },
-          $gettext('This configuration loads code into the Nginx worker processes. Applying it needs a two-factor confirmation, so enable two-factor authentication on your account first.'),
+          $gettext('This configuration has directives that need a two-factor confirmation. To apply it, enable two-factor authentication on your account first.'),
         ),
-        listItems(rejection.directives),
+        ...describeRejection(rejection),
       ]),
       onOk: async () => {
         // The router is loaded here rather than at module scope: this
