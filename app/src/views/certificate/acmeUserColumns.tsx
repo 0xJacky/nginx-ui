@@ -1,49 +1,98 @@
 import type { CustomRenderArgs, StdTableColumn } from '@uozi-admin/curd'
+import type { EabKey } from './acmeUserEab'
 import type { AcmeUser } from '@/api/acme_user'
 import { datetimeRender } from '@uozi-admin/curd'
-import { InputPassword, Tag } from 'antdv-next'
+import { Alert, Button, InputPassword, Tag } from 'antdv-next'
 import acmeUser from '@/api/acme_user'
+import { PROTECTED_VALUE_PLACEHOLDER } from '@/api/settings'
 import { SensitiveInput } from '@/components/SensitiveString'
 import { CA_SERVER_OPTIONS } from '@/constants/acme'
+import { clearEab, eabState, rememberRevealedEab } from './acmeUserEab'
 
-function renderEabField(
-  context: { formData: AcmeUser, mode?: 'edit' | 'add' },
-  key: 'eab_key_id' | 'eab_hmac_key',
-) {
-  if (context.formData[key] === undefined)
-    context.formData[key] = ''
-
-  // An existing ACME user may store EAB credentials. The server answers them
-  // as the redaction sentinel and reveals them after 2FA; saving the sentinel
-  // back, or a blank value, keeps what is stored. A user being added has
-  // nothing stored to reveal yet.
-  if (context.mode === 'edit' || Boolean(context.formData.id)) {
-    // Keyed by the user: every stored credential comes back as the same
-    // redacted value, so only the key shows the form moved to another user.
-    return (
-      <SensitiveInput
-        key={context.formData.id}
-        modelValue={context.formData[key]}
-        {...{
-          'onUpdate:modelValue': (value: string) => {
-            context.formData[key] = value
-          },
-        }}
-        placeholder={$gettext('Leave blank for no change')}
-        resolve={() => acmeUser.getEab(context.formData.id).then(credentials => credentials[key])}
-      />
-    )
-  }
-
+function renderEabInput(formData: AcmeUser, key: EabKey) {
   return (
     <InputPassword
-      value={context.formData[key]}
+      value={formData[key] === PROTECTED_VALUE_PLACEHOLDER
+        ? ''
+        : formData[key]}
       {...{
         'onUpdate:value': (value: string) => {
-          context.formData[key] = value
+          formData[key] = value
         },
       }}
       placeholder={$gettext('Leave blank if not required by your ACME provider')}
+    />
+  )
+}
+
+/** Says above the first field what happens to the stored credentials at the new CA. */
+function renderEabNotice(formData: AcmeUser, state: 'required' | 'cleared') {
+  if (state === 'cleared') {
+    return (
+      <Alert
+        class="mb-2"
+        type="info"
+        showIcon
+        title={$gettext('The stored EAB credentials will be cleared when you save.')}
+      />
+    )
+  }
+  return (
+    <Alert
+      class="mb-2"
+      type="warning"
+      showIcon
+      title={$gettext('The stored EAB credentials belong to the previous CA. Enter the credentials of the new CA, or clear the stored ones if it does not need any.')}
+      action={<Button size="small" onClick={() => clearEab(formData)}>{$gettext('Clear')}</Button>}
+    />
+  )
+}
+
+function renderEabField(
+  context: { formData: AcmeUser, mode?: 'edit' | 'add' },
+  key: EabKey,
+) {
+  const { formData } = context
+  if (formData[key] === undefined)
+    formData[key] = ''
+
+  // A user being added has nothing stored to reveal yet.
+  if (context.mode !== 'edit' && !formData.id)
+    return renderEabInput(formData, key)
+
+  // The stored credentials are not used at another CA, so there is nothing to
+  // keep or reveal once the CA directory changes.
+  const state = formData.id
+    ? eabState(formData)
+    : 'kept'
+  if (state !== 'kept') {
+    return (
+      <div>
+        {key === 'eab_key_id' && state !== 'replaced' && renderEabNotice(formData, state)}
+        {renderEabInput(formData, key)}
+      </div>
+    )
+  }
+
+  // An existing ACME user may store EAB credentials. The server answers them
+  // as the redaction sentinel and reveals them after 2FA; saving the sentinel
+  // back, or a blank value, keeps what is stored.
+  // Keyed by the user: every stored credential comes back as the same
+  // redacted value, so only the key shows the form moved to another user.
+  return (
+    <SensitiveInput
+      key={formData.id}
+      modelValue={formData[key]}
+      {...{
+        'onUpdate:modelValue': (value: string) => {
+          formData[key] = value
+        },
+      }}
+      placeholder={$gettext('Leave blank for no change')}
+      resolve={() => acmeUser.getEab(formData.id).then(credentials => {
+        rememberRevealedEab(formData, key, credentials[key])
+        return credentials[key]
+      })}
     />
   )
 }

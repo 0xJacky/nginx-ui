@@ -1,6 +1,6 @@
 import type { VNode } from 'vue'
 import type { AcmeUser } from '../src/api/acme_user'
-import { InputPassword } from 'antdv-next'
+import { Alert, Button, InputPassword } from 'antdv-next'
 import { describe, expect, mock, test } from 'bun:test'
 import { h } from 'vue'
 import * as vueJsx from 'vue/jsx-runtime'
@@ -128,5 +128,113 @@ describe('acmeUserColumns', () => {
       expect(node.props?.resolve).toBeUndefined()
     }
     expect(getEab).not.toHaveBeenCalled()
+  })
+})
+
+describe('EAB credentials when the CA directory of a stored user changes', () => {
+  const CA = 'https://ca.example.com/directory'
+  const OTHER_CA = 'https://other.example.com/directory'
+
+  function storedUser(changes: Partial<AcmeUser> = {}) {
+    return {
+      id: 3,
+      ca_dir: CA,
+      eab_key_id: REDACTED,
+      eab_hmac_key: REDACTED,
+      ...changes,
+    } as AcmeUser
+  }
+
+  /** Draws both fields, as the form does after every change. */
+  function draw(formData: AcmeUser) {
+    const nodes = (['eab_key_id', 'eab_hmac_key'] as const)
+      .map(key => renderEabColumn(key, { formData, mode: 'edit' }))
+    const children = nodes.flatMap(node => Array.isArray(node.children)
+      ? node.children as VNode[]
+      : [node])
+    return {
+      notice: children.find(node => node?.type === Alert),
+      inputs: children.filter(node => node?.type === InputPassword),
+      sensitive: children.filter(node => node?.type === SensitiveInput),
+    }
+  }
+
+  test('asks for them again, in blank fields that need no reveal', () => {
+    const formData = storedUser()
+    expect(draw(formData)).toMatchObject({ notice: undefined, inputs: [] })
+
+    formData.ca_dir = OTHER_CA
+    const { notice, inputs, sensitive } = draw(formData)
+    expect(notice?.props?.type).toBe('warning')
+    expect(sensitive).toHaveLength(0)
+    expect(inputs.map(input => input.props?.value)).toEqual(['', ''])
+    // Saving now sends the placeholder, which the server refuses.
+    expect(formData.eab_key_id).toBe(REDACTED)
+  })
+
+  test('stops asking once both are entered, not just one', () => {
+    const formData = storedUser()
+    draw(formData)
+    formData.ca_dir = OTHER_CA
+    const enter = (index: number, value: string) =>
+      (draw(formData).inputs[index].props?.['onUpdate:value'] as (value: string) => void)(value)
+
+    enter(0, 'new-kid')
+    expect(draw(formData).notice?.props?.type).toBe('warning')
+    enter(1, 'new-hmac')
+    expect(draw(formData).notice).toBeUndefined()
+    expect(formData).toMatchObject({ eab_key_id: 'new-kid', eab_hmac_key: 'new-hmac' })
+  })
+
+  test('clears both with one button and says so', () => {
+    const formData = storedUser()
+    draw(formData)
+    formData.ca_dir = ''
+    const button = draw(formData).notice?.props?.action as VNode
+    expect(button.type).toBe(Button)
+    ;(button.props?.onClick as () => void)()
+
+    expect(formData).toMatchObject({ eab_key_id: '', eab_hmac_key: '' })
+    expect(draw(formData).notice?.props?.type).toBe('info')
+  })
+
+  test('keeps them again when the CA directory is changed back', () => {
+    const formData = storedUser()
+    draw(formData)
+    formData.ca_dir = OTHER_CA
+    draw(formData)
+    formData.ca_dir = CA
+    const { notice, sensitive } = draw(formData)
+    expect(notice).toBeUndefined()
+    expect(sensitive.map(field => field.props?.modelValue)).toEqual([REDACTED, REDACTED])
+  })
+
+  test('does not take a revealed credential for one of the new CA', async () => {
+    const formData = storedUser()
+    for (const field of draw(formData).sensitive) {
+      const value = await (field.props?.resolve as () => Promise<string>)()
+      ;(field.props?.['onUpdate:modelValue'] as (value: string) => void)(value)
+    }
+    expect(formData.eab_key_id).toBe('stored-kid-3')
+
+    formData.ca_dir = OTHER_CA
+    expect(draw(formData).notice?.props?.type).toBe('warning')
+    expect(formData).toMatchObject({ eab_key_id: REDACTED, eab_hmac_key: REDACTED })
+
+    // Entering the same value on purpose is left alone.
+    formData.eab_key_id = 'stored-kid-3'
+    draw(formData)
+    expect(formData.eab_key_id).toBe('stored-kid-3')
+  })
+
+  test('says nothing for a user without stored credentials', () => {
+    const formData = storedUser({ eab_key_id: '', eab_hmac_key: '' })
+    draw(formData)
+    formData.ca_dir = OTHER_CA
+    expect(draw(formData)).toMatchObject({ notice: undefined, inputs: [] })
+  })
+
+  test('asks for them when no CA directory is stored', () => {
+    expect(draw(storedUser({ ca_dir: '' })).notice?.props?.type).toBe('warning')
   })
 })

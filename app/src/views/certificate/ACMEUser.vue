@@ -12,6 +12,13 @@ const { curdProps } = useReadOnly()
 
 const columns: ComputedRef<StdTableColumn[]> = computed(() => acmeUserColumns())
 
+// The form sends an emptied CA directory as null, which the server reads as
+// "no change" instead of the default CA.
+function sendBlankCaDir(data: Record<string, unknown>) {
+  data.ca_dir ??= ''
+  return true
+}
+
 function register(id: number, data: AcmeUser) {
   acme_user.register(id).then(r => {
     data.registration = r.registration
@@ -29,6 +36,7 @@ function register(id: number, data: AcmeUser) {
     :columns="columns"
     disable-export
     :api="acme_user"
+    :before-save="sendBlankCaDir"
   >
     <template #edit="{ data }: {data: AcmeUser}">
       <template v-if="data.id > 0 ">
