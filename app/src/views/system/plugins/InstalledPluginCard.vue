@@ -18,6 +18,7 @@ import { PluginIcon } from '@nginxui/plugin-market-ui'
 import { localizedPluginDescription, localizedPluginName } from '@/api/plugin'
 import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { webLink } from '@/lib/helper/webLink'
 import { capabilityIcon, capabilityLabel } from './capabilities'
 import { channelHint, channelLabel, pluginChannel } from './channel'
@@ -231,10 +232,10 @@ function onMenuClick({ key }: { key: string | number }) {
     <div
       v-if="plugin.last_error"
       class="plugin-card-error"
-      :title="plugin.last_error"
+      :title="localizeRemovedMessage(plugin.last_error)"
     >
       <WarningOutlined class="flex-none" />
-      <span class="truncate">{{ plugin.last_error }}</span>
+      <span class="truncate">{{ localizeRemovedMessage(plugin.last_error) }}</span>
     </div>
 
     <div class="plugin-card-foot" @click.stop>

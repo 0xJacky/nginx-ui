@@ -26,21 +26,21 @@ const batchSize = 200
 // again after a failure, and again when a backup from before it is restored.
 // They are no part of these migrations, because a failed one stops the start.
 const (
-	messagesID      = "20261231000001"
-	notificationsID = "20261231000002"
+	messagesID = "20261231000001"
+	historyID  = "20261231000002"
 )
 
-// CleanMessages cleans the messages of backups, certificates and all the other
-// features. Call it before the plugins start, since the plugin manager keeps the
-// last error of a plugin in memory.
+// CleanMessages cleans the last message of backups, certificates and all the
+// other features. Call it before the plugins start, since the plugin manager
+// keeps the last error of a plugin in memory.
 func CleanMessages(ctx context.Context) {
 	runOnce(ctx, messagesID, cleanMessages)
 }
 
-// CleanNotifications cleans the notifications. There can be many, so call it in
-// the background.
-func CleanNotifications(ctx context.Context) {
-	runOnce(ctx, notificationsID, cleanNotifications)
+// CleanHistory cleans the notifications, the deployments and the issuance logs.
+// There can be many, so call it in the background.
+func CleanHistory(ctx context.Context) {
+	runOnce(ctx, historyID, cleanHistory)
 }
 
 // runOnce runs a job unless the database records that it is done. A failure is
@@ -71,14 +71,21 @@ func cleanMessages(db *gorm.DB) error {
 		cleanColumn(db, "upstream_discoveries", "last_message", c.text),
 		cleanColumn(db, "certs", "last_error", c.text),
 		cleanColumn(db, "certs", "last_auto_renew_error", c.text),
-		cleanColumn(db, "certs", "log", c.log),
 		cleanColumn(db, "plugins", "last_error", c.text),
 		cleanColumn(db, "dns_domains", "ddns_config", c.ddns),
 		cleanColumn(db, "ingresses", "status", c.ingressStatus),
+	)
+}
+
+func cleanHistory(db *gorm.DB) error {
+	c := cleaner{secrets: knownSecrets(db)}
+	return errors.Join(
+		cleanColumn(db, "certs", "log", c.log),
 		// The message of a successful deployment is the answer of the plugin.
 		cleanColumn(db.Where("status = ?", model.CertDeploymentOK), "cert_deployments", "message",
 			func(string) string { return Removed }),
 		cleanColumn(db.Where("status <> ?", model.CertDeploymentOK), "cert_deployments", "message", c.text),
+		cleanNotifications(db, c),
 	)
 }
 
@@ -119,9 +126,7 @@ func cleanColumn(scope *gorm.DB, table, column string, clean func(text string) s
 // siteAlert is the title of the notifications that quote the result of a site check.
 const siteAlert = "Site Health Check Failed"
 
-func cleanNotifications(db *gorm.DB) error {
-	c := cleaner{secrets: knownSecrets(db)}
-
+func cleanNotifications(db *gorm.DB, c cleaner) error {
 	// A probe says without any wording around it why a site is down.
 	var names []string
 	if err := db.Unscoped().Model(&model.SiteConfig{}).Where("probe_kind LIKE ?", pluginKinds).

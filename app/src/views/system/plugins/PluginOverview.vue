@@ -7,6 +7,7 @@ import pluginApi, { localizedPluginDescription } from '@/api/plugin'
 import { useReadOnly } from '@/composables/useReadOnly'
 import gettext from '@/gettext'
 import { formatDateTime } from '@/lib/helper'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 import { webLink } from '@/lib/helper/webLink'
 import { getErrorMessage } from '@/lib/http'
 import { capabilityLabel, capabilityPreset } from './capabilities'
@@ -270,7 +271,7 @@ function formatCount(value: number) {
       type="error"
       show-icon
       :title="$gettext('Last error')"
-      :description="plugin.last_error"
+      :description="localizeRemovedMessage(plugin.last_error)"
     />
     <AAlert
       v-else-if="plugin.status === 'needs_approval'"

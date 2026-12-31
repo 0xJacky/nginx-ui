@@ -142,7 +142,7 @@ func InitAfterDatabase(ctx context.Context) {
 		inspect.Start,
 		replicate.Init,
 		clustersync.InitPasswordFileRetry,
-		storedmessages.CleanNotifications,
+		storedmessages.CleanHistory,
 	}
 
 	for _, v := range asyncs {

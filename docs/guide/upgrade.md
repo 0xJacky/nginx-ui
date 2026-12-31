@@ -108,6 +108,19 @@ For another channel or a downloaded file, see [Install script](./install-script-
 | [OpenWrt](./install-openwrt) | `apk update`, then `apk upgrade nginx-ui` |
 | [Kubernetes](./install-kubernetes) | `helm repo update nginx-ui`, then `helm upgrade nginx-ui nginx-ui/nginx-ui --namespace nginx-ui --reuse-values` |
 
+## Old messages of plugins
+
+Error messages that plugins returned before this change can hold a secret from their configuration. The first start after the upgrade removes the text of plugins from the stored messages: the last errors of backups, certificates, DDNS, blocklists, upstream discovery, ingresses and plugins, the issuance logs, the deployment history and the notifications. The status and the time stay, and so do the messages of Nginx UI itself. If you restore a backup from an older version, the next start does the same with its messages.
+
+Nginx UI cannot clean these copies:
+
+- The log files on disk
+- Notifications that were already sent to other services
+- Existing backups
+- Chats with the assistant
+
+If you find a secret in one of them, replace it at the service it belongs to, then enter the new one in Nginx UI.
+
 ## Roll back
 
 A new version may change the database, and there is no way to convert it back. So return to the old version together with the copy of the data you made before the upgrade.

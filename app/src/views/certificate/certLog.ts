@@ -1,4 +1,5 @@
 import { T } from '@/language'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 
 const logLevelLabels: Record<string, string> = {
   INFO: 'Info',
@@ -122,10 +123,10 @@ function renderLocalizedLogMessage(raw: string) {
 
 function localizeLine(line: string) {
   try {
-    return renderLocalizedLogMessage(T(JSON.parse(line)))
+    return localizeRemovedMessage(renderLocalizedLogMessage(T(JSON.parse(line))))
   }
   catch {
-    return renderLocalizedLogMessage(line)
+    return localizeRemovedMessage(renderLocalizedLogMessage(line))
   }
 }
 

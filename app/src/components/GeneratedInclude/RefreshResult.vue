@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RefreshStatus } from '@/api/blocklist'
 import { formatDateTime } from '@/lib/helper'
+import { localizeRemovedMessage } from '@/lib/helper/removedMessage'
 
 // The outcome of the last refresh of a generated nginx file.
 const props = defineProps<{
@@ -16,7 +17,7 @@ const props = defineProps<{
   </ATag>
   <ATooltip
     v-else
-    :title="props.message"
+    :title="localizeRemovedMessage(props.message)"
   >
     <div class="flex items-center gap-1 flex-wrap">
       <ATag :color="props.status === 'ok' ? 'green' : 'red'">
