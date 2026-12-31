@@ -14,6 +14,7 @@ import { normalizeHttpError } from '@/lib/http/normalizeError'
 import { useNodeAvailabilityStore } from '@/pinia/moudule/nodeAvailability'
 import ManagedSiteAlert from '@/views/site/components/ManagedSiteAlert.vue'
 import { refusingIngress } from '../ingressOwner'
+import { hasResolverAddress } from '../resolver'
 import { defaultSticky, serverState, setServerState, stickyCookieName, withSameSite } from '../sticky'
 import { initialSyncTargets, syncTargetsPayload } from '../syncTargets'
 import { DEFAULT_ZONE_SIZE_KB, kbToZoneSize, MIN_ZONE_SIZE_KB, zoneSizeToKb } from '../zoneSize'
@@ -152,6 +153,7 @@ const cookiePlaceholder = computed(() => stickyCookieName(props.name || form.nam
 
 const stickyRequirement = computed(() => $gettext('Needs nginx 1.29.6 or later'))
 
+const isResolverMissing = computed(() => !!form.resolve && !hasResolverAddress(form.resolver))
 const isResolveLocked = computed(() => !props.isResolveSupported && !form.resolve)
 // The addresses that were found are kept in the zone.
 const isZoneRequired = computed(() => !!form.resolve && !/^\s*zone\s/m.test(form.extra_directives ?? ''))
@@ -531,6 +533,7 @@ async function save() {
 
         <AFormItem
           :label="$gettext('Look Up Domains While Running')"
+          :validate-status="isResolverMissing ? 'error' : undefined"
           :extra="$gettext('Nginx follows address changes of the servers, and still starts when a domain cannot be resolved. Without it, one unknown domain keeps Nginx and all its sites from starting.')"
         >
           <AFlex
@@ -546,16 +549,28 @@ async function save() {
                 data-testid="upstream-resolve-enabled"
               />
             </ATooltip>
-            <AInput
+            <ASpaceCompact
               v-if="form.resolve"
-              v-model:value="form.resolver"
-              class="max-w-80"
-              placeholder="127.0.0.11 valid=10s"
-              :addon-before="$gettext('DNS Servers')"
-              :aria-label="$gettext('DNS Servers')"
-              data-testid="upstream-resolver"
-            />
+              class="w-full max-w-100"
+            >
+              <ASpaceAddon>{{ $gettext('DNS Servers') }}</ASpaceAddon>
+              <AInput
+                v-model:value="form.resolver"
+                class="min-w-0"
+                placeholder="127.0.0.11 valid=10s"
+                :aria-label="$gettext('DNS Servers')"
+                data-testid="upstream-resolver"
+              />
+            </ASpaceCompact>
           </AFlex>
+          <ATypographyText
+            v-if="isResolverMissing"
+            type="danger"
+            role="alert"
+            data-testid="upstream-resolver-missing"
+          >
+            {{ $gettext('DNS servers are missing; enter those of the machine or container nginx runs on, such as 127.0.0.11 in a Docker network') }}
+          </ATypographyText>
         </AFormItem>
 
         <AFormItem

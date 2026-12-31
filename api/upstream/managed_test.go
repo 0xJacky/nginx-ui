@@ -203,6 +203,22 @@ func TestListManagedUpstreamsReportsExternalBlocks(t *testing.T) {
 	assert.Equal(t, sitePath, external[0].(map[string]any)["config_path"])
 }
 
+// nginx runs in another container here, so the DNS servers of nginx-ui say
+// nothing about it, and the list is still served.
+func TestListManagedUpstreamsLeavesUnknownDNSServersEmpty(t *testing.T) {
+	router, _ := managedAPI(t)
+	settings.NginxSettings.ContainerName = "nginx"
+
+	status, resp := doJSON(t, router, http.MethodGet, "/upstreams", "")
+	require.Equal(t, http.StatusOK, status, resp)
+	assert.Equal(t, "", resp["system_resolver"])
+
+	status, resp = doJSON(t, router, http.MethodPost, "/upstream/preview",
+		`{"name":"app","resolve":true,"resolver":"","servers":[{"address":"backend:80"}]}`)
+	assert.Equal(t, http.StatusInternalServerError, status)
+	requireCosyError(t, resp, 40051)
+}
+
 func TestCreateManagedUpstreamDefaultsToSharedZone(t *testing.T) {
 	router, confDir := managedAPI(t)
 
