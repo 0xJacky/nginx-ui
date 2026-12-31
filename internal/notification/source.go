@@ -73,6 +73,19 @@ func sourceHandler(notifierType string) (ExternalNotifierHandlerFunc, bool) {
 	return nil, false
 }
 
+// sourceFields returns the configuration schema of a notifier type a source
+// serves right now.
+func sourceFields(notifierType string) []ExternalNotifierField {
+	for _, source := range notifierSources() {
+		for _, channel := range source.Channels() {
+			if channel.Type == notifierType {
+				return channel.Fields
+			}
+		}
+	}
+	return nil
+}
+
 // ExternalNotifierChannels lists the notifier types every source offers,
 // ordered by type. A type that shadows a built-in notifier is left out, since
 // it could never be used.
