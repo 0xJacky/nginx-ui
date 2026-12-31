@@ -82,7 +82,59 @@ func ValidateBackupPath(path string) error {
 		return cosy.WrapErrorWithParams(ErrBackupPathNotDirectory, path)
 	}
 
-	return nil
+	return validateLinkedBackupPath(path)
+}
+
+// validateLinkedBackupPath checks where path leads when it is a link itself.
+// The backup holds the files of that directory, so it has to be within the
+// granted access paths as well.
+func validateLinkedBackupPath(path string) error {
+	if _, err := os.Readlink(path); err != nil {
+		// Not a link
+		return nil
+	}
+	target, err := resolveLinkedPath(path)
+	if err != nil {
+		return cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
+	}
+
+	for _, allowedPath := range settings.BackupSettings.GrantedAccessPath {
+		if allowedPath == "" {
+			continue
+		}
+		if filepath.Clean(allowedPath) == string(filepath.Separator) {
+			return nil
+		}
+		// A granted path may be a link too
+		if resolved, err := resolveLinkedPath(allowedPath); err == nil && isPathWithin(target, resolved) {
+			return nil
+		}
+	}
+
+	return cosy.WrapErrorWithParams(ErrPathNotInGrantedAccess, target)
+}
+
+// resolveLinkedPath returns path without links. The last element is read first
+// because EvalSymlinks does not follow a Windows junction.
+func resolveLinkedPath(path string) (string, error) {
+	if target, err := os.Readlink(path); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		path = target
+	}
+	return filepath.EvalSymlinks(path)
+}
+
+// walkDirectory is filepath.Walk for a directory that may be a link itself,
+// such as the "current" link of a deployment tool. Walk does not enter a root
+// that is a link unless it ends in a separator. Links inside the tree are
+// still reported as links.
+func walkDirectory(dir string, fn filepath.WalkFunc) error {
+	if dir != "" && !os.IsPathSeparator(dir[len(dir)-1]) {
+		dir += string(filepath.Separator)
+	}
+	return filepath.Walk(dir, fn)
 }
 
 // ValidateStoragePath validates the storage destination path for backup files.
@@ -165,7 +217,7 @@ func copyDirectory(src, dst string) error {
 	}
 
 	// Walk through source directory and copy all contents
-	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+	return walkDirectory(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -219,7 +271,7 @@ func copyBackupDirectory(credentials *credentialFiles, src, dst string) (withhel
 	}
 	snapshot := &backupDatabaseSnapshot{}
 	defer snapshot.cleanup()
-	err = filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+	err = walkDirectory(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
