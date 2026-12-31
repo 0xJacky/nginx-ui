@@ -24,4 +24,11 @@ export default {
   40028: () => $gettext('Included path is not a regular file: {0}'),
   40029: () => $gettext('Included files exceed the validation limits at: {0}'),
   40030: () => $gettext('Nginx directive {0} writes outside the nginx log and temp directories: {1}'),
+  40031: () => $gettext('The log path of {0} is in a protected location or cannot be checked: {1}. Use an absolute path in the Nginx log directory, usually /var/log/nginx/'),
+  40032: () => $gettext('The path of {0} is in a protected location or cannot be checked: {1}. Use an absolute path in an Nginx log, cache or temp directory'),
+  40033: () => $gettext('The path of {0} is outside the trusted directories or cannot be checked: {1}. Use a path in the Nginx configuration directory'),
+  40034: () => $gettext('{0} does not name an installed Nginx module, or its path cannot be checked: {1}. Use a module in the Nginx modules directory'),
+  40035: () => $gettext('{0} connects to the control socket of a container runtime, which gives control over the server'),
+  40036: () => $gettext('The log path of {1} in the included file {0} is not allowed. Use an absolute path in the Nginx log directory, usually /var/log/nginx/'),
+  40037: () => $gettext('The path or address of {1} in the included file {0} is not allowed. Change it in that file'),
 }

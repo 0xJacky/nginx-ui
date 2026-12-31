@@ -233,9 +233,9 @@ type RestrictedDirective struct {
 // Such a statement loads code into the Nginx worker or the root master, or
 // hands it root-equivalent access, which an interactive administrator may
 // still have a reason to deploy, so the API turns this error into a
-// two-factor step-up instead of a flat rejection. It wraps the same cosy
-// error as before, so every caller that cannot step up — a cluster node, a
-// service token, MCP — keeps exactly the response it had.
+// two-factor step-up instead of a flat rejection. It wraps the cosy error
+// that every caller which cannot step up — a cluster node, a service token,
+// MCP — gets as its response.
 //
 // "user root" is rejected without this type on purpose: it makes the worker
 // processes run as root rather than adding to what they can do, and no
@@ -622,7 +622,7 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 	if directive == "load_module" {
 		for _, name := range statement[1:] {
 			if !opts.paths.loadsInstalledModule(name) {
-				return restrictedDirectiveFound(directive, opts)
+				return restrictedValueFound(directive, opts, ErrConfigModulePathNotTrusted, name)
 			}
 		}
 		return nil
@@ -630,21 +630,30 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 
 	if directive == "include" {
 		if len(statement) == 2 && !opts.paths.includeStaysInTrustedDirs(statement[1]) {
-			return restrictedDirectiveFound(directive, opts)
+			return restrictedValueFound(directive, opts, ErrConfigIncludePathNotTrusted, statement[1])
 		}
 		return nil
 	}
 
 	for _, name := range nginxWritePathArguments(statement) {
 		if opts.paths.writesIntoProtectedDir(directive, name) {
-			return restrictedDirectiveFound(directive, opts)
+			rejection := ErrConfigWritePathProtected
+			if writesNginxLog(directive) {
+				rejection = ErrConfigLogPathProtected
+			}
+			return restrictedValueFound(directive, opts, rejection, name)
 		}
 		if opts.paths.writesOutsideAllowedDirs(directive, name) {
-			return restrictedWritePathFound(directive, name, opts)
+			return restrictedValueFound(directive, opts, ErrConfigWritePathNotAllowed, name)
 		}
 	}
 
 	return nil
+}
+
+// writesNginxLog reports a directive whose path is a log file.
+func writesNginxLog(directive string) bool {
+	return directive == "access_log" || directive == "error_log" || strings.HasSuffix(directive, "ssl_key_log")
 }
 
 func writesNginxPath(directive string) bool {
@@ -863,7 +872,7 @@ func validateConfigStatement(statement []string, opts validateOptions) error {
 	// Proxying to a container runtime's control socket hands every client
 	// that reaches the location the runtime's API, and with it the host.
 	if reachesContainerRuntimeSocket(directive, statement) {
-		return restrictedDirectiveFound(directive, opts)
+		return restrictedValueFound(directive, opts, ErrConfigContainerSocketNotAllowed)
 	}
 
 	// The njs and Perl modules stay restricted by name in the edited file even
@@ -915,13 +924,14 @@ func restrictedDirectiveFound(directive string, opts validateOptions) error {
 	}
 }
 
-// restrictedWritePathFound is restrictedDirectiveFound for a write statement
-// whose path lies outside nginx's log and temp directories. The step-up is
-// the same; a caller that cannot take it is told which path stopped the save.
-func restrictedWritePathFound(directive, name string, opts validateOptions) error {
+// restrictedValueFound is restrictedDirectiveFound for a statement refused
+// for the path or address it names rather than for its directive. The step-up
+// is the same; a caller that cannot take it gets rejection, with the directive
+// and params, instead of reading that the directive itself is forbidden.
+func restrictedValueFound(directive string, opts validateOptions, rejection error, params ...string) error {
 	err := restrictedDirectiveFound(directive, opts)
 	if restricted, ok := errors.AsType[*RestrictedDirectiveError](err); ok {
-		restricted.err = cosy.WrapErrorWithParams(ErrConfigWritePathNotAllowed, directive, name)
+		restricted.err = cosy.WrapErrorWithParams(rejection, append([]string{directive}, params...)...)
 	}
 	return err
 }
