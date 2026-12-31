@@ -83,7 +83,8 @@ If port `9000`, or port `9180` for HTTP-01 certificates, is in use, change `Port
 `HTTPChallengePort` in the `[cert]` section of `app.ini` and restart the service. All options are listed in the
 [settings reference](./config-server).
 
-If systemd manages Nginx, also set [`RestartCmd`](./config-nginx#restartcmd) to `systemctl restart nginx`.
+On Debian and Ubuntu, if systemd manages Nginx, also set [`RestartCmd`](./config-nginx#restartcmd) to
+`nginx -t && systemctl restart nginx`.
 
 ## Remove
 

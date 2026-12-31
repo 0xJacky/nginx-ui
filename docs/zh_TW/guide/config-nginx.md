@@ -90,8 +90,8 @@ RestartCmd      = systemctl restart nginx
 此選項用於設定重新啟動 Nginx 的命令。當 Nginx 未執行而您進行重新載入時，Nginx UI 也會使用此命令。
 
 ::: tip 提示
-如果 Nginx 由 systemd 管理，請將此選項設為 `systemctl restart nginx`。
-否則在 Nginx UI 中重新啟動 Nginx 後，systemd 無法得知 Nginx 的真實狀態。
+在 Debian、Ubuntu 等有 `start-stop-daemon` 的系統上，如果 Nginx 由 systemd 管理，請將此選項設為 `nginx -t && systemctl restart nginx`。
+否則在 Nginx UI 中重新啟動 Nginx 後，systemd 無法得知 Nginx 的真實狀態。在其他使用 systemd 的系統上，請將其留空。
 :::
 
 若此選項為空，Nginx UI 使用以下命令停止正在執行的 Nginx：
@@ -116,7 +116,7 @@ AlmaLinux、Rocky Linux、RHEL 和 Fedora 等系統沒有 `start-stop-daemon`。
 
 正在執行的 Nginx 可以屬於任意名稱的單元；Nginx 已停止時，只使用 `nginx.service`。Nginx UI 需要有重新啟動該單元的權限，因此請以 `root` 執行。如果該單元使用其他設定檔啟動 Nginx，請設定 [`TestConfigCmd`](#testconfigcmd)，以便測試同一個檔案。以上僅適用於同一系統中的 Nginx，不適用於其他容器中的 Nginx。
 
-在沒有 `start-stop-daemon` 的其他情況下（例如 macOS 和 Windows），重新啟動會失敗，Nginx 維持原狀，直到您設定此選項。此時 **偏好設定** > **Nginx** 中的重新啟動命令顯示為 **未設定**。
+在沒有 `start-stop-daemon` 的其他情況下（例如 macOS 和 Windows），重新啟動會失敗，Nginx 維持原狀，直到您設定此選項。對於同一系統中的 Nginx，此時 **偏好設定** > **Nginx** 中的重新啟動命令顯示為 **未設定**。
 
 在官方 Docker 映像檔中，此選項為空時等同於 `nginx -s stop`：映像檔內的處理程序管理器會重新啟動 Nginx。請勿在那裡設定會自行啟動 Nginx 的命令。
 

@@ -77,7 +77,7 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel de
 
 如果端口 `9000` 或用于 HTTP-01 证书的端口 `9180` 已被占用，请修改 `app.ini` 中 `[server]` 分区的 `Port` 或 `[cert]` 分区的 `HTTPChallengePort`，然后重启服务。所有选项参见[配置参考](./config-server)。
 
-如果 Nginx 由 systemd 管理，还请将 [`RestartCmd`](./config-nginx#restartcmd) 设为 `systemctl restart nginx`。
+在 Debian 和 Ubuntu 上，如果 Nginx 由 systemd 管理，还请将 [`RestartCmd`](./config-nginx#restartcmd) 设为 `nginx -t && systemctl restart nginx`。
 
 ## 卸载 {#remove}
 

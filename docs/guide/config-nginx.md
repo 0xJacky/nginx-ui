@@ -99,8 +99,9 @@ This option is used to set the command for reloading the Nginx configuration.
 This option sets the command that restarts Nginx. Nginx UI also uses it when you reload Nginx while it is not running.
 
 ::: tip Tip
-If systemd manages Nginx, set this option to `systemctl restart nginx`.
-Otherwise systemd does not know the state of Nginx after a restart from Nginx UI.
+On systems with `start-stop-daemon`, such as Debian and Ubuntu, set this option to `nginx -t && systemctl restart nginx` if
+systemd manages Nginx. Otherwise systemd does not know the state of Nginx after a restart from Nginx UI. On other systems
+with systemd, leave it empty.
 :::
 
 If this option is empty, Nginx UI stops a running Nginx with:
@@ -130,7 +131,8 @@ right to restart the unit, so run it as `root`. If the unit starts Nginx with an
 one in another container.
 
 In all other cases without `start-stop-daemon`, for example on macOS and Windows, a restart fails and leaves Nginx as it
-is until you set this option. **Preference** > **Nginx** then shows **Not set** for the restart command.
+is until you set this option. For an Nginx on the same system, **Preference** > **Nginx** then shows **Not set** for the
+restart command.
 
 In the official Docker image, an empty value means `nginx -s stop`: the process supervisor of the image starts Nginx again.
 Do not set a command that starts Nginx itself there.

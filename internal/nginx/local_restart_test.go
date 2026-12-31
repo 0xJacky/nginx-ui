@@ -257,6 +257,37 @@ func TestRestartFindsUnitWhenCgroupCannotBeRead(t *testing.T) {
 	assert.Contains(t, system.commands, "/usr/bin/systemctl restart nginx.service")
 }
 
+func TestRestartWithoutNginxInPath(t *testing.T) {
+	previousPath := nginxSbinPathCache.get(func() string { return "" })
+	t.Cleanup(func() { nginxSbinPathCache.set(previousPath) })
+
+	t.Run("a stopped nginx is started by name", func(t *testing.T) {
+		system := newRHELSystem(t)
+		settings.NginxSettings.SbinPath = ""
+		nginxSbinPathCache.set("")
+		t.Setenv("PATH", t.TempDir())
+
+		_, err := restart()
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{"nginx"}, system.changes())
+	})
+
+	t.Run("a running nginx is left alone", func(t *testing.T) {
+		system := newRHELSystem(t)
+		settings.NginxSettings.SbinPath = ""
+		nginxSbinPathCache.set("")
+		t.Setenv("PATH", t.TempDir())
+		system.startNginx(unifiedNginxCgroup)
+		system.addUnit("nginx.service", "loaded", os.Getpid(), system.sbin)
+
+		_, err := restart()
+
+		require.ErrorIs(t, err, ErrRestartCmdRequired)
+		assert.Empty(t, system.changes())
+	})
+}
+
 func TestRestartKeepsNginxRunningWhenConfigurationIsBroken(t *testing.T) {
 	system := newRHELSystem(t)
 	system.startNginx(unifiedNginxCgroup)
