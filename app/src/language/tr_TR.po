@@ -1144,7 +1144,7 @@ msgid "Nginx Control"
 msgstr "Nginx Kontrolü"
 
 msgid "Running"
-msgstr "Koşma"
+msgstr "Çalışıyor"
 
 msgid "Reloading"
 msgstr "Yeniden Yükleniyor"
@@ -1355,13 +1355,13 @@ msgid "Defined in this site only."
 msgstr "Yalnızca bu sitede tanımlanmıştır."
 
 msgid "No upstreams configured"
-msgstr "Yapılandırılmış yukarı akış yok"
+msgstr "Yapılandırılmış upstream yok"
 
 msgid "Add Upstream"
 msgstr "Upstream ekle"
 
 msgid "Upstream Name"
-msgstr "Yukarı Akış Adı"
+msgstr "Upstream Adı"
 
 msgid ""
 "This adds an upstream block to this site only. To proxy to an upstream group "
@@ -2083,7 +2083,7 @@ msgid "Scan failed"
 msgstr "Tarama başarısız"
 
 msgid "Start"
-msgstr "Başla"
+msgstr "Başlangıç"
 
 msgid "End"
 msgstr "Son"
@@ -2138,7 +2138,7 @@ msgid "Self check failed, Nginx UI may not work properly"
 msgstr "Kendi kendine kontrol başarısız oldu, Nginx UI düzgün çalışmayabilir"
 
 msgid "Install Secret"
-msgstr "Gizliliği Yükle"
+msgstr "Kurulum Sırrı"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2564,7 +2564,7 @@ msgid "Type"
 msgstr "Tür"
 
 msgid "Upstream"
-msgstr "Yukarı Akış"
+msgstr "Upstream"
 
 msgid "Proxy Pass"
 msgstr "Proxy Geçişi"
@@ -3891,7 +3891,7 @@ msgid "Stub_status is not enabled"
 msgstr "Stub_status etkin değil"
 
 msgid "Failed to get stub status: {0}"
-msgstr "Saplama durumu alınamadı: {0}"
+msgstr "stub_status alınamadı: {0}"
 
 msgid "Failed to read response body: {0}"
 msgstr "Yanıt gövdesi okunamadı: {0}"
@@ -4352,7 +4352,7 @@ msgid "Stream not found"
 msgstr "Akış bulunamadı"
 
 msgid "Stream is enabled"
-msgstr "Yayın etkinleştirildi"
+msgstr "Akış etkinleştirildi"
 
 msgid "Nginx UI already installed"
 msgstr "Nginx UI zaten yüklü"
@@ -4796,10 +4796,10 @@ msgid "Creating client facilitates communication with the CA server"
 msgstr "İstemci oluşturmak, CA sunucusuyla iletişimi kolaylaştırır"
 
 msgid "Setting HTTP01 challenge provider"
-msgstr "HTTP01 meydan okuma sağlayıcısı ayarlanıyor"
+msgstr "HTTP01 doğrulama sağlayıcısı ayarlanıyor"
 
 msgid "Setting DNS01 challenge provider"
-msgstr "DNS01 meydan okuma sağlayıcısı ayarlanıyor"
+msgstr "DNS01 doğrulama sağlayıcısı ayarlanıyor"
 
 msgid "Setting environment variables"
 msgstr "Ortam değişkenlerini ayarlama"
@@ -5197,7 +5197,7 @@ msgid "Checking the HTTP challenge route"
 msgstr "HTTP challenge yolu kontrol ediliyor"
 
 msgid "Client ID"
-msgstr "Müşteri Kimliği"
+msgstr "İstemci Kimliği"
 
 msgid "Client certificate"
 msgstr "İstemci sertifikası"
@@ -5669,10 +5669,10 @@ msgid "[Nginx UI] Sending the certificate to node %{name}"
 msgstr "[Nginx UI] Sertifika %{name} düğümüne gönderiliyor"
 
 msgid "[Nginx UI] Setting DNS01 challenge provider"
-msgstr "[Nginx UI] DNS01 meydan okuma sağlayıcısı ayarlanıyor"
+msgstr "[Nginx UI] DNS01 doğrulama sağlayıcısı ayarlanıyor"
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
-msgstr "[Nginx UI] HTTP01 meydan okuma sağlayıcısı ayarlanıyor"
+msgstr "[Nginx UI] HTTP01 doğrulama sağlayıcısı ayarlanıyor"
 
 msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
@@ -6206,7 +6206,7 @@ msgid "Snippets"
 msgstr "Snippets"
 
 msgid "Create Snippet"
-msgstr "Oluştur"
+msgstr "Snippet Oluştur"
 
 msgid "Template"
 msgstr "Şablon"
@@ -6463,7 +6463,7 @@ msgid "S3 Secret Access Key"
 msgstr "S3 Gizli Erişim Anahtarı"
 
 msgid "S3 Bucket"
-msgstr "S3 Kovası"
+msgstr "S3 Bucket"
 
 msgid "S3 Region"
 msgstr "S3 Bölgesi"
@@ -6589,10 +6589,10 @@ msgid "S3 secret access key"
 msgstr "S3 gizli erişim anahtarı"
 
 msgid "S3 bucket is required"
-msgstr "S3 kovası gereklidir"
+msgstr "S3 bucket gereklidir"
 
 msgid "S3 bucket name"
-msgstr "S3 kova adı"
+msgstr "S3 bucket adı"
 
 msgid "S3 region (e.g., us-east-1)"
 msgstr "S3 bölgesi (örn., us-east-1)"
@@ -7139,7 +7139,7 @@ msgid "SAN Aliases"
 msgstr "SAN Takma Adları"
 
 msgid "Sync Certificate"
-msgstr "Sertifikayı Senkronize Et"
+msgstr "Senkronize Edilen Sertifika"
 
 msgid "Managed Certificate"
 msgstr "Yönetilen Sertifika"
@@ -7157,7 +7157,7 @@ msgid "Issuing..."
 msgstr "Düzenleniyor..."
 
 msgid "Issuance failed"
-msgstr "Yayınlama başarısız"
+msgstr "Sertifika verilemedi"
 
 msgid "Automatic migration pending"
 msgstr "Otomatik geçiş bekleniyor"
@@ -7175,7 +7175,7 @@ msgid "Not issued yet"
 msgstr "Henüz verilmedi"
 
 msgid "Not After"
-msgstr "Sonra Değil"
+msgstr "Geçerlilik Sonu"
 
 msgid "Expiring soon"
 msgstr "Yakında sona erecek"
@@ -7756,7 +7756,7 @@ msgid "Revoke"
 msgstr "İptal et"
 
 msgid "Please type \"Revoke\" to confirm"
-msgstr "Onaylamak için \"İptal Et\" yazın"
+msgstr "Onaylamak için \"İptal et\" yazın"
 
 msgid "Certificate removed successfully"
 msgstr "Sertifika başarıyla kaldırıldı"
@@ -7808,7 +7808,7 @@ msgstr ""
 "etkileyecektir. Bu işlem geri alınamaz."
 
 msgid "To confirm revocation, please type \"Revoke\" in the field below:"
-msgstr "İptali onaylamak için lütfen aşağıdaki alana \"İptal\" yazın:"
+msgstr "İptali onaylamak için lütfen aşağıdaki alana \"İptal et\" yazın:"
 
 msgid "Renew successfully"
 msgstr "Başarıyla yenilendi"
@@ -8015,7 +8015,7 @@ msgid "Changed Path"
 msgstr "Değişen Dosya Yolu"
 
 msgid "Deploy"
-msgstr "Yayınla"
+msgstr "Dağıt"
 
 msgid "Basic"
 msgstr "Temel"
@@ -8139,7 +8139,7 @@ msgid "Refresh Modules Cache"
 msgstr "Modül Önbelleğini Yenile"
 
 msgid "Link"
-msgstr "Bağlantı"
+msgstr "Bağlan"
 
 msgid "Connected"
 msgstr "Bağlandı"
@@ -8150,7 +8150,7 @@ msgstr ""
 "ayarlanır"
 
 msgid "Auto"
-msgstr "Otomobil"
+msgstr "Otomatik"
 
 msgid "Worker Connections"
 msgstr "Çalışan Bağlantıları"
@@ -8370,7 +8370,7 @@ msgid "Total Nginx Processes"
 msgstr "Toplam Nginx Süreçleri"
 
 msgid "Workers"
-msgstr "Çalışanlar"
+msgstr "Çalışan süreçler"
 
 msgid "Master"
 msgstr "Ana"
@@ -8403,7 +8403,7 @@ msgid "Responses"
 msgstr "Yanıtlar"
 
 msgid "Waiting processes"
-msgstr "Bekleme süreçleri"
+msgstr "Bekleyen süreçler"
 
 msgid "Number of worker processes"
 msgstr "Çalışan işlem sayısı"
@@ -8476,7 +8476,7 @@ msgid "Process Distribution"
 msgstr "Süreç Dağılımı"
 
 msgid "Actual worker to configured ratio"
-msgstr "Gerçek çalışanın yapılandırılmışa oranı"
+msgstr "Gerçek çalışan süreçlerin yapılandırılana oranı"
 
 msgid "Total Nginx processes"
 msgstr "Toplam Nginx süreçleri"
@@ -9501,7 +9501,7 @@ msgstr ""
 "aşağıda değiştirmediğiniz sürece korunur."
 
 msgid "Edit scope"
-msgstr "Kapsamı düzenle"
+msgstr "Düzenleme kapsamı"
 
 msgid "All names"
 msgstr "Tüm adlar"
@@ -9564,7 +9564,7 @@ msgid "Group record results"
 msgstr "Grup kaydı sonuçları"
 
 msgid "Retry failed"
-msgstr "Yeniden deneme başarısız"
+msgstr "Başarısız olanları yeniden dene"
 
 msgid "Record updated"
 msgstr "Kayıt güncellendi"
@@ -9623,7 +9623,7 @@ msgstr ""
 "DNS kimlik bilgileri, bölgeler, gruplar ve dinamik güncellemeleri yönetin."
 
 msgid "Configure upstream backends and proxy target behaviors."
-msgstr "Yukarı akış arka uçlarını ve proxy hedef davranışlarını yapılandırın."
+msgstr "Upstream arka uçlarını ve proxy hedef davranışlarını yapılandırın."
 
 msgid "Operate TCP/UDP stream proxy configurations and status."
 msgstr "TCP/UDP akış proxy yapılandırmalarını ve durumunu çalıştırın."
@@ -9700,7 +9700,7 @@ msgid "Last Transition"
 msgstr "Son Geçiş"
 
 msgid "Drained"
-msgstr "Tükenmiş"
+msgstr "Devreden çıkarıldı"
 
 msgid "No Data"
 msgstr "Veri yok"
@@ -9759,7 +9759,7 @@ msgid "View certificate"
 msgstr "Sertifikayı görüntüle"
 
 msgid "Challenge"
-msgstr "Meydan Okuma"
+msgstr "Doğrulama"
 
 msgid "Redirect to HTTPS"
 msgstr "HTTPS'ye yönlendir"
@@ -9777,7 +9777,7 @@ msgid "Routes"
 msgstr "Rotalar"
 
 msgid "Policy default"
-msgstr "Varsayılan politika"
+msgstr "Politikanın varsayılanı"
 
 msgid "Policy"
 msgstr "Politika"
@@ -9903,7 +9903,7 @@ msgstr[0] "%{total} sunucu"
 msgstr[1] "%{total} sunucu"
 
 msgid "%{count} down"
-msgstr "%{count} kaldı"
+msgstr "%{count} devre dışı"
 
 msgid "Filter by owner"
 msgstr "Sahibine göre filtrele"
@@ -10999,7 +10999,7 @@ msgid "Install Secret (*)"
 msgstr "Kurulum Sırrı (*)"
 
 msgid "Verify Secret"
-msgstr "Gizliliği Doğrula"
+msgstr "Sırrı Doğrula"
 
 msgid "New Installation"
 msgstr "Yeni Kurulum"
@@ -11015,7 +11015,7 @@ msgstr ""
 "UI'yi yeniden başlatın."
 
 msgid "Upstream Test Type"
-msgstr "Yukarı Akış Test Türü"
+msgstr "Upstream Test Türü"
 
 msgid "Deploy Mode"
 msgstr "Dağıtım Modu"
@@ -12045,7 +12045,7 @@ msgid "Used for other outgoing requests made by Nginx UI."
 msgstr "Nginx UI tarafından yapılan diğer giden istekler için kullanılır."
 
 msgid "Insecure Skip Verify"
-msgstr "Güvensiz Doğrulamayı Atla"
+msgstr "Doğrulamayı Atla (Güvensiz)"
 
 msgid "RPID"
 msgstr "RPID"
@@ -12785,7 +12785,7 @@ msgid "App ID"
 msgstr "Uygulama Kimliği"
 
 msgid "App Secret"
-msgstr "Uygulama Gizliliği"
+msgstr "Uygulama Gizli Anahtarı"
 
 msgid "Bot Token"
 msgstr "Bot Belirteci"
@@ -12821,7 +12821,7 @@ msgid "Message Thread ID"
 msgstr "Mesaj Konu Kimliği"
 
 msgid "Open ID"
-msgstr "Açık Kimlik"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "Push URL"
@@ -12830,7 +12830,7 @@ msgid "SSL"
 msgstr "SSL"
 
 msgid "Secret (Optional)"
-msgstr "Gizli (İsteğe Bağlı)"
+msgstr "Gizli Anahtar (İsteğe Bağlı)"
 
 msgid "Server URL"
 msgstr "Sunucu URL'si"
@@ -12848,7 +12848,7 @@ msgid "Topic"
 msgstr "Konu"
 
 msgid "Union ID"
-msgstr "Birlik Kimliği"
+msgstr "Union ID"
 
 msgid "User ID"
 msgstr "Kullanıcı ID"
@@ -15825,10 +15825,10 @@ msgid "Text"
 msgstr "Metin"
 
 msgid "Switch"
-msgstr "Değiştir"
+msgstr "Açma/kapama"
 
 msgid "Select"
-msgstr "Seç"
+msgstr "Seçim listesi"
 
 msgid "New Variable…"
 msgstr "Yeni değişken…"
@@ -15997,8 +15997,8 @@ msgstr "Statik dosya önbelleği"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Yapılandırmalar snippet'i içerirken düzeltildi, böylece çalışmaya devam "
-"ediyorlar."
+"Yapılandırmalar snippet'i içerdiği sürece değiştirilemez, böylece çalışmaya "
+"devam ederler."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "Harfler, rakamlar, noktalar, tireler ve alt çizgiler."
@@ -16077,7 +16077,7 @@ msgstr ""
 "günceller."
 
 msgid "Search snippets"
-msgstr "Arama parçacıkları"
+msgstr "Snippet ara"
 
 msgid "No snippets yet"
 msgstr "Henüz snippet yok"
@@ -17595,10 +17595,10 @@ msgid "Require MFA for this user"
 msgstr "Bu kullanıcı için MFA zorunlu kıl"
 
 msgid "Global enforcement"
-msgstr "Küresel uygulama"
+msgstr "Herkes için zorunlu"
 
 msgid "User enforcement"
-msgstr "Kullanıcı zorunluluğu"
+msgstr "Bu kullanıcı için zorunlu"
 
 msgid "MFA Enrollment"
 msgstr "MFA kayıt durumu"
