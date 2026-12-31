@@ -98,7 +98,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('Two-factor authentication required')
     await expect(dialog).toContainText('js_import')
-    await expect(dialog).toContainText('run code in Nginx')
+    await expect(dialog).toContainText('run code or commands')
     await expect(dialog).toContainText(`access_log ${RESTRICTED_LOG}`)
     await expect(dialog).toContainText('An absolute path in the Nginx log directory')
     await testInfo.attach(`restricted-directives-dialog-${theme}`, {

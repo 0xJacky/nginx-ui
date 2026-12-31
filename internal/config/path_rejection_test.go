@@ -274,7 +274,8 @@ func TestRestrictedStatementsListEveryPathAndReason(t *testing.T) {
 	confDir := useDataValidationRoot(t)
 	useNginxModulesLayout(t)
 	nginxConf := filepath.Join(confDir, "nginx.conf")
-	content := "load_module /data/ngx_http_js_module.so;\naccess_log /data/a.log;\naccess_log /data/b.log;\naccess_log /data/a.log;\n"
+	content := "load_module /data/ngx_http_js_module.so;\naccess_log /data/a.log;\naccess_log /data/b.log;\naccess_log /data/a.log;\n" +
+		"keyval_zone zone=a:1m state=/data/a.keyval state=/data/b.keyval;\n"
 
 	statement := func(directive string, reason RestrictionReason, path string) RestrictedStatement {
 		return RestrictedStatement{RestrictedDirective: RestrictedDirective{Directive: directive, File: nginxConf}, Reason: reason, Path: path}
@@ -284,11 +285,13 @@ func TestRestrictedStatementsListEveryPathAndReason(t *testing.T) {
 		statement("load_module", RestrictionModulePath, "/data/ngx_http_js_module.so"),
 		statement("access_log", RestrictionLogPath, "/data/a.log"),
 		statement("access_log", RestrictionLogPath, "/data/b.log"),
+		statement("keyval_zone", RestrictionWritePath, "/data/a.keyval"),
+		statement("keyval_zone", RestrictionWritePath, "/data/b.keyval"),
 	}
 	if found, complete := FindRestrictedStatements(nginxConf, content); !complete || !slices.Equal(found, want) {
 		t.Fatalf("FindRestrictedStatements = %+v (complete=%v), want %+v", found, complete, want)
 	}
-	directives := []RestrictedDirective{{Directive: "load_module", File: nginxConf}, {Directive: "access_log", File: nginxConf}}
+	directives := []RestrictedDirective{{Directive: "load_module", File: nginxConf}, {Directive: "access_log", File: nginxConf}, {Directive: "keyval_zone", File: nginxConf}}
 	if found, complete := FindRestrictedDirectives(nginxConf, content); !complete || !slices.Equal(found, directives) {
 		t.Fatalf("FindRestrictedDirectives = %v (complete=%v), want %v", found, complete, directives)
 	}

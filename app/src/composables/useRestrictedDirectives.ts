@@ -69,13 +69,13 @@ function isKnownReason(reason?: string): reason is KnownReason {
 function explainReason(reason?: KnownReason): string {
   switch (reason) {
     case 'code':
-      return $gettext('These directives load, set up or run code in Nginx. The code gets the rights of Nginx, which can include full control over the server.')
+      return $gettext('These directives load, set up or run code or commands with the rights of Nginx, which can include full control over the server.')
     case 'privileges':
       return $gettext('These directives give Nginx more rights than usual. An attack on Nginx can then do more damage to the server.')
     case 'container_socket':
       return $gettext('These directives connect to the control socket of a container runtime such as Docker. Everyone who reaches it through Nginx can control the server.')
     case 'module_path':
-      return $gettext('These modules are not in the Nginx modules directory, or their path cannot be checked. A module is code that gets the rights of Nginx. Most installed modules in that directory need no confirmation.')
+      return $gettext('Nginx UI cannot confirm that these modules are in the Nginx modules directory and that only root can change them. A module is code that gets the rights of Nginx. Most modules that a package installs there need no confirmation.')
     case 'include_path':
       return $gettext('These included files are outside the trusted directories, or their path cannot be checked. Nginx applies everything in them, and others may be able to change them. A path in the Nginx configuration directory needs no confirmation.')
     case 'write_path':

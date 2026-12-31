@@ -178,7 +178,7 @@ const reasons: Array<[Statement, string, string]> = [
   [
     { directive: 'js_import', file, reason: 'code' },
     '- js_import',
-    'load, set up or run code',
+    'load, set up or run code or commands',
   ],
   [
     { directive: 'user', file, reason: 'privileges' },
@@ -198,7 +198,7 @@ const reasons: Array<[Statement, string, string]> = [
       path: '/data/a.so',
     },
     '- load_module /data/a.so',
-    'not in the Nginx modules directory',
+    'cannot confirm that these modules are in the Nginx modules directory',
   ],
   [
     {
@@ -302,7 +302,7 @@ describe('explaining a restricted directive', () => {
     ]) {
       const lines = await dialogText(40022, ['js_import, access_log', file, details])
       expect(lines).toContain('- js_import')
-      expect(lines[lines.indexOf('- access_log') - 1]).not.toContain('load, set up or run code')
+      expect(lines.indexOf('- access_log')).toBeGreaterThan(lines.findIndex(line => line.includes(unknownReason)))
       expect(lines.join('\n')).toContain(unknownReason)
     }
   })

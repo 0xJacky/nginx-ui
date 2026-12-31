@@ -657,7 +657,9 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 	if directive == "load_module" {
 		for _, name := range statement[1:] {
 			if !opts.paths.loadsInstalledModule(name) {
-				return restrictedValueFound(directive, RestrictionModulePath, opts, ErrConfigModulePathNotTrusted, name)
+				if err := restrictedValueFound(directive, RestrictionModulePath, opts, ErrConfigModulePathNotTrusted, name); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -680,10 +682,15 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 			if reason == RestrictionLogPath {
 				rejection = ErrConfigLogPathProtected
 			}
-			return restrictedValueFound(directive, reason, opts, rejection, name)
+			if err := restrictedValueFound(directive, reason, opts, rejection, name); err != nil {
+				return err
+			}
+			continue
 		}
 		if opts.paths.writesOutsideAllowedDirs(directive, name) {
-			return restrictedValueFound(directive, reason, opts, ErrConfigWritePathNotAllowed, name)
+			if err := restrictedValueFound(directive, reason, opts, ErrConfigWritePathNotAllowed, name); err != nil {
+				return err
+			}
 		}
 	}
 
