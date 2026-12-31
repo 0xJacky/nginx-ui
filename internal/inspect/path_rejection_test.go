@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -18,6 +19,9 @@ import (
 // save still refuses it, and the message names its path, not the syslog log or
 // the directive as such.
 func TestOtherSavesRefuseTheInheritedCopy(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the paths are those of a POSIX host")
+	}
 	prefix := t.TempDir()
 	previous := *settings.NginxSettings
 	t.Cleanup(func() { *settings.NginxSettings = previous })

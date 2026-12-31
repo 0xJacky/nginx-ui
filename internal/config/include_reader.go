@@ -81,7 +81,8 @@ func IsSameFile(a, b string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if strings.EqualFold(filepath.Clean(resolvedA), filepath.Clean(resolvedB)) {
+	resolvedA, resolvedB = filepath.Clean(resolvedA), filepath.Clean(resolvedB)
+	if resolvedA == resolvedB || targetFoldsCase() && strings.EqualFold(resolvedA, resolvedB) {
 		return true, nil
 	}
 	infoA, err := nginx.Stat(resolvedA)

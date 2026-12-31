@@ -60,6 +60,11 @@ func resolveIncludePatternStrict(pattern string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// As in resolveIncludePatternWithin. Go's matcher hides what it could not
+	// list; SeesNginxConfig is false on Windows, so nothing relies on it there.
+	if runtime.GOOS == "windows" {
+		return nginx.Glob(translated)
+	}
 	var unseen error
 	matches, err := globLikeGlibc(translated, nil, func(err error) {
 		// A name in the way that is no directory, or that is gone, matches

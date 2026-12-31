@@ -47,7 +47,7 @@ func TestIncludeReader(t *testing.T) {
 		require.NoError(t, err, "nginx takes a pattern without a match: %s", pattern)
 		require.Empty(t, files)
 	}
-	if os.Geteuid() != 0 {
+	if os.Geteuid() != 0 && runtime.GOOS != "windows" {
 		hidden := filepath.Join(dir, "hidden")
 		require.NoError(t, os.Mkdir(hidden, 0o000))
 		t.Cleanup(func() { _ = os.Chmod(hidden, 0o755) })
@@ -71,12 +71,23 @@ func TestIsSameFile(t *testing.T) {
 	path := func(name string) string { return filepath.Join(dir, name) }
 	require.NoError(t, os.WriteFile(path("a"), nil, 0o644))
 	require.NoError(t, os.WriteFile(path("b"), nil, 0o644))
-	require.NoError(t, os.Symlink(path("a"), path("link")))
+	if err := os.Symlink(path("a"), path("link")); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skip("creating a symbolic link needs a privilege here:", err)
+		}
+		t.Fatal(err)
+	}
 	require.NoError(t, os.Link(path("a"), path("hard")))
 	for name, want := range map[string]bool{"a": true, "link": true, "hard": true, "b": false} {
 		same, err := IsSameFile(path(name), path("a"))
 		require.NoError(t, err)
 		require.Equal(t, want, same, name)
+	}
+	if !targetFoldsCase() {
+		require.NoError(t, os.WriteFile(path("A"), nil, 0o644))
+		same, err := IsSameFile(path("A"), path("a"))
+		require.NoError(t, err)
+		require.False(t, same, "another file where case matters")
 	}
 	_, err := IsSameFile(path("a"), path("missing"))
 	require.Error(t, err)

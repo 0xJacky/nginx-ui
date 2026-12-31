@@ -72,23 +72,36 @@ func TestInherited(t *testing.T) {
 		}
 		return nil, nil
 	}}
+	var inEffect []string
 	inherited := func(content, block string, from inheritance) []string {
 		t.Helper()
 		found, err := Inherited(content, block, from)
 		if err != nil {
 			t.Fatal(err)
 		}
+		inEffect = found.inEffect
 		return found.lines
 	}
 	got := inherited(nginxConf, "http", from)
 	want := "access_log /var/log/nginx/access.log main;|access_log /var/log/nginx/json.log json buffer=32k;"
-	if strings.Join(got, "|") != want {
-		t.Fatalf("got %q", got)
+	if strings.Join(got, "|") != want || strings.Join(inEffect, "|") != want {
+		t.Fatalf("got %q, in effect %q", got, inEffect)
 	}
 
 	got = inherited("http {\n    include sites/*;\n}\n", "http", inheritance{defaultLog: "/var/log/nginx/access.log"})
 	if strings.Join(got, "|") != "access_log /var/log/nginx/access.log combined;" {
 		t.Fatalf("without an access_log the default applies, got %q", got)
+	}
+	if inEffect != nil {
+		t.Fatalf("an include nobody read leaves nothing in effect, got %q", inEffect)
+	}
+	inherited("http {}\n", "http", inheritance{defaultLog: "/var/log/nginx/access.log"})
+	if inEffect != nil {
+		t.Fatalf("a default that is only a guess is not in effect, got %q", inEffect)
+	}
+	inherited("http {}\n", "http", inheritance{defaultLog: "/var/log/nginx/access.log", compiled: true})
+	if strings.Join(inEffect, "|") != "access_log /var/log/nginx/access.log combined;" {
+		t.Fatalf("the built-in default is in effect, got %q", inEffect)
 	}
 	got = inherited("http {\n    "+AccessLogDirective("127.0.0.1:51400", HTTPFormatName)+"\n}\n", "http", from)
 	if got != nil {
