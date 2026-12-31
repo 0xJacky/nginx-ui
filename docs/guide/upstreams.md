@@ -139,6 +139,9 @@ Turn on **Look Up Domains While Running** to avoid this. Nginx then:
 - answers `502 Bad Gateway` only for the sites of this group while the domain is unknown.
 
 **DNS Servers** is filled in with the ones the machine or container of Nginx uses, `127.0.0.11` in a Docker network.
+It stays empty when Nginx UI cannot tell: when Nginx runs in another container, or on a host that Nginx UI controls over
+SSH with mounted directories. Enter the `nameserver` addresses from `/etc/resolv.conf` of that container or host then,
+with IPv6 addresses in brackets, such as `[2001:db8::1]`.
 Add `valid=10s` to look names up more often than their DNS records ask for. The group needs its **Shared Memory Zone**
 for this, so that switch stays on.
 

@@ -79,7 +79,7 @@ func (u *Upstream) validateResolve() error {
 		hasAddress = hasAddress || !strings.Contains(token, "=")
 	}
 	if !hasAddress {
-		return cosy.WrapErrorWithParams(ErrInvalidResolver, u.Resolver)
+		return ErrResolverRequired
 	}
 	return nil
 }
@@ -116,9 +116,15 @@ func (u *Upstream) liftResolve(resolver string) (lifted bool) {
 }
 
 // SystemResolver returns the DNS servers of the machine or container nginx runs
-// on, in the form the resolver directive takes. It is empty when they cannot be
-// read. In a Docker network this is the server that knows the container names.
+// on, in the form the resolver directive takes. In a Docker network this is the
+// server that knows the container names. It is empty when they are not known, so
+// that the user fills them in: the file cannot be read, or it belongs to the
+// machine of nginx-ui rather than to that of nginx. The target is not asked with
+// a command then, because every request for the list of upstreams calls this.
 func SystemResolver() string {
+	if !nginx.TargetFilesystemMatchesNginx() {
+		return ""
+	}
 	content, err := nginx.ReadFile("/etc/resolv.conf")
 	if err != nil {
 		return ""

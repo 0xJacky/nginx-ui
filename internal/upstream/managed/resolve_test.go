@@ -1,8 +1,13 @@
 package managed
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -78,11 +83,17 @@ func TestPartialResolveIsKeptVerbatim(t *testing.T) {
 }
 
 func TestResolveNeedsDNSServers(t *testing.T) {
-	for _, resolver := range []string{"", "valid=10s", "127.0.0.11; return 200", "$host", "127.0.0.11 {"} {
+	for _, resolver := range []string{"127.0.0.11; return 200", "$host", "127.0.0.11 {"} {
 		_, err := Prepare(&Upstream{
 			Name: "app", Resolve: true, Resolver: resolver, Servers: []Server{{Address: "backend:80"}},
 		})
 		require.ErrorContains(t, err, "invalid DNS servers", resolver)
+	}
+	for _, resolver := range []string{"", "  ", "valid=10s"} {
+		_, err := Prepare(&Upstream{
+			Name: "app", Resolve: true, Resolver: resolver, Servers: []Server{{Address: "backend:80"}},
+		})
+		require.ErrorIs(t, err, ErrResolverRequired, resolver)
 	}
 }
 
@@ -99,4 +110,52 @@ func TestParseNameservers(t *testing.T) {
 	assert.Equal(t, "127.0.0.11 [2001:db8::1]", parseNameservers(
 		"# generated\nsearch lan\nnameserver 127.0.0.11\nnameserver 2001:db8::1\nnameserver fe80::1%eth0\noptions ndots:0"))
 	assert.Empty(t, parseNameservers(""))
+}
+
+// The DNS servers are only offered when the file that was read belongs to the
+// machine or container nginx runs on.
+func TestSystemResolver(t *testing.T) {
+	original := *settings.NginxSettings
+	t.Cleanup(func() { *settings.NginxSettings = original })
+
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "etc"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "etc", "resolv.conf"), []byte("nameserver 192.0.2.53\n"), 0o644))
+	t.Cleanup(nginx.UseRootedTargetFilesystemForTesting(root))
+
+	modes := []struct {
+		name                                string
+		containerName, hostMode, accessMode string
+		want                                string
+	}{
+		{"local", "", "", "", "192.0.2.53"},
+		{"ssh over sftp", "", settings.HostModeSSH, settings.HostAccessModeSFTP, "192.0.2.53"},
+		{"external container", "nginx", "", "", ""},
+		{"ssh mounted", "", settings.HostModeSSH, settings.HostAccessModeMounted, ""},
+	}
+	use := func(containerName, hostMode, accessMode string) {
+		settings.NginxSettings.ContainerName = containerName
+		settings.NginxSettings.HostMode = hostMode
+		settings.NginxSettings.HostAccessMode = accessMode
+	}
+	for _, mode := range modes {
+		t.Run(mode.name, func(t *testing.T) {
+			use(mode.containerName, mode.hostMode, mode.accessMode)
+			assert.Equal(t, mode.want, SystemResolver())
+		})
+	}
+
+	t.Run("unreadable file", func(t *testing.T) {
+		t.Cleanup(nginx.FailTargetFilesystemForTesting(func(string, string) error { return fs.ErrPermission }))
+		for _, mode := range modes {
+			use(mode.containerName, mode.hostMode, mode.accessMode)
+			assert.Empty(t, SystemResolver(), mode.name)
+		}
+	})
+
+	t.Run("missing file", func(t *testing.T) {
+		require.NoError(t, os.Remove(filepath.Join(root, "etc", "resolv.conf")))
+		use("", "", "")
+		assert.Empty(t, SystemResolver())
+	})
 }
