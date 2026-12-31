@@ -94,8 +94,8 @@ func larkChannels() map[string]map[string]string {
 	}
 }
 
-// The result of a test message is shown as it is, so the error of a notifier
-// must hold no credential even before it is written to the log.
+// The error of a test message is logged and shown as it is, so it must hold no
+// credential when the notifier returns it.
 func TestLarkFailuresHoldNoCredentials(t *testing.T) {
 	action := map[string]string{"lark": "post webhook message: ", "lark_custom": "send message: "}
 	for name, test := range map[string]struct {

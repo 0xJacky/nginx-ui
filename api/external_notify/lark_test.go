@@ -1,23 +1,56 @@
 package external_notify
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	internaluser "github.com/0xJacky/Nginx-UI/internal/user"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"github.com/uozi-tech/cosy/logger"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 )
 
-// The answer to a test message shows the error of the notifier. For Lark the
-// address of the webhook is a credential, and the client library quotes it.
-func TestLarkTestMessageAnswerHoldsNoWebhookKey(t *testing.T) {
+// textLog keeps the text of the log.
+type textLog struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (l *textLog) Send(_ time.Time, fields [][2]string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	_, _ = fmt.Fprintln(&l.text, fields)
+}
+
+func (l *textLog) Close(context.Context) error { return nil }
+
+func (l *textLog) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.String()
+}
+
+// The error of a test message is written to the log and, outside the release
+// mode, shown in the answer. For Lark the address of the webhook is a
+// credential, and the client library quotes it.
+func TestLarkTestMessageErrorsHoldNoWebhookKey(t *testing.T) {
 	const pathKey = "T0PSECRETPATHKEY"
+	previous := cosysettings.ServerSettings.RunMode
+	cosysettings.ServerSettings.RunMode = gin.DebugMode
+	t.Cleanup(func() { cosysettings.ServerSettings.RunMode = previous })
+	log := &textLog{}
+	t.Cleanup(logger.RegisterDestination(logger.KindRuntime, log))
 	gin.SetMode(gin.TestMode)
 	cache.InitInMemoryCache()
 	t.Cleanup(cache.Shutdown)
@@ -52,4 +85,7 @@ func TestLarkTestMessageAnswerHoldsNoWebhookKey(t *testing.T) {
 	require.Contains(t, response.Body.String(), "post webhook message: ")
 	require.Contains(t, response.Body.String(), "connection refused")
 	require.NotContains(t, response.Body.String(), pathKey)
+
+	require.Eventually(t, func() bool { return strings.Contains(log.String(), "post webhook message: ") }, 10*time.Second, 5*time.Millisecond)
+	require.NotContains(t, log.String(), pathKey)
 }

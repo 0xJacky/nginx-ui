@@ -34,7 +34,8 @@ func init() {
 // answer and the error of the client. The client reports a refusal by the
 // service as an error too, but that one quotes the address of the request, so
 // the code goes first. The address is the credential of a webhook, and the
-// result of a test message shows the error, so its text holds no credentials.
+// error of a test message is logged and shown as it is, so its text must hold
+// no credentials.
 func larkError(record *model.ExternalNotify, action string, code int, err error) error {
 	if code != 0 {
 		return fmt.Errorf("send failed with error code %d, please see "+
