@@ -41,8 +41,8 @@ func init() {
 
 // sendLarkCustomApp sends a message to every receiver like the notify library
 // does. That library gives no access to the client below it, which writes the
-// error of a failed request, and with it a configured domain or what a proxy
-// repeats, to the standard error output.
+// error of a failed request to the standard error output. The error can repeat
+// the request, which holds the app secret.
 func sendLarkCustomApp(ctx context.Context, config *LarkCustom, title, content string) error {
 	bot := lark.NewChatBot(config.AppID, config.AppSecret)
 	bot.Logger().SetOutput(io.Discard)

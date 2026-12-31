@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -168,12 +167,20 @@ func TestLarkCustomNotifier(t *testing.T) {
 		assert.Contains(t, requests[i+1], `Content`)
 	}
 
-	// The client library must not write the address to the console on its own.
+	// The client library refuses this message before it sends it.
 	config["domain"] = domain
 	output, err = send()
 	require.ErrorContains(t, err, "send message: ")
 	require.Len(t, requests, 6)
 	assert.Empty(t, output)
 	requireNoSecret(t, failureReason(testRecord(1, "lark_custom", "", config), err), "Sup3r", "S3cr3t")
-	assert.NotEqual(t, settings.RedactedSensitiveValue, err.Error())
+
+	// The client library must not write an error that repeats the request to the
+	// console on its own.
+	http.DefaultTransport = roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		return nil, errors.New("rejected: " + describeRequest(request))
+	})
+	output, err = send()
+	require.ErrorContains(t, err, "rejected: ")
+	assert.Empty(t, output)
 }
