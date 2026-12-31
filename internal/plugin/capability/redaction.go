@@ -62,16 +62,21 @@ func credentialRedactor(form *protocol.DNS01ProviderForm, config map[string]stri
 	return newRedactor(fields, config)
 }
 
+// settingsSecrets returns the secrets in the settings of the plugin behind
+// caller, which it knows in every call.
+func settingsSecrets(caller jsonrpc.Caller) redact.Secrets {
+	if plugin, ok := caller.(interface{ SettingsSecrets() redact.Secrets }); ok {
+		return plugin.SettingsSecrets()
+	}
+	return redact.Secrets{}
+}
+
 // text returns a message the plugin sent through caller without the secrets.
 func (r redactor) text(caller jsonrpc.Caller, message string) string {
 	if message == "" {
 		return ""
 	}
-	secrets := r.secrets
-	// A real plugin knows its settings as well.
-	if plugin, ok := caller.(interface{ SettingsSecrets() redact.Secrets }); ok {
-		secrets = redact.Join(secrets, plugin.SettingsSecrets())
-	}
+	secrets := redact.Join(r.secrets, settingsSecrets(caller))
 	message = privateKey.ReplaceAllLiteralString(message, settings.RedactedSensitiveValue)
 	return secrets.Text(message, hiddenMessage, maxMessage)
 }

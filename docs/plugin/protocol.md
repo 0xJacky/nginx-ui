@@ -67,10 +67,12 @@ read the configuration, and can send it to a chat service. So it changes the
 - The secrets of the configuration and of the plugin settings become a
   placeholder. A text that holds one in a form Nginx UI cannot cut out is
   replaced as a whole.
+- The text of an `mcp.call` result with `is_error` only loses the secrets of the
+  plugin settings.
 - For a call that carries a configuration, every URL is shortened to its host.
 
 Only a field marked as `secret` counts as a secret, apart from the credentials in
-an address and values the form no longer declares. Mark every credential, and
+an address and values the form no longer declares that look like a key. Mark every credential, and
 never rely on this: say what went wrong instead of quoting a value.
 
 ### Error Codes

@@ -10,6 +10,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/uozi-tech/cosy"
 )
@@ -113,7 +114,7 @@ func (s *notifySource) send(ctx context.Context, code string, n *model.ExternalN
 		return plugin.WrapRPCError(err)
 	}
 
-	err = caller.Call(callCtx, protocol.MethodNotifySend, protocol.NotifySendParams{
+	err = caller.Call(s.withSecrets(callCtx, pluginID, code, n.Config), protocol.MethodNotifySend, protocol.NotifySendParams{
 		Channel:  code,
 		Config:   n.Config,
 		Title:    msg.GetTitle(n.Language),
@@ -127,6 +128,18 @@ func (s *notifySource) send(ctx context.Context, code string, n *model.ExternalN
 		return cosy.WrapErrorWithParams(notification.ErrInvalidNotifierField, field, message)
 	}
 	return plugin.WrapRPCError(err)
+}
+
+// withSecrets hands the secrets of a channel to the call, see
+// redact.WithSecrets. The notification package redacts the error again.
+func (s *notifySource) withSecrets(ctx context.Context, pluginID, code string, config map[string]string) context.Context {
+	redactor := formRedactor(nil, config)
+	for _, entry := range s.host.NotifyChannels() {
+		if entry.PluginID == pluginID && entry.Channel.Code == code {
+			redactor = formRedactor(entry.Channel.Configuration, config)
+		}
+	}
+	return redact.WithSecrets(ctx, redactor.secrets)
 }
 
 // Validate asks the owning plugin to check a configuration. Only a
@@ -157,7 +170,7 @@ func (s *notifySource) Validate(ctx context.Context, notifierType string, config
 		}
 	}
 
-	err = caller.Call(callCtx, protocol.MethodNotifyValidate, protocol.NotifyValidateParams{
+	err = caller.Call(s.withSecrets(callCtx, pluginID, code, config), protocol.MethodNotifyValidate, protocol.NotifyValidateParams{
 		Channel: code,
 		Config:  config,
 	}, nil)

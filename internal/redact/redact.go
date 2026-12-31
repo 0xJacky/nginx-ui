@@ -83,6 +83,8 @@ func Join(all ...Secrets) Secrets {
 	}
 	slices.Sort(joined.values)
 	joined.values = slices.Compact(joined.values)
+	slices.Sort(joined.addresses)
+	joined.addresses = slices.Compact(joined.addresses)
 	return joined
 }
 

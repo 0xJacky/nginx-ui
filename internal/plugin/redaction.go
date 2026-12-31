@@ -2,8 +2,10 @@ package plugin
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 
+	"github.com/0xJacky/Nginx-UI/internal/plugin/grpcbridge"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
 	"github.com/0xJacky/Nginx-UI/internal/redact"
@@ -54,6 +56,12 @@ func (r settingsRedactor) text(message string) string {
 func (r settingsRedactor) error(err error, more ...redact.Secrets) error {
 	perr, ok := jsonrpc.AsProtocolError(err)
 	if !ok {
+		if errors.Is(err, grpcbridge.ErrUnavailable) {
+			// It can quote a status the plugin sent.
+			if text := err.Error(); r.text(text) != text {
+				return grpcbridge.ErrUnavailable
+			}
+		}
 		return err
 	}
 	safe := *perr

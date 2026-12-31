@@ -30,6 +30,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/0xJacky/Nginx-UI/settings"
 )
 
@@ -122,6 +123,7 @@ func (m *Manager) TestSettings(ctx context.Context, id string, values map[string
 	}
 
 	var result protocol.SettingsTestResult
+	callCtx = redact.WithSecrets(callCtx, newSettingsRedactor(manifest, merged).secrets)
 	err = caller.Call(callCtx, protocol.MethodSettingsTest, protocol.SettingsTestParams{Settings: merged}, &result)
 	outcome, err := settingsTestOutcome(schema, &result, err)
 	if err != nil {

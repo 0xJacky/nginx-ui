@@ -1,6 +1,7 @@
 package capability
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"strings"
@@ -9,10 +10,14 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/cert/deploy"
 	"github.com/0xJacky/Nginx-UI/internal/cert/dns"
 	recorddns "github.com/0xJacky/Nginx-UI/internal/dns"
+	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/0xJacky/Nginx-UI/internal/sitecheck"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/stretchr/testify/require"
 	"github.com/uozi-tech/cosy"
 )
@@ -231,4 +236,68 @@ func TestCredentialRedactorKeepsPublicValues(t *testing.T) {
 	}
 	redactor := credentialRedactor(form, map[string]string{"TOKEN": messageSecret, "TTL": "120", "MODE": "instance-role"})
 	require.Equal(t, "instance-role: ttl 120 with "+redactedText, redactor.text(nil, "instance-role: ttl 120 with "+messageSecret))
+}
+
+// settingsCaller answers like the caller of a real plugin: its errors hold no
+// secret of the call or of the settings.
+type settingsCaller struct {
+	*fakeCaller
+	settings redact.Secrets
+}
+
+func (c settingsCaller) SettingsSecrets() redact.Secrets { return c.settings }
+
+func (c settingsCaller) Call(ctx context.Context, method string, params, result any) error {
+	err := c.fakeCaller.Call(ctx, method, params, result)
+	if perr, ok := jsonrpc.AsProtocolError(err); ok {
+		return &protocol.Error{Code: perr.Code, Message: redact.Join(c.settings, redact.FromContext(ctx)).Cut(perr.Message, "")}
+	}
+	return err
+}
+
+// A credential can start with a secret of the plugin settings.
+func TestOverlappingSecretsAreCutTogether(t *testing.T) {
+	const short, long = "abcd1234", "abcd1234-prod-9f8e7d6c"
+	settings := redact.OfConfig([]redact.Field{{Key: "key", Secret: true}}, map[string]string{"key": short})
+	fake := newFakeCaller()
+	caller := settingsCaller{fakeCaller: fake, settings: settings}
+	const want = "401 for " + redactedText + " and " + redactedText
+	fake.errs[protocol.MethodDeployPush] = &protocol.Error{Code: 1, Message: "401 for " + long + " and " + short}
+	fake.errs[protocol.MethodNotifySend] = fake.errs[protocol.MethodDeployPush]
+
+	host := deployHost(nil)
+	host.handlers[deployPluginID] = caller
+	push := func() (string, error) {
+		return NewDeploySource(host).Push(t.Context(), "plugin:mycdn", map[string]string{"api_token": long}, deploy.Certificate{}, false)
+	}
+	_, err := push()
+	require.EqualError(t, err, "plugin rpc error: "+want)
+	delete(fake.errs, protocol.MethodDeployPush)
+	fake.results[protocol.MethodDeployPush] = protocol.DeployPushResult{Message: "401 for " + long + " and " + short}
+	message, err := push()
+	require.NoError(t, err)
+	require.Equal(t, want, message)
+
+	host.channels = []plugin.NotifyChannelEntry{{PluginID: deployPluginID, Channel: protocol.NotifyChannel{
+		Code: "sms", Configuration: &protocol.ConfigurationSchema{Fields: []protocol.ConfigurationField{{Key: "token", Secret: true}}},
+	}}}
+	host.own(protocol.CapabilityNotify, "sms", deployPluginID)
+	source := &notifySource{host: host}
+	err = source.send(t.Context(), "sms", &model.ExternalNotify{Config: map[string]string{"token": long}},
+		&notification.ExternalMessage{Notification: &model.Notification{}})
+	require.EqualError(t, err, "plugin rpc error: "+want)
+}
+
+func TestMCPErrorResultHoldsNoSecret(t *testing.T) {
+	secrets := redact.OfConfig([]redact.Field{{Key: "key", Secret: true}}, map[string]string{"key": messageSecret})
+	fake := newFakeCaller()
+	host := newCapabilityHost()
+	host.handlers["x"] = settingsCaller{fakeCaller: fake, settings: secrets}
+	handler := (&MCPBridge{host: host}).handler("x", "tool")
+	for isError, want := range map[bool]string{true: "401 for " + redactedText, false: "401 for " + messageSecret} {
+		fake.results[protocol.MethodMCPCall] = protocol.MCPCallResult{IsError: isError, Content: []protocol.MCPContent{{Type: protocol.MCPContentTypeText, Text: "401 for " + messageSecret}}}
+		result, err := handler(t.Context(), mcp.CallToolRequest{})
+		require.NoError(t, err)
+		require.Equal(t, want, result.Content[0].(mcp.TextContent).Text)
+	}
 }
