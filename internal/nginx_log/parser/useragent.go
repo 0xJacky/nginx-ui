@@ -274,6 +274,13 @@ func initOSPatterns() []osPattern {
 			version: regexp.MustCompile(`(?i)netbsd (\d+\.?\d*\.?\d*)`),
 		},
 
+		// Chrome OS user agents also contain "X11", so check it before the Linux fallback
+		{
+			name:    "Chrome OS",
+			pattern: regexp.MustCompile(`(?i)\bcros\b`),
+			version: regexp.MustCompile(`(?i)\bcros \S+ (\d+\.?\d*\.?\d*)`),
+		},
+
 		// Generic Linux fallback
 		{
 			name:    "Linux",
@@ -282,11 +289,6 @@ func initOSPatterns() []osPattern {
 		},
 
 		// Other/Legacy OS
-		{
-			name:    "Chrome OS",
-			pattern: regexp.MustCompile(`(?i)cros`),
-			version: regexp.MustCompile(`(?i)cros (\d+\.?\d*\.?\d*)`),
-		},
 		{
 			name:    "Windows Phone",
 			pattern: regexp.MustCompile(`(?i)windows phone`),
