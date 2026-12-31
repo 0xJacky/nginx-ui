@@ -336,3 +336,37 @@ func TestGetInstalledModulesPath(t *testing.T) {
 		t.Fatalf("GetInstalledModulesPath() without nginx -V = %q, want empty", got)
 	}
 }
+
+// GetCompiledAccessLogPath is the log nginx was built with. The access log
+// setting tells Nginx UI where to read and has no say in it.
+func TestGetCompiledAccessLogPath(t *testing.T) {
+	originalNginxVOutput := nginxVOutputCache.value
+	originalPrefix := nginxPrefixCache.value
+	original := *settings.NginxSettings
+	t.Cleanup(func() {
+		nginxVOutputCache.set(originalNginxVOutput)
+		nginxPrefixCache.set(originalPrefix)
+		*settings.NginxSettings = original
+	})
+	settings.NginxSettings.AccessLogPath = "/somewhere/else.log"
+
+	prefix := filepath.Join(t.TempDir(), "nginx")
+	for _, tc := range []struct{ arguments, want string }{
+		{"--prefix=" + prefix + " --http-log-path=/var/log/nginx/access.log", "/var/log/nginx/access.log"},
+		{"--prefix=" + prefix + " --http-log-path=log/a.log", filepath.Join(prefix, "log", "a.log")},
+		{"--prefix=" + prefix, filepath.Join(prefix, "logs", "access.log")},
+	} {
+		nginxVOutputCache.set("nginx version: nginx/1.27.0\nconfigure arguments: " + tc.arguments + "\n")
+		nginxPrefixCache.set("")
+		if got := GetCompiledAccessLogPath(); got != filepath.Clean(tc.want) {
+			t.Fatalf("GetCompiledAccessLogPath() with %q = %q, want %q", tc.arguments, got, tc.want)
+		}
+	}
+
+	nginxVOutputCache.set("")
+	nginxPrefixCache.set("")
+	settings.NginxSettings.SbinPath = filepath.Join(t.TempDir(), "missing-nginx")
+	if got := GetCompiledAccessLogPath(); got != "" {
+		t.Fatalf("GetCompiledAccessLogPath() without nginx -V = %q, want empty", got)
+	}
+}
