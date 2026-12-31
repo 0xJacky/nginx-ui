@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/stream"
@@ -165,40 +166,6 @@ func installed() bool {
 	return false
 }
 
-// readInherited reads what the servers of the file at path, in the http or
-// stream block, inherit from nginx.conf and the files it includes, as they are
-// on disk now.
-func readInherited(path, block string) (inheritedLogs, error) {
-	entry := nginx.GetConfEntryPath()
-	raw, err := nginx.ReadFile(entry)
-	if err != nil {
-		return inheritedLogs{}, err
-	}
-	var reader config.IncludeReader
-	from := inheritance{read: func(pattern string) ([]includedFile, error) {
-		read, err := reader.Read(pattern)
-		files := make([]includedFile, 0, len(read))
-		for _, file := range read {
-			edited, sameErr := config.IsSameFile(file.Path, path)
-			err = errors.Join(err, sameErr)
-			files = append(files, includedFile{content: file.Content, edited: edited})
-		}
-		return files, err
-	}}
-	if block == "http" {
-		from.defaultLog, from.compiled = nginx.GetCompiledAccessLogPath(), true
-		if from.defaultLog == "" {
-			from.defaultLog, from.compiled = nginx.GetAccessLogPath(), false
-		}
-	}
-	found, err := Inherited(string(raw), block, from)
-	if !config.SeesNginxConfig(entry) {
-		// The files may not be the ones nginx reads.
-		found.inEffect = nil
-	}
-	return found, err
-}
-
 // change is a site or stream file with inspection turned on or off, and what
 // it is derived from, see site.DerivedFrom.
 type change struct {
@@ -228,14 +195,14 @@ func transform(ctx context.Context, path, block, format string, enable bool) (ch
 		c.content, c.changed, err = retarget(string(raw), from, SyslogTarget(SendAddress()))
 		return c, err
 	}
-	var inherited inheritedLogs
+	var inherited inherit.Logs
 	if enable {
-		if inherited, err = readInherited(path, block); err != nil {
+		if inherited, err = inherit.Read(path, block); err != nil {
 			return change{}, err
 		}
-		c.sourcePath, c.source = nginx.GetConfEntryPath(), strings.Join(inherited.inEffect, "\n")
+		c.sourcePath, c.source = nginx.GetConfEntryPath(), strings.Join(inherited.InEffect, "\n")
 	}
-	c.content, c.changed, err = ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited.lines, enable)
+	c.content, c.changed, err = ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited.Lines, enable)
 	return c, err
 }
 

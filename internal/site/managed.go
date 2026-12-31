@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/uozi-tech/cosy"
 	"gorm.io/gorm"
@@ -24,6 +25,7 @@ type mutateOptions struct {
 	force                     bool
 	allowRestrictedDirectives bool
 	source                    *derivedSource
+	ownEdit                   bool
 	keepNamespace             bool
 	keepSyncNodes             bool
 	applyState                *config.ApplyState
@@ -54,10 +56,24 @@ func DerivedFrom(path string, content string) MutateOption {
 	}
 }
 
+// OwnEdit marks the saved configuration as the file on disk with a change Nginx
+// UI made to it that is not about its logs, such as an added include. A log that
+// traffic inspection copied into the file may stay, see inherit.ValidateEdit.
+// Only code that made the change itself may pass it, never a request with
+// content.
+func OwnEdit() MutateOption {
+	return func(o *mutateOptions) {
+		o.ownEdit = true
+	}
+}
+
 // validate checks the content of a site before it is written to path.
 func (o mutateOptions) validate(path, content string) error {
 	if o.source != nil && !o.allowRestrictedDirectives {
 		return config.ValidateDerivedConfigFile(path, []byte(content), o.source.path, o.source.content)
+	}
+	if o.ownEdit && !o.allowRestrictedDirectives {
+		return inherit.ValidateEdit(path, "http", content)
 	}
 	return config.ValidateConfigFileWithRestricted(path, content, o.allowRestrictedDirectives)
 }

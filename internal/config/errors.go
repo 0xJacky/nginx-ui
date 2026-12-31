@@ -84,4 +84,8 @@ var (
 	// able to read.
 	ErrIncludedLogPathNotAllowed = e.New(40036, "the log path of {1} in the included file {0} is not allowed. Use an absolute path in the Nginx log directory, usually /var/log/nginx/")
 	ErrIncludedPathNotAllowed    = e.New(40037, "the path or address of {1} in the included file {0} is not allowed. Change it in that file")
+	// ErrCopiedLogNotAllowed refuses an action of Nginx UI on a file into
+	// which traffic inspection copied a restricted log of nginx.conf, when it
+	// is not certain that nginx.conf still has that log.
+	ErrCopiedLogNotAllowed = e.New(40038, "Traffic Inspection copied the log {0} from nginx.conf into this file, and Nginx UI cannot confirm that nginx.conf still uses it. Turn Traffic Inspection off for this site or stream, then try again")
 )

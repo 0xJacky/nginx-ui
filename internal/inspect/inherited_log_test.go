@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/site"
 	"github.com/0xJacky/Nginx-UI/internal/stream"
@@ -378,27 +379,27 @@ func TestInEffectNeedsTheFilesOfNginx(t *testing.T) {
 	h.nginxConf("access_log logs/access.log main;", "")
 	path := filepath.Join(h.dir, "sites-available", "app")
 	h.write("sites-available/app", plainServer)
-	found, err := readInherited(path, "http")
+	found, err := inherit.Read(path, "http")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.inEffect)
+	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.InEffect)
 
 	settings.NginxSettings.ContainerName = "nginx"
-	found, err = readInherited(path, "http")
+	found, err = inherit.Read(path, "http")
 	settings.NginxSettings.ContainerName = ""
 	require.NoError(t, err)
-	assert.NotEmpty(t, found.lines)
-	assert.Empty(t, found.inEffect, "a container has files of its own")
+	assert.NotEmpty(t, found.Lines)
+	assert.Empty(t, found.InEffect, "a container has files of its own")
 
-	found, err = readInherited(filepath.Join(h.dir, "sites-available", "gone"), "http")
+	found, err = inherit.Read(filepath.Join(h.dir, "sites-available", "gone"), "http")
 	require.NoError(t, err)
-	assert.Empty(t, found.inEffect, "the edited file cannot be recognised")
+	assert.Empty(t, found.InEffect, "the edited file cannot be recognised")
 
 	h.write("sites-available/app", "access_log logs/x.log main;\n"+plainServer)
 	require.NoError(t, os.Remove(filepath.Join(h.dir, "sites-enabled", "app")))
 	require.NoError(t, os.Link(path, filepath.Join(h.dir, "sites-enabled", "app")))
-	found, err = readInherited(path, "http")
+	found, err = inherit.Read(path, "http")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.inEffect)
+	assert.Equal(t, []string{"access_log logs/access.log main;"}, found.InEffect)
 }
 
 // A site that is not enabled is not tested by nginx, so inspection itself has

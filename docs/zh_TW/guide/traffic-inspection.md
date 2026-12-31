@@ -29,7 +29,7 @@
 
 Nginx UI 會在檔案的每個 server 區塊中新增一行 `access_log`，並在 `nginx.conf` 中新增日誌格式。它會先測試設定，測試失敗時復原修改。對於不由 Nginx UI 管理的設定，請複製 **手動設定 Nginx** 中的內容。
 
-沒有自己的 `access_log` 的 server 區塊使用 `nginx.conf` 中的日誌，站點還可能使用 Nginx 的預設日誌。只要區塊中有任意一行 `access_log`，`nginx.conf` 中的日誌就不再對它生效，因此 Nginx UI 會把那一行原樣複製到該區塊中。Nginx 本來就在寫入這個日誌，所以無論它指向哪裡，都可以複製。前提是 Nginx UI 能讀取 `nginx.conf` 包含的所有檔案。如果 Nginx 執行在 Windows、另一個容器或以掛載目錄方式接入的主機上，受限路徑仍會被拒絕，請改用 Nginx 日誌目錄中的路徑。如果它的路徑屬於[受限](./configs#restricted-directives)路徑，例如位於 Nginx 設定目錄內，那麼在檢測開啟期間，用編輯器儲存該檔案時仍需要通常的確認（需要雙因素驗證）；部分無法確認的操作（例如套用封鎖清單）會被拒絕。如需免去確認，請先關閉檢測（會移除複製的行），完成修改後再重新開啟。
+沒有自己的 `access_log` 的 server 區塊使用 `nginx.conf` 中的日誌，站點還可能使用 Nginx 的預設日誌。只要區塊中有任意一行 `access_log`，`nginx.conf` 中的日誌就不再對它生效，因此 Nginx UI 會把那一行原樣複製到該區塊中。Nginx 本來就在寫入這個日誌，所以無論它指向哪裡，都可以複製。前提是 Nginx UI 能讀取 `nginx.conf` 包含的所有檔案。如果 Nginx 執行在 Windows、另一個容器或以掛載目錄方式接入的主機上，受限路徑仍會被拒絕，請改用 Nginx 日誌目錄中的路徑。如果它的路徑屬於[受限](./configs#restricted-directives)路徑，例如位於 Nginx 設定目錄內，那麼在檢測開啟期間，用編輯器儲存該檔案時仍需要通常的確認（需要雙因素驗證）。套用封鎖清單或存取清單、啟用或停用上游伺服器、轉換上游，以及複製站點或 Stream 時，會保留這一行且無需確認，前提是 `nginx.conf` 仍在使用該日誌。修改 `nginx.conf` 中的日誌後，這些操作會被拒絕。如果複製的是路徑受限的 Nginx 預設日誌，檢測開啟期間無法儲存效能設定。遇到以上任一情況，請先關閉檢測（會移除複製的行），完成修改後再重新開啟。
 
 ::: warning Nginx 執行在另一個容器或主機中
 Nginx 預設透過 UDP 將請求傳送到 `127.0.0.1:51400`。如果 Nginx 與 Nginx UI 不在同一個容器或主機中，請先在 `app.ini` 中設定 [ListenAddress](./config-inspect#listenaddress)。只有 Nginx 應當能存取該位址：任何能向它傳送資料的人都可以偽造從未發生過的請求。

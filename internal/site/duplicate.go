@@ -2,6 +2,7 @@ package site
 
 import (
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 )
 
@@ -17,6 +18,11 @@ func Duplicate(src, dst string) (err error) {
 		return err
 	}
 
+	// A running save may still take back what it wrote, so the source and
+	// nginx.conf are only read, and the name only taken, between saves.
+	release := config.LockApply()
+	defer release()
+
 	destinationExists, err := nginx.Exists(dst)
 	if err != nil {
 		return err
@@ -30,7 +36,7 @@ func Duplicate(src, dst string) (err error) {
 		return err
 	}
 
-	err = config.ValidateConfigFileBytes(dst, content)
+	err = inherit.ValidateCopy(dst, src, "http", string(content))
 	if err != nil {
 		return err
 	}

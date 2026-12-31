@@ -31,4 +31,5 @@ export default {
   40035: () => $gettext('{0} connects to the control socket of a container runtime, which gives control over the server'),
   40036: () => $gettext('The log path of {1} in the included file {0} is not allowed. Use an absolute path in the Nginx log directory, usually /var/log/nginx/'),
   40037: () => $gettext('The path or address of {1} in the included file {0} is not allowed. Change it in that file'),
+  40038: () => $gettext('Traffic Inspection copied the log {0} from nginx.conf into this file, and Nginx UI cannot confirm that nginx.conf still uses it. Turn Traffic Inspection off for this site or stream, then try again'),
 }
