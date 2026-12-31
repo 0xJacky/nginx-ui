@@ -57,7 +57,7 @@ func init() {
 		if ntfyConfig.Priority != "" {
 			p, err := strconv.Atoi(ntfyConfig.Priority)
 			if err != nil || p < 1 || p > 5 {
-				return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "priority", "must be a number between 1 and 5")
+				return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "priority", hintNtfyPriority)
 			}
 			priority = p
 		}

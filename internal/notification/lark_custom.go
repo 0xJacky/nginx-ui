@@ -2,6 +2,7 @@ package notification
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -47,10 +48,19 @@ func init() {
 }
 
 // larkHTTPClient is an HTTP client in the form the Lark client asks for.
-type larkHTTPClient struct{ *http.Client }
+type larkHTTPClient struct {
+	*http.Client
+	// status is the HTTP status of the last answer. The Lark client ignores it.
+	status int
+}
 
-func (c larkHTTPClient) Do(ctx context.Context, request *http.Request) (*http.Response, error) {
-	return c.Client.Do(request.WithContext(ctx))
+func (c *larkHTTPClient) Do(ctx context.Context, request *http.Request) (*http.Response, error) {
+	c.status = 0
+	response, err := c.Client.Do(request.WithContext(ctx))
+	if err == nil {
+		c.status = response.StatusCode
+	}
+	return response, err
 }
 
 // larkHostName matches the host of a service. An IPv6 address is checked on its
@@ -65,7 +75,7 @@ func larkServiceURL(domain string) (string, error) {
 	if domain == "" {
 		return lark.DomainLark, nil
 	}
-	invalid := cosy.WrapErrorWithParams(ErrInvalidNotifierField, "domain", "enter an address like "+lark.DomainFeishu)
+	invalid := cosy.WrapErrorWithParams(ErrInvalidNotifierField, "domain", hintLarkDomain)
 
 	address := domain
 	if !strings.Contains(domain, "://") {
@@ -115,6 +125,15 @@ func larkReceivers(config *LarkCustom) []func(*lark.MsgBuffer) {
 	return receivers
 }
 
+// larkAnswerError is larkError for a service whose address the user entered. A
+// proxy in front of it can refuse a request without the code of Lark.
+func larkAnswerError(record *model.ExternalNotify, status, code int, err error) error {
+	if code == 0 && status >= http.StatusBadRequest {
+		return &redactedError{text: fmt.Sprintf("send message: the service answered with status code %d", status)}
+	}
+	return larkError(record, "send message", code, err)
+}
+
 // sendLarkCustomApp sends a message to every receiver that is set, and stops at
 // the first one that fails. The notify library gives no access to the client
 // below it, which writes the error of a failed request to the standard error
@@ -137,7 +156,8 @@ func sendLarkCustomApp(
 	bot := lark.NewChatBot(config.AppID, config.AppSecret)
 	bot.Logger().SetOutput(io.Discard)
 	bot.SetDomain(service)
-	bot.SetClient(larkHTTPClient{&http.Client{Timeout: 10 * time.Second}})
+	client := &larkHTTPClient{Client: &http.Client{Timeout: 10 * time.Second}}
+	bot.SetClient(client)
 
 	if err := ctx.Err(); err != nil {
 		return err
@@ -150,7 +170,7 @@ func sendLarkCustomApp(
 	if token != nil {
 		code = token.Code
 	}
-	if err := larkError(record, "send message", code, err); err != nil {
+	if err := larkAnswerError(record, client.status, code, err); err != nil {
 		return err
 	}
 	// An error of a message can repeat the token, which is a credential as well.
@@ -169,7 +189,7 @@ func sendLarkCustomApp(
 		if res != nil {
 			code = res.Code
 		}
-		return larkError(record, "send message", code, err)
+		return larkAnswerError(record, client.status, code, err)
 	}
 
 	for _, bind := range receivers {

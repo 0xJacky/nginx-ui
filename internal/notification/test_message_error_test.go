@@ -418,7 +418,6 @@ func TestTestMessageErrorsNameTheHostOfEveryAddressForm(t *testing.T) {
 		{"mattermost", "url", "https://chat.example.com/", "https://chat.example.com"},
 		{"mattermost", "url", "https://chat.example.com/" + testPathKey + "/", "https://chat.example.com"},
 		{"bark", "server_url", "https://bark.example.com/", "https://bark.example.com"},
-		{"bark", "server_url", "bark.example.com", "https://bark.example.com"},
 		{"bark", "server_url", "http://bark.internal:8080/", "http://bark.internal:8080"},
 		{"gotify", "url", "https://gotify.example.com/", "https://gotify.example.com"},
 		{"ntfy", "server_url", "https://ntfy.example.com/", "https://ntfy.example.com"},
@@ -454,6 +453,27 @@ func TestTestMessageNamesTheFieldThatIsNoNumber(t *testing.T) {
 		config[test.field] = test.value
 		err := SendTestMessageContext(context.Background(), test.notifierType, "en", config)
 		require.ErrorContains(t, err, "notifier config field "+test.field+" is invalid: must be a ")
+	}
+}
+
+// The hints of this package must stay whole when a value has a word of them.
+func TestTestMessageHintsStayWhole(t *testing.T) {
+	assert.EqualError(t, SendTestMessageContext(context.Background(), "lark_custom", "en", map[string]string{
+		"app_id": "cli_app", "app_secret": larkAppSecret, "open_id": "ou_1", "domain": "feishu",
+	}), "notifier config field domain is invalid: "+hintLarkDomain)
+	assert.EqualError(t, SendTestMessageContext(context.Background(), "telegram", "en", map[string]string{
+		"bot_token": testBotToken, "chat_id": "42", "http_proxy": "http://u:p%zz@127.0.0.1:1",
+	}), "notifier config field http_proxy is invalid: "+hintProxy)
+}
+
+// A credential can be entered in the field of an address.
+func TestTokenInAnAddressFieldStaysOutOfTheLog(t *testing.T) {
+	const token = "a1b2c3d4.secretkey"
+	for _, record := range []*model.ExternalNotify{
+		testRecord(1, "ntfy", "", map[string]string{"server_url": token}),
+		testRecord(1, "email", "", map[string]string{"host": "::1%" + token}),
+	} {
+		requireNoSecret(t, failureReason(record, fmt.Errorf(`Post "%s": unsupported protocol scheme ""`, record.Config["server_url"]+record.Config["host"])), token)
 	}
 }
 

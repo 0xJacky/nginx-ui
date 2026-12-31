@@ -144,8 +144,8 @@ func testFailure(record *model.ExternalNotify, err error) (safe error) {
 	}
 	shown.Params = slices.Clone(coded.Params)
 	for i, param := range shown.Params {
-		// The name of a field of the form is no credential.
-		if _, isField := record.Config[param]; param != "" && !isField {
+		// The name of a field of the form is no credential, nor is a fixed text.
+		if _, isField := record.Config[param]; param != "" && !isField && !slices.Contains(fieldHints, param) {
 			shown.Params[i] = redactFailure(record, param, hiddenTestReason)
 		}
 	}
@@ -209,12 +209,6 @@ func shortenFailureAddress(address string) string {
 	short := internalmcp.RedactAddress(address)
 	if short == address {
 		short = shortenFailureURL(address)
-		// The address can lack its scheme.
-		host, _ := cutAuthority(address)
-		name, _, _ := strings.Cut(host, ":")
-		if !anyScheme.MatchString(address) && failureHost.MatchString(host) && isHostName(name) {
-			short = host
-		}
 	}
 	if strings.HasSuffix(address, "/") && !strings.HasSuffix(short, "/") {
 		short += "/"
@@ -257,6 +251,12 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 			}
 		}
 
+		if builtin && record.Type == "lark_custom" && key == "domain" {
+			// The errors name the service this way when the scheme was left out.
+			if service, err := larkServiceURL(value); err == nil {
+				value = service
+			}
+		}
 		if isAddress {
 			secrets = append(secrets, addressSecrets(value)...)
 			if builtin || !isCredential {
@@ -284,7 +284,7 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 		case slices.Contains(templateNotifierFields, key):
 		case isCredential:
 			parts := partSecrets(value, true)
-			if name, domain, ok := strings.Cut(value, "@"); ok && (key == "username" || key == "email") && name != "" && domainName.MatchString(domain) {
+			if name, domain, ok := strings.Cut(value, "@"); ok && (key == "username" || builtin && key == "email") && name != "" && domainName.MatchString(domain) {
 				// The domain of an email address is often a part of the server name.
 				parts = slices.DeleteFunc(parts, func(part string) bool { return part == domain })
 			}
@@ -406,8 +406,8 @@ func isPlainField(notifierType, key, value string) bool {
 		_, err := strconv.ParseInt(value, 10, 64)
 		return err == nil
 	case key == "host":
-		_, err := netip.ParseAddr(value)
-		return err == nil || failureHost.MatchString(value)
+		ip, err := netip.ParseAddr(value)
+		return err == nil && ip.Zone() == "" || failureHost.MatchString(value)
 	}
 	return true
 }

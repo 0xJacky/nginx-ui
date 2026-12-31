@@ -23,7 +23,7 @@ To delete one, use the delete button in its row. **Clear** deletes all of them. 
 2. Choose the **Type** and enter a **Description**. The description helps you tell channels apart when you select them for a site.
 3. Choose the **Language** of the messages.
 4. Fill in the fields of the type, see [Channel types](#channel-types).
-5. Choose **Send test message**. If nothing arrives, check the error and the fields. The reason is also in the [log of Nginx UI](./troubleshooting#find-the-logs). For a failed connection, it usually names the host of the service. It holds no tokens, passwords or full addresses.
+5. Choose **Send test message**. If nothing arrives, check the error and the fields. The reason is also in the [log of Nginx UI](./troubleshooting#find-the-logs). For a failed connection, it usually names the host of the service. Tokens, passwords and the paths of addresses are removed.
 6. Under **Level**, choose what the channel receives.
 7. Turn on **Enabled** and save.
 
@@ -73,7 +73,7 @@ There is no built-in type for a webhook of your own. [Plugins](./plugins) can ad
 
 - Each receiver you fill in gets one message, in the order of the form. Leave the others empty. If a message is refused, the receivers after it get none.
 - **Domain** is the address of the service that gets the App ID, the App Secret and all messages, for example `https://open.feishu.cn` for Feishu or the address of a server of your own. Leave it empty for Lark, `https://open.larksuite.com`.
-- Without `http://` or `https://`, the address is used with `https://`. An address with a user name, a password or a query is refused.
+- `https://` can be left out if the address has a dot or a port. An address with a user name, a password, a query or a `#` is refused.
 
 ### Microsoft Teams
 

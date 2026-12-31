@@ -155,6 +155,27 @@ func TestLarkCustomWithoutAReceiverSendsNothing(t *testing.T) {
 	}
 }
 
+// A proxy in front of a service answers without the code of Lark.
+func TestLarkCustomReportsTheStatusOfAProxy(t *testing.T) {
+	for _, body := range []string{`{"message":"forbidden"}`, "<html>forbidden</html>", ""} {
+		for _, isTokenRefused := range []bool{true, false} {
+			fake := startFakeLark(t)
+			fake.answer = func(w http.ResponseWriter, r *http.Request, _ string) {
+				if isTokenRequest(r) && !isTokenRefused {
+					_, _ = io.WriteString(w, `{"code":0,"tenant_access_token":"t-1","expire":7200}`)
+					return
+				}
+				w.WriteHeader(http.StatusForbidden)
+				_, _ = io.WriteString(w, body)
+			}
+			err := SendTestMessageContext(context.Background(), "lark_custom", "en", map[string]string{
+				"app_id": "cli_app", "app_secret": larkAppSecret, "open_id": "ou_1",
+			})
+			require.EqualError(t, err, "send message: the service answered with status code 403")
+		}
+	}
+}
+
 func TestLarkCustomFailureNamesTheHostOfTheDomain(t *testing.T) {
 	fake := startFakeLark(t)
 	fake.fail = func(request *http.Request) error { return &url.Error{Op: "dial", URL: request.URL.Host, Err: io.EOF} }
