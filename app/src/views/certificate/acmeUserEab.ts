@@ -42,6 +42,11 @@ function loadedUser(formData: AcmeUser): LoadedUser {
   return loaded
 }
 
+/** Whether the CA directory differs from the stored one; always for a new user. */
+export function hasNewCaDir(formData: AcmeUser): boolean {
+  return !formData.id || (formData.ca_dir ?? '').trim() !== (loadedUser(formData).caDir ?? '').trim()
+}
+
 /** Remembers a credential the server revealed, so it does not pass for an entered one. */
 export function rememberRevealedEab(formData: AcmeUser, key: EabKey, value: string) {
   loadedUser(formData).revealed[key] = value

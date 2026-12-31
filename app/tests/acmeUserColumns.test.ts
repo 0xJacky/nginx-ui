@@ -40,6 +40,7 @@ mock.module('../src/api/acme_user', () => ({
 }))
 
 const { acmeUserColumns } = await import('../src/views/certificate/acmeUserColumns')
+const { hasNewCaDir } = await import('../src/views/certificate/acmeUserEab')
 
 type EabFieldKey = 'eab_key_id' | 'eab_hmac_key'
 
@@ -225,6 +226,16 @@ describe('EAB credentials when the CA directory of a stored user changes', () =>
     formData.eab_key_id = 'stored-kid-3'
     draw(formData)
     expect(formData.eab_key_id).toBe('stored-kid-3')
+  })
+
+  test('tells a new CA directory from the stored one', () => {
+    // Stored before it was checked: it must not get in the way of a rename.
+    const formData = storedUser({ ca_dir: 'ca.example.com/directory' })
+    draw(formData)
+    expect(hasNewCaDir(formData)).toBe(false)
+    formData.ca_dir = 'other.example.com'
+    expect(hasNewCaDir(formData)).toBe(true)
+    expect(hasNewCaDir({ ca_dir: 'ca.example.com' } as AcmeUser)).toBe(true)
   })
 
   test('says nothing for a user without stored credentials', () => {

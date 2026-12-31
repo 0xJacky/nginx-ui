@@ -163,6 +163,18 @@ func TestTheDefaultCAIsCheckedAsTheCAItStandsFor(t *testing.T) {
 		assert.Equal(t, testEABHMACKey, after.EABHMACKey)
 	})
 
+	t.Run("clearing the credentials along with the CA directory", func(t *testing.T) {
+		env := setupAcmeUserAPITest(t)
+		before := env.createWithEAB(t)
+
+		require.Equal(t, http.StatusOK, env.edit(t, before.ID, map[string]any{"ca_dir": "", "eab_key_id": "", "eab_hmac_key": ""}))
+
+		after := env.row(t, before.ID)
+		assert.Equal(t, before.CADir, after.CADir)
+		assert.Empty(t, after.EABKeyID, "the form said they are cleared")
+		assert.Empty(t, after.EABHMACKey)
+	})
+
 	t.Run("another CA by now", func(t *testing.T) {
 		env := setupAcmeUserAPITest(t)
 		before := env.createWithEAB(t)
@@ -201,6 +213,13 @@ func TestTheDefaultCAIsCheckedAsTheCAItStandsFor(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, env.edit(t, before.ID, map[string]any{"email": "changed@example.com"}))
 		assert.Zero(t, other.NewAccountRequests())
+
+		require.Equal(t, http.StatusOK, env.edit(t, before.ID, map[string]any{"name": "renamed"}))
+		assert.Zero(t, other.NewAccountRequests())
+		after := env.row(t, before.ID)
+		assert.Equal(t, "renamed", after.Name)
+		assert.Empty(t, after.CADir)
+		assert.Equal(t, testEABHMACKey, after.EABHMACKey)
 	})
 }
 
@@ -214,51 +233,65 @@ func TestAUserWithoutEABCredentialsChangesTheCAFreely(t *testing.T) {
 	assert.False(t, other.BoundToExternalAccount(env.row(t, before.ID).Registration.URI))
 }
 
-// A new account is only stored while the user still names the CA it was
-// registered at, so a slow registration cannot put its CA next to credentials
-// entered for another one in the meantime.
-func TestAnAccountIsNotStoredForAUserWhoseCAChanged(t *testing.T) {
-	enter := func(t *testing.T, env *acmeUserAPITest, id uint64, caDir string) {
-		t.Helper()
-		require.Equal(t, http.StatusOK, env.edit(t, id, map[string]any{
-			"ca_dir": caDir, "eab_key_id": testEABKeyID, "eab_hmac_key": testEABHMACKey,
-		}))
-	}
+// A new account is only stored while the user is still the one it was
+// registered for, so a slow registration neither undoes a change saved in the
+// meantime nor puts its CA next to credentials entered for another one.
+func TestAnAccountIsNotStoredForAUserThatChanged(t *testing.T) {
 	for name, slow := range map[string]struct {
 		target string
 		body   map[string]any
-		status int
 	}{
-		"register button": {"/register", nil, http.StatusConflict},
-		"new email":       {"", map[string]any{"email": "slow@example.com"}, http.StatusOK},
+		"register button": {"/register", nil},
+		"new email":       {"", map[string]any{"email": "slow@example.com"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			env := setupAcmeUserAPITest(t)
 			user := env.create(t)
 			other := acmetest.New(t)
-			release := env.ca.Hold()
-
-			done := make(chan int, 1)
-			go func() {
-				code, _, _ := env.request(t, http.MethodPost, "/acme_users/"+jsonID(user.ID)+slow.target, slow.body, nil)
-				done <- code
-			}()
-			<-env.ca.Arrived()
-			enter(t, env, user.ID, other.DirectoryURL())
-			release()
-			require.Equal(t, slow.status, <-done)
+			status := env.whileRegistering(t, user.ID, slow.target, slow.body, func() {
+				require.Equal(t, http.StatusOK, env.edit(t, user.ID, map[string]any{
+					"ca_dir": other.DirectoryURL(), "eab_key_id": testEABKeyID, "eab_hmac_key": testEABHMACKey,
+				}))
+			})
+			assert.Equal(t, http.StatusConflict, status)
 
 			after := env.row(t, user.ID)
-			if after.CADir == env.ca.DirectoryURL() {
-				assert.Empty(t, after.EABHMACKey, "the credentials of the other CA are not kept with this one")
-				assert.Equal(t, env.ca.AccountKey(after.Registration.URI), acmeUserKey(after))
-				return
-			}
+			assert.Equal(t, user.Email, after.Email)
 			assert.Equal(t, other.DirectoryURL(), after.CADir)
 			assert.Equal(t, testEABHMACKey, after.EABHMACKey)
 			assert.Equal(t, other.AccountKey(after.Registration.URI), acmeUserKey(after))
 		})
 	}
+
+	t.Run("new credentials for the same CA", func(t *testing.T) {
+		env := setupAcmeUserAPITest(t)
+		user := env.createWithEAB(t)
+		status := env.whileRegistering(t, user.ID, "", map[string]any{"email": "slow@example.com"}, func() {
+			require.Equal(t, http.StatusOK, env.edit(t, user.ID, map[string]any{
+				"eab_key_id": otherEABKeyID, "eab_hmac_key": otherEABHMACKey,
+			}))
+		})
+		assert.Equal(t, http.StatusConflict, status)
+		after := env.row(t, user.ID)
+		assert.Equal(t, otherEABKeyID, after.EABKeyID)
+		assert.Equal(t, otherEABHMACKey, after.EABHMACKey)
+	})
+}
+
+// whileRegistering posts a request that registers at the CA of env, runs
+// change before the CA answers, and returns the status of the request.
+func (env *acmeUserAPITest) whileRegistering(t *testing.T, id uint64, target string, body any, change func()) int {
+	t.Helper()
+	release := env.ca.Hold()
+	done := make(chan int, 1)
+	go func() {
+		code, _, _ := env.request(t, http.MethodPost, "/acme_users/"+jsonID(id)+target, body, nil)
+		done <- code
+	}()
+	<-env.ca.Arrived()
+	change()
+	release()
+	return <-done
 }
 
 // The CA directory follows the rule of the one in the settings.

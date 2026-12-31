@@ -94,6 +94,13 @@ func isKeptEABCredential(value string) bool {
 	return value == "" || value == settings.RedactedSensitiveValue
 }
 
+// sameAcmeAccountInput tells whether two states of a user register the same
+// account.
+func sameAcmeAccountInput(a, b *model.AcmeUser) bool {
+	return a.Email == b.Email && a.CADir == b.CADir &&
+		a.EABKeyID == b.EABKeyID && a.EABHMACKey == b.EABHMACKey
+}
+
 func postsAny(payload map[string]any, fields ...string) bool {
 	return slices.ContainsFunc(fields, func(field string) bool {
 		_, posted := payload[field]
@@ -105,16 +112,21 @@ func postsAny(payload map[string]any, fields ...string) bool {
 // an ACME user whose CA directory changes to another CA. They belong to the
 // stored CA, so registering at another one takes both credentials from the
 // request, or two empty values, which clear them. submitted is what the
-// request held before keepStoredEABCredentials.
-func requireEABCredentialsForNewCA(ctx *cosy.Ctx[model.AcmeUser], submitted map[string]any) error {
+// request held before keepStoredEABCredentials, and editsCADir tells whether
+// it held another text for the CA directory: clearing them along with such an
+// edit works even when the new text turns out to name the stored CA.
+func requireEABCredentialsForNewCA(ctx *cosy.Ctx[model.AcmeUser], submitted map[string]any, editsCADir bool) error {
 	stored := &ctx.OriginModel
-	if stored.EABKeyID == "" && stored.EABHMACKey == "" ||
-		cert.SameCADirectory(stored.CADir, ctx.Model.CADir) {
+	if stored.EABKeyID == "" && stored.EABHMACKey == "" {
 		return nil
 	}
 	keyID, hasKeyID := submitted["eab_key_id"].(string)
 	hmacKey, hasHMACKey := submitted["eab_hmac_key"].(string)
 	keyID, hmacKey = strings.TrimSpace(keyID), strings.TrimSpace(hmacKey)
+	clears := hasKeyID && hasHMACKey && keyID == "" && hmacKey == ""
+	if cert.SameCADirectory(stored.CADir, ctx.Model.CADir) && !(clears && editsCADir) {
+		return nil
+	}
 	if !hasKeyID || !hasHMACKey ||
 		keyID == settings.RedactedSensitiveValue || hmacKey == settings.RedactedSensitiveValue ||
 		(keyID == "") != (hmacKey == "") {
@@ -213,12 +225,18 @@ func ModifyAcmeUser(c *gin.Context) {
 		if !validNewCADirectory(ctx) {
 			return
 		}
+		editsCADir := ctx.Model.CADir != ctx.OriginModel.CADir
 		if ctx.Model.CADir == "" {
 			ctx.Model.CADir = settings.CertSettings.GetCADir()
 		}
-		if err := requireEABCredentialsForNewCA(ctx, submittedEAB); err != nil {
-			ctx.AbortWithError(err)
-			return
+		if err := requireEABCredentialsForNewCA(ctx, submittedEAB, editsCADir); err != nil {
+			if editsCADir || ctx.OriginModel.Email != ctx.Model.Email || postsAny(ctx.Payload, eabCredentialFields...) {
+				ctx.AbortWithError(err)
+				return
+			}
+			// A user stored without a CA directory, and a request that has
+			// nothing to do with it: leave the user without one.
+			ctx.Model.CADir = ctx.OriginModel.CADir
 		}
 
 		registers := ctx.OriginModel.Email != ctx.Model.Email ||
@@ -227,6 +245,17 @@ func ModifyAcmeUser(c *gin.Context) {
 			err := ctx.Model.Register()
 			if err != nil {
 				ctx.AbortWithError(err)
+				return
+			}
+			// The CA may have taken a while to answer: do not undo what was
+			// saved in the meantime.
+			current, err := query.AcmeUser.FirstByID(ctx.OriginModel.ID)
+			if err != nil {
+				ctx.AbortWithError(err)
+				return
+			}
+			if !sameAcmeAccountInput(current, &ctx.OriginModel) {
+				ctx.AbortWithError(cert.ErrACMEUserChanged)
 				return
 			}
 		}
