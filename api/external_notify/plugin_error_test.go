@@ -31,19 +31,25 @@ const smsNotifierType = "plugin:sms-test"
 
 // smsHost runs a plugin that offers one channel. Its answers are set by a test.
 type smsHost struct {
+	// enabled is false outside the tests that use the plugin, since a source
+	// cannot be removed.
+	enabled  bool
 	startErr error
 	answer   func(config map[string]string) error
 }
 
-func (*smsHost) OwnerOf(_, code string) (string, bool) {
-	return "io.github.example.sms", code == "sms-test"
+func (h *smsHost) OwnerOf(_, code string) (string, bool) {
+	return "io.github.example.sms", h.enabled && code == "sms-test"
 }
 
 func (h *smsHost) Acquire(context.Context, string) (jsonrpc.Caller, func(), error) {
 	return h, func() {}, h.startErr
 }
 
-func (*smsHost) NotifyChannels() []plugin.NotifyChannelEntry {
+func (h *smsHost) NotifyChannels() []plugin.NotifyChannelEntry {
+	if !h.enabled {
+		return nil
+	}
 	return []plugin.NotifyChannelEntry{{PluginID: "io.github.example.sms", Channel: protocol.NotifyChannel{
 		Code: "sms-test", Name: "SMS",
 		Configuration: &protocol.ConfigurationSchema{Fields: []protocol.ConfigurationField{
@@ -65,6 +71,14 @@ var registerSMSHost = sync.OnceValue(func() *smsHost {
 	return host
 })
 
+func enableSMSPlugin(t *testing.T) *smsHost {
+	t.Helper()
+	host := registerSMSHost()
+	host.enabled, host.startErr = true, nil
+	t.Cleanup(func() { host.enabled = false })
+	return host
+}
+
 func invalidConfig(field, message string) error {
 	return &protocol.Error{Code: protocol.CodeInvalidConfig, Message: message, Data: map[string]any{"field": field}}
 }
@@ -72,10 +86,9 @@ func invalidConfig(field, message string) error {
 // The answer of a plugin to a configuration goes to the user and to the log.
 func TestPluginValidationErrorsHoldNoCredentials(t *testing.T) {
 	const token, storedToken = "s3cr3t+t0ken/part", "0ld-T0ken&stored"
-	log := &textLog{}
-	t.Cleanup(logger.RegisterDestination(logger.KindRuntime, log))
+	var log *textLog
 	gin.SetMode(gin.TestMode)
-	host := registerSMSHost()
+	host := enableSMSPlugin(t)
 	setupExternalNotifyDB(t)
 	admin := &model.User{Model: model.Model{ID: 105}, Name: "admin", Status: true, OTPSecret: []byte("enabled")}
 	require.NoError(t, model.UseDB().Create(admin).Error)
@@ -128,6 +141,9 @@ func TestPluginValidationErrorsHoldNoCredentials(t *testing.T) {
 
 	for _, runMode := range []string{gin.DebugMode, gin.ReleaseMode} {
 		t.Run(runMode, func(t *testing.T) {
+			// Each mode has a log of its own, so it must write the lines itself.
+			log = &textLog{}
+			t.Cleanup(logger.RegisterDestination(logger.KindRuntime, log))
 			cosysettings.ServerSettings.RunMode = runMode
 			host.startErr = nil
 
@@ -180,8 +196,7 @@ func TestPluginValidationErrorsHoldNoCredentials(t *testing.T) {
 
 // Validation stays silent for a plugin that does not offer it.
 func TestPluginWithoutValidationAcceptsTheConfig(t *testing.T) {
-	host := registerSMSHost()
-	host.startErr = nil
+	host := enableSMSPlugin(t)
 	host.answer = func(map[string]string) error {
 		return &protocol.Error{Code: protocol.CodeMethodNotFound, Message: "unknown method"}
 	}

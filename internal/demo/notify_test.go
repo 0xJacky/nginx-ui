@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -39,20 +40,30 @@ func builtinNotifierTypes(t *testing.T) []string {
 	return types
 }
 
-// chatSource serves one notifier type the way plugins do.
+// chatSource serves one notifier type the way plugins do. It serves nothing
+// without a handler, since a source cannot be removed.
 type chatSource struct {
 	handler notification.ExternalNotifierHandlerFunc
 }
 
-func (chatSource) Channels() []notification.ExternalNotifierChannel {
+var registerChatSource = sync.OnceValue(func() *chatSource {
+	source := &chatSource{}
+	notification.RegisterExternalNotifierSource(source)
+	return source
+})
+
+func (s *chatSource) Channels() []notification.ExternalNotifierChannel {
+	if s.handler == nil {
+		return nil
+	}
 	return []notification.ExternalNotifierChannel{{Type: "plugin:demo-chat", Name: "Chat"}}
 }
 
-func (s chatSource) Handler(notifierType string) (notification.ExternalNotifierHandlerFunc, bool) {
-	return s.handler, notifierType == "plugin:demo-chat"
+func (s *chatSource) Handler(notifierType string) (notification.ExternalNotifierHandlerFunc, bool) {
+	return s.handler, s.handler != nil && notifierType == "plugin:demo-chat"
 }
 
-func (chatSource) Validate(context.Context, string, map[string]string) error { return nil }
+func (*chatSource) Validate(context.Context, string, map[string]string) error { return nil }
 
 // Every notifier refuses an empty configuration before it opens a connection,
 // so an error here means that a real one was called.
@@ -62,7 +73,9 @@ func TestNotifierStubsCoverEveryType(t *testing.T) {
 		sent = append(sent, n.Type)
 		return nil
 	}
-	notification.RegisterExternalNotifierSource(chatSource{handler: record})
+	source := registerChatSource()
+	source.handler = record
+	t.Cleanup(func() { source.handler = nil })
 	send := func(notifierType string) error {
 		return notification.SendTestMessageContext(t.Context(), notifierType, "en", map[string]string{})
 	}
