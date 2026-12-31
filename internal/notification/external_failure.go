@@ -186,6 +186,7 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 				addresses = append(addresses, value)
 				if !builtin {
 					hosts := addressHosts(value)
+					// A host can be the start of a password. addressSecrets tells.
 					secrets = append(secrets, slices.DeleteFunc(partSecrets(value, false), func(part string) bool {
 						return slices.Contains(hosts, part)
 					})...)
@@ -194,6 +195,9 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 			}
 			// The host of a URL like "service://token" is the credential.
 			secrets = append(secrets, addressHosts(value)...)
+		}
+		if !slices.Contains(templateNotifierFields, key) {
+			secrets = append(secrets, loginSecrets(value)...)
 		}
 		secrets = append(secrets, value)
 		if trimmed := strings.Trim(value, "/"); trimmed != "" {
@@ -213,7 +217,8 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 	if username, password := record.Config["username"], record.Config["password"]; password != "" {
 		secrets = append(secrets, username+":"+password, "\x00"+username+"\x00"+password)
 	}
-	return secrets, addresses
+	slices.Sort(secrets)
+	return slices.Compact(secrets), addresses
 }
 
 // isTypedValue reports whether a value of a plugin is the number or the switch
@@ -245,7 +250,7 @@ func partSecrets(value string, isCredential bool) []string {
 		for item := range strings.FieldsFuncSeq(text, func(r rune) bool {
 			return unicode.IsSpace(r) || strings.ContainsRune(",;", r)
 		}) {
-			parts := strings.FieldsFunc(item, func(r rune) bool { return strings.ContainsRune(`:/?&=#@"'()[]{}`, r) })
+			parts := strings.FieldsFunc(item, func(r rune) bool { return strings.ContainsRune(`:/\?&=#@"'()[]{}`, r) })
 			if isCredential || !strings.Contains(item, "://") {
 				// The host of any other URL tells which service failed.
 				parts = append(parts, item)
@@ -270,6 +275,7 @@ func partSecrets(value string, isCredential bool) []string {
 				secrets = append(secrets, node)
 			}
 			split(node)
+			split(unescapePercent(node))
 		case []any:
 			for _, child := range node {
 				walk(child, inList)
@@ -290,6 +296,7 @@ func partSecrets(value string, isCredential bool) []string {
 		return secrets
 	}
 	split(value)
+	split(unescapePercent(value))
 	return secrets
 }
 
@@ -320,73 +327,6 @@ func isPlainField(notifierType, key, value string) bool {
 		return failureHost.MatchString(value)
 	}
 	return true
-}
-
-// addressSecrets returns the user information of an address and the parts of
-// its path, query and fragment that can be a key. The host counts as well when
-// the scheme is not one of a network address.
-func addressSecrets(address string) []string {
-	var secrets []string
-	if scheme, rest, ok := strings.Cut(address, "://"); ok {
-		if !hostScheme.MatchString(scheme) {
-			secrets = addressHosts(address)
-		}
-		address = rest
-	}
-	authority, rest := address, ""
-	if i := strings.IndexAny(address, "/?#"); i >= 0 {
-		authority, rest = address[:i], address[i:]
-	}
-
-	add := func(part string) {
-		if part == "" {
-			return
-		}
-		secrets = append(secrets, part)
-		if decoded := unescapePercent(part); decoded != part {
-			secrets = append(secrets, decoded)
-		}
-		// A query can write a space as a plus sign.
-		if decoded := unescapePercent(strings.ReplaceAll(part, "+", " ")); strings.Contains(part, "+") {
-			secrets = append(secrets, decoded)
-		}
-	}
-	if at := strings.LastIndex(address, "@"); at >= len(authority) {
-		// An unescaped password can hold a slash.
-		add(address[:at])
-	}
-	if at := strings.LastIndex(authority, "@"); at >= 0 {
-		user, password, _ := strings.Cut(authority[:at], ":")
-		add(authority[:at])
-		if password == "" || isKeyLike(user) {
-			add(user)
-		}
-		add(password)
-	}
-	addKeys := func(text, separators string) {
-		for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return strings.ContainsRune(separators, r) }) {
-			if isKeyLike(part) {
-				add(part)
-			}
-		}
-	}
-	addKeys(rest, "/?&=#;")
-	// A key in the query can hold a slash.
-	if _, query, ok := strings.Cut(rest, "?"); ok {
-		addKeys(query, "&=#;")
-	}
-	return secrets
-}
-
-// addressHosts returns the host of an address with and without its port.
-func addressHosts(address string) []string {
-	_, authority, _ := strings.Cut(address, "://")
-	if i := strings.IndexAny(authority, "/?#"); i >= 0 {
-		authority = authority[:i]
-	}
-	host := authority[strings.LastIndex(authority, "@")+1:]
-	name, _, _ := strings.Cut(host, ":")
-	return slices.DeleteFunc([]string{host, name}, func(part string) bool { return part == "" })
 }
 
 // secretForms returns the forms a message can quote a secret in.
