@@ -99,8 +99,9 @@ This option is used to set the command for reloading the Nginx configuration.
 This option sets the command that restarts Nginx. Nginx UI also uses it when you reload Nginx while it is not running.
 
 ::: tip Tip
-If systemd manages Nginx, set this option to `systemctl restart nginx`.
-Otherwise systemd does not know the state of Nginx after a restart from Nginx UI.
+On systems with `start-stop-daemon`, such as Debian and Ubuntu, set this option to `nginx -t && systemctl restart nginx` if
+systemd manages Nginx. Otherwise systemd does not know the state of Nginx after a restart from Nginx UI. On other systems
+with systemd, leave it empty.
 :::
 
 If this option is empty, Nginx UI stops a running Nginx with:
@@ -115,8 +116,23 @@ Then it starts Nginx with:
 start-stop-daemon --start --quiet --pidfile $PID --exec $SBIN_PATH
 ```
 
-If it does not find the Nginx executable, it runs `nginx` instead. On a system without `start-stop-daemon`, such as macOS
-or Windows, a restart fails until you set this option.
+If it does not find the Nginx executable, it runs `nginx` instead.
+
+Systems such as AlmaLinux, Rocky Linux, RHEL and Fedora do not have `start-stop-daemon`. There, Nginx UI tests the
+configuration and then restarts the systemd unit of Nginx with `systemctl restart`, if all of these are true:
+
+- systemd runs the system.
+- The unit starts the Nginx executable that Nginx UI uses, see [`SbinPath`](#sbinpath).
+- Nginx is stopped, or its PID file names the main process of this unit, see [`PIDPath`](#pidpath).
+
+A running Nginx can belong to a unit with any name. For a stopped Nginx, only `nginx.service` is used. Nginx UI needs the
+right to restart the unit, so run it as `root`. If the unit starts Nginx with another configuration file, set
+[`TestConfigCmd`](#testconfigcmd) so that the same file is tested. This applies only to an Nginx on the same system, not to
+one in another container.
+
+In all other cases without `start-stop-daemon`, for example on macOS and Windows, a restart fails and leaves Nginx as it
+is until you set this option. For an Nginx on the same system, **Preference** > **Nginx** then shows **Not set** for the
+restart command.
 
 In the official Docker image, an empty value means `nginx -s stop`: the process supervisor of the image starts Nginx again.
 Do not set a command that starts Nginx itself there.

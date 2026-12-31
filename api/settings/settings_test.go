@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/cache"
@@ -183,6 +186,7 @@ func TestBuildNginxSettingsResponseDoesNotPersistDerivedDefaults(t *testing.T) {
 	appsettings.NginxSettings.RestartCmd = ""
 	appsettings.NginxSettings.StubStatusPort = 0
 	appsettings.NginxSettings.ContainerName = ""
+	installFakeStartStopDaemon(t)
 
 	response := buildNginxSettingsResponse()
 
@@ -194,6 +198,37 @@ func TestBuildNginxSettingsResponseDoesNotPersistDerivedDefaults(t *testing.T) {
 	assert.Empty(t, appsettings.NginxSettings.ReloadCmd)
 	assert.Empty(t, appsettings.NginxSettings.RestartCmd)
 	assert.Zero(t, appsettings.NginxSettings.StubStatusPort)
+}
+
+// installFakeStartStopDaemon makes this machine look like a Debian one.
+func installFakeStartStopDaemon(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("start-stop-daemon does not exist on Windows")
+	}
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "start-stop-daemon"), []byte("#!/bin/sh\n"), 0o755))
+	t.Setenv("PATH", dir)
+}
+
+func TestBuildNginxSettingsResponseHidesRestartCommandThatCannotRun(t *testing.T) {
+	originalNginx := *appsettings.NginxSettings
+	t.Cleanup(func() { *appsettings.NginxSettings = originalNginx })
+
+	*appsettings.NginxSettings = appsettings.Nginx{
+		AccessLogPath: "/var/log/nginx/access.log",
+		ErrorLogPath:  "/var/log/nginx/error.log",
+		ConfigDir:     "/etc/nginx",
+		PIDPath:       "/run/nginx.pid",
+		SbinPath:      "/usr/sbin/nginx",
+	}
+	// Neither start-stop-daemon nor systemctl can be found.
+	t.Setenv("PATH", t.TempDir())
+
+	assert.Empty(t, buildNginxSettingsResponse()["restart_cmd"])
+
+	appsettings.NginxSettings.RestartCmd = "service nginx restart"
+	assert.Equal(t, "service nginx restart", buildNginxSettingsResponse()["restart_cmd"])
 }
 
 func TestProtectedNginxCommandsCannotBeOverwrittenBySettingsPayload(t *testing.T) {

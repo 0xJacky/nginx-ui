@@ -1,4 +1,4 @@
-import type { HttpConfig } from '@/lib/http/types'
+import type { CosyError, HttpConfig } from '@/lib/http/types'
 import { http } from '@uozi-admin/request'
 
 export interface NgxConfig {
@@ -144,6 +144,8 @@ export interface NginxControlOperation {
   message?: string
   level: number
   exit_code?: number
+  // Set for a failure that has a translation; message is its English text.
+  error?: CosyError
 }
 
 export interface NginxStatusResponse {

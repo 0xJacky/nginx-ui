@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -44,9 +45,7 @@ func (t *ControlResult) Resp(c *gin.Context) {
 }
 
 func (t *ControlResult) RespError(c *gin.Context) {
-	msg := t.GetOutput()
-	cosy.ErrHandler(c,
-		cosy.WrapErrorWithParams(ErrNginx, msg))
+	cosy.ErrHandler(c, t.GetError())
 }
 
 func (t *ControlResult) GetOutput() string {
@@ -61,6 +60,10 @@ func (t *ControlResult) GetStdOut() string {
 }
 
 func (t *ControlResult) GetError() error {
+	// This one is not output of nginx and has its own translation.
+	if errors.Is(t.stdErr, ErrRestartCmdRequired) {
+		return t.stdErr
+	}
 	return cosy.WrapErrorWithParams(ErrNginx, t.GetOutput())
 }
 

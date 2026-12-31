@@ -77,7 +77,7 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install --channel de
 
 如果連接埠 `9000` 或用於 HTTP-01 憑證的連接埠 `9180` 已被佔用，請修改 `app.ini` 中 `[server]` 區段的 `Port` 或 `[cert]` 區段的 `HTTPChallengePort`，然後重新啟動服務。所有選項參見[設定參考](./config-server)。
 
-如果 Nginx 由 systemd 管理，還請將 [`RestartCmd`](./config-nginx#restartcmd) 設為 `systemctl restart nginx`。
+在 Debian 和 Ubuntu 上，如果 Nginx 由 systemd 管理，還請將 [`RestartCmd`](./config-nginx#restartcmd) 設為 `nginx -t && systemctl restart nginx`。
 
 ## 解除安裝 {#remove}
 
