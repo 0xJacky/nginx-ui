@@ -103,7 +103,7 @@ func (p *dnsRecordsProvider) call(ctx context.Context, method string, params, re
 	if err != nil {
 		return plugin.WrapRPCError(err)
 	}
-	return plugin.WrapRPCError(p.redactor.error(caller, caller.Call(ctx, method, params, result)))
+	return plugin.WrapRPCError(p.redactor.call(ctx, caller, method, params, result))
 }
 
 func (p *dnsRecordsProvider) ListRecords(ctx context.Context, domain string, filter recorddns.RecordFilter) ([]recorddns.Record, error) {

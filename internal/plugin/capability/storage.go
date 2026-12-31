@@ -149,7 +149,7 @@ func (s *storageSource) redactor(pluginID, code string, config map[string]string
 
 // call runs a method of the plugin. Its error holds no secret.
 func (c *storageCall) call(method string, params, result any) error {
-	return c.redactor.error(c.caller, c.caller.Call(c.ctx, method, params, result))
+	return c.redactor.call(c.ctx, c.caller, method, params, result)
 }
 
 // storageError maps a failed call: CodeInvalidConfig names the field of the

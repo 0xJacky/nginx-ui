@@ -3,8 +3,11 @@
 package redact
 
 import (
+	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"html"
 	"net/url"
 	"regexp"
@@ -29,6 +32,8 @@ const (
 	// as the path of a URL, counts as a key of its own. Shorter ones are words
 	// like "hooks", unless they have a digit or mixed case.
 	minPartSecret = 8
+	// minKeyLine is the length from which a line of a private key counts.
+	minKeyLine = 16
 )
 
 var (
@@ -155,13 +160,67 @@ func OfConfig(fields []Field, config map[string]string) Secrets {
 				Key: key, Text: text, IsCredential: true, IsAddress: isAddress, IsLoginName: key == "username",
 			})
 		case isAddress:
-			secrets.Add(Value{Key: key, Text: text, IsAddress: true, ShowsHost: true})
+			// The words of its path are parts of many reasons.
+			hosts := addressHosts(text)
+			keys := slices.DeleteFunc(partSecrets(text, false), func(part string) bool { return slices.Contains(hosts, part) })
+			secrets.values = slices.Concat(secrets.values, loginSecrets(text), keys, queryKeys(text))
+			secrets.addresses = append(secrets.addresses, text)
 		default:
 			secrets.values = append(secrets.values, loginSecrets(text)...)
 		}
 	}
 	secrets.AddLogin(config["username"], config["password"])
 	return Join(secrets)
+}
+
+// queryKeys returns the values in the query of an address that can be a key.
+func queryKeys(address string) []string {
+	parsed, err := url.Parse(address)
+	if err != nil {
+		return nil
+	}
+	var keys []string
+	for _, values := range parsed.Query() {
+		for _, value := range values {
+			if IsKeyLike(value) {
+				keys = append(keys, value)
+			}
+		}
+	}
+	return keys
+}
+
+// OfPrivateKey returns the secrets of a private key in PEM: the whole, its body
+// and every line of it, since a service can repeat a part.
+func OfPrivateKey(key string) Secrets {
+	block, _ := pem.Decode([]byte(key))
+	if block == nil {
+		return Secrets{}
+	}
+	body := base64.StdEncoding.EncodeToString(block.Bytes)
+	secrets := []string{strings.TrimSpace(key), body, hex.EncodeToString(block.Bytes)}
+	for line := range strings.Lines(key) {
+		// A short last line tells nothing, and could be a part of any text.
+		if line = strings.TrimSpace(line); len(line) >= minKeyLine && !strings.HasPrefix(line, "-----") {
+			secrets = append(secrets, line)
+		}
+	}
+	return Secrets{values: secrets}
+}
+
+type secretsContextKey struct{}
+
+// WithSecrets hands the secrets of a call to the one who makes it. Secrets of
+// two sources must be cut in one go: one can be the start of another, and the
+// rest would not be recognized.
+func WithSecrets(ctx context.Context, secrets Secrets) context.Context {
+	return context.WithValue(ctx, secretsContextKey{}, secrets)
+}
+
+// FromContext returns the secrets WithSecrets recorded.
+func FromContext(ctx context.Context) Secrets {
+	secrets, _ := ctx.Value(secretsContextKey{}).(Secrets)
+	return secrets
 }
 
 // Text returns a text without the secrets and with every URL shortened to its

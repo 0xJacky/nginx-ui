@@ -113,11 +113,11 @@ func (s *blocklistSource) Fetch(ctx context.Context, kind string, config map[str
 	}
 
 	var reply protocol.BlocklistFetchResult
-	err = caller.Call(callCtx, protocol.MethodBlocklistFetch, protocol.BlocklistFetchParams{
+	err = s.redactor(pluginID, code, config).call(callCtx, caller, protocol.MethodBlocklistFetch, protocol.BlocklistFetchParams{
 		Source: code,
 		Config: config,
 	}, &reply)
-	if err = s.redactor(pluginID, code, config).error(caller, err); err != nil {
+	if err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return blocklist.Result{}, cosy.WrapErrorWithParams(plugin.ErrBlocklistConfigInvalid, field, message)
 		}

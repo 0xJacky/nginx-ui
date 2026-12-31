@@ -371,7 +371,7 @@ func (s *Supervisor) Stop(ctx context.Context) error {
 	p.grpc.markStopping()
 	shutdownCtx, cancel := context.WithTimeout(ctx, s.shutdownTimeout)
 	if err := p.conn.Call(shutdownCtx, protocol.MethodShutdown, nil, nil); err != nil {
-		s.log.Debugf("[plugin:%s] shutdown request failed: %v", s.cfg.PluginID, err)
+		s.log.Debugf("[plugin:%s] shutdown request failed: %v", s.cfg.PluginID, s.settingsRedactor().error(err))
 	}
 	cancel()
 	_ = p.conn.Notify(context.Background(), protocol.MethodExit, nil)
@@ -395,8 +395,8 @@ func (s *Supervisor) Stop(ctx context.Context) error {
 // for the next start even when the plugin is down.
 func (s *Supervisor) Configure(ctx context.Context, settings map[string]any) error {
 	s.mu.Lock()
-	// The plugin can still speak of the settings it had before.
-	s.redactor = newSettingsRedactor(s.cfg.Manifest, s.cfg.Settings, settings)
+	// The plugin can still speak of any settings it had before.
+	s.redactor = s.redactor.add(newSettingsRedactor(s.cfg.Manifest, settings))
 	s.cfg.Settings = settings
 	p := s.proc
 	running := p != nil && s.state == StateRunning
@@ -722,7 +722,7 @@ func (s *Supervisor) pingLoop(p *process) {
 			return
 		default:
 			failures++
-			s.log.Warnf("[plugin:%s] ping failed (%d/%d): %v", s.cfg.PluginID, failures, s.pingFailures, err)
+			s.log.Warnf("[plugin:%s] ping failed (%d/%d): %v", s.cfg.PluginID, failures, s.pingFailures, s.settingsRedactor().error(err))
 			if failures >= s.pingFailures {
 				p.hung.Store(true)
 				if p.cmd.Process != nil {

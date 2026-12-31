@@ -15,6 +15,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin/grpcbridge"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/connectivity"
 )
@@ -105,6 +106,7 @@ func (s *Supervisor) connectGRPC(ctx context.Context, p *process) {
 	client, err := grpcbridge.Dial(dialCtx, endpoint)
 	if err == nil {
 		if err = client.Call(dialCtx, protocol.MethodPing, nil, nil); err != nil {
+			err = s.settingsRedactor().error(err)
 			_ = client.Close()
 		}
 	}
@@ -200,13 +202,13 @@ type timeoutCaller struct {
 	redactor func() settingsRedactor
 }
 
-// RedactSettings removes the secrets in the settings of the plugin from a
-// message in one of its results. The errors of Call hold none.
-func (c *timeoutCaller) RedactSettings(message string) string {
+// SettingsSecrets returns the secrets in the settings of the plugin, for the
+// messages in its results. The errors of Call hold none.
+func (c *timeoutCaller) SettingsSecrets() redact.Secrets {
 	if c.redactor == nil {
-		return message
+		return redact.Secrets{}
 	}
-	return c.redactor().text(message)
+	return c.redactor().secrets
 }
 
 func (c *timeoutCaller) Call(ctx context.Context, method string, params any, result any) error {
@@ -220,7 +222,7 @@ func (c *timeoutCaller) Call(ctx context.Context, method string, params any, res
 		return ErrCallTimeout
 	}
 	if err != nil && c.redactor != nil {
-		return c.redactor().error(err)
+		return c.redactor().error(err, redact.FromContext(ctx))
 	}
 	return err
 }

@@ -110,12 +110,12 @@ func (s *discoverySource) Resolve(ctx context.Context, kind string, config map[s
 	}
 
 	var reply protocol.DiscoveryResolveResult
-	err = caller.Call(callCtx, protocol.MethodDiscoveryResolve, protocol.DiscoveryResolveParams{
+	err = s.redactor(pluginID, code, config).call(callCtx, caller, protocol.MethodDiscoveryResolve, protocol.DiscoveryResolveParams{
 		Provider: code,
 		Config:   config,
 		Service:  service,
 	}, &reply)
-	if err = s.redactor(pluginID, code, config).error(caller, err); err != nil {
+	if err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return discovery.Result{}, cosy.WrapErrorWithParams(plugin.ErrDiscoveryConfigInvalid, field, message)
 		}

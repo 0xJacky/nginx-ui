@@ -1,6 +1,7 @@
 package capability
 
 import (
+	"context"
 	"regexp"
 	"slices"
 
@@ -66,12 +67,18 @@ func (r redactor) text(caller jsonrpc.Caller, message string) string {
 	if message == "" {
 		return ""
 	}
-	// The errors of a real plugin went through this already, its results did not.
-	if plugin, ok := caller.(interface{ RedactSettings(message string) string }); ok {
-		message = plugin.RedactSettings(message)
+	secrets := r.secrets
+	// A real plugin knows its settings as well.
+	if plugin, ok := caller.(interface{ SettingsSecrets() redact.Secrets }); ok {
+		secrets = redact.Join(secrets, plugin.SettingsSecrets())
 	}
 	message = privateKey.ReplaceAllLiteralString(message, settings.RedactedSensitiveValue)
-	return r.secrets.Text(message, hiddenMessage, maxMessage)
+	return secrets.Text(message, hiddenMessage, maxMessage)
+}
+
+// call runs a method of the plugin. Its error holds no secret.
+func (r redactor) call(ctx context.Context, caller jsonrpc.Caller, method string, params, result any) error {
+	return r.error(caller, caller.Call(redact.WithSecrets(ctx, r.secrets), method, params, result))
 }
 
 // error returns an error the plugin answered with a safe message. Its code

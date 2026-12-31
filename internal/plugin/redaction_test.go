@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/require"
 )
@@ -52,6 +53,8 @@ func TestPluginMessagesHoldNoSecretSettings(t *testing.T) {
 		require.ErrorIs(t, err, ErrRPC)
 		require.EqualError(t, err, "plugin rpc error: "+both)
 		require.Equal(t, both, call().Message)
+		require.Error(t, supervisor.Configure(ctx, map[string]any{"token": "th1rdT0ken"}))
+		require.Equal(t, both+" "+settings.RedactedSensitiveValue, call().Message)
 	})
 }
 
@@ -68,7 +71,14 @@ func TestSettingsRedactorKeepsTheReason(t *testing.T) {
 	proxied := redactor.text("dial http://me:pr0xyPass@proxy.example.com:3128: refused")
 	require.Contains(t, proxied, "proxy.example.com:3128")
 	require.NotContains(t, proxied, "pr0xyPass")
-	require.Nil(t, redactor.error(&protocol.Error{Code: 1, Data: map[string]any{"field": "s3cr3tToken"}}).(*protocol.Error).Data)
+	require.Equal(t, map[string]any{"field": "token"}, redactor.error(&protocol.Error{
+		Code: 1, Data: map[string]any{"field": "token", "value": "s3cr3tToken"},
+	}).(*protocol.Error).Data)
+
+	// A secret of the call can start with one of the settings.
+	more := redact.OfConfig([]redact.Field{{Key: "key", Secret: true}}, map[string]string{"key": "s3cr3tToken-prod"})
+	err := redactor.error(&protocol.Error{Message: "401 for s3cr3tToken-prod"}, more)
+	require.EqualError(t, err, "401 for "+settings.RedactedSensitiveValue)
 	require.ErrorIs(t, redactor.error(ErrCallTimeout), ErrCallTimeout)
 	require.NoError(t, redactor.error(nil))
 }

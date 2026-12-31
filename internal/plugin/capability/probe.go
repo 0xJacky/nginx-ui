@@ -116,14 +116,14 @@ func (s *probeSource) Probe(ctx context.Context, kind string, req sitecheck.Prob
 	defer cancel()
 
 	var result protocol.ProbeCheckResult
-	err = caller.Call(callCtx, protocol.MethodProbeCheck, protocol.ProbeCheckParams{
+	redactor := s.redactor(pluginID, code, req.Config)
+	err = redactor.call(callCtx, caller, protocol.MethodProbeCheck, protocol.ProbeCheckParams{
 		Kind:           code,
 		Target:         req.Target,
 		Config:         req.Config,
 		TimeoutSeconds: timeoutSeconds,
 	}, &result)
-	redactor := s.redactor(pluginID, code, req.Config)
-	if err = redactor.error(caller, err); err != nil {
+	if err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return sitecheck.ProbeOutcome{}, fmt.Errorf("probe field %s is invalid: %s", field, message)
 		}

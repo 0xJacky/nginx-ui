@@ -8,6 +8,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
 )
@@ -142,7 +143,7 @@ func (s *deploySource) Validate(ctx context.Context, kind string, config map[str
 		}
 	}
 
-	err = s.redactor(pluginID, code, config).error(caller, caller.Call(callCtx, protocol.MethodDeployValidate, params, nil))
+	err = s.redactor(pluginID, code, config).call(callCtx, caller, protocol.MethodDeployValidate, params, nil)
 	switch {
 	case err == nil, isUnimplemented(err):
 		return nil
@@ -190,8 +191,9 @@ func (s *deploySource) Push(ctx context.Context, kind string, config map[string]
 	}
 
 	redactor := s.redactor(pluginID, code, config)
+	redactor.secrets = redact.Join(redactor.secrets, redact.OfPrivateKey(cert.PrivateKeyPEM))
 	var result protocol.DeployPushResult
-	if err = redactor.error(caller, caller.Call(callCtx, protocol.MethodDeployPush, params, &result)); err != nil {
+	if err = redactor.call(callCtx, caller, protocol.MethodDeployPush, params, &result); err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return "", cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, field, message)
 		}

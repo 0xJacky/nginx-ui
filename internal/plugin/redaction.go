@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"encoding/json"
+	"maps"
 
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
@@ -18,30 +19,30 @@ type settingsRedactor struct {
 	secrets redact.Secrets
 }
 
-// newSettingsRedactor covers every given version of the settings.
-func newSettingsRedactor(manifest *protocol.Manifest, versions ...map[string]any) settingsRedactor {
+func newSettingsRedactor(manifest *protocol.Manifest, settings map[string]any) settingsRedactor {
 	var fields []redact.Field
 	if manifest != nil {
 		for _, field := range schemaFields(manifest.SettingsSchema) {
 			fields = append(fields, redact.Field{Key: field.Key, Secret: field.Type == settingsTypeSecret})
 		}
 	}
-	var secrets redact.Secrets
-	for _, settings := range versions {
-		values := make(map[string]string, len(settings))
-		for key, value := range settings {
-			switch value := value.(type) {
-			case string:
-				values[key] = value
-			case []any, []string, map[string]any:
-				if encoded, err := json.Marshal(value); err == nil {
-					values[key] = string(encoded)
-				}
+	values := make(map[string]string, len(settings))
+	for key, value := range settings {
+		switch value := value.(type) {
+		case string:
+			values[key] = value
+		case []any, []string, map[string]any:
+			if encoded, err := json.Marshal(value); err == nil {
+				values[key] = string(encoded)
 			}
 		}
-		secrets = redact.Join(secrets, redact.OfConfig(fields, values))
 	}
-	return settingsRedactor{secrets: secrets}
+	return settingsRedactor{secrets: redact.OfConfig(fields, values)}
+}
+
+// add covers another version of the settings as well.
+func (r settingsRedactor) add(other settingsRedactor) settingsRedactor {
+	return settingsRedactor{secrets: redact.Join(r.secrets, other.secrets)}
 }
 
 func (r settingsRedactor) text(message string) string {
@@ -49,16 +50,26 @@ func (r settingsRedactor) text(message string) string {
 }
 
 // error returns an error of the plugin with a safe message. Its code stays, and
-// so does any error of the host.
-func (r settingsRedactor) error(err error) error {
+// so does any error of the host. more are the secrets of the call itself.
+func (r settingsRedactor) error(err error, more ...redact.Secrets) error {
 	perr, ok := jsonrpc.AsProtocolError(err)
 	if !ok {
 		return err
 	}
 	safe := *perr
-	safe.Message = r.text(perr.Message)
-	if encoded, encodeErr := json.Marshal(perr.Data); encodeErr != nil || r.text(string(encoded)) != string(encoded) {
+	safe.Message = redact.Join(append(more, r.secrets)...).Cut(perr.Message, hiddenMessage)
+	if data, isMap := perr.Data.(map[string]any); isMap {
+		// The name of the field stays when it is not in question itself.
+		data = maps.Clone(data)
+		maps.DeleteFunc(data, func(_ string, value any) bool { return !r.isClean(value) })
+		safe.Data = data
+	} else if !r.isClean(perr.Data) {
 		safe.Data = nil
 	}
 	return &safe
+}
+
+func (r settingsRedactor) isClean(data any) bool {
+	encoded, err := json.Marshal(data)
+	return err == nil && r.text(string(encoded)) == string(encoded)
 }

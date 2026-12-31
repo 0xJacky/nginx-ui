@@ -189,7 +189,7 @@ func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, redact
 	defer cancel()
 
 	var result protocol.DNS01OptionsResult
-	err := caller.Call(callCtx, protocol.MethodDNS01Options, protocol.DNS01OptionsParams{
+	err := redactor.call(callCtx, caller, protocol.MethodDNS01Options, protocol.DNS01OptionsParams{
 		Provider: code,
 		Config:   config,
 		Options:  options,
@@ -199,7 +199,7 @@ func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, redact
 			legolog.Warn("dns01: the plugin did not report its propagation timings",
 				slog.String("plugin", pluginID),
 				slog.String("provider", code),
-				slog.String("error", redactor.error(caller, err).Error()))
+				slog.String("error", err.Error()))
 		}
 		return timings
 	}
@@ -268,7 +268,7 @@ func (p *challengeProvider) solve(ctx context.Context, method, domain, token, ke
 	callCtx, cancel := context.WithTimeout(ctx, p.callTimeout())
 	defer cancel()
 
-	err := p.caller.Call(callCtx, method, protocol.DNS01ChallengeParams{
+	err := p.redactor.call(callCtx, p.caller, method, protocol.DNS01ChallengeParams{
 		Provider:      p.code,
 		Config:        p.config,
 		Options:       p.options,
@@ -280,7 +280,7 @@ func (p *challengeProvider) solve(ctx context.Context, method, domain, token, ke
 		KeyAuth:       keyAuth,
 	}, nil)
 	if err != nil {
-		return plugin.WrapRPCError(p.redactor.error(p.caller, err))
+		return plugin.WrapRPCError(err)
 	}
 	return nil
 }
@@ -350,14 +350,14 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 	}
 
 	if !p.ownerCannotCheck.Load() {
-		result, err := callCheck(ctx, p.caller, params)
+		result, err := p.callCheck(ctx, p.caller, params)
 		switch {
 		case err == nil:
 			return p.reportCheck(p.caller, result), true, nil
 		case isUnimplemented(err):
 			p.ownerCannotCheck.Store(true)
 		default:
-			return false, true, plugin.WrapRPCError(p.redactor.error(p.caller, err))
+			return false, true, plugin.WrapRPCError(err)
 		}
 	}
 
@@ -379,7 +379,7 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 		return false, false, nil
 	}
 
-	result, err := callCheck(ctx, caller, params)
+	result, err := p.callCheck(ctx, caller, params)
 	switch {
 	case err == nil:
 		return p.reportCheck(caller, result), true, nil
@@ -387,16 +387,16 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 		p.officialCannotCheck.Store(true)
 		return false, false, nil
 	default:
-		return false, true, plugin.WrapRPCError(p.redactor.error(caller, err))
+		return false, true, plugin.WrapRPCError(err)
 	}
 }
 
-func callCheck(ctx context.Context, caller jsonrpc.Caller, params protocol.DNS01CheckParams) (protocol.DNS01CheckResult, error) {
+func (p *challengeProvider) callCheck(ctx context.Context, caller jsonrpc.Caller, params protocol.DNS01CheckParams) (protocol.DNS01CheckResult, error) {
 	callCtx, cancel := context.WithTimeout(ctx, dns01MetadataTimeout)
 	defer cancel()
 
 	var result protocol.DNS01CheckResult
-	if err := caller.Call(callCtx, protocol.MethodDNS01Check, params, &result); err != nil {
+	if err := p.redactor.call(callCtx, caller, protocol.MethodDNS01Check, params, &result); err != nil {
 		return protocol.DNS01CheckResult{}, err
 	}
 	return result, nil

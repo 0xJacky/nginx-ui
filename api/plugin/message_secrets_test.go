@@ -87,7 +87,7 @@ func (leakHost) Call(_ context.Context, method string, params, _ any) error {
 	case protocol.MethodDeployPush:
 		push := params.(protocol.DeployPushParams)
 		return &protocol.Error{Code: protocol.CodeInternalError,
-			Message: "401 for " + push.Config["token"] + ", sent " + push.Certificate.PrivateKeyPEM}
+			Message: "401 for " + push.Config["token"] + ", sent " + push.Certificate.PrivateKeyPEM + strings.Split(push.Certificate.PrivateKeyPEM, "\n")[1]}
 	}
 	return &protocol.Error{Code: protocol.CodeInternalError, Message: "401 for " + leakSecret}
 }
