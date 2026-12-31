@@ -308,8 +308,10 @@ func TestLarkWebhookNotifier(t *testing.T) {
 	assert.Empty(t, string(output))
 }
 
-func TestEmailFailureKeepsCredentialsOutOfTheLog(t *testing.T) {
-	const username, password = "mailer-login", "sm tp+pa&ss/word"
+// startRefusingSMTPServer starts a server that refuses one login and repeats its
+// credentials. It returns the address.
+func startRefusingSMTPServer(t *testing.T, username, password string) string {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = listener.Close() })
@@ -335,8 +337,13 @@ func TestEmailFailureKeepsCredentialsOutOfTheLog(t *testing.T) {
 			}
 		}
 	}()
+	return listener.Addr().String()
+}
 
-	host, port, err := net.SplitHostPort(listener.Addr().String())
+func TestEmailFailureKeepsCredentialsOutOfTheLog(t *testing.T) {
+	const username, password = "mailer-login", "sm tp+pa&ss/word"
+	address := startRefusingSMTPServer(t, username, password)
+	host, port, err := net.SplitHostPort(address)
 	require.NoError(t, err)
 	recorder := recordLog(t)
 	testMessage().sendToChannel(context.Background(), testRecord(6, "email", "Mail", map[string]string{
@@ -482,6 +489,10 @@ func TestFailureReason(t *testing.T) {
 		"email address as user name": {
 			"email", map[string]string{"host": "smtp.example.com", "username": "me@example.com", "password": "hunter22"},
 			"dial tcp: lookup smtp.example.com: i/o timeout", "dial tcp: lookup smtp.example.com: i/o timeout",
+		},
+		"email address of a receiver": {
+			"lark_custom", map[string]string{"domain": "https://lark.example.com", "email": "someone@example.com"},
+			"dial tcp: lookup lark.example.com: no such host, someone@example.com", "dial tcp: lookup lark.example.com: no such host, " + redacted,
 		},
 		"secret like an HTML entity": {
 			"gotify", map[string]string{"token": "rock&regret"}, `{"token":"rock\u0026regret"}`, hiddenFailureReason,

@@ -208,7 +208,7 @@ func (validator *configIncludeValidator) validateContent(path string, content []
 		opts.skipDataContent = true
 	}
 
-	var found []RestrictedDirective
+	var found []RestrictedStatement
 	if validator.opts.found != nil {
 		opts.found = &found
 	}
@@ -229,6 +229,11 @@ func (validator *configIncludeValidator) validateContent(path string, content []
 	if validator.opts.found != nil {
 		for index := range found {
 			found[index].File = name
+			// As in includedRejection, a path is named only for the edited
+			// file.
+			if depth > 0 {
+				found[index].Path = ""
+			}
 		}
 		*validator.opts.found = append(*validator.opts.found, found...)
 	}

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -128,6 +129,63 @@ func TestEditConfigAllowsRestrictedDirectivesAfterTwoFactorOptIn(t *testing.T) {
 	}
 }
 
+func restrictedStatement(directive, file string, reason internalconfig.RestrictionReason, path string) internalconfig.RestrictedStatement {
+	return internalconfig.RestrictedStatement{
+		RestrictedDirective: internalconfig.RestrictedDirective{Directive: directive, File: file},
+		Reason:              reason,
+		Path:                path,
+	}
+}
+
+// restrictedStatementsJSON is the third parameter of the confirmation, which
+// tells the dialog why each statement is restricted.
+func restrictedStatementsJSON(t *testing.T, statements ...internalconfig.RestrictedStatement) string {
+	t.Helper()
+	details, err := json.Marshal(statements)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(details)
+}
+
+// The confirmation lists every restricted statement with its reason and the
+// path that causes it. The first two parameters stay as an older frontend
+// reads them: each directive once per file.
+func TestConfirmationExplainsEveryRestrictedStatement(t *testing.T) {
+	confDir, auth := setupConfigSecurityTest(t)
+	router := newConfigMutationRouter()
+	path := filepath.Join(confDir, "app.conf")
+	included := filepath.Join(confDir, "conf.d", "logs.conf")
+	if err := os.MkdirAll(filepath.Dir(included), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(included, []byte("error_log /etc/cron.d/private-name;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	content := "access_log /etc/cron.d/a,b;\naccess_log /etc/cron.d/c;\naccess_log /etc/cron.d/c;\n" +
+		"include " + included + ";\njs_import main from main.js;\n"
+
+	for _, tc := range []struct {
+		want    error
+		headers map[string]string
+	}{
+		{internalconfig.ErrConfigRestrictedDirectiveConfirmRequired, otpSecureSessionHeaders(auth)},
+		{internalconfig.ErrConfigRestrictedDirectiveNeedsTwoFactor, map[string]string{"Authorization": auth.plainToken}},
+	} {
+		scope, code := mustCosyErrorMeta(t, tc.want)
+		recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{"name": "app.conf", "content": content}, tc.headers)
+		assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code,
+			"js_import, access_log, error_log", path+", "+included,
+			restrictedStatementsJSON(t,
+				restrictedStatement("js_import", path, internalconfig.RestrictionCode, ""),
+				restrictedStatement("access_log", path, internalconfig.RestrictionLogPath, "/etc/cron.d/a,b"),
+				restrictedStatement("access_log", path, internalconfig.RestrictionLogPath, "/etc/cron.d/c"),
+				restrictedStatement("error_log", included, internalconfig.RestrictionLogPath, ""),
+			))
+		assertConfigAbsent(t, path)
+	}
+}
+
 // Without the opt-in the same administrator is asked to confirm, with the
 // directives and the file the UI shows in the dialog.
 func TestAddConfigAsksForConfirmationWithoutTheOptIn(t *testing.T) {
@@ -141,7 +199,8 @@ func TestAddConfigAsksForConfirmationWithoutTheOptIn(t *testing.T) {
 	}, otpSecureSessionHeaders(auth))
 
 	path := filepath.Join(confDir, "app.conf")
-	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "js_import", path)
+	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "js_import", path,
+		restrictedStatementsJSON(t, restrictedStatement("js_import", path, internalconfig.RestrictionCode, "")))
 	assertConfigAbsent(t, path)
 }
 
@@ -161,7 +220,8 @@ func TestAddConfigRefusesTheOptInWithoutASecondFactor(t *testing.T) {
 	})
 
 	path := filepath.Join(confDir, "app.conf")
-	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "js_import", path)
+	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, "js_import", path,
+		restrictedStatementsJSON(t, restrictedStatement("js_import", path, internalconfig.RestrictionCode, "")))
 	assertConfigAbsent(t, path)
 }
 

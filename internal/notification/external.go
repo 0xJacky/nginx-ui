@@ -162,6 +162,8 @@ func (n *ExternalMessage) SendWithConfig(notifyType, language string, config map
 }
 
 // SendWithConfigContext sends a message with direct configuration parameters and a caller-owned context.
+// The error can repeat a credential of the configuration, so it must not be logged or shown.
+// SendTestMessageContext returns one that can.
 func (n *ExternalMessage) SendWithConfigContext(
 	ctx context.Context,
 	notifyType, language string,
@@ -174,12 +176,7 @@ func (n *ExternalMessage) SendWithConfigContext(
 		Config:   config,
 	}
 
-	notifier, err := externalNotifierHandler(externalNotify)
-	if err != nil {
-		return err
-	}
-
-	return notifier(ctx, externalNotify, n)
+	return n.callNotifier(ctx, externalNotify)
 }
 
 func (n *ExternalMessage) GetType() string {

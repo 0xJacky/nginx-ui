@@ -89,7 +89,7 @@ Nginx UI 会写入文件，测试整个 Nginx 配置并重载 Nginx。如果测�
 要保存这样的文件：
 
 1. 为您的账户启用[两步验证](./mfa)。未启用时，Nginx UI 会拒绝保存，并提供 **前往设置** 按钮。
-2. 点击 **保存**。**应用受限的 nginx 指令？** 对话框会列出这些指令以及包含它们的文件。
+2. 点击 **保存**。**应用受限的 nginx 指令？** 对话框会列出这些指令以及包含它们的文件，并说明每条指令受限的原因。如果原因是所保存文件中的路径，还会显示该路径。改用允许的路径就不需要确认。
 3. 确认这些指令由您编写，或者来源可信，然后点击 **仍然应用**。
 
 ::: warning 注意
@@ -111,7 +111,7 @@ access_log /var/log/nginx/example.com/access.log;
 - Nginx 配置目录受保护，例如 `/etc/nginx/logs/site.log`。当 Nginx 的 prefix 是 `/etc/nginx` 时，`logs/site.log` 这样的相对路径也会落在该目录中。`LogDirWhiteList` 不会改变这一点。
 - 如果日志目录在其他位置，例如 `/data/logs`，管理员可以把它加入 [`LogDirWhiteList`](./config-nginx#logdirwhitelist)。
 
-在编辑器中，管理员看到的是上文所述的确认对话框，而不是关于路径的消息。
+在编辑器中，管理员看到的是上文所述的确认对话框（其中会写明路径），而不是错误消息。对于被引用的文件，对话框只写明指令和文件。
 
 ## 故障排查 {#troubleshooting}
 

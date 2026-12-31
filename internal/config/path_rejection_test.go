@@ -200,3 +200,99 @@ func TestDirectiveRejectionStaysAboutTheDirective(t *testing.T) {
 	requirePathRejection(t, ValidateConfigFile(nginxConf, "load_module "+layout.modulesDir+"/ngx_http_js_module.so;\n"), ErrConfigDirectiveNotAllowed,
 		[]string{"load_module"}, RestrictedDirective{Directive: "load_module", File: nginxConf})
 }
+
+// requireRestrictedStatement checks what the confirmation of the only
+// restricted statement in content is told.
+func requireRestrictedStatement(t *testing.T, path, content string, want RestrictedStatement) {
+	t.Helper()
+	found, complete := FindRestrictedStatements(path, content)
+	if !complete || !slices.Equal(found, []RestrictedStatement{want}) {
+		t.Fatalf("FindRestrictedStatements = %+v (complete=%v), want %+v", found, complete, want)
+	}
+}
+
+// The confirmation learns why a statement is restricted: with the path that
+// causes it in the edited file, and without it in an included file.
+func TestRestrictedStatementsTellTheReason(t *testing.T) {
+	forEachTargetView(t, func(t *testing.T) {
+		confDir := useDataValidationRoot(t)
+		layout := useNginxModulesLayout(t)
+		nginxConf := filepath.Join(confDir, "nginx.conf")
+		included := filepath.Join(confDir, "conf.d", "reasons.conf")
+
+		type reasonCase struct {
+			directive string
+			statement string
+			reason    RestrictionReason
+			path      string
+		}
+		cases := []reasonCase{
+			{"js_import", "js_import main from main.js;", RestrictionCode, ""},
+			{"perl_modules", "perl_modules /var/log/nginx;", RestrictionCode, ""},
+			{"init_by_lua_file", "init_by_lua_file /var/log/nginx/init.lua;", RestrictionCode, ""},
+			{"exec", "exec /usr/bin/true;", RestrictionCode, ""},
+			{"ssl_engine", "ssl_engine pkcs11;", RestrictionCode, ""},
+			{"master_process", "master_process off;", RestrictionPrivileges, ""},
+			{"user", "user nginx docker;", RestrictionPrivileges, ""},
+			{"proxy_pass", "proxy_pass http://unix:/var/run/docker.sock:/private-name;", RestrictionContainerSocket, ""},
+		}
+		for _, tc := range pathRejectionCases(confDir) {
+			reason := RestrictionWritePath
+			switch tc.want {
+			case ErrConfigIncludePathNotTrusted:
+				reason = RestrictionIncludePath
+			case ErrConfigModulePathNotTrusted:
+				reason = RestrictionModulePath
+			default:
+				if tc.wantIncluded == ErrIncludedLogPathNotAllowed {
+					reason = RestrictionLogPath
+				}
+			}
+			cases = append(cases, reasonCase{tc.directive, tc.text(), reason, tc.path})
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.statement, func(t *testing.T) {
+				want := RestrictedStatement{RestrictedDirective: RestrictedDirective{Directive: tc.directive, File: nginxConf}, Reason: tc.reason, Path: tc.path}
+				requireRestrictedStatement(t, nginxConf, tc.statement+"\n", want)
+
+				writeIncludeTestFile(t, included, tc.statement+"\n")
+				want.File, want.Path = included, ""
+				requireRestrictedStatement(t, nginxConf, "include conf.d/reasons.conf;\n", want)
+			})
+		}
+
+		// The njs module needs the step-up even where it is installed.
+		requireRestrictedStatement(t, nginxConf, "load_module "+layout.modulesDir+"/ngx_http_js_module.so;\n",
+			RestrictedStatement{RestrictedDirective: RestrictedDirective{Directive: "load_module", File: nginxConf}, Reason: RestrictionCode})
+	})
+}
+
+// Every path and every reason of a directive is reported, while the list of
+// directives names it once per file.
+func TestRestrictedStatementsListEveryPathAndReason(t *testing.T) {
+	confDir := useDataValidationRoot(t)
+	useNginxModulesLayout(t)
+	nginxConf := filepath.Join(confDir, "nginx.conf")
+	content := "load_module /data/ngx_http_js_module.so;\naccess_log /data/a.log;\naccess_log /data/b.log;\naccess_log /data/a.log;\n" +
+		"keyval_zone zone=a:1m state=/data/a.keyval state=/data/b.keyval;\n"
+
+	statement := func(directive string, reason RestrictionReason, path string) RestrictedStatement {
+		return RestrictedStatement{RestrictedDirective: RestrictedDirective{Directive: directive, File: nginxConf}, Reason: reason, Path: path}
+	}
+	want := []RestrictedStatement{
+		statement("load_module", RestrictionCode, ""),
+		statement("load_module", RestrictionModulePath, "/data/ngx_http_js_module.so"),
+		statement("access_log", RestrictionLogPath, "/data/a.log"),
+		statement("access_log", RestrictionLogPath, "/data/b.log"),
+		statement("keyval_zone", RestrictionWritePath, "/data/a.keyval"),
+		statement("keyval_zone", RestrictionWritePath, "/data/b.keyval"),
+	}
+	if found, complete := FindRestrictedStatements(nginxConf, content); !complete || !slices.Equal(found, want) {
+		t.Fatalf("FindRestrictedStatements = %+v (complete=%v), want %+v", found, complete, want)
+	}
+	directives := []RestrictedDirective{{Directive: "load_module", File: nginxConf}, {Directive: "access_log", File: nginxConf}, {Directive: "keyval_zone", File: nginxConf}}
+	if found, complete := FindRestrictedDirectives(nginxConf, content); !complete || !slices.Equal(found, directives) {
+		t.Fatalf("FindRestrictedDirectives = %v (complete=%v), want %v", found, complete, directives)
+	}
+}

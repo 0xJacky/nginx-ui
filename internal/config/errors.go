@@ -13,8 +13,9 @@ var (
 	ErrConfigIncludeGlobUnsupported = e.New(40020, "include pattern uses glob syntax that cannot be validated: {0}")
 	ErrIncludedDirectiveNotAllowed  = e.New(40021, "included file {0} contains restricted nginx directive: {1}")
 	// ErrConfigRestrictedDirectiveConfirmRequired asks an interactive
-	// administrator to confirm a save that loads code into the Nginx worker.
-	// The request repeats with allow_restricted_directives set to apply it.
+	// administrator to confirm a save with restricted directives. The request
+	// repeats with allow_restricted_directives set to apply it. Besides {0} and
+	// {1}, this error and the next one carry the []RestrictedStatement as JSON.
 	ErrConfigRestrictedDirectiveConfirmRequired = e.New(40022, "restricted nginx directives need confirmation: {0} in {1}")
 	// ErrConfigRestrictedDirectiveNeedsTwoFactor is returned when the account
 	// has no second factor to step up with, so there is nothing to confirm.
