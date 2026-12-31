@@ -1,6 +1,7 @@
 package nginx
 
 import (
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -355,20 +356,22 @@ func GetCompiledAccessLogPath() string {
 		return ""
 	}
 
-	path := ExtractConfigureArg(out, "--http-log-path")
-	if path == "" {
-		path = "logs/access.log"
+	log := ExtractConfigureArg(out, "--http-log-path")
+	if log == "" {
+		log = "logs/access.log"
 	}
-	// Nginx UI on Windows can manage nginx on a POSIX host, whose paths are
-	// absolute there only.
-	if strings.HasPrefix(path, "/") && targetGOOS() != "windows" {
-		return path
+	// Nginx UI on Windows can manage nginx on a POSIX host, so the target
+	// decides how its paths are read.
+	if targetGOOS() != "windows" {
+		if !path.IsAbs(log) {
+			log = path.Join(GetPrefix(), log)
+		}
+		return path.Clean(log)
 	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(GetPrefix(), path)
+	if !filepath.IsAbs(log) {
+		log = filepath.Join(GetPrefix(), log)
 	}
-
-	return filepath.Clean(path)
+	return filepath.Clean(log)
 }
 
 // GetModulesPath returns the path of the nginx modules
