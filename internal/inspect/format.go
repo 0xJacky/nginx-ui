@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 )
 
 // Format names and the syslog tag. A tag may only hold letters, digits and
@@ -16,7 +18,7 @@ import (
 const (
 	HTTPFormatName   = "nginx_ui_inspect"
 	StreamFormatName = "nginx_ui_inspect_stream"
-	SyslogTag        = "nginx_ui_inspect"
+	SyslogTag        = inherit.SyslogTag
 	// FormatVersion is the "v" every line carries. It changes when a field
 	// changes its meaning.
 	FormatVersion = 1

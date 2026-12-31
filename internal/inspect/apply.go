@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/inspect/inherit"
 	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
 )
 
@@ -18,7 +19,7 @@ const (
 	// log alone would stop the logging it had.
 	// What follows markerCopy is that directive, so that one a person
 	// changed or put there instead stays.
-	markerCopy = "# nginx-ui inspect: inherited, removed with inspection: "
+	markerCopy = inherit.CopyMarker
 	// markerInherited is what earlier builds wrote.
 	markerInherited = "# nginx-ui inspect: inherited access_log, removed with inspection"
 	// markerOff precedes an inspection log that replaced "access_log off",
@@ -42,13 +43,6 @@ var ErrOffWithLogs = errors.New("inspect: a server has \"access_log off\" next t
 // end there.
 var ErrLogLineBreak = errors.New("inspect: the access_log a server inherits from nginx.conf contains a line break: write it on one line first")
 
-// isInspectLog reports whether st is an access_log that sends to inspection.
-func isInspectLog(st *textedit.Statement) bool {
-	return st.Name == "access_log" && len(st.Args) > 0 &&
-		strings.HasPrefix(st.Args[0], "syslog:") &&
-		strings.Contains(st.Args[0], "tag="+SyslogTag)
-}
-
 // inspectTargets lists where the inspection logs of a site or stream file send
 // to.
 func inspectTargets(content string) []string {
@@ -59,7 +53,7 @@ func inspectTargets(content string) []string {
 	var targets []string
 	for _, server := range textedit.ServerBlocks(roots) {
 		for _, st := range server.Children {
-			if isInspectLog(st) {
+			if inherit.IsInspectLog(st) {
 				targets = append(targets, st.Args[0])
 			}
 		}
@@ -82,7 +76,7 @@ func retarget(content string, from []string, target string) (string, bool, error
 		children := server.Children
 		for _, st := range slices.Backward(children) {
 
-			if !isInspectLog(st) || !slices.Contains(from, st.Args[0]) {
+			if !inherit.IsInspectLog(st) || !slices.Contains(from, st.Args[0]) {
 				continue
 			}
 			args := append([]string{target}, st.RawArgs[1:]...)
@@ -137,7 +131,7 @@ func Inspected(content string) (all, any bool, err error) {
 	for _, server := range servers {
 		found := false
 		for _, st := range server.Children {
-			if isInspectLog(st) {
+			if inherit.IsInspectLog(st) {
 				found = true
 			}
 		}
@@ -183,7 +177,7 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 				continue
 			}
 			switch {
-			case isInspectLog(st):
+			case inherit.IsInspectLog(st):
 				inspected = true
 			case len(st.Args) == 1 && st.Args[0] == "off":
 				off = st
@@ -237,7 +231,7 @@ func removeReplacedOff(content string) (string, error) {
 	for _, server := range textedit.ServerBlocks(roots) {
 		for i, st := range server.Children {
 			if i > 0 && st.Name == "access_log" && len(st.Args) == 1 && st.Args[0] == "off" &&
-				isInspectLog(server.Children[i-1]) && hasMarker(server.Children[i-1], markerOff) {
+				inherit.IsInspectLog(server.Children[i-1]) && hasMarker(server.Children[i-1], markerOff) {
 				spans = append(spans, textedit.Span{Start: st.Start, End: st.End})
 			}
 		}
@@ -291,7 +285,7 @@ func removeFromServer(content string, server *textedit.Statement) string {
 	})
 	gone := map[*textedit.Statement]bool{}
 	for _, st := range logs {
-		gone[st] = isInspectLog(st)
+		gone[st] = inherit.IsInspectLog(st)
 	}
 	var removed []textedit.Span
 	var offs []textedit.Span
@@ -329,7 +323,7 @@ func removeFromServer(content string, server *textedit.Statement) string {
 			original = "access_log off;"
 		}
 		span := marker
-		if log := logBelow(content, marker, logs); log != nil && isInspectLog(log) &&
+		if log := logBelow(content, marker, logs); log != nil && inherit.IsInspectLog(log) &&
 			directlyBelow(content, marker, log) {
 			// Up to the end of the log, so that what follows it on its line
 			// follows the directive again.
