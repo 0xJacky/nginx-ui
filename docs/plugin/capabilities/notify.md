@@ -125,3 +125,7 @@ Answer `-32003` with `data.field` for the first missing or malformed field
 and `{}` otherwise. Nginx UI calls it when a channel is created or changed
 and does not save a configuration it rejects. A plugin without this method
 answers `-32002`, which counts as no objection.
+
+The message is shown to the user and written to the log. Nginx UI removes the
+values of the configuration and shortens every URL to its host, so name the
+field and the mistake instead of quoting the value or linking to a page.

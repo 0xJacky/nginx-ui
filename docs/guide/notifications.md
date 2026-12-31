@@ -23,7 +23,7 @@ To delete one, use the delete button in its row. **Clear** deletes all of them. 
 2. Choose the **Type** and enter a **Description**. The description helps you tell channels apart when you select them for a site.
 3. Choose the **Language** of the messages.
 4. Fill in the fields of the type, see [Channel types](#channel-types).
-5. Choose **Send test message**. If nothing arrives, check the fields. The reason is in the [log of Nginx UI](./troubleshooting#find-the-logs). For a failed connection, it usually names the host of the service. Tokens, passwords and the paths of addresses are removed.
+5. Choose **Send test message**. If nothing arrives, check the fields. The reason is in the [log of Nginx UI](./troubleshooting#find-the-logs). For a failed connection, it usually names the host of the service. Tokens, passwords and the paths of addresses are removed. The same applies when a plugin refuses the settings while you save them.
 6. Under **Level**, choose what the channel receives.
 7. Turn on **Enabled** and save.
 
@@ -40,7 +40,7 @@ A new channel receives all levels. Clear those you do not need under **Level**, 
 | Type | Required | Optional |
 |---|---|---|
 | **Bark** | **Device Key** | **Server URL** for a server of your own |
-| **Dingding** | **Access Token** | **Secret** |
+| **Dingding** | **Access Token** | **Secret**, see [Dingding](#dingding) |
 | **Email** | **Host**, **Port**, **From**, **To** | See [Email](#email) |
 | **Gotify** | **URL**, **Token** | **Priority** |
 | **Lark** | **Webhook URL** | |
@@ -53,6 +53,15 @@ A new channel receives all levels. Clear those you do not need under **Level**, 
 | **WeCom** | **Webhook URL** | |
 
 There is no built-in type for a webhook of your own. [Plugins](./plugins) can add more types, which appear in the same list. To write one, see [Notification plugins](/plugin/capabilities/notify).
+
+### Dingding
+
+DingTalk accepts messages for a custom robot only if they pass its security settings:
+
+- **Signature**: enter the secret that starts with `SEC` as **Secret**.
+- **Custom keywords** or **IP address** without a signature: leave **Secret** empty. With keywords, DingTalk refuses every message that contains none of them, so choose words that occur in all messages you want to receive. With IP addresses, add the public address of the server.
+
+A signature is the simplest choice, because it does not depend on the text or the address. If a message is refused, the reason of DingTalk is in the log.
 
 ### Email
 

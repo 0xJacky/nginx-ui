@@ -163,8 +163,12 @@ func TestSuccessfulExternalNotificationLogsNothing(t *testing.T) {
 	assert.Empty(t, recorder.list())
 }
 
-// The DingTalk library panics without a secret, which the form calls optional.
-func TestDingdingWithoutSecretDoesNotEndTheProcess(t *testing.T) {
+// A message is sent in the background, where a panic of a library would end the
+// process.
+func TestPanicInTheBackgroundDoesNotEndTheProcess(t *testing.T) {
+	replaceNotifier(t, "dingding", func(context.Context, *model.ExternalNotify, *ExternalMessage) error {
+		panic("no token")
+	})
 	recorder := recordLog(t)
 	testMessage().send([]*model.ExternalNotify{
 		testRecord(5, "dingding", "", map[string]string{"access_token": "ding-access-token"}),

@@ -88,8 +88,9 @@ func describeChannel(record *model.ExternalNotify) string {
 
 // failureReason returns the text of a delivery error without the credentials
 // of the record. Errors of HTTP clients quote the URL of the request, and
-// services repeat what they were sent.
-func failureReason(record *model.ExternalNotify, err error) (reason string) {
+// services repeat what they were sent. The credentials of the earlier records
+// are removed as well.
+func failureReason(record *model.ExternalNotify, err error, earlier ...*model.ExternalNotify) (reason string) {
 	defer func() {
 		// The error comes from any library or plugin, and so does its Error method.
 		if recover() != nil {
@@ -104,7 +105,7 @@ func failureReason(record *model.ExternalNotify, err error) (reason string) {
 		// Nor does the name of a field with a fixed text.
 		return err.Error()
 	}
-	return redactFailure(record, err.Error(), hiddenFailureReason)
+	return redactFailure(record, err.Error(), hiddenFailureReason, earlier...)
 }
 
 // redactedError is an error whose text went through redactFailure. The error it
@@ -118,11 +119,12 @@ type redactedError struct {
 func (e *redactedError) Error() string { return e.text }
 func (e *redactedError) Unwrap() error { return e.shown }
 
-// testFailure returns the error of a test message without the credentials of
-// the record. It is written to the log and shown to the user. Of an error with a
+// testFailure returns the error of a test message, or of a configuration that a
+// source rejects, without the credentials of the record and of the earlier
+// records. It is written to the log and shown to the user. Of an error with a
 // code, the API shows the message and the parameters, so these are redacted one
 // by one.
-func testFailure(record *model.ExternalNotify, err error) (safe error) {
+func testFailure(record *model.ExternalNotify, err error, earlier ...*model.ExternalNotify) (safe error) {
 	defer func() {
 		// The error comes from any library or plugin, and so do its methods.
 		if recover() != nil {
@@ -138,30 +140,40 @@ func testFailure(record *model.ExternalNotify, err error) (safe error) {
 	}
 	coded, ok := errors.AsType[*cosy.Error](err)
 	if !ok {
-		return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason)}
+		return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason, earlier...)}
 	}
 
 	shown := *coded
 	if shown.Scope != errorScope {
 		// The messages of this package are fixed texts.
-		shown.Message = redactFailure(record, shown.Message, hiddenTestReason)
+		shown.Message = redactFailure(record, shown.Message, hiddenTestReason, earlier...)
 	}
 	shown.Params = slices.Clone(coded.Params)
 	for i, param := range shown.Params {
 		// The name of a field of the form is no credential, nor is a fixed text.
-		if _, isField := record.Config[param]; param != "" && !isField && !slices.Contains(fieldHints, param) {
-			shown.Params[i] = redactFailure(record, param, hiddenTestReason)
+		if param != "" && !isFieldName(record, param) && !slices.Contains(fieldHints, param) {
+			shown.Params[i] = redactFailure(record, param, hiddenTestReason, earlier...)
 		}
 	}
 	if err.Error() == coded.Error() {
 		return &shown
 	}
-	return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason), shown: &shown}
+	return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason, earlier...), shown: &shown}
 }
 
-// redactFailure removes the credentials of a record from a text. It returns
-// hidden when one is left in any encoding, or when anything goes wrong.
-func redactFailure(record *model.ExternalNotify, text, hidden string) (redacted string) {
+// isFieldName reports whether a text is the name of a field of the record or of
+// the form its source declares. The configuration lacks a field left empty.
+func isFieldName(record *model.ExternalNotify, text string) bool {
+	if _, ok := record.Config[text]; ok {
+		return true
+	}
+	return slices.ContainsFunc(sourceFields(record.Type), func(field ExternalNotifierField) bool { return field.Key == text })
+}
+
+// redactFailure removes the credentials of a record, and of the earlier records,
+// from a text. It returns hidden when one is left in any encoding, or when
+// anything goes wrong.
+func redactFailure(record *model.ExternalNotify, text, hidden string, earlier ...*model.ExternalNotify) (redacted string) {
 	defer func() {
 		// A plugin source is asked for its fields.
 		if recover() != nil {
@@ -172,6 +184,11 @@ func redactFailure(record *model.ExternalNotify, text, hidden string) (redacted 
 		return hidden
 	}
 	secrets, addresses := notifierSecrets(record)
+	for _, other := range earlier {
+		otherSecrets, otherAddresses := notifierSecrets(other)
+		secrets = append(secrets, otherSecrets...)
+		addresses = append(addresses, otherAddresses...)
+	}
 
 	// The secrets go first and are all looked up in the original text. Any other
 	// change could cut one in two, and the rest would not be recognized.

@@ -110,6 +110,13 @@ function isSensitiveConfigKey(key: string): boolean {
   return sensitiveConfigKeysByType[type]?.has(key) ?? false
 }
 
+function configHint(key: string): string | undefined {
+  if (props.type?.toLowerCase() === 'dingding' && key === 'secret')
+    return $gettext('Enter it if the robot uses a signature. Otherwise leave it empty: the robot must then accept the messages by keyword or IP address.')
+
+  return undefined
+}
+
 function resolveSensitiveConfigValue(key: string) {
   return async () => modelValue.value[key] ?? ''
 }
@@ -344,6 +351,7 @@ async function handleSendTestMessage() {
       v-for="item in singleLineConfigItems"
       :key="item.key"
       :label="$gettext(item.label)"
+      :extra="configHint(item.key)"
     >
       <SensitiveInput
         v-if="isSensitiveConfigKey(item.key)"

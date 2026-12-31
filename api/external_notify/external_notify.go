@@ -96,9 +96,15 @@ func validateNotifierConfig(ctx *cosy.Ctx[model.ExternalNotify]) {
 			config = ctx.OriginModel.Config
 		}
 
+		// The record is loaded only for a change.
+		var stored *model.ExternalNotify
+		if ctx.OriginModel.ID != 0 {
+			stored = &ctx.OriginModel
+		}
+
 		validateCtx, cancel := context.WithTimeout(ctx.RequestContext(), externalNotifyTestTimeout)
 		defer cancel()
-		if err := notification.ValidateExternalNotifierConfig(validateCtx, notifierType, config); err != nil {
+		if err := notification.ValidateExternalNotifierConfig(validateCtx, notifierType, config, stored); err != nil {
 			ctx.AbortWithError(err)
 		}
 	})
