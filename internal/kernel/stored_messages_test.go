@@ -2,6 +2,7 @@ package kernel
 
 import (
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -21,6 +22,8 @@ func TestStoredPluginMessagesAreCleanedBeforeThePluginsStart(t *testing.T) {
 
 	messages := strings.Index(inOrder, "storedmessages.CleanMessages,")
 	require.NotEqual(t, -1, messages)
-	assert.Less(t, messages, strings.Index(inOrder, "\n\t\tplugin.Init,\n"))
+	plugins := regexp.MustCompile(`(?m)^\s*plugin\.Init,`).FindStringIndex(inOrder)
+	require.NotNil(t, plugins)
+	assert.Less(t, messages, plugins[0])
 	assert.Contains(t, inBackground, "storedmessages.CleanHistory,")
 }

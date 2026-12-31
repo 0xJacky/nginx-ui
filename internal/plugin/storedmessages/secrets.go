@@ -1,6 +1,10 @@
 package storedmessages
 
 import (
+	"encoding/json"
+	"regexp"
+	"slices"
+
 	"github.com/0xJacky/Nginx-UI/internal/inspect"
 	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -10,26 +14,36 @@ import (
 
 const pluginKinds = "plugin:%"
 
+// secretName matches the names of fields that often hold a credential and that
+// inspect.IsSensitive leaves out, since they are too common in requests.
+var secretName = regexp.MustCompile(`(?i)(?:^|[_-])(?:key|dsn|webhook|url|uri)$`)
+
 // knownSecrets returns the secrets a plugin gets now. A replaced one is gone, so
 // they only serve for the texts that cannot be told apart from those of Nginx
 // UI. The plugin does not have to be installed: without its form, the name of a
-// field and the look of a value tell what is a secret.
+// field tells which values to look at, and only those that look like a token
+// count.
 func knownSecrets(db *gorm.DB) redact.Secrets {
 	var values []string
-	add := func(config map[string]string) {
+	add := func(config map[string]string, declared ...string) {
 		for key, value := range config {
-			if inspect.IsSensitive(key) {
+			if inspect.IsSensitive(key) || secretName.MatchString(key) || slices.Contains(declared, key) {
 				values = append(values, value)
 			}
 		}
 	}
 
-	eachConfig(db.Where("storage_type LIKE ?", pluginKinds), func(row *model.AutoBackup) { add(row.StorageConfig) })
-	eachConfig(db, func(row *model.CertDeployTarget) { add(row.Config) })
+	eachConfig(db, func(row *model.AutoBackup) { add(row.StorageConfig) })
+	eachConfig(db, func(row *model.CertDeployTarget) {
+		// The keys that were secret when the values were saved.
+		var declared []string
+		_ = json.Unmarshal([]byte(row.ConfigSecretKeys), &declared)
+		add(row.Config, declared...)
+	})
 	eachConfig(db, func(row *model.BlocklistSource) { add(row.Config) })
 	eachConfig(db, func(row *model.UpstreamDiscovery) { add(row.Config) })
 	eachConfig(db.Where("type LIKE ?", pluginKinds), func(row *model.ExternalNotify) { add(row.Config) })
-	eachConfig(db.Where("probe_kind LIKE ?", pluginKinds), func(row *model.SiteConfig) { add(row.ProbeConfig) })
+	eachConfig(db, func(row *model.SiteConfig) { add(row.ProbeConfig) })
 	eachConfig(db, func(row *model.DnsCredential) {
 		if row.Config != nil && row.Config.Configuration != nil {
 			add(row.Config.Configuration.Credentials)

@@ -110,7 +110,9 @@ For another channel or a downloaded file, see [Install script](./install-script-
 
 ## Old messages of plugins
 
-Error messages that plugins returned before this change can hold a secret from their configuration. The first start after the upgrade removes the text of plugins from the stored messages: the last errors of backups, certificates, DDNS, blocklists, service discovery, ingresses and plugins, the issuance logs, the deployment history and the notifications. The status and the time stay, and so do the messages of Nginx UI itself. If you restore a backup from an older version, the next start does the same with its messages.
+Error messages that plugins returned before this change can hold a secret from their configuration. The first start after the upgrade removes the text of plugins from the stored messages: the last errors of backups, certificates, DDNS, blocklists, service discovery, ingresses and plugins, the issuance logs, the deployment history and the notifications. The status and the time stay, and so do the messages of Nginx UI itself, except for what follows the text of a plugin in the same message. If you restore a backup from an older version, the next start does the same with its messages.
+
+Where Nginx UI cannot tell who wrote a message, for example a notification that a plugin sent itself or an alert of a site that no longer uses the plugin, it only removes the secrets that are configured now and look like a key. An old secret can stay there.
 
 Nginx UI cannot clean these copies:
 

@@ -230,22 +230,21 @@ func CutPrivateKeys(text string) string {
 }
 
 // OfUnrelated returns the secrets of configured values to look for in a text
-// that may have nothing to do with them. Only a whole value and the parts of it
-// that look like a token count, never a host or a short word, so that such a
-// text stays as it is.
+// that may have nothing to do with them. Only a value or a part of it that looks
+// like a token counts, never a word or a host, so that such a text stays as it
+// is.
 func OfUnrelated(values ...string) Secrets {
 	var secrets Secrets
 	add := func(value string) {
-		if value = strings.TrimSpace(value); len(value) >= minPartSecret && !isHostName(strings.ToLower(value)) {
+		value = strings.TrimSpace(value)
+		if isTokenLike(value) && !strings.Contains(value, "://") && !isHostName(strings.ToLower(value)) {
 			secrets.values = append(secrets.values, value)
 		}
 	}
 	for _, value := range values {
 		add(value)
 		for _, part := range partSecrets(value, true) {
-			if isTokenLike(part) {
-				add(part)
-			}
+			add(part)
 		}
 	}
 	return Join(secrets)

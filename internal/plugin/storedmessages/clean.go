@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime/debug"
+	"slices"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/go-gormigrate/gormigrate/v2"
@@ -123,8 +124,9 @@ func cleanColumn(scope *gorm.DB, table, column string, clean func(text string) s
 	}
 }
 
-// siteAlert is the title of the notifications that quote the result of a site check.
-const siteAlert = "Site Health Check Failed"
+// siteAlerts are the titles of the notifications that quote the result of a site
+// check. A site has recovered when it answers, also with a problem.
+var siteAlerts = []string{"Site Health Check Failed", "Site Health Check Recovered"}
 
 func cleanNotifications(db *gorm.DB, c cleaner) error {
 	// A probe says without any wording around it why a site is down.
@@ -137,6 +139,12 @@ func cleanNotifications(db *gorm.DB, c cleaner) error {
 	for _, name := range names {
 		probed[name] = true
 	}
+	// A site that is checked without the probe now can still have its values.
+	eachConfig(db, func(row *model.SiteConfig) {
+		if len(row.ProbeConfig) > 0 {
+			probed[row.SiteName] = true
+		}
+	})
 
 	for last := uint64(0); ; {
 		var rows []struct {
@@ -159,7 +167,7 @@ func cleanNotifications(db *gorm.DB, c cleaner) error {
 				changes["content"] = content
 			}
 			details := c.json(row.Details)
-			if row.Title == siteAlert {
+			if slices.Contains(siteAlerts, row.Title) {
 				details = c.siteAlert(details, probed)
 			}
 			if details != row.Details {
