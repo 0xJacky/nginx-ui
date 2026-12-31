@@ -2,6 +2,7 @@ package notification
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -126,15 +127,33 @@ func (n *ExternalMessage) send(externalNotifies []*model.ExternalNotify) {
 		if !n.matchesLevel(externalNotify) {
 			continue
 		}
-		go func(externalNotify *model.ExternalNotify) {
-			notifier, err := externalNotifierHandler(externalNotify)
-			if err != nil {
-				logger.Error(err)
-				return
-			}
-			notifier(ctx, externalNotify, n)
-		}(externalNotify)
+		go n.sendToChannel(ctx, externalNotify)
 	}
+}
+
+// sendToChannel delivers the message through one channel. Nobody waits for the
+// result, so a failure is written to the log. It must not become a notification,
+// which would be sent through the failing channel again.
+func (n *ExternalMessage) sendToChannel(ctx context.Context, externalNotify *model.ExternalNotify) {
+	if err := n.callNotifier(ctx, externalNotify); err != nil {
+		logger.Errorf("External notification through channel %s failed: %s",
+			describeChannel(externalNotify), failureReason(externalNotify, err))
+	}
+}
+
+// callNotifier turns a panic of a notifier into an error, since it would end
+// the process.
+func (n *ExternalMessage) callNotifier(ctx context.Context, externalNotify *model.ExternalNotify) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("the notifier panicked: %v", r)
+		}
+	}()
+	notifier, err := externalNotifierHandler(externalNotify)
+	if err != nil {
+		return err
+	}
+	return notifier(ctx, externalNotify, n)
 }
 
 // SendWithConfig sends the message with direct configuration parameters
