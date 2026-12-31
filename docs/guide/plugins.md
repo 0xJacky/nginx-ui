@@ -76,7 +76,7 @@ Select a plugin on the **Installed** tab:
 
 - **Overview** shows its permissions, update channel and cluster sync.
 - **Settings** holds its options.
-- **Logs** shows its output. Look here first when the status is **Error**.
+- **Logs** shows its output. Look here first when the status is **Error**. Only administrators see this tab, because a plugin may write passwords or tokens to its log.
 
 A plugin with the status **Standby** is fine. It starts when it is needed.
 

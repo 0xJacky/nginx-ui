@@ -249,7 +249,7 @@ function onMenuClick({ key }: { key: string | number }) {
             </template>
           </AButton>
         </ATooltip>
-        <ATooltip :title="$gettext('Logs')">
+        <ATooltip v-if="!isReadOnly" :title="$gettext('Logs')">
           <AButton type="text" size="small" :aria-label="$gettext('Logs')" @click="emit('open', 'logs')">
             <template #icon>
               <FileTextOutlined />

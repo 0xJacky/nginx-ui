@@ -20,7 +20,7 @@ A read-only user sees what an [access token](./cli#create-an-access-token) with 
 
 They manage their own password, two-factor methods, passkeys, language and access tokens. They cannot change their username.
 
-They cannot change anything else. This also covers the terminal, the AI assistant, reloading Nginx, backups, updates, revealing stored secrets, and the functions of plugins. Older log lines, the structured log view and its analytics are not available either.
+They cannot change anything else. This also covers the terminal, the AI assistant, reloading Nginx, backups, updates, revealing stored secrets, and the functions of plugins. Older log lines, the structured log view and its analytics, and the logs of plugins are not available either.
 
 ::: warning
 Read-only does not mean harmless. The configuration can show internal addresses, and logs can contain personal data. A log format that writes a credential without the name of its parameter cannot be redacted. The same values are replaced for an administrator who follows the live log of another node. Give the role only to people who may see both.
