@@ -567,7 +567,7 @@ func unescapeBackslash(text string) string {
 		return string([]byte{byte(value)})
 	})
 	text = runeEscape.ReplaceAllStringFunc(text, func(escape string) string {
-		value, _ := strconv.ParseUint(escape[2:], 16, 32)
+		value, _ := strconv.ParseInt(escape[2:], 16, 32)
 		return string(rune(value))
 	})
 	text = unicodeEscape.ReplaceAllStringFunc(text, func(escape string) string {
