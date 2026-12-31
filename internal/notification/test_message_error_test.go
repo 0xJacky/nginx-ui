@@ -457,13 +457,26 @@ func TestTestMessageNamesTheFieldThatIsNoNumber(t *testing.T) {
 }
 
 // The hints of this package must stay whole when a value has a word of them.
-func TestTestMessageHintsStayWhole(t *testing.T) {
-	assert.EqualError(t, SendTestMessageContext(context.Background(), "lark_custom", "en", map[string]string{
-		"app_id": "cli_app", "app_secret": larkAppSecret, "open_id": "ou_1", "domain": "feishu",
-	}), "notifier config field domain is invalid: "+hintLarkDomain)
-	assert.EqualError(t, SendTestMessageContext(context.Background(), "telegram", "en", map[string]string{
-		"bot_token": testBotToken, "chat_id": "42", "http_proxy": "http://u:p%zz@127.0.0.1:1",
-	}), "notifier config field http_proxy is invalid: "+hintProxy)
+func TestHintsOfInvalidFieldsStayWhole(t *testing.T) {
+	for _, test := range []struct {
+		notifierType string
+		config       map[string]string
+		want         string
+	}{
+		{
+			"lark_custom", map[string]string{"app_id": "cli_app", "app_secret": larkAppSecret, "open_id": "ou_1", "domain": "feishu"},
+			"notifier config field domain is invalid: " + hintLarkDomain,
+		},
+		{
+			"telegram", map[string]string{"bot_token": testBotToken, "chat_id": "42", "http_proxy": "http://u:p%zz@127.0.0.1:1"},
+			"notifier config field http_proxy is invalid: " + hintProxy,
+		},
+	} {
+		assert.EqualError(t, SendTestMessageContext(context.Background(), test.notifierType, "en", test.config), test.want)
+		recorder := recordLog(t)
+		testMessage().sendToChannel(context.Background(), testRecord(3, test.notifierType, "Ops", test.config))
+		assert.Contains(t, waitForEntries(t, recorder, 1)[0], `"Ops" (ID 3) failed: `+test.want)
+	}
 }
 
 // A credential can be entered in the field of an address.

@@ -100,6 +100,10 @@ func failureReason(record *model.ExternalNotify, err error) (reason string) {
 		// It repeats nothing of the record.
 		return err.Error()
 	}
+	if coded, ok := err.(*cosy.Error); ok && coded.Scope == errorScope && len(coded.Params) == 2 && slices.Contains(fieldHints, coded.Params[1]) {
+		// Nor does the name of a field with a fixed text.
+		return err.Error()
+	}
 	return redactFailure(record, err.Error(), hiddenFailureReason)
 }
 
