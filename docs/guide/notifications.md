@@ -23,7 +23,7 @@ To delete one, use the delete button in its row. **Clear** deletes all of them. 
 2. Choose the **Type** and enter a **Description**. The description helps you tell channels apart when you select them for a site.
 3. Choose the **Language** of the messages.
 4. Fill in the fields of the type, see [Channel types](#channel-types).
-5. Choose **Send test message**. If nothing arrives, check the error and the fields. The reason is also in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the host of the service, but holds no tokens, passwords or full addresses.
+5. Choose **Send test message**. If nothing arrives, check the error and the fields. The reason is also in the [log of Nginx UI](./troubleshooting#find-the-logs). For a failed connection, it usually names the host of the service. It holds no tokens, passwords or full addresses.
 6. Under **Level**, choose what the channel receives.
 7. Turn on **Enabled** and save.
 
@@ -89,9 +89,9 @@ The messages of some channels, such as Microsoft Teams and Opush, include a link
 |---|---|
 | **Failed to send test message** | Check that the required fields are filled in and that the server can reach the service. A test ends after 10 seconds. |
 | The test arrives, but notifications do not | Check that the channel is **Enabled** and that **Level** includes the level of the message. |
-| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, it contained a value of the settings, and **Test** in the row of the channel does not show it either. Check the settings of the channel and the log of the service. |
+| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, it may contain a credential, and **Test** in the row of the channel does not show it either. Check the settings of the channel and the log of the service. |
 | Site alerts do not arrive | Select the channel in the settings of the site, on the node that runs the check. |
-| Telegram reports an invalid chat ID | Enter the numeric ID, not the name of the chat. |
+| Telegram reports that the field `chat_id` is invalid | Enter the numeric ID, not the name of the chat. |
 | Email reports `unencrypted connection` | The user name and password are not sent without encryption. Set **Encryption** to `tls` or `starttls`. |
 | **This notification is disabled** | **Test** in the row works only for enabled channels. |
 

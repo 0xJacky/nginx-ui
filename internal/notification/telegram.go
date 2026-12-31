@@ -114,7 +114,7 @@ func init() {
 		// ChatID must be an integer for telegram service.
 		chatIDInt, err := strconv.ParseInt(telegramConfig.ChatID, 10, 64)
 		if err != nil {
-			return fmt.Errorf("invalid Telegram Chat ID '%s': %w", telegramConfig.ChatID, err)
+			return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "chat_id", "must be a number")
 		}
 
 		// Check if chatIDInt is 0, which might indicate an empty or invalid input was parsed.
@@ -128,10 +128,7 @@ func init() {
 				telegramConfig.MessageThreadID, 10, 64,
 			)
 			if err != nil || messageThreadID <= 0 {
-				return fmt.Errorf(
-					"invalid Telegram Message Thread ID %q",
-					telegramConfig.MessageThreadID,
-				)
+				return cosy.WrapErrorWithParams(ErrInvalidNotifierField, "message_thread_id", "must be a positive number")
 			}
 		}
 

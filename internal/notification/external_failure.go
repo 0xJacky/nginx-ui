@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -201,6 +202,26 @@ func shortenFailureURL(match string) string {
 	return parsed.Scheme + "://" + parsed.Host + match[len(address):]
 }
 
+// shortenFailureAddress returns the part of a configured address that may be
+// logged. The path is the credential of a webhook. A slash at the end stays,
+// because a notifier appends the path of its API right behind it.
+func shortenFailureAddress(address string) string {
+	short := internalmcp.RedactAddress(address)
+	if short == address {
+		short = shortenFailureURL(address)
+		// The address can lack its scheme.
+		host, _ := cutAuthority(address)
+		name, _, _ := strings.Cut(host, ":")
+		if !anyScheme.MatchString(address) && failureHost.MatchString(host) && isHostName(name) {
+			short = host
+		}
+	}
+	if strings.HasSuffix(address, "/") && !strings.HasSuffix(short, "/") {
+		short += "/"
+	}
+	return short
+}
+
 // notifierSecrets returns the configured values of a record that must not be
 // logged, and its addresses. An address counts by its parts, since its host
 // tells which service failed.
@@ -385,7 +406,8 @@ func isPlainField(notifierType, key, value string) bool {
 		_, err := strconv.ParseInt(value, 10, 64)
 		return err == nil
 	case key == "host":
-		return failureHost.MatchString(value)
+		_, err := netip.ParseAddr(value)
+		return err == nil || failureHost.MatchString(value)
 	}
 	return true
 }
@@ -460,11 +482,7 @@ func cutSecrets(text string, secrets, addresses []string) (string, bool) {
 
 	spans := slices.Concat(found...)
 	for _, address := range addresses {
-		short := internalmcp.RedactAddress(address)
-		if short == address {
-			// Its path is the credential of a webhook.
-			short = shortenFailureURL(address)
-		}
+		short := shortenFailureAddress(address)
 		quoted := strconv.Quote(address)
 		spans = find(spans, address, short)
 		spans = find(spans, quoted[1:len(quoted)-1], short)

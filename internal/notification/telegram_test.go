@@ -132,7 +132,7 @@ func TestTelegramNotifierRejectsInvalidMessageThreadID(t *testing.T) {
 		"chat_id":           "-1001234567890",
 		"message_thread_id": "not-a-number",
 	})
-	if err == nil || !strings.Contains(err.Error(), "Message Thread ID") {
+	if err == nil || !strings.Contains(err.Error(), "message_thread_id") {
 		t.Fatalf("error = %v", err)
 	}
 }

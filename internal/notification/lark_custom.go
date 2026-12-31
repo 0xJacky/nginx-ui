@@ -85,7 +85,7 @@ func larkServiceURL(domain string) (string, error) {
 		return "", invalid
 	}
 	host, port := parsed.Hostname(), parsed.Port()
-	if _, err := netip.ParseAddr(host); err != nil && !larkHostName.MatchString(host) {
+	if ip, err := netip.ParseAddr(host); err != nil && !larkHostName.MatchString(host) || ip.Zone() != "" {
 		return "", invalid
 	}
 	if number, err := strconv.ParseUint(port, 10, 16); port != "" && (err != nil || number == 0) {

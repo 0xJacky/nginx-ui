@@ -125,7 +125,7 @@ func TestLarkCustomDomainSelectsTheServiceOfEveryRequest(t *testing.T) {
 // clear which service that is.
 func TestLarkCustomRejectsAnInvalidDomainBeforeAnyRequest(t *testing.T) {
 	for _, domain := range []string{
-		"feishu", "lark", "https://bob/S3cretDomain@open.feishu.cn", "https://open.feishu.cn:0", "feishu app", "ftp://open.feishu.cn", "https://", "https:///x", "://open.feishu.cn", "https:open.feishu.cn", "/open.feishu.cn",
+		"feishu", "lark", "https://bob/S3cretDomain@open.feishu.cn", "https://open.feishu.cn:0", "http://[fe80::1%25en0]:8080", "feishu app", "ftp://open.feishu.cn", "https://", "https:///x", "://open.feishu.cn", "https:open.feishu.cn", "/open.feishu.cn",
 		"https://open.feishu.cn?key=S3cretDomain", "https://open.feishu.cn#S3cretDomain", "https://open.feishu.cn?",
 		"https://bob:S3cretDomain@open.feishu.cn", "https://bob:Sup3r/S3cretDomain@open.feishu.cn", "bob:S3cretDomain@open.feishu.cn",
 		"https://open.feishu.cn,https://open.larksuite.com", "https://open feishu.cn", "https://open.feishu.cn:port",

@@ -405,3 +405,78 @@ func TestPanicOfATestMessageIsReturnedWithoutSecrets(t *testing.T) {
 	requireSafeTestError(t, err, []string{testToken})
 	assert.ErrorContains(t, err, "the notifier panicked: no use for ")
 }
+
+// An address can end with a slash or lack its scheme. The host must stay
+// readable then.
+func TestTestMessageErrorsNameTheHostOfEveryAddressForm(t *testing.T) {
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		return nil, fmt.Errorf("dial tcp: lookup %s: no such host", request.URL.Hostname())
+	})
+	for _, test := range []struct{ notifierType, field, address, url string }{
+		{"mattermost", "url", "https://chat.example.com/", "https://chat.example.com"},
+		{"mattermost", "url", "https://chat.example.com/" + testPathKey + "/", "https://chat.example.com"},
+		{"bark", "server_url", "https://bark.example.com/", "https://bark.example.com"},
+		{"bark", "server_url", "bark.example.com", "https://bark.example.com"},
+		{"bark", "server_url", "http://bark.internal:8080/", "http://bark.internal:8080"},
+		{"gotify", "url", "https://gotify.example.com/", "https://gotify.example.com"},
+		{"ntfy", "server_url", "https://ntfy.example.com/", "https://ntfy.example.com"},
+		{"lark_custom", "domain", "https://open.feishu.cn/", "https://open.feishu.cn"},
+		{"lark_custom", "domain", "open.feishu.cn", "https://open.feishu.cn"},
+		{"lark_custom", "domain", "open.feishu.cn/", "https://open.feishu.cn"},
+		{"lark_custom", "domain", "lark.internal:8080", "https://lark.internal:8080"},
+		{"lark_custom", "domain", "http://lark.internal:8080/", "http://lark.internal:8080"},
+		{"lark_custom", "domain", "lark.example.com/" + testPathKey, "https://lark.example.com"},
+	} {
+		t.Run(test.notifierType+"/"+test.address, func(t *testing.T) {
+			config := map[string]string{
+				"device_key": testToken, "token": testQueryKey, "topic": "secret-topic", "app_id": "cli_app", "app_secret": testToken, "chat_id": "oc_chat_id_value",
+			}
+			config[test.field] = test.address
+			err := SendTestMessageContext(context.Background(), test.notifierType, "en", config)
+			require.Error(t, err)
+			host, _ := url.Parse(test.url)
+			assert.Contains(t, err.Error(), `Post "`+test.url+`": dial tcp: lookup `+host.Hostname()+": no such host")
+			requireNoSecret(t, err.Error(), testToken, testPathKey, testQueryKey)
+		})
+	}
+}
+
+func TestTestMessageNamesTheFieldThatIsNoNumber(t *testing.T) {
+	for _, test := range []struct {
+		notifierType, field, value string
+	}{
+		{"ntfy", "priority", "max"}, {"ntfy", "priority", "6"},
+		{"telegram", "chat_id", "ops"}, {"telegram", "message_thread_id", "abc"}, {"telegram", "message_thread_id", "-1"},
+	} {
+		config := map[string]string{"server_url": "https://ntfy.example.com", "topic": "topic", "bot_token": testBotToken, "chat_id": "42"}
+		config[test.field] = test.value
+		err := SendTestMessageContext(context.Background(), test.notifierType, "en", config)
+		require.ErrorContains(t, err, "notifier config field "+test.field+" is invalid: must be a ")
+	}
+}
+
+func TestEmailTestMessageErrorNamesAnIPv6Host(t *testing.T) {
+	err := SendTestMessageContext(context.Background(), "email", "en", map[string]string{
+		"host": "::1", "port": "1", "from": "ui@example.com", "to": "ops@example.com",
+	})
+	require.ErrorContains(t, err, "dial tcp [::1]:1: ")
+}
+
+func TestTeamsErrorHoldsNoAccessToken(t *testing.T) {
+	const accessToken = "eyJ0b2tlbg.S3cret"
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		status, body := http.StatusOK, `{"access_token":"`+accessToken+`"}`
+		if request.URL.Host == "hooks.example.com" {
+			status, body = http.StatusUnauthorized, "rejected: "+describeRequest(request)
+		}
+		return &http.Response{StatusCode: status, Header: make(http.Header), Request: request, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	channel := builtinTestChannels()["teams"]
+	err := SendTestMessageContext(context.Background(), "teams", "en", channel.config)
+	requireSafeTestError(t, err, append(channel.secrets, accessToken))
+	assert.ErrorContains(t, err, "teams workflow webhook returned status code: 401")
+}

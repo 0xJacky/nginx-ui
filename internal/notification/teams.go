@@ -369,7 +369,9 @@ func teamsSendWorkflowWebhook(
 	}
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("teams workflow webhook returned status code: %d body=%s", resp.StatusCode, strings.TrimSpace(string(responseBody)))
+		// The token is no part of the configuration, so nothing else removes it.
+		answer := strings.ReplaceAll(strings.TrimSpace(string(responseBody)), accessToken, settings.RedactedSensitiveValue)
+		return fmt.Errorf("teams workflow webhook returned status code: %d body=%s", resp.StatusCode, answer)
 	}
 
 	return nil
