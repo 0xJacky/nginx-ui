@@ -75,7 +75,13 @@ func (s *dnsRecordsSource) NewProvider(code string, credential *recorddns.Creden
 		config = make(map[string]string)
 	}
 	maps.Copy(config, credential.Additional)
-	return &dnsRecordsProvider{source: s, pluginID: owner, code: code, config: config}, nil
+	provider := &dnsRecordsProvider{source: s, pluginID: owner, code: code, config: config, redactor: credentialRedactor(nil, config)}
+	for _, entry := range s.host.DNSRecordProviders() {
+		if entry.PluginID == owner && entry.Provider.Code == code {
+			provider.redactor = credentialRedactor(entry.Provider.Form, config)
+		}
+	}
+	return provider, nil
 }
 
 type dnsRecordsProvider struct {
@@ -83,6 +89,7 @@ type dnsRecordsProvider struct {
 	pluginID string
 	code     string
 	config   map[string]string
+	redactor redactor
 }
 
 func (p *dnsRecordsProvider) call(ctx context.Context, method string, params, result any) error {
@@ -96,7 +103,7 @@ func (p *dnsRecordsProvider) call(ctx context.Context, method string, params, re
 	if err != nil {
 		return plugin.WrapRPCError(err)
 	}
-	return plugin.WrapRPCError(caller.Call(ctx, method, params, result))
+	return plugin.WrapRPCError(p.redactor.call(ctx, caller, method, params, result))
 }
 
 func (p *dnsRecordsProvider) ListRecords(ctx context.Context, domain string, filter recorddns.RecordFilter) ([]recorddns.Record, error) {

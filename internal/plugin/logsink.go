@@ -119,6 +119,8 @@ type logSink struct {
 	minBackoff    time.Duration
 	maxBackoff    time.Duration
 	stopGrace     time.Duration
+	// redact makes an error of the stream safe to log, nil in tests.
+	redact func(error) error
 }
 
 func newLogSink(pluginID string, cfg logSinkConfig, counters *logSinkCounters, open logStreamOpener,
@@ -208,6 +210,9 @@ func (s *logSink) run() {
 			}
 			failing, backoff = false, 0
 			continue
+		}
+		if s.redact != nil {
+			err = s.redact(err)
 		}
 
 		if errors.Is(err, errLogSinkNeedsGRPC) && s.report != nil {
@@ -383,6 +388,7 @@ func (m *Manager) startLogSink(item *entry, supervisor *Supervisor) {
 	id := item.id
 	sink := newLogSink(id, logSinkConfigOf(item.manifest.LogSink), &item.logCounters,
 		supervisor.openLogStream, func(err error) { m.reportLogSinkError(id, err) }, m.log)
+	sink.redact = func(err error) error { return supervisor.settingsRedactor().error(err) }
 	item.logSink = sink
 	m.mu.Unlock()
 	sink.start()

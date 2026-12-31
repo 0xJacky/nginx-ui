@@ -77,6 +77,15 @@ func (s *discoverySource) Providers() []discovery.Provider {
 	return providers
 }
 
+func (s *discoverySource) redactor(pluginID, code string, config map[string]string) redactor {
+	for _, entry := range s.host.DiscoveryProviders() {
+		if entry.PluginID == pluginID && entry.Provider.Code == code {
+			return formRedactor(entry.Provider.Configuration, config)
+		}
+	}
+	return formRedactor(nil, config)
+}
+
 // Resolve runs discovery.resolve on the plugin that owns the provider right
 // now.
 func (s *discoverySource) Resolve(ctx context.Context, kind string, config map[string]string, service string) (discovery.Result, error) {
@@ -101,7 +110,7 @@ func (s *discoverySource) Resolve(ctx context.Context, kind string, config map[s
 	}
 
 	var reply protocol.DiscoveryResolveResult
-	err = caller.Call(callCtx, protocol.MethodDiscoveryResolve, protocol.DiscoveryResolveParams{
+	err = s.redactor(pluginID, code, config).call(callCtx, caller, protocol.MethodDiscoveryResolve, protocol.DiscoveryResolveParams{
 		Provider: code,
 		Config:   config,
 		Service:  service,

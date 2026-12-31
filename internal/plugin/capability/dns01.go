@@ -127,7 +127,11 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 	}
 
 	config := mergeConfiguration(cfg)
-	timings := s.timings(ctx, caller, pluginID, code, config, options)
+	redactor := credentialRedactor(nil, config)
+	if declared, ok := s.manifestProvider(pluginID, code); ok {
+		redactor = credentialRedactor(declared.Form, config)
+	}
+	timings := s.timings(ctx, caller, redactor, pluginID, code, config, options)
 
 	p := &challengeProvider{
 		host:     s.host,
@@ -135,6 +139,7 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 		pluginID: pluginID,
 		code:     code,
 		config:   config,
+		redactor: redactor,
 		options:  options,
 		timeout:  timings.propagation,
 		interval: timings.polling,
@@ -165,7 +170,7 @@ type dns01Timings struct {
 
 // timings asks the plugin how long the vendor needs, falling back to the
 // manifest defaults and then to lego's own defaults.
-func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, pluginID, code string, config map[string]string, options map[string]any) dns01Timings {
+func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, redactor redactor, pluginID, code string, config map[string]string, options map[string]any) dns01Timings {
 	timings := dns01Timings{
 		propagation: dns01.DefaultPropagationTimeout,
 		polling:     dns01.DefaultPollingInterval,
@@ -184,7 +189,7 @@ func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, plugin
 	defer cancel()
 
 	var result protocol.DNS01OptionsResult
-	err := caller.Call(callCtx, protocol.MethodDNS01Options, protocol.DNS01OptionsParams{
+	err := redactor.call(callCtx, caller, protocol.MethodDNS01Options, protocol.DNS01OptionsParams{
 		Provider: code,
 		Config:   config,
 		Options:  options,
@@ -232,6 +237,7 @@ type challengeProvider struct {
 	pluginID string
 	code     string
 	config   map[string]string
+	redactor redactor
 	options  map[string]any
 	timeout  time.Duration
 	interval time.Duration
@@ -262,7 +268,7 @@ func (p *challengeProvider) solve(ctx context.Context, method, domain, token, ke
 	callCtx, cancel := context.WithTimeout(ctx, p.callTimeout())
 	defer cancel()
 
-	err := p.caller.Call(callCtx, method, protocol.DNS01ChallengeParams{
+	err := p.redactor.call(callCtx, p.caller, method, protocol.DNS01ChallengeParams{
 		Provider:      p.code,
 		Config:        p.config,
 		Options:       p.options,
@@ -344,10 +350,10 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 	}
 
 	if !p.ownerCannotCheck.Load() {
-		result, err := callCheck(ctx, p.caller, params)
+		result, err := p.callCheck(ctx, p.caller, params)
 		switch {
 		case err == nil:
-			return reportCheck(result), true, nil
+			return p.reportCheck(p.caller, result), true, nil
 		case isUnimplemented(err):
 			p.ownerCannotCheck.Store(true)
 		default:
@@ -373,10 +379,10 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 		return false, false, nil
 	}
 
-	result, err := callCheck(ctx, caller, params)
+	result, err := p.callCheck(ctx, caller, params)
 	switch {
 	case err == nil:
-		return reportCheck(result), true, nil
+		return p.reportCheck(caller, result), true, nil
 	case isUnimplemented(err):
 		p.officialCannotCheck.Store(true)
 		return false, false, nil
@@ -385,21 +391,21 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 	}
 }
 
-func callCheck(ctx context.Context, caller jsonrpc.Caller, params protocol.DNS01CheckParams) (protocol.DNS01CheckResult, error) {
+func (p *challengeProvider) callCheck(ctx context.Context, caller jsonrpc.Caller, params protocol.DNS01CheckParams) (protocol.DNS01CheckResult, error) {
 	callCtx, cancel := context.WithTimeout(ctx, dns01MetadataTimeout)
 	defer cancel()
 
 	var result protocol.DNS01CheckResult
-	if err := caller.Call(callCtx, protocol.MethodDNS01Check, params, &result); err != nil {
+	if err := p.redactor.call(callCtx, caller, protocol.MethodDNS01Check, params, &result); err != nil {
 		return protocol.DNS01CheckResult{}, err
 	}
 	return result, nil
 }
 
 // reportCheck surfaces why a record is not visible yet in the issuance log.
-func reportCheck(result protocol.DNS01CheckResult) bool {
+func (p *challengeProvider) reportCheck(caller jsonrpc.Caller, result protocol.DNS01CheckResult) bool {
 	if !result.Ready && result.Detail != "" {
-		legolog.Info("dns01: the record has not propagated yet", slog.String("detail", result.Detail))
+		legolog.Info("dns01: the record has not propagated yet", slog.String("detail", p.redactor.text(caller, result.Detail)))
 	}
 	return result.Ready
 }

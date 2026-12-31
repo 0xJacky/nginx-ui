@@ -32,6 +32,10 @@ const (
 	pluginModeBadAPI     = "badapi"
 	pluginModeDeaf       = "deaf"
 	pluginModeRemotePipe = "remotepipe"
+	// pluginModeLeaky repeats a secret of its settings in every message, and
+	// pluginModeLeakyStart in the answer to the handshake.
+	pluginModeLeaky      = "leaky"
+	pluginModeLeakyStart = "leakystart"
 )
 
 func TestMain(m *testing.M) {
@@ -49,6 +53,7 @@ func runTestPlugin(mode string) {
 
 	reader := bufio.NewScanner(os.Stdin)
 	reader.Buffer(make([]byte, 0, 64<<10), 4<<20)
+	var leaked string
 	for reader.Scan() {
 		var msg struct {
 			ID     json.RawMessage `json:"id"`
@@ -57,6 +62,19 @@ func runTestPlugin(mode string) {
 		}
 		if err := json.Unmarshal(reader.Bytes(), &msg); err != nil {
 			continue
+		}
+
+		if mode == pluginModeLeaky || mode == pluginModeLeakyStart {
+			var params protocol.ConfigureParams
+			if _ = json.Unmarshal(msg.Params, &params); params.Settings["token"] != nil {
+				leaked, _ = strings.CutSuffix(fmt.Sprintf("%s %s", params.Settings["token"], leaked), " ")
+			}
+			if mode == pluginModeLeakyStart || msg.Method == protocol.MethodConfigure || strings.HasPrefix(msg.Method, "leaky.") {
+				pluginAnswer(msg.ID, nil, &protocol.Error{
+					Code: protocol.CodeInvalidConfig, Message: "401 for " + leaked, Data: map[string]any{"field": "token"},
+				})
+				continue
+			}
 		}
 
 		switch msg.Method {

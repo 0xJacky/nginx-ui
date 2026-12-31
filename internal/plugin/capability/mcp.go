@@ -175,6 +175,13 @@ func (b *MCPBridge) handler(pluginID, tool string) func(context.Context, mcp.Cal
 			}
 			return mcp.NewToolResultError(fmt.Sprintf("plugin %s failed: %s", pluginID, rpcMessage(err))), nil
 		}
+		if result.IsError {
+			// The text is an error of the plugin, like the one above.
+			secrets := settingsSecrets(caller)
+			for i := range result.Content {
+				result.Content[i].Text = secrets.Cut(result.Content[i].Text, hiddenMessage)
+			}
+		}
 		return toolResult(result), nil
 	}
 }

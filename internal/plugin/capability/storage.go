@@ -100,6 +100,7 @@ type storageCall struct {
 	pluginID string
 	code     string
 	caller   jsonrpc.Caller
+	redactor redactor
 	release  func()
 	cancel   context.CancelFunc
 	ctx      context.Context
@@ -112,7 +113,7 @@ func (c *storageCall) close() {
 
 // begin resolves the owner of a backend, bounds the call and starts the
 // plugin when it is on_demand.
-func (s *storageSource) begin(ctx context.Context, storageType string, timeout time.Duration) (*storageCall, error) {
+func (s *storageSource) begin(ctx context.Context, storageType string, config map[string]string, timeout time.Duration) (*storageCall, error) {
 	code, ok := pluginCode(storageType)
 	if !ok {
 		return nil, cosy.WrapErrorWithParams(plugin.ErrStorageBackendUnavailable, storageType)
@@ -131,7 +132,24 @@ func (s *storageSource) begin(ctx context.Context, storageType string, timeout t
 		cancel()
 		return nil, plugin.WrapRPCError(err)
 	}
-	return &storageCall{pluginID: pluginID, code: code, caller: caller, release: release, cancel: cancel, ctx: callCtx}, nil
+	return &storageCall{
+		pluginID: pluginID, code: code, caller: caller, redactor: s.redactor(pluginID, code, config),
+		release: release, cancel: cancel, ctx: callCtx,
+	}, nil
+}
+
+func (s *storageSource) redactor(pluginID, code string, config map[string]string) redactor {
+	for _, entry := range s.host.StorageBackends() {
+		if entry.PluginID == pluginID && entry.Backend.Code == code {
+			return formRedactor(entry.Backend.Configuration, config)
+		}
+	}
+	return formRedactor(nil, config)
+}
+
+// call runs a method of the plugin. Its error holds no secret.
+func (c *storageCall) call(method string, params, result any) error {
+	return c.redactor.call(c.ctx, c.caller, method, params, result)
 }
 
 // storageError maps a failed call: CodeInvalidConfig names the field of the
@@ -147,7 +165,7 @@ func storageError(err error) error {
 // CodeInvalidConfig answer rejects it: a plugin that does not implement
 // storage.validate or cannot be reached right now has no opinion.
 func (s *storageSource) Validate(ctx context.Context, storageType string, config map[string]string) error {
-	call, err := s.begin(ctx, storageType, storageCallTimeout)
+	call, err := s.begin(ctx, storageType, config, storageCallTimeout)
 	if err != nil {
 		if sameCosyError(err, plugin.ErrStorageBackendUnavailable) {
 			return err
@@ -157,7 +175,7 @@ func (s *storageSource) Validate(ctx context.Context, storageType string, config
 	}
 	defer call.close()
 
-	err = call.caller.Call(call.ctx, protocol.MethodStorageValidate, protocol.StorageValidateParams{
+	err = call.call(protocol.MethodStorageValidate, protocol.StorageValidateParams{
 		Backend: call.code,
 		Config:  config,
 	}, nil)
@@ -175,7 +193,7 @@ func (s *storageSource) Validate(ctx context.Context, storageType string, config
 // Put places the file in a fresh exchange directory of the plugin and asks it
 // to store the file under key.
 func (s *storageSource) Put(ctx context.Context, storageType string, config map[string]string, key, sourcePath string) (int64, error) {
-	call, err := s.begin(ctx, storageType, storageTransferTimeout)
+	call, err := s.begin(ctx, storageType, config, storageTransferTimeout)
 	if err != nil {
 		return 0, err
 	}
@@ -193,7 +211,7 @@ func (s *storageSource) Put(ctx context.Context, storageType string, config map[
 	}
 
 	var result protocol.StorageSizeResult
-	if err = call.caller.Call(call.ctx, protocol.MethodStoragePut, protocol.StoragePutParams{
+	if err = call.call(protocol.MethodStoragePut, protocol.StoragePutParams{
 		Backend:    call.code,
 		Config:     config,
 		Key:        key,
@@ -207,7 +225,7 @@ func (s *storageSource) Put(ctx context.Context, storageType string, config map[
 // Get asks the plugin to write the object to a fresh exchange directory and
 // moves the file to targetPath.
 func (s *storageSource) Get(ctx context.Context, storageType string, config map[string]string, key, targetPath string) (int64, error) {
-	call, err := s.begin(ctx, storageType, storageTransferTimeout)
+	call, err := s.begin(ctx, storageType, config, storageTransferTimeout)
 	if err != nil {
 		return 0, err
 	}
@@ -221,7 +239,7 @@ func (s *storageSource) Get(ctx context.Context, storageType string, config map[
 
 	fetched := filepath.Join(dir, exchangeFileName(key))
 	var result protocol.StorageSizeResult
-	if err = call.caller.Call(call.ctx, protocol.MethodStorageGet, protocol.StorageGetParams{
+	if err = call.call(protocol.MethodStorageGet, protocol.StorageGetParams{
 		Backend:    call.code,
 		Config:     config,
 		Key:        key,
@@ -242,14 +260,14 @@ func (s *storageSource) Get(ctx context.Context, storageType string, config map[
 
 // List asks the plugin for the objects whose key starts with prefix.
 func (s *storageSource) List(ctx context.Context, storageType string, config map[string]string, prefix string) ([]backup.StoredObject, error) {
-	call, err := s.begin(ctx, storageType, storageCallTimeout)
+	call, err := s.begin(ctx, storageType, config, storageCallTimeout)
 	if err != nil {
 		return nil, err
 	}
 	defer call.close()
 
 	var result protocol.StorageListResult
-	if err = call.caller.Call(call.ctx, protocol.MethodStorageList, protocol.StorageListParams{
+	if err = call.call(protocol.MethodStorageList, protocol.StorageListParams{
 		Backend: call.code,
 		Config:  config,
 		Prefix:  prefix,
@@ -272,13 +290,13 @@ func (s *storageSource) List(ctx context.Context, storageType string, config map
 
 // Delete asks the plugin to remove the object stored under key.
 func (s *storageSource) Delete(ctx context.Context, storageType string, config map[string]string, key string) error {
-	call, err := s.begin(ctx, storageType, storageCallTimeout)
+	call, err := s.begin(ctx, storageType, config, storageCallTimeout)
 	if err != nil {
 		return err
 	}
 	defer call.close()
 
-	if err = call.caller.Call(call.ctx, protocol.MethodStorageDelete, protocol.StorageDeleteParams{
+	if err = call.call(protocol.MethodStorageDelete, protocol.StorageDeleteParams{
 		Backend: call.code,
 		Config:  config,
 		Key:     key,

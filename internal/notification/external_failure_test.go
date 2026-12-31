@@ -524,7 +524,7 @@ func TestFailureReason(t *testing.T) {
 			"gotify", map[string]string{"token": "eq ~hrl%"}, "bad eq+%7Ehrl%25", hiddenFailureReason,
 		},
 		"huge answer": {
-			"gotify", map[string]string{"token": "abcdef"}, strings.Repeat("a", maxCheckedReason+1), hiddenFailureReason,
+			"gotify", map[string]string{"token": "abcdef"}, strings.Repeat("a", 256<<10+1), hiddenFailureReason,
 		},
 		"plugin URLs, one on each line": {
 			pluginType, map[string]string{"service_url": "https://hooks.example.com/services/T024/B024/Xk29dKq8LmZpQ7\nhttps://hooks.example.com/services/T024/B024/Yp83jRw5NvTcH1"},

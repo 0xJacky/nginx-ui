@@ -15,6 +15,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/plugin/grpcbridge"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/jsonrpc"
 	"github.com/0xJacky/Nginx-UI/internal/plugin/protocol"
+	"github.com/0xJacky/Nginx-UI/internal/redact"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/connectivity"
 )
@@ -105,6 +106,7 @@ func (s *Supervisor) connectGRPC(ctx context.Context, p *process) {
 	client, err := grpcbridge.Dial(dialCtx, endpoint)
 	if err == nil {
 		if err = client.Call(dialCtx, protocol.MethodPing, nil, nil); err != nil {
+			err = s.settingsRedactor().error(err)
 			_ = client.Close()
 		}
 	}
@@ -195,6 +197,18 @@ type timeoutCaller struct {
 	timeout time.Duration
 	// route is nil for a stdio only caller.
 	route *grpcRoute
+	// redactor returns the redactor of the current settings, nil when the
+	// caller wants the errors as the plugin sent them.
+	redactor func() settingsRedactor
+}
+
+// SettingsSecrets returns the secrets in the settings of the plugin, for the
+// messages in its results. The errors of Call hold none.
+func (c *timeoutCaller) SettingsSecrets() redact.Secrets {
+	if c.redactor == nil {
+		return redact.Secrets{}
+	}
+	return c.redactor().secrets
 }
 
 func (c *timeoutCaller) Call(ctx context.Context, method string, params any, result any) error {
@@ -207,6 +221,9 @@ func (c *timeoutCaller) Call(ctx context.Context, method string, params any, res
 	if errors.Is(err, context.DeadlineExceeded) {
 		return ErrCallTimeout
 	}
+	if err != nil && c.redactor != nil {
+		return c.redactor().error(err, redact.FromContext(ctx))
+	}
 	return err
 }
 
@@ -218,6 +235,9 @@ func (c *timeoutCaller) call(ctx context.Context, method string, params any, res
 		}
 		// The channel broke under this call; the process still answers on
 		// stdio, so the call is retried there.
+		if c.redactor != nil {
+			err = c.redactor().error(err, redact.FromContext(ctx))
+		}
 		c.route.drop(err, false)
 	}
 	return c.conn.Call(ctx, method, params, result)
