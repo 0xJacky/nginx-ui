@@ -118,7 +118,9 @@ To save such a file:
 1. Turn on [two-factor authentication](./mfa) for your account. Without it, Nginx
    UI refuses the save and offers **Go to Settings**.
 2. Click **Save**. The dialog **Apply restricted nginx directives?** lists the
-   directives and the files that contain them.
+   directives and the files that contain them, and says why each one is
+   restricted. For a path in the file you save, it also shows the path. An
+   allowed path needs no confirmation.
 3. Check that you wrote them or trust their source, then click **Apply anyway**.
 
 ::: warning
@@ -148,8 +150,9 @@ access_log /var/log/nginx/example.com/access.log;
 - For a log directory elsewhere, such as `/data/logs`, an administrator can add
   it to [`LogDirWhiteList`](./config-nginx#logdirwhitelist).
 
-In the editors, an administrator sees the confirmation described above instead
-of a message about the path.
+In the editors, an administrator sees the confirmation described above, which
+names the path, instead of an error. For an included file it names only the
+directive and the file.
 
 ## Troubleshooting
 

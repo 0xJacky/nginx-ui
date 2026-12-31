@@ -89,7 +89,7 @@ Nginx UI 會寫入檔案，測試整個 Nginx 設定並重新載入 Nginx。如�
 要儲存這樣的檔案：
 
 1. 為您的帳號啟用[多重因素驗證](./mfa)。未啟用時，Nginx UI 會拒絕儲存，並提供 **前往設定** 按鈕。
-2. 點選 **儲存**。**套用受限的 nginx 指令？** 對話框會列出這些指令以及包含它們的檔案。
+2. 點選 **儲存**。**套用受限的 nginx 指令？** 對話框會列出這些指令以及包含它們的檔案，並說明每條指令受限的原因。如果原因是所儲存檔案中的路徑，還會顯示該路徑。改用允許的路徑就不需要確認。
 3. 確認這些指令由您撰寫，或者來源可信，然後點選 **仍然套用**。
 
 ::: warning 注意
@@ -111,7 +111,7 @@ access_log /var/log/nginx/example.com/access.log;
 - Nginx 設定目錄受保護，例如 `/etc/nginx/logs/site.log`。當 Nginx 的 prefix 是 `/etc/nginx` 時，`logs/site.log` 這樣的相對路徑也會落在該目錄中。`LogDirWhiteList` 不會改變這一點。
 - 如果日誌目錄在其他位置，例如 `/data/logs`，管理員可以把它加入 [`LogDirWhiteList`](./config-nginx#logdirwhitelist)。
 
-在編輯器中，管理員看到的是上文所述的確認對話框，而不是關於路徑的訊息。
+在編輯器中，管理員看到的是上文所述的確認對話框（其中會寫明路徑），而不是錯誤訊息。對於被引用的檔案，對話框只寫明指令和檔案。
 
 ## 疑難排解 {#troubleshooting}
 

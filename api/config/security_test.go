@@ -316,7 +316,8 @@ func TestAddConfigRejectsRestrictedScriptingDirectives(t *testing.T) {
 	})
 
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code,
-		"js_import", filepath.Join(confDir, "app.conf"))
+		"js_import", filepath.Join(confDir, "app.conf"),
+		restrictedStatementsJSON(t, restrictedStatement("js_import", filepath.Join(confDir, "app.conf"), internalconfig.RestrictionCode, "")))
 
 	if _, err := os.Stat(filepath.Join(confDir, "app.conf")); !os.IsNotExist(err) {
 		t.Fatalf("expected the rejected configuration to stay absent, stat error: %v", err)
@@ -360,7 +361,11 @@ func TestEditConfigRejectsRestrictedDynamicModuleLoad(t *testing.T) {
 	})
 
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code,
-		"load_module", filepath.Join(confDir, "nginx.conf"))
+		"load_module", filepath.Join(confDir, "nginx.conf"),
+		restrictedStatementsJSON(t,
+			restrictedStatement("load_module", filepath.Join(confDir, "nginx.conf"), internalconfig.RestrictionCode, ""),
+			restrictedStatement("load_module", filepath.Join(confDir, "nginx.conf"), internalconfig.RestrictionModulePath, "modules/ngx_http_js_module.so"),
+		))
 
 	content, err := os.ReadFile(filepath.Join(confDir, "nginx.conf"))
 	if err != nil {
