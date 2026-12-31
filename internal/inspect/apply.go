@@ -37,6 +37,11 @@ var ErrNoServerBlock = errors.New("inspect: the configuration has no server bloc
 // logs, which nginx ignores then. Taking the off out would start them.
 var ErrOffWithLogs = errors.New("inspect: a server has \"access_log off\" next to other access_log directives, which it turns off: remove one or the other first")
 
+// ErrLogLineBreak is returned for a server that inherits an access_log with a
+// line break in a quoted argument. The copy is kept in a comment, which would
+// end there.
+var ErrLogLineBreak = errors.New("inspect: the access_log a server inherits from nginx.conf contains a line break: write it on one line first")
+
 // isInspectLog reports whether st is an access_log that sends to inspection.
 func isInspectLog(st *textedit.Statement) bool {
 	return st.Name == "access_log" && len(st.Args) > 0 &&
@@ -206,6 +211,9 @@ func ApplyToContent(content, directive string, inherited []string, enable bool) 
 		default:
 			lines := make([]string, 0, 2*len(inherited)+1)
 			for _, log := range inherited {
+				if strings.ContainsAny(log, "\r\n") {
+					return "", false, ErrLogLineBreak
+				}
 				lines = append(lines, markerCopy+log, log)
 			}
 			lines = append(lines, directive)

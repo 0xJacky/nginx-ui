@@ -2,6 +2,7 @@ package inspect
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx/textedit"
@@ -92,50 +93,139 @@ func RemoveIncludes(content string) (string, bool, error) {
 	return textedit.RemoveSpans(content, spans), true, nil
 }
 
+// maxIncludeDepth bounds includes in included files, as nginx-ui does when it
+// checks a configuration.
+const maxIncludeDepth = 16
+
+// includedFile is a file nginx.conf includes, directly or not.
+type includedFile struct {
+	content string
+	// edited marks the site or stream file that inspection is changing.
+	edited bool
+}
+
+// inheritance is what Inherited reads besides nginx.conf.
+type inheritance struct {
+	// read returns the files an include pattern names. Files it could read
+	// come with an error when it could not read all of them.
+	read func(pattern string) ([]includedFile, error)
+	// defaultLog is the log of an http server when no access_log applies to
+	// it, and compiled whether it is known to be the one built into nginx.
+	defaultLog string
+	compiled   bool
+}
+
+// inheritedLogs are the access_log directives a server inherits.
+type inheritedLogs struct {
+	// lines are the directives, one each, as they are copied.
+	lines []string
+	// inEffect are the lines nginx certainly has in effect already for a
+	// server without an access_log. Copying one of these into a server lets
+	// nginx write to no path it does not write to anyway, so the save accepts
+	// them wherever they point; the other lines have to pass its rules.
+	inEffect []string
+}
+
 // Inherited returns the access_log directives a server of the http or stream
 // block of nginx.conf inherits while it has none of its own: those of the
-// block itself and of the files it includes directly. readIncluded returns the
-// contents of the files an include pattern names. With "access_log off" the
-// server inherits nothing; without any access_log an http server uses nginx's
-// default, given as defaultLog, and a stream server logs nothing.
-func Inherited(content, block string, readIncluded func(pattern string) []string, defaultLog string) ([]string, error) {
+// block itself and of the files included in it, at any depth. With "access_log
+// off" the server inherits nothing; without any access_log an http server uses
+// nginx's default, and a stream server logs nothing.
+//
+// Nothing counts as in effect when an included file could not be read or
+// parsed, since that file may hold an "access_log off" or replace the default.
+// What the edited file itself adds to the block never does.
+func Inherited(content, block string, from inheritance) (inheritedLogs, error) {
+	var found inheritedLogs
 	roots, err := textedit.Parse(content)
 	if err != nil {
-		return nil, err
+		return found, err
 	}
 	b := topBlock(roots, block)
 	if b == nil {
-		return nil, nil
+		return found, nil
 	}
-	var logs []*textedit.Statement
-	collect := func(children []*textedit.Statement) {
-		for _, st := range children {
-			if st.Name == "access_log" && !isInspectLog(st) {
-				logs = append(logs, st)
+	hasLog, off, complete := false, false, true
+	var collect func(statements []*textedit.Statement, edited bool, depth int)
+	collect = func(statements []*textedit.Statement, edited bool, depth int) {
+		for _, st := range statements {
+			switch {
+			case st.HasBody():
+			case st.Name == "access_log":
+				hasLog = true
+				switch line, exact := logLine(st); {
+				case len(st.Args) == 1 && st.Args[0] == "off":
+					off = true
+				case isInspectLog(st):
+				default:
+					found.lines = append(found.lines, line)
+					if exact && !edited {
+						found.inEffect = append(found.inEffect, line)
+					}
+				}
+			case st.Name == "include" && len(st.Args) == 1:
+				if from.read == nil || depth == maxIncludeDepth {
+					complete = false
+					continue
+				}
+				files, err := from.read(st.Args[0])
+				complete = complete && err == nil
+				for _, file := range files {
+					included, err := textedit.Parse(file.content)
+					if err != nil {
+						complete = false
+						continue
+					}
+					collect(included, edited || file.edited, depth+1)
+				}
 			}
 		}
 	}
-	collect(b.Children)
-	for _, st := range b.Children {
-		if st.Name != "include" || len(st.Args) != 1 || readIncluded == nil {
-			continue
-		}
-		for _, included := range readIncluded(st.Args[0]) {
-			if roots, err := textedit.Parse(included); err == nil {
-				collect(roots)
-			}
-		}
-	}
+	collect(b.Children, false, 0)
 
-	var out []string
-	for _, st := range logs {
-		if len(st.Args) == 1 && st.Args[0] == "off" {
-			return nil, nil
+	if off {
+		return inheritedLogs{}, nil
+	}
+	if !hasLog && block == "http" && from.defaultLog != "" {
+		line, exact := defaultLine(from.defaultLog)
+		found.lines = append(found.lines, line)
+		if exact && from.compiled {
+			found.inEffect = append(found.inEffect, line)
 		}
-		out = append(out, "access_log "+strings.Join(st.RawArgs, " ")+";")
 	}
-	if len(out) == 0 && block == "http" && defaultLog != "" {
-		out = append(out, "access_log "+defaultLog+" combined;")
+	if !complete {
+		found.inEffect = nil
 	}
-	return out, nil
+	return found, nil
+}
+
+// logLine writes an access_log directive on one line and reports whether nginx
+// reads the line exactly as it reads the directive.
+func logLine(st *textedit.Statement) (string, bool) {
+	line := "access_log " + strings.Join(st.RawArgs, " ") + ";"
+	return line, readsAs(line, st.Args)
+}
+
+// defaultLine is the access_log directive for nginx's default log, and whether
+// nginx reads it as that path. A path with a "$" cannot be written, since nginx
+// has no escape for it.
+func defaultLine(path string) (string, bool) {
+	word := path
+	if strings.ContainsAny(path, " \t;{}\"'\\#") {
+		word = `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(path) + `"`
+	}
+	line := "access_log " + word + " combined;"
+	return line, !strings.Contains(path, "$") && readsAs(line, []string{path, "combined"})
+}
+
+// readsAs reports whether line is one access_log directive with these
+// arguments. A line break is refused: the line is also kept in a comment, which
+// would end there.
+func readsAs(line string, args []string) bool {
+	if strings.ContainsAny(line, "\r\n") {
+		return false
+	}
+	roots, err := textedit.Parse(line)
+	return err == nil && len(roots) == 1 && !roots[0].HasBody() &&
+		roots[0].Name == "access_log" && slices.Equal(roots[0].Args, args)
 }

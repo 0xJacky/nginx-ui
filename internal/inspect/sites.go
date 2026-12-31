@@ -165,45 +165,78 @@ func installed() bool {
 	return false
 }
 
-// inheritedLogs reads what servers of a block inherit from nginx.conf.
-func inheritedLogs(block string) ([]string, error) {
-	raw, err := nginx.ReadFile(nginx.GetConfEntryPath())
+// readInherited reads what the servers of the file at path, in the http or
+// stream block, inherit from nginx.conf and the files it includes, as they are
+// on disk now.
+func readInherited(path, block string) (inheritedLogs, error) {
+	entry := nginx.GetConfEntryPath()
+	raw, err := nginx.ReadFile(entry)
 	if err != nil {
-		return nil, err
+		return inheritedLogs{}, err
 	}
-	confDir := nginx.GetConfPath()
-	read := func(pattern string) []string {
-		if !filepath.IsAbs(pattern) {
-			pattern = filepath.Join(confDir, pattern)
+	var reader config.IncludeReader
+	from := inheritance{read: func(pattern string) ([]includedFile, error) {
+		read, err := reader.Read(pattern)
+		files := make([]includedFile, 0, len(read))
+		for _, file := range read {
+			edited, sameErr := config.IsSameFile(file.Path, path)
+			err = errors.Join(err, sameErr)
+			files = append(files, includedFile{content: file.Content, edited: edited})
 		}
-		matches, _ := nginx.Glob(pattern)
-		var contents []string
-		for _, m := range matches {
-			if b, err := nginx.ReadFile(m); err == nil {
-				contents = append(contents, string(b))
-			}
+		return files, err
+	}}
+	if block == "http" {
+		from.defaultLog, from.compiled = nginx.GetCompiledAccessLogPath(), true
+		if from.defaultLog == "" {
+			from.defaultLog, from.compiled = nginx.GetAccessLogPath(), false
 		}
-		return contents
 	}
-	return Inherited(string(raw), block, read, nginx.GetAccessLogPath())
+	found, err := Inherited(string(raw), block, from)
+	if !config.SeesNginxConfig(entry) {
+		// The files may not be the ones nginx reads.
+		found.inEffect = nil
+	}
+	return found, err
 }
 
-// transform reads a file and returns it with inspection turned on or off.
-func transform(ctx context.Context, path, block, format string, enable bool) (string, bool, error) {
+// change is a site or stream file with inspection turned on or off, and what
+// it is derived from, see site.DerivedFrom.
+type change struct {
+	content string
+	changed bool
+	// sourcePath and source are the configuration whose restricted statements
+	// the new content may hold.
+	sourcePath, source string
+}
+
+// transform reads a file and returns it with inspection turned on or off. The
+// caller holds the apply lock from here to the save, so that what is read is
+// not a configuration another save is about to take back.
+//
+// Turning it on adds the logs the servers inherit. Only those that are in
+// effect already are the source: every other statement of the file is held to
+// the rules of a save. Turning it off, and pointing it to another address,
+// add no path, so there the file is its own source: a statement it holds, such
+// as a copied log, must not keep inspection from being taken out.
+func transform(ctx context.Context, path, block, format string, enable bool) (change, error) {
 	raw, err := nginx.ReadFile(path)
 	if err != nil {
-		return "", false, err
+		return change{}, err
 	}
+	c := change{sourcePath: path, source: string(raw)}
 	if from, ok := ctx.Value(movedFrom{}).([]string); ok {
-		return retarget(string(raw), from, SyslogTarget(SendAddress()))
+		c.content, c.changed, err = retarget(string(raw), from, SyslogTarget(SendAddress()))
+		return c, err
 	}
-	var inherited []string
+	var inherited inheritedLogs
 	if enable {
-		if inherited, err = inheritedLogs(block); err != nil {
-			return "", false, err
+		if inherited, err = readInherited(path, block); err != nil {
+			return change{}, err
 		}
+		c.sourcePath, c.source = nginx.GetConfEntryPath(), strings.Join(inherited.inEffect, "\n")
 	}
-	return ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited, enable)
+	c.content, c.changed, err = ApplyToContent(string(raw), AccessLogDirective(SendAddress(), format), inherited.lines, enable)
+	return c, err
 }
 
 // synced reports whether a site or stream is pushed to other nodes, by its
@@ -248,20 +281,20 @@ func ApplySite(ctx context.Context, name string, enable bool) error {
 	// write keeps a concurrent save from being overwritten.
 	release := config.LockApply()
 	defer release()
-	updated, changed, err := transform(ctx, path, "http", HTTPFormatName, enable)
-	if err != nil || !changed {
+	c, err := transform(ctx, path, "http", HTTPFormatName, enable)
+	if err != nil || !c.changed {
 		return err
 	}
 	if enable {
 		// Before the write, so no file sends to an address nobody knows.
 		rememberAddress(SendAddress())
 	}
-	return site.SaveLocked(ctx, name, updated, true, record.NamespaceID, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
+	return site.SaveLocked(ctx, name, c.content, true, record.NamespaceID, record.SyncNodeIDs, model.PostSyncActionReloadNginx,
+		site.DerivedFrom(c.sourcePath, c.source))
 }
 
-// ApplyStream turns inspection on or off for every server of a stream.
-// stream.Save takes the apply lock itself, so a save from the editor between
-// the read and the write here would be overwritten; both are quick.
+// ApplyStream turns inspection on or off for every server of a stream, as
+// ApplySite does for a site.
 func ApplyStream(ctx context.Context, name string, enable bool) error {
 	if enable && !settings.InspectSettings.Enabled {
 		return ErrDisabled
@@ -288,15 +321,20 @@ func ApplyStream(ctx context.Context, name string, enable bool) error {
 			return err
 		}
 	}
-	updated, changed, err := transform(ctx, path, "stream", StreamFormatName, enable)
-	if err != nil || !changed {
+
+	// See ApplySite.
+	release := config.LockApply()
+	defer release()
+	c, err := transform(ctx, path, "stream", StreamFormatName, enable)
+	if err != nil || !c.changed {
 		return err
 	}
 	if enable {
 		// Before the write, so no file sends to an address nobody knows.
 		rememberAddress(SendAddress())
 	}
-	return stream.Save(ctx, name, updated, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx)
+	return stream.SaveLocked(ctx, name, c.content, true, record.SyncNodeIDs, model.PostSyncActionReloadNginx,
+		stream.DerivedFrom(c.sourcePath, c.source))
 }
 
 // FileState is whether the servers of a site or stream are inspected.

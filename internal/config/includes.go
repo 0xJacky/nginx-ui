@@ -145,6 +145,12 @@ func (validator *configIncludeValidator) validate(path string, content []byte, d
 // step-up save, the restricted directive scan and the prefetch walk from
 // reading them too.
 func readIncludedFile(path string, budget int) ([]byte, error) {
+	return readIncludedFileWithin(path, min(maxConfigIncludeFileBytes, budget))
+}
+
+// readIncludedFileWithin is readIncludedFile with the caller's own limit for
+// the file.
+func readIncludedFileWithin(path string, limit int) ([]byte, error) {
 	if isWrittenProcessRelativePath(path) {
 		return nil, errProcessRelativePath
 	}
@@ -155,7 +161,7 @@ func readIncludedFile(path string, budget int) ([]byte, error) {
 	if isResolvedProcessRelativePath(resolved) {
 		return nil, errProcessRelativePath
 	}
-	return nginx.ReadRegularFile(path, int64(min(maxConfigIncludeFileBytes, budget)))
+	return nginx.ReadRegularFile(path, int64(limit))
 }
 
 // includeReadError reports why an included file was not read, naming it

@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"syscall"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/uozi-tech/cosy"
@@ -44,6 +45,37 @@ func resolveIncludePattern(pattern string) ([]string, error) {
 	return resolveIncludePatternWithin(pattern, nil)
 }
 
+// resolveIncludePatternStrict is resolveIncludePattern for a caller that must
+// know that it sees every file nginx sees. It fails for a file named without a
+// wildcard that is missing, which nginx would not start with, and when a
+// directory or a file a glob leads to cannot be looked at.
+func resolveIncludePatternStrict(pattern string) ([]string, error) {
+	if !strings.ContainsAny(pattern, "*?[") {
+		if _, err := nginx.Lstat(pattern); err != nil {
+			return nil, err
+		}
+		return []string{pattern}, nil
+	}
+	translated, err := glibcGlobPattern(pattern)
+	if err != nil {
+		return nil, err
+	}
+	// As in resolveIncludePatternWithin. Go's matcher hides what it could not
+	// list; SeesNginxConfig is false on Windows, so nothing relies on it there.
+	if runtime.GOOS == "windows" {
+		return nginx.Glob(translated)
+	}
+	var unseen error
+	matches, err := globLikeGlibc(translated, nil, func(err error) {
+		// A name in the way that is no directory, or that is gone, matches
+		// nothing for nginx either.
+		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+			unseen = errors.Join(unseen, err)
+		}
+	})
+	return matches, errors.Join(unseen, err)
+}
+
 // resolveIncludePatternWithin is resolveIncludePattern for a caller that
 // reads only some directories: a glob lists a directory only when allowDir,
 // if set, accepts it first, and the directories it refuses match nothing.
@@ -67,7 +99,7 @@ func resolveIncludePatternWithin(pattern string, allowDir func(dir string) bool)
 	if runtime.GOOS == "windows" {
 		return nginx.Glob(translated)
 	}
-	return globLikeGlibc(translated, allowDir)
+	return globLikeGlibc(translated, allowDir, nil)
 }
 
 // globLikeGlibc expands a pattern (already in Go's bracket syntax) the way
@@ -86,8 +118,9 @@ func resolveIncludePatternWithin(pattern string, allowDir func(dir string) bool)
 // not match a leading "." unless the component starts with a literal ".".
 //
 // A directory allowDir, when set, refuses is never listed and matches
-// nothing.
-func globLikeGlibc(pattern string, allowDir func(dir string) bool) ([]string, error) {
+// nothing. failed, when set, receives every error of listing a directory or of
+// looking at a name, which are otherwise taken for no match, as glob(3) does.
+func globLikeGlibc(pattern string, allowDir func(dir string) bool, failed func(err error)) ([]string, error) {
 	components := strings.Split(strings.TrimPrefix(pattern, "/"), "/")
 	for _, component := range components {
 		if hasGlobMeta(component) {
@@ -124,6 +157,9 @@ func globLikeGlibc(pattern string, allowDir func(dir string) bool) ([]string, er
 				}
 				entries, err := nginx.ReadDir(readPath)
 				if err != nil {
+					if failed != nil {
+						failed(err)
+					}
 					continue
 				}
 				names := make([]string, 0, len(entries)+2)
@@ -159,6 +195,8 @@ func globLikeGlibc(pattern string, allowDir func(dir string) bool) ([]string, er
 		for _, candidate := range paths {
 			if _, err := nginx.Lstat(candidate); err == nil {
 				matches = append(matches, candidate)
+			} else if failed != nil {
+				failed(err)
 			}
 		}
 	}

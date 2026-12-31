@@ -2,6 +2,7 @@ package nginx
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
@@ -341,6 +342,37 @@ func GetInstalledModulesPath() string {
 	}
 
 	return filepath.Clean(path)
+}
+
+// GetCompiledAccessLogPath returns the log an http server without an access_log
+// anywhere above it writes to: --http-log-path as `nginx -V` reports it, or
+// nginx's own default of "logs/access.log", below the prefix when relative.
+//
+// Unlike GetAccessLogPath it follows no setting and never guesses: it returns
+// "" when `nginx -V` cannot be read, for nginx on Windows, whose path rules
+// differ, and for a path with "..", which leads elsewhere behind a symbolic
+// link than it reads. The path is joined as text, as nginx does it.
+func GetCompiledAccessLogPath() string {
+	out := getNginxV()
+	if out == "" || targetGOOS() == "windows" {
+		return ""
+	}
+
+	log := ExtractConfigureArg(out, "--http-log-path")
+	if log == "" {
+		log = "logs/access.log"
+	}
+	if !strings.HasPrefix(log, "/") {
+		prefix := ExtractConfigureArg(out, "--prefix")
+		if prefix == "" {
+			prefix = defaultNginxPrefix()
+		}
+		log = strings.TrimSuffix(prefix, "/") + "/" + log
+	}
+	if !strings.HasPrefix(log, "/") || slices.Contains(strings.Split(log, "/"), "..") {
+		return ""
+	}
+	return log
 }
 
 // GetModulesPath returns the path of the nginx modules
