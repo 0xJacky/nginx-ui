@@ -147,7 +147,7 @@ func TestBindingsAreValidated(t *testing.T) {
 		binding("../api", ""):   `"code":55210`,
 		binding("api", "} x {"): `"code":55212`,
 		// Statements the configuration validation refuses.
-		binding("api", "include /var/log/nginx/access.log;"):                                                                `"code":40017`,
+		binding("api", "include /var/log/nginx/access.log;"):                                                                `"code":40033`,
 		binding("api", "state /etc/cron.d/upstream;"):                                                                       `"code":40030`,
 		`{"upstream_name":"api","kind":"plugin:gone","config":{"address":"a"},"service":"api"}`:                             `"code":55207`,
 		`{"upstream_name":"api","kind":"` + apiTestKind + `","config":{},"service":"api"}`:                                  `"code":55208`,
@@ -171,7 +171,7 @@ func TestBindingsAreValidated(t *testing.T) {
 	// A change of the extra directives is validated as well.
 	recorder = request(router, http.MethodPost, "/upstream_discoveries/"+strconv.FormatUint(created.ID, 10),
 		`{"extra_directives":"include /var/log/nginx/access.log;"}`, session)
-	require.Contains(t, recorder.Body.String(), `"code":40017`)
+	require.Contains(t, recorder.Body.String(), `"code":40033`)
 	var kept model.UpstreamDiscovery
 	require.NoError(t, model.UseDB().First(&kept, created.ID).Error)
 	assert.Equal(t, "keepalive 32;", kept.ExtraDirectives)

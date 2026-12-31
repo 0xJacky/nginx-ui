@@ -34,29 +34,36 @@ func setupModulesLayout(t *testing.T, confDir string) (modulesDir, staged string
 
 // An api:write service token can never pass the step-up, so a load_module
 // outside the modules directory, or a path that stages files inside it, is
-// refused with the plain restricted-directive error, whatever it asks for.
+// refused with an error that names the path, whatever it asks for.
 func TestServiceTokenCannotLoadModuleOutsideModulesDir(t *testing.T) {
 	confDir, _ := setupConfigSecurityTest(t)
 	modulesDir, staged := setupModulesLayout(t, confDir)
 	router := newServiceTokenConfigRouter()
-	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
 
-	cases := map[string]struct{ content, param string }{
-		"reported path":   {"load_module /etc/nginx/staged/0000000001;\nevents {}\n", "load_module"},
-		"staged absolute": {"load_module " + staged + ";\nevents {}\n", "load_module"},
-		"staged relative": {"load_module staged/0000000001;\nevents {}\n", "load_module"},
-		"dotdot escape":   {"load_module modules/../staged/0000000001;\nevents {}\n", "load_module"},
-		"temp path":       {"http { client_body_temp_path " + modulesDir + "/tmp; }\n", "client_body_temp_path"},
-		"access log":      {"http { access_log modules/x.so; }\n", "access_log"},
+	cases := map[string]struct {
+		directive, path string
+		want            error
+	}{
+		"reported path":   {"load_module", "/etc/nginx/staged/0000000001", internalconfig.ErrConfigModulePathNotTrusted},
+		"staged absolute": {"load_module", staged, internalconfig.ErrConfigModulePathNotTrusted},
+		"staged relative": {"load_module", "staged/0000000001", internalconfig.ErrConfigModulePathNotTrusted},
+		"dotdot escape":   {"load_module", "modules/../staged/0000000001", internalconfig.ErrConfigModulePathNotTrusted},
+		"temp path":       {"client_body_temp_path", modulesDir + "/tmp", internalconfig.ErrConfigWritePathProtected},
+		"access log":      {"access_log", "modules/x.so", internalconfig.ErrConfigLogPathProtected},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			content := tc.directive + " " + tc.path + ";\nevents {}\n"
+			if tc.directive != "load_module" {
+				content = "http { " + tc.directive + " " + tc.path + "; }\n"
+			}
 			recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
 				"name":                        "app.conf",
-				"content":                     tc.content,
+				"content":                     content,
 				"allow_restricted_directives": true,
 			}, nil)
-			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.param)
+			scope, code := mustCosyErrorMeta(t, tc.want)
+			assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.directive, tc.path)
 			assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
 		})
 	}
@@ -65,7 +72,7 @@ func TestServiceTokenCannotLoadModuleOutsideModulesDir(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(confDir, "evil.conf"), []byte("load_module "+staged+";\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	includedScope, includedCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedDirectiveNotAllowed)
+	includedScope, includedCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedPathNotAllowed)
 	recorder := performJSONRequest(t, router, http.MethodPost, "/configs", gin.H{
 		"name":    "app.conf",
 		"content": "include evil.conf;\nevents {}\n",
@@ -88,7 +95,7 @@ func TestClusterSyncCannotLoadModuleOutsideModulesDir(t *testing.T) {
 		"allow_restricted_directives": true,
 	}, nil)
 
-	if recorder.Code == http.StatusOK && !strings.Contains(recorder.Body.String(), "restricted") {
+	if !strings.Contains(recorder.Body.String(), "load_module does not name an installed Nginx module") {
 		t.Fatalf("expected the file to be reported as a failure, got %s", recorder.Body.String())
 	}
 	assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
@@ -267,7 +274,7 @@ func TestModulesDirOutageFallsBackToTheStepUp(t *testing.T) {
 	recorder := performJSONRequest(t, newConfigMutationRouter(), http.MethodPost, "/config", body(false), otpSecureSessionHeaders(auth))
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, confirmScope, confirmCode, "load_module", snippet)
 
-	tokenScope, tokenCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedDirectiveNotAllowed)
+	tokenScope, tokenCode := mustCosyErrorMeta(t, internalconfig.ErrIncludedPathNotAllowed)
 	recorder = performJSONRequest(t, newServiceTokenConfigRouter(), http.MethodPost, "/config", body(true), nil)
 	assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, tokenScope, tokenCode, snippet, "load_module")
 
@@ -288,14 +295,19 @@ func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
 	confDir, auth := setupConfigSecurityTest(t)
 	setupModulesLayout(t, confDir)
 	logs := t.TempDir()
-	scope, code := mustCosyErrorMeta(t, internalconfig.ErrConfigDirectiveNotAllowed)
 	confirmScope, confirmCode := mustCosyErrorMeta(t, internalconfig.ErrConfigRestrictedDirectiveConfirmRequired)
 
-	for _, tc := range []struct{ content, param string }{
+	target := filepath.Join(confDir, "modules-enabled", "zz-stage.conf")
+	pattern := filepath.Join(logs, "stage*.conf")
+	tempDir := filepath.Join(confDir, "conf.d")
+	for _, tc := range []struct {
+		content, param, path string
+		want                 error
+	}{
 		{"http {\n    log_format stage 'load_module $request_body_file;';\n    server {\n        listen 80;\n        client_body_in_file_only on;\n        access_log " +
-			filepath.Join(confDir, "modules-enabled", "zz-stage.conf") + " stage;\n    }\n}\n", "access_log"},
-		{"include " + filepath.Join(logs, "stage*.conf") + ";\nevents {}\n", "include"},
-		{"http { client_body_temp_path " + filepath.Join(confDir, "conf.d") + "; }\n", "client_body_temp_path"},
+			target + " stage;\n    }\n}\n", "access_log", target, internalconfig.ErrConfigLogPathProtected},
+		{"include " + pattern + ";\nevents {}\n", "include", pattern, internalconfig.ErrConfigIncludePathNotTrusted},
+		{"http { client_body_temp_path " + tempDir + "; }\n", "client_body_temp_path", tempDir, internalconfig.ErrConfigWritePathProtected},
 	} {
 		t.Run(tc.param, func(t *testing.T) {
 			for name, router := range map[string]http.Handler{"service token": newServiceTokenConfigRouter(), "cluster node": newNodeConfigRouter()} {
@@ -305,7 +317,8 @@ func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
 				if recorder.Code == http.StatusOK {
 					t.Fatalf("%s: expected a refusal", name)
 				}
-				assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.param)
+				scope, code := mustCosyErrorMeta(t, tc.want)
+				assertCosyErrorResponse(t, recorder, http.StatusInternalServerError, scope, code, tc.param, tc.path)
 				assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))
 			}
 
@@ -316,7 +329,7 @@ func TestNginxWritesIntoConfigDirFollowTheStepUp(t *testing.T) {
 				},
 				"allow_restricted_directives": true,
 			}, nil)
-			if recorder.Code == http.StatusOK && !strings.Contains(recorder.Body.String(), "restricted") {
+			if !strings.Contains(recorder.Body.String(), "path of "+tc.param) || !strings.Contains(recorder.Body.String(), tc.path) {
 				t.Fatalf("cluster sync: expected the file to be reported as a failure, got %s", recorder.Body.String())
 			}
 			assertConfigAbsent(t, filepath.Join(confDir, "app.conf"))

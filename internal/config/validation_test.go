@@ -281,21 +281,48 @@ func requireRestrictedDirectiveError(t *testing.T, err error, wantParam string) 
 	}
 
 	// A directive found in an included file is reported with the file name
-	// in front of it; either way the directive must be the expected one.
-	if isCosyError(cosyErr, ErrIncludedDirectiveNotAllowed) {
-		if len(cosyErr.Params) != 2 || cosyErr.Params[1] != wantParam {
-			t.Fatalf("expected params [<file> %q], got %v", wantParam, cosyErr.Params)
+	// in front of it; either way the directive must be the expected one. A
+	// statement refused for its path has an error of its own, which
+	// path_rejection_test.go checks in detail.
+	for _, included := range []error{ErrIncludedDirectiveNotAllowed, ErrIncludedLogPathNotAllowed, ErrIncludedPathNotAllowed} {
+		if isCosyError(cosyErr, included) {
+			if len(cosyErr.Params) != 2 || cosyErr.Params[1] != wantParam {
+				t.Fatalf("expected params [<file> %q], got %v", wantParam, cosyErr.Params)
+			}
+			return
+		}
+	}
+
+	if isCosyError(cosyErr, ErrConfigDirectiveNotAllowed) {
+		if len(cosyErr.Params) != 1 || cosyErr.Params[0] != wantParam {
+			t.Fatalf("expected params [%q], got %v", wantParam, cosyErr.Params)
 		}
 		return
 	}
 
-	if !isCosyError(cosyErr, ErrConfigDirectiveNotAllowed) {
+	if !isProtectedPathError(cosyErr) {
 		t.Fatalf("expected a restricted directive error, got %s:%d", cosyErr.Scope, cosyErr.Code)
 	}
-
-	if len(cosyErr.Params) != 1 || cosyErr.Params[0] != wantParam {
-		t.Fatalf("expected params [%q], got %v", wantParam, cosyErr.Params)
+	if len(cosyErr.Params) == 0 || cosyErr.Params[0] != wantParam {
+		t.Fatalf("expected params [%q ...], got %v", wantParam, cosyErr.Params)
 	}
+}
+
+// isProtectedPathError reports an error of a statement refused for the path
+// or address it names, other than ErrConfigWritePathNotAllowed.
+func isProtectedPathError(got *cosy.Error) bool {
+	for _, want := range []error{
+		ErrConfigLogPathProtected,
+		ErrConfigWritePathProtected,
+		ErrConfigIncludePathNotTrusted,
+		ErrConfigModulePathNotTrusted,
+		ErrConfigContainerSocketNotAllowed,
+	} {
+		if isCosyError(got, want) {
+			return true
+		}
+	}
+	return false
 }
 
 func isCosyError(got *cosy.Error, want error) bool {

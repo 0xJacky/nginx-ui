@@ -7,6 +7,26 @@ Object.assign(globalThis, {
 })
 const { registerError, summarizeRequestError, translateError } = await import('../src/lib/http/error')
 
+describe('a directive refused for its path', () => {
+  test('the message names the directive and the path or the file', async () => {
+    const { default: configErrors } = await import('../src/constants/errors/config')
+    registerError('config', configErrors)
+
+    expect(await translateError({
+      scope: 'config',
+      code: 40031,
+      message: 'untranslated',
+      params: ['access_log', '/etc/nginx/logs/a.log'],
+    })).toBe('The log path of access_log is in a protected location or cannot be checked: /etc/nginx/logs/a.log. Use an absolute path in the Nginx log directory, usually /var/log/nginx/')
+    expect(await translateError({
+      scope: 'config',
+      code: 40036,
+      message: 'untranslated',
+      params: ['/etc/nginx/conf.d/a.conf', 'error_log'],
+    })).toBe('The log path of error_log in the included file /etc/nginx/conf.d/a.conf is not allowed. Use an absolute path in the Nginx log directory, usually /var/log/nginx/')
+  })
+})
+
 describe('HTTP error normalization', () => {
   test('only current-session 403 responses log out, not old requests or 5xx failures', () => {
     const config = {

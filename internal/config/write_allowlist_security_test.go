@@ -56,12 +56,12 @@ func requireWritePathRestricted(t *testing.T, err error, directive, path string)
 }
 
 // requireRootWriteRestricted checks that err is a step-up rejection of
-// directive: ErrConfigWritePathNotAllowed, or the plain restricted directive
-// error of a path that already fails the protected directory check, as a
+// directive: ErrConfigWritePathNotAllowed, or the protected location error
+// of a path that already fails the protected directory check, as a
 // ".." or a symlink does where the target report cannot resolve it.
 func requireRootWriteRestricted(t *testing.T, err error, directive, path string) {
 	t.Helper()
-	if cosyErr, ok := errors.AsType[*cosy.Error](err); ok && isCosyError(cosyErr, ErrConfigDirectiveNotAllowed) {
+	if cosyErr, ok := errors.AsType[*cosy.Error](err); ok && isProtectedPathError(cosyErr) {
 		requireStepUpRestricted(t, err, directive)
 		return
 	}
@@ -308,7 +308,7 @@ func TestIncludedRootWritePathNeedsStepUp(t *testing.T) {
 		err := ValidateConfigFile(nginxConf, content)
 		requireStepUpRestricted(t, err, "access_log")
 		cosyErr, _ := errors.AsType[*cosy.Error](err)
-		if !isCosyError(cosyErr, ErrIncludedDirectiveNotAllowed) || cosyErr.Params[0] != included {
+		if !isCosyError(cosyErr, ErrIncludedLogPathNotAllowed) || cosyErr.Params[0] != included {
 			t.Fatalf("expected the included file to be named, got %v", err)
 		}
 		if err := ValidateConfigFileWithRestricted(nginxConf, content, true); err != nil {

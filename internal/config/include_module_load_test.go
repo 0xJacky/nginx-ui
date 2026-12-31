@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,7 +69,8 @@ func requireIncludedDirectiveError(t *testing.T, err error, wantParams []string)
 	if !ok {
 		t.Fatalf("expected cosy error, got %v", err)
 	}
-	if !isCosyError(cosyErr, ErrIncludedDirectiveNotAllowed) {
+	if !slices.ContainsFunc([]error{ErrIncludedDirectiveNotAllowed, ErrIncludedLogPathNotAllowed, ErrIncludedPathNotAllowed},
+		func(want error) bool { return isCosyError(cosyErr, want) }) {
 		t.Fatalf("expected included directive error, got %s:%d %v", cosyErr.Scope, cosyErr.Code, cosyErr.Params)
 	}
 	if !reflect.DeepEqual(cosyErr.Params, wantParams) {
