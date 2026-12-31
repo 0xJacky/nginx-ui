@@ -2438,6 +2438,16 @@ msgstr "未知的访问模式 {0}"
 msgid "Rule {0}: the note must be a single line"
 msgstr "规则 {0}：备注必须是单行文本"
 
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"规则文件 {0} 已存在，但它不属于此节点上的任何访问列表，可能是从其他节点同步来"
+"的。请使用其他标识符；如果该文件是无人使用的遗留文件，请先在“配置管理”中删除"
+"它"
+
 msgid "Nginx test failed: {0}"
 msgstr "Nginx 测试失败：{0}"
 
@@ -3643,7 +3653,7 @@ msgid "Stub_status is not enabled"
 msgstr "未启用 stub_status"
 
 msgid "Failed to get stub status: {0}"
-msgstr "获取存根状态失败: {0}"
+msgstr "获取 stub_status 失败: {0}"
 
 msgid "Failed to read response body: {0}"
 msgstr "读取响应正文失败: {0}"
@@ -4308,6 +4318,13 @@ msgstr "DNS 服务器无效：{0}；请填写 127.0.0.11 这样的地址，多�
 
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "运行时解析服务器域名需要 nginx {0} 或更高版本"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"缺少 DNS 服务器；请填写 Nginx 所在机器或容器使用的地址，例如 Docker 网络中的 "
+"127.0.0.11"
 
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
@@ -5784,7 +5801,7 @@ msgid "Nginx Log"
 msgstr "Nginx 日志"
 
 msgid "Site Logs"
-msgstr "站点列表"
+msgstr "站点日志"
 
 msgid "Log List"
 msgstr "日志列表"
@@ -7262,7 +7279,7 @@ msgid "Revoke"
 msgstr "撤销"
 
 msgid "Please type \"Revoke\" to confirm"
-msgstr "请键入 \"撤销 \"确认"
+msgstr "请键入 \"撤销\" 确认"
 
 msgid "Certificate removed successfully"
 msgstr "证书已成功移除"
@@ -7952,7 +7969,7 @@ msgid "Cache Processes"
 msgstr "缓存进程数"
 
 msgid "Other Processes"
-msgstr "其他流程"
+msgstr "其他进程"
 
 msgid "Process Distribution"
 msgstr "进程分布"
@@ -12046,7 +12063,7 @@ msgid "Message Thread ID"
 msgstr "消息线程 ID"
 
 msgid "Open ID"
-msgstr "开放 ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "推送 URL"

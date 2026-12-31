@@ -14,7 +14,7 @@ API 範圍如下：
 
 | Scope | 存取權限 |
 | --- | --- |
-| `api:read` | 管理 API 的 `GET`、`HEAD`、`OPTIONS` 請求，[會執行操作的端點](#get-requests-that-act-on-something)除外，已儲存的密鑰會被隱藏 |
+| `api:read` | 管理 API 的 `GET`、`HEAD`、`OPTIONS` 請求，[會執行操作的端點](#get-requests-that-act-on-something)和外掛日誌除外，已儲存的密鑰會被隱藏 |
 | `api:write` | 管理 API 的變更請求，同時包含 API 讀取權限，可讀取除外掛表單值以外的已儲存密鑰 |
 
 另外兩個範圍 `mcp:read` 和 `mcp:write` 供 [MCP 用戶端](./mcp)使用。
@@ -78,6 +78,10 @@ API 範圍如下：
 | `/api/llm_messages` | 開啟某個檔案的助理對話，沒有時會建立 |
 | `/api/geolite/download` | 替換 GeoLite 資料庫 |
 | `/api/system/restart`、`/api/upgrade/perform` | 重新啟動或升級 Nginx UI |
+
+外掛日誌（`GET /api/plugins/:id/logs`）不會執行操作，但同樣需要管理員權限或 `api:write` 權杖，因為外掛可能把密碼或權杖寫進日誌。`v3.6.1` 及更早版本接受 `api:read` 權杖；用它讀取外掛日誌的自動化任務需要改用 `api:write` 權杖。在叢集中，請升級接收請求的節點：已升級的節點無法得知是誰向舊版本節點發出了請求。
+
+Nginx UI 自身的日誌會重複外掛寫入的內容。即時日誌會拒絕 `api:read` 權杖檢視其日誌檔案（`info.log`、`error.log` 及其備份），以及其輸出被重新導向到的檔案，但無法識別系統日誌等副本，也無法識別透過 SFTP 讀取的日誌。請不要把這些檔案放在任何可讀取日誌的目錄中：預設日誌所在目錄、Nginx prefix 目錄，以及 [LogDirWhiteList](./config-nginx#logdirwhitelist)。
 
 `api:read` 權杖存取遠端節點（`X-Node-ID`）時，如果途中的伺服器可能把路徑讀成另一個端點，請求會被拒絕，傳回 `400` 和錯誤碼 `40003`。這類情況包括再次解碼路徑、在名稱中的 `?` 或 `#` 處截斷，以及把反斜線當作斜線，例如 `/api/sites/a%252fhttps` 和 `/api/sites/a%3Fb/logs`。包含控制字元的名稱，以及超過 8 KB 且含有轉義字元的路徑也會被拒絕。其他名稱照常轉送。
 

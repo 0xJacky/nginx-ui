@@ -699,7 +699,7 @@ msgid "Download GeoLite2 Database"
 msgstr "Скачать базу данных GeoLite2"
 
 msgid "Re-download Database"
-msgstr "Перезагрузить базу данных"
+msgstr "Скачать базу данных заново"
 
 msgid "Last updated:"
 msgstr "Последнее обновление:"
@@ -809,7 +809,7 @@ msgid "Save"
 msgstr "Сохранить"
 
 msgid "Reload"
-msgstr "Перегрузить"
+msgstr "Перезагрузить"
 
 msgid "Type your message here..."
 msgstr "Введите ваше сообщение здесь..."
@@ -824,7 +824,7 @@ msgid "Thinking"
 msgstr "Рассуждение"
 
 msgid "Regenerate response"
-msgstr "Восстановить ответ"
+msgstr "Сгенерировать ответ заново"
 
 msgid "No"
 msgstr "Нет"
@@ -1095,7 +1095,7 @@ msgid "Reload Nginx"
 msgstr "Перезагрузить Nginx"
 
 msgid "Sync Nodes"
-msgstr "Синхронизированные узлы"
+msgstr "Узлы синхронизации"
 
 msgid "No nodes selected"
 msgstr "Нет выбранных узлов"
@@ -1327,7 +1327,7 @@ msgid "Access Logs"
 msgstr "Журналы доступа"
 
 msgid "Error Logs"
-msgstr "Ошибка логирования"
+msgstr "Журналы ошибок"
 
 msgid "Traffic Analytics"
 msgstr "Аналитика трафика"
@@ -2132,7 +2132,7 @@ msgid "Self check failed, Nginx UI may not work properly"
 msgstr "Самопроверка не удалась, Nginx UI может работать некорректно"
 
 msgid "Install Secret"
-msgstr "Установить секрет"
+msgstr "Секрет установки"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2564,7 +2564,7 @@ msgid "Type"
 msgstr "Тип"
 
 msgid "Upstream"
-msgstr "Восходящий поток"
+msgstr "Upstream"
 
 msgid "Proxy Pass"
 msgstr "Прокси-передача"
@@ -2630,6 +2630,17 @@ msgstr "Неизвестный режим доступа {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "Правило {0}: примечание должно быть одной строкой"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Файл правил {0} уже существует, но не принадлежит ни одному списку доступа "
+"на этом узле. Возможно, он был синхронизирован с другого узла. Используйте "
+"другой идентификатор или, если это старый файл, который нигде не "
+"используется, сначала удалите его в разделе «Конфигурации»"
 
 msgid "Nginx test failed: {0}"
 msgstr "Тест Nginx не пройден: {0}"
@@ -3894,7 +3905,7 @@ msgid "Stub_status is not enabled"
 msgstr "Stub_status не включен"
 
 msgid "Failed to get stub status: {0}"
-msgstr "Не удалось получить статус заглушки: {0}"
+msgstr "Не удалось получить stub_status: {0}"
 
 msgid "Failed to read response body: {0}"
 msgstr "Не удалось прочитать тело ответа: {0}"
@@ -4616,6 +4627,13 @@ msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 "Для определения адресов серверов во время работы нужен nginx {0} или новее"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"Не указаны DNS-серверы; введите те, которые использует машина или контейнер "
+"с Nginx, например 127.0.0.11 в сети Docker"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream не найден: {0}"
 
@@ -4866,7 +4884,7 @@ msgid "File exists"
 msgstr "Файл существует"
 
 msgid "Search module name"
-msgstr "Название модуля поиска"
+msgstr "Поиск по имени модуля"
 
 msgid "Error Log"
 msgstr "Журнал ошибок"
@@ -6081,7 +6099,7 @@ msgid "Install"
 msgstr "Установить"
 
 msgid "Login"
-msgstr "Логин"
+msgstr "Войти"
 
 msgid "Backup Manage"
 msgstr "Управление резервным копированием"
@@ -6120,7 +6138,7 @@ msgid "Edit Configuration"
 msgstr "Редактировать Конфигурацию"
 
 msgid "Dashboard"
-msgstr "Доска"
+msgstr "Панель управления"
 
 msgid "Server"
 msgstr "Сервер"
@@ -7140,10 +7158,10 @@ msgid "SAN Aliases"
 msgstr "Псевдонимы SAN"
 
 msgid "Sync Certificate"
-msgstr "Синхронизировать сертификат"
+msgstr "Синхронизированный сертификат"
 
 msgid "Managed Certificate"
-msgstr "Управление сертификатом"
+msgstr "Управляемый сертификат"
 
 msgid "General Certificate"
 msgstr "Общий сертификат"
@@ -7176,7 +7194,7 @@ msgid "Not issued yet"
 msgstr "Ещё не выпущено"
 
 msgid "Not After"
-msgstr "Не позднее"
+msgstr "Действителен до"
 
 msgid "Expiring soon"
 msgstr "Скоро истекает"
@@ -7764,7 +7782,7 @@ msgid "Next"
 msgstr "Дальше"
 
 msgid "Revoke"
-msgstr "Аннулировать"
+msgstr "Отозвать"
 
 msgid "Please type \"Revoke\" to confirm"
 msgstr "Пожалуйста, введите \"Отозвать\" для подтверждения"
@@ -8156,7 +8174,7 @@ msgid "Refresh Modules Cache"
 msgstr "Обновить кэш модулей"
 
 msgid "Link"
-msgstr "Связь"
+msgstr "Подключить"
 
 msgid "Connected"
 msgstr "Подключено"
@@ -8170,7 +8188,7 @@ msgid "Auto"
 msgstr "Авто"
 
 msgid "Worker Connections"
-msgstr "Рабочие соединения"
+msgstr "Соединения рабочего процесса"
 
 msgid "Maximum number of concurrent connections"
 msgstr "Максимальное количество одновременных подключений"
@@ -8218,7 +8236,7 @@ msgid "Client request header buffer size"
 msgstr "Размер буфера заголовков запроса клиента"
 
 msgid "Client Body Buffer Size"
-msgstr "Размер буфера корпуса клиента"
+msgstr "Размер буфера тела запроса клиента"
 
 msgid "Client request body buffer size"
 msgstr "Размер буфера тела запроса клиента"
@@ -8419,7 +8437,7 @@ msgid "Responses"
 msgstr "Ответы"
 
 msgid "Waiting processes"
-msgstr "Процессы ожидания"
+msgstr "Ожидающие процессы"
 
 msgid "Number of worker processes"
 msgstr "Количество рабочих процессов"
@@ -9090,7 +9108,7 @@ msgid "TTL (seconds)"
 msgstr "TTL (секунды)"
 
 msgid "Resolution Line"
-msgstr "Линия разрешения"
+msgstr "Линия DNS"
 
 msgid "Priority"
 msgstr "Приоритет"
@@ -9440,8 +9458,7 @@ msgstr "Несколько записей имеют одинаковое имя
 msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
-msgstr ""
-"Huawei Cloud не поддерживает изменение линии разрешения существующей записи."
+msgstr "Huawei Cloud не поддерживает изменение линии DNS существующей записи."
 
 msgid "Record already matches"
 msgstr "Запись уже совпадает"
@@ -9526,7 +9543,7 @@ msgstr ""
 "провайдера, сохраняются, если вы не измените их ниже."
 
 msgid "Edit scope"
-msgstr "Изменить область"
+msgstr "Область изменений"
 
 msgid "All names"
 msgstr "Все имена"
@@ -9567,7 +9584,7 @@ msgid "Preserve existing"
 msgstr "Сохранить существующие"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
-msgstr "Строки разрешения Huawei Cloud нельзя изменить после создания записи."
+msgstr "Линии DNS Huawei Cloud нельзя изменить после создания записи."
 
 msgid "Preview changes"
 msgstr "Предпросмотр изменений"
@@ -9588,7 +9605,7 @@ msgid "Group record results"
 msgstr "Результаты групповых записей"
 
 msgid "Retry failed"
-msgstr "Повтор не удался"
+msgstr "Повторить неудачные"
 
 msgid "Record updated"
 msgstr "Запись обновлена"
@@ -9729,7 +9746,7 @@ msgid "Last Transition"
 msgstr "Последний переход"
 
 msgid "Drained"
-msgstr "Изнурённый"
+msgstr "Выведен из работы"
 
 msgid "No Data"
 msgstr "Нет данных"
@@ -9791,7 +9808,7 @@ msgid "View certificate"
 msgstr "Просмотреть сертификат"
 
 msgid "Challenge"
-msgstr "Испытание"
+msgstr "Проверка"
 
 msgid "Redirect to HTTPS"
 msgstr "Перенаправить на HTTPS"
@@ -9809,7 +9826,7 @@ msgid "Routes"
 msgstr "Маршруты"
 
 msgid "Policy default"
-msgstr "Политика по умолчанию"
+msgstr "Значение по умолчанию из политики"
 
 msgid "Policy"
 msgstr "Политика"
@@ -9936,7 +9953,7 @@ msgstr[1] "%{total} сервера"
 msgstr[2] "%{total} серверов"
 
 msgid "%{count} down"
-msgstr "Осталось %{count}"
+msgstr "Отключено: %{count}"
 
 msgid "Filter by owner"
 msgstr "Фильтр по владельцу"
@@ -12285,7 +12302,7 @@ msgstr ""
 "разработки плагина."
 
 msgid "Stub Status Port"
-msgstr "Порт состояния заглушки"
+msgstr "Порт stub_status"
 
 msgid "Local port used to read Nginx connection statistics."
 msgstr "Локальный порт для чтения статистики соединений Nginx."
@@ -12870,7 +12887,7 @@ msgid "Message Thread ID"
 msgstr "Идентификатор ветки сообщений"
 
 msgid "Open ID"
-msgstr "Открытый ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "Push-URL"
@@ -14153,7 +14170,7 @@ msgid "Go to intelligence"
 msgstr "Перейти к сведениям о трафике"
 
 msgid "Logrotate"
-msgstr "Прокрутка"
+msgstr "Ротация журналов"
 
 msgid "Scheduled rotation of Nginx log files."
 msgstr "Плановая ротация файлов журналов Nginx."
@@ -15894,10 +15911,10 @@ msgid "Text"
 msgstr "Текст"
 
 msgid "Switch"
-msgstr "Переключить"
+msgstr "Переключатель"
 
 msgid "Select"
-msgstr "Выбрать"
+msgstr "Список выбора"
 
 msgid "New Variable…"
 msgstr "Новая переменная…"
@@ -16068,7 +16085,7 @@ msgstr "Кеш статических файлов"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Исправлено, при этом конфигурации включают сниппет, поэтому они продолжают "
+"Нельзя изменить, пока конфигурации включают сниппет, чтобы они продолжали "
 "работать."
 
 msgid "Letters, digits, dots, dashes and underscores."
@@ -16150,7 +16167,7 @@ msgstr ""
 "включённого сниппета обновляет каждый использующий его сайт."
 
 msgid "Search snippets"
-msgstr "Фрагменты результатов поиска"
+msgstr "Поиск сниппетов"
 
 msgid "No snippets yet"
 msgstr "Пока нет сниппетов"
@@ -17182,7 +17199,7 @@ msgid "Arch"
 msgstr "Архитектура"
 
 msgid "Executable Path"
-msgstr "Исполняемый путь"
+msgstr "Путь к исполняемому файлу"
 
 msgid "Last checked at"
 msgstr "Последняя проверка в"
@@ -17691,10 +17708,10 @@ msgid "Require MFA for this user"
 msgstr "Требовать MFA для этого пользователя"
 
 msgid "Global enforcement"
-msgstr "Глобальное принудительное применение"
+msgstr "Обязательно для всех"
 
 msgid "User enforcement"
-msgstr "Применение мер к пользователям"
+msgstr "Обязательно для этого пользователя"
 
 msgid "MFA Enrollment"
 msgstr "Статус регистрации MFA"

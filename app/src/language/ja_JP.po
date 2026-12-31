@@ -462,7 +462,7 @@ msgid "Compare"
 msgstr "比較する"
 
 msgid "Compare with Current"
-msgstr "電流と比較してください"
+msgstr "現在のバージョンと比較"
 
 msgid "Compare Selected"
 msgstr "選択したものを比較します"
@@ -2116,7 +2116,7 @@ msgid "Self check failed, Nginx UI may not work properly"
 msgstr "自己チェックに失敗しました、Nginx UIが正常に動作しない可能性があります"
 
 msgid "Install Secret"
-msgstr "シークレットをインストール"
+msgstr "インストールシークレット"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2604,6 +2604,17 @@ msgstr "不明なアクセスモード {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "ルール {0}：注記は 1 行でなければなりません"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"ルールファイル {0} は既に存在しますが、このノードのどのアクセスリストにも属し"
+"ていません。別のノードから同期された可能性があります。別の識別子を使用してく"
+"ださい。どこからも使用されていない残存ファイルの場合は、先に「設定管理」で削"
+"除してください"
 
 msgid "Nginx test failed: {0}"
 msgstr "Nginx テスト失敗: {0}"
@@ -4591,6 +4602,13 @@ msgstr ""
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "実行中にサーバーを解決するには nginx {0} 以降が必要です"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"DNS サーバーが指定されていません。Nginx が動作しているマシンまたはコンテナー"
+"の DNS サーバーを入力してください（Docker ネットワークでは 127.0.0.11 など）"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream が見つかりません: {0}"
 
@@ -4844,7 +4862,7 @@ msgid "File exists"
 msgstr "ファイルが存在します"
 
 msgid "Search module name"
-msgstr "検索モジュール名"
+msgstr "モジュール名を検索"
 
 msgid "Error Log"
 msgstr "エラーログ"
@@ -4868,7 +4886,7 @@ msgid "item(s)"
 msgstr "アイテム"
 
 msgid "View"
-msgstr "ビュー"
+msgstr "表示"
 
 msgid "Edit"
 msgstr "編集"
@@ -7086,7 +7104,7 @@ msgid "SAN Aliases"
 msgstr "SAN 別名"
 
 msgid "Sync Certificate"
-msgstr "証明書を同期"
+msgstr "同期された証明書"
 
 msgid "Managed Certificate"
 msgstr "管理対象証明書"
@@ -7744,7 +7762,7 @@ msgstr ""
 "の操作は元に戻せません。"
 
 msgid "To confirm revocation, please type \"Revoke\" in the field below:"
-msgstr "失効を確認するには、下の欄に「失効」と入力してください："
+msgstr "失効を確認するには、下の欄に「取り消す」と入力してください："
 
 msgid "Renew successfully"
 msgstr "証明書の更新に成功しました"
@@ -8072,7 +8090,7 @@ msgid "Refresh Modules Cache"
 msgstr "モジュールキャッシュを更新"
 
 msgid "Link"
-msgstr "リンク"
+msgstr "接続"
 
 msgid "Connected"
 msgstr "接続済み"
@@ -8989,7 +9007,7 @@ msgid "TTL (seconds)"
 msgstr "TTL (秒)"
 
 msgid "Resolution Line"
-msgstr "リゾリューションライン"
+msgstr "DNS 回線"
 
 msgid "Priority"
 msgstr "優先度"
@@ -9335,7 +9353,7 @@ msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
 msgstr ""
-"Huawei Cloud では、既存のレコードの解決ラインを変更することはサポートされてい"
+"Huawei Cloud では、既存のレコードの DNS 回線を変更することはサポートされてい"
 "ません。"
 
 msgid "Record already matches"
@@ -9419,7 +9437,7 @@ msgstr ""
 "い限り保持されます。"
 
 msgid "Edit scope"
-msgstr "範囲を編集"
+msgstr "編集範囲"
 
 msgid "All names"
 msgstr "すべての名前"
@@ -9460,7 +9478,7 @@ msgid "Preserve existing"
 msgstr "既存を保持"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
-msgstr "Huawei Cloud の解決回線は、レコード作成後に変更できません。"
+msgstr "Huawei Cloud の DNS 回線は、レコード作成後に変更できません。"
 
 msgid "Preview changes"
 msgstr "変更をプレビュー"
@@ -9481,7 +9499,7 @@ msgid "Group record results"
 msgstr "グループレコードの結果"
 
 msgid "Retry failed"
-msgstr "再試行に失敗しました"
+msgstr "失敗した項目を再試行"
 
 msgid "Record updated"
 msgstr "レコードが更新されました"
@@ -9606,7 +9624,7 @@ msgid "Last Transition"
 msgstr "最後の遷移"
 
 msgid "Drained"
-msgstr "疲れ果てた"
+msgstr "切り離し済み"
 
 msgid "No Data"
 msgstr "データなし"
@@ -9809,7 +9827,7 @@ msgid_plural "%{total} servers"
 msgstr[0] "%{total} サーバー"
 
 msgid "%{count} down"
-msgstr "残り %{count}"
+msgstr "%{count} 台切り離し済み"
 
 msgid "Filter by owner"
 msgstr "所有者でフィルター"
@@ -11939,7 +11957,7 @@ msgid "Used for other outgoing requests made by Nginx UI."
 msgstr "Nginx UI が行うその他の外部リクエストに使用します。"
 
 msgid "Insecure Skip Verify"
-msgstr "安全でない確認をスキップ"
+msgstr "検証をスキップ (安全ではありません)"
 
 msgid "RPID"
 msgstr "RPID"
@@ -12706,7 +12724,7 @@ msgid "Message Thread ID"
 msgstr "メッセージスレッド ID"
 
 msgid "Open ID"
-msgstr "オープン ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "プッシュ URL"
@@ -15679,10 +15697,10 @@ msgid "Text"
 msgstr "テキスト"
 
 msgid "Switch"
-msgstr "切り替え"
+msgstr "スイッチ"
 
 msgid "Select"
-msgstr "選択"
+msgstr "選択リスト"
 
 msgid "New Variable…"
 msgstr "新しい変数…"
@@ -15845,7 +15863,7 @@ msgid "Static file cache"
 msgstr "静的ファイルキャッシュ"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
-msgstr "構成にスニペットが含まれる間は修正されているため、動作し続けます。"
+msgstr "構成が動作し続けるよう、スニペットを含む構成がある間は変更できません。"
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "英字、数字、ドット、ハイフン、アンダースコア。"
@@ -15919,7 +15937,7 @@ msgstr ""
 "を変更すると、それを使用するすべてのサイトが更新されます。"
 
 msgid "Search snippets"
-msgstr "検索スニペット"
+msgstr "スニペットを検索"
 
 msgid "No snippets yet"
 msgstr "まだスニペットはありません"
@@ -17443,10 +17461,10 @@ msgid "Require MFA for this user"
 msgstr "このユーザーに MFA を必須にする"
 
 msgid "Global enforcement"
-msgstr "グローバル執行"
+msgstr "全体で必須"
 
 msgid "User enforcement"
-msgstr "ユーザー強制"
+msgstr "このユーザーは必須"
 
 msgid "MFA Enrollment"
 msgstr "MFA 登録状況"

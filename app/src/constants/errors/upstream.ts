@@ -39,6 +39,7 @@ export default {
   40048: () => $gettext('Every server is draining or disabled, so new clients would get an error; keep one server on'),
   40049: () => $gettext('Invalid DNS servers: {0}; use addresses such as 127.0.0.11 separated by spaces'),
   40050: () => $gettext('Looking up servers while nginx runs needs nginx {0} or later'),
+  40051: () => $gettext('DNS servers are missing; enter those of the machine or container nginx runs on, such as 127.0.0.11 in a Docker network'),
   40401: () => $gettext('Upstream not found: {0}'),
   40901: () => $gettext('Upstream already exists: {0}'),
   40902: () => $gettext('An upstream with this name is already defined in {0}'),

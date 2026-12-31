@@ -2618,6 +2618,17 @@ msgstr "Okänt åtkomstläge {0}"
 msgid "Rule {0}: the note must be a single line"
 msgstr "Regel {0}: anteckningen måste vara på en enda rad"
 
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Regelfilen {0} finns redan, men den tillhör ingen åtkomstlista på den här "
+"noden. Den kan ha synkroniserats från en annan nod. Använd en annan "
+"identifierare eller, om filen är en gammal rest som inget använder, ta först "
+"bort den i ”Hantera konfigurationer”"
+
 msgid "Nginx test failed: {0}"
 msgstr "Nginx-testet misslyckades: {0}"
 
@@ -4611,6 +4622,13 @@ msgstr ""
 
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "Att slå upp servrar under drift kräver nginx {0} eller senare"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"DNS-servrar saknas; ange dem som används av den maskin eller container där "
+"Nginx körs, till exempel 127.0.0.11 i ett Docker-nätverk"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream hittades inte: {0}"
@@ -7127,7 +7145,7 @@ msgid "SAN Aliases"
 msgstr "SAN-alias"
 
 msgid "Sync Certificate"
-msgstr "Synkronisera certifikat"
+msgstr "Synkroniserat certifikat"
 
 msgid "Managed Certificate"
 msgstr "Hanterat certifikat"
@@ -9050,7 +9068,7 @@ msgid "TTL (seconds)"
 msgstr "TTL (sekunder)"
 
 msgid "Resolution Line"
-msgstr "Upplösningslinje"
+msgstr "DNS-linje"
 
 msgid "Priority"
 msgstr "Prioritet"
@@ -9398,8 +9416,7 @@ msgstr "Flera poster har samma namn och typ"
 msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
-msgstr ""
-"Huawei Cloud stöder inte ändring av upplösningslinje för en befintlig post"
+msgstr "Huawei Cloud stöder inte ändring av DNS-linje för en befintlig post"
 
 msgid "Record already matches"
 msgstr "Posten stämmer redan överens"
@@ -9482,7 +9499,7 @@ msgstr ""
 "värden behålls om du inte ändrar dem nedan."
 
 msgid "Edit scope"
-msgstr "Redigera omfattning"
+msgstr "Redigeringens omfattning"
 
 msgid "All names"
 msgstr "Alla namn"
@@ -9524,8 +9541,7 @@ msgstr "Behåll befintliga"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
 msgstr ""
-"Upplösningslinjer i Huawei Cloud kan inte ändras efter att posten har "
-"skapats."
+"DNS-linjer i Huawei Cloud kan inte ändras efter att posten har skapats."
 
 msgid "Preview changes"
 msgstr "Förhandsgranska ändringar"
@@ -9761,7 +9777,7 @@ msgid "Routes"
 msgstr "Rutter"
 
 msgid "Policy default"
-msgstr "Standardpolicy"
+msgstr "Policyns standardvärde"
 
 msgid "Policy"
 msgstr "Policy"

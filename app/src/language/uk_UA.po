@@ -449,7 +449,7 @@ msgid "Issuer: %{issuer}"
 msgstr "Видавець: %{issuer}"
 
 msgid "Expires At: %{date}"
-msgstr "Термін дії закінчився: %{date}"
+msgstr "Термін дії закінчується: %{date}"
 
 msgid "Not Valid Before: %{date}"
 msgstr "Не дійсний до: %{date}"
@@ -470,7 +470,7 @@ msgid "Compare"
 msgstr "Порівнювати"
 
 msgid "Compare with Current"
-msgstr "Порівняйте з струмом"
+msgstr "Порівняти з поточною версією"
 
 msgid "Compare Selected"
 msgstr "Порівняйте вибрані"
@@ -696,7 +696,7 @@ msgid "Download GeoLite2 Database"
 msgstr "Завантажити базу даних GeoLite2"
 
 msgid "Re-download Database"
-msgstr "Перезавантажити базу даних"
+msgstr "Завантажити базу даних повторно"
 
 msgid "Last updated:"
 msgstr "Останнє оновлення:"
@@ -819,7 +819,7 @@ msgid "Thinking"
 msgstr "Розмисел"
 
 msgid "Regenerate response"
-msgstr "Повторити відповідь"
+msgstr "Згенерувати відповідь повторно"
 
 msgid "No"
 msgstr "Ні"
@@ -831,7 +831,7 @@ msgid "Are you sure you want to clear the record of chat?"
 msgstr "Ви впевнені, що бажаєте очистити запис чату?"
 
 msgid "Clear"
-msgstr "Чіткий"
+msgstr "Очистити"
 
 msgid "Send"
 msgstr "Надіслати"
@@ -1090,7 +1090,7 @@ msgid "Reload Nginx"
 msgstr "Перезавантажити Nginx"
 
 msgid "Sync Nodes"
-msgstr "Синхронізовані вузли"
+msgstr "Вузли синхронізації"
 
 msgid "No nodes selected"
 msgstr "Не вибрано жодного вузла"
@@ -1144,7 +1144,7 @@ msgid "Nginx Control"
 msgstr "Керування Nginx"
 
 msgid "Running"
-msgstr "Біг"
+msgstr "Працює"
 
 msgid "Reloading"
 msgstr "Перезавантаження"
@@ -2126,7 +2126,7 @@ msgid "Self check failed, Nginx UI may not work properly"
 msgstr "Самоперевірка не вдалася, інтерфейс Nginx може працювати неправильно"
 
 msgid "Install Secret"
-msgstr "Встановити секрет"
+msgstr "Секретний код установки"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2556,7 +2556,7 @@ msgid "Type"
 msgstr "Тип"
 
 msgid "Upstream"
-msgstr "Вгору за течією"
+msgstr "Upstream"
 
 msgid "Proxy Pass"
 msgstr "Проксі-передача"
@@ -2622,6 +2622,17 @@ msgstr "Невідомий режим доступу {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "Правило {0}: примітка має бути одним рядком"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Файл правил {0} вже існує, але не належить жодному списку доступу на цьому "
+"вузлі. Можливо, його було синхронізовано з іншого вузла. Використайте інший "
+"ідентифікатор або, якщо це старий файл, який ніде не використовується, "
+"спочатку видаліть його в розділі «Керування конфігураціями»"
 
 msgid "Nginx test failed: {0}"
 msgstr "Тест Nginx не пройдено: {0}"
@@ -3078,7 +3089,7 @@ msgid "Obtain cert error: {0}"
 msgstr "Помилка отримання сертифіката: {0}"
 
 msgid "Revoke cert error: {0}"
-msgstr "Помилка скасування сертифіката: {0}"
+msgstr "Помилка відкликання сертифіката: {0}"
 
 msgid "No certificate available"
 msgstr "Сертифіката немає"
@@ -3882,7 +3893,7 @@ msgid "Stub_status is not enabled"
 msgstr "Stub_status не увімкнено"
 
 msgid "Failed to get stub status: {0}"
-msgstr "Не вдалося отримати статус заглушки: {0}"
+msgstr "Не вдалося отримати stub_status: {0}"
 
 msgid "Failed to read response body: {0}"
 msgstr "Не вдалося прочитати тіло відповіді: {0}"
@@ -4599,6 +4610,13 @@ msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 "Для визначення адрес серверів під час роботи потрібен nginx {0} або новіший"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"Не вказано DNS-сервери; введіть ті, які використовує машина або контейнер з "
+"Nginx, наприклад 127.0.0.11 у мережі Docker"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream не знайдено: {0}"
 
@@ -4796,7 +4814,7 @@ msgid "Setting environment variables"
 msgstr "Налаштування змінних середовища"
 
 msgid "Cleaning environment variables"
-msgstr "Змінні навколишнього середовища очищення"
+msgstr "Очищення змінних середовища"
 
 msgid "Registering user"
 msgstr "Реєстрація користувача"
@@ -4850,7 +4868,7 @@ msgid "File exists"
 msgstr "Файл існує"
 
 msgid "Search module name"
-msgstr "Назва модуля пошуку"
+msgstr "Пошук за назвою модуля"
 
 msgid "Error Log"
 msgstr "Журнал помилок"
@@ -6109,7 +6127,7 @@ msgid "Nginx"
 msgstr "Nginx"
 
 msgid "Credentials"
-msgstr "Повноваження"
+msgstr "Облікові дані"
 
 msgid "DNS Domains"
 msgstr "Домени DNS"
@@ -6443,7 +6461,7 @@ msgid "S3 Secret Access Key"
 msgstr "Секретний ключ доступу S3"
 
 msgid "S3 Bucket"
-msgstr "S3-відро"
+msgstr "S3-бакет"
 
 msgid "S3 Region"
 msgstr "Регіон S3"
@@ -6569,10 +6587,10 @@ msgid "S3 secret access key"
 msgstr "Секретний ключ доступу S3"
 
 msgid "S3 bucket is required"
-msgstr "Потрібен S3-відро"
+msgstr "Потрібен S3-бакет"
 
 msgid "S3 bucket name"
-msgstr "Назва S3-відра"
+msgstr "Назва S3-бакета"
 
 msgid "S3 region (e.g., us-east-1)"
 msgstr "Регіон S3 (напр., us-east-1)"
@@ -7118,7 +7136,7 @@ msgid "SAN Aliases"
 msgstr "Псевдоніми SAN"
 
 msgid "Sync Certificate"
-msgstr "Синхронізувати сертифікат"
+msgstr "Синхронізований сертифікат"
 
 msgid "Managed Certificate"
 msgstr "Керований сертифікат"
@@ -7154,7 +7172,7 @@ msgid "Not issued yet"
 msgstr "Ще не випущено"
 
 msgid "Not After"
-msgstr "Не пізніше"
+msgstr "Дійсний до"
 
 msgid "Expiring soon"
 msgstr "Скоро спливає"
@@ -7742,10 +7760,10 @@ msgid "Next"
 msgstr "Далі"
 
 msgid "Revoke"
-msgstr "Анулювати"
+msgstr "Відкликати"
 
 msgid "Please type \"Revoke\" to confirm"
-msgstr "Будь ласка, введіть \"Скасувати\" для підтвердження"
+msgstr "Будь ласка, введіть \"Відкликати\" для підтвердження"
 
 msgid "Certificate removed successfully"
 msgstr "Сертифікат успішно видалено"
@@ -7787,7 +7805,7 @@ msgid "Revoke this certificate"
 msgstr "Відкликати цей сертифікат"
 
 msgid "Delete the certificate even if revocation fails"
-msgstr "Видалити сертифікат, навіть якщо скасування не вдасться"
+msgstr "Видалити сертифікат, навіть якщо відкликання не вдасться"
 
 msgid ""
 "Revoking a certificate will affect any services currently using it. This "
@@ -7797,7 +7815,7 @@ msgstr ""
 "дію не можна скасувати."
 
 msgid "To confirm revocation, please type \"Revoke\" in the field below:"
-msgstr "Щоб підтвердити анулювання, введіть \"Анулювати\" у поле нижче:"
+msgstr "Щоб підтвердити відкликання, введіть \"Відкликати\" у поле нижче:"
 
 msgid "Renew successfully"
 msgstr "Оновлення успішне"
@@ -8131,7 +8149,7 @@ msgid "Refresh Modules Cache"
 msgstr "Оновити кеш модулів"
 
 msgid "Link"
-msgstr "Зв’язок"
+msgstr "Підключити"
 
 msgid "Connected"
 msgstr "Підключено"
@@ -8145,7 +8163,7 @@ msgid "Auto"
 msgstr "Автоматичний"
 
 msgid "Worker Connections"
-msgstr "Робочі з’єднання"
+msgstr "З’єднання робочого процесу"
 
 msgid "Maximum number of concurrent connections"
 msgstr "Максимальна кількість одночасних з’єднань"
@@ -8193,7 +8211,7 @@ msgid "Client request header buffer size"
 msgstr "Розмір буфера заголовка запиту клієнта"
 
 msgid "Client Body Buffer Size"
-msgstr "Розмір буфера кузова клієнта"
+msgstr "Розмір буфера тіла запиту клієнта"
 
 msgid "Client request body buffer size"
 msgstr "Розмір буфера тіла запиту клієнта"
@@ -8395,7 +8413,7 @@ msgid "Responses"
 msgstr "Відповіді"
 
 msgid "Waiting processes"
-msgstr "Процеси очікування"
+msgstr "Процеси в очікуванні"
 
 msgid "Number of worker processes"
 msgstr "Кількість робочих процесів"
@@ -8710,7 +8728,7 @@ msgid "Max Redirects"
 msgstr "Максимальна кількість перенаправлень"
 
 msgid "Follow Redirects"
-msgstr "Дотримуватися перенаправлень"
+msgstr "Переходити за перенаправленнями"
 
 msgid "Validate SSL Certificate"
 msgstr "Перевірити SSL-сертифікат"
@@ -9063,7 +9081,7 @@ msgid "TTL (seconds)"
 msgstr "TTL (секунди)"
 
 msgid "Resolution Line"
-msgstr "Лінія розв'язання"
+msgstr "Лінія DNS"
 
 msgid "Priority"
 msgstr "Пріоритет"
@@ -9410,7 +9428,7 @@ msgstr "Кілька записів мають однакову назву та 
 msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
-msgstr "Huawei Cloud не підтримує зміну лінії дозволу існуючого запису."
+msgstr "Huawei Cloud не підтримує зміну лінії DNS існуючого запису."
 
 msgid "Record already matches"
 msgstr "Запис вже збігається"
@@ -9494,7 +9512,7 @@ msgstr ""
 "провайдера, зберігаються, якщо ви їх не зміните нижче."
 
 msgid "Edit scope"
-msgstr "Редагувати область"
+msgstr "Область змін"
 
 msgid "All names"
 msgstr "Усі назви"
@@ -9535,8 +9553,7 @@ msgid "Preserve existing"
 msgstr "Зберегти існуючі"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
-msgstr ""
-"Рядки розв'язання Huawei Cloud не можна змінити після створення запису."
+msgstr "Лінії DNS Huawei Cloud не можна змінити після створення запису."
 
 msgid "Preview changes"
 msgstr "Попередній перегляд змін"
@@ -9557,7 +9574,7 @@ msgid "Group record results"
 msgstr "Результати групових записів"
 
 msgid "Retry failed"
-msgstr "Повтор не вдався"
+msgstr "Повторити невдалі"
 
 msgid "Record updated"
 msgstr "Запис оновлено"
@@ -9695,7 +9712,7 @@ msgid "Last Transition"
 msgstr "Останній перехід"
 
 msgid "Drained"
-msgstr "Виснажений"
+msgstr "Виведено з роботи"
 
 msgid "No Data"
 msgstr "Немає даних"
@@ -9757,7 +9774,7 @@ msgid "View certificate"
 msgstr "Переглянути сертифікат"
 
 msgid "Challenge"
-msgstr "Виклик"
+msgstr "Перевірка"
 
 msgid "Redirect to HTTPS"
 msgstr "Перенаправити на HTTPS"
@@ -9775,7 +9792,7 @@ msgid "Routes"
 msgstr "Маршрути"
 
 msgid "Policy default"
-msgstr "Політика за замовчуванням"
+msgstr "Значення за замовчуванням із політики"
 
 msgid "Policy"
 msgstr "Політика"
@@ -9902,7 +9919,7 @@ msgstr[1] "%{total} сервери"
 msgstr[2] "%{total} серверів"
 
 msgid "%{count} down"
-msgstr "Залишилось %{count}"
+msgstr "Вимкнено: %{count}"
 
 msgid "Filter by owner"
 msgstr "Фільтр за власником"
@@ -11005,7 +11022,7 @@ msgstr ""
 "розблокувати налаштування."
 
 msgid "Install Secret (*)"
-msgstr "Секрет встановлення (*)"
+msgstr "Секретний код установки (*)"
 
 msgid "Verify Secret"
 msgstr "Перевірити секрет"
@@ -12098,7 +12115,7 @@ msgid "Contact address registered with the certificate authority."
 msgstr "Контактна адреса, зареєстрована в центрі сертифікації."
 
 msgid "HTTP Challenge Port"
-msgstr "Порт HTTP-запиту"
+msgstr "Порт HTTP-перевірки"
 
 msgid ""
 "Port that answers validation requests while a certificate is being issued."
@@ -12830,7 +12847,7 @@ msgid "Message Thread ID"
 msgstr "Ідентифікатор гілки повідомлень"
 
 msgid "Open ID"
-msgstr "Відкритий ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "Push-URL"
@@ -12839,7 +12856,7 @@ msgid "SSL"
 msgstr "ССЛ"
 
 msgid "Secret (Optional)"
-msgstr "Секрет (Необязательно)"
+msgstr "Секрет (необов'язково)"
 
 msgid "Server URL"
 msgstr "URL сервера"
@@ -12926,7 +12943,7 @@ msgid "Other models (embedding, audio, image)"
 msgstr "Інші моделі (embedding, аудіо, зображення)"
 
 msgid "Presets"
-msgstr "Налаштування за замовчуванням"
+msgstr "Пресети"
 
 msgid "Fetching models..."
 msgstr "Завантаження моделей..."
@@ -15840,10 +15857,10 @@ msgid "Text"
 msgstr "Текст"
 
 msgid "Switch"
-msgstr "Перемкнути"
+msgstr "Перемикач"
 
 msgid "Select"
-msgstr "Вибрати"
+msgstr "Список вибору"
 
 msgid "New Variable…"
 msgstr "Нова змінна…"
@@ -16012,8 +16029,8 @@ msgstr "Кеш статичних файлів"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Виправлено, поки конфігурації містять фрагмент коду, тому вони продовжують "
-"працювати."
+"Не можна змінити, поки конфігурації містять фрагмент коду, щоб вони "
+"продовжували працювати."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "Літери, цифри, крапки, дефіси та підкреслення."
@@ -16095,7 +16112,7 @@ msgstr ""
 "включеного сніпета оновлює кожен сайт, який його використовує."
 
 msgid "Search snippets"
-msgstr "Фрагменти пошуку"
+msgstr "Пошук фрагментів"
 
 msgid "No snippets yet"
 msgstr "Поки немає фрагментів"
@@ -17632,10 +17649,10 @@ msgid "Require MFA for this user"
 msgstr "Вимагати MFA для цього користувача"
 
 msgid "Global enforcement"
-msgstr "Глобальне примусове застосування"
+msgstr "Обов’язково для всіх"
 
 msgid "User enforcement"
-msgstr "Примус користувачів"
+msgstr "Обов’язково для цього користувача"
 
 msgid "MFA Enrollment"
 msgstr "Стан реєстрації MFA"

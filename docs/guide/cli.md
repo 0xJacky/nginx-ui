@@ -15,7 +15,7 @@ The API scopes are:
 
 | Scope | Access |
 | --- | --- |
-| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests except [those that act on something](#get-requests-that-act-on-something), with stored secrets hidden |
+| `api:read` | `GET`, `HEAD`, and `OPTIONS` management API requests except [those that act on something](#get-requests-that-act-on-something) and plugin logs, with stored secrets hidden |
 | `api:write` | Mutating management API requests and API read access, including stored secrets except plugin form values |
 
 The other two scopes, `mcp:read` and `mcp:write`, are for [MCP clients](./mcp).
@@ -137,6 +137,20 @@ because they open a WebSocket. They need an `api:write` token and answer an
 | `/api/llm_messages` | Opens the assistant conversation of a file and creates it when there is none |
 | `/api/geolite/download` | Replaces the GeoLite database |
 | `/api/system/restart`, `/api/upgrade/perform` | Restarts or upgrades Nginx UI |
+
+Plugin logs (`GET /api/plugins/:id/logs`) change nothing, but need
+administrator access or an `api:write` token too, because a plugin may write
+passwords or tokens to its log. Versions up to `v3.6.1` accepted an `api:read`
+token. Switch automation that reads plugin logs with one to an `api:write`
+token. In a cluster, upgrade the node that receives the requests: an upgraded
+node cannot tell who asked an older one.
+
+The log of Nginx UI itself repeats what plugins write. The live log view
+refuses its log files (`info.log`, `error.log` and their backups), and a file
+its output is redirected to, to an `api:read` token. It does not recognize
+copies, such as the system log, or a log it reads over SFTP. Keep those out of
+every directory logs can be read from: the directories of the default logs, the
+Nginx prefix and [LogDirWhiteList](./config-nginx#logdirwhitelist).
 
 An `api:read` request to a remote node (`X-Node-ID`) is refused with `400` and
 error code `40003` when a server on the way could read its path as another

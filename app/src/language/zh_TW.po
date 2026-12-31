@@ -746,7 +746,7 @@ msgid "Assistant"
 msgstr "助理"
 
 msgid "User"
-msgstr "使用者名稱"
+msgstr "使用者"
 
 msgid "Modify"
 msgstr "修改"
@@ -2443,6 +2443,16 @@ msgstr "未知的存取模式 {0}"
 msgid "Rule {0}: the note must be a single line"
 msgstr "規則 {0}：備註必須是單行文字"
 
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"規則檔案 {0} 已存在，但它不屬於此節點上的任何存取清單，可能是從其他節點同步來"
+"的。請使用其他識別碼；如果該檔案是無人使用的遺留檔案，請先在「管理設定」中刪"
+"除它"
+
 msgid "Nginx test failed: {0}"
 msgstr "Nginx 測試失敗: {0}"
 
@@ -3648,7 +3658,7 @@ msgid "Stub_status is not enabled"
 msgstr "未啟用 stub_status"
 
 msgid "Failed to get stub status: {0}"
-msgstr "獲取存根狀態失敗: {0}"
+msgstr "取得 stub_status 失敗: {0}"
 
 msgid "Failed to read response body: {0}"
 msgstr "讀取響應正文失敗: {0}"
@@ -4314,6 +4324,13 @@ msgstr "DNS 伺服器無效：{0}；請填寫 127.0.0.11 這樣的位址，多�
 
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "執行時解析伺服器網域名稱需要 nginx {0} 或更新版本"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"缺少 DNS 伺服器；請填寫 Nginx 所在機器或容器使用的位址，例如 Docker 網路中的 "
+"127.0.0.11"
 
 msgid "Upstream not found: {0}"
 msgstr "未找到 upstream：{0}"
@@ -6710,7 +6727,7 @@ msgid "Not issued yet"
 msgstr "尚未簽發"
 
 msgid "Not After"
-msgstr "不晚於"
+msgstr "有效期限"
 
 msgid "Expiring soon"
 msgstr "即將到期"
@@ -11518,7 +11535,7 @@ msgid ""
 msgstr "允許安裝未簽署的外掛，僅在開發外掛時開啟。"
 
 msgid "Stub Status Port"
-msgstr "存根狀態端口"
+msgstr "stub_status 連接埠"
 
 msgid "Local port used to read Nginx connection statistics."
 msgstr "用於讀取 Nginx 連線統計的本機連接埠。"
@@ -11865,7 +11882,7 @@ msgstr ""
 "些代碼，您將無法再存取您的帳戶。"
 
 msgid "Copy Codes"
-msgstr "恢復碼"
+msgstr "複製復原碼"
 
 msgid "View Recovery Codes"
 msgstr "檢視復原代碼"
@@ -12052,7 +12069,7 @@ msgid "Message Thread ID"
 msgstr "訊息執行緒 ID"
 
 msgid "Open ID"
-msgstr "開放 ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "推送 URL"
@@ -16473,10 +16490,10 @@ msgid "Require MFA for this user"
 msgstr "要求此使用者啟用 MFA"
 
 msgid "Global enforcement"
-msgstr "全球執行"
+msgstr "全域強制"
 
 msgid "User enforcement"
-msgstr "使用者強制執行"
+msgstr "指定使用者強制"
 
 msgid "MFA Enrollment"
 msgstr "MFA 綁定狀態"
@@ -16531,7 +16548,7 @@ msgstr "更新資料"
 
 msgid ""
 "MFA is required by the global policy. You cannot remove your last MFA method."
-msgstr "全球政策要求啟用 MFA。您無法移除最後一個 MFA 方法。"
+msgstr "全域政策要求啟用 MFA。您無法移除最後一個 MFA 方法。"
 
 msgid ""
 "MFA is required for your account. You cannot remove your last MFA method."

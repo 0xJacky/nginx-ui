@@ -199,7 +199,8 @@ export interface ManagedUpstreamListResponse {
   // False when nginx is too old to look up servers while it runs. Absent from
   // a node that runs an older Nginx UI.
   resolve_supported?: boolean
-  // DNS servers of the machine nginx runs on; empty when they are unknown.
+  // DNS servers of the machine or container nginx runs on; empty when they are
+  // unknown, for example because nginx runs in another container.
   system_resolver?: string
   // Nodes a new group reaches without choosing any.
   inherited_sync_node_ids?: number[]

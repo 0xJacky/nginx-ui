@@ -446,7 +446,7 @@ msgid "Compare with Current"
 msgstr "현재와 ​​비교하십시오"
 
 msgid "Compare Selected"
-msgstr "선택된 비교"
+msgstr "선택 항목 비교"
 
 msgid "Configuration History"
 msgstr "구성 기록"
@@ -1215,7 +1215,7 @@ msgid "Are you sure you want to remove this directive?"
 msgstr "이 지시문을 제거하시겠습니까?"
 
 msgid "Comments"
-msgstr "댓글"
+msgstr "주석"
 
 msgid "Content"
 msgstr "내용"
@@ -1224,10 +1224,10 @@ msgid "Are you sure you want to remove this location?"
 msgstr "이 위치를 제거하시겠습니까?"
 
 msgid "Locations"
-msgstr "위치들"
+msgstr "로케이션"
 
 msgid "Location"
-msgstr "위치"
+msgstr "로케이션"
 
 msgid "Path"
 msgstr "경로"
@@ -1246,7 +1246,7 @@ msgid "Select an upstream"
 msgstr "upstream 선택"
 
 msgid "Add Location"
-msgstr "위치 추가"
+msgstr "로케이션 추가"
 
 msgid "Could not determine the nginx log directory"
 msgstr "nginx 로그 디렉터리를 확인할 수 없습니다"
@@ -2065,7 +2065,7 @@ msgid "Self check failed, Nginx UI may not work properly"
 msgstr "자체 점검 실패, Nginx UI가 제대로 작동하지 않을 수 있습니다"
 
 msgid "Install Secret"
-msgstr "비밀 설치"
+msgstr "설치 시크릿"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2542,6 +2542,16 @@ msgstr "알 수 없는 접근 모드 {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "규칙 {0}: 메모는 한 줄이어야 합니다"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"규칙 파일 {0}이(가) 이미 존재하지만 이 노드의 어떤 접근 목록에도 속하지 않습"
+"니다. 다른 노드에서 동기화된 파일일 수 있습니다. 다른 식별자를 사용하거나, 아"
+"무 곳에서도 사용하지 않는 남은 파일이라면 먼저 '구성 관리'에서 삭제하세요"
 
 msgid "Nginx test failed: {0}"
 msgstr "Nginx 테스트 실패: {0}"
@@ -4500,6 +4510,13 @@ msgstr ""
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "실행 중에 서버를 조회하려면 nginx {0} 이상이 필요합니다"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"DNS 서버가 없습니다. Nginx가 실행되는 머신 또는 컨테이너의 DNS 서버를 입력하"
+"세요(예: Docker 네트워크에서는 127.0.0.11)"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream을 찾을 수 없습니다: {0}"
 
@@ -4639,10 +4656,10 @@ msgid "Remote"
 msgstr "원격"
 
 msgid "Mirror"
-msgstr "거울"
+msgstr "미러"
 
 msgid "Manual"
-msgstr "매뉴얼"
+msgstr "수동"
 
 msgid "Automatic"
 msgstr "자동"
@@ -6958,7 +6975,7 @@ msgid "SAN Aliases"
 msgstr "SAN 별칭"
 
 msgid "Sync Certificate"
-msgstr "인증서 동기화"
+msgstr "동기화된 인증서"
 
 msgid "Managed Certificate"
 msgstr "관리형 인증서"
@@ -7562,10 +7579,10 @@ msgid "Next"
 msgstr "다음"
 
 msgid "Revoke"
-msgstr "철회"
+msgstr "폐기"
 
 msgid "Please type \"Revoke\" to confirm"
-msgstr "확인하려면 \"Revoke\"를 입력하세요"
+msgstr "확인하려면 \"폐기\"를 입력하세요"
 
 msgid "Certificate removed successfully"
 msgstr "인증서가 성공적으로 제거되었습니다"
@@ -7604,7 +7621,7 @@ msgstr ""
 "은 삭제되지 않습니다."
 
 msgid "Revoke this certificate"
-msgstr "이 인증서를 폐지합니다"
+msgstr "이 인증서 폐기"
 
 msgid "Delete the certificate even if revocation fails"
 msgstr "폐기 실패 시에도 인증서를 삭제합니다"
@@ -7617,7 +7634,7 @@ msgstr ""
 "은 되돌릴 수 없습니다."
 
 msgid "To confirm revocation, please type \"Revoke\" in the field below:"
-msgstr "취소를 확인하려면 아래 필드에 \"Revoke\"를 입력하세요:"
+msgstr "폐기를 확인하려면 아래 필드에 \"폐기\"를 입력하세요:"
 
 msgid "Renew successfully"
 msgstr "갱신에 성공했습니다"
@@ -7795,7 +7812,7 @@ msgid "Format successfully"
 msgstr "포맷이 성공적으로 완료되었습니다"
 
 msgid "Format Code"
-msgstr "포맷 코드"
+msgstr "코드 포맷"
 
 msgid "Renamed successfully"
 msgstr "이름이 성공적으로 변경되었습니다"
@@ -7861,7 +7878,7 @@ msgid "Please select at least one node"
 msgstr "최소 하나의 노드를 선택해 주세요"
 
 msgid "Deploy Directory"
-msgstr "배포 디렉터리"
+msgstr "디렉터리 배포"
 
 msgid ""
 "All configuration files in %{name} will be deployed to the selected nodes, "
@@ -7937,7 +7954,7 @@ msgid "Refresh Modules Cache"
 msgstr "모듈 캐시 새로 고침"
 
 msgid "Link"
-msgstr "링크"
+msgstr "연결"
 
 msgid "Connected"
 msgstr "연결됨"
@@ -8196,7 +8213,7 @@ msgid "Responses"
 msgstr "응답"
 
 msgid "Waiting processes"
-msgstr "대기 과정"
+msgstr "대기 중인 프로세스"
 
 msgid "Number of worker processes"
 msgstr "작업 프로세스 수"
@@ -8848,7 +8865,7 @@ msgid "TTL (seconds)"
 msgstr "TTL (초)"
 
 msgid "Resolution Line"
-msgstr "확인 라인"
+msgstr "DNS 회선"
 
 msgid "Priority"
 msgstr "우선순위"
@@ -9193,7 +9210,7 @@ msgstr "이름과 유형이 같은 레코드가 여러 개 있습니다"
 msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
-msgstr "Huawei Cloud는 기존 레코드의 확인 라인 변경을 지원하지 않습니다"
+msgstr "Huawei Cloud는 기존 레코드의 DNS 회선 변경을 지원하지 않습니다"
 
 msgid "Record already matches"
 msgstr "레코드가 이미 일치합니다"
@@ -9315,7 +9332,7 @@ msgid "Preserve existing"
 msgstr "기존 값 유지"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
-msgstr "Huawei Cloud 해석 라인은 레코드 생성 후 변경할 수 없습니다."
+msgstr "Huawei Cloud DNS 회선은 레코드 생성 후 변경할 수 없습니다."
 
 msgid "Preview changes"
 msgstr "변경 사항 미리보기"
@@ -9456,7 +9473,7 @@ msgid "Last Transition"
 msgstr "마지막 전환"
 
 msgid "Drained"
-msgstr "지친"
+msgstr "제외됨"
 
 msgid "No Data"
 msgstr "데이터 없음"
@@ -9658,7 +9675,7 @@ msgid_plural "%{total} servers"
 msgstr[0] "%{total} 서버"
 
 msgid "%{count} down"
-msgstr "%{count} 남음"
+msgstr "%{count}대 제외됨"
 
 msgid "Filter by owner"
 msgstr "소유자로 필터링"
@@ -13544,7 +13561,7 @@ msgid "Keep editing"
 msgstr "계속 편집"
 
 msgid "Discard"
-msgstr "취소"
+msgstr "버리기"
 
 msgid "Search settings"
 msgstr "설정 검색"
@@ -15388,10 +15405,10 @@ msgid "Text"
 msgstr "텍스트"
 
 msgid "Switch"
-msgstr "전환"
+msgstr "스위치"
 
 msgid "Select"
-msgstr "선택"
+msgstr "선택 목록"
 
 msgid "New Variable…"
 msgstr "새 변수…"
@@ -15553,7 +15570,9 @@ msgid "Static file cache"
 msgstr "정적 파일 캐시"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
-msgstr "구성이 스니펫을 포함하는 동안 수정되어 계속 작동합니다."
+msgstr ""
+"구성이 계속 작동하도록, 스니펫을 포함하는 구성이 있는 동안에는 변경할 수 없습"
+"니다."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "영문자, 숫자, 점, 하이픈 및 밑줄."
@@ -15626,7 +15645,7 @@ msgstr ""
 "펫을 사용하는 모든 사이트가 업데이트됩니다."
 
 msgid "Search snippets"
-msgstr "검색 스니펫"
+msgstr "스니펫 검색"
 
 msgid "No snippets yet"
 msgstr "아직 스니펫이 없습니다"
@@ -17107,10 +17126,10 @@ msgid "Require MFA for this user"
 msgstr "이 사용자에게 MFA 요구"
 
 msgid "Global enforcement"
-msgstr "글로벌 집행"
+msgstr "전체 필수"
 
 msgid "User enforcement"
-msgstr "사용자 강제"
+msgstr "이 사용자 필수"
 
 msgid "MFA Enrollment"
 msgstr "MFA 등록 상태"

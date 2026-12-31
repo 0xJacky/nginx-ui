@@ -451,10 +451,10 @@ msgid "SAN Aliases:"
 msgstr "Alias SAN :"
 
 msgid "Issuer: %{issuer}"
-msgstr "Auteur : %{issuer}"
+msgstr "Émetteur : %{issuer}"
 
 msgid "Expires At: %{date}"
-msgstr "Expiré le : %{date}"
+msgstr "Expire le : %{date}"
 
 msgid "Not Valid Before: %{date}"
 msgstr "Non valide avant : %{date}"
@@ -475,10 +475,10 @@ msgid "Compare"
 msgstr "Comparer"
 
 msgid "Compare with Current"
-msgstr "Comparez avec le courant"
+msgstr "Comparer avec la version actuelle"
 
 msgid "Compare Selected"
-msgstr "Comparez sélectionné"
+msgstr "Comparer la sélection"
 
 msgid "Configuration History"
 msgstr "Historique de configuration"
@@ -1377,13 +1377,13 @@ msgid "Defined in this site only."
 msgstr "Défini uniquement dans ce site."
 
 msgid "No upstreams configured"
-msgstr "Aucun amont configuré"
+msgstr "Aucun upstream configuré"
 
 msgid "Add Upstream"
 msgstr "Ajouter un upstream"
 
 msgid "Upstream Name"
-msgstr "Nom de l'amont"
+msgstr "Nom de l'upstream"
 
 msgid ""
 "This adds an upstream block to this site only. To proxy to an upstream group "
@@ -1560,8 +1560,8 @@ msgstr "Échec du stockage de sauvegarde automatique"
 msgid ""
 "Backup task %{backup_name} failed during storage upload, error: %{error}"
 msgstr ""
-"La tâche de sauvegarde %{backup_name} a échoué lors du téléchargement vers "
-"le stockage, erreur : %{error}"
+"La tâche de sauvegarde %{backup_name} a échoué lors du téléversement vers le "
+"stockage, erreur : %{error}"
 
 msgid "Auto Backup Completed"
 msgstr "Sauvegarde automatique terminée"
@@ -2162,7 +2162,7 @@ msgstr ""
 "fonctionner correctement"
 
 msgid "Install Secret"
-msgstr "Installer le secret"
+msgstr "Secret d'installation"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2294,7 +2294,7 @@ msgstr ""
 msgid "Click or drag backup file to this area to upload"
 msgstr ""
 "Cliquez sur ou faites glisser le fichier de sauvegarde vers cette zone pour "
-"télécharger"
+"le téléverser"
 
 msgid "Supported file type: .zip"
 msgstr "Type de fichier pris en charge : .zip"
@@ -2600,7 +2600,7 @@ msgid "Type"
 msgstr "Type"
 
 msgid "Upstream"
-msgstr "Amont"
+msgstr "Upstream"
 
 msgid "Proxy Pass"
 msgstr "Passe de Proxy"
@@ -2666,6 +2666,17 @@ msgstr "Mode d'accès inconnu {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "Règle {0} : la note doit être sur une seule ligne"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Le fichier de règles {0} existe déjà, mais il n'appartient à aucune liste "
+"d'accès de ce nœud. Il a peut-être été synchronisé depuis un autre nœud. "
+"Utilisez un autre identifiant ou, s'il s'agit d'un ancien fichier que rien "
+"n'utilise, supprimez-le d'abord dans « Gérer les configurations »"
 
 msgid "Nginx test failed: {0}"
 msgstr "Échec du test Nginx : {0}"
@@ -3116,7 +3127,7 @@ msgstr ""
 "Erreur lors de la récupération des informations d'identification DNS : {0}"
 
 msgid "New dns challenge provider error: {0}"
-msgstr "Erreur du nouveau fournisseur de défi DNS : {0}"
+msgstr "Erreur lors de la création du fournisseur de défi DNS : {0}"
 
 msgid "Environment configuration is empty"
 msgstr "La configuration de l'environnement est vide"
@@ -4667,7 +4678,7 @@ msgstr ""
 "la directive zone des directives supplémentaires"
 
 msgid "Upstream names starting with {0} are reserved for ingresses"
-msgstr "Les noms en amont commençant par {0} sont réservés aux ingresses"
+msgstr "Les noms d'upstream commençant par {0} sont réservés aux ingresses"
 
 msgid "Session persistence and drain mode need nginx {0} or later"
 msgstr ""
@@ -4727,6 +4738,13 @@ msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 "La résolution des serveurs pendant l'exécution nécessite nginx {0} ou une "
 "version ultérieure"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"Serveurs DNS manquants ; saisissez ceux de la machine ou du conteneur où "
+"s'exécute Nginx, par exemple 127.0.0.11 dans un réseau Docker"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream introuvable : {0}"
@@ -4809,7 +4827,7 @@ msgid "Token is empty"
 msgstr "Le jeton est vide"
 
 msgid "Invalid claims type"
-msgstr "Type de réclamation invalide"
+msgstr "Type de claims invalide"
 
 msgid "Config not found"
 msgstr "Configuration non trouvée"
@@ -4842,7 +4860,7 @@ msgid "Requested with wrong parameters"
 msgstr "Demandé avec des paramètres incorrects"
 
 msgid "Invalid commit SHA"
-msgstr "SHA de validation non valide"
+msgstr "SHA de commit non valide"
 
 msgid "Release API request failed: {0}"
 msgstr "Échec de la requête API de publication: {0}"
@@ -4983,7 +5001,7 @@ msgid "File exists"
 msgstr "Le fichier existe"
 
 msgid "Search module name"
-msgstr "Nom du module de recherche"
+msgstr "Rechercher un nom de module"
 
 msgid "Error Log"
 msgstr "Journal des erreurs"
@@ -5087,21 +5105,21 @@ msgid "Upload Files"
 msgstr "Téléverser des fichiers"
 
 msgid "Upload Folders"
-msgstr "Télécharger des dossiers"
+msgstr "Téléverser des dossiers"
 
 msgid "Click or drag files to this area to upload"
 msgstr ""
-"Cliquez ou faites glisser des fichiers dans cette zone pour les télécharger"
+"Cliquez ou faites glisser des fichiers dans cette zone pour les téléverser"
 
 msgid "Click or drag folders to this area to upload"
 msgstr ""
-"Cliquez ou faites glisser des dossiers dans cette zone pour télécharger"
+"Cliquez ou faites glisser des dossiers dans cette zone pour les téléverser"
 
 msgid "Support single or batch upload of files"
-msgstr "Prise en charge du téléchargement unique ou en lot de fichiers"
+msgstr "Prise en charge du téléversement unique ou en lot de fichiers"
 
 msgid "Support uploading entire folders"
-msgstr "Prend en charge le téléchargement de dossiers entiers"
+msgstr "Prend en charge le téléversement de dossiers entiers"
 
 msgid "Selected {count} files"
 msgstr "{count} fichiers sélectionnés"
@@ -7330,7 +7348,7 @@ msgid "Not issued yet"
 msgstr "Pas encore émis"
 
 msgid "Not After"
-msgstr "Pas après"
+msgstr "Valide jusqu'au"
 
 msgid "Expiring soon"
 msgstr "Expire bientôt"
@@ -7776,10 +7794,10 @@ msgid "Failed to read file"
 msgstr "Échec de la lecture du fichier"
 
 msgid "File uploaded successfully"
-msgstr "Fichier téléchargé avec succès"
+msgstr "Fichier téléversé avec succès"
 
 msgid "Failed to upload file"
-msgstr "Échec du téléchargement du fichier"
+msgstr "Échec du téléversement du fichier"
 
 msgid "Upload %{type} File"
 msgstr "Téléverser le fichier %{type}"
@@ -7815,7 +7833,7 @@ msgid "Only kept on this node."
 msgstr "Conservé uniquement sur ce nœud."
 
 msgid "Time"
-msgstr "Temps"
+msgstr "Heure"
 
 msgid "Attempts"
 msgstr "Tentatives"
@@ -8169,7 +8187,7 @@ msgid "Format successfully"
 msgstr "Formaté avec succès"
 
 msgid "Format Code"
-msgstr "Code de formatage"
+msgstr "Formater le code"
 
 msgid "Renamed successfully"
 msgstr "Renommé avec succès"
@@ -8314,7 +8332,7 @@ msgid "Refresh Modules Cache"
 msgstr "Actualiser le cache des modules"
 
 msgid "Link"
-msgstr "Lien"
+msgstr "Connecter"
 
 msgid "Connected"
 msgstr "Connecté"
@@ -8328,7 +8346,7 @@ msgid "Auto"
 msgstr "Auto"
 
 msgid "Worker Connections"
-msgstr "Connexions des travailleurs"
+msgstr "Connexions par processus de travail"
 
 msgid "Maximum number of concurrent connections"
 msgstr "Nombre maximum de connexions simultanées"
@@ -8567,7 +8585,7 @@ msgid "Active connections"
 msgstr "Connexions actives"
 
 msgid "Total handshakes"
-msgstr "Poignées de main totales"
+msgstr "Total des handshakes"
 
 msgid "Total connections"
 msgstr "Connexions totales"
@@ -8582,7 +8600,7 @@ msgid "Responses"
 msgstr "Réponses"
 
 msgid "Waiting processes"
-msgstr "Processus d'attente"
+msgstr "Processus en attente"
 
 msgid "Number of worker processes"
 msgstr "Nombre de processus de travail"
@@ -8655,7 +8673,7 @@ msgid "Process Distribution"
 msgstr "Répartition des processus"
 
 msgid "Actual worker to configured ratio"
-msgstr "Ratio réel des travailleurs par rapport à la configuration"
+msgstr "Ratio des processus de travail réels par rapport à la configuration"
 
 msgid "Total Nginx processes"
 msgstr "Total des processus Nginx"
@@ -9090,7 +9108,7 @@ msgid "Server Info"
 msgstr "Informations sur le serveur"
 
 msgid "Uptime:"
-msgstr "Disponibilité :"
+msgstr "Temps de fonctionnement :"
 
 msgid "Load Average:"
 msgstr "Charge moyenne :"
@@ -9699,7 +9717,7 @@ msgstr ""
 "existantes sont conservées, sauf si vous les modifiez ci-dessous."
 
 msgid "Edit scope"
-msgstr "Modifier la portée"
+msgstr "Portée de la modification"
 
 msgid "All names"
 msgstr "Tous les noms"
@@ -9826,7 +9844,7 @@ msgstr ""
 
 msgid "Configure upstream backends and proxy target behaviors."
 msgstr ""
-"Configurez les backends amont et les comportements des cibles de proxy."
+"Configurez les backends upstream et les comportements des cibles de proxy."
 
 msgid "Operate TCP/UDP stream proxy configurations and status."
 msgstr "Exploiter les configurations et l'état du proxy de flux TCP/UDP."
@@ -9909,7 +9927,7 @@ msgid "Last Transition"
 msgstr "Dernière transition"
 
 msgid "Drained"
-msgstr "Épuisé"
+msgstr "Retiré du service"
 
 msgid "No Data"
 msgstr "Aucune donnée"
@@ -9918,7 +9936,7 @@ msgid "Healthy"
 msgstr "Sain"
 
 msgid "Unhealthy"
-msgstr "Malsain"
+msgstr "Non sain"
 
 msgid ""
 "The generated site could not be loaded. It is written by the first "
@@ -9990,7 +10008,7 @@ msgid "Routes"
 msgstr "Routes"
 
 msgid "Policy default"
-msgstr "Politique par défaut"
+msgstr "Valeur par défaut de la politique"
 
 msgid "Policy"
 msgstr "Politique"
@@ -10116,7 +10134,7 @@ msgstr[0] "%{total} serveur"
 msgstr[1] "%{total} serveurs"
 
 msgid "%{count} down"
-msgstr "%{count} restants"
+msgstr "%{count} hors service"
 
 msgid "Filter by owner"
 msgstr "Filtrer par propriétaire"
@@ -11239,7 +11257,7 @@ msgstr ""
 "veuillez redémarrer l'interface Nginx."
 
 msgid "Upstream Test Type"
-msgstr "Type de test en amont"
+msgstr "Type de test de l'upstream"
 
 msgid "Deploy Mode"
 msgstr "Mode de déploiement"
@@ -13090,7 +13108,7 @@ msgid "Message Thread ID"
 msgstr "ID du fil de discussion"
 
 msgid "Open ID"
-msgstr "ID Ouvert"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "URL de push"
@@ -13117,7 +13135,7 @@ msgid "Topic"
 msgstr "Sujet"
 
 msgid "Union ID"
-msgstr "ID Union"
+msgstr "Union ID"
 
 msgid "User ID"
 msgstr "ID utilisateur"
@@ -14538,7 +14556,7 @@ msgid "General"
 msgstr "Général"
 
 msgid "Banned Until"
-msgstr "Banni durant"
+msgstr "Banni jusqu'au"
 
 msgid "MFA Policy"
 msgstr "Politique MFA"
@@ -16146,10 +16164,10 @@ msgid "Text"
 msgstr "Texte"
 
 msgid "Switch"
-msgstr "Basculer"
+msgstr "Interrupteur"
 
 msgid "Select"
-msgstr "Sélectionner"
+msgstr "Liste de choix"
 
 msgid "New Variable…"
 msgstr "Nouvelle variable…"
@@ -16320,8 +16338,8 @@ msgstr "Cache de fichiers statiques"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Corrigé alors que les configurations incluent le snippet, afin qu'elles "
-"continuent de fonctionner."
+"Non modifiable tant que des configurations incluent le snippet, afin "
+"qu'elles continuent de fonctionner."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "Lettres, chiffres, points, tirets et traits de soulignement."
@@ -16400,7 +16418,7 @@ msgstr ""
 "met à jour tous les sites qui l'utilisent."
 
 msgid "Search snippets"
-msgstr "Extraits de recherche"
+msgstr "Rechercher des extraits"
 
 msgid "No snippets yet"
 msgstr "Aucun extrait pour le moment"
@@ -17441,7 +17459,7 @@ msgid "Arch"
 msgstr "Arch"
 
 msgid "Executable Path"
-msgstr "Chemin exécutable"
+msgstr "Chemin de l'exécutable"
 
 msgid "Last checked at"
 msgstr "Dernière vérification le"
@@ -17957,10 +17975,10 @@ msgid "Require MFA for this user"
 msgstr "Exiger l'authentification MFA pour cet utilisateur"
 
 msgid "Global enforcement"
-msgstr "Application mondiale"
+msgstr "Obligatoire pour tous"
 
 msgid "User enforcement"
-msgstr "Application utilisateur"
+msgstr "Obligatoire pour cet utilisateur"
 
 msgid "MFA Enrollment"
 msgstr "État de l’inscription à la MFA"

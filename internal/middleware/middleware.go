@@ -86,8 +86,11 @@ var serviceTokenWriteGETPaths = map[string]struct{}{
 	// Changes nothing, but returns older log lines. The other routes that do
 	// are POST requests and need the same scope.
 	"/api/nginx_log/entries": {},
-	"/api/system/restart":    {},
-	"/api/upgrade/perform":   {},
+	// Changes nothing, but a plugin may write anything to its log, credentials
+	// included.
+	"/api/plugins/:id/logs": {},
+	"/api/system/restart":   {},
+	"/api/upgrade/perform":  {},
 }
 
 var serviceTokenInteractivePaths = map[string]struct{}{

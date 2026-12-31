@@ -67,7 +67,8 @@ The [Browser Bundle](./webapp.md) page covers how to build the bundle.
 
 ::: warning
 A plugin writes its own log lines to **standard error**. Nginx UI captures
-them and shows them in the plugin's details on the **Plugins** page. Standard
+them and shows them to administrators in the plugin's details on the
+**Plugins** page. Standard
 output carries protocol messages only: anything else written there breaks the
 connection. The SDKs route their logger to standard error for you.
 :::

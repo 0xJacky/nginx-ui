@@ -1241,7 +1241,7 @@ msgid "Are you sure you want to remove this directive?"
 msgstr "Bạn chắc chắn muốn xoá directive này ?"
 
 msgid "Comments"
-msgstr "Bình luận"
+msgstr "Chú thích"
 
 msgid "Content"
 msgstr "Nội dung"
@@ -2025,7 +2025,7 @@ msgid "Closed"
 msgstr "Đã đóng"
 
 msgid "Process"
-msgstr "Quá trình"
+msgstr "Tiến trình"
 
 msgid "Please enter a valid port range"
 msgstr "Vui lòng nhập một phạm vi cổng hợp lệ"
@@ -2046,7 +2046,7 @@ msgid "Scan Ports"
 msgstr "Quét cổng"
 
 msgid "System"
-msgstr "Thông tin"
+msgstr "Hệ thống"
 
 msgid "Scan Results"
 msgstr "Kết quả quét"
@@ -2093,7 +2093,7 @@ msgstr ""
 "Tự kiểm tra thất bại, giao diện Nginx có thể không hoạt động bình thường"
 
 msgid "Install Secret"
-msgstr "Cài đặt bí mật"
+msgstr "Mật khẩu cài đặt"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2516,7 +2516,7 @@ msgid "Type"
 msgstr "Loại"
 
 msgid "Upstream"
-msgstr "Ngược dòng"
+msgstr "Upstream"
 
 msgid "Proxy Pass"
 msgstr "Chuyển tiếp Proxy"
@@ -2582,6 +2582,17 @@ msgstr "Chế độ truy cập không xác định {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "Quy tắc {0}: ghi chú phải là một dòng duy nhất"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Tệp quy tắc {0} đã tồn tại nhưng không thuộc danh sách truy cập nào trên nút "
+"này. Có thể tệp đã được đồng bộ từ một nút khác. Hãy dùng định danh khác "
+"hoặc, nếu đây là tệp cũ không còn được sử dụng, hãy xóa tệp trong “Quản lý "
+"cấu hình” trước"
 
 msgid "Nginx test failed: {0}"
 msgstr "Kiểm tra Nginx thất bại: {0}"
@@ -3860,7 +3871,7 @@ msgid "Plugin manifest is invalid"
 msgstr "Manifest của plugin không hợp lệ"
 
 msgid "Plugin not found"
-msgstr "Gói plugin khai báo ID khác"
+msgstr "Không tìm thấy plugin"
 
 msgid "Plugin already exists"
 msgstr "Plugin đã tồn tại"
@@ -4141,7 +4152,7 @@ msgid "Nginx conf not include conf.d directory"
 msgstr "Cấu hình Nginx không bao gồm thư mục conf.d"
 
 msgid "Docker socket not exist"
-msgstr "Ổ cắm Docker không tồn tại"
+msgstr "Docker socket không tồn tại"
 
 msgid "Config directory not exist"
 msgstr "Thư mục cấu hình không tồn tại"
@@ -4541,6 +4552,13 @@ msgstr ""
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "Phân giải máy chủ khi đang chạy cần nginx {0} trở lên"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"Thiếu máy chủ DNS; hãy nhập máy chủ DNS của máy hoặc container đang chạy "
+"Nginx, ví dụ 127.0.0.11 trong mạng Docker"
+
 msgid "Upstream not found: {0}"
 msgstr "Không tìm thấy upstream: {0}"
 
@@ -4619,7 +4637,7 @@ msgid "Token is empty"
 msgstr "Token trống"
 
 msgid "Invalid claims type"
-msgstr "Loại yêu cầu không hợp lệ"
+msgstr "Loại claims không hợp lệ"
 
 msgid "Config not found"
 msgstr "Không tìm thấy cấu hình"
@@ -4652,7 +4670,7 @@ msgid "Requested with wrong parameters"
 msgstr "Yêu cầu có chứa tham số sai"
 
 msgid "Invalid commit SHA"
-msgstr "SHA cam kết không hợp lệ"
+msgstr "SHA của commit không hợp lệ"
 
 msgid "Release API request failed: {0}"
 msgstr "Yêu cầu API phát hành không thành công: {0}"
@@ -4680,7 +4698,7 @@ msgid "Remote"
 msgstr "Từ xa"
 
 msgid "Mirror"
-msgstr "Gương"
+msgstr "Mirror"
 
 msgid "Manual"
 msgstr "Thủ công"
@@ -4791,7 +4809,7 @@ msgid "File exists"
 msgstr "Tệp tin đã tồn tại"
 
 msgid "Search module name"
-msgstr "Tên mô-đun tìm kiếm"
+msgstr "Tìm kiếm tên mô-đun"
 
 msgid "Error Log"
 msgstr "Nhật ký lỗi"
@@ -5013,7 +5031,7 @@ msgid ""
 "NGINX_UI_IGNORE_DOCKER_SOCKET=true to the container."
 msgstr ""
 "Kiểm tra xem /var/run/docker.sock có tồn tại không. Nếu bạn đang sử dụng "
-"hình ảnh Docker chính thức của Nginx UI, hãy đảm bảo rằng ổ cắm Docker được "
+"hình ảnh Docker chính thức của Nginx UI, hãy đảm bảo rằng Docker socket được "
 "gắn kết như sau: `-v /var/run/docker.sock:/var/run/docker.sock`. Hình ảnh "
 "chính thức Nginx UI sử dụng /var/run/docker.sock để giao tiếp với Docker "
 "Engine của máy chủ thông qua API Docker Client. Tính năng này được sử dụng "
@@ -5122,7 +5140,7 @@ msgid "Checking the HTTP challenge route"
 msgstr "Đang kiểm tra tuyến đường thử thách HTTP"
 
 msgid "Client ID"
-msgstr "ID Khách hàng"
+msgstr "ID máy khách"
 
 msgid "Client certificate"
 msgstr "Chứng chỉ máy khách"
@@ -5131,7 +5149,7 @@ msgid "Client certificate path"
 msgstr "Đường dẫn chứng chỉ máy khách"
 
 msgid "Client secret"
-msgstr "Khóa bí mật của khách hàng"
+msgstr "Khóa bí mật của máy khách"
 
 msgid "Conf.d directory exists"
 msgstr "Thư mục conf.d tồn tại"
@@ -5140,7 +5158,7 @@ msgid "DNS line"
 msgstr "Tuyến DNS"
 
 msgid "Docker socket exists"
-msgstr "Ổ cắm Docker tồn tại"
+msgstr "Docker socket tồn tại"
 
 msgid "Enabling HTTPS in the site configuration"
 msgstr "Đang bật HTTPS trong cấu hình trang web"
@@ -5360,7 +5378,7 @@ msgid ""
 "also proxies /.well-known/acme-challenge/ to the challenge port, and that "
 "the redirect stays on the same host and on port 80 or 443."
 msgstr ""
-"Cơ quan chứng thực đã theo dõi một chuyển hướng, nhưng yêu cầu được chuyển "
+"Cơ quan chứng thực đã đi theo một chuyển hướng, nhưng yêu cầu được chuyển "
 "hướng đã không đến được tuyến đường xác minh; hãy đảm bảo rằng máy chủ HTTPS "
 "của máy chủ này cũng chuyển tiếp /.well-known/acme-challenge/ đến cổng xác "
 "minh, và chuyển hướng vẫn ở trên cùng máy chủ và cổng 80 hoặc 443."
@@ -6041,7 +6059,7 @@ msgid "Nginx"
 msgstr "Nginx"
 
 msgid "Credentials"
-msgstr "Chứng chỉ"
+msgstr "Thông tin xác thực"
 
 msgid "DNS Domains"
 msgstr "Tên miền DNS"
@@ -6143,19 +6161,19 @@ msgid "Plugins"
 msgstr "Plugin"
 
 msgid "About"
-msgstr "Tác giả"
+msgstr "Giới thiệu"
 
 msgid "Third-party Components"
 msgstr "Thành phần bên thứ ba"
 
 msgid "Terminal"
-msgstr "Thiết bị đầu cuối"
+msgstr "Terminal"
 
 msgid "Upstream Groups"
 msgstr "Nhóm Upstream"
 
 msgid "Upstream Sockets"
-msgstr "Các cổng Upstream"
+msgstr "Socket Upstream"
 
 msgid "Upstream Traffic"
 msgstr "Lưu lượng Upstream"
@@ -6376,7 +6394,7 @@ msgid "S3 Secret Access Key"
 msgstr "Khóa truy cập bí mật S3"
 
 msgid "S3 Bucket"
-msgstr "Thùng S3"
+msgstr "Bucket S3"
 
 msgid "S3 Region"
 msgstr "Vùng S3"
@@ -7043,7 +7061,7 @@ msgid "SAN Aliases"
 msgstr "Bí danh SAN"
 
 msgid "Sync Certificate"
-msgstr "Đồng bộ chứng chỉ"
+msgstr "Chứng chỉ được đồng bộ"
 
 msgid "Managed Certificate"
 msgstr "Chứng chỉ được quản lý"
@@ -7080,7 +7098,7 @@ msgid "Not issued yet"
 msgstr "Chưa được cấp"
 
 msgid "Not After"
-msgstr "Không phải sau khi"
+msgstr "Có hiệu lực đến"
 
 msgid "Expiring soon"
 msgstr "Sắp hết hạn"
@@ -8006,7 +8024,7 @@ msgid "Current active connections"
 msgstr "Kết nối đang hoạt động hiện tại"
 
 msgid "Worker Processes"
-msgstr "Tiến trình công nhân"
+msgstr "Tiến trình worker"
 
 msgid "Modules cache refreshed"
 msgstr "Đã làm mới bộ nhớ đệm mô-đun"
@@ -8033,7 +8051,7 @@ msgid "Refresh Modules Cache"
 msgstr "Làm mới bộ nhớ đệm mô-đun"
 
 msgid "Link"
-msgstr "Liên kết"
+msgstr "Kết nối"
 
 msgid "Connected"
 msgstr "Đã kết nối"
@@ -8093,7 +8111,7 @@ msgid "Client request header buffer size"
 msgstr "Kích thước bộ đệm tiêu đề yêu cầu của máy khách"
 
 msgid "Client Body Buffer Size"
-msgstr "Kích thước bộ đệm thân máy khách"
+msgstr "Kích thước bộ đệm nội dung yêu cầu của máy khách"
 
 msgid "Client request body buffer size"
 msgstr "Kích thước bộ đệm nội dung yêu cầu của máy khách"
@@ -8260,7 +8278,7 @@ msgid "Total Nginx Processes"
 msgstr "Tổng số tiến trình Nginx"
 
 msgid "Workers"
-msgstr "Công nhân"
+msgstr "Worker"
 
 msgid "Master"
 msgstr "Chính"
@@ -8293,7 +8311,7 @@ msgid "Responses"
 msgstr "Phản hồi"
 
 msgid "Waiting processes"
-msgstr "Quá trình chờ đợi"
+msgstr "Tiến trình đang chờ"
 
 msgid "Number of worker processes"
 msgstr "Số lượng tiến trình worker"
@@ -8363,10 +8381,10 @@ msgid "Other Processes"
 msgstr "Các tiến trình khác"
 
 msgid "Process Distribution"
-msgstr "Phân bổ quy trình"
+msgstr "Phân bổ tiến trình"
 
 msgid "Actual worker to configured ratio"
-msgstr "Tỷ lệ công nhân thực tế so với cấu hình"
+msgstr "Tỷ lệ worker thực tế so với cấu hình"
 
 msgid "Total Nginx processes"
 msgstr "Tổng số tiến trình Nginx"
@@ -8602,7 +8620,7 @@ msgid "Max Redirects"
 msgstr "Chuyển hướng tối đa"
 
 msgid "Follow Redirects"
-msgstr "Theo dõi chuyển hướng"
+msgstr "Đi theo chuyển hướng"
 
 msgid "Validate SSL Certificate"
 msgstr "Xác thực chứng chỉ SSL"
@@ -8620,10 +8638,10 @@ msgid "Source IP"
 msgstr "IP nguồn"
 
 msgid "Client Certificate"
-msgstr "Chứng chỉ khách hàng"
+msgstr "Chứng chỉ máy khách"
 
 msgid "Client Key"
-msgstr "Khóa khách hàng"
+msgstr "Khóa máy khách"
 
 msgid "Failure Notifications"
 msgstr "Thông báo lỗi"
@@ -8957,19 +8975,19 @@ msgid "TTL (seconds)"
 msgstr "TTL (giây)"
 
 msgid "Resolution Line"
-msgstr "Dòng phân giải"
+msgstr "Tuyến DNS"
 
 msgid "Priority"
 msgstr "Ưu tiên"
 
 msgid "Weight"
-msgstr "Trọng lượng"
+msgstr "Trọng số"
 
 msgid "Proxied"
 msgstr "Được proxy"
 
 msgid "Comment"
-msgstr "Bình luận"
+msgstr "Ghi chú"
 
 msgid "Optional comment for this DNS record"
 msgstr "Bình luận tùy chọn cho bản ghi DNS này"
@@ -9023,7 +9041,7 @@ msgstr ""
 "nguyên trong DNS."
 
 msgid "Credential"
-msgstr "Chứng chỉ"
+msgstr "Thông tin xác thực"
 
 msgid "Provider"
 msgstr "Nhà cung cấp"
@@ -9107,7 +9125,7 @@ msgid "Confirm"
 msgstr "Xác nhận"
 
 msgid "DNS Credentials"
-msgstr "Xác thực DNS"
+msgstr "Thông tin xác thực DNS"
 
 msgid "Modify DNS Credential"
 msgstr "Sửa thông tin xác thực DNS"
@@ -9265,7 +9283,7 @@ msgid "%{count} synced"
 msgstr "%{count} đã đồng bộ"
 
 msgid "%{count} drifted"
-msgstr "%{count} đã trôi"
+msgstr "%{count} bị lệch"
 
 msgid "%{count} missing"
 msgstr "%{count} thiếu"
@@ -9303,8 +9321,7 @@ msgstr "Nhiều bản ghi có cùng tên và loại"
 msgid ""
 "Huawei Cloud does not support changing the resolution line of an existing "
 "record"
-msgstr ""
-"Huawei Cloud không hỗ trợ thay đổi đường phân giải của bản ghi hiện có."
+msgstr "Huawei Cloud không hỗ trợ thay đổi tuyến DNS của bản ghi hiện có."
 
 msgid "Record already matches"
 msgstr "Bản ghi đã khớp"
@@ -9387,7 +9404,7 @@ msgstr ""
 "được giữ nguyên trừ khi bạn thay đổi chúng bên dưới."
 
 msgid "Edit scope"
-msgstr "Chỉnh sửa phạm vi"
+msgstr "Phạm vi chỉnh sửa"
 
 msgid "All names"
 msgstr "Tất cả các tên"
@@ -9428,8 +9445,7 @@ msgid "Preserve existing"
 msgstr "Giữ nguyên hiện có"
 
 msgid "Huawei Cloud resolution lines cannot be changed after record creation."
-msgstr ""
-"Các dòng phân giải của Huawei Cloud không thể thay đổi sau khi tạo bản ghi."
+msgstr "Các tuyến DNS của Huawei Cloud không thể thay đổi sau khi tạo bản ghi."
 
 msgid "Preview changes"
 msgstr "Xem trước thay đổi"
@@ -9450,7 +9466,7 @@ msgid "Group record results"
 msgstr "Kết quả bản ghi nhóm"
 
 msgid "Retry failed"
-msgstr "Thử lại thất bại"
+msgstr "Thử lại các mục thất bại"
 
 msgid "Record updated"
 msgstr "Bản ghi đã được cập nhật"
@@ -9579,7 +9595,7 @@ msgid "Last Transition"
 msgstr "Chuyển đổi cuối cùng"
 
 msgid "Drained"
-msgstr "Kiệt sức"
+msgstr "Đã ngừng nhận lưu lượng"
 
 msgid "No Data"
 msgstr "Không có dữ liệu"
@@ -9588,7 +9604,7 @@ msgid "Healthy"
 msgstr "Khỏe mạnh"
 
 msgid "Unhealthy"
-msgstr "Không lành mạnh"
+msgstr "Không khỏe mạnh"
 
 msgid ""
 "The generated site could not be loaded. It is written by the first "
@@ -9781,7 +9797,7 @@ msgid_plural "%{total} servers"
 msgstr[0] "%{total} máy chủ"
 
 msgid "%{count} down"
-msgstr "Còn %{count}"
+msgstr "%{count} đã ngừng nhận lưu lượng"
 
 msgid "Filter by owner"
 msgstr "Lọc theo chủ sở hữu"
@@ -10867,7 +10883,7 @@ msgstr ""
 "thấy trong tệp ẩn của thư mục cấu hình để mở khóa thiết lập."
 
 msgid "Install Secret (*)"
-msgstr "Mã cài đặt (*)"
+msgstr "Mật khẩu cài đặt (*)"
 
 msgid "Verify Secret"
 msgstr "Xác minh bí mật"
@@ -11508,7 +11524,7 @@ msgid "Stable"
 msgstr "Ổn định"
 
 msgid "Pre-release"
-msgstr "Bản phát hành trước"
+msgstr "Bản tiền phát hành"
 
 msgid "Development"
 msgstr "Phát triển"
@@ -11903,7 +11919,7 @@ msgid "Used for other outgoing requests made by Nginx UI."
 msgstr "Dùng cho các yêu cầu ra ngoài khác do Nginx UI thực hiện."
 
 msgid "Insecure Skip Verify"
-msgstr "Bỏ qua xác minh không an toàn"
+msgstr "Bỏ qua xác minh (không an toàn)"
 
 msgid "RPID"
 msgstr "RPID"
@@ -12646,7 +12662,7 @@ msgid "Click URL"
 msgstr "Nhấp URL"
 
 msgid "Client Secret"
-msgstr "Khóa bí mật của khách hàng"
+msgstr "Khóa bí mật của máy khách"
 
 msgid "Device Key"
 msgstr "Khóa thiết bị"
@@ -12670,7 +12686,7 @@ msgid "Message Thread ID"
 msgstr "ID chuỗi tin nhắn"
 
 msgid "Open ID"
-msgstr "ID Mở"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "URL đẩy"
@@ -12697,7 +12713,7 @@ msgid "Topic"
 msgstr "Chủ đề"
 
 msgid "Union ID"
-msgstr "ID Liên minh"
+msgstr "Union ID"
 
 msgid "User ID"
 msgstr "ID người dùng"
@@ -15632,10 +15648,10 @@ msgid "Text"
 msgstr "Văn bản"
 
 msgid "Switch"
-msgstr "Chuyển đổi"
+msgstr "Công tắc"
 
 msgid "Select"
-msgstr "Chọn"
+msgstr "Danh sách chọn"
 
 msgid "New Variable…"
 msgstr "Biến mới…"
@@ -15804,8 +15820,8 @@ msgstr "Bộ nhớ đệm tệp tĩnh"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Đã sửa trong khi các cấu hình bao gồm đoạn mã, vì vậy chúng vẫn tiếp tục "
-"hoạt động."
+"Không thể thay đổi khi còn cấu hình bao gồm đoạn mã, để chúng tiếp tục hoạt "
+"động."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "Chữ cái, chữ số, dấu chấm, dấu gạch ngang và dấu gạch dưới."
@@ -15879,7 +15895,7 @@ msgstr ""
 "đổi một đoạn mã đã đưa vào sẽ cập nhật mọi trang web sử dụng nó."
 
 msgid "Search snippets"
-msgstr "Đoạn trích tìm kiếm"
+msgstr "Tìm kiếm đoạn mã"
 
 msgid "No snippets yet"
 msgstr "Chưa có đoạn mã nào"
@@ -16878,7 +16894,7 @@ msgid "Arch"
 msgstr "Kiến trúc"
 
 msgid "Executable Path"
-msgstr "Đường dẫn thực thi"
+msgstr "Đường dẫn tệp thực thi"
 
 msgid "Last checked at"
 msgstr "Kiểm tra lần cuối lúc"
@@ -17388,10 +17404,10 @@ msgid "Require MFA for this user"
 msgstr "Yêu cầu MFA cho người dùng này"
 
 msgid "Global enforcement"
-msgstr "Thực thi toàn cầu"
+msgstr "Bắt buộc với mọi người dùng"
 
 msgid "User enforcement"
-msgstr "Thực thi người dùng"
+msgstr "Bắt buộc với người dùng này"
 
 msgid "MFA Enrollment"
 msgstr "Trạng thái đăng ký MFA"
@@ -17451,7 +17467,7 @@ msgstr "Cập nhật hồ sơ"
 msgid ""
 "MFA is required by the global policy. You cannot remove your last MFA method."
 msgstr ""
-"Chính sách toàn cầu yêu cầu bật MFA. Bạn không thể xóa phương thức MFA cuối "
+"Chính sách toàn cục yêu cầu bật MFA. Bạn không thể xóa phương thức MFA cuối "
 "cùng của mình."
 
 msgid ""

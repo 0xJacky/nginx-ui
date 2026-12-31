@@ -136,7 +136,7 @@ msgid "Access"
 msgstr "Zugriff"
 
 msgid "Public (ACME challenge)"
-msgstr "Öffentlich (ACME-Herausforderung)"
+msgstr "Öffentlich (ACME-Challenge)"
 
 msgid "Restrict this location? Certificate renewals over HTTP-01 will fail."
 msgstr ""
@@ -453,7 +453,7 @@ msgid "Issuer: %{issuer}"
 msgstr "Aussteller: %{issuer}"
 
 msgid "Expires At: %{date}"
-msgstr "Abgelaufen am: %{date}"
+msgstr "Läuft ab am: %{date}"
 
 msgid "Not Valid Before: %{date}"
 msgstr "Nicht gültig vor: %{date}"
@@ -477,7 +477,7 @@ msgid "Compare with Current"
 msgstr "Mit aktueller Version vergleichen"
 
 msgid "Compare Selected"
-msgstr "Vergleiche ausgewählt"
+msgstr "Ausgewählte vergleichen"
 
 msgid "Configuration History"
 msgstr "Konfigurationsverlauf"
@@ -1110,7 +1110,7 @@ msgid "Reload Nginx"
 msgstr "Nginx neu laden"
 
 msgid "Sync Nodes"
-msgstr "Synchrone Knoten"
+msgstr "Synchronisationsknoten"
 
 msgid "No nodes selected"
 msgstr "Keine Knoten ausgewählt"
@@ -1166,7 +1166,7 @@ msgid "Nginx Control"
 msgstr "Nginx-Steuerung"
 
 msgid "Running"
-msgstr "Arbeite"
+msgstr "Läuft"
 
 msgid "Reloading"
 msgstr "Lade neu"
@@ -2174,7 +2174,7 @@ msgstr ""
 "ordnungsgemäß"
 
 msgid "Install Secret"
-msgstr "Geheimnis installieren"
+msgstr "Installationsgeheimnis"
 
 msgid ""
 "Frontend debug mode is active. Secret verification is mocked locally and no "
@@ -2680,6 +2680,18 @@ msgstr "Unbekannter Zugriffsmodus {0}"
 msgid "Rule {0}: the note must be a single line"
 msgstr "Regel {0}: Die Notiz muss einzeilig sein"
 
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Die Regeldatei {0} existiert bereits, gehört aber zu keiner Zugriffsliste "
+"auf diesem Knoten. Möglicherweise wurde sie von einem anderen Knoten "
+"synchronisiert. Verwenden Sie eine andere Kennung oder löschen Sie die Datei "
+"zuerst unter „Verwalte Konfigurationen“, falls sie ein Überbleibsel ist, das "
+"nirgends verwendet wird"
+
 msgid "Nginx test failed: {0}"
 msgstr "Nginx-Test fehlgeschlagen: {0}"
 
@@ -3131,13 +3143,13 @@ msgid "Get dns credential error: {0}"
 msgstr "Fehler beim Abrufen der DNS-Anmeldeinformationen: {0}"
 
 msgid "New dns challenge provider error: {0}"
-msgstr "Fehler beim neuen DNS-Herausforderungsanbieter: {0}"
+msgstr "Fehler beim Erstellen des DNS-Challenge-Anbieters: {0}"
 
 msgid "Environment configuration is empty"
 msgstr "Die Umgebungskonfiguration ist leer"
 
 msgid "Challenge error: {0}"
-msgstr "Herausforderungsfehler: {0}"
+msgstr "Challenge-Fehler: {0}"
 
 msgid "Renew cert error: {0}"
 msgstr "Fehler beim Erneuern des Zertifikats: {0}"
@@ -4735,6 +4747,13 @@ msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 "Das Auflösen von Servern im laufenden Betrieb benötigt nginx {0} oder neuer"
 
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"DNS-Server fehlen; geben Sie die des Rechners oder Containers ein, auf dem "
+"Nginx läuft, z. B. 127.0.0.11 in einem Docker-Netzwerk"
+
 msgid "Upstream not found: {0}"
 msgstr "Upstream nicht gefunden: {0}"
 
@@ -5747,7 +5766,7 @@ msgstr ""
 "wird neu geladen"
 
 msgid "[Nginx UI] Checking HTTP01 challenge route for %{domains}"
-msgstr "[Nginx UI] HTTP01-Herausforderungspfad für %{domains} wird überprüft"
+msgstr "[Nginx UI] HTTP01-Challenge-Route für %{domains} wird überprüft"
 
 msgid "[Nginx UI] Creating client facilitates communication with the CA server"
 msgstr ""
@@ -5761,7 +5780,7 @@ msgid ""
 "[Nginx UI] HTTP01 challenge route cannot be verified locally for %{domain}: %"
 "{reason}"
 msgstr ""
-"[Nginx UI] Die HTTP01-Herausforderungsroute kann lokal für %{domain} nicht "
+"[Nginx UI] Die HTTP01-Challenge-Route kann lokal für %{domain} nicht "
 "verifiziert werden: %{reason}"
 
 msgid ""
@@ -5817,10 +5836,10 @@ msgid "[Nginx UI] Sending the certificate to node %{name}"
 msgstr "[Nginx UI] Zertifikat wird an Knoten %{name} gesendet"
 
 msgid "[Nginx UI] Setting DNS01 challenge provider"
-msgstr "[Nginx UI] DNS01-Herausforderungsanbieter wird eingerichtet"
+msgstr "[Nginx UI] DNS01-Challenge-Anbieter wird eingerichtet"
 
 msgid "[Nginx UI] Setting HTTP01 challenge provider"
-msgstr "[Nginx UI] HTTP01-Herausforderungsanbieter wird eingerichtet"
+msgstr "[Nginx UI] HTTP01-Challenge-Anbieter wird eingerichtet"
 
 msgid ""
 "[Nginx UI] The new certificate was issued, but the old one could not be "
@@ -7307,7 +7326,7 @@ msgid "SAN Aliases"
 msgstr "SAN-Aliase"
 
 msgid "Sync Certificate"
-msgstr "Zertifikat synchronisieren"
+msgstr "Synchronisiertes Zertifikat"
 
 msgid "Managed Certificate"
 msgstr "Verwaltetes Zertifikat"
@@ -7343,7 +7362,7 @@ msgid "Not issued yet"
 msgstr "Noch nicht ausgegeben"
 
 msgid "Not After"
-msgstr "Nicht nach"
+msgstr "Gültig bis"
 
 msgid "Expiring soon"
 msgstr "Läuft bald ab"
@@ -8185,7 +8204,7 @@ msgid "Format successfully"
 msgstr "Erfolgreich formatiert"
 
 msgid "Format Code"
-msgstr "Formatcode"
+msgstr "Code formatieren"
 
 msgid "Renamed successfully"
 msgstr "Erfolgreich umbenannt"
@@ -8203,7 +8222,7 @@ msgid "Changed Path"
 msgstr "Geänderter Pfad"
 
 msgid "Deploy"
-msgstr "Ausführen"
+msgstr "Bereitstellen"
 
 msgid "Basic"
 msgstr "Basis"
@@ -8215,7 +8234,7 @@ msgid "Overwrite"
 msgstr "Überschreiben"
 
 msgid "Overwrite exist file"
-msgstr "Zu überschreibende Datei existiert"
+msgstr "Vorhandene Datei überschreiben"
 
 msgid "Please type the exact confirmation text"
 msgstr "Bitte geben Sie den genauen Bestätigungstext ein"
@@ -8329,7 +8348,7 @@ msgid "Refresh Modules Cache"
 msgstr "Modul-Cache aktualisieren"
 
 msgid "Link"
-msgstr "Verknüpfung"
+msgstr "Verbinden"
 
 msgid "Connected"
 msgstr "Verbunden"
@@ -8671,7 +8690,7 @@ msgid "Process Distribution"
 msgstr "Prozessverteilung"
 
 msgid "Actual worker to configured ratio"
-msgstr "Tatsächliches Verhältnis von Arbeitern zu konfigurierten"
+msgstr "Verhältnis der tatsächlichen zu den konfigurierten Workern"
 
 msgid "Total Nginx processes"
 msgstr "Gesamte Nginx-Prozesse"
@@ -9083,10 +9102,10 @@ msgid "Receive"
 msgstr "Empfangen"
 
 msgid "Writes"
-msgstr "Writes"
+msgstr "Schreibvorgänge"
 
 msgid "Reads"
-msgstr "Aufrufe"
+msgstr "Lesevorgänge"
 
 msgid "Live"
 msgstr "Live"
@@ -9717,7 +9736,7 @@ msgstr ""
 "ändern."
 
 msgid "Edit scope"
-msgstr "Bereich bearbeiten"
+msgstr "Umfang der Bearbeitung"
 
 msgid "All names"
 msgstr "Alle Namen"
@@ -9781,7 +9800,7 @@ msgid "Group record results"
 msgstr "Ergebnisse der Gruppendatensätze"
 
 msgid "Retry failed"
-msgstr "Wiederholung fehlgeschlagen"
+msgstr "Fehlgeschlagene wiederholen"
 
 msgid "Record updated"
 msgstr "Datensatz aktualisiert"
@@ -9915,7 +9934,7 @@ msgid "Last Transition"
 msgstr "Letzter Übergang"
 
 msgid "Drained"
-msgstr "Erschöpft"
+msgstr "Außer Betrieb genommen"
 
 msgid "No Data"
 msgstr "Keine Daten"
@@ -9978,7 +9997,7 @@ msgid "View certificate"
 msgstr "Zertifikat anzeigen"
 
 msgid "Challenge"
-msgstr "Herausforderung"
+msgstr "Challenge"
 
 msgid "Redirect to HTTPS"
 msgstr "Zu HTTPS umleiten"
@@ -9997,7 +10016,7 @@ msgid "Routes"
 msgstr "Routen"
 
 msgid "Policy default"
-msgstr "Standardrichtlinie"
+msgstr "Standard der Richtlinie"
 
 msgid "Policy"
 msgstr "Richtlinie"
@@ -10124,7 +10143,7 @@ msgstr[0] "%{total} Server"
 msgstr[1] "%{total} Server"
 
 msgid "%{count} down"
-msgstr "Noch %{count}"
+msgstr "%{count} außer Betrieb"
 
 msgid "Filter by owner"
 msgstr "Nach Eigentümer filtern"
@@ -12351,7 +12370,7 @@ msgid "Contact address registered with the certificate authority."
 msgstr "Kontaktadresse, die bei der Zertifizierungsstelle registriert ist."
 
 msgid "HTTP Challenge Port"
-msgstr "HTTP-Herausforderungs-Port"
+msgstr "HTTP-Challenge-Port"
 
 msgid ""
 "Port that answers validation requests while a certificate is being issued."
@@ -13095,7 +13114,7 @@ msgid "Message Thread ID"
 msgstr "Nachrichten-Thread-ID"
 
 msgid "Open ID"
-msgstr "Offene ID"
+msgstr "Open ID"
 
 msgid "Push URL"
 msgstr "Push-URL"
@@ -16173,10 +16192,10 @@ msgid "Text"
 msgstr "Text"
 
 msgid "Switch"
-msgstr "Umschalten"
+msgstr "Schalter"
 
 msgid "Select"
-msgstr "Auswählen"
+msgstr "Auswahlliste"
 
 msgid "New Variable…"
 msgstr "Neue Variable…"
@@ -16347,8 +16366,8 @@ msgstr "Statischer Datei-Cache"
 
 msgid "Fixed while configurations include the snippet, so they keep working."
 msgstr ""
-"Behoben, während Konfigurationen das Snippet enthalten, sodass sie weiterhin "
-"funktionieren."
+"Nicht änderbar, solange Konfigurationen das Snippet enthalten, damit sie "
+"weiterhin funktionieren."
 
 msgid "Letters, digits, dots, dashes and underscores."
 msgstr "Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche."
@@ -16429,7 +16448,7 @@ msgstr ""
 "verwendet."
 
 msgid "Search snippets"
-msgstr "Suchausschnitte"
+msgstr "Snippets suchen"
 
 msgid "No snippets yet"
 msgstr "Noch keine Snippets"
@@ -17479,7 +17498,7 @@ msgid "Arch"
 msgstr "Arch"
 
 msgid "Executable Path"
-msgstr "Ausführbarer Pfad"
+msgstr "Pfad der ausführbaren Datei"
 
 msgid "Last checked at"
 msgstr "Zuletzt überprüft am"

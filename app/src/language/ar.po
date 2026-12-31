@@ -2544,6 +2544,16 @@ msgstr "وضع وصول غير معروف {0}"
 msgid "Rule {0}: the note must be a single line"
 msgstr "القاعدة {0}: يجب أن يكون الملاحظة سطرًا واحدًا"
 
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"ملف القواعد {0} موجود بالفعل، لكنه لا يتبع أي قائمة وصول على هذه العقدة. "
+"ربما تمت مزامنته من عقدة أخرى. استخدم معرّفًا آخر، أو إذا كان ملفًا متبقيًا لا "
+"يستخدمه شيء فاحذفه أولاً من «إدارة التكوينات»"
+
 msgid "Nginx test failed: {0}"
 msgstr "فشل اختبار Nginx: {0}"
 
@@ -4459,6 +4469,13 @@ msgstr "خوادم DNS غير صالحة: {0}؛ استخدم عناوين مثل
 
 msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr "يتطلب البحث عن الخوادم أثناء تشغيل nginx الإصدار nginx {0} أو أحدث"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"خوادم DNS مفقودة؛ أدخل خوادم الجهاز أو الحاوية التي يعمل عليها Nginx، مثل "
+"127.0.0.11 في شبكة Docker"
 
 msgid "Upstream not found: {0}"
 msgstr "لم يتم العثور على upstream: {0}"

@@ -1091,7 +1091,7 @@ msgid "Reload Nginx"
 msgstr "Ricarica Nginx"
 
 msgid "Sync Nodes"
-msgstr "Sincronizza nodi"
+msgstr "Nodi di sincronizzazione"
 
 msgid "No nodes selected"
 msgstr "Nessun nodo selezionato"
@@ -2083,7 +2083,7 @@ msgid "Scan failed"
 msgstr "Scansione non riuscita"
 
 msgid "Start"
-msgstr "Avvia"
+msgstr "Inizio"
 
 msgid "End"
 msgstr "Fine"
@@ -2636,6 +2636,17 @@ msgstr "Modalità di accesso sconosciuta {0}"
 
 msgid "Rule {0}: the note must be a single line"
 msgstr "Regola {0}: la nota deve stare su una sola riga"
+
+msgid ""
+"The rule file {0} already exists, but no access list on this node owns it. "
+"It may have been synchronized from another node. Use another identifier, or, "
+"if the file is a leftover that nothing uses, delete it in Manage Configs "
+"first"
+msgstr ""
+"Il file di regole {0} esiste già, ma non appartiene a nessuna lista di "
+"accesso di questo nodo. Potrebbe essere stato sincronizzato da un altro "
+"nodo. Usa un altro identificatore oppure, se è un vecchio file che nulla "
+"utilizza, eliminalo prima in «Gestisci configurazioni»"
 
 msgid "Nginx test failed: {0}"
 msgstr "Test di Nginx non riuscito: {0}"
@@ -4680,6 +4691,13 @@ msgid "Looking up servers while nginx runs needs nginx {0} or later"
 msgstr ""
 "La risoluzione dei server durante l'esecuzione richiede nginx {0} o "
 "successivo"
+
+msgid ""
+"DNS servers are missing; enter those of the machine or container nginx runs "
+"on, such as 127.0.0.11 in a Docker network"
+msgstr ""
+"Server DNS mancanti; inserire quelli della macchina o del container su cui è "
+"in esecuzione Nginx, ad esempio 127.0.0.11 in una rete Docker"
 
 msgid "Upstream not found: {0}"
 msgstr "Upstream non trovato: {0}"
@@ -7231,7 +7249,7 @@ msgid "SAN Aliases"
 msgstr "Alias SAN"
 
 msgid "Sync Certificate"
-msgstr "Sincronizza certificato"
+msgstr "Certificato sincronizzato"
 
 msgid "Managed Certificate"
 msgstr "Certificato gestito"
@@ -7853,7 +7871,7 @@ msgid "Revoke"
 msgstr "Revoca"
 
 msgid "Please type \"Revoke\" to confirm"
-msgstr "Digita \"Revoke\" per confermare"
+msgstr "Digita \"Revoca\" per confermare"
 
 msgid "Certificate removed successfully"
 msgstr "Certificato rimosso con successo"
@@ -7906,7 +7924,7 @@ msgstr ""
 "attualmente. Questa azione non può essere annullata."
 
 msgid "To confirm revocation, please type \"Revoke\" in the field below:"
-msgstr "Per confermare la revoca, digita \"Revoke\" nel campo qui sotto:"
+msgstr "Per confermare la revoca, digita \"Revoca\" nel campo qui sotto:"
 
 msgid "Renew successfully"
 msgstr "Rinnovo riuscito"
@@ -9817,7 +9835,7 @@ msgid "Last Transition"
 msgstr "Ultima transizione"
 
 msgid "Drained"
-msgstr "Spossato"
+msgstr "Rimosso dal servizio"
 
 msgid "No Data"
 msgstr "Nessun dato"
@@ -9826,7 +9844,7 @@ msgid "Healthy"
 msgstr "Sano"
 
 msgid "Unhealthy"
-msgstr "Malsano"
+msgstr "Non sano"
 
 msgid ""
 "The generated site could not be loaded. It is written by the first "
@@ -9880,7 +9898,7 @@ msgid "View certificate"
 msgstr "Visualizza certificato"
 
 msgid "Challenge"
-msgstr "Sfida"
+msgstr "Challenge"
 
 msgid "Redirect to HTTPS"
 msgstr "Reindirizza a HTTPS"
@@ -9898,7 +9916,7 @@ msgid "Routes"
 msgstr "Rotte"
 
 msgid "Policy default"
-msgstr "Politica predefinita"
+msgstr "Valore predefinito della politica"
 
 msgid "Policy"
 msgstr "Politica"
@@ -10024,7 +10042,7 @@ msgstr[0] "%{total} server"
 msgstr[1] "%{total} server"
 
 msgid "%{count} down"
-msgstr "%{count} rimanenti"
+msgstr "%{count} fuori servizio"
 
 msgid "Filter by owner"
 msgstr "Filtra per proprietario"
@@ -12185,7 +12203,7 @@ msgid "Used for other outgoing requests made by Nginx UI."
 msgstr "Usato per le altre richieste in uscita effettuate da Nginx UI."
 
 msgid "Insecure Skip Verify"
-msgstr "Salta verifica non sicura"
+msgstr "Salta verifica (non sicuro)"
 
 msgid "RPID"
 msgstr "RPID"
@@ -17817,10 +17835,10 @@ msgid "Require MFA for this user"
 msgstr "Richiedi MFA per questo utente"
 
 msgid "Global enforcement"
-msgstr "Applicazione globale"
+msgstr "Obbligatorio per tutti"
 
 msgid "User enforcement"
-msgstr "Applicazione utente"
+msgstr "Obbligatorio per questo utente"
 
 msgid "MFA Enrollment"
 msgstr "Stato di registrazione MFA"
