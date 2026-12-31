@@ -204,6 +204,9 @@ describe('EAB credentials when the CA directory of a stored user changes', () =>
     draw(formData)
     formData.ca_dir = OTHER_CA
     draw(formData)
+    // Entered for the other CA only.
+    formData.eab_key_id = 'other-kid'
+    formData.eab_hmac_key = ''
     formData.ca_dir = CA
     const { notice, sensitive } = draw(formData)
     expect(notice).toBeUndefined()

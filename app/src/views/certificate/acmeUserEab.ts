@@ -19,6 +19,7 @@ interface LoadedUser {
   /** Undefined while the record is not loaded yet. */
   caDir?: string
   hasStoredEab: boolean
+  stored: Pick<AcmeUser, EabKey>
   revealed: Partial<Record<EabKey, string>>
   isOtherCa: boolean
 }
@@ -34,6 +35,7 @@ function loadedUser(formData: AcmeUser): LoadedUser {
     loaded = {
       caDir: record.ca_dir,
       hasStoredEab: EAB_KEYS.some(key => Boolean(record[key])),
+      stored: { eab_key_id: record.eab_key_id, eab_hmac_key: record.eab_hmac_key },
       revealed: {},
       isOtherCa: false,
     }
@@ -55,7 +57,8 @@ export function rememberRevealedEab(formData: AcmeUser, key: EabKey, value: stri
 /**
  * The state of the EAB credentials of an existing user. Call it before the
  * fields are drawn: once the CA changes, a revealed credential turns back
- * into the stored one, or the form would send it to the new CA.
+ * into the stored one, or the form would send it to the new CA, and changing
+ * the CA back restores the stored ones.
  */
 export function eabState(formData: AcmeUser): EabState {
   const loaded = loadedUser(formData)
@@ -71,6 +74,9 @@ export function eabState(formData: AcmeUser): EabState {
         formData[key] = PROTECTED_VALUE_PLACEHOLDER
     }
   }
+  // What was entered or cleared for the other CA is not meant for this one.
+  if (!isOtherCa && loaded.isOtherCa)
+    Object.assign(formData, loaded.stored)
   loaded.isOtherCa = isOtherCa
 
   if (!isOtherCa)

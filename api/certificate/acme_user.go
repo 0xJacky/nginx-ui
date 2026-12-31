@@ -94,10 +94,11 @@ func isKeptEABCredential(value string) bool {
 	return value == "" || value == settings.RedactedSensitiveValue
 }
 
-// sameAcmeAccountInput tells whether two states of a user register the same
-// account.
-func sameAcmeAccountInput(a, b *model.AcmeUser) bool {
-	return a.Email == b.Email && a.CADir == b.CADir &&
+// sameAcmeUserInput tells whether two states of a user hold the same input,
+// apart from the account the CA returned for it.
+func sameAcmeUserInput(a, b *model.AcmeUser) bool {
+	return a.Name == b.Name && a.Email == b.Email && a.CADir == b.CADir &&
+		a.Proxy == b.Proxy && a.RegisterOnStartup == b.RegisterOnStartup &&
 		a.EABKeyID == b.EABKeyID && a.EABHMACKey == b.EABHMACKey
 }
 
@@ -124,7 +125,8 @@ func requireEABCredentialsForNewCA(ctx *cosy.Ctx[model.AcmeUser], submitted map[
 	hmacKey, hasHMACKey := submitted["eab_hmac_key"].(string)
 	keyID, hmacKey = strings.TrimSpace(keyID), strings.TrimSpace(hmacKey)
 	clears := hasKeyID && hasHMACKey && keyID == "" && hmacKey == ""
-	if cert.SameCADirectory(stored.CADir, ctx.Model.CADir) && !(clears && editsCADir) {
+	// A posted directory arrives without the blanks around it.
+	if cert.SameCADirectory(strings.TrimSpace(stored.CADir), ctx.Model.CADir) && !(clears && editsCADir) {
 		return nil
 	}
 	if !hasKeyID || !hasHMACKey ||
@@ -221,6 +223,11 @@ func ModifyAcmeUser(c *gin.Context) {
 		for _, field := range eabCredentialFields {
 			submittedEAB[field] = ctx.Payload[field]
 		}
+		// The edit form sends the stored CA directory back with every change.
+		// It is nothing to save, and neither is what belongs to it.
+		if ctx.Payload["ca_dir"] == ctx.OriginModel.CADir && len(ctx.Payload) > 1 {
+			delete(ctx.Payload, "ca_dir")
+		}
 	}, keepStoredEABCredentials).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AcmeUser]) {
 		if !validNewCADirectory(ctx) {
 			return
@@ -254,7 +261,7 @@ func ModifyAcmeUser(c *gin.Context) {
 				ctx.AbortWithError(err)
 				return
 			}
-			if !sameAcmeAccountInput(current, &ctx.OriginModel) {
+			if !sameAcmeUserInput(current, &ctx.OriginModel) {
 				ctx.AbortWithError(cert.ErrACMEUserChanged)
 				return
 			}
