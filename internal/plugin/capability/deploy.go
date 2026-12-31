@@ -95,6 +95,15 @@ func (s *deploySource) owner(kind string) (pluginID, code string, err error) {
 	return pluginID, code, nil
 }
 
+func (s *deploySource) redactor(pluginID, code string, config map[string]string) redactor {
+	for _, entry := range s.host.DeployTargets() {
+		if entry.PluginID == pluginID && entry.Target.Code == code {
+			return formRedactor(entry.Target.Configuration, config)
+		}
+	}
+	return formRedactor(nil, config)
+}
+
 // Validate asks the owning plugin to check a configuration. Only a
 // CodeInvalidConfig answer rejects it: a plugin that does not implement
 // deploy.validate or cannot be reached right now has no opinion, and the
@@ -133,7 +142,7 @@ func (s *deploySource) Validate(ctx context.Context, kind string, config map[str
 		}
 	}
 
-	err = caller.Call(callCtx, protocol.MethodDeployValidate, params, nil)
+	err = s.redactor(pluginID, code, config).error(caller, caller.Call(callCtx, protocol.MethodDeployValidate, params, nil))
 	switch {
 	case err == nil, isUnimplemented(err):
 		return nil
@@ -180,12 +189,13 @@ func (s *deploySource) Push(ctx context.Context, kind string, config map[string]
 		params.Certificate.NotAfter = cert.NotAfter.UTC().Format(time.RFC3339)
 	}
 
+	redactor := s.redactor(pluginID, code, config)
 	var result protocol.DeployPushResult
-	if err = caller.Call(callCtx, protocol.MethodDeployPush, params, &result); err != nil {
+	if err = redactor.error(caller, caller.Call(callCtx, protocol.MethodDeployPush, params, &result)); err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return "", cosy.WrapErrorWithParams(plugin.ErrDeployConfigInvalid, field, message)
 		}
 		return "", plugin.WrapRPCError(err)
 	}
-	return result.Message, nil
+	return redactor.text(caller, result.Message), nil
 }

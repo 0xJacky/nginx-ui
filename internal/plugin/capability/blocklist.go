@@ -81,6 +81,15 @@ func (s *blocklistSource) Kinds() []blocklist.Kind {
 	return kinds
 }
 
+func (s *blocklistSource) redactor(pluginID, code string, config map[string]string) redactor {
+	for _, entry := range s.host.BlocklistSources() {
+		if entry.PluginID == pluginID && entry.Source.Code == code {
+			return formRedactor(entry.Source.Configuration, config)
+		}
+	}
+	return formRedactor(nil, config)
+}
+
 // Fetch runs blocklist.fetch on the plugin that owns the kind right now.
 func (s *blocklistSource) Fetch(ctx context.Context, kind string, config map[string]string) (blocklist.Result, error) {
 	code, ok := pluginCode(kind)
@@ -108,7 +117,7 @@ func (s *blocklistSource) Fetch(ctx context.Context, kind string, config map[str
 		Source: code,
 		Config: config,
 	}, &reply)
-	if err != nil {
+	if err = s.redactor(pluginID, code, config).error(caller, err); err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return blocklist.Result{}, cosy.WrapErrorWithParams(plugin.ErrBlocklistConfigInvalid, field, message)
 		}

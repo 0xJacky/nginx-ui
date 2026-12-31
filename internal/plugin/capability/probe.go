@@ -78,6 +78,15 @@ func (s *probeSource) ProbeKinds() []sitecheck.ProbeKind {
 	return kinds
 }
 
+func (s *probeSource) redactor(pluginID, code string, config map[string]string) redactor {
+	for _, entry := range s.host.ProbeKinds() {
+		if entry.PluginID == pluginID && entry.Kind.Code == code {
+			return formRedactor(entry.Kind.Configuration, config)
+		}
+	}
+	return formRedactor(nil, config)
+}
+
 // Probe runs probe.check on the plugin that owns the kind.
 func (s *probeSource) Probe(ctx context.Context, kind string, req sitecheck.ProbeRequest) (sitecheck.ProbeOutcome, error) {
 	code, ok := pluginCode(kind)
@@ -113,7 +122,8 @@ func (s *probeSource) Probe(ctx context.Context, kind string, req sitecheck.Prob
 		Config:         req.Config,
 		TimeoutSeconds: timeoutSeconds,
 	}, &result)
-	if err != nil {
+	redactor := s.redactor(pluginID, code, req.Config)
+	if err = redactor.error(caller, err); err != nil {
 		if field, message, invalid := invalidConfigField(err); invalid {
 			return sitecheck.ProbeOutcome{}, fmt.Errorf("probe field %s is invalid: %s", field, message)
 		}
@@ -121,5 +131,5 @@ func (s *probeSource) Probe(ctx context.Context, kind string, req sitecheck.Prob
 	}
 
 	latency := time.Duration(max(result.LatencyMS, 0)) * time.Millisecond
-	return sitecheck.ProbeOutcome{Status: result.Status, Latency: latency, Message: result.Message}, nil
+	return sitecheck.ProbeOutcome{Status: result.Status, Latency: latency, Message: redactor.text(caller, result.Message)}, nil
 }

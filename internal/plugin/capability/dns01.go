@@ -127,7 +127,11 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 	}
 
 	config := mergeConfiguration(cfg)
-	timings := s.timings(ctx, caller, pluginID, code, config, options)
+	redactor := credentialRedactor(nil, config)
+	if declared, ok := s.manifestProvider(pluginID, code); ok {
+		redactor = credentialRedactor(declared.Form, config)
+	}
+	timings := s.timings(ctx, caller, redactor, pluginID, code, config, options)
 
 	p := &challengeProvider{
 		host:     s.host,
@@ -135,6 +139,7 @@ func (s *dns01Source) NewChallengeProvider(ctx context.Context, code string, cfg
 		pluginID: pluginID,
 		code:     code,
 		config:   config,
+		redactor: redactor,
 		options:  options,
 		timeout:  timings.propagation,
 		interval: timings.polling,
@@ -165,7 +170,7 @@ type dns01Timings struct {
 
 // timings asks the plugin how long the vendor needs, falling back to the
 // manifest defaults and then to lego's own defaults.
-func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, pluginID, code string, config map[string]string, options map[string]any) dns01Timings {
+func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, redactor redactor, pluginID, code string, config map[string]string, options map[string]any) dns01Timings {
 	timings := dns01Timings{
 		propagation: dns01.DefaultPropagationTimeout,
 		polling:     dns01.DefaultPollingInterval,
@@ -194,7 +199,7 @@ func (s *dns01Source) timings(ctx context.Context, caller jsonrpc.Caller, plugin
 			legolog.Warn("dns01: the plugin did not report its propagation timings",
 				slog.String("plugin", pluginID),
 				slog.String("provider", code),
-				slog.String("error", err.Error()))
+				slog.String("error", redactor.error(caller, err).Error()))
 		}
 		return timings
 	}
@@ -232,6 +237,7 @@ type challengeProvider struct {
 	pluginID string
 	code     string
 	config   map[string]string
+	redactor redactor
 	options  map[string]any
 	timeout  time.Duration
 	interval time.Duration
@@ -274,7 +280,7 @@ func (p *challengeProvider) solve(ctx context.Context, method, domain, token, ke
 		KeyAuth:       keyAuth,
 	}, nil)
 	if err != nil {
-		return plugin.WrapRPCError(err)
+		return plugin.WrapRPCError(p.redactor.error(p.caller, err))
 	}
 	return nil
 }
@@ -347,11 +353,11 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 		result, err := callCheck(ctx, p.caller, params)
 		switch {
 		case err == nil:
-			return reportCheck(result), true, nil
+			return p.reportCheck(p.caller, result), true, nil
 		case isUnimplemented(err):
 			p.ownerCannotCheck.Store(true)
 		default:
-			return false, true, plugin.WrapRPCError(err)
+			return false, true, plugin.WrapRPCError(p.redactor.error(p.caller, err))
 		}
 	}
 
@@ -376,12 +382,12 @@ func (p *challengeProvider) remoteCheck(ctx context.Context, domain, fqdn, value
 	result, err := callCheck(ctx, caller, params)
 	switch {
 	case err == nil:
-		return reportCheck(result), true, nil
+		return p.reportCheck(caller, result), true, nil
 	case isUnimplemented(err):
 		p.officialCannotCheck.Store(true)
 		return false, false, nil
 	default:
-		return false, true, plugin.WrapRPCError(err)
+		return false, true, plugin.WrapRPCError(p.redactor.error(caller, err))
 	}
 }
 
@@ -397,9 +403,9 @@ func callCheck(ctx context.Context, caller jsonrpc.Caller, params protocol.DNS01
 }
 
 // reportCheck surfaces why a record is not visible yet in the issuance log.
-func reportCheck(result protocol.DNS01CheckResult) bool {
+func (p *challengeProvider) reportCheck(caller jsonrpc.Caller, result protocol.DNS01CheckResult) bool {
 	if !result.Ready && result.Detail != "" {
-		legolog.Info("dns01: the record has not propagated yet", slog.String("detail", result.Detail))
+		legolog.Info("dns01: the record has not propagated yet", slog.String("detail", p.redactor.text(caller, result.Detail)))
 	}
 	return result.Ready
 }

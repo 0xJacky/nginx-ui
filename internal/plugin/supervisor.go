@@ -159,6 +159,7 @@ type Supervisor struct {
 	opMu sync.Mutex
 
 	mu           sync.Mutex
+	redactor     settingsRedactor
 	state        State
 	lastErr      error
 	proc         *process
@@ -209,6 +210,7 @@ func NewSupervisor(cfg SupervisorConfig) *Supervisor {
 		cfg:              cfg,
 		log:              log,
 		state:            StateStopped,
+		redactor:         newSettingsRedactor(cfg.Manifest, cfg.Settings),
 		ring:             newLogRing(stderrRingSize),
 		handshakeTimeout: handshakeTimeout,
 		callTimeout:      defaultCallTimeout,
@@ -393,6 +395,8 @@ func (s *Supervisor) Stop(ctx context.Context) error {
 // for the next start even when the plugin is down.
 func (s *Supervisor) Configure(ctx context.Context, settings map[string]any) error {
 	s.mu.Lock()
+	// The plugin can still speak of the settings it had before.
+	s.redactor = newSettingsRedactor(s.cfg.Manifest, s.cfg.Settings, settings)
 	s.cfg.Settings = settings
 	p := s.proc
 	running := p != nil && s.state == StateRunning
@@ -402,7 +406,14 @@ func (s *Supervisor) Configure(ctx context.Context, settings map[string]any) err
 	}
 	callCtx, cancel := context.WithTimeout(ctx, s.callTimeout)
 	defer cancel()
-	return WrapRPCError(p.conn.Call(callCtx, protocol.MethodConfigure, protocol.ConfigureParams{Settings: settings}, nil))
+	err := p.conn.Call(callCtx, protocol.MethodConfigure, protocol.ConfigureParams{Settings: settings}, nil)
+	return WrapRPCError(s.settingsRedactor().error(err))
+}
+
+func (s *Supervisor) settingsRedactor() settingsRedactor {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.redactor
 }
 
 // Client returns the caller for a running plugin.
@@ -412,7 +423,7 @@ func (s *Supervisor) Client() (jsonrpc.Caller, error) {
 	if s.proc == nil || s.state != StateRunning {
 		return nil, ErrPluginNotRunning
 	}
-	return &timeoutCaller{conn: s.proc.conn, timeout: s.callTimeout, route: s.proc.grpc}, nil
+	return &timeoutCaller{conn: s.proc.conn, timeout: s.callTimeout, route: s.proc.grpc, redactor: s.settingsRedactor}, nil
 }
 
 // Acquire returns a caller and the matching release function. An on_demand
@@ -561,7 +572,7 @@ func (s *Supervisor) handshake(ctx context.Context, p *process) error {
 	}
 	var result protocol.InitializeResult
 	if err := p.conn.Call(handshakeCtx, protocol.MethodInitialize, params, &result); err != nil {
-		return fmt.Errorf("%w: %v", ErrPluginHandshake, err)
+		return fmt.Errorf("%w: %v", ErrPluginHandshake, s.settingsRedactor().error(err))
 	}
 	if result.APIVersion != protocol.APIVersion {
 		return fmt.Errorf("%w: plugin speaks api version %d, host speaks %d",

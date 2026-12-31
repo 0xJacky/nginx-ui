@@ -195,6 +195,18 @@ type timeoutCaller struct {
 	timeout time.Duration
 	// route is nil for a stdio only caller.
 	route *grpcRoute
+	// redactor returns the redactor of the current settings, nil when the
+	// caller wants the errors as the plugin sent them.
+	redactor func() settingsRedactor
+}
+
+// RedactSettings removes the secrets in the settings of the plugin from a
+// message in one of its results. The errors of Call hold none.
+func (c *timeoutCaller) RedactSettings(message string) string {
+	if c.redactor == nil {
+		return message
+	}
+	return c.redactor().text(message)
 }
 
 func (c *timeoutCaller) Call(ctx context.Context, method string, params any, result any) error {
@@ -207,6 +219,9 @@ func (c *timeoutCaller) Call(ctx context.Context, method string, params any, res
 	if errors.Is(err, context.DeadlineExceeded) {
 		return ErrCallTimeout
 	}
+	if err != nil && c.redactor != nil {
+		return c.redactor().error(err)
+	}
 	return err
 }
 
@@ -218,7 +233,8 @@ func (c *timeoutCaller) call(ctx context.Context, method string, params any, res
 		}
 		// The channel broke under this call; the process still answers on
 		// stdio, so the call is retried there.
-		c.route.drop(err, false)
+		// Its message is not logged, the plugin can have written it.
+		c.route.drop(grpcbridge.ErrUnavailable, false)
 	}
 	return c.conn.Call(ctx, method, params, result)
 }
