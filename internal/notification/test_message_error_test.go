@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -238,6 +239,9 @@ func TestTestMessageErrorsHoldNoSecrets(t *testing.T) {
 						assert.Contains(t, text, "connection refused")
 						assert.Contains(t, text, channel.host)
 					}
+				case strings.Contains(answer, hiddenTestReason):
+					// The answer of the service has a secret in a form that cannot be
+					// cut out.
 				case name == "answer that repeats the request" && !strings.HasPrefix(notifierType, "lark"):
 					assert.Contains(t, answer, "403")
 				}
@@ -253,4 +257,151 @@ func replaceNotifier(t *testing.T, notifierType string, handler ExternalNotifier
 	require.True(t, ok)
 	RegisterExternalNotifier(notifierType, handler)
 	t.Cleanup(func() { RegisterExternalNotifier(notifierType, original) })
+}
+
+func TestEmailTestMessageErrorHoldsNoCredentials(t *testing.T) {
+	const password = "sm tp+pa&ss/word"
+	host, port, err := net.SplitHostPort(startRefusingSMTPServer(t, testUsername, password))
+	require.NoError(t, err)
+	channel := builtinTestChannels()["email"]
+	channel.config["host"], channel.config["port"] = host, port
+	channel.config["password"] = password
+	err = SendTestMessageContext(context.Background(), "email", "en", channel.config)
+	requireSafeTestError(t, err, []string{testUsername, password, "\x00" + testUsername + "\x00" + password})
+	assert.Contains(t, err.Error(), "535")
+	assert.Contains(t, err.Error(), "authentication failed")
+}
+
+// A Telegram channel with a proxy uses a transport of its own. The proxy is a
+// local server, so nothing reaches Telegram.
+func TestTelegramProxyTestMessageErrorHoldsNoCredentials(t *testing.T) {
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodConnect, r.Method)
+		http.Error(w, "refused", http.StatusForbidden)
+	}))
+	t.Cleanup(proxy.Close)
+	host := strings.TrimPrefix(proxy.URL, "http://")
+	config := map[string]string{"bot_token": testBotToken, "chat_id": "42", "http_proxy": "http://proxyuser1:pr0xy-S3cret@" + host}
+	secrets := []string{testBotToken, testPathKey, "proxyuser1", "pr0xy-S3cret"}
+
+	err := SendTestMessageContext(context.Background(), "telegram", "en", config)
+	requireSafeTestError(t, err, secrets)
+	assert.Contains(t, err.Error(), "Forbidden")
+
+	proxy.Close()
+	err = SendTestMessageContext(context.Background(), "telegram", "en", config)
+	requireSafeTestError(t, err, secrets)
+	assert.Contains(t, err.Error(), "connection refused")
+	assert.Contains(t, err.Error(), host)
+}
+
+// The API shows the message and the parameters of an error with a code in every
+// run mode, also when another error wraps it.
+func TestTestMessageErrorsWithACodeHoldNoSecrets(t *testing.T) {
+	const notifierType = "plugin:sms"
+	scope := cosy.NewErrorScope("plugin")
+	var result error
+	withNotifierSource(t, &handlerSource{
+		fakeSource: fakeSource{channels: []ExternalNotifierChannel{{
+			Type: notifierType, Fields: []ExternalNotifierField{{Key: "api_key", Secret: true}},
+		}}},
+		handler: func(context.Context, *model.ExternalNotify, *ExternalMessage) error { return result },
+	})
+	send := func() error {
+		return SendTestMessageContext(context.Background(), notifierType, "en", map[string]string{"api_key": testToken})
+	}
+	redacted := "__NGINX_UI_REDACTED__"
+
+	for name, test := range map[string]struct {
+		err        error
+		wantText   string
+		wantParams []string
+	}{
+		"field": {
+			cosy.WrapErrorWithParams(ErrInvalidNotifierField, "api_key", testToken+" is revoked"),
+			"notifier config field api_key is invalid: " + redacted + " is revoked", []string{"api_key", redacted + " is revoked"},
+		},
+		"answer of a plugin": {
+			scope.NewWithParams(55017, "plugin answered: {0}", "401 for "+testToken),
+			"plugin answered: 401 for " + redacted, []string{"401 for " + redacted},
+		},
+		"message": {scope.New(1, "bad key "+testToken), "bad key " + redacted, nil},
+		"wrapped": {
+			fmt.Errorf("send with %s: %w", testToken, scope.NewWithParams(2, "refused {0}", testToken)),
+			"send with " + redacted + ": refused " + redacted, []string{redacted},
+		},
+		"wrapped by a fixed text": {
+			fmt.Errorf("%w (key %s)", ErrInvalidNotifierConfig, testToken), "invalid notifier config (key " + redacted + ")", nil,
+		},
+		"escaped": {
+			scope.NewWithParams(3, "refused: {0}", url.QueryEscape(url.QueryEscape(testToken))),
+			"refused: " + hiddenTestReason, []string{hiddenTestReason},
+		},
+		"empty parameter": {scope.NewWithParams(4, "refused{0}", ""), "refused", []string{""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			result = cosy.WithHTTPStatus(test.err, http.StatusTeapot)
+			if strings.HasPrefix(name, "wrapped") {
+				result = test.err
+			}
+			original, _ := errors.AsType[*cosy.Error](result)
+			before := fmt.Sprint(original.Params)
+
+			err := send()
+			requireSafeTestError(t, err, []string{testToken})
+			assert.EqualError(t, err, test.wantText)
+			coded, ok := errors.AsType[*cosy.Error](err)
+			require.True(t, ok)
+			assert.Equal(t, test.wantParams, coded.Params)
+			assert.Equal(t, []any{original.Scope, original.Code, original.HTTPStatus}, []any{coded.Scope, coded.Code, coded.HTTPStatus})
+			// The error of a notifier can be shared.
+			assert.Equal(t, before, fmt.Sprint(original.Params))
+		})
+	}
+
+	t.Run("broken error", func(t *testing.T) {
+		var broken *url.Error
+		result = broken
+		assert.EqualError(t, send(), hiddenTestReason)
+	})
+}
+
+// handlerSource is a source with a handler of its own.
+type handlerSource struct {
+	fakeSource
+	handler ExternalNotifierHandlerFunc
+}
+
+func (s *handlerSource) Handler(notifierType string) (ExternalNotifierHandlerFunc, bool) {
+	_, ok := s.fakeSource.Handler(notifierType)
+	return s.handler, ok
+}
+
+func TestTestMessageErrorsStayReadable(t *testing.T) {
+	// The words of these secrets are parts of the messages.
+	assert.Equal(t, ErrInvalidNotifierConfig.Error(),
+		SendTestMessageContext(context.Background(), "gotify", "en", map[string]string{"token": "in"}).Error())
+	assert.ErrorContains(t, SendTestMessageContext(context.Background(), "lark_custom", "en", map[string]string{
+		"app_id": "cli_app", "app_secret": "receiver",
+	}), "enter at least one receiver")
+	err := SendTestMessageContext(context.Background(), "lark_custom", "en", map[string]string{
+		"app_id": "cli_app", "app_secret": larkAppSecret, "domain": "https://bob:S3cretDomain@open.feishu.cn",
+	})
+	assert.EqualError(t, err, "notifier config field domain is invalid: enter an address like https://open.feishu.cn")
+
+	fake := startFakeLark(t)
+	fake.answer = func(w http.ResponseWriter, _ *http.Request, _ string) { _, _ = io.WriteString(w, `{"code":19001}`) }
+	err = SendTestMessageContext(context.Background(), "lark", "en", larkChannels()["lark"])
+	assert.EqualError(t, err, "send failed with error code 19001"+larkRefusal)
+
+	assert.EqualError(t, SendTestMessageContext(context.Background(), "unknown", "en", nil), "notifier not found")
+}
+
+func TestPanicOfATestMessageIsReturnedWithoutSecrets(t *testing.T) {
+	registerTestNotifier(t, "panicking-test", func(_ context.Context, n *model.ExternalNotify, _ *ExternalMessage) error {
+		panic("no use for " + n.Config["token"])
+	})
+	err := SendTestMessageContext(context.Background(), "panicking-test", "en", map[string]string{"token": testToken})
+	requireSafeTestError(t, err, []string{testToken})
+	assert.ErrorContains(t, err, "the notifier panicked: no use for ")
 }

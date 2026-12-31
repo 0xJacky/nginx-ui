@@ -5,10 +5,17 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/netip"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/go-lark/lark/v2"
+	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/map2struct"
 )
 
@@ -46,19 +53,90 @@ func (c larkHTTPClient) Do(ctx context.Context, request *http.Request) (*http.Re
 	return c.Client.Do(request.WithContext(ctx))
 }
 
-// sendLarkCustomApp sends a message to every receiver like the notify library
-// does. That library gives no access to the client below it, which writes the
-// error of a failed request to the standard error output. The error can repeat
-// the request, which holds the app secret.
+// larkHostName matches the host of a service. An IPv6 address is checked on its
+// own.
+var larkHostName = regexp.MustCompile(`^(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?\.)*[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?\.?$`)
+
+// larkServiceURL returns the base address of the API for the domain a user
+// entered, such as "https://open.feishu.cn/". The app secret is sent there, so
+// a value that leaves any doubt about the host is refused.
+func larkServiceURL(domain string) (string, error) {
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return lark.DomainLark, nil
+	}
+	invalid := cosy.WrapErrorWithParams(ErrInvalidNotifierField, "domain", "enter an address like "+lark.DomainFeishu)
+
+	address := domain
+	if !strings.Contains(domain, "://") {
+		if !strings.ContainsAny(domain, ".:") {
+			// A word like "feishu" names the service, not a host.
+			return "", invalid
+		}
+		address = "https://" + domain
+	}
+	if strings.ContainsAny(address, `@?#\`) || strings.ContainsFunc(address, func(r rune) bool {
+		return unicode.IsSpace(r) || !unicode.IsPrint(r)
+	}) {
+		return "", invalid
+	}
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.Scheme != "http" && parsed.Scheme != "https" || strings.HasSuffix(parsed.Host, ":") {
+		return "", invalid
+	}
+	host, port := parsed.Hostname(), parsed.Port()
+	if _, err := netip.ParseAddr(host); err != nil && !larkHostName.MatchString(host) {
+		return "", invalid
+	}
+	if number, err := strconv.ParseUint(port, 10, 16); port != "" && (err != nil || number == 0) {
+		return "", invalid
+	}
+	return parsed.Scheme + "://" + parsed.Host + strings.TrimRight(parsed.EscapedPath(), "/"), nil
+}
+
+// larkReceivers returns how a message is bound to each receiver that is set, in
+// the order of the form.
+func larkReceivers(config *LarkCustom) []func(*lark.MsgBuffer) {
+	var receivers []func(*lark.MsgBuffer)
+	for _, receiver := range []struct {
+		id   string
+		bind func(*lark.MsgBuffer, string) *lark.MsgBuffer
+	}{
+		{config.OpenID, (*lark.MsgBuffer).BindOpenID},
+		{config.UserID, (*lark.MsgBuffer).BindUserID},
+		{config.UnionID, (*lark.MsgBuffer).BindUnionID},
+		{config.Email, (*lark.MsgBuffer).BindEmail},
+		{config.ChatID, (*lark.MsgBuffer).BindChatID},
+	} {
+		if id := strings.TrimSpace(receiver.id); id != "" {
+			receivers = append(receivers, func(message *lark.MsgBuffer) { receiver.bind(message, id) })
+		}
+	}
+	return receivers
+}
+
+// sendLarkCustomApp sends a message to every receiver that is set, and stops at
+// the first one that fails. The notify library gives no access to the client
+// below it, which writes the error of a failed request to the standard error
+// output. The error can repeat the request, which holds the app secret.
 func sendLarkCustomApp(
 	ctx context.Context,
 	record *model.ExternalNotify,
 	config *LarkCustom,
 	title, content string,
 ) error {
+	service, err := larkServiceURL(config.Domain)
+	if err != nil {
+		return err
+	}
+	receivers := larkReceivers(config)
+	if len(receivers) == 0 {
+		return ErrLarkReceiverMissing
+	}
+
 	bot := lark.NewChatBot(config.AppID, config.AppSecret)
 	bot.Logger().SetOutput(io.Discard)
-	bot.SetDomain(lark.DomainLark)
+	bot.SetDomain(service)
 	bot.SetClient(larkHTTPClient{&http.Client{Timeout: 10 * time.Second}})
 
 	if err := ctx.Err(); err != nil {
@@ -94,16 +172,6 @@ func sendLarkCustomApp(
 		return larkError(record, "send message", code, err)
 	}
 
-	receivers := []func(*lark.MsgBuffer){
-		func(message *lark.MsgBuffer) { message.BindOpenID(config.OpenID) },
-		func(message *lark.MsgBuffer) { message.BindUserID(config.UserID) },
-		func(message *lark.MsgBuffer) { message.BindUnionID(config.UnionID) },
-		func(message *lark.MsgBuffer) { message.BindEmail(config.Email) },
-		func(message *lark.MsgBuffer) { message.BindChatID(config.ChatID) },
-	}
-	if config.Domain != "" {
-		receivers = append(receivers, func(*lark.MsgBuffer) { bot.SetDomain(config.Domain) })
-	}
 	for _, bind := range receivers {
 		if err := send(bind); err != nil {
 			return err

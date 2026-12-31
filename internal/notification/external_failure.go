@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -17,11 +18,14 @@ import (
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/uozi-tech/cosy"
 )
 
 const (
 	// hiddenFailureReason replaces a reason that cannot be made safe to log.
-	hiddenFailureReason = "the reason is not logged because it may contain a credential, send a test message to see it"
+	hiddenFailureReason = "the reason is not logged because it may contain a credential"
+	// hiddenTestReason does the same for the error of a test message.
+	hiddenTestReason = "the reason is hidden because it may contain a credential"
 	// maxFailureReason limits the characters of a logged reason, which can be
 	// the whole answer of a service.
 	maxFailureReason = 500
@@ -96,6 +100,58 @@ func failureReason(record *model.ExternalNotify, err error) (reason string) {
 		return err.Error()
 	}
 	return redactFailure(record, err.Error(), hiddenFailureReason)
+}
+
+// redactedError is an error whose text went through redactFailure. The error it
+// was made of is not kept, since a caller could print it.
+type redactedError struct {
+	text string
+	// shown is the error the API answers with instead of the text.
+	shown error
+}
+
+func (e *redactedError) Error() string { return e.text }
+func (e *redactedError) Unwrap() error { return e.shown }
+
+// testFailure returns the error of a test message without the credentials of
+// the record. It is written to the log and shown to the user. Of an error with a
+// code, the API shows the message and the parameters, so these are redacted one
+// by one.
+func testFailure(record *model.ExternalNotify, err error) (safe error) {
+	defer func() {
+		// The error comes from any library or plugin, and so do its methods.
+		if recover() != nil {
+			safe = &redactedError{text: hiddenTestReason}
+		}
+	}()
+	if err == nil || err == context.Canceled || err == context.DeadlineExceeded {
+		return err
+	}
+	if redacted, ok := err.(*redactedError); ok {
+		// The notifier did it, and knows which links of its text to keep.
+		return redacted
+	}
+	coded, ok := errors.AsType[*cosy.Error](err)
+	if !ok {
+		return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason)}
+	}
+
+	shown := *coded
+	if shown.Scope != errorScope {
+		// The messages of this package are fixed texts.
+		shown.Message = redactFailure(record, shown.Message, hiddenTestReason)
+	}
+	shown.Params = slices.Clone(coded.Params)
+	for i, param := range shown.Params {
+		// The name of a field of the form is no credential.
+		if _, isField := record.Config[param]; param != "" && !isField {
+			shown.Params[i] = redactFailure(record, param, hiddenTestReason)
+		}
+	}
+	if err.Error() == coded.Error() {
+		return &shown
+	}
+	return &redactedError{text: redactFailure(record, err.Error(), hiddenTestReason), shown: &shown}
 }
 
 // redactFailure removes the credentials of a record from a text. It returns
@@ -207,7 +263,7 @@ func notifierSecrets(record *model.ExternalNotify) (secrets, addresses []string)
 		case slices.Contains(templateNotifierFields, key):
 		case isCredential:
 			parts := partSecrets(value, true)
-			if name, domain, ok := strings.Cut(value, "@"); ok && key == "username" && name != "" && domainName.MatchString(domain) {
+			if name, domain, ok := strings.Cut(value, "@"); ok && (key == "username" || key == "email") && name != "" && domainName.MatchString(domain) {
 				// The domain of an email address is often a part of the server name.
 				parts = slices.DeleteFunc(parts, func(part string) bool { return part == domain })
 			}

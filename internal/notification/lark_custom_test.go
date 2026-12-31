@@ -106,6 +106,7 @@ func TestLarkCustomDomainSelectsTheServiceOfEveryRequest(t *testing.T) {
 		"HTTPS://open.feishu.cn":         "https://open.feishu.cn",
 		"http://lark.internal:8080":      "http://lark.internal:8080",
 		"lark.internal:8080":             "https://lark.internal:8080",
+		"http://lark:8080":               "http://lark:8080",
 		"http://192.168.1.5":             "http://192.168.1.5",
 		"http://[fd00::5]:8080/":         "http://[fd00::5]:8080",
 		"https://proxy.example.com/lark": "https://proxy.example.com/lark",
@@ -124,7 +125,7 @@ func TestLarkCustomDomainSelectsTheServiceOfEveryRequest(t *testing.T) {
 // clear which service that is.
 func TestLarkCustomRejectsAnInvalidDomainBeforeAnyRequest(t *testing.T) {
 	for _, domain := range []string{
-		"feishu app", "ftp://open.feishu.cn", "https://", "https:///x", "://open.feishu.cn", "https:open.feishu.cn", "/open.feishu.cn",
+		"feishu", "lark", "https://bob/S3cretDomain@open.feishu.cn", "https://open.feishu.cn:0", "feishu app", "ftp://open.feishu.cn", "https://", "https:///x", "://open.feishu.cn", "https:open.feishu.cn", "/open.feishu.cn",
 		"https://open.feishu.cn?key=S3cretDomain", "https://open.feishu.cn#S3cretDomain", "https://open.feishu.cn?",
 		"https://bob:S3cretDomain@open.feishu.cn", "https://bob:Sup3r/S3cretDomain@open.feishu.cn", "bob:S3cretDomain@open.feishu.cn",
 		"https://open.feishu.cn,https://open.larksuite.com", "https://open feishu.cn", "https://open.feishu.cn:port",

@@ -66,7 +66,7 @@ func startFakeLark(t *testing.T) *fakeLark {
 }
 
 func isTokenRequest(r *http.Request) bool {
-	return strings.HasPrefix(r.URL.Path, "/open-apis/auth/")
+	return strings.Contains(r.URL.Path, "/open-apis/auth/")
 }
 
 // captureStderr returns what is written to the standard error output.

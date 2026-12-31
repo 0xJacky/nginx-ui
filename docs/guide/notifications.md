@@ -23,7 +23,7 @@ To delete one, use the delete button in its row. **Clear** deletes all of them. 
 2. Choose the **Type** and enter a **Description**. The description helps you tell channels apart when you select them for a site.
 3. Choose the **Language** of the messages.
 4. Fill in the fields of the type, see [Channel types](#channel-types).
-5. Choose **Send test message**. If nothing arrives, check the error and the fields.
+5. Choose **Send test message**. If nothing arrives, check the error and the fields. The reason is also in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the host of the service, but holds no tokens, passwords or full addresses.
 6. Under **Level**, choose what the channel receives.
 7. Turn on **Enabled** and save.
 
@@ -44,7 +44,7 @@ A new channel receives all levels. Clear those you do not need under **Level**, 
 | **Email** | **Host**, **Port**, **From**, **To** | See [Email](#email) |
 | **Gotify** | **URL**, **Token** | **Priority** |
 | **Lark** | **Webhook URL** | |
-| **Lark Custom** | **App ID**, **App Secret**, and at least one receiver: **Open ID**, **User ID**, **Union ID**, **Email** or **Chat ID** | **Domain** |
+| **Lark Custom** | **App ID**, **App Secret**, and at least one receiver: **Open ID**, **User ID**, **Union ID**, **Email** or **Chat ID** | **Domain**, see [Lark Custom](#lark-custom) |
 | **Mattermost** | **URL** of the server, **Token** of the incoming webhook | **Username** |
 | **Microsoft Teams (Power Automate webhook)** | **Tenant ID**, **Client ID**, **Client Secret**, **Workflow Webhook URL** | **Message Body (JSON)** |
 | **Ntfy** | **Server URL**, **Topic** | **Priority** from 1 to 5, **Tags** and **Actions** as JSON arrays, **Click URL**, and **Token** or **Username** and **Password** |
@@ -69,6 +69,12 @@ There is no built-in type for a webhook of your own. [Plugins](./plugins) can ad
 - If **Encryption** is empty, `true` in **SSL** means `tls`, and `false` or nothing means `opportunistic`.
 - Set **HTML** to `true` to send HTML. **HTML Template** replaces the built-in layout. The form lists the available placeholders, such as <span v-pre>`{{.Title}}`</span> and <span v-pre>`{{.Content}}`</span>.
 
+### Lark Custom
+
+- Each receiver you fill in gets one message, in the order of the form. Leave the others empty. If a message is refused, the receivers after it get none.
+- **Domain** is the address of the service that gets the App ID, the App Secret and all messages, for example `https://open.feishu.cn` for Feishu or the address of a server of your own. Leave it empty for Lark, `https://open.larksuite.com`.
+- Without `http://` or `https://`, the address is used with `https://`. An address with a user name, a password or a query is refused.
+
 ### Microsoft Teams
 
 **Message Body (JSON)** is the body of an Adaptive Card, a JSON array. The form starts with an example and lists the placeholders, such as <span v-pre>`{{title}}`</span>, <span v-pre>`{{content}}`</span> and <span v-pre>`{{go_to_url}}`</span>.
@@ -83,7 +89,7 @@ The messages of some channels, such as Microsoft Teams and Opush, include a link
 |---|---|
 | **Failed to send test message** | Check that the required fields are filled in and that the server can reach the service. A test ends after 10 seconds. |
 | The test arrives, but notifications do not | Check that the channel is **Enabled** and that **Level** includes the level of the message. |
-| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, choose **Test** in the row of the channel to see it. For **Lark** and **Lark Custom**, the test does not show such a reason either. |
+| Messages stop | Look for `External notification` in the [log of Nginx UI](./troubleshooting#find-the-logs). It names the channel by its type, description and ID, and the reason of the failure without tokens and passwords. If the log says that the reason is not logged, it contained a value of the settings, and **Test** in the row of the channel does not show it either. Check the settings of the channel and the log of the service. |
 | Site alerts do not arrive | Select the channel in the settings of the site, on the node that runs the check. |
 | Telegram reports an invalid chat ID | Enter the numeric ID, not the name of the chat. |
 | Email reports `unencrypted connection` | The user name and password are not sent without encryption. Set **Encryption** to `tls` or `starttls`. |
