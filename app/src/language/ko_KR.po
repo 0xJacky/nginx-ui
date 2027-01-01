@@ -2505,6 +2505,9 @@ msgstr ""
 "이 지시어들은 서버를 위험하게 할 수 있습니다. Nginx에서 코드를 실행하거나, 보"
 "호된 위치의 파일을 사용하거나, 다른 사람에게 서버 제어 권한을 줄 수 있습니다."
 
+msgid "Found in"
+msgstr "발견된 위치"
+
 msgid "Apply restricted nginx directives?"
 msgstr "제한된 nginx 지시어를 적용하시겠습니까?"
 
@@ -2514,9 +2517,6 @@ msgstr "그래도 적용"
 msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr "직접 작성했거나 출처를 신뢰하는 지시어인 경우에만 적용하세요."
-
-msgid "Found in"
-msgstr "발견된 위치"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3795,6 +3795,13 @@ msgid ""
 msgstr ""
 "원격 노드에 있는 플러그인의 HTTP 엔드포인트에는 서비스 토큰을 사용할 수 없습"
 "니다. 해당 노드의 자체 서비스 토큰을 사용하여 노드를 직접 호출하세요"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"서비스 토큰은 이 원격 노드를 업그레이드한 후에만 해당 노드의 백업 작업을 만들"
+"거나 변경할 수 있습니다"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6034,13 +6041,13 @@ msgstr "계정이 읽기 전용입니다. 변경하려면 관리자에게 요청
 msgid "Logout successful"
 msgstr "로그아웃되었습니다"
 
+msgid "Workspace"
+msgstr "작업 공간"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "이 메시지는 자격 증명이 포함되어 있을 수 있어 업데이트 중에 삭제되었습니다"
-
-msgid "Workspace"
-msgstr "작업 공간"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "노드가 재시작되어 대상 버전을 보고할 때까지 기다리는 중..."
@@ -6422,6 +6429,9 @@ msgstr "Nginx 및 Nginx UI 설정"
 msgid "Custom Directory"
 msgstr "사용자 지정 디렉터리"
 
+msgid "Without credentials"
+msgstr "자격 증명 없음"
+
 msgid "Backup Path"
 msgstr "백업 경로"
 
@@ -6451,6 +6461,19 @@ msgstr "전체"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "보관할 백업 수 (0이면 모두 보관)"
+
+msgid "Omit Credentials"
+msgstr "자격 증명 제외"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"이 설치의 노드 시크릿, 암호화 키, 세션 시크릿, 노드 주소를 백업에서 제외합니"
+"다. 복원하면 현재 값이 유지됩니다. 서비스 토큰이 작업을 만들거나 저장 내용 또"
+"는 저장 위치를 변경하면 켜집니다."
 
 msgid "Last Backup Time"
 msgstr "마지막 백업 시간"
@@ -6808,6 +6831,9 @@ msgstr "비밀번호"
 msgid "Add User"
 msgstr "사용자 추가"
 
+msgid "The url is invalid"
+msgstr "URL이 올바르지 않습니다"
+
 msgid "Register successfully"
 msgstr "성공적으로 등록되었습니다."
 
@@ -6823,9 +6849,6 @@ msgstr "유효하지 않음"
 msgid "Register"
 msgstr "등록"
 
-msgid "Leave blank for no change"
-msgstr "비워 두면 변경되지 않습니다"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "ACME 제공업체에서 필요하지 않은 경우 비워 두세요"
 
@@ -6838,6 +6861,9 @@ msgid ""
 msgstr ""
 "저장된 EAB 자격 증명은 이전 CA의 것입니다. 새 CA의 자격 증명을 입력하거나, 필"
 "요하지 않으면 저장된 자격 증명을 지우세요."
+
+msgid "Leave blank for no change"
+msgstr "비워 두면 변경되지 않습니다"
 
 msgid "Email"
 msgstr "이메일"
@@ -14079,9 +14105,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "이 차단된 IP를 즉시 삭제하시겠습니까?"
-
-msgid "The url is invalid"
-msgstr "URL이 올바르지 않습니다"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "1에서 65535 사이의 포트 번호를 입력하세요"

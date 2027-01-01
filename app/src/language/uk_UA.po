@@ -2586,6 +2586,9 @@ msgstr ""
 "Nginx, використовувати файли в захищених місцях або надати іншим контроль "
 "над сервером."
 
+msgid "Found in"
+msgstr "Знайдено в"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Застосувати обмежені директиви nginx?"
 
@@ -2597,9 +2600,6 @@ msgid ""
 msgstr ""
 "Застосовуйте це, лише якщо ви самі написали ці директиви або довіряєте "
 "їхньому джерелу."
-
-msgid "Found in"
-msgstr "Знайдено в"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3896,6 +3896,13 @@ msgstr ""
 "Токени служби не приймаються для кінцевих точок HTTP плагіна на віддаленому "
 "вузлі. Звертайтеся до цього вузла безпосередньо з одним із його власних "
 "токенів служби"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Сервісні токени зможуть створювати й змінювати завдання резервного "
+"копіювання на цьому віддаленому вузлі лише після оновлення вузла"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6175,14 +6182,14 @@ msgstr ""
 msgid "Logout successful"
 msgstr "Вихід успішний"
 
+msgid "Workspace"
+msgstr "Робоча область"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "повідомлення видалено під час оновлення, оскільки воно може містити облікові "
 "дані"
-
-msgid "Workspace"
-msgstr "Робоча область"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "Очікування перезапуску вузла та повідомлення про цільову версію..."
@@ -6569,6 +6576,9 @@ msgstr "Конфігурація Nginx та Nginx UI"
 msgid "Custom Directory"
 msgstr "Спеціальний каталог"
 
+msgid "Without credentials"
+msgstr "Без облікових даних"
+
 msgid "Backup Path"
 msgstr "Шлях резервного копіювання"
 
@@ -6598,6 +6608,20 @@ msgstr "Усі"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Кількість резервних копій для зберігання (0 — зберігати всі)"
+
+msgid "Omit Credentials"
+msgstr "Не включати облікові дані"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Не включати до резервних копій секрет вузла, ключ шифрування, секрет сеансів "
+"і адреси вузлів цього встановлення. Під час відновлення зберігаються поточні "
+"значення. Вмикається, коли сервісний токен створює завдання або змінює, що "
+"чи куди воно зберігає."
 
 msgid "Last Backup Time"
 msgstr "Час останньої резервної копії"
@@ -6966,6 +6990,9 @@ msgstr "Пароль"
 msgid "Add User"
 msgstr "Додати користувача"
 
+msgid "The url is invalid"
+msgstr "URL недійсний"
+
 msgid "Register successfully"
 msgstr "Успішно зареєстровано"
 
@@ -6981,9 +7008,6 @@ msgstr "Недійсний"
 msgid "Register"
 msgstr "Зареєструватися"
 
-msgid "Leave blank for no change"
-msgstr "Залиште порожнім, щоб не змінювати"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "Залиште порожнім, якщо ваш ACME-провайдер цього не вимагає"
 
@@ -6996,6 +7020,9 @@ msgid ""
 msgstr ""
 "Збережені облікові дані EAB належать попередньому CA. Введіть облікові дані "
 "нового CA або очистьте збережені, якщо вони йому не потрібні."
+
+msgid "Leave blank for no change"
+msgstr "Залиште порожнім, щоб не змінювати"
 
 msgid "Email"
 msgstr "Електронна пошта"
@@ -14480,9 +14507,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Ви впевнені, що хочите видалити цю заборонену IP-адресу?"
-
-msgid "The url is invalid"
-msgstr "URL недійсний"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "Введіть номер порту від 1 до 65535"

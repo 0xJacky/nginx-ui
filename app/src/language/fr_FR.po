@@ -2632,6 +2632,9 @@ msgstr ""
 "du code dans Nginx, utiliser des fichiers à des emplacements protégés ou "
 "donner à d'autres le contrôle du serveur."
 
+msgid "Found in"
+msgstr "Trouvé dans"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Appliquer les directives nginx restreintes ?"
 
@@ -2643,9 +2646,6 @@ msgid ""
 msgstr ""
 "N'appliquez ceci que si vous avez écrit ces directives ou si vous faites "
 "confiance à leur origine."
-
-msgid "Found in"
-msgstr "Trouvé dans"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3986,6 +3986,13 @@ msgstr ""
 "Les jetons de service ne sont pas acceptés pour les points de terminaison "
 "HTTP d'un plugin sur un nœud distant. Appelez directement ce nœud avec l'un "
 "de ses propres jetons de service"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Les jetons de service ne peuvent créer ou modifier des tâches de sauvegarde "
+"sur ce nœud distant qu'après la mise à niveau du nœud"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6340,14 +6347,14 @@ msgstr ""
 msgid "Logout successful"
 msgstr "Déconnexion réussie"
 
+msgid "Workspace"
+msgstr "Espace de travail"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "le message a été supprimé lors d'une mise à jour, car il peut contenir des "
 "identifiants"
-
-msgid "Workspace"
-msgstr "Espace de travail"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "En attente du redémarrage du nœud et du retour de la version cible..."
@@ -6740,6 +6747,9 @@ msgstr "Configuration Nginx et Nginx UI"
 msgid "Custom Directory"
 msgstr "Répertoire personnalisé"
 
+msgid "Without credentials"
+msgstr "Sans identifiants"
+
 msgid "Backup Path"
 msgstr "Chemin de sauvegarde"
 
@@ -6769,6 +6779,20 @@ msgstr "Tous"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Sauvegardes à conserver (0 conserve toutes)"
+
+msgid "Omit Credentials"
+msgstr "Omettre les identifiants"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Exclut des sauvegardes le secret du nœud, la clé de chiffrement, le secret "
+"de session et les adresses des nœuds de cette installation. La restauration "
+"conserve les valeurs actuelles. Activé lorsqu'un jeton de service crée la "
+"tâche ou modifie ce qu'elle sauvegarde ou son emplacement."
 
 msgid "Last Backup Time"
 msgstr "Dernière heure de sauvegarde"
@@ -7141,6 +7165,9 @@ msgstr "Mot de passe"
 msgid "Add User"
 msgstr "Ajouter un utilisateur"
 
+msgid "The url is invalid"
+msgstr "L'URL est invalide"
+
 msgid "Register successfully"
 msgstr "Inscription réussie"
 
@@ -7156,9 +7183,6 @@ msgstr "Invalide"
 msgid "Register"
 msgstr "S'inscrire"
 
-msgid "Leave blank for no change"
-msgstr "Laisser vide pour aucun changement"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "Laissez vide si votre fournisseur ACME ne le requiert pas"
 
@@ -7172,6 +7196,9 @@ msgstr ""
 "Les identifiants EAB stockés appartiennent à la CA précédente. Saisissez les "
 "identifiants de la nouvelle CA, ou effacez ceux stockés si elle n'en a pas "
 "besoin."
+
+msgid "Leave blank for no change"
+msgstr "Laisser vide pour aucun changement"
 
 msgid "Email"
 msgstr "E-mail"
@@ -14777,9 +14804,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Êtes-vous sûr de vouloir supprimer immédiatement cette IP bannie ?"
-
-msgid "The url is invalid"
-msgstr "L'URL est invalide"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "Saisissez un numéro de port compris entre 1 et 65535"

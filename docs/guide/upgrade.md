@@ -123,6 +123,15 @@ Nginx UI cannot clean these copies:
 
 If you find a secret in one of them, replace it at the service it belongs to, then enter the new one in Nginx UI.
 
+## Backups of service tokens
+
+A backup made with a service token now leaves out the credentials of the installation, such as the node secret and the `Secret` in `[crypto]`. Restoring it keeps the current values. See [Backups made with a service token](./config-backup#backups-made-with-a-service-token).
+
+- If your automation backs up with a token, keep a copy of the `[crypto]` section in a safe place. Without it, stored credentials cannot be taken to a new server.
+- Backup tasks that exist before the upgrade stay as they are. If a service token created one, edit the task and turn on **Omit Credentials**.
+- Existing backups are not changed and still contain the credentials. Keep restricting access to them.
+- In a cluster, upgrade all nodes, the one that receives the requests first. A service token cannot create or change backup tasks on an older node.
+
 ## Roll back
 
 A new version may change the database, and there is no way to convert it back. So return to the old version together with the copy of the data you made before the upgrade.

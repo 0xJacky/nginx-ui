@@ -2592,6 +2592,9 @@ msgstr ""
 "korumalı konumlardaki dosyaları kullanabilir veya başkalarına sunucunun "
 "denetimini verebilir."
 
+msgid "Found in"
+msgstr "Bulunduğu yer"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Kısıtlı nginx yönergeleri uygulansın mı?"
 
@@ -2603,9 +2606,6 @@ msgid ""
 msgstr ""
 "Bunu yalnızca bu yönergeleri kendiniz yazdıysanız veya kaynağına "
 "güveniyorsanız uygulayın."
-
-msgid "Found in"
-msgstr "Bulunduğu yer"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3902,6 +3902,13 @@ msgid ""
 msgstr ""
 "Uzak düğümdeki bir eklentinin HTTP uç noktalarında hizmet belirteçleri kabul "
 "edilmez. O düğümü, kendi hizmet belirteçlerinden biriyle doğrudan çağırın"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Servis belirteçleri bu uzak düğümde yedekleme görevlerini ancak düğüm "
+"yükseltildikten sonra oluşturabilir veya değiştirebilir"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6189,13 +6196,13 @@ msgstr ""
 msgid "Logout successful"
 msgstr "Çıkış başarılı"
 
+msgid "Workspace"
+msgstr "Çalışma alanı"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "ileti, kimlik bilgisi içerebileceği için bir güncelleme sırasında kaldırıldı"
-
-msgid "Workspace"
-msgstr "Çalışma alanı"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "Düğümün yeniden başlaması ve hedef sürümü bildirmesi bekleniyor..."
@@ -6585,6 +6592,9 @@ msgstr "Nginx ve Nginx UI Yapılandırması"
 msgid "Custom Directory"
 msgstr "Özel Dizin"
 
+msgid "Without credentials"
+msgstr "Kimlik bilgisi yok"
+
 msgid "Backup Path"
 msgstr "Yedekleme Yolu"
 
@@ -6614,6 +6624,20 @@ msgstr "Tümü"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Saklanacak Yedekler (0 hepsini saklar)"
+
+msgid "Omit Credentials"
+msgstr "Kimlik Bilgilerini Dahil Etme"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Bu kurulumun düğüm gizli anahtarını, şifreleme anahtarını, oturum gizli "
+"anahtarını ve düğüm adreslerini yedeklere dahil etmez. Geri yüklemede "
+"geçerli değerler korunur. Bir servis belirteci görevi oluşturduğunda veya "
+"neyin nereye kaydedildiğini değiştirdiğinde açılır."
 
 msgid "Last Backup Time"
 msgstr "Son Yedekleme Zamanı"
@@ -6981,6 +7005,9 @@ msgstr "Şifre"
 msgid "Add User"
 msgstr "Kullanıcı Ekle"
 
+msgid "The url is invalid"
+msgstr "URL geçersiz"
+
 msgid "Register successfully"
 msgstr "Başarıyla kaydedildi"
 
@@ -6996,9 +7023,6 @@ msgstr "Geçersiz"
 msgid "Register"
 msgstr "Kayıt Ol"
 
-msgid "Leave blank for no change"
-msgstr "Değişiklik olmaması için boş bırakın"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "ACME sağlayıcınız tarafından gerekli değilse boş bırakın"
 
@@ -7011,6 +7035,9 @@ msgid ""
 msgstr ""
 "Saklanan EAB kimlik bilgileri önceki CA’ya aittir. Yeni CA’nın kimlik "
 "bilgilerini girin veya gerekmiyorsa saklananları temizleyin."
+
+msgid "Leave blank for no change"
+msgstr "Değişiklik olmaması için boş bırakın"
 
 msgid "Email"
 msgstr "E-posta"
@@ -14471,9 +14498,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Bu yasaklı IP'yi hemen sileceğinizden emin misiniz?"
-
-msgid "The url is invalid"
-msgstr "URL geçersiz"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "1 ile 65535 arasında bir port numarası girin"

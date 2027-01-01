@@ -120,7 +120,9 @@ These rules apply to every service token, `api:write` included:
   on a remote node does not replace them for an `api:write` token.
 
 This keeps the values out of API answers. It does not limit what else an
-`api:write` token may do, such as exporting a backup.
+`api:write` token may do, such as exporting a backup. Such a backup leaves out the
+credentials of the installation, see
+[Backups made with a service token](./config-backup#backups-made-with-a-service-token).
 
 ### GET requests that act on something
 

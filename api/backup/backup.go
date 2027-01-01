@@ -6,14 +6,22 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/backup"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
 )
 
 // CreateBackup creates a backup of nginx-ui and nginx configurations
 // and sends files directly for download
+//
+// A backup made for a service token leaves out the credentials of this
+// installation.
 func CreateBackup(c *gin.Context) {
-	result, err := backup.Backup()
+	create := backup.Backup
+	if middleware.WithholdBackupCredentials(c) {
+		create = backup.BackupWithoutCredentials
+	}
+	result, err := create()
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

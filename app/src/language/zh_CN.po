@@ -2401,6 +2401,9 @@ msgstr ""
 "这些指令可能给服务器带来风险。它们可能在 Nginx 中运行代码、使用受保护位置的文"
 "件，或让他人控制服务器。"
 
+msgid "Found in"
+msgstr "位于"
+
 msgid "Apply restricted nginx directives?"
 msgstr "应用受限的 nginx 指令？"
 
@@ -2410,9 +2413,6 @@ msgstr "仍然应用"
 msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr "仅当这些指令由您编写或来源可信时才应用。"
-
-msgid "Found in"
-msgstr "位于"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3639,6 +3639,11 @@ msgid ""
 msgstr ""
 "远程节点上插件的 HTTP 接口不接受服务令牌。请使用该节点自己的服务令牌直接调用"
 "该节点"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr "该远程节点升级之后，服务令牌才能在其上创建或更改备份任务"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr "日志解析器未初始化；使用前请调用 indexer.InitLogParser()"
@@ -5777,12 +5782,12 @@ msgstr "您的账户为只读。如需更改，请联系管理员。"
 msgid "Logout successful"
 msgstr "登出成功"
 
+msgid "Workspace"
+msgstr "工作区"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr "该消息可能包含凭据，已在更新时移除"
-
-msgid "Workspace"
-msgstr "工作区"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "正在等待节点重启并报告目标版本..."
@@ -6151,6 +6156,9 @@ msgstr "Nginx 和 Nginx UI 配置"
 msgid "Custom Directory"
 msgstr "自定义目录"
 
+msgid "Without credentials"
+msgstr "不含凭据"
+
 msgid "Backup Path"
 msgstr "备份路径"
 
@@ -6180,6 +6188,18 @@ msgstr "全部"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "保留备份数（0 表示全部保留）"
+
+msgid "Omit Credentials"
+msgstr "省略凭据"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"不在备份中包含本安装的节点密钥、加密密钥、会话密钥和节点地址。恢复时保留当前"
+"值。服务令牌创建任务，或更改其备份内容或存储位置时，此选项会开启。"
 
 msgid "Last Backup Time"
 msgstr "上次备份时间"
@@ -6523,6 +6543,9 @@ msgstr "密码"
 msgid "Add User"
 msgstr "添加用户"
 
+msgid "The url is invalid"
+msgstr "URL 无效"
+
 msgid "Register successfully"
 msgstr "注册成功"
 
@@ -6538,9 +6561,6 @@ msgstr "无效的"
 msgid "Register"
 msgstr "注册"
 
-msgid "Leave blank for no change"
-msgstr "留空表示不修改"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "如果您的 ACME 提供商不需要，请留空"
 
@@ -6553,6 +6573,9 @@ msgid ""
 msgstr ""
 "已存储的 EAB 凭证属于之前的 CA。请输入新 CA 的凭证；如果新 CA 不需要，请清空"
 "已存储的凭证。"
+
+msgid "Leave blank for no change"
+msgstr "留空表示不修改"
 
 msgid "Email"
 msgstr "邮箱"
@@ -13563,9 +13586,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "您确定要立即删除这个被禁用的 IP 吗？"
-
-msgid "The url is invalid"
-msgstr "URL 无效"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "请输入 1 到 65535 之间的端口号"

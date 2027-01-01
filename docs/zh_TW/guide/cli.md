@@ -63,7 +63,7 @@ API 範圍如下：
 - 網站健康檢查中外掛探測類型的表單值（`probe_config`）會替換為 `__NGINX_UI_REDACTED__`，因為該表單由外掛定義，其中任何值都可能是認證資訊。儲存健康檢查時，原樣提交讀取到的 `probe_config`（每個值仍為預留位置）或省略 `probe_config`，只要探測類型和探測目標 URL 不變，就會保留已儲存的值。如需修改探測類型、探測目標或任何一個值，請提交全部值；預留位置與其他值混合提交會被拒絕。
 - 即時日誌（`GET /api/nginx_log`）會將 `token`、`X-Secure-Session-ID` 等認證資訊參數的值替換為 `[REDACTED]`，並略去未讀取到開頭的那一行的剩餘部分。遠端節點的版本較舊時，`api:write` 權杖收到的日誌不會被替換。
 
-這只會讓這些值不出現在 API 回應中，並不限制 `api:write` 權杖的其他能力，例如匯出備份。
+這只會讓這些值不出現在 API 回應中，並不限制 `api:write` 權杖的其他能力，例如匯出備份。這樣的備份不包含本安裝的認證資訊，參閱[服務權杖建立的備份](./config-backup#backups-made-with-a-service-token)。
 
 ### 會執行操作的 GET 請求 {#get-requests-that-act-on-something}
 

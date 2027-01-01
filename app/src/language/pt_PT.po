@@ -2606,6 +2606,9 @@ msgstr ""
 "Nginx, usar ficheiros em locais protegidos ou dar a outros o controlo do "
 "servidor."
 
+msgid "Found in"
+msgstr "Encontrado em"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Aplicar diretivas restritas do nginx?"
 
@@ -2616,9 +2619,6 @@ msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr ""
 "Aplique isto apenas se escreveu estas diretivas ou confia na sua origem."
-
-msgid "Found in"
-msgstr "Encontrado em"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3943,6 +3943,13 @@ msgid ""
 msgstr ""
 "Os tokens de serviço não são aceites nos endpoints HTTP de um plugin num nó "
 "remoto. Chame esse nó diretamente com um dos tokens de serviço do próprio nó"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Os tokens de serviço só podem criar ou alterar tarefas de cópia de segurança "
+"neste nó remoto depois de o nó ser atualizado"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6261,14 +6268,14 @@ msgstr ""
 msgid "Logout successful"
 msgstr "Log-out com sucesso"
 
+msgid "Workspace"
+msgstr "Espaço de Trabalho"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "a mensagem foi removida durante uma atualização porque pode conter uma "
 "credencial"
-
-msgid "Workspace"
-msgstr "Espaço de Trabalho"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "A aguardar que o nó reinicie e comunique a versão de destino..."
@@ -6658,6 +6665,9 @@ msgstr "Configuração do Nginx e Nginx UI"
 msgid "Custom Directory"
 msgstr "Diretório personalizado"
 
+msgid "Without credentials"
+msgstr "Sem credenciais"
+
 msgid "Backup Path"
 msgstr "Caminho de backup"
 
@@ -6687,6 +6697,20 @@ msgstr "Todos"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Backups a manter (0 mantém todos)"
+
+msgid "Omit Credentials"
+msgstr "Omitir credenciais"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Exclui das cópias de segurança o segredo do nó, a chave de encriptação, o "
+"segredo de sessão e os endereços dos nós desta instalação. Ao restaurar, os "
+"valores atuais são mantidos. É ativado quando um token de serviço cria a "
+"tarefa ou altera o que guarda ou onde."
 
 msgid "Last Backup Time"
 msgstr "Hora do último backup"
@@ -7058,6 +7082,9 @@ msgstr "Palavra-passe"
 msgid "Add User"
 msgstr "Adicionar utilizador"
 
+msgid "The url is invalid"
+msgstr "A url é inválida"
+
 msgid "Register successfully"
 msgstr "Registado com sucesso"
 
@@ -7073,9 +7100,6 @@ msgstr "Inválido"
 msgid "Register"
 msgstr "Registar"
 
-msgid "Leave blank for no change"
-msgstr "Deixe em branco para não alterar"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "Deixe em branco se não for exigido pelo seu fornecedor ACME"
 
@@ -7089,6 +7113,9 @@ msgstr ""
 "As credenciais EAB armazenadas pertencem à CA anterior. Introduza as "
 "credenciais da nova CA, ou limpe as armazenadas se esta não precisar de "
 "nenhuma."
+
+msgid "Leave blank for no change"
+msgstr "Deixe em branco para não alterar"
 
 msgid "Email"
 msgstr "E-mail"
@@ -14619,9 +14646,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Tem certeza que pretende eliminar este IP banido imediatamente?"
-
-msgid "The url is invalid"
-msgstr "A url é inválida"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "Introduza um número de porta entre 1 e 65535"

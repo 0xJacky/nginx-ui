@@ -13,6 +13,8 @@ You need an administrator account. If it uses two-factor authentication, Nginx U
 | The Nginx UI database: users, sites, certificates, DNS credentials, plugin settings | Nginx logs and the log index |
 | | Active login sessions |
 
+A backup that a [service token](./cli) makes also leaves out the [credentials of the installation](./config-backup#backups-made-with-a-service-token).
+
 To back up other directories, use a [custom directory task](#schedule-automatic-backups).
 
 ## Create a backup
@@ -49,7 +51,7 @@ How much of `app.ini` and the database is restored depends on where the backup w
 
 | | Backup of this server | Backup of another server |
 | --- | --- | --- |
-| `app.ini` | Restored in full, except the answer to the [marketplace question](./config-plugin#marketplaceconsent) | Restored, but protected settings keep their current value. These include the secrets, the Nginx paths and the test, reload and restart commands |
+| `app.ini` | Restored in full, except the answer to the [marketplace question](./config-plugin#marketplaceconsent) and the credentials a [backup made with a service token](./config-backup#backups-made-with-a-service-token) leaves out | Restored, but protected settings keep their current value. These include the secrets, the Nginx paths and the test, reload and restart commands |
 | Users and passwords | Restored | Restored |
 | One-time password secrets and recovery codes | Restored | Removed, set them up again |
 | Access tokens | Restored | Revoked, create new ones |

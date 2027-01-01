@@ -134,12 +134,18 @@ func Proxy() gin.HandlerFunc {
 		if hidesStoredSecrets && refuseReadOnlyProxyRequest(c, route) {
 			return
 		}
+		_, changesBackupTask := proxyBackupTaskRoutes[c.Request.Method+" "+route]
+		withholdsCredentials := changesBackupTask && actsForServiceToken(c)
+		if withholdsCredentials && refuseBackupTaskRelay(c, node) {
+			return
+		}
 		configureProxyDirector(proxy, proxyRequiresIdentityEncoding(route, isServiceToken, hidesStoredSecrets))
 		director := proxy.Director
 		proxy.Director = func(request *http.Request) {
 			director(request)
 			setProxyVerifiedTwoFactor(request, c)
 			setProxyReadOnlyServiceToken(request, route, hidesStoredSecrets)
+			setProxyServiceToken(request, withholdsCredentials)
 			takeProxyCatalogSource(request, route, hidesStoredSecrets)
 		}
 		configureProxyResponse(proxy, id, route, isServiceToken, hidesStoredSecrets, logger.GetLogger().Warnw)

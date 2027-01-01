@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/backup"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
@@ -22,8 +23,10 @@ const (
 )
 
 // GetStorageBackends lists the built-in storage and the backends plugins
-// provide, with the schema of their configuration form.
+// provide, with the schema of their configuration form. A controller also asks
+// it whether this node withholds credentials from the backups of service tokens.
 func GetStorageBackends(c *gin.Context) {
+	middleware.WithholdBackupCredentials(c)
 	c.JSON(http.StatusOK, gin.H{"data": backup.StorageBackends()})
 }
 

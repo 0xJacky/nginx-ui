@@ -162,7 +162,7 @@ func createEncryptedBackup(autoBackup *model.AutoBackup) (*ExecutionResult, erro
 	}
 
 	// Create backup using the main backup function
-	backupResult, err := Backup()
+	backupResult, err := createBackup(autoBackup.OmitCredentials)
 	if err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrBackupNginx, err.Error())
 	}
@@ -214,7 +214,11 @@ func createCustomDirectoryBackup(autoBackup *model.AutoBackup) (*ExecutionResult
 	}
 
 	// Create unencrypted ZIP archive of the custom directory
-	if err := createZipArchive(outputPath, autoBackup.BackupPath); err != nil {
+	var omitted *credentialFiles
+	if autoBackup.OmitCredentials {
+		omitted = newCredentialFiles()
+	}
+	if err := createZipArchiveWithout(omitted, outputPath, autoBackup.BackupPath); err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrCreateZipArchive, err.Error())
 	}
 

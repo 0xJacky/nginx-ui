@@ -77,6 +77,61 @@ This also applies when a custom directory backup includes the live application
 database. Previously created archives are not rewritten, and existing archives
 inside a selected directory remain included under the normal backup rules.
 
+### Backups Made with a Service Token
+
+A backup made with an `api:write` [service token](./cli) leaves out the
+credentials of the installation. These settings of `app.ini` are missing from it:
+
+- `Secret` in `[node]`
+- `Secret` in `[crypto]`
+- `JwtSecret` in `[app]`
+- `Node` in `[cluster]`, because the addresses contain the secrets of other nodes
+
+The comments in `app.ini` are left out as well. Everything else is included: the
+other settings, the database and the Nginx configuration directory. From that
+directory, only copies of `app.ini`, other files that contain the `Secret` in
+`[crypto]` or `JwtSecret`, the `.key` files of other backups, custom directory
+archives and the SSH key for the host are left out. Nginx configuration that uses the node secret
+itself stays in the backup. Secrets shorter than 16 characters are only looked for
+in copies of `app.ini` there. Credentials in the database stay encrypted with the
+`Secret` in `[crypto]`. The response to `GET /api/backup` carries the header
+`Backup-Credentials-Withheld: ?1`, and the manifest in the archive lists the
+missing settings under `withheld_settings` and the missing files under
+`withheld_files`.
+
+Restoring such a backup keeps the current values of these settings, and the files that were left out:
+
+- **On the same server**, only the comments in `app.ini` are lost, and the stored credentials keep working.
+- **On a new server**, it works like any other backup. To take the stored
+  credentials along, [copy the `[crypto]` section](./backup-restore#move-to-a-new-server)
+  first. The new server keeps its own node secret.
+
+Keep a copy of the `[crypto]` section, or a backup an administrator made, apart
+from these backups. Versions before this change cannot restore them and answer
+with `unsupported schema version`. Such a backup fails with an error when `app.ini`
+holds a value that Nginx UI could not restore, such as one that ends with a
+backslash or contains `%(name)s`.
+
+An automatic backup task leaves the same credentials out when **Omit
+Credentials** is on. It is turned on when a service token creates a task, or
+changes what an existing task saves or where it stores it. Only an administrator
+can turn it off. A token that changes the schedule or runs a task leaves the
+setting alone. In a custom directory task, it leaves out:
+
+- `app.ini`, and every file that contains one of these secrets in readable form.
+  Secrets shorter than 8 characters are only looked for in copies of `app.ini`
+- the `.key` files of other backups, and earlier custom directory archives
+- the SSH key Nginx UI uses to control Nginx on the host
+
+The log names each file that was left out. Compressed copies, such as a `.tar.gz`
+of the directory of `app.ini`, are not recognized. Keep them out of the
+directories in [GrantedAccessPath](#grantedaccesspath) and out of the Nginx
+configuration directory.
+
+On a remote node (`X-Node-ID`), a service token can create or change a task only
+when that node supports this as well. An older node is refused with `403` and
+error code `40308` until it is upgraded.
+
 ### Restore Trust
 
 Restoring a backup is a privileged full-recovery operation. Administrators may

@@ -46,6 +46,19 @@ type Result struct {
 //   - BackupResult: Complete backup data including encrypted content and keys
 //   - error: CosyError if any step of the backup process fails
 func Backup() (Result, error) {
+	return createBackup(false)
+}
+
+// BackupWithoutCredentials creates the same backup without the credentials of
+// this installation in app.ini, and without the files in the Nginx
+// configuration directory that hold them. The manifest names what was left out,
+// and a restore keeps the current values and files. The credentials stored in the database stay encrypted with
+// the secret that is left out.
+func BackupWithoutCredentials() (Result, error) {
+	return createBackup(true)
+}
+
+func createBackup(withoutCredentials bool) (Result, error) {
 	// Generate timestamp for unique backup identification
 	timestamp := time.Now().Format("20060102-150405")
 	backupName := fmt.Sprintf("backup-%s.zip", timestamp)
@@ -79,12 +92,14 @@ func Backup() (Result, error) {
 	}
 
 	// Stage Nginx UI configuration and database files
-	if err := backupNginxUIFiles(nginxUITempDir); err != nil {
+	withheldSettings, err := backupNginxUIFiles(nginxUITempDir, withoutCredentials)
+	if err != nil {
 		return Result{}, cosy.WrapErrorWithParams(ErrBackupNginxUI, err.Error())
 	}
 
 	// Stage Nginx configuration files
-	if err := backupNginxFiles(nginxTempDir); err != nil {
+	withheldFiles, err := backupNginxFiles(nginxTempDir, withoutCredentials)
+	if err != nil {
 		return Result{}, cosy.WrapErrorWithParams(ErrBackupNginx, err.Error())
 	}
 
@@ -144,6 +159,12 @@ func Backup() (Result, error) {
 			Size:   nginxStat.Size(),
 		},
 	})
+
+	if len(withheldSettings) > 0 {
+		manifest.Schema = manifestSchemaWithheldSettings
+		manifest.WithheldSettings = withheldSettings
+		manifest.WithheldFiles = withheldFiles
+	}
 
 	if err := writeManifestFiles(tempDir, manifest, key); err != nil {
 		return Result{}, err

@@ -19,11 +19,14 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
+// customDirFilePrefix starts the name of every custom directory archive.
+const customDirFilePrefix = "custom_dir_"
+
 // autoBackupFilePrefix returns the filename prefix shared by every file that
 // an auto backup task writes. A backup file is named <prefix><unix time>.zip.
 func autoBackupFilePrefix(autoBackup *model.AutoBackup) string {
 	if autoBackup.BackupType == model.BackupTypeCustomDir {
-		return fmt.Sprintf("custom_dir_%s_", autoBackup.GetName())
+		return fmt.Sprintf("%s%s_", customDirFilePrefix, autoBackup.GetName())
 	}
 
 	return autoBackup.GetName() + "_"

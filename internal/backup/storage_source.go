@@ -277,7 +277,8 @@ func RestoreStoredBackup(ctx context.Context, autoBackup *model.AutoBackup, key 
 	if err != nil {
 		return RestoreResult{}, cosy.WrapErrorWithParams(ErrCreateRestoreDir, err.Error())
 	}
-	result, err := Restore(RestoreOptions{
+	defer os.RemoveAll(restoreDir)
+	return Restore(RestoreOptions{
 		BackupPath:     archivePath,
 		AESKey:         aesKey,
 		AESIv:          aesIv,
@@ -286,10 +287,6 @@ func RestoreStoredBackup(ctx context.Context, autoBackup *model.AutoBackup, key 
 		RestoreNginxUI: options.RestoreNginxUI,
 		VerifyHash:     options.VerifyHash,
 	})
-	if err != nil || (!options.RestoreNginx && !options.RestoreNginxUI) {
-		_ = os.RemoveAll(restoreDir)
-	}
-	return result, err
 }
 
 // readKeyFile parses the "<base64 key>:<base64 iv>" security key file of an

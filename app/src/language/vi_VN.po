@@ -2545,6 +2545,9 @@ msgstr ""
 "Nginx, sử dụng tệp ở vị trí được bảo vệ hoặc trao cho người khác quyền kiểm "
 "soát máy chủ."
 
+msgid "Found in"
+msgstr "Tìm thấy trong"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Áp dụng các chỉ thị nginx bị hạn chế?"
 
@@ -2556,9 +2559,6 @@ msgid ""
 msgstr ""
 "Chỉ áp dụng nếu bạn tự viết các chỉ thị này hoặc tin tưởng nguồn gốc của "
 "chúng."
-
-msgid "Found in"
-msgstr "Tìm thấy trong"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3843,6 +3843,13 @@ msgid ""
 msgstr ""
 "Token dịch vụ không được chấp nhận cho các điểm cuối HTTP của plugin trên "
 "nút từ xa. Hãy gọi trực tiếp nút đó bằng một token dịch vụ của chính nút đó"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Token dịch vụ chỉ có thể tạo hoặc thay đổi tác vụ sao lưu trên nút từ xa này "
+"sau khi nút được nâng cấp"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6105,13 +6112,13 @@ msgstr ""
 msgid "Logout successful"
 msgstr "Đã đăng xuất"
 
+msgid "Workspace"
+msgstr "Không gian làm việc"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "thông báo đã bị xóa trong một lần cập nhật vì có thể chứa thông tin xác thực"
-
-msgid "Workspace"
-msgstr "Không gian làm việc"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "Đang chờ nút khởi động lại và báo cáo phiên bản đích..."
@@ -6499,6 +6506,9 @@ msgstr "Cấu hình Nginx và Nginx UI"
 msgid "Custom Directory"
 msgstr "Thư mục tùy chỉnh"
 
+msgid "Without credentials"
+msgstr "Không có thông tin xác thực"
+
 msgid "Backup Path"
 msgstr "Đường dẫn sao lưu"
 
@@ -6528,6 +6538,20 @@ msgstr "Tất cả"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Số bản sao lưu giữ (0 giữ tất cả)"
+
+msgid "Omit Credentials"
+msgstr "Bỏ thông tin xác thực"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Không đưa khóa bí mật của nút, khóa mã hóa, khóa bí mật phiên và địa chỉ các "
+"nút của bản cài đặt này vào bản sao lưu. Khi khôi phục, các giá trị hiện tại "
+"được giữ nguyên. Tùy chọn này được bật khi token dịch vụ tạo tác vụ hoặc "
+"thay đổi nội dung hay nơi lưu."
 
 msgid "Last Backup Time"
 msgstr "Thời gian sao lưu cuối cùng"
@@ -6890,6 +6914,9 @@ msgstr "Mật khẩu"
 msgid "Add User"
 msgstr "Thêm người dùng"
 
+msgid "The url is invalid"
+msgstr "URL không hợp lệ"
+
 msgid "Register successfully"
 msgstr "Đăng ký thành công"
 
@@ -6905,9 +6932,6 @@ msgstr "Không hợp lệ"
 msgid "Register"
 msgstr "Đăng ký"
 
-msgid "Leave blank for no change"
-msgstr "Bỏ trống nếu không thay đổi"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "Để trống nếu nhà cung cấp ACME của bạn không yêu cầu"
 
@@ -6920,6 +6944,9 @@ msgid ""
 msgstr ""
 "Thông tin xác thực EAB đã lưu thuộc về CA trước. Hãy nhập thông tin xác thực "
 "của CA mới, hoặc xoá thông tin đã lưu nếu CA mới không cần."
+
+msgid "Leave blank for no change"
+msgstr "Bỏ trống nếu không thay đổi"
 
 msgid "Email"
 msgstr "Email"
@@ -14294,9 +14321,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Bạn có chắc chắn muốn xóa IP bị cấm này ngay lập tức không?"
-
-msgid "The url is invalid"
-msgstr "URL không hợp lệ"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "Nhập số cổng từ 1 đến 65535"

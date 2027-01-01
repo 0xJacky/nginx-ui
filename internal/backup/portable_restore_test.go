@@ -78,7 +78,7 @@ func useDestination(t *testing.T, appINI string) string {
 // server made.
 func restorePortable(t *testing.T, source string) {
 	t.Helper()
-	plan, err := prepareNginxUIConfig(source, ManifestTrustPortable)
+	plan, err := prepareNginxUIConfig(source, ManifestTrustPortable, nil)
 	require.NoError(t, err)
 	defer plan.Cleanup()
 	applied, err := plan.Apply()

@@ -1,13 +1,17 @@
 package backup
 
 import (
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/backup"
 	"github.com/0xJacky/Nginx-UI/internal/cron"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cast"
@@ -25,6 +29,7 @@ type redactedAutoBackup struct {
 	CronExpression   string             `json:"cron_expression"`
 	Enabled          bool               `json:"enabled"`
 	RetentionCount   int                `json:"retention_count"`
+	OmitCredentials  bool               `json:"omit_credentials"`
 	LastBackupTime   *time.Time         `json:"last_backup_time"`
 	LastBackupStatus model.BackupStatus `json:"last_backup_status"`
 	LastBackupError  string             `json:"last_backup_error"`
@@ -44,6 +49,7 @@ func redactAutoBackup(autoBackup *model.AutoBackup) redactedAutoBackup {
 		CronExpression:   autoBackup.CronExpression,
 		Enabled:          autoBackup.Enabled,
 		RetentionCount:   autoBackup.RetentionCount,
+		OmitCredentials:  autoBackup.OmitCredentials,
 		LastBackupTime:   autoBackup.LastBackupTime,
 		LastBackupStatus: autoBackup.LastBackupStatus,
 		LastBackupError:  autoBackup.LastBackupError,
@@ -112,7 +118,11 @@ func CreateAutoBackup(c *gin.Context) {
 		"s3_bucket":            "omitempty",
 		"s3_region":            "omitempty",
 		"storage_config":       "omitempty",
+		"omit_credentials":     "omitempty",
 	}).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AutoBackup]) {
+		if middleware.WithholdBackupCredentials(c) {
+			ctx.Model.OmitCredentials = true
+		}
 		// Validate backup configuration before creation
 		if err := backup.ValidateAutoBackupConfig(&ctx.Model); err != nil {
 			ctx.AbortWithError(err)
@@ -128,6 +138,37 @@ func CreateAutoBackup(c *gin.Context) {
 			}
 		}
 	}).Create()
+}
+
+// dropOmitCredentials removes the option from a change a service token makes,
+// so that the stored value stays. Only an administrator can turn it off.
+func dropOmitCredentials(ctx *cosy.Ctx[model.AutoBackup]) {
+	maps.DeleteFunc(ctx.Payload, func(field string, _ any) bool {
+		return strings.EqualFold(field, "omit_credentials")
+	})
+}
+
+// requireOmitCredentials turns the option on when a service token changes what a
+// task saves or where. Any other change, such as of the schedule, leaves it
+// alone.
+func requireOmitCredentials(ctx *cosy.Ctx[model.AutoBackup]) {
+	changed, stored := &ctx.Model, &ctx.OriginModel
+	redirects := map[string]bool{
+		"backup_type":          changed.BackupType != stored.BackupType,
+		"backup_path":          changed.BackupPath != stored.BackupPath,
+		"storage_type":         changed.StorageType != stored.StorageType,
+		"storage_path":         changed.StoragePath != stored.StoragePath,
+		"s3_endpoint":          changed.S3Endpoint != stored.S3Endpoint,
+		"s3_access_key_id":     changed.S3AccessKeyID != stored.S3AccessKeyID,
+		"s3_secret_access_key": changed.S3SecretAccessKey != stored.S3SecretAccessKey,
+		"s3_bucket":            changed.S3Bucket != stored.S3Bucket,
+		"s3_region":            changed.S3Region != stored.S3Region,
+		"storage_config":       !maps.Equal(changed.StorageConfig, stored.StorageConfig),
+	}
+	if slices.ContainsFunc(ctx.GetSelectedFields(), func(field string) bool { return redirects[field] }) {
+		changed.OmitCredentials = true
+		ctx.AddSelectedFields("omit_credentials")
+	}
 }
 
 // GetAutoBackup retrieves a single auto backup configuration by ID.
@@ -168,7 +209,15 @@ func ModifyAutoBackup(c *gin.Context) {
 		"s3_bucket":            "omitempty",
 		"s3_region":            "omitempty",
 		"storage_config":       "omitempty",
+		"omit_credentials":     "omitempty",
+	}).BeforeDecodeHook(func(ctx *cosy.Ctx[model.AutoBackup]) {
+		if middleware.WithholdBackupCredentials(c) {
+			dropOmitCredentials(ctx)
+		}
 	}).BeforeExecuteHook(func(ctx *cosy.Ctx[model.AutoBackup]) {
+		if middleware.WithholdBackupCredentials(c) {
+			requireOmitCredentials(ctx)
+		}
 		// Validate backup configuration before modification
 		if err := backup.ValidateAutoBackupUpdate(&ctx.Model, &ctx.OriginModel); err != nil {
 			ctx.AbortWithError(err)
