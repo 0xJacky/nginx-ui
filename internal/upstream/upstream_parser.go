@@ -3,6 +3,7 @@ package upstream
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/lexer"
@@ -49,7 +50,6 @@ func ParseProxyTargetsAndUpstreamsFromRawContent(content string) *ParseResult {
 	content = splitDirectives(content)
 
 	// First, collect all upstream names and their contexts
-	// Also collect literal variable assignments from `set $var value;`
 	upstreamNames := make(map[string]bool)
 	upstreamContexts := make(map[string]*TheUpstreamContext)
 	upstreamRegex := regexp.MustCompile(`(?s)upstream\s+([^\s]+)\s*\{([^}]+)\}`)
@@ -100,59 +100,31 @@ func ParseProxyTargetsAndUpstreamsFromRawContent(content string) *ParseResult {
 		}
 	}
 
-	// Collect simple literal variables defined via `set $var value;`
-	// Only variables with literal values (no nginx variables inside) are recorded.
-	variableValues := extractLiteralSetVariables(content)
+	passes := parsePassDirectives(content)
 
 	// Parse proxy_pass directives, but skip upstream references
-	proxyPassRegex := regexp.MustCompile(`(?m)^\s*proxy_pass\s+([^;]+);`)
-	proxyMatches := proxyPassRegex.FindAllStringSubmatch(content, -1)
-
-	for _, match := range proxyMatches {
-		if len(match) >= 2 {
-			rawValue := strings.TrimSpace(match[1])
-
-			// If the value is a single variable like `$target`, try to resolve it from `set $target ...;`
-			if resolved, ok := resolveSingleVariable(rawValue, variableValues); ok {
-				rawValue = resolved
+	for _, proxyPassURL := range passes["proxy_pass"] {
+		// Skip if this proxy_pass references an upstream
+		if !isUpstreamReference(proxyPassURL, upstreamNames) {
+			target := parseProxyPassURL(proxyPassURL, "proxy_pass")
+			if target.Host != "" {
+				targets = append(targets, target)
 			}
-
-			proxyPassURL := rawValue
-			// Skip if this proxy_pass references an upstream
-			if !isUpstreamReference(proxyPassURL, upstreamNames) {
-				target := parseProxyPassURL(proxyPassURL, "proxy_pass")
-				if target.Host != "" {
-					targets = append(targets, target)
-				}
-			} else if ref := upstreamPassRegex.FindStringSubmatch(proxyPassURL); ref != nil {
-				upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
-			}
+		} else if ref := upstreamPassRegex.FindStringSubmatch(proxyPassURL); ref != nil {
+			upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
 		}
 	}
 
 	// Parse grpc_pass directives, but skip upstream references
-	grpcPassRegex := regexp.MustCompile(`(?m)^\s*grpc_pass\s+([^;]+);`)
-	grpcMatches := grpcPassRegex.FindAllStringSubmatch(content, -1)
-
-	for _, match := range grpcMatches {
-		if len(match) >= 2 {
-			rawValue := strings.TrimSpace(match[1])
-
-			// If the value is a single variable like `$target`, try to resolve it from `set $target ...;`
-			if resolved, ok := resolveSingleVariable(rawValue, variableValues); ok {
-				rawValue = resolved
+	for _, grpcPassURL := range passes["grpc_pass"] {
+		// Skip if this grpc_pass references an upstream
+		if !isUpstreamReference(grpcPassURL, upstreamNames) {
+			target := parseProxyPassURL(grpcPassURL, "grpc_pass")
+			if target.Host != "" {
+				targets = append(targets, target)
 			}
-
-			grpcPassURL := rawValue
-			// Skip if this grpc_pass references an upstream
-			if !isUpstreamReference(grpcPassURL, upstreamNames) {
-				target := parseProxyPassURL(grpcPassURL, "grpc_pass")
-				if target.Host != "" {
-					targets = append(targets, target)
-				}
-			} else if ref := upstreamPassRegex.FindStringSubmatch(grpcPassURL); ref != nil {
-				upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
-			}
+		} else if ref := upstreamPassRegex.FindStringSubmatch(grpcPassURL); ref != nil {
+			upstreamSchemes[ref[2]] = mergeProbeScheme(upstreamSchemes[ref[2]], ref[1])
 		}
 	}
 
@@ -567,62 +539,115 @@ func splitDirectives(content string) string {
 	}
 }
 
-// extractLiteralSetVariables parses `set $var value;` directives from the entire content and
-// returns a map of variable name to its literal value. Values containing nginx variables are ignored.
-func extractLiteralSetVariables(content string) map[string]string {
-	result := make(map[string]string)
+// singleVariableRegex matches a value that is exactly one variable like `$target`.
+var singleVariableRegex = regexp.MustCompile(`^\$([A-Za-z0-9_]+)$`)
 
-	// Capture variable name and raw value (without trailing semicolon)
-	setRegex := regexp.MustCompile(`(?m)^\s*set\s+\$([A-Za-z0-9_]+)\s+([^;]+);`)
-	matches := setRegex.FindAllStringSubmatch(content, -1)
-	for _, m := range matches {
-		if len(m) < 3 {
-			continue
-		}
-		name := m[1]
-		value := strings.TrimSpace(m[2])
-
-		// Remove surrounding quotes if any
-		if len(value) >= 2 {
-			if (strings.HasPrefix(value, `"`) && strings.HasSuffix(value, `"`)) ||
-				(strings.HasPrefix(value, `'`) && strings.HasSuffix(value, `'`)) {
-				value = strings.Trim(value, `"'`)
-			}
-		}
-
-		// Ignore values containing nginx variables unless it is a single variable reference
-		if strings.Contains(value, "$") {
-			// Support simple indirection: set $a $b;
-			if resolved, ok := resolveSingleVariable(value, result); ok {
-				result[name] = resolved
-			}
-			continue
-		}
-
-		// Record literal value
-		result[name] = value
-	}
-	return result
+// variableScope holds the values `set` gives to variables in a block.
+type variableScope struct {
+	parent *variableScope
+	values map[string][]string
+	// always has the variables that are set outside of an `if`. The others may
+	// still have the value of the parent.
+	always map[string]bool
 }
 
-// resolveSingleVariable resolves an expression that is exactly a single variable like `$target`
-// using the provided map. Returns (resolvedValue, true) if resolvable; otherwise ("", false).
-func resolveSingleVariable(expr string, variables map[string]string) (string, bool) {
-	expr = strings.TrimSpace(expr)
-	// Match exactly `$varName` with optional surrounding spaces
-	varOnlyRegex := regexp.MustCompile(`^\$([A-Za-z0-9_]+)$`)
-	sub := varOnlyRegex.FindStringSubmatch(expr)
-	if len(sub) < 2 {
-		return "", false
+func newVariableScope(parent *variableScope) *variableScope {
+	return &variableScope{parent: parent, values: make(map[string][]string), always: make(map[string]bool)}
+}
+
+// lookup returns every value a variable can have in the block.
+func (s *variableScope) lookup(name string) []string {
+	var values []string
+	for ; s != nil; s = s.parent {
+		values = appendNew(values, s.values[name])
+		if s.always[name] {
+			break
+		}
 	}
-	name := sub[1]
-	val, ok := variables[name]
-	if !ok {
-		return "", false
+	return values
+}
+
+// appendNew appends the values that list does not have yet.
+func appendNew(list, values []string) []string {
+	for _, value := range values {
+		if !slices.Contains(list, value) {
+			list = append(list, value)
+		}
 	}
-	// Guard against cyclic or unresolved values that still contain variables
-	if strings.Contains(val, "$") {
-		return "", false
+	return list
+}
+
+// parsePassDirectives returns the values of the proxy_pass and grpc_pass
+// directives by directive name. A value that is a single variable is replaced
+// by the values `set` gives it where the directive stands.
+func parsePassDirectives(content string) map[string][]string {
+	type pass struct {
+		directive, value string
+		scope            *variableScope
 	}
-	return val, true
+	type block struct {
+		scope *variableScope
+		isIf  bool
+	}
+	var passes []pass
+	var words []string
+	blocks := []block{{scope: newVariableScope(nil)}}
+	// Every value in the file. A variable keeps its value in an internal
+	// redirect, so "location @app" can use one that another location sets.
+	all := make(map[string][]string)
+
+	lex := lexer.New(content, lexer.Options{SkipComments: true, AllowUnterminated: true})
+	for tok, _ := lex.Next(); tok.Kind != lexer.EOF; tok, _ = lex.Next() {
+		if tok.Kind == lexer.Word {
+			words = append(words, tok.Raw)
+			continue
+		}
+
+		current := blocks[len(blocks)-1]
+		switch {
+		case tok.Kind == lexer.BlockStart && len(words) > 0 && words[0] == "if":
+			blocks = append(blocks, block{scope: current.scope, isIf: true})
+		case tok.Kind == lexer.BlockStart:
+			blocks = append(blocks, block{scope: newVariableScope(current.scope)})
+		case tok.Kind == lexer.BlockEnd && len(blocks) > 1:
+			blocks = blocks[:len(blocks)-1]
+		case tok.Kind == lexer.Semicolon && len(words) > 1 && (words[0] == "proxy_pass" || words[0] == "grpc_pass"):
+			passes = append(passes, pass{words[0], strings.Join(words[1:], " "), current.scope})
+		case tok.Kind == lexer.Semicolon && len(words) == 3 && words[0] == "set":
+			name := strings.TrimPrefix(words[1], "$")
+			values := []string{strings.Trim(words[2], `"'`)}
+			// Support simple indirection: set $a $b;
+			if match := singleVariableRegex.FindStringSubmatch(values[0]); match != nil {
+				values = current.scope.lookup(match[1])
+			}
+			if len(values) == 0 {
+				break
+			}
+			if current.isIf {
+				current.scope.values[name] = appendNew(current.scope.values[name], values)
+			} else {
+				current.scope.values[name] = values
+				current.scope.always[name] = true
+			}
+			all[name] = appendNew(all[name], values)
+		}
+		words = nil
+	}
+
+	// nginx runs every `set` of a block before it passes the request on, so the
+	// variables are looked up once all of them are known.
+	result := make(map[string][]string)
+	usedAll := make(map[string]bool)
+	for _, p := range passes {
+		values := []string{p.value}
+		if match := singleVariableRegex.FindStringSubmatch(p.value); match != nil {
+			values = p.scope.lookup(match[1])
+			if key := p.directive + p.value; len(values) == 0 && !usedAll[key] {
+				values = all[match[1]]
+				usedAll[key] = true
+			}
+		}
+		result[p.directive] = append(result[p.directive], values...)
+	}
+	return result
 }
