@@ -57,16 +57,16 @@ var proxyConfigWriteRoutes = map[string]struct{}{
 // withhold Nginx UI's own data files from every service token (including
 // api:write).
 var proxyConfigReadRoutes = map[string]struct{}{
-	"/api/config":               {},
-	"/api/configs":              {},
-	"/api/config_histories":     {},
-	"/api/sites":                {},
-	"/api/sites/:name":          {},
-	"/api/streams":              {},
-	"/api/streams/:name":        {},
-	"/api/snippets":             {},
-	"/api/snippets/:file":       {},
-	"/api/templates/blocks":     {},
+	"/api/config":                {},
+	"/api/configs":               {},
+	"/api/config_histories":      {},
+	"/api/sites":                 {},
+	"/api/sites/:name":           {},
+	"/api/streams":               {},
+	"/api/streams/:name":         {},
+	"/api/snippets":              {},
+	"/api/snippets/:file":        {},
+	"/api/templates/blocks":      {},
 	"/api/templates/block/:name": {},
 }
 

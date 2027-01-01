@@ -48,14 +48,14 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(sitePath), 0o755))
 
 	refused := map[string]string{
-		"direct root of data dir":    "server {\n    root " + dataDir + ";\n}\n",
-		"alias of app.ini":           "server {\n    location /a { alias " + filepath.Join(dataDir, "app.ini") + "; }\n}\n",
-		"alias of database.db":       "server {\n    location /d { alias " + filepath.Join(dataDir, "database.db") + "; }\n}\n",
-		"parent of data dir":         "server {\n    root " + filepath.Dir(dataDir) + ";\n}\n",
-		"filesystem root":            "server {\n    root /;\n}\n",
-		"symlink to data dir":        "server {\n    root " + linkToDataDir + ";\n}\n",
-		"variable in root":           "server {\n    root /var/www/$host;\n}\n",
-		"variable in alias":          "server {\n    location /x { alias /var/www/$1; }\n}\n",
+		"direct root of data dir": "server {\n    root " + dataDir + ";\n}\n",
+		"alias of app.ini":        "server {\n    location /a { alias " + filepath.Join(dataDir, "app.ini") + "; }\n}\n",
+		"alias of database.db":    "server {\n    location /d { alias " + filepath.Join(dataDir, "database.db") + "; }\n}\n",
+		"parent of data dir":      "server {\n    root " + filepath.Dir(dataDir) + ";\n}\n",
+		"filesystem root":         "server {\n    root /;\n}\n",
+		"symlink to data dir":     "server {\n    root " + linkToDataDir + ";\n}\n",
+		"variable in root":        "server {\n    root /var/www/$host;\n}\n",
+		"variable in alias":       "server {\n    location /x { alias /var/www/$1; }\n}\n",
 	}
 
 	for name, content := range refused {
