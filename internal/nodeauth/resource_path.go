@@ -13,7 +13,7 @@ import (
 
 // ProxyServiceTokenQuery marks a signed node request that acts on behalf of a
 // service token, so the receiving node applies its own service-token rules.
-const ProxyServiceTokenQuery = "_nginx_ui_proxy_service_token"
+const ProxyServiceTokenQuery = "__nginx_ui_proxy_service_token"
 
 // resourceNameEscaper escapes the characters that end or change a path
 // segment. Every other character is left to net/url, which encodes it the way

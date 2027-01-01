@@ -27,7 +27,7 @@ func TestReadOnlyConfigReadsWithholdLogs(t *testing.T) {
 
 	listed, err := os.ReadDir(dir)
 	require.NoError(t, err)
-	readable := readableListedFiles("log", listed)
+	readable := readableListedFiles("log", listed, true)
 	assert.Contains(t, readable, filepath.Join(dir, "site.conf"))
 	assert.NotContains(t, readable, filepath.Join(dir, "access.log.1"))
 
