@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -171,8 +172,14 @@ func redactServiceTokenDataFilesProxyResponse(response *http.Response, route str
 	}
 	var redact proxyJSONRedactor
 	switch route {
-	case "/api/config", "/api/sites/:name", "/api/streams/:name", "/api/snippets/:file", "/api/templates/block/:name":
+	case "/api/config", "/api/sites/:name", "/api/streams/:name", snippetProxyRoute:
 		redact = refuseDataFilePayload
+	case templateBlockProxyRoute:
+		redact = onlySnippetTemplates(refuseDataFilePayload)
+	case "/api/snippets":
+		redact = redactJSONListItems(redactJSONDataFileSnippetHeader)
+	case "/api/templates/blocks":
+		redact = redactJSONListItems(onlySnippetTemplates(redactJSONDataFileSnippetHeader))
 	case "/api/config_histories":
 		redact = redactDataFileHistoryPayload
 	default:
@@ -198,14 +205,25 @@ func refuseDataFilePayload(payload map[string]any) error {
 	if path == "" {
 		path, _ = payload["name"].(string)
 	}
-	content, _ := payload["content"].(string)
-	if content == "" {
-		content, _ = payload["config"].(string)
+	for _, field := range []string{"content", "config", "custom"} {
+		if text, ok := payload[field].(string); ok && config.IsInstallationDataFile(path, []byte(text)) {
+			return config.ErrDataFileHiddenFromServiceToken
+		}
 	}
-	if config.IsInstallationDataFile(path, []byte(content)) {
+	if config.IsInstallationDataFile(path, nil) {
+		return config.ErrDataFileHiddenFromServiceToken
+	}
+	if encoded, err := json.Marshal(payload); err == nil && config.IsInstallationDataFile("", encoded) {
 		return config.ErrDataFileHiddenFromServiceToken
 	}
 	return nil
+}
+
+func redactJSONDataFileSnippetHeader(payload map[string]any) error {
+	if refuseDataFilePayload(payload) == nil {
+		return nil
+	}
+	return redactJSONSnippetHeader(payload)
 }
 
 func redactDataFileHistoryPayload(payload map[string]any) error {

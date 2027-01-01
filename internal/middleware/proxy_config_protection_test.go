@@ -160,6 +160,53 @@ func TestProxyFallbackRedactsDataFilesFromOlderChildForWriteToken(t *testing.T) 
 		require.NoError(t, err)
 		assert.JSONEq(t, plain, string(body))
 	})
+
+	t.Run("custom template block with data file content from older child is refused", func(t *testing.T) {
+		proxy := &httputil.ReverseProxy{}
+		configureProxyResponse(proxy, 1, templateBlockProxyRoute, true, false, nil)
+
+		raw := `{"origin":"custom","filename":"notes.conf","name":"notes","custom":"[node]\nSecret = synthetic\n"}`
+		resp := newProxyTestResponse(raw)
+		require.NoError(t, proxy.ModifyResponse(resp))
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		assert.NotContains(t, string(body), "synthetic")
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(body, &payload))
+		assert.EqualValues(t, 40040, payload["code"])
+	})
+
+	t.Run("ordinary custom and built-in template blocks from older child stay readable", func(t *testing.T) {
+		proxy := &httputil.ReverseProxy{}
+		configureProxyResponse(proxy, 1, templateBlockProxyRoute, true, false, nil)
+
+		for _, raw := range []string{
+			`{"origin":"custom","filename":"cors.conf","name":"CORS","custom":"add_header X-Test 1;"}`,
+			`{"origin":"builtin","filename":"proxy.conf","name":"Proxy","custom":"proxy_pass http://127.0.0.1:8080;"}`,
+		} {
+			resp := newProxyTestResponse(raw)
+			require.NoError(t, proxy.ModifyResponse(resp))
+			assert.Equal(t, http.StatusOK, resp.StatusCode)
+			body, err := io.ReadAll(resp.Body)
+			require.NoError(t, err)
+			assert.JSONEq(t, raw, string(body))
+		}
+	})
+
+	t.Run("snippet list from older child redacts data file snippet header", func(t *testing.T) {
+		proxy := &httputil.ReverseProxy{}
+		configureProxyResponse(proxy, 1, "/api/snippets", true, false, nil)
+
+		raw := `{"data":[{"file":"app.ini.conf","name":"Copied config","description":"[node]\nSecret = synthetic\n"},{"file":"cors.conf","name":"CORS","description":"Headers"}]}`
+		resp := newProxyTestResponse(raw)
+		require.NoError(t, proxy.ModifyResponse(resp))
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		assert.NotContains(t, string(body), "synthetic")
+		assert.Contains(t, string(body), "CORS")
+	})
 }
 
 func TestAuthRequiredTagsServiceTokenContextForOutboundSync(t *testing.T) {
