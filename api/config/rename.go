@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
@@ -72,6 +73,13 @@ func Rename(c *gin.Context) {
 	// step-up: neither end may lie in it or hold it.
 	for _, path := range []string{origFullPath, newFullPath} {
 		if err = config.ValidateConfigWritePath(path); err != nil {
+			cosy.ErrHandler(c, err)
+			return
+		}
+	}
+
+	if middleware.ActsForServiceToken(c) {
+		if err = config.ValidateConfigPathDataDirServe(origFullPath); err != nil {
 			cosy.ErrHandler(c, err)
 			return
 		}

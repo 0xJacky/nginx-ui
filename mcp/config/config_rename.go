@@ -91,6 +91,12 @@ func handleNginxConfigRename(ctx context.Context, request mcpgo.CallToolRequest)
 		}
 	}
 
+	if mcp.IsServiceTokenContext(ctx) {
+		if err := config.ValidateConfigPathDataDirServe(origFullPath); err != nil {
+			return nil, err
+		}
+	}
+
 	destinationExists, err := nginx.Exists(newFullPath)
 	if err != nil {
 		return nil, err

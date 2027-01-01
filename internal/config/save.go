@@ -21,6 +21,9 @@ type SaveOptions struct {
 	// an API handler that verified the two-factor step-up may set it; see
 	// middleware.RestrictedDirectiveSaveAllowed.
 	AllowRestrictedDirectives bool
+	// RefuseDataDirServe refuses root and alias statements that can serve
+	// Nginx UI's data directory. Set for service token callers.
+	RefuseDataDirServe bool
 }
 
 func Save(ctx context.Context, absPath string, content string, cfg *model.Config, userNames ...string) (err error) {
@@ -49,7 +52,7 @@ func SaveWithOptions(ctx context.Context, absPath string, content string, cfg *m
 		return cosy.WrapErrorWithParams(ErrPathIsNotUnderTheNginxConfDir, absPath, nginx.GetConfPath())
 	}
 
-	err = ValidateConfigFileWithRestricted(absPath, content, opts.AllowRestrictedDirectives)
+	err = ValidateConfigFileForCaller(absPath, content, opts.AllowRestrictedDirectives, opts.RefuseDataDirServe)
 	if err != nil {
 		return
 	}

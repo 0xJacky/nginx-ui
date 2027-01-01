@@ -294,6 +294,9 @@ func AuthRequired() gin.HandlerFunc {
 				return
 			}
 			defer nodeauth.CloseStagedBody(c.Request)
+			if c.Request.URL.Query().Has(proxyServiceTokenQuery) {
+				c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
+			}
 			c.Next()
 			return
 		}
@@ -353,6 +356,9 @@ func AuthRequiredWS() gin.HandlerFunc {
 				return
 			}
 			defer nodeauth.CloseStagedBody(c.Request)
+			if c.Request.URL.Query().Has(proxyServiceTokenQuery) {
+				c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
+			}
 			c.Next()
 			return
 		}
@@ -371,6 +377,7 @@ func AuthRequiredWS() gin.HandlerFunc {
 			if principal, ok := c.Value(internalmcp.ServiceTokenPrincipalKey).(*internalmcp.ServiceTokenPrincipal); ok {
 				c.Writer = &serviceTokenResponseWriter{ResponseWriter: c.Writer, principal: principal}
 			}
+			c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
 			c.Next()
 			return
 		}

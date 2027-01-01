@@ -1,0 +1,179 @@
+package config
+
+import (
+	"bytes"
+	"encoding/base64"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/0xJacky/Nginx-UI/settings"
+	cosysettings "github.com/uozi-tech/cosy/settings"
+)
+
+const (
+	minMasterCredentialMatchLength = 16
+	maxBackupKeyContentSize        = 256
+)
+
+var (
+	sqliteHeaderPrefix = []byte("SQLite format 3\x00")
+	iniSectionHeaders  = [][]byte{
+		[]byte("[app]"),
+		[]byte("[cluster]"),
+		[]byte("[crypto]"),
+		[]byte("[node]"),
+		[]byte("[server]"),
+	}
+	iniSecretSettingLine = regexp.MustCompile(`(?im)^[ \t]*(?:JwtSecret|NodeSecret|Secret)[ \t]*=[ \t]*\S`)
+	iniSectionLine       = regexp.MustCompile(`(?im)^[ \t]*\[(?:app|cluster|crypto|node|server)\][ \t]*$`)
+)
+
+// IsInstallationDataFile reports whether path or content belongs to Nginx UI's
+// own data files (app.ini and copies of it, the application and inspection
+// databases with their side files, backups and backup key files, the install
+// secret, or the managed SSH host key). Service tokens may not read these
+// files through the configuration API or MCP.
+func IsInstallationDataFile(path string, content []byte) bool {
+	if isInstallationDataFileName(path) {
+		return true
+	}
+	if path != "" {
+		if resolved, err := filepath.EvalSymlinks(path); err == nil && resolved != path {
+			if isInstallationDataFileName(resolved) {
+				return true
+			}
+		}
+		if matchesInstallationDataFileIdentity(path) {
+			return true
+		}
+	}
+	return isInstallationDataContent(content)
+}
+
+func isInstallationDataFileName(path string) bool {
+	if path == "" {
+		return false
+	}
+	base := strings.ToLower(filepath.Base(filepath.Clean(path)))
+	if base == "app.ini" || strings.HasPrefix(base, "app.ini.") {
+		return true
+	}
+	if base == ".install_secret" {
+		return true
+	}
+	if strings.HasSuffix(base, ".zip.key") {
+		return true
+	}
+	if strings.HasSuffix(base, ".zip") &&
+		(strings.HasPrefix(base, "nginx-ui-backup-") || strings.HasPrefix(base, "custom_dir_")) {
+		return true
+	}
+	return false
+}
+
+func installationDataFilePaths() []string {
+	var paths []string
+	add := func(p string) {
+		if strings.TrimSpace(p) != "" {
+			paths = append(paths, filepath.Clean(p))
+		}
+	}
+	addSQLite := func(dbPath string) {
+		if strings.TrimSpace(dbPath) == "" || dbPath == ":memory:" || strings.HasPrefix(dbPath, "file:") {
+			return
+		}
+		clean := filepath.Clean(dbPath)
+		add(clean)
+		for _, suffix := range []string{"-wal", "-shm", "-journal"} {
+			add(clean + suffix)
+		}
+	}
+
+	if cosysettings.ConfPath != "" {
+		add(cosysettings.ConfPath)
+		dataDir := filepath.Dir(cosysettings.ConfPath)
+		addSQLite(filepath.Join(dataDir, settings.DatabaseSettings.GetName()+".db"))
+		add(filepath.Join(dataDir, ".install_secret"))
+		add(filepath.Join(dataDir, "known_hosts"))
+	}
+	addSQLite(settings.InspectSettings.GetDatabasePath())
+	add(settings.DefaultHostPrivateKeyPath)
+	if hostKey := settings.NginxSettings.GetHostPrivateKeyPath(); hostKey != settings.DefaultHostPrivateKeyPath {
+		add(hostKey)
+	}
+	return paths
+}
+
+func matchesInstallationDataFileIdentity(path string) bool {
+	cleanPath := filepath.Clean(path)
+	resolvedPath, _ := filepath.EvalSymlinks(cleanPath)
+	info, statErr := os.Stat(cleanPath)
+
+	for _, target := range installationDataFilePaths() {
+		if strings.EqualFold(cleanPath, target) {
+			return true
+		}
+		if resolvedPath != "" && strings.EqualFold(resolvedPath, target) {
+			return true
+		}
+		if resolvedTarget, err := filepath.EvalSymlinks(target); err == nil {
+			if strings.EqualFold(cleanPath, resolvedTarget) ||
+				(resolvedPath != "" && strings.EqualFold(resolvedPath, resolvedTarget)) {
+				return true
+			}
+		}
+		if statErr == nil {
+			if targetInfo, err := os.Stat(target); err == nil && os.SameFile(info, targetInfo) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func isInstallationDataContent(content []byte) bool {
+	if len(content) == 0 {
+		return false
+	}
+	if bytes.HasPrefix(content, sqliteHeaderPrefix) {
+		return true
+	}
+	if len(content) <= maxBackupKeyContentSize && isBackupKeyContent(content) {
+		return true
+	}
+
+	master, node := settings.InstallationCredentialValues()
+	for _, value := range master {
+		if len(value) >= minMasterCredentialMatchLength && bytes.Contains(content, []byte(value)) {
+			return true
+		}
+	}
+
+	hasINISection := slices.ContainsFunc(iniSectionHeaders, func(header []byte) bool {
+		return bytes.Contains(content, header)
+	})
+	if hasINISection {
+		for _, value := range slices.Concat(master, node) {
+			if len(value) > 0 && bytes.Contains(content, []byte(value)) {
+				return true
+			}
+		}
+		if iniSectionLine.Match(content) && iniSecretSettingLine.Match(content) {
+			return true
+		}
+	}
+	return false
+}
+
+func isBackupKeyContent(content []byte) bool {
+	encodedKey, encodedIV, found := strings.Cut(strings.TrimSpace(string(content)), ":")
+	if !found {
+		return false
+	}
+	key, keyErr := base64.StdEncoding.DecodeString(encodedKey)
+	iv, ivErr := base64.StdEncoding.DecodeString(encodedIV)
+	return keyErr == nil && ivErr == nil && len(key) == 32 && len(iv) == 16
+}

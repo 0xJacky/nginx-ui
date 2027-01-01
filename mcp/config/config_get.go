@@ -46,9 +46,10 @@ func handleNginxConfigGet(ctx context.Context, request mcpgo.CallToolRequest) (*
 
 	// mcp:read follows the same rule as api:read: configuration stays
 	// readable, the secret files and the logs stored next to it do not.
-	if mcp.IsReadOnlyServiceTokenContext(ctx) &&
-		config.IsWithheldFile(absPath, content) {
-		return nil, config.ErrSecretFileHiddenFromReadOnly
+	// All service tokens are also refused Nginx UI's own data files.
+	guard := config.CallerReadGuard(mcp.IsReadOnlyServiceTokenContext(ctx), mcp.IsServiceTokenContext(ctx))
+	if err := guard.Check(absPath, content); err != nil {
+		return nil, err
 	}
 
 	q := query.Config

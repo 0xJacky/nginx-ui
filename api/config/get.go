@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"path/filepath"
 
+	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/middleware"
@@ -42,16 +43,11 @@ func GetConfig(c *gin.Context) {
 
 	// Read-only service tokens may read configuration, certificates and other
 	// data files, but not the secrets stored next to them: private keys,
-	// password files and anything a secret directive references. This also
-	// holds when a controller relays the read, since only this node knows what
-	// its directives reference. api:write tokens and administrators keep full
-	// access.
-	//
-	// A log below the configuration directory is refused as well: its lines
-	// can hold credentials, which the log feed redacts and this route does not.
-	if middleware.WithholdSecretFiles(c) &&
-		config.IsWithheldFile(absPath, content) {
-		c.AbortWithStatusJSON(http.StatusForbidden, config.ErrSecretFileHiddenFromReadOnly)
+	// password files, logs and anything a secret directive references. All
+	// service tokens (including api:write) are also refused Nginx UI's own
+	// data files (such as app.ini copies, databases, and backup keys).
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
+	if api.RespondSecretFileRefusal(c, guard.Check(absPath, content)) {
 		return
 	}
 

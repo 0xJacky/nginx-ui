@@ -56,7 +56,7 @@ func handleNginxConfigAdd(ctx context.Context, request mcpgo.CallToolRequest) (*
 		return nil, err
 	}
 
-	err = config.ValidateConfigFile(path, content)
+	err = config.ValidateConfigFileForCaller(path, content, false, mcp.IsServiceTokenContext(ctx))
 	if err != nil {
 		return nil, err
 	}

@@ -25,6 +25,9 @@ type ListOptions struct {
 	// WithholdSecretFiles keeps the search from matching the content of
 	// files the caller may not read.
 	WithholdSecretFiles bool
+	// WithholdDataFiles keeps the search from matching the content of Nginx UI
+	// data files for any service token.
+	WithholdDataFiles bool
 }
 
 // GetSiteConfigs retrieves and processes site configurations with database integration
@@ -40,6 +43,7 @@ func GetSiteConfigs(ctx context.Context, options *ListOptions, sites []*model.Si
 		IncludeDirs: false, // Filter out directories for site configurations
 
 		WithholdSecretFiles: options.WithholdSecretFiles,
+		WithholdDataFiles:   options.WithholdDataFiles,
 	}
 
 	// Create processor with site-specific logic

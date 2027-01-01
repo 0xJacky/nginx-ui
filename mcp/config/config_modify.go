@@ -64,7 +64,8 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, err
 	}
 
-	err = config.ValidateConfigFile(absPath, content)
+	isServiceToken := mcp.IsServiceTokenContext(ctx)
+	err = config.ValidateConfigFileForCaller(absPath, content, false, isServiceToken)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +102,9 @@ func handleNginxConfigModify(ctx context.Context, request mcpgo.CallToolRequest)
 	cfg.SyncNodeIds = syncNodeIds
 	cfg.SyncOverwrite = syncOverwrite
 
-	err = config.Save(ctx, absPath, content, cfg, "")
+	err = config.SaveWithOptions(ctx, absPath, content, cfg, config.SaveOptions{
+		RefuseDataDirServe: isServiceToken,
+	})
 	if err != nil {
 		return nil, err
 	}

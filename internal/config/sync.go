@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
@@ -94,9 +95,10 @@ func SyncToRemoteServerExcept(ctx context.Context, c *model.Config, userName str
 		return
 	}
 
+	isServiceToken := mcp.IsServiceTokenContext(ctx)
 	for _, node := range enabledSyncNodes(c.Filepath, syncNodeIds) {
 		go func() {
-			err := payload.deploy(node, c, payloadBytes, userName)
+			err := payload.deploy(node, c, payloadBytes, userName, isServiceToken)
 			if err != nil {
 				logger.Error(err)
 				notification.Error("Sync Config Error", err.Error(), nil)
@@ -126,9 +128,10 @@ func SyncRenameOnRemoteServer(ctx context.Context, origPath, newPath string, syn
 		NewFilepath: newPath,
 	}
 
+	isServiceToken := mcp.IsServiceTokenContext(ctx)
 	for _, node := range enabledSyncNodes(origPath, syncNodeIds) {
 		go func() {
-			err := payload.rename(node)
+			err := payload.rename(node, isServiceToken)
 			if err != nil {
 				logger.Error(err)
 				notification.Error("Rename Remote Config Error", err.Error(), nil)
@@ -147,12 +150,16 @@ type SyncNotificationPayload struct {
 	Response   string `json:"response"`
 }
 
-func (p *SyncConfigPayload) deploy(node *model.Node, c *model.Config, payloadBytes []byte, userName string) (err error) {
+func (p *SyncConfigPayload) deploy(node *model.Node, c *model.Config, payloadBytes []byte, userName string, isServiceToken bool) (err error) {
 	client, err := nodeauth.NewHTTPClient(node, 0)
 	if err != nil {
 		return
 	}
-	url, err := node.GetUrl("/api/configs")
+	target := "/api/configs"
+	if isServiceToken {
+		target += "?" + nodeauth.ProxyServiceTokenQuery + "=1"
+	}
+	url, err := node.GetUrl(target)
 	if err != nil {
 		return
 	}
@@ -218,7 +225,7 @@ type SyncRenameNotificationPayload struct {
 	Response   string `json:"response"`
 }
 
-func (p *RenameConfigPayload) rename(node *model.Node) (err error) {
+func (p *RenameConfigPayload) rename(node *model.Node, isServiceToken bool) (err error) {
 	// handle rename
 	if p.NewFilepath == "" || p.Filepath == p.NewFilepath {
 		return
@@ -237,7 +244,11 @@ func (p *RenameConfigPayload) rename(node *model.Node) (err error) {
 	if err != nil {
 		return
 	}
-	url, err := node.GetUrl("/api/config_rename")
+	target := "/api/config_rename"
+	if isServiceToken {
+		target += "?" + nodeauth.ProxyServiceTokenQuery + "=1"
+	}
+	url, err := node.GetUrl(target)
 	if err != nil {
 		return
 	}

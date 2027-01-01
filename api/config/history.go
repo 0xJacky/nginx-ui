@@ -24,10 +24,12 @@ func GetConfigHistory(c *gin.Context) {
 	}
 
 	// History keeps earlier revisions of every file saved through the editor,
-	// including secret files, so read-only service tokens get the same
-	// redaction as a direct file read, also when a controller relays it.
+	// including secret files and Nginx UI data files, so service tokens get
+	// the same redaction as a direct file read, also when a controller relays it.
 	if middleware.WithholdSecretFiles(c) {
 		core.SetTransformer(config.SecretBackupRedactor(config.SecretFileReferences()))
+	} else if middleware.WithholdDataFiles(c) {
+		core.SetTransformer(config.DataFileBackupRedactor())
 	}
 
 	// Revisions are listed by when they were saved.

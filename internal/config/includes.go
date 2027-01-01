@@ -285,6 +285,7 @@ var pathRejections = []error{
 	ErrConfigIncludePathNotTrusted,
 	ErrConfigModulePathNotTrusted,
 	ErrConfigContainerSocketNotAllowed,
+	ErrConfigDataDirServeNotAllowed,
 }
 
 // includedRejection returns the error that reports got for an included file,

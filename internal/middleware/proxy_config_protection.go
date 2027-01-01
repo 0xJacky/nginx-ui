@@ -1,0 +1,228 @@
+package middleware
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/0xJacky/Nginx-UI/internal/config"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
+	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
+	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
+	"github.com/gin-gonic/gin"
+	"github.com/uozi-tech/cosy/logger"
+)
+
+// configDataDirProtectedHeader confirms that a child node checks service-token
+// configuration writes and activations against its own Nginx UI data directory.
+const configDataDirProtectedHeader = "Config-Data-Dir-Protected"
+
+// dataFilesWithheldHeader confirms that a child node withheld its own Nginx UI
+// data files from a relayed service-token read.
+const dataFilesWithheldHeader = "Data-Files-Withheld"
+
+// configCapabilityPath is a read-only route that changes nothing and answers
+// with configDataDirProtectedHeader when the node supports proxyServiceTokenQuery
+// for configuration writes.
+const configCapabilityPath = "/api/config_base_path"
+
+// proxyConfigWriteRoutes lists every relayed route through which a service
+// token can write or activate Nginx configuration on a child node.
+var proxyConfigWriteRoutes = map[string]struct{}{
+	http.MethodPost + " /api/configs":                 {},
+	http.MethodPost + " /api/config":                  {},
+	http.MethodPost + " /api/config_rename":           {},
+	http.MethodPost + " /api/config_sync_batch":       {},
+	http.MethodPost + " /api/config_sync_directory":   {},
+	http.MethodPost + " /api/sites/:name":             {},
+	http.MethodPost + " /api/sites/:name/enable":      {},
+	http.MethodPost + " /api/sites/batch/enable":      {},
+	http.MethodPost + " /api/sites/:name/rename":      {},
+	http.MethodPost + " /api/sites/:name/duplicate":   {},
+	http.MethodPost + " /api/sites/:name/maintenance": {},
+	http.MethodPost + " /api/sites/batch/maintenance": {},
+	http.MethodPost + " /api/streams/:name":           {},
+	http.MethodPost + " /api/streams/:name/enable":    {},
+	http.MethodPost + " /api/streams/:name/rename":    {},
+	http.MethodPost + " /api/streams/:name/duplicate": {},
+	http.MethodPost + " /api/snippets":                {},
+	http.MethodPost + " /api/snippets/:file":          {},
+	http.MethodPost + " /api/snippet_sync":            {},
+}
+
+// proxyConfigReadRoutes lists the relayed configuration read routes that must
+// withhold Nginx UI's own data files from every service token (including
+// api:write).
+var proxyConfigReadRoutes = map[string]struct{}{
+	"/api/config":               {},
+	"/api/configs":              {},
+	"/api/config_histories":     {},
+	"/api/sites":                {},
+	"/api/sites/:name":          {},
+	"/api/streams":              {},
+	"/api/streams/:name":        {},
+	"/api/snippets":             {},
+	"/api/snippets/:file":       {},
+	"/api/templates/blocks":     {},
+	"/api/templates/block/:name": {},
+}
+
+// ConfirmDataDirProtected marks a capability-probe response when the request
+// carries the relayed service-token marker.
+func ConfirmDataDirProtected(c *gin.Context) {
+	if actsForServiceToken(c) {
+		c.Header(configDataDirProtectedHeader, "?1")
+	}
+}
+
+// WithholdDataFiles reports whether a configuration read must withhold Nginx UI
+// data files from its caller: any service token calling this node, or a
+// controller relaying the request of one. In the relayed case it also confirms
+// to the controller that this node applied the rule.
+func WithholdDataFiles(c *gin.Context) bool {
+	if internalmcp.IsServiceTokenRequest(c) {
+		return true
+	}
+	if _, isNode := c.Get(nodeauth.GinPrincipalKey); !isNode ||
+		!c.Request.URL.Query().Has(proxyServiceTokenQuery) {
+		return false
+	}
+	c.Header(dataFilesWithheldHeader, "?1")
+	return true
+}
+
+func isProxyConfigReadRoute(route string) bool {
+	_, ok := proxyConfigReadRoutes[route]
+	return ok
+}
+
+func isProxyDataFileResponseRoute(route string) bool {
+	switch route {
+	case "/api/config", "/api/config_histories", "/api/sites/:name", "/api/streams/:name", "/api/snippets/:file", "/api/templates/block/:name":
+		return true
+	default:
+		return false
+	}
+}
+
+func takeDataFilesWithheld(response *http.Response) bool {
+	values := response.Header.Values(dataFilesWithheldHeader)
+	response.Header.Del(dataFilesWithheldHeader)
+	return len(values) == 1 && strings.Trim(values[0], " \t") == "?1"
+}
+
+func relayChildDataFileRefusal(response *http.Response, route string, upstreamStatus int, childWithheld bool) {
+	if !isProxyConfigReadRoute(route) || !childWithheld || upstreamStatus != http.StatusForbidden {
+		return
+	}
+	response.StatusCode = http.StatusForbidden
+	response.Status = strconv.Itoa(http.StatusForbidden) + " " + http.StatusText(http.StatusForbidden)
+	response.Header.Del(proxyUpstreamStatusHeader)
+}
+
+func refuseConfigWriteRelay(c *gin.Context, node *model.Node) bool {
+	protects, err := nodeProtectsConfigDataDir(c.Request.Context(), node)
+	if err != nil {
+		logger.Error(err)
+		c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"message": err.Error()})
+		return true
+	}
+	if !protects {
+		logger.GetLogger().Warnw("Refusing to relay a configuration write of a service token to an older node",
+			"node_id", node.ID, "method", c.Request.Method, "route", proxyRoute(c.FullPath()))
+		c.AbortWithStatusJSON(http.StatusForbidden, ErrProxyNodeCannotProtectDataDir)
+		return true
+	}
+	return false
+}
+
+func nodeProtectsConfigDataDir(ctx context.Context, node *model.Node) (bool, error) {
+	client, err := nodeauth.NewHTTPClient(node, 15*time.Second)
+	if err != nil {
+		return false, err
+	}
+	target, err := node.GetUrl(configCapabilityPath)
+	if err != nil {
+		return false, err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return false, err
+	}
+	setProxyServiceToken(request, true)
+	response, err := client.Do(request)
+	if err != nil {
+		return false, err
+	}
+	defer response.Body.Close()
+	values := response.Header.Values(configDataDirProtectedHeader)
+	return response.StatusCode == http.StatusOK && len(values) == 1 && strings.Trim(values[0], " \t") == "?1", nil
+}
+
+// redactServiceTokenDataFilesProxyResponse is the fallback redaction for a
+// child node that predates Data-Files-Withheld when an api:write service token
+// reads configuration or history through the proxy.
+func redactServiceTokenDataFilesProxyResponse(response *http.Response, route string) error {
+	if !isProxyConfigReadRoute(route) {
+		return nil
+	}
+	var redact proxyJSONRedactor
+	switch route {
+	case "/api/config", "/api/sites/:name", "/api/streams/:name", "/api/snippets/:file", "/api/templates/block/:name":
+		redact = refuseDataFilePayload
+	case "/api/config_histories":
+		redact = redactDataFileHistoryPayload
+	default:
+		return nil
+	}
+	return rewriteProxyJSONResponse(response, route, redact)
+}
+
+func refuseDataFilePayload(payload map[string]any) error {
+	path, _ := payload["file_path"].(string)
+	if path == "" {
+		path, _ = payload["filepath"].(string)
+	}
+	if path == "" {
+		path, _ = payload["path"].(string)
+	}
+	if path == "" {
+		path, _ = payload["file"].(string)
+	}
+	if path == "" {
+		path, _ = payload["filename"].(string)
+	}
+	if path == "" {
+		path, _ = payload["name"].(string)
+	}
+	content, _ := payload["content"].(string)
+	if content == "" {
+		content, _ = payload["config"].(string)
+	}
+	if config.IsInstallationDataFile(path, []byte(content)) {
+		return config.ErrDataFileHiddenFromServiceToken
+	}
+	return nil
+}
+
+func redactDataFileHistoryPayload(payload map[string]any) error {
+	data, ok := payload["data"].([]any)
+	if !ok {
+		return nil
+	}
+	for _, item := range data {
+		record, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		path, _ := record["filepath"].(string)
+		content, _ := record["content"].(string)
+		if config.IsInstallationDataFile(path, []byte(content)) {
+			record["content"] = settings.RedactedSensitiveValue
+		}
+	}
+	return nil
+}

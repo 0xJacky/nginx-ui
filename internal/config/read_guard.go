@@ -20,8 +20,23 @@ func (guard ReadGuard) Check(path string, content []byte) error {
 // GET /api/config applies. The references are scanned once, when the guard
 // checks its first file, and the guard belongs to one request.
 func SecretFileGuard(withhold bool) ReadGuard {
-	if !withhold {
+	return CallerReadGuard(withhold, false)
+}
+
+// CallerReadGuard returns the guard for a caller that may not read secret
+// files (read-only service tokens) or Nginx UI data files (any service token).
+// When neither applies, it returns nil.
+func CallerReadGuard(withholdAllSecrets, withholdDataFiles bool) ReadGuard {
+	if !withholdAllSecrets && !withholdDataFiles {
 		return nil
+	}
+	if !withholdAllSecrets {
+		return func(path string, content []byte) error {
+			if IsInstallationDataFile(path, content) {
+				return ErrDataFileHiddenFromServiceToken
+			}
+			return nil
+		}
 	}
 	var references *SecretReferences
 	var isLog LogFileMatcher

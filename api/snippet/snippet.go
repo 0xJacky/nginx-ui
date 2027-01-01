@@ -31,7 +31,7 @@ type snippetPayload struct {
 // GetSnippets lists the snippets. The header of a snippet is part of the
 // file, so a caller that may not read the file gets none of its details.
 func GetSnippets(c *gin.Context) {
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 	snippets, err := snippet.List(guard)
 	if err != nil {
 		cosy.ErrHandler(c, err)
@@ -51,7 +51,7 @@ func GetSnippets(c *gin.Context) {
 // GetSnippet returns one snippet with its body. It follows the secret file
 // rule of GET /api/config.
 func GetSnippet(c *gin.Context) {
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 	s, err := snippet.Get(c.Param("file"), guard)
 	if api.RespondSecretFileRefusal(c, err) {
 		return
@@ -113,13 +113,14 @@ func save(c *gin.Context, file string, json snippetPayload, create bool) {
 
 func saveSnippet(c *gin.Context, file string, json snippetPayload, create bool) (snippet.Snippet, error) {
 	return snippet.Save(c.Request.Context(), snippet.SaveParams{
-		File:        file,
-		Names:       json.NameI18n,
-		Description: json.Description,
-		Author:      json.Author,
-		Variables:   json.Variables,
-		Content:     json.Content,
-		Create:      create,
+		File:               file,
+		Names:              json.NameI18n,
+		Description:        json.Description,
+		Author:             json.Author,
+		Variables:          json.Variables,
+		Content:            json.Content,
+		Create:             create,
+		RefuseDataDirServe: middleware.ActsForServiceToken(c),
 	}, api.ActorName(c))
 }
 

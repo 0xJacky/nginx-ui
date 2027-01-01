@@ -166,7 +166,7 @@ func syncRename(ctx context.Context, oldName, newName string) {
 			}()
 			defer wg.Done()
 
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", oldName, "rename", map[string]string{
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", oldName, "rename", map[string]string{
 				"new_name": newName,
 			})
 			if err != nil {

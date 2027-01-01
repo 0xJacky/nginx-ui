@@ -50,6 +50,12 @@ func handleNginxConfigEnable(ctx context.Context, request mcpgo.CallToolRequest)
 		return nil, fmt.Errorf("source configuration file not found at %s: %w", srcPath, err)
 	}
 
+	if mcp.IsServiceTokenContext(ctx) {
+		if err := config.ValidateConfigPathDataDirServe(srcPath); err != nil {
+			return nil, err
+		}
+	}
+
 	// The link is created directly in sites-enabled under the source's name.
 	// Only its directory has to lie in sites-enabled: an entry already there
 	// is a symlink into sites-available.

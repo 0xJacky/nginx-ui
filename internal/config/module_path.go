@@ -14,7 +14,9 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 )
 
 var (
@@ -210,6 +212,10 @@ type nginxPathPolicy struct {
 	// directories, and its pid and lock files. See loadWriteAllowlist.
 	writeAllowedDirs  []string
 	writeAllowedFiles []string
+	// dataDirs are the directories holding Nginx UI's own data files (app.ini,
+	// database.db, inspect.db). Service tokens may not save root or alias
+	// directives that serve them or an ancestor of them.
+	dataDirs []string
 }
 
 // targetPathResolution is one path as the target resolved it.
@@ -253,13 +259,15 @@ func (policy *nginxPathPolicy) load() {
 	}
 	policy.loadIncludeRoots()
 	policy.loadWriteAllowlist()
+	policy.loadDataDirs()
 }
 
-// remoteRootCandidates are the directories that protected and includeRoots
-// are built from, for resolving them on the target.
+// remoteRootCandidates are the directories that protected, includeRoots and
+// dataDirs are built from, for resolving them on the target.
 func (policy *nginxPathPolicy) remoteRootCandidates() []string {
 	dirs := append(policy.conventionalDirs(), nginx.GetConfPath(), includeBasePath())
 	dirs = append(dirs, trustedIncludeDirs...)
+	dirs = append(dirs, policy.dataDirCandidates()...)
 	allowedDirs, allowedFiles := policy.writeAllowlistCandidates()
 	return append(append(dirs, allowedDirs...), allowedFiles...)
 }
@@ -306,6 +314,10 @@ func (policy *nginxPathPolicy) prefetchStatements(path string, content []byte, i
 		case directive == "include":
 			if argument, ok := parseIncludeArgument(statement[1]); ok && len(statement) == 2 {
 				paths = append(paths, argument.literalDir)
+			}
+		case directive == "root" || directive == "alias":
+			if !strings.Contains(statement[1], "$") {
+				paths = append(paths, policy.fullName(statement[1]))
 			}
 		default:
 			for _, name := range nginxWritePathArguments(statement) {
@@ -396,6 +408,81 @@ func (policy *nginxPathPolicy) loadIncludeRoots() {
 	}
 
 	policy.writeProtected = append(slices.Clone(policy.protected), policy.includeRoots...)
+}
+
+// loadDataDirs collects the directories holding Nginx UI's own data files,
+// both as written and with symlinks resolved.
+func (policy *nginxPathPolicy) loadDataDirs() {
+	for _, dir := range policy.dataDirCandidates() {
+		if dir == "" || !filepath.IsAbs(dir) {
+			continue
+		}
+		clean := filepath.Clean(dir)
+		if !slices.Contains(policy.dataDirs, clean) {
+			policy.dataDirs = append(policy.dataDirs, clean)
+		}
+		if resolved, ok := policy.resolveTarget(clean, true); ok && !slices.Contains(policy.dataDirs, resolved) {
+			policy.dataDirs = append(policy.dataDirs, resolved)
+		}
+	}
+}
+
+func (policy *nginxPathPolicy) dataDirCandidates() []string {
+	var dirs []string
+	addDir := func(path string) {
+		if path == "" || !filepath.IsAbs(path) {
+			return
+		}
+		dir := filepath.Clean(filepath.Dir(path))
+		if !slices.Contains(dirs, dir) {
+			dirs = append(dirs, dir)
+		}
+		if resolved, err := filepath.EvalSymlinks(path); err == nil {
+			resolvedDir := filepath.Clean(filepath.Dir(resolved))
+			if !slices.Contains(dirs, resolvedDir) {
+				dirs = append(dirs, resolvedDir)
+			}
+		} else if resolvedDir, err := filepath.EvalSymlinks(dir); err == nil {
+			resolvedDir = filepath.Clean(resolvedDir)
+			if !slices.Contains(dirs, resolvedDir) {
+				dirs = append(dirs, resolvedDir)
+			}
+		}
+	}
+	if cosysettings.ConfPath != "" {
+		addDir(cosysettings.ConfPath)
+	}
+	if inspectDB := settings.InspectSettings.GetDatabasePath(); inspectDB != "" && !strings.HasPrefix(inspectDB, "file:") && inspectDB != ":memory:" {
+		addDir(inspectDB)
+	}
+	return dirs
+}
+
+// servesDataDir reports whether a root or alias argument can make Nginx serve
+// Nginx UI's data directory, a file inside it, an ancestor of it, or a symlink
+// leading to it. Variables in root/alias are refused for service tokens
+// because request or set variables can traverse out of any literal prefix.
+func (policy *nginxPathPolicy) servesDataDir(name string) bool {
+	policy.load()
+	if len(policy.dataDirs) == 0 {
+		return false
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return false
+	}
+	if strings.Contains(name, "$") {
+		return true
+	}
+	candidate := policy.fullName(name)
+	if !filepath.IsAbs(candidate) {
+		return true
+	}
+	if isWrittenProcessRelativePath(candidate) {
+		return true
+	}
+	policy.prefetch(candidate)
+	return policy.reachesDirs(candidate, policy.dataDirs, true)
 }
 
 func (policy *nginxPathPolicy) loadLocal(modulesDir string) {

@@ -11,6 +11,7 @@ type MutateOption func(*mutateOptions)
 
 type mutateOptions struct {
 	allowRestrictedDirectives bool
+	refuseDataDirServe        bool
 	source                    *derivedSource
 	ownEdit                   bool
 	keepSyncNodes             bool
@@ -46,6 +47,21 @@ func OwnEdit() MutateOption {
 
 // validate checks the content of a stream before it is written to path.
 func (o mutateOptions) validate(path, content string) error {
+	if o.refuseDataDirServe {
+		if o.source != nil {
+			if err := config.ValidateDerivedConfigFile(path, []byte(content), o.source.path, o.source.content); err != nil {
+				return err
+			}
+			return config.ValidateConfigDataDirServe(path, []byte(content))
+		}
+		if o.ownEdit {
+			if err := inherit.ValidateEdit(path, "stream", content); err != nil {
+				return err
+			}
+			return config.ValidateConfigDataDirServe(path, []byte(content))
+		}
+		return config.ValidateConfigFileForServiceToken(path, content)
+	}
 	if o.source != nil && !o.allowRestrictedDirectives {
 		return config.ValidateDerivedConfigFile(path, []byte(content), o.source.path, o.source.content)
 	}
@@ -53,6 +69,14 @@ func (o mutateOptions) validate(path, content string) error {
 		return inherit.ValidateEdit(path, "stream", content)
 	}
 	return config.ValidateConfigFileWithRestricted(path, content, o.allowRestrictedDirectives)
+}
+
+// RefuseDataDirServe refuses root and alias statements that can serve Nginx
+// UI's data directory. Set for service token callers.
+func RefuseDataDirServe(refuse bool) MutateOption {
+	return func(o *mutateOptions) {
+		o.refuseDataDirServe = refuse
+	}
 }
 
 // AllowRestrictedDirectives keeps the restricted js_*, perl* and load_module

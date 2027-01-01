@@ -24,6 +24,7 @@ func GetSiteList(c *gin.Context) {
 		// The search matches file content, which read-only service tokens
 		// may not read for secret files.
 		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
+		WithholdDataFiles:   middleware.WithholdDataFiles(c),
 	}
 
 	// Get sites from database

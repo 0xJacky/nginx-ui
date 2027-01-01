@@ -25,4 +25,7 @@ var (
 	// The remote node predates the exchange that lets it leave its credentials
 	// out of the backups of a task that a service token creates or changes.
 	ErrProxyNodeCannotWithholdBackupCredentials = e.New(40308, "service tokens can create or change backup tasks on this remote node only after the node is upgraded")
+	// The remote node predates the check that prevents service tokens from
+	// configuring Nginx to serve the Nginx UI data directory.
+	ErrProxyNodeCannotProtectDataDir = e.New(40309, "service tokens can change or activate configuration on this remote node only after the node is upgraded")
 )

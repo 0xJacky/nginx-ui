@@ -88,4 +88,10 @@ var (
 	// which traffic inspection copied a restricted log of nginx.conf, when it
 	// is not certain that nginx.conf still has that log.
 	ErrCopiedLogNotAllowed = e.New(40038, "Traffic Inspection copied the log {0} from nginx.conf into this file, and Nginx UI cannot confirm that nginx.conf still uses it. Turn Traffic Inspection off for this site or stream, then try again")
+	// ErrConfigDataDirServeNotAllowed refuses a root or alias directive saved
+	// by a service token that can serve the Nginx UI data directory.
+	ErrConfigDataDirServeNotAllowed = e.New(40039, "nginx directive {0} cannot serve the Nginx UI data directory: {1}")
+	// ErrDataFileHiddenFromServiceToken refuses a service token read of a
+	// file that belongs to Nginx UI's own data or holds its credentials.
+	ErrDataFileHiddenFromServiceToken = e.New(40040, "Nginx UI data files are hidden from service tokens")
 )

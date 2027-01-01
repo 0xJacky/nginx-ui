@@ -80,6 +80,7 @@ func GetConfigs(c *gin.Context) {
 		// may not read for secret files, also when a controller relays the
 		// list: only this node knows what its directives reference.
 		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
+		WithholdDataFiles:   middleware.WithholdDataFiles(c),
 	}
 
 	// Get config files from directory and create entities

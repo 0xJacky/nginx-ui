@@ -169,6 +169,9 @@ func authorizeMCPToolRequest() gin.HandlerFunc {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "MCP token scope is insufficient"})
 				return
 			}
+			// Record service-token callers on the request context so tool
+			// handlers can apply service-token-only restrictions.
+			c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
 			// mcp:read is a read-only role that must not receive stored secrets.
 			// Tool handlers only see the request context, so record it there.
 			if !principal.HasScope(model.MCPTokenScopeWrite) {

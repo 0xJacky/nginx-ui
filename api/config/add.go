@@ -7,6 +7,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -49,7 +50,7 @@ func AddConfig(c *gin.Context) {
 	}
 
 	allowRestricted := api.AllowRestrictedDirectives(c, json.AllowRestrictedDirectives)
-	if err = config.ValidateConfigFileWithRestricted(path, content, allowRestricted); err != nil {
+	if err = config.ValidateConfigFileForCaller(path, content, allowRestricted, middleware.ActsForServiceToken(c)); err != nil {
 		api.ConfigSaveError(c, path, content, err)
 		return
 	}
