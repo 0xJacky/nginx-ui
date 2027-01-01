@@ -8,11 +8,11 @@ import type { WorkspaceNode } from './state'
 
 export const WORKSPACE_MESSAGE_SOURCE = 'nginx-ui-workspace'
 
-export type PaneMessage
-  = | { type: 'focus' }
-    | { type: 'ready' }
-    | { type: 'node-changed', node: WorkspaceNode }
-    | { type: 'route-changed', path: string, title: string }
+export type PaneMessage =
+  | { type: 'focus' }
+  | { type: 'ready' }
+  | { type: 'node-changed', node: WorkspaceNode }
+  | { type: 'route-changed', path: string, title: string }
 
 export interface PaneEnvelope {
   source: typeof WORKSPACE_MESSAGE_SOURCE
@@ -61,8 +61,8 @@ export function createEnvelope(tabId: number, message: PaneMessage): PaneEnvelop
 /** Messages the workspace shell posts to one of its panes. */
 export const WORKSPACE_SHELL_SOURCE = 'nginx-ui-workspace-shell'
 
-export type ShellMessage
-  = | { type: 'focus-state', focused: boolean }
+export type ShellMessage =
+  | { type: 'focus-state', focused: boolean }
 
 export interface ShellEnvelope {
   source: typeof WORKSPACE_SHELL_SOURCE

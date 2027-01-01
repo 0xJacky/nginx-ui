@@ -89,9 +89,9 @@ function onDrill(dimension: InspectDimension, value: string) {
 }
 
 /** What a click on a summary card does: narrow the filter or open a list. */
-type TileAction
-  = | { field: 'status', value: string }
-    | { path: string, query?: LocationQueryRaw }
+type TileAction =
+  | { field: 'status', value: string }
+  | { path: string, query?: LocationQueryRaw }
 
 interface Tile {
   key: string

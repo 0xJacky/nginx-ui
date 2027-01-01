@@ -9,14 +9,14 @@
  * to watch the connection itself and bring it back while subscribers remain.
  */
 
-export type ConnectionRecovery
+export type ConnectionRecovery =
   // The connection is healthy, or nobody is watching it.
-  = | 'none'
+  | 'none'
   // There is no live socket: open one.
-    | 'connect'
+  | 'connect'
   // The socket still reads as open but has gone quiet: tear it down and
   // reconnect. Half-open TCP connections never surface as a close event.
-    | 'reopen'
+  | 'reopen'
 
 export interface ConnectionHealthInput {
   /** Whether any consumer still needs the data. */

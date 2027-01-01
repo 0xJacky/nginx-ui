@@ -36,8 +36,7 @@ const allFailingAreFixable = computed(() => {
 const actionLabel = computed(() =>
   allFailingAreFixable.value
     ? $gettext('Fix')
-    : $gettext('Check'),
-)
+    : $gettext('Check'))
 
 onMounted(() => {
   selfCheckStore.check()

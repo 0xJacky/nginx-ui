@@ -42,8 +42,7 @@ const filteredSessions = computed(() => {
     return sortedSessions.value
   }
   return sortedSessions.value.filter(session =>
-    session.title.toLowerCase().includes(searchText.value.toLowerCase()),
-  )
+    session.title.toLowerCase().includes(searchText.value.toLowerCase()))
 })
 
 async function createNewSession() {

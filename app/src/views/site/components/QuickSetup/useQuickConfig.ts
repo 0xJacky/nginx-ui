@@ -54,8 +54,7 @@ export function useQuickConfig() {
     state.domains
       .split(/[\s,]+/)
       .map(domain => domain.trim())
-      .filter(Boolean),
-  )
+      .filter(Boolean))
 
   const quickDerivedName = computed(() => quickDomainsList.value[0]?.replace(/^\*\./, '') ?? '')
 

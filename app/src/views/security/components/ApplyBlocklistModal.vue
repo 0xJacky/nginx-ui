@@ -80,21 +80,17 @@ const filteredSites = computed(() => {
     return sites.value
   return sites.value.filter(item =>
     item.name.toLowerCase().includes(query)
-    || item.description?.toLowerCase().includes(query),
-  )
+    || item.description?.toLowerCase().includes(query))
 })
 
 const pendingAdd = computed(() =>
-  selectedNames.value.filter(name => !initialNames.value.has(name)),
-)
+  selectedNames.value.filter(name => !initialNames.value.has(name)))
 
 const pendingRemove = computed(() =>
-  [...initialNames.value].filter(name => !selectedNames.value.includes(name)),
-)
+  [...initialNames.value].filter(name => !selectedNames.value.includes(name)))
 
 const hasChanges = computed(() =>
-  pendingAdd.value.length > 0 || pendingRemove.value.length > 0,
-)
+  pendingAdd.value.length > 0 || pendingRemove.value.length > 0)
 
 function toggleSite(name: string, checked: boolean) {
   if (checked) {

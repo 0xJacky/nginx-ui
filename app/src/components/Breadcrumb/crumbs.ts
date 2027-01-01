@@ -1,8 +1,8 @@
 import type { Bread } from './types'
 
-export type CrumbEntry
-  = | { type: 'item', bread: Bread }
-    | { type: 'collapsed', breads: Bread[] }
+export type CrumbEntry =
+  | { type: 'item', bread: Bread }
+  | { type: 'collapsed', breads: Bread[] }
 
 /** The header already has a home link, so a Home crumb only repeats it. */
 export function withoutHome(breads: Bread[]): Bread[] {

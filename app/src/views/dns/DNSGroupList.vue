@@ -116,8 +116,7 @@ function saveGroup() {
 
   const hasDuplicateName = groupStore.groups.some(group =>
     group.id !== editingGroupId.value
-    && group.name.trim().toLowerCase() === name.toLowerCase(),
-  )
+    && group.name.trim().toLowerCase() === name.toLowerCase())
   if (hasDuplicateName) {
     message.warning($gettext('A group with this name already exists'))
     return

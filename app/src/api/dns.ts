@@ -40,11 +40,11 @@ export interface DDNSRecordTarget {
   type: string
 }
 
-export type DDNSIPVersion
-  = | 'ipv4'
-    | 'ipv6'
-    | 'ipv4_ipv6'
-    | 'ipv6_ipv4'
+export type DDNSIPVersion =
+  | 'ipv4'
+  | 'ipv6'
+  | 'ipv4_ipv6'
+  | 'ipv6_ipv4'
 
 export interface DDNSConfig {
   enabled: boolean

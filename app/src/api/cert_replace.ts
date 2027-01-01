@@ -4,18 +4,18 @@ import { http } from '@uozi-admin/request'
 export type ReplacePairState = 'ready' | 'current' | 'blocked'
 
 /** Why a certificate, or every certificate of a file, cannot be replaced. */
-export type ReplaceReason
-  = | 'include'
-    | 'variable'
-    | 'not_a_file'
-    | 'missing_key'
-    | 'outside_server'
-    | 'key_algorithm'
-    | 'unknown_key'
-    | 'maintenance'
-    | 'ingress'
-    | 'enabled_copy'
-    | 'unreadable'
+export type ReplaceReason =
+  | 'include'
+  | 'variable'
+  | 'not_a_file'
+  | 'missing_key'
+  | 'outside_server'
+  | 'key_algorithm'
+  | 'unknown_key'
+  | 'maintenance'
+  | 'ingress'
+  | 'enabled_copy'
+  | 'unreadable'
 
 export interface ReplaceCertificate {
   id: number

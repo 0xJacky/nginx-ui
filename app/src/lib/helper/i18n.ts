@@ -103,8 +103,7 @@ export function normalizeLanguageCode(locale?: string | null): string {
   // Last resort: accept a supported catalog that shares the base language,
   // such as a direct fr_FR lookup for the tag fr-FR.
   return SUPPORTED_LANGUAGES.find(code =>
-    code.toLowerCase() === base || code.toLowerCase().startsWith(`${base}_`),
-  ) ?? ''
+    code.toLowerCase() === base || code.toLowerCase().startsWith(`${base}_`)) ?? ''
 }
 
 /**
