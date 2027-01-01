@@ -2,14 +2,14 @@ import type { CertificateUsage } from '@/api/cert'
 import { http } from '@uozi-admin/request'
 
 /** Advisories the backend knows about. Stored in ignores, so they are stable. */
-export type CertAdvisoryRuleId
-  = | 'must_staple_unsupported'
-    | 'ca_discontinued'
-    | 'auto_renewal_disabled'
-    | 'client_auth_eku_removed'
-    | 'validation_unavailable'
-    | 'renewal_interval_too_long'
-    | 'renew_after_issuance_too_short'
+export type CertAdvisoryRuleId =
+  | 'must_staple_unsupported'
+  | 'ca_discontinued'
+  | 'auto_renewal_disabled'
+  | 'client_auth_eku_removed'
+  | 'validation_unavailable'
+  | 'renewal_interval_too_long'
+  | 'renew_after_issuance_too_short'
 
 /** Rule id of an ignore that covers every advisory of one certificate. */
 export const CERT_ADVISORY_RULE_ALL = '*'

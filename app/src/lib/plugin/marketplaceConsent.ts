@@ -41,9 +41,9 @@ export function mayLoadMarketplace(status?: ConsentFlags): boolean {
  *   allowed, which declines them right away. Otherwise it is read-only and
  *   the requests are allowed in the disclosure, after reading it.
  */
-export type MarketplaceSwitchState
-  = | { mode: 'setting' }
-    | { mode: 'answer', checked: boolean, editable: boolean }
+export type MarketplaceSwitchState =
+  | { mode: 'setting' }
+  | { mode: 'answer', checked: boolean, editable: boolean }
 
 export function marketplaceSwitchState(status?: ConsentFlags): MarketplaceSwitchState {
   const view = marketplaceConsentView(status)

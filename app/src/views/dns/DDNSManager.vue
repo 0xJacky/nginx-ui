@@ -97,8 +97,7 @@ function isRecordAllowedByIPVersion(recordType: string, ipVersion: DDNSIPVersion
 
 const isDualStackMode = computed(() =>
   ddnsForm.value.ip_version === 'ipv4_ipv6'
-  || ddnsForm.value.ip_version === 'ipv6_ipv4',
-)
+  || ddnsForm.value.ip_version === 'ipv6_ipv4')
 
 // A/AAAA records that share a name with a selected record but are not selected
 // themselves. DDNS never changes them, whatever the IP version or cleanup mode.

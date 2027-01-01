@@ -27,8 +27,7 @@ function table(rows: string[][], gap = 2): string[] {
   return rows.map(r =>
     r.map((cell, i) => (i === r.length - 1
       ? cell
-      : (cell ?? '').padEnd(widths[i] + gap))).join(''),
-  )
+      : (cell ?? '').padEnd(widths[i] + gap))).join(''))
 }
 
 const COMMANDS: Record<string, DemoCommand> = {

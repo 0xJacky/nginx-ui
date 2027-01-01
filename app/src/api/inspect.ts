@@ -65,9 +65,9 @@ export interface InspectEventPage {
   next_offset?: number
 }
 
-export type InspectDimension
-  = | 'host' | 'client' | 'country' | 'path' | 'method' | 'status' | 'upstream'
-    | 'sni' | 'tls_protocol' | 'user_agent' | 'server_port' | 'rule' | 'category'
+export type InspectDimension =
+  | 'host' | 'client' | 'country' | 'path' | 'method' | 'status' | 'upstream'
+  | 'sni' | 'tls_protocol' | 'user_agent' | 'server_port' | 'rule' | 'category'
 
 export interface ReceiverStats {
   received: number

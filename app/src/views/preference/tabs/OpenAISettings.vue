@@ -200,8 +200,7 @@ const selectedModelCapabilities = computed(() => {
     ]).map(tier =>
       `${$gettext('Pricing per million tokens')}${tier.label
         ? ` (${tier.label})`
-        : ''}: ${formatPricing(tier.pricing)}`,
-    ),
+        : ''}: ${formatPricing(tier.pricing)}`),
   ]
 })
 

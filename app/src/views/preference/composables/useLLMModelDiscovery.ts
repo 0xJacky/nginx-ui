@@ -8,15 +8,15 @@ import { useReadOnly } from '@/composables/useReadOnly'
 import { translateError } from '@/lib/http/error'
 import { normalizeHttpError } from '@/lib/http/normalizeError'
 
-export type LLMModelDiscoveryStatus
-  = | 'idle'
-    | 'missing_token'
-    | 'loading'
-    | 'success'
-    | 'unauthorized'
-    | 'unsupported'
-    | 'timeout'
-    | 'error'
+export type LLMModelDiscoveryStatus =
+  | 'idle'
+  | 'missing_token'
+  | 'loading'
+  | 'success'
+  | 'unauthorized'
+  | 'unsupported'
+  | 'timeout'
+  | 'error'
 
 // Codes of the llm error scope, see internal/llm/errors.go.
 const statusByErrorCode: Record<number, LLMModelDiscoveryStatus> = {

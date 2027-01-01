@@ -194,8 +194,7 @@ async function loadRecordsForDomain(domainId: number) {
     loading.value = true
     await dnsStore.fetchRecords(domainId)
     availableRecords.value = dnsStore.records.filter(record =>
-      recordTypes.includes(record.type),
-    )
+      recordTypes.includes(record.type))
   }
   catch (error) {
     message.error($gettext('Failed to load DNS records'))
@@ -385,14 +384,14 @@ function onRecordSelect(value: unknown) {
           return []
         const previousRecord = linkedRecords.value.find(item => item.record.id === recordId)
         return [
-{
-  record,
-  domain,
-  exists: availableRecords.value.some(item => item.id === recordId),
-  recreateContent: previousRecord?.recreateContent || '',
-  recreateTTL: previousRecord?.recreateTTL || 600,
-  recreateProxied: previousRecord?.recreateProxied || false,
-} satisfies LinkedDNSRecord,
+          {
+            record,
+            domain,
+            exists: availableRecords.value.some(item => item.id === recordId),
+            recreateContent: previousRecord?.recreateContent || '',
+            recreateTTL: previousRecord?.recreateTTL || 600,
+            recreateProxied: previousRecord?.recreateProxied || false,
+          } satisfies LinkedDNSRecord,
         ]
       })
       const linkedIds = new Set(linkedRecords.value.map(({ record }) => record.id))

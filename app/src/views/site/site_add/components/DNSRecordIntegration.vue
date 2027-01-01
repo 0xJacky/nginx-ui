@@ -160,8 +160,7 @@ async function loadRecordsForDomain(domainId: number) {
     loading.value = true
     await dnsStore.fetchRecords(domainId)
     availableRecords.value = dnsStore.records.filter(record =>
-      recordTypes.includes(record.type),
-    )
+      recordTypes.includes(record.type))
   }
   catch (error) {
     message.error($gettext('Failed to load DNS records'))
