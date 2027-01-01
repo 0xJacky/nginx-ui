@@ -106,6 +106,14 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 		}
 	})
 
+	t.Run("relative root with unknown nginx prefix is refused for service token", func(t *testing.T) {
+		restore := SetNginxPathLayoutForTesting("", "")
+		defer restore()
+		content := "server {\n    listen 80;\n    root html;\n}\n"
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, content))
+		assertDataDirServeError(t, ValidateConfigDataDirServe(sitePath, []byte(content)))
+	})
+
 	t.Run("interactive administrator is not restricted by data dir check", func(t *testing.T) {
 		content := "server {\n    root " + dataDir + ";\n    location /v { root " + webRoot + "/$1; }\n}\n"
 		require.NoError(t, ValidateConfigFileForCaller(sitePath, content, false, false))
@@ -146,6 +154,7 @@ func TestInstallationDataFilesAreWithheldFromServiceTokens(t *testing.T) {
 		{name: "app.ini backup copy", path: filepath.Join(confDir, "app.ini.bak"), content: []byte("plain")},
 		{name: "renamed copy with node secret", path: filepath.Join(confDir, "notes.conf"), content: []byte("[node]\nSecret = synthetic-node-secret-value-123456\n")},
 		{name: "renamed copy with ini secret", path: filepath.Join(confDir, "saved.conf"), content: []byte("[app]\nJwtSecret = something\n")},
+		{name: "renamed copy with uppercase ini section", path: filepath.Join(confDir, "upper.conf"), content: []byte("[NODE]\nSecret = synthetic-node-secret-value-123456\n")},
 		{name: "sqlite header content", path: filepath.Join(confDir, "copy.dat"), content: []byte("SQLite format 3\x00data")},
 		{name: "database by path", path: dbPath, content: []byte("bytes")},
 		{name: "install secret by name", path: filepath.Join(confDir, ".install_secret"), content: []byte("token")},

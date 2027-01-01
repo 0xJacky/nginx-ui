@@ -434,8 +434,15 @@ func (policy *nginxPathPolicy) loadDataDirs() {
 func (policy *nginxPathPolicy) dataDirCandidates() []string {
 	var dirs []string
 	addDir := func(path string) {
-		if path == "" || !filepath.IsAbs(path) {
+		if path == "" {
 			return
+		}
+		if !filepath.IsAbs(path) {
+			absPath, err := filepath.Abs(path)
+			if err != nil {
+				return
+			}
+			path = absPath
 		}
 		dir := filepath.Clean(filepath.Dir(path))
 		if !slices.Contains(dirs, dir) {
@@ -581,6 +588,9 @@ func (policy *nginxPathPolicy) servesDataDir(name string) bool {
 			return true
 		}
 		target = prefixDir
+	}
+	if !filepath.IsAbs(target) && policy.prefix == "" {
+		return true
 	}
 	candidate := policy.fullName(target)
 	if !filepath.IsAbs(candidate) {

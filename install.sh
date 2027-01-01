@@ -510,7 +510,7 @@ install_initd_service() {
 install_config() {
     mkdir -p "$DataPath"
     if [[ ! -f "$DataPath/app.ini" ]]; then
-cat > "$DataPath/app.ini" << EOF
+        (umask 077 && cat > "$DataPath/app.ini" << EOF
 [app]
 PageSize = 10
 
@@ -525,6 +525,7 @@ HTTPChallengePort = 9180
 [terminal]
 StartCmd = login
 EOF
+        )
         chmod 600 "$DataPath/app.ini"
         echo "info: The default configuration file was installed to '$DataPath/app.ini' successfully!"
     fi

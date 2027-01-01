@@ -466,6 +466,10 @@ func ValidateConfigDataDirServe(path string, content []byte) error {
 // ValidateConfigPathDataDirServe checks an existing file or directory of files
 // on disk before a service token enables, renames, or duplicates it.
 func ValidateConfigPathDataDirServe(path string) error {
+	return validateConfigPathDataDirServe(path, map[string]struct{}{})
+}
+
+func validateConfigPathDataDirServe(path string, visited map[string]struct{}) error {
 	info, err := nginx.Stat(path)
 	if err != nil {
 		return err
@@ -477,13 +481,21 @@ func ValidateConfigPathDataDirServe(path string) error {
 		}
 		return ValidateConfigDataDirServe(path, content)
 	}
+	visitKey := filepath.Clean(path)
+	if resolved, err := nginx.EvalSymlinks(path); err == nil {
+		visitKey = filepath.Clean(resolved)
+	}
+	if _, seen := visited[visitKey]; seen {
+		return nil
+	}
+	visited[visitKey] = struct{}{}
 	entries, err := nginx.ReadDir(path)
 	if err != nil {
 		return err
 	}
 	for _, entry := range entries {
 		childPath := filepath.Join(path, entry.Name())
-		if err := ValidateConfigPathDataDirServe(childPath); err != nil {
+		if err := validateConfigPathDataDirServe(childPath, visited); err != nil {
 			return err
 		}
 	}

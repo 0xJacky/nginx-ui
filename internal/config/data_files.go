@@ -19,14 +19,7 @@ const (
 )
 
 var (
-	sqliteHeaderPrefix = []byte("SQLite format 3\x00")
-	iniSectionHeaders  = [][]byte{
-		[]byte("[app]"),
-		[]byte("[cluster]"),
-		[]byte("[crypto]"),
-		[]byte("[node]"),
-		[]byte("[server]"),
-	}
+	sqliteHeaderPrefix   = []byte("SQLite format 3\x00")
 	iniSecretSettingLine = regexp.MustCompile(`(?im)^[ \t]*(?:JwtSecret|NodeSecret|Secret)[ \t]*=[ \t]*\S`)
 	iniSectionLine       = regexp.MustCompile(`(?im)^[ \t]*\[(?:app|cluster|crypto|node|server)\][ \t]*$`)
 )
@@ -152,16 +145,13 @@ func isInstallationDataContent(content []byte) bool {
 		}
 	}
 
-	hasINISection := slices.ContainsFunc(iniSectionHeaders, func(header []byte) bool {
-		return bytes.Contains(content, header)
-	})
-	if hasINISection {
+	if iniSectionLine.Match(content) {
 		for _, value := range slices.Concat(master, node) {
 			if len(value) > 0 && bytes.Contains(content, []byte(value)) {
 				return true
 			}
 		}
-		if iniSectionLine.Match(content) && iniSecretSettingLine.Match(content) {
+		if iniSecretSettingLine.Match(content) {
 			return true
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -134,6 +135,9 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	defer destination.Close()
+	if runtime.GOOS != "windows" {
+		_ = destination.Chmod(0o600)
+	}
 
 	// Copy file content from source to destination
 	_, err = io.Copy(destination, source)
