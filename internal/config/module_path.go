@@ -316,7 +316,11 @@ func (policy *nginxPathPolicy) prefetchStatements(path string, content []byte, i
 				paths = append(paths, argument.literalDir)
 			}
 		case directive == "root" || directive == "alias":
-			if !strings.Contains(statement[1], "$") {
+			if strings.Contains(statement[1], "$") {
+				if prefixDir, ok := parseSafeVariablePath(statement[1]); ok {
+					paths = append(paths, policy.fullName(prefixDir))
+				}
+			} else {
 				paths = append(paths, policy.fullName(statement[1]))
 			}
 		default:
@@ -458,10 +462,109 @@ func (policy *nginxPathPolicy) dataDirCandidates() []string {
 	return dirs
 }
 
+// safeDataDirPathVariables lists Nginx built-in variables whose values cannot
+// contain path separators or ".." (provided non-regex server_name values also
+// exclude them), so a root or alias with a fixed directory prefix outside the
+// data directory stays inside that prefix when using only these variables.
+var safeDataDirPathVariables = map[string]struct{}{
+	"host":            {},
+	"http_host":       {},
+	"server_name":     {},
+	"ssl_server_name": {},
+	"scheme":          {},
+	"server_port":     {},
+	"hostname":        {},
+	"server_addr":     {},
+	"remote_addr":     {},
+}
+
+func isNginxVarChar(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
+}
+
+// parseSafeVariablePath inspects a root or alias argument that contains '$'.
+// It returns the fixed literal directory prefix before the first variable when:
+//  1. there is a directory separator before the first '$',
+//  2. every variable reference uses only safeDataDirPathVariables, and
+//  3. the suffix cannot form a ".." path component whether variables expand to
+//     empty strings or single dots.
+func parseSafeVariablePath(name string) (string, bool) {
+	firstVar := strings.IndexByte(name, '$')
+	if firstVar < 0 {
+		return "", false
+	}
+	before := name[:firstVar]
+	sep := strings.LastIndexAny(before, `/\`)
+	if sep < 0 {
+		return "", false
+	}
+	prefixDir := before[:sep+1]
+
+	var withEmpty, withDot strings.Builder
+	withEmpty.WriteString(before[sep+1:])
+	withDot.WriteString(before[sep+1:])
+
+	for i := firstVar; i < len(name); {
+		if name[i] != '$' {
+			withEmpty.WriteByte(name[i])
+			withDot.WriteByte(name[i])
+			i++
+			continue
+		}
+		i++
+		if i >= len(name) {
+			return "", false
+		}
+		var varName string
+		if name[i] == '{' {
+			i++
+			start := i
+			for i < len(name) && isNginxVarChar(name[i]) {
+				i++
+			}
+			if i == start || i >= len(name) || name[i] != '}' {
+				return "", false
+			}
+			varName = name[start:i]
+			i++
+		} else {
+			start := i
+			for i < len(name) && isNginxVarChar(name[i]) {
+				i++
+			}
+			if i == start {
+				return "", false
+			}
+			varName = name[start:i]
+		}
+		if _, allowed := safeDataDirPathVariables[varName]; !allowed {
+			return "", false
+		}
+		withDot.WriteByte('.')
+	}
+
+	if slices.Contains(splitPathComponents(withEmpty.String()), "..") ||
+		slices.Contains(splitPathComponents(withDot.String()), "..") {
+		return "", false
+	}
+	return prefixDir, true
+}
+
+// isUnsafeServerNameForDataDir reports whether a non-regex server_name argument
+// contains path separators or "..", which would let $host or $server_name
+// traverse out of a fixed root/alias prefix.
+func isUnsafeServerNameForDataDir(name string) bool {
+	if strings.HasPrefix(name, "~") {
+		return false
+	}
+	return strings.ContainsAny(name, `/\`) || strings.Contains(name, "..")
+}
+
 // servesDataDir reports whether a root or alias argument can make Nginx serve
 // Nginx UI's data directory, a file inside it, an ancestor of it, or a symlink
-// leading to it. Variables in root/alias are refused for service tokens
-// because request or set variables can traverse out of any literal prefix.
+// leading to it. Variable paths are allowed only when they have a fixed
+// directory prefix outside the data directory, reference only safe built-in
+// variables, and cannot form ".." components.
 func (policy *nginxPathPolicy) servesDataDir(name string) bool {
 	policy.load()
 	if len(policy.dataDirs) == 0 {
@@ -471,10 +574,15 @@ func (policy *nginxPathPolicy) servesDataDir(name string) bool {
 	if name == "" {
 		return false
 	}
+	target := name
 	if strings.Contains(name, "$") {
-		return true
+		prefixDir, ok := parseSafeVariablePath(name)
+		if !ok {
+			return true
+		}
+		target = prefixDir
 	}
-	candidate := policy.fullName(name)
+	candidate := policy.fullName(target)
 	if !filepath.IsAbs(candidate) {
 		return true
 	}

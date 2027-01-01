@@ -48,14 +48,25 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(sitePath), 0o755))
 
 	refused := map[string]string{
-		"direct root of data dir": "server {\n    root " + dataDir + ";\n}\n",
-		"alias of app.ini":        "server {\n    location /a { alias " + filepath.Join(dataDir, "app.ini") + "; }\n}\n",
-		"alias of database.db":    "server {\n    location /d { alias " + filepath.Join(dataDir, "database.db") + "; }\n}\n",
-		"parent of data dir":      "server {\n    root " + filepath.Dir(dataDir) + ";\n}\n",
-		"filesystem root":         "server {\n    root /;\n}\n",
-		"symlink to data dir":     "server {\n    root " + linkToDataDir + ";\n}\n",
-		"variable in root":        "server {\n    root /var/www/$host;\n}\n",
-		"variable in alias":       "server {\n    location /x { alias /var/www/$1; }\n}\n",
+		"direct root of data dir":                  "server {\n    root " + dataDir + ";\n}\n",
+		"alias of app.ini":                         "server {\n    location /a { alias " + filepath.Join(dataDir, "app.ini") + "; }\n}\n",
+		"alias of database.db":                     "server {\n    location /d { alias " + filepath.Join(dataDir, "database.db") + "; }\n}\n",
+		"parent of data dir":                       "server {\n    root " + filepath.Dir(dataDir) + ";\n}\n",
+		"filesystem root":                          "server {\n    root /;\n}\n",
+		"symlink to data dir":                      "server {\n    root " + linkToDataDir + ";\n}\n",
+		"variable without fixed prefix":            "server {\n    root $host;\n}\n",
+		"variable directly under root slash":       "server {\n    root /$host;\n}\n",
+		"variable under parent of data dir":        "server {\n    root " + filepath.Dir(dataDir) + "/$host;\n}\n",
+		"variable under data dir":                  "server {\n    root " + dataDir + "/$host;\n}\n",
+		"variable under symlink to data dir":       "server {\n    root " + linkToDataDir + "/$host;\n}\n",
+		"user-defined variable in root":            "server {\n    set $x \"../../etc/nginx-ui\";\n    root " + webRoot + "/$x;\n}\n",
+		"regex capture variable in alias":          "server {\n    location /x { alias " + webRoot + "/$1; }\n}\n",
+		"request arg variable in root":             "server {\n    root " + webRoot + "/$arg_dir;\n}\n",
+		"safe variable with traversal suffix":      "server {\n    root " + webRoot + "/$host/../../etc/nginx-ui;\n}\n",
+		"safe variable adjacent to leading dot":    "server {\n    root " + webRoot + "/.$host/etc/nginx-ui;\n}\n",
+		"safe variable adjacent to trailing dot":   "server {\n    root " + webRoot + "/$host./etc/nginx-ui;\n}\n",
+		"adjacent safe variables forming dot-dot":  "server {\n    root " + webRoot + "/$host$host/etc/nginx-ui;\n}\n",
+		"unsafe non-regex server_name with dotdot": "server {\n    server_name \"../../etc/nginx-ui\";\n    root " + webRoot + "/$host;\n}\n",
 	}
 
 	for name, content := range refused {
@@ -79,13 +90,24 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 	})
 
 	t.Run("service token can save ordinary root and alias", func(t *testing.T) {
-		content := "server {\n    listen 80;\n    root " + webRoot + ";\n    location /static/ { alias " + webRoot + "/; }\n}\n"
-		require.NoError(t, ValidateConfigFileForServiceToken(sitePath, content))
-		require.NoError(t, ValidateConfigDataDirServe(sitePath, []byte(content)))
+		allowed := map[string]string{
+			"static root and alias":               "server {\n    listen 80;\n    root " + webRoot + ";\n    location /static/ { alias " + webRoot + "/; }\n}\n",
+			"root with $host":                     "server {\n    listen 80;\n    server_name example.com *.example.com;\n    root " + webRoot + "/$host;\n}\n",
+			"root with braced ${host} and suffix": "server {\n    listen 80;\n    root " + webRoot + "/${host}/public;\n}\n",
+			"root with $server_name and $scheme":  "server {\n    listen 80;\n    root " + webRoot + "/$scheme-$server_name;\n}\n",
+			"alias with $http_host":               "server {\n    listen 80;\n    location /static/ { alias " + webRoot + "/$http_host/static/; }\n}\n",
+			"regex server_name with $host root":   "server {\n    listen 80;\n    server_name ~^(?<sub>[^./]+)\\.example\\.com$;\n    root " + webRoot + "/$host;\n}\n",
+		}
+		for name, content := range allowed {
+			t.Run(name, func(t *testing.T) {
+				require.NoError(t, ValidateConfigFileForServiceToken(sitePath, content))
+				require.NoError(t, ValidateConfigDataDirServe(sitePath, []byte(content)))
+			})
+		}
 	})
 
 	t.Run("interactive administrator is not restricted by data dir check", func(t *testing.T) {
-		content := "server {\n    root " + dataDir + ";\n    location /v { root /var/www/$host; }\n}\n"
+		content := "server {\n    root " + dataDir + ";\n    location /v { root " + webRoot + "/$1; }\n}\n"
 		require.NoError(t, ValidateConfigFileForCaller(sitePath, content, false, false))
 	})
 }

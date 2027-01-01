@@ -737,11 +737,21 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 		return nil
 	}
 
-	if opts.refuseDataDirServe && (directive == "root" || directive == "alias") {
-		if opts.paths.servesDataDir(statement[1]) {
-			return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
+	if opts.refuseDataDirServe {
+		if directive == "root" || directive == "alias" {
+			if opts.paths.servesDataDir(statement[1]) {
+				return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
+			}
+			return nil
 		}
-		return nil
+		if directive == "server_name" {
+			for _, arg := range statement[1:] {
+				if isUnsafeServerNameForDataDir(arg) {
+					return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, arg)
+				}
+			}
+			return nil
+		}
 	}
 
 	reason := RestrictionWritePath
