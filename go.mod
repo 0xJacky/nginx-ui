@@ -25,8 +25,8 @@ require (
 	github.com/elliotchance/orderedmap/v3 v3.3.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gabriel-vasile/mimetype v1.4.17
-	github.com/gin-contrib/cors v1.7.12
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-contrib/cors v1.7.13
+	github.com/gin-gonic/gin v1.13.0
 	github.com/go-acme/lego/v5 v5.10.3
 	github.com/go-co-op/gocron/v2 v2.23.2
 	github.com/go-gormigrate/gormigrate/v2 v2.1.7
@@ -37,7 +37,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
-	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.228
+	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.229
 	github.com/klauspost/compress v1.21.0
 	github.com/mark3labs/mcp-go v1.10.0
 	github.com/mattn/go-sqlite3 v1.14.55
@@ -54,11 +54,11 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/spf13/cast v1.11.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.238
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.241
 	github.com/ulikunitz/xz v0.5.18
 	github.com/uozi-tech/cosy v1.38.0
 	github.com/uozi-tech/cosy-driver-sqlite v0.2.3
-	github.com/urfave/cli/v3 v3.16.2
+	github.com/urfave/cli/v3 v3.17.1
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
