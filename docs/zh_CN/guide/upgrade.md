@@ -132,6 +132,14 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 - 已有的备份不会改变，仍然包含这些凭据，请继续限制对它们的访问。
 - 在集群中请升级所有节点，先升级接收请求的节点。服务令牌无法在较旧的节点上创建或更改备份任务。
 
+## 数据文件权限与服务令牌配置访问 {#data-file-permissions-and-service-token-configuration-access}
+
+Nginx UI 现在将其自身的数据文件限制为仅运行服务的用户可读，并将其与服务令牌的配置操作隔离。
+
+- 在 Linux 和 macOS 上，新建的数据库（`database.db`、`inspect.db` 及其 WAL/SHM/journal 辅助文件）、本地备份、密钥文件和 `app.ini` 均以仅所有者可读写的权限（`0600`）创建，已有文件会在启动时自动收紧权限。如果某些文件无法修改权限（例如只读挂载或归属其他用户），Nginx UI 会记录警告并继续启动。
+- 服务令牌（`api:read`、`api:write`、`mcp:read`、`mcp:write`）无法再通过配置接口或 MCP 读取 Nginx UI 的数据文件及放置在 Nginx 配置目录中的副本，也无法保存或启用通过 `root` 或 `alias` 指令指向 Nginx UI 数据目录（或在 `root`/`alias` 中使用变量）的配置。交互式管理员不受影响。
+- 在集群中请先升级所有节点，再使用服务令牌在远程节点上保存或启用 Nginx 配置。
+
 ## 退回旧版本 {#roll-back}
 
 新版本可能会更改数据库，而且无法转换回去。因此退回旧版本时，需要同时使用升级前复制的数据。
