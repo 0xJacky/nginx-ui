@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/klauspost/compress/zstd"
 	"github.com/uozi-tech/cosy/logger"
 	"gorm.io/driver/sqlite"
@@ -237,6 +238,7 @@ func OpenStore(path string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return nil, err
 	}
+	helper.EnsurePrivateSQLiteFile(path)
 	dsn := path + "?_journal_mode=WAL&_busy_timeout=5000&_synchronous=NORMAL&_auto_vacuum=incremental&_foreign_keys=0"
 	if strings.HasPrefix(path, "file:") {
 		dsn = path
@@ -245,6 +247,7 @@ func OpenStore(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	helper.RestrictSQLiteDatabaseAccess(path)
 	s := &Store{db: db, export: db, read: db, path: path}
 	opened := false
 	defer func() {

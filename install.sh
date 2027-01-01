@@ -525,6 +525,7 @@ HTTPChallengePort = 9180
 [terminal]
 StartCmd = login
 EOF
+        chmod 600 "$DataPath/app.ini"
         echo "info: The default configuration file was installed to '$DataPath/app.ini' successfully!"
     fi
 

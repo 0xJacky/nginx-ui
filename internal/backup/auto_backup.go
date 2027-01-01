@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/event"
+	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/notification"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -238,9 +239,10 @@ func createCustomDirectoryBackup(autoBackup *model.AutoBackup) (*ExecutionResult
 // Returns:
 //   - error: CosyError if file writing fails
 func writeBackupFile(filePath string, content []byte) error {
-	if err := os.WriteFile(filePath, content, 0600); err != nil {
+	if err := os.WriteFile(filePath, content, 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrAutoBackupWriteFile, err.Error())
 	}
+	helper.RestrictFileAccess(filePath)
 	return nil
 }
 
@@ -256,10 +258,45 @@ func writeBackupFile(filePath string, content []byte) error {
 //   - error: CosyError if key file writing fails
 func writeKeyFile(keyPath, aesKey, aesIv string) error {
 	keyContent := fmt.Sprintf("%s:%s", aesKey, aesIv)
-	if err := os.WriteFile(keyPath, []byte(keyContent), 0600); err != nil {
+	if err := os.WriteFile(keyPath, []byte(keyContent), 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrAutoBackupWriteKeyFile, err.Error())
 	}
+	helper.RestrictFileAccess(keyPath)
 	return nil
+}
+
+// RestrictLocalBackupFiles removes group and other access from existing local
+// backup archives and key files written by configured auto-backup tasks.
+// Failures are logged and never stop startup.
+func RestrictLocalBackupFiles() {
+	if query.AutoBackup == nil {
+		return
+	}
+	tasks, err := query.AutoBackup.Where(query.AutoBackup.StorageType.Eq(string(model.StorageTypeLocal))).Find()
+	if err != nil {
+		logger.Warnf("Failed to list local auto-backup tasks when tightening file permissions: %v", err)
+		return
+	}
+	for _, task := range tasks {
+		dir := strings.TrimSpace(task.StoragePath)
+		if dir == "" {
+			continue
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			if !os.IsNotExist(err) {
+				logger.Warnf("Failed to read backup storage directory %s: %v", dir, err)
+			}
+			continue
+		}
+		pattern := autoBackupFilePattern(task)
+		for _, entry := range entries {
+			if entry.IsDir() || !pattern.MatchString(entry.Name()) {
+				continue
+			}
+			helper.RestrictFileAccess(filepath.Join(dir, entry.Name()))
+		}
+	}
 }
 
 func buildAutoBackupOutputPath(autoBackup *model.AutoBackup, filename string) (string, error) {

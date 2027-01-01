@@ -128,8 +128,8 @@ func copyFile(src, dst string) error {
 	}
 	defer source.Close()
 
-	// Create destination file for writing
-	destination, err := os.Create(dst)
+	// Create destination file for writing with owner-only permissions
+	destination, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
 	}

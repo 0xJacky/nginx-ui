@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/uozi-tech/cosy"
 	"github.com/uozi-tech/cosy/logger"
@@ -87,12 +88,15 @@ func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir strin
 	}
 	snapshot := &backupDatabaseSnapshot{}
 	defer snapshot.cleanup()
-	// Create a new zip file
-	zipFile, err := os.Create(zipPath)
+	// Create a new zip file with owner-only permissions.
+	zipFile, err := os.OpenFile(zipPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		return cosy.WrapErrorWithParams(ErrCreateZipFile, err.Error())
 	}
 	defer zipFile.Close()
+	if runtime.GOOS != "windows" {
+		_ = zipFile.Chmod(0o600)
+	}
 	outputInfo, err := zipFile.Stat()
 	if err != nil {
 		return err
