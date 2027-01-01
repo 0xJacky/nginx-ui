@@ -161,3 +161,43 @@ func TestProxyFallbackRedactsDataFilesFromOlderChildForWriteToken(t *testing.T) 
 		assert.JSONEq(t, plain, string(body))
 	})
 }
+
+func TestAuthRequiredTagsServiceTokenContextForOutboundSync(t *testing.T) {
+	_, writeToken, _ := setupAPIServiceTokenTest(t)
+	db := model.UseDB()
+	require.NoError(t, db.AutoMigrate(&model.Node{}, &model.NodeCredential{}))
+
+	var seenQuery string
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer remote.Close()
+
+	node := &model.Node{
+		Model:            model.Model{ID: 7},
+		Name:             "sync-target",
+		URL:              remote.URL,
+		AuthMethod:       model.NodeAuthMethodLegacy,
+		CredentialStatus: model.NodeCredentialStatusActive,
+		Enabled:          true,
+	}
+	require.NoError(t, db.Create(node).Error)
+	encrypted, encErr := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(node.ID), []byte("legacy-sync-secret"))
+	require.NoError(t, encErr)
+	require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
+	node.EncryptedLegacySecret = encrypted
+
+	router := gin.New()
+	router.POST("/api/sites/:name", AuthRequired(), func(c *gin.Context) {
+		require.True(t, internalmcp.IsServiceTokenContext(c.Request.Context()))
+		resp, err := nodeauth.SendResourceRequestWithContext(c.Request.Context(), node, http.MethodPost, "sites", "demo.conf", "enable", nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode())
+		c.Status(http.StatusOK)
+	})
+
+	rec := serviceTokenRequest(router, http.MethodPost, "/api/sites/demo.conf", writeToken)
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, seenQuery, proxyServiceTokenQuery+"=1")
+}
