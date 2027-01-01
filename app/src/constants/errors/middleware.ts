@@ -12,4 +12,5 @@ export default {
   40306: () => $gettext('Service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens'),
   40307: () => $gettext('Paths and user agents of requests are only shown to administrators'),
   40308: () => $gettext('Service tokens can create or change backup tasks on this remote node only after the node is upgraded'),
+  40309: () => $gettext('Service tokens can change or activate configuration on this remote node only after the node is upgraded'),
 }

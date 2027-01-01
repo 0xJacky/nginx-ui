@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/api"
@@ -245,8 +246,13 @@ func SaveStream(c *gin.Context) {
 }
 
 func EnableStream(c *gin.Context) {
+	name := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidStreamName(c, name) {
+		return
+	}
+
 	// Enable the stream by creating a symlink in streams-enabled directory
-	err := stream.Enable(c.Request.Context(), helper.UnescapeURL(c.Param("name")),
+	err := stream.Enable(c.Request.Context(), name,
 		stream.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		cosy.ErrHandler(c, err)
@@ -286,11 +292,17 @@ func DeleteStream(c *gin.Context) {
 
 func RenameStream(c *gin.Context) {
 	oldName := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidStreamName(c, oldName) {
+		return
+	}
 	var json struct {
 		NewName string `json:"new_name"`
 	}
 	// Validate input JSON
 	if !cosy.BindAndValid(c, &json) {
+		return
+	}
+	if rejectInvalidStreamName(c, json.NewName) {
 		return
 	}
 
@@ -361,4 +373,21 @@ func BatchUpdateStreams(c *gin.Context) {
 			}
 			ctx.Payload["ids"] = ids
 		}).BatchModify()
+}
+
+func isInvalidStreamName(name string) bool {
+	return name == "" || name == "." ||
+		strings.ContainsAny(name, `/\`) || strings.Contains(name, "..")
+}
+
+// rejectInvalidStreamName responds with 400 and reports whether name failed
+// validation, so callers can bail out before it reaches any path expression.
+func rejectInvalidStreamName(c *gin.Context, name string) bool {
+	if !isInvalidStreamName(name) {
+		return false
+	}
+	c.JSON(http.StatusBadRequest, gin.H{
+		"message": "invalid stream name",
+	})
+	return true
 }

@@ -14,6 +14,9 @@ import (
 func Duplicate(c *gin.Context) {
 	// Source name
 	name := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidStreamName(c, name) {
+		return
+	}
 
 	// Destination name
 	var json struct {
@@ -21,6 +24,9 @@ func Duplicate(c *gin.Context) {
 	}
 
 	if !cosy.BindAndValid(c, &json) {
+		return
+	}
+	if rejectInvalidStreamName(c, json.Name) {
 		return
 	}
 
