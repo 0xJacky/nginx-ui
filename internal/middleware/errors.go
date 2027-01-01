@@ -22,4 +22,7 @@ var (
 	ErrProxyPluginServiceToken = e.New(40306, "service tokens are not accepted for the HTTP endpoints of a plugin on a remote node. Call that node directly with one of its own service tokens")
 	// Traffic inspection: paths and user agents of requests need api:write.
 	ErrProxyReadOnlyRequestDetail = e.New(40307, "paths and user agents of requests are only shown to administrators")
+	// The remote node predates the exchange that lets it leave its credentials
+	// out of the backups of a task that a service token creates or changes.
+	ErrProxyNodeCannotWithholdBackupCredentials = e.New(40308, "service tokens can create or change backup tasks on this remote node only after the node is upgraded")
 )

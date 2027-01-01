@@ -13,6 +13,8 @@
 | Nginx UI 資料庫：使用者、網站、憑證、DNS 認證資訊、外掛設定 | Nginx 日誌和日誌索引 |
 | | 目前的登入工作階段 |
 
+用[服務權杖](./cli)建立的備份還會去掉[本安裝的認證資訊](./config-backup#backups-made-with-a-service-token)。
+
 要備份其他目錄，請使用[自訂目錄任務](#schedule-automatic-backups)。
 
 ## 建立備份 {#create-a-backup}
@@ -49,7 +51,7 @@ Nginx UI 會在改動任何內容之前檢查檔案的完整性。如果某一�
 
 | | 本機的備份 | 其他伺服器的備份 |
 | --- | --- | --- |
-| `app.ini` | 完整還原，但[外掛市集的答覆](./config-plugin#marketplaceconsent)除外 | 還原，但受保護的設定保留目前值，包括各種金鑰、Nginx 路徑，以及測試、重新載入和重新啟動指令 |
+| `app.ini` | 完整還原，但[外掛市集的答覆](./config-plugin#marketplaceconsent)和[服務權杖建立的備份](./config-backup#backups-made-with-a-service-token)中去掉的認證資訊除外 | 還原，但受保護的設定保留目前值，包括各種金鑰、Nginx 路徑，以及測試、重新載入和重新啟動指令 |
 | 使用者和密碼 | 還原 | 還原 |
 | 一次性密碼金鑰和復原碼 | 還原 | 清除，需要重新設定 |
 | 存取權杖 | 還原 | 撤銷，需要重新建立 |

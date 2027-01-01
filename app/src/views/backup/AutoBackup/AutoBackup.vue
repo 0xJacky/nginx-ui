@@ -85,12 +85,23 @@ const columns: StdTableColumn[] = [
   {
     title: () => $gettext('Backup Type'),
     dataIndex: 'backup_type',
-    customRender: ({ text }: CustomRenderArgs) => {
+    customRender: ({ text, record }: CustomRenderArgs) => {
       const typeMap = {
         nginx_and_nginx_ui: $gettext('Nginx and Nginx UI Config'),
         custom_dir: $gettext('Custom Directory'),
       }
-      return typeMap[text as keyof typeof typeMap] || text
+      const type = typeMap[text as keyof typeof typeMap] || text
+      if (!record.omit_credentials)
+        return type
+
+      return (
+        <div>
+          {type}
+          <div class="mt-1">
+            <Tag>{$gettext('Without credentials')}</Tag>
+          </div>
+        </div>
+      )
     },
     edit: {
       type: 'select',
@@ -248,6 +259,17 @@ const columns: StdTableColumn[] = [
       },
     },
     pure: true,
+  },
+  {
+    title: () => $gettext('Omit Credentials'),
+    dataIndex: 'omit_credentials',
+    edit: {
+      type: 'switch',
+      formItem: {
+        extra: () => $gettext('Leave the node secret, the encryption key, the session secret and the node addresses of this installation out of the backups. Restoring one keeps the current values. This is turned on when a service token creates the task or changes what it saves or where.'),
+      },
+    },
+    hiddenInTable: true,
   },
   {
     title: () => $gettext('Status'),

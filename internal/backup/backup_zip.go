@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 
 	"github.com/uozi-tech/cosy"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 // backupDatabaseSnapshot reuses one sanitized view for every alias encountered
@@ -66,6 +67,12 @@ func (snapshot *backupDatabaseSnapshot) source(path string, info os.FileInfo) (s
 
 // createZipArchive creates a zip archive from a directory
 func createZipArchive(zipPath, srcDir string) error {
+	return createZipArchiveWithout(nil, zipPath, srcDir)
+}
+
+// createZipArchiveWithout creates a zip archive from a directory and leaves out
+// the files that hold credentials, or none when credentials is nil.
+func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir string) error {
 	// Creating an output alias must never truncate the live application DB.
 	if info, err := os.Lstat(zipPath); err == nil {
 		database, sidecar, err := applicationDatabaseFile(zipPath, info)
@@ -126,6 +133,18 @@ func createZipArchive(zipPath, srcDir string) error {
 		}
 		if skip {
 			return nil
+		}
+
+		// The database snapshot stays: its credentials are encrypted.
+		if credentials != nil && sourcePath == path {
+			withheld, err := credentials.contains(path, info)
+			if err != nil {
+				return cosy.WrapErrorWithParams(ErrOpenSourceFile, err.Error())
+			}
+			if withheld {
+				logger.Infof("Left %s out of the backup: it holds credentials of this installation", path)
+				return nil
+			}
 		}
 
 		// Check if it's a symlink

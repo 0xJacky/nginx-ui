@@ -2579,6 +2579,9 @@ msgstr ""
 "De här direktiven kan utsätta servern för risker. De kan köra kod i Nginx, "
 "använda filer på skyddade platser eller ge andra kontroll över servern."
 
+msgid "Found in"
+msgstr "Hittades i"
+
 msgid "Apply restricted nginx directives?"
 msgstr "Verkställa begränsade Nginx-direktiv?"
 
@@ -2589,9 +2592,6 @@ msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr ""
 "Verkställ bara om du själv har skrivit direktiven eller litar på källan."
-
-msgid "Found in"
-msgstr "Hittades i"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3895,6 +3895,13 @@ msgid ""
 msgstr ""
 "Tjänstetokens godtas inte för HTTP-ändpunkterna i en plugin på en fjärrnod. "
 "Anropa den noden direkt med en av dess egna tjänstetokens"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"Tjänsttokens kan skapa eller ändra säkerhetskopieringsuppgifter på den här "
+"fjärrnoden först när noden har uppgraderats"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6180,14 +6187,14 @@ msgstr "Ditt konto är skrivskyddat. Be en administratör att göra ändringar."
 msgid "Logout successful"
 msgstr "Utloggad"
 
+msgid "Workspace"
+msgstr "Arbetsyta"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "meddelandet togs bort vid en uppdatering eftersom det kan innehålla en "
 "inloggningsuppgift"
-
-msgid "Workspace"
-msgstr "Arbetsyta"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "Väntar på att noden ska starta om och rapportera målversionen..."
@@ -6575,6 +6582,9 @@ msgstr "Konfiguration för Nginx och Nginx UI"
 msgid "Custom Directory"
 msgstr "Anpassad katalog"
 
+msgid "Without credentials"
+msgstr "Utan autentiseringsuppgifter"
+
 msgid "Backup Path"
 msgstr "Sökväg för säkerhetskopiering"
 
@@ -6604,6 +6614,20 @@ msgstr "Alla"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "Säkerhetskopior att behålla (0 behåller alla)"
+
+msgid "Omit Credentials"
+msgstr "Utelämna autentiseringsuppgifter"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"Utelämnar nodhemligheten, krypteringsnyckeln, sessionshemligheten och "
+"nodadresserna för den här installationen från säkerhetskopiorna. Vid "
+"återställning behålls de nuvarande värdena. Slås på när en tjänsttoken "
+"skapar uppgiften eller ändrar vad den sparar eller var."
 
 msgid "Last Backup Time"
 msgstr "Senaste säkerhetskopiering"
@@ -6970,6 +6994,9 @@ msgstr "Lösenord"
 msgid "Add User"
 msgstr "Lägg till användare"
 
+msgid "The url is invalid"
+msgstr "URL:en är ogiltig"
+
 msgid "Register successfully"
 msgstr "Registreringen lyckades"
 
@@ -6985,9 +7012,6 @@ msgstr "Ogiltig"
 msgid "Register"
 msgstr "Registrera"
 
-msgid "Leave blank for no change"
-msgstr "Lämna tomt för ingen ändring"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "Lämna tomt om det inte krävs av din ACME-leverantör"
 
@@ -7001,6 +7025,9 @@ msgstr ""
 "De lagrade EAB-autentiseringsuppgifterna hör till den tidigare CA:n. Ange "
 "uppgifterna för den nya CA:n, eller rensa de lagrade om den inte behöver "
 "några."
+
+msgid "Leave blank for no change"
+msgstr "Lämna tomt för ingen ändring"
 
 msgid "Email"
 msgstr "E-post"
@@ -14437,9 +14464,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "Vill du ta bort den här spärrade IP-adressen omedelbart?"
-
-msgid "The url is invalid"
-msgstr "URL:en är ogiltig"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "Ange ett portnummer mellan 1 och 65535"

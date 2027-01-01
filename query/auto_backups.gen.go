@@ -40,6 +40,7 @@ func newAutoBackup(db *gorm.DB, opts ...gen.DOOption) autoBackup {
 	_autoBackup.CronExpression = field.NewString(tableName, "cron_expression")
 	_autoBackup.Enabled = field.NewBool(tableName, "enabled")
 	_autoBackup.RetentionCount = field.NewInt(tableName, "retention_count")
+	_autoBackup.OmitCredentials = field.NewBool(tableName, "omit_credentials")
 	_autoBackup.LastBackupTime = field.NewTime(tableName, "last_backup_time")
 	_autoBackup.LastBackupStatus = field.NewString(tableName, "last_backup_status")
 	_autoBackup.LastBackupError = field.NewString(tableName, "last_backup_error")
@@ -71,6 +72,7 @@ type autoBackup struct {
 	CronExpression    field.String // Cron expression for scheduling
 	Enabled           field.Bool   // Whether the backup task is enabled
 	RetentionCount    field.Int    // Number of backups to keep (0 keeps all)
+	OmitCredentials   field.Bool   // Whether backups leave out the credentials of this installation
 	LastBackupTime    field.Time   // Last backup execution time
 	LastBackupStatus  field.String // Status of last backup
 	LastBackupError   field.String // Error message from last backup if failed
@@ -108,6 +110,7 @@ func (a *autoBackup) updateTableName(table string) *autoBackup {
 	a.CronExpression = field.NewString(table, "cron_expression")
 	a.Enabled = field.NewBool(table, "enabled")
 	a.RetentionCount = field.NewInt(table, "retention_count")
+	a.OmitCredentials = field.NewBool(table, "omit_credentials")
 	a.LastBackupTime = field.NewTime(table, "last_backup_time")
 	a.LastBackupStatus = field.NewString(table, "last_backup_status")
 	a.LastBackupError = field.NewString(table, "last_backup_error")
@@ -133,7 +136,7 @@ func (a *autoBackup) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (a *autoBackup) fillFieldMap() {
-	a.fieldMap = make(map[string]field.Expr, 21)
+	a.fieldMap = make(map[string]field.Expr, 22)
 	a.fieldMap["id"] = a.ID
 	a.fieldMap["created_at"] = a.CreatedAt
 	a.fieldMap["updated_at"] = a.UpdatedAt
@@ -146,6 +149,7 @@ func (a *autoBackup) fillFieldMap() {
 	a.fieldMap["cron_expression"] = a.CronExpression
 	a.fieldMap["enabled"] = a.Enabled
 	a.fieldMap["retention_count"] = a.RetentionCount
+	a.fieldMap["omit_credentials"] = a.OmitCredentials
 	a.fieldMap["last_backup_time"] = a.LastBackupTime
 	a.fieldMap["last_backup_status"] = a.LastBackupStatus
 	a.fieldMap["last_backup_error"] = a.LastBackupError

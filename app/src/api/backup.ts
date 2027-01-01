@@ -60,6 +60,8 @@ export interface AutoBackup extends ModelBase {
   cron_expression: string
   enabled: boolean
   retention_count: number
+  /** Whether the backups leave out the credentials of the installation. */
+  omit_credentials: boolean
   last_backup_time?: string
   last_backup_status: 'pending' | 'success' | 'failed'
   last_backup_error?: string

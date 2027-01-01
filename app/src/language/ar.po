@@ -2505,6 +2505,9 @@ msgstr ""
 "قد تعرّض هذه التوجيهات الخادم للخطر. فقد تشغّل شيفرة برمجية في Nginx أو تستخدم "
 "ملفات في مواقع محمية أو تمنح آخرين السيطرة على الخادم."
 
+msgid "Found in"
+msgstr "موجود في"
+
 msgid "Apply restricted nginx directives?"
 msgstr "تطبيق توجيهات nginx المقيّدة؟"
 
@@ -2514,9 +2517,6 @@ msgstr "تطبيق على أي حال"
 msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr "لا تطبّق هذا إلا إذا كتبت هذه التوجيهات بنفسك أو كنت تثق بمصدرها."
-
-msgid "Found in"
-msgstr "موجود في"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3768,6 +3768,13 @@ msgstr ""
 "لا تُقبل رموز الخدمة لنقاط نهاية HTTP الخاصة بإضافة على عقدة بعيدة. اتصل بتلك "
 "العقدة مباشرة باستخدام أحد رموز الخدمة الخاصة بها"
 
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"لا يمكن لرموز الخدمة إنشاء مهام النسخ الاحتياطي أو تغييرها على هذه العقدة "
+"البعيدة إلا بعد ترقية العقدة"
+
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
 "لم يتم تهيئة محول السجلات؛ قم بتشغيل indexer.InitLogParser() قبل الاستخدام"
@@ -4456,8 +4463,8 @@ msgid ""
 "The {0} directive of upstream {1} has a value that spans several lines, "
 "which an upstream group cannot hold"
 msgstr ""
-"يحتوي التوجيه {0} في upstream {1} على قيمة تمتد عبر عدة أسطر، وهو ما لا "
-"يمكن أن تحتويه مجموعة upstream"
+"يحتوي التوجيه {0} في upstream {1} على قيمة تمتد عبر عدة أسطر، وهو ما لا يمكن "
+"أن تحتويه مجموعة upstream"
 
 msgid ""
 "A comment inside upstream {0} contains braces, which an upstream group "
@@ -5979,12 +5986,12 @@ msgstr "حسابك للقراءة فقط. اطلب من مسؤول إجراء ا
 msgid "Logout successful"
 msgstr "تم تسجيل الخروج بنجاح"
 
+msgid "Workspace"
+msgstr "مساحة العمل"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr "أُزيلت الرسالة أثناء تحديث لأنها قد تحتوي على بيانات اعتماد"
-
-msgid "Workspace"
-msgstr "مساحة العمل"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "في انتظار إعادة تشغيل العقدة والإبلاغ عن الإصدار المستهدف..."
@@ -6360,6 +6367,9 @@ msgstr "تكوين Nginx وواجهة Nginx"
 msgid "Custom Directory"
 msgstr "دليل مخصص"
 
+msgid "Without credentials"
+msgstr "بدون بيانات اعتماد"
+
 msgid "Backup Path"
 msgstr "مسار النسخ الاحتياطي"
 
@@ -6389,6 +6399,19 @@ msgstr "الكل"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "النسخ الاحتياطية للاحتفاظ بها (0 يحتفظ بجميعها)"
+
+msgid "Omit Credentials"
+msgstr "حذف بيانات الاعتماد"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"لا تُضمَّن في النسخ الاحتياطية سر العقدة ومفتاح التشفير وسر الجلسات وعناوين "
+"العقد الخاصة بهذا التثبيت. عند استعادة نسخة منها تبقى القيم الحالية. يُفعَّل "
+"هذا الخيار عندما ينشئ رمز خدمة المهمة أو يغيّر ما تحفظه أو مكان الحفظ."
 
 msgid "Last Backup Time"
 msgstr "وقت آخر نسخة احتياطية"
@@ -6741,6 +6764,9 @@ msgstr "كلمة المرور"
 msgid "Add User"
 msgstr "إضافة مستخدم"
 
+msgid "The url is invalid"
+msgstr "عنوان URL غير صالح"
+
 msgid "Register successfully"
 msgstr "تم التسجيل بنجاح"
 
@@ -6756,9 +6782,6 @@ msgstr "غير صالح"
 msgid "Register"
 msgstr "تسجيل"
 
-msgid "Leave blank for no change"
-msgstr "اتركه فارغًا لعدم التغيير"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "اتركه فارغًا إذا لم يكن مطلوبًا من قبل موفر ACME الخاص بك"
 
@@ -6771,6 +6794,9 @@ msgid ""
 msgstr ""
 "بيانات اعتماد EAB المخزنة تخص CA السابقة. أدخل بيانات اعتماد CA الجديدة، أو "
 "امسح البيانات المخزنة إذا كانت لا تحتاج إلى أي منها."
+
+msgid "Leave blank for no change"
+msgstr "اتركه فارغًا لعدم التغيير"
 
 msgid "Email"
 msgstr "بريد إلكتروني"
@@ -14091,9 +14117,6 @@ msgstr ""
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "هل أنت متأكد من حذف عنوان IP المحظور هذا على الفور؟"
 
-msgid "The url is invalid"
-msgstr "عنوان URL غير صالح"
-
 msgid "Enter a port number between 1 and 65535"
 msgstr "أدخل رقم منفذ بين 1 و65535"
 
@@ -14737,8 +14760,8 @@ msgid ""
 "How often the list is fetched again, in seconds. Nginx is reloaded only when "
 "the list changed."
 msgstr ""
-"الوقت بين عمليتي جلب للقائمة، بالثواني. لا يُعاد تحميل Nginx إلا "
-"عند تغيّر القائمة."
+"الوقت بين عمليتي جلب للقائمة، بالثواني. لا يُعاد تحميل Nginx إلا عند تغيّر "
+"القائمة."
 
 msgid ""
 "Add this line to a server or location block to deny the listed addresses "
@@ -16957,8 +16980,8 @@ msgid ""
 "How often the service is resolved again, in seconds. Nginx is reloaded only "
 "when the servers changed."
 msgstr ""
-"الوقت بين عمليتي حلّ للخدمة، بالثواني. لا يُعاد تحميل Nginx إلا عند "
-"تغيّر الخوادم."
+"الوقت بين عمليتي حلّ للخدمة، بالثواني. لا يُعاد تحميل Nginx إلا عند تغيّر "
+"الخوادم."
 
 msgid "Extra Directives"
 msgstr "توجيهات إضافية"

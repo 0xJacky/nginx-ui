@@ -146,7 +146,8 @@ func TestBackupZipSanitizesLiveDatabaseForEveryArchiveWriter(t *testing.T) {
 				archive = output.Bytes()
 			case "nginx staging":
 				stage := t.TempDir()
-				require.NoError(t, backupNginxFiles(stage))
+				_, err := backupNginxFiles(stage, false)
+				require.NoError(t, err)
 				var output bytes.Buffer
 				require.NoError(t, createZipArchiveToBuffer(&output, stage))
 				archive = output.Bytes()

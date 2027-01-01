@@ -34,14 +34,17 @@ const (
 // AutoBackup represents an automatic backup configuration
 type AutoBackup struct {
 	Model
-	Name             string       `json:"name" gorm:"not null;comment:Backup task name"`
-	BackupType       BackupType   `json:"backup_type" gorm:"index;not null;comment:Type of backup"`
-	StorageType      StorageType  `json:"storage_type" gorm:"index;not null;comment:Storage type (local/s3)"`
-	BackupPath       string       `json:"backup_path" gorm:"comment:Custom directory path for backup"`
-	StoragePath      string       `json:"storage_path" gorm:"not null;comment:Storage destination path"`
-	CronExpression   string       `json:"cron_expression" gorm:"not null;comment:Cron expression for scheduling"`
-	Enabled          bool         `json:"enabled" gorm:"index;default:true;comment:Whether the backup task is enabled"`
-	RetentionCount   int          `json:"retention_count" gorm:"default:0;comment:Number of backups to keep (0 keeps all)"`
+	Name           string      `json:"name" gorm:"not null;comment:Backup task name"`
+	BackupType     BackupType  `json:"backup_type" gorm:"index;not null;comment:Type of backup"`
+	StorageType    StorageType `json:"storage_type" gorm:"index;not null;comment:Storage type (local/s3)"`
+	BackupPath     string      `json:"backup_path" gorm:"comment:Custom directory path for backup"`
+	StoragePath    string      `json:"storage_path" gorm:"not null;comment:Storage destination path"`
+	CronExpression string      `json:"cron_expression" gorm:"not null;comment:Cron expression for scheduling"`
+	Enabled        bool        `json:"enabled" gorm:"index;default:true;comment:Whether the backup task is enabled"`
+	RetentionCount int         `json:"retention_count" gorm:"default:0;comment:Number of backups to keep (0 keeps all)"`
+	// OmitCredentials leaves the credentials of this installation out of the
+	// backups. It is set for a task that a service token creates or redirects.
+	OmitCredentials  bool         `json:"omit_credentials" gorm:"not null;default:false;comment:Whether backups leave out the credentials of this installation"`
 	LastBackupTime   *time.Time   `json:"last_backup_time" gorm:"comment:Last backup execution time"`
 	LastBackupStatus BackupStatus `json:"last_backup_status" gorm:"default:'pending';comment:Status of last backup"`
 	LastBackupError  string       `json:"last_backup_error" gorm:"comment:Error message from last backup if failed"`

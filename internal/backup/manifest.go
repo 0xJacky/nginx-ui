@@ -18,7 +18,11 @@ const (
 	ManifestFile          = "manifest.json"
 	ManifestSignatureFile = "manifest.sig"
 	manifestSchemaVersion = 2
-	manifestKeyContext    = "nginx-ui-backup-signing-v1:"
+	// manifestSchemaWithheldSettings marks a backup that left settings out. A
+	// version that does not know to keep them refuses it instead of restoring
+	// an app.ini without its secrets.
+	manifestSchemaWithheldSettings = 3
+	manifestKeyContext             = "nginx-ui-backup-signing-v1:"
 )
 
 var requiredManifestFiles = []string{NginxUIZipName, NginxZipName}
@@ -28,6 +32,12 @@ type Manifest struct {
 	CreatedAt string          `json:"created_at"`
 	Version   string          `json:"version"`
 	Files     []ManifestEntry `json:"files"`
+	// WithheldSettings names, as section.Key, the settings of app.ini the
+	// backup left out. A restore keeps their current values.
+	WithheldSettings []string `json:"withheld_settings,omitempty"`
+	// WithheldFiles lists the files below the Nginx configuration directory
+	// the backup left out. A restore keeps them where they exist.
+	WithheldFiles []string `json:"withheld_files,omitempty"`
 }
 
 type ManifestEntry struct {
@@ -95,24 +105,24 @@ func writeManifestFiles(baseDir string, manifest Manifest, aesKey []byte) error 
 	return nil
 }
 
-func verifyBackupManifest(baseDir string, aesKey []byte) (ManifestTrust, error) {
+func verifyBackupManifest(baseDir string, aesKey []byte) (ManifestTrust, Manifest, error) {
 	manifest, manifestBytes, signature, err := loadManifest(baseDir)
 	if err != nil {
-		return "", err
+		return "", Manifest{}, err
 	}
 
 	trust, err := verifyManifestSignatureWithFallback(manifest, manifestBytes, signature, aesKey)
 	if err != nil {
-		return "", err
+		return "", Manifest{}, err
 	}
 
 	filesByName := make(map[string]ManifestEntry, len(manifest.Files))
 	for _, file := range manifest.Files {
 		if file.Name != NginxUIZipName && file.Name != NginxZipName {
-			return "", cosy.WrapErrorWithParams(ErrInvalidManifest, "unexpected file entry: "+file.Name)
+			return "", Manifest{}, cosy.WrapErrorWithParams(ErrInvalidManifest, "unexpected file entry: "+file.Name)
 		}
 		if _, exists := filesByName[file.Name]; exists {
-			return "", cosy.WrapErrorWithParams(ErrInvalidManifest, "duplicate file entry: "+file.Name)
+			return "", Manifest{}, cosy.WrapErrorWithParams(ErrInvalidManifest, "duplicate file entry: "+file.Name)
 		}
 		filesByName[file.Name] = file
 	}
@@ -120,33 +130,33 @@ func verifyBackupManifest(baseDir string, aesKey []byte) (ManifestTrust, error) 
 	for _, fileName := range requiredManifestFiles {
 		entry, ok := filesByName[fileName]
 		if !ok {
-			return "", cosy.WrapErrorWithParams(ErrMissingManifest, fileName)
+			return "", Manifest{}, cosy.WrapErrorWithParams(ErrMissingManifest, fileName)
 		}
 
 		filePath := filepath.Join(baseDir, fileName)
 		stat, err := os.Stat(filePath)
 		if err != nil {
 			if os.IsNotExist(err) {
-				return "", cosy.WrapErrorWithParams(ErrMissingManifest, fileName)
+				return "", Manifest{}, cosy.WrapErrorWithParams(ErrMissingManifest, fileName)
 			}
-			return "", cosy.WrapErrorWithParams(ErrBackupIntegrity, err.Error())
+			return "", Manifest{}, cosy.WrapErrorWithParams(ErrBackupIntegrity, err.Error())
 		}
 
 		if !stat.Mode().IsRegular() || stat.Size() != entry.Size {
-			return "", ErrBackupIntegrity
+			return "", Manifest{}, ErrBackupIntegrity
 		}
 
 		fileHash, err := calculateFileHash(filePath)
 		if err != nil {
-			return "", cosy.WrapErrorWithParams(ErrBackupIntegrity, err.Error())
+			return "", Manifest{}, cosy.WrapErrorWithParams(ErrBackupIntegrity, err.Error())
 		}
 
 		if fileHash != entry.SHA256 {
-			return "", ErrBackupIntegrity
+			return "", Manifest{}, ErrBackupIntegrity
 		}
 	}
 
-	return trust, nil
+	return trust, manifest, nil
 }
 
 func loadManifest(baseDir string) (Manifest, []byte, string, error) {
@@ -174,7 +184,7 @@ func loadManifest(baseDir string) (Manifest, []byte, string, error) {
 		return Manifest{}, nil, "", cosy.WrapErrorWithParams(ErrInvalidManifest, err.Error())
 	}
 
-	if manifest.Schema != 1 && manifest.Schema != manifestSchemaVersion {
+	if manifest.Schema < 1 || manifest.Schema > manifestSchemaWithheldSettings {
 		return Manifest{}, nil, "", cosy.WrapErrorWithParams(ErrInvalidManifest, "unsupported schema version")
 	}
 
@@ -210,7 +220,7 @@ func verifyManifestSignatureWithFallback(manifest Manifest, manifestBytes []byte
 	serverSigningKey, serverKeyErr := deriveBackupSigningKey()
 	portableSigningKey, portableKeyErr := deriveBackupSigningKeyFromAESKey(aesKey)
 
-	if manifest.Schema == manifestSchemaVersion {
+	if manifest.Schema >= manifestSchemaVersion {
 		var signatures manifestSignatures
 		if err := json.Unmarshal([]byte(signature), &signatures); err != nil {
 			return "", ErrInvalidManifestSig

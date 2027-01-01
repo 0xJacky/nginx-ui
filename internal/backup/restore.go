@@ -3,6 +3,7 @@ package backup
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,7 +54,7 @@ func Restore(options RestoreOptions) (RestoreResult, error) {
 	nginxUIZipPath := filepath.Join(options.RestoreDir, NginxUIZipName)
 	nginxZipPath := filepath.Join(options.RestoreDir, NginxZipName)
 
-	trustLevel, err := verifyBackupManifest(options.RestoreDir, options.AESKey)
+	trustLevel, manifest, err := verifyBackupManifest(options.RestoreDir, options.AESKey)
 	if err != nil {
 		return RestoreResult{}, err
 	}
@@ -96,14 +97,14 @@ func Restore(options RestoreOptions) (RestoreResult, error) {
 	var nginxPlan *stagedNginxRestore
 	var nginxUIPlan *stagedNginxUIRestore
 	if options.RestoreNginx {
-		nginxPlan, err = prepareNginxConfigs(nginxDir)
+		nginxPlan, err = prepareNginxConfigs(nginxDir, manifest.WithheldFiles)
 		if err != nil {
 			return result, cosy.WrapErrorWithParams(ErrRestoreNginxConfigs, err.Error())
 		}
 		defer nginxPlan.Cleanup()
 	}
 	if options.RestoreNginxUI {
-		nginxUIPlan, err = prepareNginxUIConfig(nginxUIDir, trustLevel)
+		nginxUIPlan, err = prepareNginxUIConfig(nginxUIDir, trustLevel, manifest.WithheldSettings)
 		if err != nil {
 			return result, cosy.WrapErrorWithParams(ErrBackupNginxUI, err.Error())
 		}
@@ -159,7 +160,7 @@ type stagedNginxRestore struct {
 	stageRoot   string
 }
 
-func prepareNginxConfigs(nginxBackupDir string) (*stagedNginxRestore, error) {
+func prepareNginxConfigs(nginxBackupDir string, withheldFiles []string) (*stagedNginxRestore, error) {
 	destination := nginx.GetConfPath()
 	if destination == "" {
 		return nil, ErrNginxConfigDirEmpty
@@ -177,7 +178,66 @@ func prepareNginxConfigs(nginxBackupDir string) (*stagedNginxRestore, error) {
 		plan.Cleanup()
 		return nil, err
 	}
+	if err := keepWithheldFiles(destination, plan.candidate, withheldFiles); err != nil {
+		plan.Cleanup()
+		return nil, err
+	}
 	return plan, nil
+}
+
+// keepWithheldFiles copies the regular files a backup left out from the current
+// directory into the one that replaces it. A name that is no file there is
+// skipped, and one that leads out of the new directory is refused.
+func keepWithheldFiles(current, candidate string, names []string) error {
+	if len(names) == 0 {
+		return nil
+	}
+	source, err := os.OpenRoot(current)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	target, err := os.OpenRoot(candidate)
+	if err != nil {
+		return err
+	}
+	defer target.Close()
+
+	for _, name := range names {
+		name = filepath.FromSlash(name)
+		info, err := source.Lstat(name)
+		if errors.Is(err, os.ErrPermission) || errors.Is(err, syscall.EIO) {
+			return err
+		}
+		if err != nil || !info.Mode().IsRegular() {
+			logger.Warnf("%s was left out of the backup and is not a file in %s, so there is nothing to keep", name, current)
+			continue
+		}
+		if err := keepFile(source, target, name, info.Mode().Perm()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func keepFile(source, target *os.Root, name string, mode os.FileMode) error {
+	input, err := source.Open(name)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+	if err := target.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return err
+	}
+	output, err := target.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(output, input)
+	return errors.Join(err, output.Close())
 }
 
 func (plan *stagedNginxRestore) Apply() (appliedReplacement, error) {
@@ -333,7 +393,7 @@ func (plan *stagedNginxUIRestore) Cleanup() {
 	}
 }
 
-func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*stagedNginxUIRestore, error) {
+func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust, withheldSettings []string) (*stagedNginxUIRestore, error) {
 	// Get config directory
 	configDir := filepath.Dir(cosysettings.ConfPath)
 	if configDir == "" {
@@ -346,6 +406,14 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 	if err != nil {
 		return nil, err
 	}
+	// A portable restore keeps every protected setting, these included.
+	if !preserveProtected && len(withheldSettings) > 0 {
+		configContent, err = settings.KeepWithheldSettings(configContent, cosysettings.ConfPath, withheldSettings)
+		if err != nil {
+			return nil, err
+		}
+		skippedSettings = append(skippedSettings, withheldSettings...)
+	}
 	dbName, err := restoredDatabaseName(configContent)
 	if err != nil {
 		return nil, err
@@ -356,7 +424,8 @@ func prepareNginxUIConfig(nginxUIBackupDir string, trustLevel ManifestTrust) (*s
 	// A new server has no session secret to keep, and an instance without one
 	// counts as not installed. The restored accounts are the installation, so
 	// give them a secret; a backup without a database leaves the setup open.
-	if _, statErr := os.Stat(srcDBPath); preserveProtected && statErr == nil {
+	sessionSecretKept := preserveProtected || len(withheldSettings) > 0
+	if _, statErr := os.Stat(srcDBPath); sessionSecretKept && statErr == nil {
 		if configContent, err = settings.EnsureSessionSecret(configContent); err != nil {
 			return nil, err
 		}

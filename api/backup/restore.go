@@ -93,6 +93,8 @@ func RestoreBackup(c *gin.Context) {
 		cosy.ErrHandler(c, cosy.WrapErrorWithParams(backup.ErrCreateRestoreDir, err.Error()))
 		return
 	}
+	// It holds the decrypted backup, which has been copied when Restore returns.
+	defer os.RemoveAll(restoreDir)
 
 	// Set restore options
 	options := backup.RestoreOptions{
@@ -108,15 +110,8 @@ func RestoreBackup(c *gin.Context) {
 	// Perform restore
 	result, err := backup.Restore(options)
 	if err != nil {
-		// Clean up temporary directory on error
-		os.RemoveAll(restoreDir)
 		cosy.ErrHandler(c, err)
 		return
-	}
-
-	// If not actually restoring anything, clean up directory to avoid disk space waste
-	if !restoreNginx && !restoreNginxUI {
-		defer os.RemoveAll(restoreDir)
 	}
 
 	finishRestore(c, restoreNginx, restoreNginxUI, result)

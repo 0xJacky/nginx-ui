@@ -6,7 +6,7 @@ import (
 )
 
 func InitRouter(r *gin.RouterGroup) {
-	// A backup archive carries the crypto secret and every stored credential,
+	// The backup of an administrator carries the crypto secret and every stored credential,
 	// and a restore can rewrite app.ini wholesale. Both stay closed in demo mode.
 	r.GET("/backup", middleware.AuthRequired(), middleware.RequireSecureSession(), middleware.RejectInDemo(), CreateBackup)
 	// Restoring the application database also replaces interactive accounts.

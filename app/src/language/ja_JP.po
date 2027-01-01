@@ -2566,6 +2566,9 @@ msgstr ""
 "ドを実行したり、保護された場所のファイルを使用したり、他の人にサーバーの制御"
 "を渡したりする場合があります。"
 
+msgid "Found in"
+msgstr "検出場所"
+
 msgid "Apply restricted nginx directives?"
 msgstr "制限付きの nginx ディレクティブを適用しますか？"
 
@@ -2576,9 +2579,6 @@ msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
 msgstr ""
 "自分で記述したディレクティブか、提供元を信頼できる場合のみ適用してください。"
-
-msgid "Found in"
-msgstr "検出場所"
 
 msgid ""
 "Such a configuration is not replicated to other nodes. Save it on each node "
@@ -3879,6 +3879,13 @@ msgstr ""
 "リモートノード上のプラグインの HTTP エンドポイントでは、サービストークンを使"
 "用できません。そのノード自身のサービストークンを使用して、ノードを直接呼び出"
 "してください"
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
+msgstr ""
+"サービストークンでこのリモートノードのバックアップタスクを作成または変更でき"
+"るのは、ノードをアップグレードした後だけです"
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
 msgstr ""
@@ -6147,14 +6154,14 @@ msgstr ""
 msgid "Logout successful"
 msgstr "ログアウトしました"
 
+msgid "Workspace"
+msgstr "ワークスペース"
+
 msgid ""
 "the message was removed during an update because it may contain a credential"
 msgstr ""
 "このメッセージは認証情報を含む可能性があるため、アップデート時に削除されまし"
 "た"
-
-msgid "Workspace"
-msgstr "ワークスペース"
 
 msgid "Waiting for the node to restart and report the target version..."
 msgstr "ノードの再起動と対象バージョンの報告を待っています..."
@@ -6543,6 +6550,9 @@ msgstr "Nginx および Nginx UI 設定"
 msgid "Custom Directory"
 msgstr "カスタムディレクトリ"
 
+msgid "Without credentials"
+msgstr "認証情報なし"
+
 msgid "Backup Path"
 msgstr "バックアップパス"
 
@@ -6572,6 +6582,20 @@ msgstr "すべて"
 
 msgid "Backups to Keep (0 keeps all)"
 msgstr "保持するバックアップ数 (0 で全件保持)"
+
+msgid "Omit Credentials"
+msgstr "認証情報を含めない"
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
+msgstr ""
+"このインストールのノードシークレット、暗号化キー、セッションシークレット、"
+"ノードのアドレスをバックアップに含めません。復元時は現在の値が保持されます。"
+"サービストークンがタスクを作成したり、保存する内容や保存先を変更したりする"
+"と、オンになります。"
 
 msgid "Last Backup Time"
 msgstr "最終バックアップ時刻"
@@ -6938,6 +6962,9 @@ msgstr "パスワード"
 msgid "Add User"
 msgstr "ユーザーを追加"
 
+msgid "The url is invalid"
+msgstr "URLが無効です"
+
 msgid "Register successfully"
 msgstr "登録に成功しました"
 
@@ -6953,9 +6980,6 @@ msgstr "無効"
 msgid "Register"
 msgstr "登録"
 
-msgid "Leave blank for no change"
-msgstr "変更しない場合は空欄のままにしてください"
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr "ACMEプロバイダーが不要とする場合は空白のままにしてください"
 
@@ -6968,6 +6992,9 @@ msgid ""
 msgstr ""
 "保存済みの EAB 認証情報は以前の CA のものです。新しい CA の認証情報を入力する"
 "か、不要な場合は保存済みのものを削除してください。"
+
+msgid "Leave blank for no change"
+msgstr "変更しない場合は空欄のままにしてください"
 
 msgid "Email"
 msgstr "メール"
@@ -14344,9 +14371,6 @@ msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
 msgstr "このIPアドレス制限を削除してもよろしいですか？"
-
-msgid "The url is invalid"
-msgstr "URLが無効です"
 
 msgid "Enter a port number between 1 and 65535"
 msgstr "1 ～ 65535 のポート番号を入力してください"

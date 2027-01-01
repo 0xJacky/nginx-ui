@@ -137,7 +137,8 @@ func backupZIPEntry(t *testing.T, content []byte, name string) []byte {
 	return nil
 }
 
-func assertBackupHasNoSessions(t *testing.T, fixture backupExportFixture, response *httptest.ResponseRecorder) {
+// nginxUIArchive decrypts the Nginx UI part of an exported backup.
+func nginxUIArchive(t *testing.T, response *httptest.ResponseRecorder) []byte {
 	t.Helper()
 	parts := strings.Split(response.Header().Get("X-Backup-Security"), ":")
 	require.Len(t, parts, 2)
@@ -148,8 +149,20 @@ func assertBackupHasNoSessions(t *testing.T, fixture backupExportFixture, respon
 	encrypted := backupZIPEntry(t, response.Body.Bytes(), internalbackup.NginxUIZipName)
 	plaintext, err := internalbackup.AESDecrypt(encrypted, key, iv)
 	require.NoError(t, err)
-	exportedConfig := backupZIPEntry(t, plaintext, "app.ini")
-	require.Contains(t, string(exportedConfig), "backup-export-synthetic-jwt-secret")
+	return plaintext
+}
+
+func assertBackupHasNoSessions(t *testing.T, fixture backupExportFixture, response *httptest.ResponseRecorder) {
+	t.Helper()
+	plaintext := nginxUIArchive(t, response)
+	// Only the backup of a service token leaves out the credentials of the
+	// installation.
+	exportedConfig := string(backupZIPEntry(t, plaintext, "app.ini"))
+	require.Contains(t, exportedConfig, "Name = backup-export")
+	withheld := response.Header().Get("Backup-Credentials-Withheld") == "?1"
+	for _, secret := range []string{"backup-export-synthetic-jwt-secret", "backup-export-synthetic-crypto-secret"} {
+		require.Equal(t, !withheld, strings.Contains(exportedConfig, secret))
+	}
 	dbPath := filepath.Join(t.TempDir(), "exported.db")
 	databaseBytes := backupZIPEntry(t, plaintext, "backup-export.db")
 	require.NotContains(t, string(databaseBytes), fixture.jwt)

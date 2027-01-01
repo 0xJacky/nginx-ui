@@ -63,7 +63,7 @@ API 作用域如下：
 - 站点健康检查中插件探测类型的表单值（`probe_config`）会替换为 `__NGINX_UI_REDACTED__`，因为该表单由插件定义，其中任何值都可能是凭据。保存健康检查时，原样提交读取到的 `probe_config`（每个值仍为占位符）或省略 `probe_config`，只要探测类型和探测目标 URL 不变，就会保留已存储的值。如需修改探测类型、探测目标或任何一个值，请提交全部值；占位符与其他值混合提交会被拒绝。
 - 实时日志（`GET /api/nginx_log`）会将 `token`、`X-Secure-Session-ID` 等凭据参数的值替换为 `[REDACTED]`，并略去未读取到开头的那一行的剩余部分。远程节点的版本较旧时，`api:write` 令牌收到的日志不会被替换。
 
-这只会让这些值不出现在 API 响应中，并不限制 `api:write` 令牌的其他能力，例如导出备份。
+这只会让这些值不出现在 API 响应中，并不限制 `api:write` 令牌的其他能力，例如导出备份。这样的备份不包含本安装的凭据，参阅[服务令牌创建的备份](./config-backup#backups-made-with-a-service-token)。
 
 ### 会执行操作的 GET 请求 {#get-requests-that-act-on-something}
 

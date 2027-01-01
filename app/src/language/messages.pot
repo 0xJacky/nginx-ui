@@ -2276,6 +2276,9 @@ msgid ""
 "files in protected places, or give others control over the server."
 msgstr ""
 
+msgid "Found in"
+msgstr ""
+
 msgid "Apply restricted nginx directives?"
 msgstr ""
 
@@ -2284,9 +2287,6 @@ msgstr ""
 
 msgid ""
 "Only apply this if you wrote these directives or trust where they came from."
-msgstr ""
-
-msgid "Found in"
 msgstr ""
 
 msgid ""
@@ -3487,6 +3487,11 @@ msgstr ""
 msgid ""
 "Service tokens are not accepted for the HTTP endpoints of a plugin on a "
 "remote node. Call that node directly with one of its own service tokens"
+msgstr ""
+
+msgid ""
+"Service tokens can create or change backup tasks on this remote node only "
+"after the node is upgraded"
 msgstr ""
 
 msgid "Log parser is not initialized; call indexer.InitLogParser() before use"
@@ -5548,11 +5553,11 @@ msgstr ""
 msgid "Logout successful"
 msgstr ""
 
-msgid ""
-"the message was removed during an update because it may contain a credential"
+msgid "Workspace"
 msgstr ""
 
-msgid "Workspace"
+msgid ""
+"the message was removed during an update because it may contain a credential"
 msgstr ""
 
 msgid "Waiting for the node to restart and report the target version..."
@@ -5916,6 +5921,9 @@ msgstr ""
 msgid "Custom Directory"
 msgstr ""
 
+msgid "Without credentials"
+msgstr ""
+
 msgid "Backup Path"
 msgstr ""
 
@@ -5944,6 +5952,16 @@ msgid "All"
 msgstr ""
 
 msgid "Backups to Keep (0 keeps all)"
+msgstr ""
+
+msgid "Omit Credentials"
+msgstr ""
+
+msgid ""
+"Leave the node secret, the encryption key, the session secret and the node "
+"addresses of this installation out of the backups. Restoring one keeps the "
+"current values. This is turned on when a service token creates the task or "
+"changes what it saves or where."
 msgstr ""
 
 msgid "Last Backup Time"
@@ -6281,6 +6299,9 @@ msgstr ""
 msgid "Add User"
 msgstr ""
 
+msgid "The url is invalid"
+msgstr ""
+
 msgid "Register successfully"
 msgstr ""
 
@@ -6296,9 +6317,6 @@ msgstr ""
 msgid "Register"
 msgstr ""
 
-msgid "Leave blank for no change"
-msgstr ""
-
 msgid "Leave blank if not required by your ACME provider"
 msgstr ""
 
@@ -6308,6 +6326,9 @@ msgstr ""
 msgid ""
 "The stored EAB credentials belong to the previous CA. Enter the credentials "
 "of the new CA, or clear the stored ones if it does not need any."
+msgstr ""
+
+msgid "Leave blank for no change"
 msgstr ""
 
 msgid "Email"
@@ -13138,9 +13159,6 @@ msgid ""
 msgstr ""
 
 msgid "Are you sure to delete this banned IP immediately?"
-msgstr ""
-
-msgid "The url is invalid"
 msgstr ""
 
 msgid "Enter a port number between 1 and 65535"

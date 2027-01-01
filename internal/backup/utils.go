@@ -8,6 +8,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy"
+	"github.com/uozi-tech/cosy/logger"
 )
 
 // ValidatePathAccess validates if a given path is within the granted access paths.
@@ -202,20 +203,23 @@ func copyDirectory(src, dst string) error {
 
 // copyBackupDirectory stages an exported tree without copying live application
 // sessions or SQLite sidecars. Restore and rollback use copyDirectory unchanged.
-func copyBackupDirectory(src, dst string) error {
+//
+// With credentials, it leaves out the files that hold them and returns their
+// slash-separated paths below src.
+func copyBackupDirectory(credentials *credentialFiles, src, dst string) (withheld []string, err error) {
 	srcInfo, err := os.Stat(src)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !srcInfo.IsDir() {
-		return cosy.WrapErrorWithParams(ErrCopyNginxConfigDir, "%s is not a directory", src)
+		return nil, cosy.WrapErrorWithParams(ErrCopyNginxConfigDir, "%s is not a directory", src)
 	}
 	if err := os.MkdirAll(dst, 0755); err != nil {
-		return err
+		return nil, err
 	}
 	snapshot := &backupDatabaseSnapshot{}
 	defer snapshot.cleanup()
-	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+	err = filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -236,6 +240,17 @@ func copyBackupDirectory(src, dst string) error {
 		if skip {
 			return nil
 		}
+		if credentials != nil && sourcePath == path {
+			found, err := credentials.contains(path, info)
+			if err != nil {
+				return err
+			}
+			if found {
+				logger.Infof("Left %s out of the backup: it holds credentials of this installation", path)
+				withheld = append(withheld, filepath.ToSlash(relPath))
+				return nil
+			}
+		}
 		targetPath := filepath.Join(dst, relPath)
 		if info.Mode()&os.ModeSymlink != 0 {
 			linkTarget, err := os.Readlink(path)
@@ -249,4 +264,5 @@ func copyBackupDirectory(src, dst string) error {
 		}
 		return copyFile(sourcePath, targetPath)
 	})
+	return withheld, err
 }

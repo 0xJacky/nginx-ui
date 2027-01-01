@@ -13,6 +13,8 @@
 | Nginx UI 数据库：用户、站点、证书、DNS 凭证、插件设置 | Nginx 日志和日志索引 |
 | | 当前的登录会话 |
 
+用[服务令牌](./cli)创建的备份还会去掉[本安装的凭据](./config-backup#backups-made-with-a-service-token)。
+
 要备份其他目录，请使用[自定义目录任务](#schedule-automatic-backups)。
 
 ## 创建备份 {#create-a-backup}
@@ -49,7 +51,7 @@ Nginx UI 会在改动任何内容之前检查文件的完整性。如果某一�
 
 | | 本机的备份 | 其他服务器的备份 |
 | --- | --- | --- |
-| `app.ini` | 完整恢复，但[插件市场的答复](./config-plugin#marketplaceconsent)除外 | 恢复，但受保护的设置保留当前值，包括各种密钥、Nginx 路径，以及测试、重载和重启命令 |
+| `app.ini` | 完整恢复，但[插件市场的答复](./config-plugin#marketplaceconsent)和[服务令牌创建的备份](./config-backup#backups-made-with-a-service-token)中去掉的凭据除外 | 恢复，但受保护的设置保留当前值，包括各种密钥、Nginx 路径，以及测试、重载和重启命令 |
 | 用户和密码 | 恢复 | 恢复 |
 | 一次性密码密钥和恢复代码 | 恢复 | 清除，需要重新设置 |
 | 访问令牌 | 恢复 | 吊销，需要重新创建 |
