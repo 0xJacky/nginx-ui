@@ -602,6 +602,7 @@ func BatchEnableMaintenanceSites(c *gin.Context) {
 	}
 
 	force := forceOption(c)
+	refuseDataDirServe := site.RefuseDataDirServe(middleware.ActsForServiceToken(c))
 	if rejectManagedSites(c, json.Names, force) {
 		return
 	}
@@ -610,7 +611,7 @@ func BatchEnableMaintenanceSites(c *gin.Context) {
 		if rejectInvalidSiteName(c, name) {
 			return
 		}
-		if err := enableMaintenanceByName(c.Request.Context(), name, payload, force); err != nil {
+		if err := enableMaintenanceByName(c.Request.Context(), name, payload, force, refuseDataDirServe); err != nil {
 			respondSiteError(c, err)
 			return
 		}
@@ -735,7 +736,7 @@ func EnableMaintenanceSite(c *gin.Context) {
 		return
 	}
 
-	err = enableMaintenanceByName(c.Request.Context(), name, &req, forceOption(c))
+	err = enableMaintenanceByName(c.Request.Context(), name, &req, forceOption(c), site.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		respondSiteError(c, err)
 		return
