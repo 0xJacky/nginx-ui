@@ -195,17 +195,35 @@ func TestProxyFallbackRedactsDataFilesFromOlderChildForWriteToken(t *testing.T) 
 	})
 
 	t.Run("snippet list from older child redacts data file snippet header", func(t *testing.T) {
+		assert.True(t, isProxyDataFileResponseRoute("/api/snippets"))
+		assert.True(t, isProxyDataFileResponseRoute("/api/templates/blocks"))
+
 		proxy := &httputil.ReverseProxy{}
 		configureProxyResponse(proxy, 1, "/api/snippets", true, false, nil)
 
-		raw := `{"data":[{"file":"app.ini.conf","name":"Copied config","description":"[node]\nSecret = synthetic\n"},{"file":"cors.conf","name":"CORS","description":"Headers"}]}`
+		raw := `{"data":[` +
+			`{"file":"app.ini.conf","name":"Copied config","description":"[node]\nSecret = synthetic\n"},` +
+			`{"file":"custom.conf","name":"Notes","description":"[node]\nSecret = child-secret\n"},` +
+			`{"file":"nested.conf","name":"Nested","name_i18n":{"en":"[app]\nJwtSecret = short\n"},"description":"ok"},` +
+			`{"file":"cors.conf","name":"CORS","description":"Headers"}` +
+			`]}`
 		resp := newProxyTestResponse(raw)
 		require.NoError(t, proxy.ModifyResponse(resp))
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 		body, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)
 		assert.NotContains(t, string(body), "synthetic")
+		assert.NotContains(t, string(body), "child-secret")
+		assert.NotContains(t, string(body), "JwtSecret")
 		assert.Contains(t, string(body), "CORS")
+		assert.Contains(t, string(body), "Headers")
+	})
+
+	t.Run("cluster sync routes require proxy config write protection", func(t *testing.T) {
+		_, hasNodesSync := proxyConfigWriteRoutes[http.MethodPost+" /api/nodes/sync"]
+		_, hasNamespaceSync := proxyConfigWriteRoutes[http.MethodPost+" /api/namespaces/:id/sync"]
+		assert.True(t, hasNodesSync)
+		assert.True(t, hasNamespaceSync)
 	})
 }
 
