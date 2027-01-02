@@ -226,8 +226,10 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 	t.Run("editing nginx.conf allows untouched already-included site directives but refuses new ones", func(t *testing.T) {
 		enabledDir := filepath.Join(confDir, "sites-enabled")
 		availDir := filepath.Join(confDir, "sites-available")
+		snippetsDir := filepath.Join(confDir, "snippets")
 		require.NoError(t, os.MkdirAll(enabledDir, 0o755))
 		require.NoError(t, os.MkdirAll(availDir, 0o755))
+		require.NoError(t, os.MkdirAll(snippetsDir, 0o755))
 
 		// Pre-existing enabled site uses a set-variable root refused for service tokens.
 		legacySite := filepath.Join(enabledDir, "legacy.conf")
@@ -242,23 +244,73 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 		), 0o644))
 
 		nginxConf := settings.NginxSettings.ConfigPath
-		origNginxConf := "events {\n    worker_connections 512;\n}\nhttp {\n    include sites-enabled/*;\n}\n"
+		origNginxConf := "events {\n    worker_connections 512;\n}\nhttp {\n    map $host $site_root {\n        default " + webRoot + ";\n    }\n    include sites-enabled/*;\n}\n"
 		require.NoError(t, os.WriteFile(nginxConf, []byte(origNginxConf), 0o644))
 
-		// Unrelated edit to nginx.conf must succeed for a service token.
-		editedOK := "events {\n    worker_connections 1024;\n}\nhttp {\n    gzip on;\n    include sites-enabled/*;\n}\n"
-		require.NoError(t, ValidateConfigFileForServiceToken(nginxConf, editedOK))
+		// Unrelated edit to nginx.conf must succeed and must not read included files an extra time.
+		var legacyReads int
+		prevHook := readIncludedFileHook
+		readIncludedFileHook = func(p string) {
+			if filepath.Base(p) == "legacy.conf" {
+				legacyReads++
+			}
+		}
+		t.Cleanup(func() { readIncludedFileHook = prevHook })
 
-		// Adding a new include pointing to a file serving dataDir must be refused.
-		editedNewInclude := "events {\n    worker_connections 1024;\n}\nhttp {\n    include sites-enabled/*;\n    include sites-available/bad-disabled.conf;\n}\n"
-		err := ValidateConfigFileForServiceToken(nginxConf, editedNewInclude)
+		editedOK := "events {\n    worker_connections 1024;\n}\nhttp {\n    gzip on;\n    map $host $site_root {\n        default " + webRoot + ";\n    }\n    include sites-enabled/*;\n}\n"
+		require.NoError(t, ValidateConfigFileForServiceToken(nginxConf, editedOK))
+		assert.Equal(t, 1, legacyReads, "included file should be read once during validation, not an extra time")
+		readIncludedFileHook = prevHook
+
+		// Changing a map entry must trigger the full include check.
+		editedMap := "events {\n    worker_connections 1024;\n}\nhttp {\n    map $host $site_root {\n        default " + dataDir + ";\n    }\n    include sites-enabled/*;\n}\n"
+		err := ValidateConfigFileForServiceToken(nginxConf, editedMap)
 		require.Error(t, err)
 		var cosyErr *cosy.Error
 		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
 		assert.EqualValues(t, 40037, cosyErr.Code)
 
+		// Adding a new include pointing to a file serving dataDir must be refused.
+		editedNewInclude := "events {\n    worker_connections 1024;\n}\nhttp {\n    map $host $site_root {\n        default " + webRoot + ";\n    }\n    include sites-enabled/*;\n    include sites-available/bad-disabled.conf;\n}\n"
+		err = ValidateConfigFileForServiceToken(nginxConf, editedNewInclude)
+		require.Error(t, err)
+		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
+		assert.EqualValues(t, 40037, cosyErr.Code)
+
+		// Adding the same include in a new server block must trigger the full check.
+		editedDupBlock := "events {\n    worker_connections 1024;\n}\nhttp {\n    map $host $site_root {\n        default " + webRoot + ";\n    }\n    include sites-enabled/*;\n    server {\n        listen 8080;\n        include sites-enabled/*;\n    }\n}\n"
+		err = ValidateConfigFileForServiceToken(nginxConf, editedDupBlock)
+		require.Error(t, err)
+		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
+		assert.EqualValues(t, 40037, cosyErr.Code)
+
+		// Changing set or enclosing location around an include in a site file must trigger the full check.
+		serveSnippet := filepath.Join(snippetsDir, "serve-var.conf")
+		require.NoError(t, os.WriteFile(serveSnippet, []byte("root $docroot;\n"), 0o644))
+		siteWithSet := filepath.Join(availDir, "set-site.conf")
+		origSetSite := "server {\n    listen 80;\n    set $docroot " + webRoot + ";\n    location /static/ {\n        include snippets/serve-var.conf;\n    }\n}\n"
+		require.NoError(t, os.WriteFile(siteWithSet, []byte(origSetSite), 0o644))
+
+		// Unrelated edit on the site passes.
+		require.NoError(t, ValidateConfigFileForServiceToken(siteWithSet,
+			"server {\n    listen 80;\n    gzip on;\n    set $docroot "+webRoot+";\n    location /static/ {\n        include snippets/serve-var.conf;\n    }\n}\n"))
+
+		// Changing set is refused.
+		err = ValidateConfigFileForServiceToken(siteWithSet,
+			"server {\n    listen 80;\n    set $docroot "+dataDir+";\n    location /static/ {\n        include snippets/serve-var.conf;\n    }\n}\n")
+		require.Error(t, err)
+		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
+		assert.EqualValues(t, 40037, cosyErr.Code)
+
+		// Changing the enclosing location around the include is refused.
+		err = ValidateConfigFileForServiceToken(siteWithSet,
+			"server {\n    listen 80;\n    set $docroot "+webRoot+";\n    location /static {\n        include snippets/serve-var.conf;\n    }\n}\n")
+		require.Error(t, err)
+		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
+		assert.EqualValues(t, 40037, cosyErr.Code)
+
 		// Adding a bad root directly in nginx.conf itself must be refused.
-		editedBadRoot := "events {\n    worker_connections 1024;\n}\nhttp {\n    server { root " + dataDir + "; }\n    include sites-enabled/*;\n}\n"
+		editedBadRoot := "events {\n    worker_connections 1024;\n}\nhttp {\n    server { root " + dataDir + "; }\n    map $host $site_root {\n        default " + webRoot + ";\n    }\n    include sites-enabled/*;\n}\n"
 		assertDataDirServeError(t, ValidateConfigFileForServiceToken(nginxConf, editedBadRoot))
 	})
 }
