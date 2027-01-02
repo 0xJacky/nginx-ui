@@ -14,9 +14,13 @@ import (
 // refused, never the web UI's login token, so the 403 cannot sign the web UI
 // out.
 func RespondSecretFileRefusal(c *gin.Context, err error) bool {
-	if !errors.Is(err, config.ErrSecretFileHiddenFromReadOnly) {
-		return false
+	if errors.Is(err, config.ErrSecretFileHiddenFromReadOnly) {
+		c.AbortWithStatusJSON(http.StatusForbidden, config.ErrSecretFileHiddenFromReadOnly)
+		return true
 	}
-	c.AbortWithStatusJSON(http.StatusForbidden, config.ErrSecretFileHiddenFromReadOnly)
-	return true
+	if errors.Is(err, config.ErrDataFileHiddenFromServiceToken) {
+		c.AbortWithStatusJSON(http.StatusForbidden, config.ErrDataFileHiddenFromServiceToken)
+		return true
+	}
+	return false
 }

@@ -43,6 +43,20 @@ func serviceTokenPrincipal(c *gin.Context) (*ServiceTokenPrincipal, bool) {
 }
 
 type readOnlyServiceTokenContextKey struct{}
+type serviceTokenContextKey struct{}
+
+// WithServiceToken marks a request context as serving any service token
+// (read or write), so MCP tool handlers and outbound sync helpers can enforce
+// service-token-only restrictions.
+func WithServiceToken(ctx context.Context) context.Context {
+	return context.WithValue(ctx, serviceTokenContextKey{}, true)
+}
+
+// IsServiceTokenContext reports whether WithServiceToken marked ctx.
+func IsServiceTokenContext(ctx context.Context) bool {
+	isToken, _ := ctx.Value(serviceTokenContextKey{}).(bool)
+	return isToken
+}
 
 // WithReadOnlyServiceToken marks a request context as serving a service token
 // that lacks mcp:write. MCP tool handlers only receive the request context, not

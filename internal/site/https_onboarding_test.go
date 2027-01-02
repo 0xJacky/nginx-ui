@@ -16,6 +16,7 @@ import (
 	appsettings "github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 	"gorm.io/gorm"
 )
 
@@ -427,7 +428,7 @@ func stubResyncSiteSave(t *testing.T) func() []string {
 	var mu sync.Mutex
 	var calls []string
 	previous := resyncSiteSave
-	resyncSiteSave = func(name, content string) {
+	resyncSiteSave = func(_ context.Context, name, content string) {
 		mu.Lock()
 		defer mu.Unlock()
 		calls = append(calls, name+"\n"+content)
@@ -556,4 +557,47 @@ func TestHTTPSOnboardingPlanHintReachesDoneEvent(t *testing.T) {
 	require.NotNil(t, done.Hint)
 	assert.Equal(t, HTTPSHintDomainsNotInServerName, done.Hint.Code)
 	assert.Equal(t, string(f.original), f.content(t))
+}
+
+func TestHTTPSOnboardingRefusesDataDirServeForServiceToken(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "nginx-ui-data")
+	require.NoError(t, os.MkdirAll(dataDir, 0o755))
+	prevConfPath := cosysettings.ConfPath
+	cosysettings.ConfPath = filepath.Join(dataDir, "app.ini")
+	t.Cleanup(func() { cosysettings.ConfPath = prevConfPath })
+
+	dataSiteConfig := "server {\n    listen 80;\n    server_name example.com;\n    root " + dataDir + ";\n}\n"
+
+	t.Run("disabled site serving data dir is refused for service token", func(t *testing.T) {
+		f := setupOnboardingTest(t, dataSiteConfig)
+		_ = os.Remove(f.enabledPath)
+
+		issued := false
+		o := f.onboarding(http01Request)
+		o.RefuseDataDirServe = true
+		origIssue := o.Issue
+		o.Issue = func(ctx context.Context, req HTTPSIssueRequest, logf func(string, map[string]any)) (HTTPSIssueResult, error) {
+			issued = true
+			return origIssue(ctx, req, logf)
+		}
+
+		done := o.Run(context.Background())
+		assert.Equal(t, HTTPSStatusError, done.Status)
+		assert.Equal(t, HTTPSStepPlan, done.Step)
+		assert.False(t, issued, "certificate issuance must not run for a refused site")
+		_, err := os.Lstat(f.enabledPath)
+		assert.True(t, os.IsNotExist(err), "disabled site must stay disabled")
+	})
+
+	t.Run("ordinary site still completes for service token", func(t *testing.T) {
+		webRoot := filepath.Join(t.TempDir(), "www")
+		require.NoError(t, os.MkdirAll(webRoot, 0o755))
+		normalConfig := "server {\n    listen 80;\n    server_name example.com;\n    root " + webRoot + ";\n}\n"
+		f := setupOnboardingTest(t, normalConfig)
+		o := f.onboarding(http01Request)
+		o.RefuseDataDirServe = true
+
+		done := o.Run(context.Background())
+		assert.Equal(t, HTTPSStatusSuccess, done.Status, done.Message)
+	})
 }

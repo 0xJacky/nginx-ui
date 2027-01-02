@@ -53,7 +53,7 @@ func recordSourceStatements(content []byte, opts validateOptions) {
 	})
 	opts.paths.prefetchStatements("", content, false)
 	_ = visitStatementsWithSource(content, true, func(statement []string, _ rune, source statementSource) error {
-		_ = validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source))
+		_ = validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source), nil)
 		return nil
 	})
 }

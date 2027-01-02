@@ -46,7 +46,7 @@ func includedSnippets(files []ConfigFile) []string {
 // PushSnippetsToNodes creates the snippets a site or stream file includes on
 // the nodes that miss them, before the file itself is pushed. Failures are
 // logged: the site push that follows reports the resulting Nginx test error.
-func PushSnippetsToNodes(content string, nodes []*model.Node) {
+func PushSnippetsToNodes(ctx context.Context, content string, nodes []*model.Node) {
 	if len(nodes) == 0 {
 		return
 	}
@@ -66,7 +66,10 @@ func PushSnippetsToNodes(content string, nodes []*model.Node) {
 	if err != nil || len(refs) == 0 {
 		return
 	}
-	summary := run(context.Background(), refs, []item{pushItem})
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	summary := run(context.WithoutCancel(ctx), refs, []item{pushItem})
 	if summary.Failed > 0 {
 		logger.Errorf("Pushing snippets to remote nodes failed on %d node(s)", summary.Failed)
 	}

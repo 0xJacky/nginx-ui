@@ -31,6 +31,9 @@ type GenericListOptions struct {
 	// WithholdSecretFiles keeps the search from matching the content of
 	// files the caller may not read, see middleware.WithholdSecretFiles.
 	WithholdSecretFiles bool
+	// WithholdDataFiles keeps the search from matching the content of Nginx UI
+	// data files for any service token, see middleware.WithholdDataFiles.
+	WithholdDataFiles bool
 }
 
 // Entity represents a generic configuration entity interface
@@ -96,8 +99,8 @@ func GetGenericConfigs[T Entity](
 	if options.Search != "" {
 		logger.Debugf("Starting fuzzy search for query '%s' in directory '%s'", options.Search, processor.Paths.AvailableDir)
 		var readable map[string]struct{}
-		if options.WithholdSecretFiles {
-			readable = readableListedFiles(processor.Paths.AvailableDir, configFiles)
+		if options.WithholdSecretFiles || options.WithholdDataFiles {
+			readable = readableListedFiles(processor.Paths.AvailableDir, configFiles, options.WithholdSecretFiles)
 		}
 		searchFilteredFiles, err = performFuzzySearch(ctx, options.Search, processor.Paths.AvailableDir, configFiles, readable)
 		if err != nil {
@@ -265,9 +268,13 @@ func performFuzzySearch(ctx context.Context, query, availableDir string, listed 
 // file once, so the work does not depend on what the search matches. The
 // result holds the paths the index knows each readable file by: its own and,
 // for a symlink, its target's.
-func readableListedFiles(dir string, listed []os.DirEntry) map[string]struct{} {
-	references := SecretFileReferences()
-	isLog := logFileMatcher()
+func readableListedFiles(dir string, listed []os.DirEntry, withholdAllSecrets bool) map[string]struct{} {
+	var references *SecretReferences
+	var isLog LogFileMatcher
+	if withholdAllSecrets {
+		references = SecretFileReferences()
+		isLog = logFileMatcher()
+	}
 	base := nginx.GetConfPath(dir)
 	root := nginx.GetConfPath()
 	resolvedRoot, rootErr := nginx.EvalSymlinks(root)
@@ -278,7 +285,11 @@ func readableListedFiles(dir string, listed []os.DirEntry) map[string]struct{} {
 			continue
 		}
 		path := filepath.Join(base, entry.Name())
-		if isLog(path) || IsSecretFile(path, nil, references) {
+		if withholdAllSecrets {
+			if isLog(path) || IsSecretFile(path, nil, references) {
+				continue
+			}
+		} else if IsInstallationDataFile(path, nil) {
 			continue
 		}
 		readable[path] = struct{}{}

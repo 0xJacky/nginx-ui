@@ -14,6 +14,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/access_list/replicate"
 	"github.com/0xJacky/Nginx-UI/internal/analytic"
+	"github.com/0xJacky/Nginx-UI/internal/backup"
 	"github.com/0xJacky/Nginx-UI/internal/cache"
 	"github.com/0xJacky/Nginx-UI/internal/cert"
 	certdeploy "github.com/0xJacky/Nginx-UI/internal/cert/deploy"
@@ -107,6 +108,7 @@ func InitAfterDatabase(ctx context.Context) {
 		notification.Init,
 		// Before plugin.Init, which reads the last error of every plugin.
 		storedmessages.CleanMessages,
+		RestrictDataFilesAccess,
 		InitUser,
 		// Before registerPredefinedUser gives the first account a password,
 		// which is how a new installation is told from an existing one, and
@@ -177,7 +179,10 @@ func InitDatabase(ctx context.Context) {
 		skipInstall()
 	}
 
+	dbPath := filepath.Join(filepath.Dir(cSettings.ConfPath), settings.DatabaseSettings.GetName()+".db")
+	helper.EnsurePrivateSQLiteFile(dbPath)
 	db := cosy.InitDB(sqlite.Open(path.Dir(cSettings.ConfPath), settings.DatabaseSettings))
+	helper.RestrictSQLiteDatabaseAccess(dbPath)
 	model.Use(db)
 	query.Init(db)
 	if err := nodeauth.MigrateLegacyNodeCredentials(db); err != nil {
@@ -185,6 +190,24 @@ func InitDatabase(ctx context.Context) {
 	}
 
 	InitAfterDatabase(ctx)
+}
+
+// RestrictDataFilesAccess removes group and other access from the data files
+// Nginx UI stores on disk: the inspection database and its side files, the
+// install secret, the managed SSH private key and known_hosts, and local
+// backup archives and key files written by auto-backup tasks.
+func RestrictDataFilesAccess(_ context.Context) {
+	if cSettings.ConfPath != "" {
+		dataDir := filepath.Dir(cSettings.ConfPath)
+		helper.RestrictFileAccess(filepath.Join(dataDir, system.InstallSecretFileName))
+		helper.RestrictFileAccess(filepath.Join(dataDir, "known_hosts"))
+	}
+	helper.RestrictSQLiteDatabaseAccess(settings.InspectSettings.GetDatabasePath())
+	helper.RestrictFileAccess(settings.DefaultHostPrivateKeyPath)
+	if hostKey := settings.NginxSettings.GetHostPrivateKeyPath(); hostKey != settings.DefaultHostPrivateKeyPath {
+		helper.RestrictFileAccess(hostKey)
+	}
+	backup.RestrictLocalBackupFiles()
 }
 
 func InitNodeSecret() {

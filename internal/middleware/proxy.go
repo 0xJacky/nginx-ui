@@ -139,13 +139,20 @@ func Proxy() gin.HandlerFunc {
 		if withholdsCredentials && refuseBackupTaskRelay(c, node) {
 			return
 		}
+		_, writesConfig := proxyConfigWriteRoutes[c.Request.Method+" "+route]
+		protectsConfigWrite := writesConfig && actsForServiceToken(c)
+		if protectsConfigWrite && refuseConfigWriteRelay(c, node) {
+			return
+		}
+		readsConfigForToken := isServiceToken && isProxyConfigReadRoute(route)
+		markServiceToken := withholdsCredentials || protectsConfigWrite || readsConfigForToken
 		configureProxyDirector(proxy, proxyRequiresIdentityEncoding(route, isServiceToken, hidesStoredSecrets))
 		director := proxy.Director
 		proxy.Director = func(request *http.Request) {
 			director(request)
 			setProxyVerifiedTwoFactor(request, c)
 			setProxyReadOnlyServiceToken(request, route, hidesStoredSecrets)
-			setProxyServiceToken(request, withholdsCredentials)
+			setProxyServiceToken(request, markServiceToken)
 			takeProxyCatalogSource(request, route, hidesStoredSecrets)
 		}
 		configureProxyResponse(proxy, id, route, isServiceToken, hidesStoredSecrets, logger.GetLogger().Warnw)
@@ -204,11 +211,14 @@ func configureProxyResponse(
 	proxy.ModifyResponse = func(resp *http.Response) error {
 		upstreamStatus := normalizeProxyResponse(resp)
 		childWithheldSecretFiles := takeSecretFilesWithheld(resp)
+		childWithheldDataFiles := takeDataFilesWithheld(resp)
 		if hidesStoredSecrets {
 			if !childWithheldSecretFiles && refusesUnconfirmedSnippet(route, resp.Request, upstreamStatus) {
 				return refuseProxyResponse(resp, route, ErrProxyNodeCannotWithholdSecretFiles)
 			}
 			relayChildSecretFileRefusal(resp, route, upstreamStatus, childWithheldSecretFiles)
+		} else if isServiceToken {
+			relayChildDataFileRefusal(resp, route, upstreamStatus, childWithheldDataFiles)
 		}
 		if upstreamStatus >= http.StatusOK && upstreamStatus < http.StatusMultipleChoices {
 			if isServiceToken {
@@ -217,6 +227,11 @@ func configureProxyResponse(
 				}
 				if err := rewriteProxyJSONResponse(resp, route, serviceTokenProxyRedactions[route]); err != nil {
 					return err
+				}
+				if !hidesStoredSecrets && !childWithheldDataFiles {
+					if err := redactServiceTokenDataFilesProxyResponse(resp, route); err != nil {
+						return err
+					}
 				}
 			}
 			if hidesStoredSecrets {
@@ -241,6 +256,7 @@ func configureProxyResponse(
 func proxyRequiresIdentityEncoding(route string, isServiceToken, hidesStoredSecrets bool) bool {
 	_, redactsErrors := readOnlyServiceTokenErrorRoutes[route]
 	return (hidesStoredSecrets && redactsErrors) ||
+		(isServiceToken && isProxyDataFileResponseRoute(route)) ||
 		(isServiceToken && serviceTokenRedactedResponseFields[route] != nil) ||
 		(isServiceToken && serviceTokenProxyRedactions[route] != nil) ||
 		(hidesStoredSecrets && readOnlyServiceTokenProxyRedactions[route] != nil)

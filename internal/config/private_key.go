@@ -40,6 +40,9 @@ func IsSecretFileContent(path string, content []byte) bool {
 	if _, ok := secretFileExtensions[strings.ToLower(filepath.Ext(path))]; ok {
 		return true
 	}
+	if IsInstallationDataFile(path, content) {
+		return true
+	}
 	return privateKeyPEMHeader.Match(content)
 }
 
@@ -148,6 +151,19 @@ func SecretBackupRedactor(references *SecretReferences) func(*model.ConfigBackup
 	return func(backup *model.ConfigBackup) model.ConfigBackup {
 		redacted := *backup
 		if isLog(backup.FilePath) || IsSecretFile(backup.FilePath, []byte(backup.Content), references) {
+			redacted.Content = settings.RedactedSensitiveValue
+		}
+		return redacted
+	}
+}
+
+// DataFileBackupRedactor returns a transformer for configuration history
+// entries that redacts Nginx UI data files for write-scoped service tokens
+// while keeping ordinary configuration and certificate files readable.
+func DataFileBackupRedactor() func(*model.ConfigBackup) model.ConfigBackup {
+	return func(backup *model.ConfigBackup) model.ConfigBackup {
+		redacted := *backup
+		if IsInstallationDataFile(backup.FilePath, []byte(backup.Content)) {
 			redacted.Content = settings.RedactedSensitiveValue
 		}
 		return redacted

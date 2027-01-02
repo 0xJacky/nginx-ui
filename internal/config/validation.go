@@ -322,6 +322,15 @@ type validateOptions struct {
 	// one file, for a file a derived configuration did not write; see
 	// ValidateDerivedConfigFile.
 	skipDataContent bool
+	// refuseDataDirServe refuses root and alias statements that can serve
+	// Nginx UI's data directory (or a parent or symlink of it). Enabled for
+	// service tokens; interactive administrators are not restricted.
+	refuseDataDirServe bool
+	// skipIncludedDataDirServe skips refuseDataDirServe on depth > 0 included
+	// files when editing an existing file left every include, block context,
+	// variable-defining directive, and root/alias/server_name statement
+	// unchanged relative to the on-disk file.
+	skipIncludedDataDirServe bool
 }
 
 // sourceStatements are the restricted statements of the configuration a
@@ -425,6 +434,76 @@ func ValidateConfigFileWithRestricted(path string, content string, allowRestrict
 	return validateConfigFile(path, []byte(content), validateOptions{allowRestricted: allowRestricted})
 }
 
+// ValidateConfigFileForServiceToken is ValidateConfigFile with the data
+// directory serving check enabled for service token callers.
+func ValidateConfigFileForServiceToken(path string, content string) error {
+	return validateConfigFile(path, []byte(content), validateOptions{refuseDataDirServe: true})
+}
+
+// ValidateConfigFileForCaller validates a configuration file for either an
+// interactive administrator or a service token. Service tokens never receive
+// allowRestricted and are additionally refused from serving Nginx UI's data
+// directory via root or alias.
+func ValidateConfigFileForCaller(path string, content string, allowRestricted, serviceToken bool) error {
+	if serviceToken {
+		return validateConfigFile(path, []byte(content), validateOptions{refuseDataDirServe: true})
+	}
+	return validateConfigFile(path, []byte(content), validateOptions{allowRestricted: allowRestricted})
+}
+
+// ValidateConfigDataDirServe checks only whether content or any file it
+// includes configures root or alias to serve Nginx UI's data directory.
+// Used when a service token activates, renames, or duplicates an existing file.
+func ValidateConfigDataDirServe(path string, content []byte) error {
+	opts := validateOptions{
+		allowRestricted:    true,
+		refuseDataDirServe: true,
+		skipDataContent:    true,
+		paths:              &nginxPathPolicy{},
+	}
+	opts.paths.prefetchStatements(path, content, true)
+	return validateConfigIncludes(path, content, opts)
+}
+
+// ValidateConfigPathDataDirServe checks an existing file or directory of files
+// on disk before a service token enables, renames, or duplicates it.
+func ValidateConfigPathDataDirServe(path string) error {
+	return validateConfigPathDataDirServe(path, map[string]struct{}{})
+}
+
+func validateConfigPathDataDirServe(path string, visited map[string]struct{}) error {
+	info, err := nginx.Stat(path)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		content, err := nginx.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return ValidateConfigDataDirServe(path, content)
+	}
+	visitKey := filepath.Clean(path)
+	if resolved, err := nginx.EvalSymlinks(path); err == nil {
+		visitKey = filepath.Clean(resolved)
+	}
+	if _, seen := visited[visitKey]; seen {
+		return nil
+	}
+	visited[visitKey] = struct{}{}
+	entries, err := nginx.ReadDir(path)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		childPath := filepath.Join(path, entry.Name())
+		if err := validateConfigPathDataDirServe(childPath, visited); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // FindRestrictedDirectives reports the restricted statements in content and
 // in the files it includes, in the order Nginx reads them and without
 // repeating a directive from the same file. It walks exactly as validation
@@ -487,6 +566,16 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 
 	if dataFile {
 		return ValidateDataFileContent(path, content)
+	}
+
+	if opts.refuseDataDirServe && path != "" && !opts.skipIncludedDataDirServe {
+		if newSig, hasInclude, ok := dataDirIncludeContextSignature(content); ok && hasInclude {
+			if existingContent, err := nginx.ReadFile(path); err == nil {
+				if existingSig, _, ok := dataDirIncludeContextSignature(existingContent); ok && existingSig == newSig {
+					opts.skipIncludedDataDirServe = true
+				}
+			}
+		}
 	}
 
 	return validateConfigIncludes(path, content, opts)
@@ -643,12 +732,48 @@ func validateNginxPaths(content []byte, opts validateOptions) error {
 	// already resolved are not asked about again.
 	opts.paths.prefetchStatements("", content, false)
 
-	return visitStatementsWithSource(content, true, func(statement []string, _ rune, source statementSource) error {
-		return validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source))
+	var blockStack []*locationContext
+	currentLocation := func() *locationContext {
+		for i := len(blockStack) - 1; i >= 0; i-- {
+			if blockStack[i] != nil {
+				return blockStack[i]
+			}
+		}
+		return nil
+	}
+
+	return visitStatementsWithSource(content, true, func(statement []string, terminator rune, source statementSource) error {
+		if err := validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source), currentLocation()); err != nil {
+			return err
+		}
+		switch terminator {
+		case '{':
+			if !source.lua {
+				blockStack = append(blockStack, parseLocationContext(statement))
+			}
+		case '}':
+			if len(blockStack) > 0 {
+				blockStack = blockStack[:len(blockStack)-1]
+			}
+		}
+		return nil
 	})
 }
 
-func validateNginxPathStatement(statement []string, opts validateOptions) error {
+func parseLocationContext(statement []string) *locationContext {
+	if len(statement) < 2 || strings.ToLower(statement[0]) != "location" {
+		return nil
+	}
+	if len(statement) >= 3 {
+		switch statement[1] {
+		case "=", "^~", "~", "~*":
+			return &locationContext{modifier: statement[1], pattern: statement[2]}
+		}
+	}
+	return &locationContext{pattern: statement[1]}
+}
+
+func validateNginxPathStatement(statement []string, opts validateOptions, loc *locationContext) error {
 	if len(statement) < 2 {
 		return nil
 	}
@@ -670,6 +795,29 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 			return restrictedValueFound(directive, RestrictionIncludePath, opts, ErrConfigIncludePathNotTrusted, statement[1])
 		}
 		return nil
+	}
+
+	if opts.refuseDataDirServe {
+		if directive == "root" {
+			if opts.paths.servesDataDir(statement[1]) {
+				return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
+			}
+			return nil
+		}
+		if directive == "alias" {
+			if opts.paths.servesDataDirAlias(statement[1], loc) {
+				return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
+			}
+			return nil
+		}
+		if directive == "server_name" {
+			for _, arg := range statement[1:] {
+				if isUnsafeServerNameForDataDir(arg) {
+					return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, arg)
+				}
+			}
+			return nil
+		}
 	}
 
 	reason := RestrictionWritePath

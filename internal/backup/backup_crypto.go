@@ -87,8 +87,8 @@ func encryptFile(filePath string, key []byte, iv []byte) error {
 		return cosy.WrapErrorWithParams(ErrEncryptFile, filePath)
 	}
 
-	// Write encrypted content back
-	if err := os.WriteFile(filePath, encrypted, 0644); err != nil {
+	// Write encrypted content back with owner-only permissions
+	if err := os.WriteFile(filePath, encrypted, 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrWriteEncryptedFile, filePath)
 	}
 
@@ -109,8 +109,8 @@ func decryptFile(filePath string, key []byte, iv []byte) error {
 		return cosy.WrapErrorWithParams(ErrDecryptFile, err.Error())
 	}
 
-	// Write decrypted content back
-	if err := os.WriteFile(filePath, decryptedData, 0644); err != nil {
+	// Write decrypted content back with owner-only permissions
+	if err := os.WriteFile(filePath, decryptedData, 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrWriteDecryptedFile, err.Error())
 	}
 

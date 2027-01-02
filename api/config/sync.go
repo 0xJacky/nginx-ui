@@ -8,6 +8,7 @@ import (
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/helper"
 	"github.com/0xJacky/Nginx-UI/internal/ingress"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/gin-gonic/gin"
 	"github.com/uozi-tech/cosy"
@@ -28,11 +29,12 @@ func SyncConfigBatch(c *gin.Context) {
 		return
 	}
 	force := isForced(c)
+	refuseDataDirServe := middleware.ActsForServiceToken(c)
 	if batch.Async {
-		startBatchTask(c, batch, force)
+		startBatchTask(c, batch, force, refuseDataDirServe)
 		return
 	}
-	applyConfigBatch(batch, force).respond(c)
+	applyConfigBatch(batch, force, refuseDataDirServe).respond(c)
 }
 
 type batchResult struct {
@@ -49,7 +51,7 @@ func (result batchResult) respond(c *gin.Context) {
 	c.JSON(result.status, result.body)
 }
 
-func applyConfigBatch(batch syncBatchRequest, force bool) batchResult {
+func applyConfigBatch(batch syncBatchRequest, force, refuseDataDirServe bool) batchResult {
 	// One rejected file must not discard the rest of the batch: a real
 	// configuration directory always holds something the validator dislikes, and
 	// dropping the whole sync over it would make the feature useless.
@@ -96,7 +98,7 @@ func applyConfigBatch(batch syncBatchRequest, force bool) batchResult {
 			continue
 		}
 
-		if err = config.ValidateConfigFile(path, file.Content); err != nil {
+		if err = config.ValidateConfigFileForCaller(path, file.Content, false, refuseDataDirServe); err != nil {
 			failures = append(failures, gin.H{"path": relativePath, "error": err.Error()})
 			continue
 		}

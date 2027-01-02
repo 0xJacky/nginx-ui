@@ -121,6 +121,13 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 		return
 	}
 
+	refuseDataDirServe := resolveMutateOptions(opts).refuseDataDirServe
+	if refuseDataDirServe {
+		if err = config.ValidateConfigPathDataDirServe(configFilePath); err != nil {
+			return err
+		}
+	}
+
 	// Path for the maintenance configuration file
 	maintenanceConfigPath, err := ResolveEnabledMaintenancePath(name)
 	if err != nil {
@@ -145,7 +152,8 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	// Remote namespaces have no local Nginx to switch into maintenance mode, so
 	// the request is only dispatched to the member nodes.
 	if IsRemoteDeploy(name) {
-		startSync(func() { syncEnableMaintenance(ctx, name, normalizedPayload) })
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncEnableMaintenance(syncCtx, name, normalizedPayload) })
 
 		return
 	}
@@ -171,6 +179,11 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	// itself already holds, so nothing generated here can add one.
 	if err = config.ValidateDerivedConfigFile(maintenanceConfigPath, []byte(maintenanceConfig), configFilePath, content); err != nil {
 		return err
+	}
+	if refuseDataDirServe {
+		if err = config.ValidateConfigDataDirServe(maintenanceConfigPath, []byte(maintenanceConfig)); err != nil {
+			return err
+		}
 	}
 
 	// Write maintenance configuration to file
@@ -223,7 +236,8 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	}
 
 	// Synchronize with other nodes
-	startSync(func() { syncEnableMaintenance(ctx, name, normalizedPayload) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncEnableMaintenance(syncCtx, name, normalizedPayload) })
 
 	return nil
 }
@@ -240,7 +254,8 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 
 	// Remote namespaces have no local maintenance configuration to restore.
 	if IsRemoteDeploy(name) {
-		startSync(func() { syncDisableMaintenance(ctx, name) })
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncDisableMaintenance(syncCtx, name) })
 
 		return
 	}
@@ -269,6 +284,12 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 	_, err = nginx.Stat(configFilePath)
 	if err != nil {
 		return
+	}
+
+	if resolveMutateOptions(opts).refuseDataDirServe {
+		if err = config.ValidateConfigPathDataDirServe(configFilePath); err != nil {
+			return err
+		}
 	}
 
 	// Create symlink to original configuration
@@ -314,7 +335,8 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 	}
 
 	// Synchronize with other nodes
-	startSync(func() { syncDisableMaintenance(ctx, name) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncDisableMaintenance(syncCtx, name) })
 
 	return nil
 }
@@ -912,7 +934,7 @@ func syncEnableMaintenance(ctx context.Context, name string, payload Maintenance
 			}()
 			defer wg.Done()
 
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "maintenance", payload)
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", name, "maintenance", payload)
 			if err != nil {
 				notification.Error("Enable Remote Site Maintenance Error", err.Error(), nil)
 				return
@@ -946,7 +968,7 @@ func syncDisableMaintenance(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "enable", nil)
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", name, "enable", nil)
 			if err != nil {
 				notification.Error("Disable Remote Site Maintenance Error", err.Error(), nil)
 				return

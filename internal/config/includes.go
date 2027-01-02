@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
@@ -49,6 +50,116 @@ func validateConfigIncludes(path string, content []byte, opts validateOptions) e
 		opts:    opts,
 	}
 	return validator.validate(path, content, 0)
+}
+
+// isDataDirContextDirective reports whether directive can define or modify a
+// variable, include another file, serve files, or change the enclosing block
+// context of an include or variable expansion.
+func isDataDirContextDirective(directive string) bool {
+	switch directive {
+	case "include", "map", "geo", "split_clients", "set",
+		"root", "alias", "server_name",
+		"server", "location", "if", "limit_except", "http", "stream",
+		"rewrite", "auth_request_set", "js_set", "perl_set",
+		"geoip_country", "geoip_city", "geoip2":
+		return true
+	}
+	return strings.HasSuffix(directive, "_set") || strings.HasSuffix(directive, "_var")
+}
+
+// isVariableTableBlock reports whether a block directive defines variable
+// mappings whose inner statements must all be part of the signature.
+func isVariableTableBlock(directive string) bool {
+	switch directive {
+	case "map", "geo", "split_clients", "geoip2":
+		return true
+	}
+	return false
+}
+
+// dataDirIncludeContextSignature builds a deterministic signature of every
+// statement in content (in order, with its full enclosing block path) that can
+// affect included files or variable/path resolution. It returns ok=false if
+// braces are unbalanced so callers fail closed and run the full include check.
+func dataDirIncludeContextSignature(content []byte) (signature string, hasInclude bool, ok bool) {
+	var sig strings.Builder
+	var blockStack []string
+	var blockDirectives []string
+	var tableDepth int
+
+	writeWord := func(w string) {
+		sig.WriteString(strconv.Itoa(len(w)))
+		sig.WriteByte(':')
+		sig.WriteString(w)
+		sig.WriteByte(' ')
+	}
+	writeStatement := func(statement []string, terminator rune) {
+		for _, b := range blockStack {
+			sig.WriteString(b)
+			sig.WriteByte('>')
+		}
+		for _, w := range statement {
+			writeWord(w)
+		}
+		sig.WriteRune(terminator)
+		sig.WriteByte('\n')
+	}
+
+	unbalanced := false
+	_ = visitStatementsWithSource(content, true, func(statement []string, terminator rune, source statementSource) error {
+		if len(statement) > 0 {
+			directive := strings.ToLower(statement[0])
+			if directive == "include" {
+				hasInclude = true
+			}
+			if tableDepth > 0 || isDataDirContextDirective(directive) {
+				writeStatement(statement, terminator)
+			} else if terminator == '{' && !source.lua {
+				// Record any other block header that encloses statements so
+				// moving an include between blocks is always detected.
+				writeStatement(statement, terminator)
+			}
+		}
+
+		switch terminator {
+		case '{':
+			if !source.lua {
+				var header strings.Builder
+				directive := ""
+				if len(statement) > 0 {
+					directive = strings.ToLower(statement[0])
+					for _, w := range statement {
+						header.WriteString(strconv.Itoa(len(w)))
+						header.WriteByte(':')
+						header.WriteString(w)
+						header.WriteByte(' ')
+					}
+				}
+				blockStack = append(blockStack, header.String())
+				blockDirectives = append(blockDirectives, directive)
+				if isVariableTableBlock(directive) {
+					tableDepth++
+				}
+			}
+		case '}':
+			if len(blockStack) == 0 {
+				unbalanced = true
+				return nil
+			}
+			last := blockDirectives[len(blockDirectives)-1]
+			blockStack = blockStack[:len(blockStack)-1]
+			blockDirectives = blockDirectives[:len(blockDirectives)-1]
+			if isVariableTableBlock(last) {
+				tableDepth--
+			}
+			sig.WriteString("}\n")
+		}
+		return nil
+	})
+	if unbalanced || len(blockStack) != 0 {
+		return "", false, false
+	}
+	return sig.String(), hasInclude, true
 }
 
 // includeBasePath returns the directory relative include patterns resolve
@@ -148,9 +259,14 @@ func readIncludedFile(path string, budget int) ([]byte, error) {
 	return readIncludedFileWithin(path, min(maxConfigIncludeFileBytes, budget))
 }
 
+var readIncludedFileHook func(path string)
+
 // readIncludedFileWithin is readIncludedFile with the caller's own limit for
 // the file.
 func readIncludedFileWithin(path string, limit int) ([]byte, error) {
+	if readIncludedFileHook != nil {
+		readIncludedFileHook(path)
+	}
 	if isWrittenProcessRelativePath(path) {
 		return nil, errProcessRelativePath
 	}
@@ -206,6 +322,9 @@ func (validator *configIncludeValidator) validateContent(path string, content []
 	// source's own. See ValidateDerivedConfigFile.
 	if opts.existing != nil && (depth > 0 || opts.existing.rawContent) {
 		opts.skipDataContent = true
+	}
+	if depth > 0 && opts.refuseDataDirServe && opts.skipIncludedDataDirServe {
+		opts.refuseDataDirServe = false
 	}
 
 	var found []RestrictedStatement
@@ -285,6 +404,7 @@ var pathRejections = []error{
 	ErrConfigIncludePathNotTrusted,
 	ErrConfigModulePathNotTrusted,
 	ErrConfigContainerSocketNotAllowed,
+	ErrConfigDataDirServeNotAllowed,
 }
 
 // includedRejection returns the error that reports got for an included file,

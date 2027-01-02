@@ -184,6 +184,7 @@ func authenticateServiceTokenRequest(c *gin.Context, token, requiredScope string
 		return true, fmt.Errorf("the creator of the service token is a read-only user")
 	}
 	c.Set(internalmcp.ServiceTokenPrincipalKey, principal)
+	c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
 	return true, nil
 }
 
@@ -294,6 +295,9 @@ func AuthRequired() gin.HandlerFunc {
 				return
 			}
 			defer nodeauth.CloseStagedBody(c.Request)
+			if c.Request.URL.Query().Has(proxyServiceTokenQuery) {
+				c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
+			}
 			c.Next()
 			return
 		}
@@ -353,6 +357,9 @@ func AuthRequiredWS() gin.HandlerFunc {
 				return
 			}
 			defer nodeauth.CloseStagedBody(c.Request)
+			if c.Request.URL.Query().Has(proxyServiceTokenQuery) {
+				c.Request = c.Request.WithContext(internalmcp.WithServiceToken(c.Request.Context()))
+			}
 			c.Next()
 			return
 		}

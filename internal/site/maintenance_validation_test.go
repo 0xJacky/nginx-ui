@@ -6,17 +6,20 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 
 	internalconfig "github.com/0xJacky/Nginx-UI/internal/config"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/require"
 	"github.com/uozi-tech/cosy"
+	cosysettings "github.com/uozi-tech/cosy/settings"
 )
 
 // restrictedMaintenanceSite holds restricted statements an administrator
@@ -337,4 +340,112 @@ func TestEnableMaintenanceKeepsEmptyLuaBlock(t *testing.T) {
 			require.Contains(t, readMaintenanceConfig(t, "example.com"), "init_by_lua_block")
 		})
 	}
+}
+
+func TestMaintenanceRefusesDataDirServeForServiceToken(t *testing.T) {
+	dataDir := filepath.Join(t.TempDir(), "nginx-ui-data")
+	require.NoError(t, os.MkdirAll(dataDir, 0o755))
+	prevConfPath := cosysettings.ConfPath
+	t.Cleanup(func() {
+		cosysettings.ConfPath = prevConfPath
+	})
+	cosysettings.ConfPath = filepath.Join(dataDir, "app.ini")
+
+	dataSiteContent := "server {\n    listen 80;\n    server_name data.example.com;\n    root " + dataDir + ";\n}\n"
+
+	t.Run("enable maintenance refuses site serving data dir for service token", func(t *testing.T) {
+		setupMaintenanceSite(t, "data.example.com", dataSiteContent)
+		err := EnableMaintenanceWithPayload(context.Background(), "data.example.com", nil, RefuseDataDirServe(true))
+		requireCosyError(t, err, internalconfig.ErrConfigDataDirServeNotAllowed)
+		requireNoMaintenanceConfig(t, "data.example.com")
+	})
+
+	t.Run("disable maintenance refuses restoring site serving data dir for service token", func(t *testing.T) {
+		_, _, enabledPath := setupMaintenanceSite(t, "data.example.com", dataSiteContent)
+		// Administrator puts the site into maintenance mode first.
+		require.NoError(t, EnableMaintenanceWithPayload(context.Background(), "data.example.com", nil))
+		_, statErr := os.Lstat(enabledPath)
+		require.True(t, os.IsNotExist(statErr))
+
+		// Service token must not be able to activate the site by disabling maintenance.
+		err := DisableMaintenance(context.Background(), "data.example.com", RefuseDataDirServe(true))
+		requireCosyError(t, err, internalconfig.ErrConfigDataDirServeNotAllowed)
+		_, statErr = os.Lstat(enabledPath)
+		require.True(t, os.IsNotExist(statErr), "original site must stay disabled")
+	})
+
+	t.Run("ordinary site maintenance enable and disable stay allowed for service token", func(t *testing.T) {
+		webRoot := filepath.Join(t.TempDir(), "www")
+		require.NoError(t, os.MkdirAll(webRoot, 0o755))
+		ordinary := "server {\n    listen 80;\n    server_name ok.example.com;\n    root " + webRoot + "/$host;\n}\n"
+		_, _, enabledPath := setupMaintenanceSite(t, "ok.example.com", ordinary)
+
+		require.NoError(t, EnableMaintenanceWithPayload(context.Background(), "ok.example.com", nil, RefuseDataDirServe(true)))
+		require.NoError(t, DisableMaintenance(context.Background(), "ok.example.com", RefuseDataDirServe(true)))
+		_, statErr := os.Lstat(enabledPath)
+		require.NoError(t, statErr)
+	})
+
+	t.Run("maintenance sync propagates service token context", func(t *testing.T) {
+		webRoot := filepath.Join(t.TempDir(), "www")
+		require.NoError(t, os.MkdirAll(webRoot, 0o755))
+		ordinary := "server {\n    listen 80;\n    server_name sync.example.com;\n    root " + webRoot + ";\n}\n"
+		_, availablePath, _ := setupMaintenanceSite(t, "sync.example.com", ordinary)
+
+		var seenQueries []string
+		remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet && r.URL.Path == nodeauth.ConfigCapabilityPath {
+				if r.URL.Query().Has(nodeauth.ProxyServiceTokenQuery) {
+					w.Header().Set(nodeauth.ConfigDataDirProtectedHeader, "?1")
+				}
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			seenQueries = append(seenQueries, r.URL.Path+"?"+r.URL.RawQuery)
+			w.WriteHeader(http.StatusOK)
+		}))
+		t.Cleanup(remote.Close)
+
+		db := model.UseDB()
+		require.NoError(t, db.AutoMigrate(&model.Node{}, &model.NodeCredential{}, &model.Namespace{}, &model.Notification{}, &model.ExternalNotify{}))
+		prevCrypto := settings.CryptoSettings.Secret
+		prevInstanceID := settings.NodeSettings.InstanceID
+		settings.CryptoSettings.Secret = "maintenance-sync-test-secret"
+		settings.NodeSettings.InstanceID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+		t.Cleanup(func() {
+			settings.CryptoSettings.Secret = prevCrypto
+			settings.NodeSettings.InstanceID = prevInstanceID
+		})
+		t.Cleanup(WaitForSync)
+
+		node := &model.Node{Name: "child", URL: remote.URL, AuthMethod: model.NodeAuthMethodLegacy, CredentialStatus: model.NodeCredentialStatusActive, Enabled: true}
+		require.NoError(t, db.Create(node).Error)
+		encrypted, encErr := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(node.ID), []byte("synthetic-secret"))
+		require.NoError(t, encErr)
+		require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
+
+		ns := &model.Namespace{Name: "sync-ns", SyncNodeIds: []uint64{node.ID}, DeployMode: model.DeployModeLocal}
+		require.NoError(t, db.Create(ns).Error)
+		require.NoError(t, db.Create(&model.Site{Path: availablePath, NamespaceID: ns.ID}).Error)
+
+		reqCtx1, cancel1 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, EnableMaintenanceWithPayload(reqCtx1, "sync.example.com", nil, RefuseDataDirServe(true)))
+		cancel1()
+		WaitForSync()
+
+		reqCtx2, cancel2 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, DisableMaintenance(reqCtx2, "sync.example.com", RefuseDataDirServe(true)))
+		cancel2()
+		WaitForSync()
+
+		reqCtx3, cancel3 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, Save(reqCtx3, "sync.example.com", ordinary, true, ns.ID, []uint64{node.ID}, model.PostSyncActionReloadNginx, RefuseDataDirServe(true)))
+		cancel3()
+		WaitForSync()
+
+		require.Len(t, seenQueries, 4)
+		for _, q := range seenQueries {
+			require.Contains(t, q, "__nginx_ui_proxy_service_token=1")
+		}
+	})
 }

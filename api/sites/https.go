@@ -97,7 +97,9 @@ func enableSiteHTTPS(c *gin.Context, requestReadTimeout time.Duration) {
 	// The run is not tied to the peer: once started, the transaction finishes
 	// (or rolls back) even when the browser goes away, like the certificate
 	// issuance websocket.
-	newHTTPSOnboarding(name, req, emit).Run(c.Request.Context())
+	onboarding := newHTTPSOnboarding(name, req, emit)
+	onboarding.RefuseDataDirServe = middleware.ActsForServiceToken(c)
+	onboarding.Run(c.Request.Context())
 
 	_ = wsWriter.WriteMessage(websocket.CloseMessage,
 		websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))

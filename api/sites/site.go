@@ -195,7 +195,7 @@ func respondSite(c *gin.Context, applyState config.ApplyState) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 	if api.RespondSecretFileRefusal(c, guard.Check(path, content)) {
 		return
 	}
@@ -328,6 +328,7 @@ func SaveSite(c *gin.Context) {
 	}
 
 	allowRestricted := api.AllowRestrictedDirectives(c, json.AllowRestrictedDirectives)
+	refuseDataDirServe := middleware.ActsForServiceToken(c)
 
 	// A user or API client states the complete settings, so a field left out
 	// clears the stored value. Another node replicates the content without its
@@ -337,6 +338,7 @@ func SaveSite(c *gin.Context) {
 	var applyState config.ApplyState
 	err = site.Save(c.Request.Context(), name, json.Content, json.Overwrite, namespaceID, json.SyncNodeIDs, json.PostAction,
 		site.Force(json.Force), site.AllowRestrictedDirectives(allowRestricted),
+		site.RefuseDataDirServe(refuseDataDirServe),
 		site.KeepNamespace(isReplicated && namespaceID == 0),
 		site.KeepSyncNodes(isReplicated && json.SyncNodeIDs == nil),
 		site.ReportApplyState(&applyState))
@@ -407,6 +409,18 @@ func RenameSite(c *gin.Context) {
 		return
 	}
 
+	if middleware.ActsForServiceToken(c) {
+		oldPath, pathErr := site.ResolveAvailablePath(oldName)
+		if pathErr != nil {
+			cosy.ErrHandler(c, pathErr)
+			return
+		}
+		if err := config.ValidateConfigPathDataDirServe(oldPath); err != nil {
+			respondSiteError(c, err)
+			return
+		}
+	}
+
 	err := site.Rename(c.Request.Context(), oldName, json.NewName, forceOption(c))
 	if err != nil {
 		respondSiteError(c, err)
@@ -473,7 +487,7 @@ func EnableSite(c *gin.Context) {
 		return
 	}
 
-	err := enableSiteByName(c.Request.Context(), name, forceOption(c))
+	err := enableSiteByName(c.Request.Context(), name, forceOption(c), site.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		respondSiteError(c, err)
 		return
@@ -492,7 +506,7 @@ func DisableSite(c *gin.Context) {
 		return
 	}
 
-	err := disableSiteByName(c.Request.Context(), name, forceOption(c))
+	err := disableSiteByName(c.Request.Context(), name, forceOption(c), site.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		respondSiteError(c, err)
 		return
@@ -516,6 +530,7 @@ func BatchEnableSites(c *gin.Context) {
 	}
 
 	force := forceOption(c)
+	refuseDataDirServe := site.RefuseDataDirServe(middleware.ActsForServiceToken(c))
 	if rejectManagedSites(c, json.Names, force) {
 		return
 	}
@@ -524,7 +539,7 @@ func BatchEnableSites(c *gin.Context) {
 		if rejectInvalidSiteName(c, name) {
 			return
 		}
-		if err := enableSiteByName(c.Request.Context(), name, force); err != nil {
+		if err := enableSiteByName(c.Request.Context(), name, force, refuseDataDirServe); err != nil {
 			respondSiteError(c, err)
 			return
 		}
@@ -544,6 +559,7 @@ func BatchDisableSites(c *gin.Context) {
 	}
 
 	force := forceOption(c)
+	refuseDataDirServe := site.RefuseDataDirServe(middleware.ActsForServiceToken(c))
 	if rejectManagedSites(c, json.Names, force) {
 		return
 	}
@@ -552,7 +568,7 @@ func BatchDisableSites(c *gin.Context) {
 		if rejectInvalidSiteName(c, name) {
 			return
 		}
-		if err := disableSiteByName(c.Request.Context(), name, force); err != nil {
+		if err := disableSiteByName(c.Request.Context(), name, force, refuseDataDirServe); err != nil {
 			respondSiteError(c, err)
 			return
 		}
@@ -587,6 +603,7 @@ func BatchEnableMaintenanceSites(c *gin.Context) {
 	}
 
 	force := forceOption(c)
+	refuseDataDirServe := site.RefuseDataDirServe(middleware.ActsForServiceToken(c))
 	if rejectManagedSites(c, json.Names, force) {
 		return
 	}
@@ -595,7 +612,7 @@ func BatchEnableMaintenanceSites(c *gin.Context) {
 		if rejectInvalidSiteName(c, name) {
 			return
 		}
-		if err := enableMaintenanceByName(c.Request.Context(), name, payload, force); err != nil {
+		if err := enableMaintenanceByName(c.Request.Context(), name, payload, force, refuseDataDirServe); err != nil {
 			respondSiteError(c, err)
 			return
 		}
@@ -720,7 +737,7 @@ func EnableMaintenanceSite(c *gin.Context) {
 		return
 	}
 
-	err = enableMaintenanceByName(c.Request.Context(), name, &req, forceOption(c))
+	err = enableMaintenanceByName(c.Request.Context(), name, &req, forceOption(c), site.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		respondSiteError(c, err)
 		return

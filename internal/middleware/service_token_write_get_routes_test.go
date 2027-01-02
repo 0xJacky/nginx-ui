@@ -42,6 +42,10 @@ func setupActingRoutesFixture(t *testing.T) *actingRoutesFixture {
 	upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
 	mount := func(instance string) string {
 		engine := gin.New()
+		engine.GET("/api/config_base_path", middleware.AuthRequired(), func(c *gin.Context) {
+			middleware.ConfirmDataDirProtected(c)
+			c.Status(http.StatusOK)
+		})
 		group := engine.Group("", middleware.AuthRequiredWS(), middleware.ProxyWs(), middleware.RequireSecureSession(), middleware.RejectInDemo())
 		handler := func(c *gin.Context) {
 			f.mu.Lock()

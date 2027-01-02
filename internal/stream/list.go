@@ -22,6 +22,9 @@ type ListOptions struct {
 	// WithholdSecretFiles keeps the search from matching the content of
 	// files the caller may not read.
 	WithholdSecretFiles bool
+	// WithholdDataFiles keeps the search from matching the content of Nginx UI
+	// data files for any service token.
+	WithholdDataFiles bool
 }
 
 // GetStreamConfigs retrieves and processes stream configurations with database integration
@@ -37,6 +40,7 @@ func GetStreamConfigs(ctx context.Context, options *ListOptions, streams []*mode
 		IncludeDirs: false, // Filter out directories for stream configurations
 
 		WithholdSecretFiles: options.WithholdSecretFiles,
+		WithholdDataFiles:   options.WithholdDataFiles,
 	}
 
 	// Create processor with stream-specific logic

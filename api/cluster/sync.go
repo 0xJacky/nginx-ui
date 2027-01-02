@@ -44,7 +44,7 @@ func SyncNodes(c *gin.Context) {
 		scope.Overwrite = *json.Overwrite
 	}
 
-	task, err := clustersync.StartNodesSync(json.NodeIDs, scope)
+	task, err := clustersync.StartNodesSync(c.Request.Context(), json.NodeIDs, scope)
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -57,7 +57,7 @@ func SyncNodes(c *gin.Context) {
 // node of that namespace, so each node ends up with the same content. The run
 // happens in the background; the answer is the task to follow.
 func SyncNamespace(c *gin.Context) {
-	task, err := clustersync.StartNamespaceSync(cast.ToUint64(c.Param("id")))
+	task, err := clustersync.StartNamespaceSync(c.Request.Context(), cast.ToUint64(c.Param("id")))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return

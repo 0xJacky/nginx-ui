@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/api"
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -58,12 +59,13 @@ func EditConfig(c *gin.Context) {
 
 	content := json.Content
 	allowRestricted := api.AllowRestrictedDirectives(c, json.AllowRestrictedDirectives)
+	refuseDataDirServe := middleware.ActsForServiceToken(c)
 
 	// Validated before the database work below, so a rejected content leaves
 	// neither the file nor the configuration record touched. config.Save
 	// validates again with the same decision, which keeps the guarantee for
 	// its other callers.
-	if err = config.ValidateConfigFileWithRestricted(absPath, content, allowRestricted); err != nil {
+	if err = config.ValidateConfigFileForCaller(absPath, content, allowRestricted, refuseDataDirServe); err != nil {
 		api.ConfigSaveError(c, absPath, content, err)
 		return
 	}
@@ -94,6 +96,7 @@ func EditConfig(c *gin.Context) {
 	err = config.SaveWithOptions(c.Request.Context(), absPath, content, cfg, config.SaveOptions{
 		UserName:                  api.ActorName(c),
 		AllowRestrictedDirectives: allowRestricted,
+		RefuseDataDirServe:        refuseDataDirServe,
 	})
 	if err != nil {
 		api.ConfigSaveError(c, absPath, content, err)

@@ -217,7 +217,8 @@ type SaveParams struct {
 	Variables map[string]template.Variable
 	Content   string
 	// Create refuses to replace an existing file.
-	Create bool
+	Create             bool
+	RefuseDataDirServe bool
 }
 
 // Save writes a snippet. The configuration is tested and nginx reloaded, and the file is
@@ -267,11 +268,17 @@ func Save(ctx context.Context, p SaveParams, userName string) (Snippet, error) {
 	if err = nginx.MkdirAll(Dir(), 0o755); err != nil {
 		return Snippet{}, err
 	}
-	if err = config.Save(ctx, abs, string(content), nil, userName); err != nil {
+	if err = config.SaveWithOptions(ctx, abs, string(content), nil, config.SaveOptions{
+		UserName:           userName,
+		RefuseDataDirServe: p.RefuseDataDirServe,
+	}); err != nil {
 		return Snippet{}, err
 	}
-	// Saving needs write access, which reads every file.
-	return Get(p.File, nil)
+	var readGuard config.ReadGuard
+	if p.RefuseDataDirServe {
+		readGuard = config.CallerReadGuard(false, true)
+	}
+	return Get(p.File, readGuard)
 }
 
 // names reads the name of a header. A plain string is the English name, as

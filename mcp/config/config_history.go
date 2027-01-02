@@ -34,9 +34,15 @@ func handleNginxConfigHistory(ctx context.Context, request mcpgo.CallToolRequest
 		return nil, err
 	}
 
-	// History keeps earlier revisions of secret files saved through the editor.
+	// History keeps earlier revisions of secret files and Nginx UI data files
+	// saved through the editor.
+	var redact func(*model.ConfigBackup) model.ConfigBackup
 	if mcp.IsReadOnlyServiceTokenContext(ctx) {
-		redact := config.SecretBackupRedactor(config.SecretFileReferences())
+		redact = config.SecretBackupRedactor(config.SecretFileReferences())
+	} else if mcp.IsServiceTokenContext(ctx) {
+		redact = config.DataFileBackupRedactor()
+	}
+	if redact != nil {
 		redacted := make([]model.ConfigBackup, 0, len(histories))
 		for _, history := range histories {
 			redacted = append(redacted, redact(history))

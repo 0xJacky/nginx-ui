@@ -159,13 +159,20 @@ func SaveLocked(ctx context.Context, name string, content string, overwrite bool
 	return
 }
 
-// pendingSyncs tracks the background replications started by Save so callers
-// that swap global settings (tests) can wait for them to finish first.
+// pendingSyncs tracks the background replications started by stream mutations
+// so callers that swap global settings (tests) can wait for them to finish first.
 var pendingSyncs sync.WaitGroup
 
-func startSyncSave(ctx context.Context, name, content string) {
+func startSync(fn func()) {
 	pendingSyncs.Go(func() {
-		syncSave(ctx, name, content)
+		fn()
+	})
+}
+
+func startSyncSave(ctx context.Context, name, content string) {
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() {
+		syncSave(syncCtx, name, content)
 	})
 }
 
@@ -200,7 +207,7 @@ func SyncSaved(ctx context.Context, name string) error {
 func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
-	clustersync.PushSnippetsToNodes(content, nodes)
+	clustersync.PushSnippetsToNodes(ctx, content, nodes)
 	clustersync.PushCertificatesToNodes(content, nodes)
 
 	wg := &sync.WaitGroup{}
@@ -218,7 +225,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving stream to remote node: stream=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "", map[string]any{
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "streams", name, "", map[string]any{
 				"content":     content,
 				"overwrite":   true,
 				"post_action": postSyncAction,
@@ -242,7 +249,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			// save. Broadcasting here once per successful node creates N-by-N
 			// enable requests and duplicate notifications.
 			if IsDeployed(name) {
-				syncEnableOnNode(name, node)
+				syncEnableOnNode(ctx, name, node)
 			} else {
 				logger.Infof("Skipping remote stream enable after save: stream=%q node=%q reason=not_deployed", name, node.Name)
 			}

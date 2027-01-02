@@ -14,8 +14,8 @@ import (
 	"github.com/uozi-tech/cosy/logger"
 )
 
-// Enable enables a site by creating a symlink in sites-enabled
-func Enable(ctx context.Context, name string) (err error) {
+// Enable enables a stream by creating a symlink in streams-enabled.
+func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) {
 	configFilePath, err := ResolveAvailablePath(name)
 	if err != nil {
 		return err
@@ -31,6 +31,12 @@ func Enable(ctx context.Context, name string) (err error) {
 		return
 	}
 
+	if resolveMutateOptions(opts).refuseDataDirServe {
+		if err = config.ValidateConfigPathDataDirServe(configFilePath); err != nil {
+			return
+		}
+	}
+
 	// Remote namespaces are served by their member nodes: record the intent and
 	// dispatch it instead of touching the local Nginx.
 	if IsRemoteDeploy(name) {
@@ -38,7 +44,8 @@ func Enable(ctx context.Context, name string) (err error) {
 			return
 		}
 
-		go syncEnable(ctx, name)
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncEnable(syncCtx, name) })
 
 		return
 	}
@@ -79,7 +86,8 @@ func Enable(ctx context.Context, name string) (err error) {
 		logger.Errorf("Resume certificate auto-renewal failed: name=%q error=%v", name, err)
 	}
 
-	go syncEnable(ctx, name)
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncEnable(syncCtx, name) })
 
 	return
 }
@@ -101,7 +109,7 @@ func syncEnable(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			syncEnableOnNode(name, node)
+			syncEnableOnNode(ctx, name, node)
 		}(node)
 	}
 
@@ -110,9 +118,9 @@ func syncEnable(ctx context.Context, name string) {
 
 // syncEnableOnNode mirrors the deployment intent to one node. Save calls this
 // after that same node accepts the configuration, avoiding an N-by-N broadcast.
-func syncEnableOnNode(name string, node *model.Node) {
+func syncEnableOnNode(ctx context.Context, name string, node *model.Node) {
 	logger.Infof("Enabling stream on remote node: stream=%q node=%q", name, node.Name)
-	resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", name, "enable", nil)
+	resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "streams", name, "enable", nil)
 	if err != nil {
 		logger.Errorf("Remote stream enable request failed: stream=%q node=%q error=%v", name, node.Name, err)
 		notification.Error("Enable Remote Stream Error", err.Error(), nil)

@@ -132,6 +132,14 @@ bash -c "$(curl -L https://cloud.nginxui.com/install.sh)" @ install
 - 已有的備份不會改變，仍然包含這些認證資訊，請繼續限制對它們的存取。
 - 在叢集中請升級所有節點，先升級接收請求的節點。服務權杖無法在較舊的節點上建立或變更備份任務。
 
+## 資料檔案權限與服務權杖設定存取 {#data-file-permissions-and-service-token-configuration-access}
+
+Nginx UI 現在將其自身的資料檔案限制為僅執行服務的使用者可讀，並將其與服務權杖的設定操作隔離。
+
+- 在 Linux 和 macOS 上，新建的資料庫（`database.db`、`inspect.db` 及其 WAL/SHM/journal 輔助檔案）、本機備份、金鑰檔案和 `app.ini` 均以僅擁有者可讀寫的權限（`0600`）建立，既有檔案會在啟動時自動收緊權限。如果某些檔案無法修改權限（例如唯讀掛載或歸屬其他使用者），Nginx UI 會記錄警告並繼續啟動。
+- 服務權杖（`api:read`、`api:write`、`mcp:read`、`mcp:write`）無法再透過設定介面或 MCP 讀取 Nginx UI 的資料檔案及放置在 Nginx 設定目錄中的副本，也無法儲存或啟用透過 `root` 或 `alias` 指令指向 Nginx UI 資料目錄的設定（在資料目錄之外具有固定目錄前綴且僅使用 `$host` 等內建主機/伺服器變數的寫法仍然允許）。互動式管理員不受影響。
+- 在叢集中請先升級所有節點，再使用服務權杖在遠端節點上儲存或啟用 Nginx 設定。
+
 ## 退回舊版本 {#roll-back}
 
 新版本可能會更改資料庫，而且無法轉換回去。因此退回舊版本時，需要同時使用升級前複製的資料。

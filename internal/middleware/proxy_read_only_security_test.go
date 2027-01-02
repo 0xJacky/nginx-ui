@@ -353,10 +353,13 @@ func TestConfigureProxyResponseRefusesPrivateKeyFilesForReadOnlyTokens(t *testin
 }
 
 func TestConfigureProxyDirectorRequestsIdentityEncodingForReadOnlyRedaction(t *testing.T) {
-	for _, route := range []string{"/api/config", "/api/certs/:id", "/api/external_notifies"} {
+	for _, route := range []string{"/api/certs/:id", "/api/external_notifies"} {
 		assert.True(t, proxyRequiresIdentityEncoding(route, true, true), route)
 		assert.False(t, proxyRequiresIdentityEncoding(route, true, false), route)
 	}
+	assert.True(t, proxyRequiresIdentityEncoding("/api/config", true, true))
+	assert.True(t, proxyRequiresIdentityEncoding("/api/config", true, false))
+	assert.False(t, proxyRequiresIdentityEncoding("/api/config", false, false))
 	assert.True(t, proxyRequiresIdentityEncoding("/api/acme_users", true, false))
 	assert.False(t, proxyRequiresIdentityEncoding("/api/sites", true, true))
 }

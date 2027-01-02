@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/0xJacky/Nginx-UI/internal/config"
 	"github.com/0xJacky/Nginx-UI/internal/event"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
@@ -35,6 +36,12 @@ func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) 
 		return
 	}
 
+	if resolveMutateOptions(opts).refuseDataDirServe {
+		if err = config.ValidateConfigPathDataDirServe(configFilePath); err != nil {
+			return
+		}
+	}
+
 	// Remote namespaces are served by their member nodes: record the intent and
 	// dispatch it instead of touching the local Nginx.
 	if IsRemoteDeploy(name) {
@@ -42,7 +49,8 @@ func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) 
 			return
 		}
 
-		startSync(func() { syncEnable(ctx, name) })
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncEnable(syncCtx, name) })
 		event.PublishSiteEnabled(name)
 
 		return
@@ -82,7 +90,8 @@ func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) 
 		logger.Errorf("Resume certificate auto-renewal failed: name=%q error=%v", name, err)
 	}
 
-	startSync(func() { syncEnable(ctx, name) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncEnable(syncCtx, name) })
 	event.PublishSiteEnabled(name)
 
 	return
@@ -105,7 +114,7 @@ func syncEnable(ctx context.Context, name string) {
 			}()
 			defer wg.Done()
 
-			syncEnableOnNode(name, node)
+			syncEnableOnNode(ctx, name, node)
 		}(node)
 	}
 
@@ -114,9 +123,9 @@ func syncEnable(ctx context.Context, name string) {
 
 // syncEnableOnNode mirrors the deployment intent to one node. Save calls this
 // after that same node accepts the configuration, avoiding an N-by-N broadcast.
-func syncEnableOnNode(name string, node *model.Node) {
+func syncEnableOnNode(ctx context.Context, name string, node *model.Node) {
 	logger.Infof("Enabling site on remote node: site=%q node=%q", name, node.Name)
-	resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "enable", nil)
+	resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", name, "enable", nil)
 	if err != nil {
 		logger.Errorf("Remote site enable request failed: site=%q node=%q error=%v", name, node.Name, err)
 		notification.Error("Enable Remote Site Error", err.Error(), nil)

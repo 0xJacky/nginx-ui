@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/api"
@@ -85,6 +86,7 @@ func GetStreams(c *gin.Context) {
 		// The search matches file content, which read-only service tokens
 		// may not read for secret files.
 		WithholdSecretFiles: middleware.WithholdSecretFiles(c),
+		WithholdDataFiles:   middleware.WithholdDataFiles(c),
 	}
 
 	// Get streams from database
@@ -149,7 +151,7 @@ func respondStream(c *gin.Context, applyState config.ApplyState) {
 	// streams-available can hold the secret files a stream uses, such as its
 	// key passphrases. A caller that may not read them through GET
 	// /api/config may not read them here either.
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 	info, err := stream.GetStreamInfo(name, guard)
 	if api.RespondSecretFileRefusal(c, err) {
 		return
@@ -221,6 +223,7 @@ func SaveStream(c *gin.Context) {
 	}
 
 	allowRestricted := api.AllowRestrictedDirectives(c, json.AllowRestrictedDirectives)
+	refuseDataDirServe := middleware.ActsForServiceToken(c)
 
 	// A replicated save changes this node's own sync targets only when the
 	// sender sent some. The namespace is kept in the same way, because
@@ -229,8 +232,8 @@ func SaveStream(c *gin.Context) {
 
 	var applyState config.ApplyState
 	err = stream.SaveStreamConfig(c.Request.Context(), name, json.Content, namespaceID, json.SyncNodeIDs, json.Overwrite, json.PostAction,
-		stream.AllowRestrictedDirectives(allowRestricted), stream.KeepSyncNodes(keepSyncNodes),
-		stream.ReportApplyState(&applyState))
+		stream.AllowRestrictedDirectives(allowRestricted), stream.RefuseDataDirServe(refuseDataDirServe),
+		stream.KeepSyncNodes(keepSyncNodes), stream.ReportApplyState(&applyState))
 	if err != nil {
 		api.ConfigSaveError(c, path, json.Content, err)
 		return
@@ -243,8 +246,14 @@ func SaveStream(c *gin.Context) {
 }
 
 func EnableStream(c *gin.Context) {
+	name := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidStreamName(c, name) {
+		return
+	}
+
 	// Enable the stream by creating a symlink in streams-enabled directory
-	err := stream.Enable(c.Request.Context(), helper.UnescapeURL(c.Param("name")))
+	err := stream.Enable(c.Request.Context(), name,
+		stream.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		cosy.ErrHandler(c, err)
 		return
@@ -283,12 +292,30 @@ func DeleteStream(c *gin.Context) {
 
 func RenameStream(c *gin.Context) {
 	oldName := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidStreamName(c, oldName) {
+		return
+	}
 	var json struct {
 		NewName string `json:"new_name"`
 	}
 	// Validate input JSON
 	if !cosy.BindAndValid(c, &json) {
 		return
+	}
+	if rejectInvalidStreamName(c, json.NewName) {
+		return
+	}
+
+	if middleware.ActsForServiceToken(c) {
+		oldPath, pathErr := stream.ResolveAvailablePath(oldName)
+		if pathErr != nil {
+			cosy.ErrHandler(c, pathErr)
+			return
+		}
+		if err := config.ValidateConfigPathDataDirServe(oldPath); err != nil {
+			cosy.ErrHandler(c, err)
+			return
+		}
 	}
 
 	// Rename the stream configuration file
@@ -346,4 +373,21 @@ func BatchUpdateStreams(c *gin.Context) {
 			}
 			ctx.Payload["ids"] = ids
 		}).BatchModify()
+}
+
+func isInvalidStreamName(name string) bool {
+	return name == "" || name == "." ||
+		strings.ContainsAny(name, `/\`) || strings.Contains(name, "..")
+}
+
+// rejectInvalidStreamName responds with 400 and reports whether name failed
+// validation, so callers can bail out before it reaches any path expression.
+func rejectInvalidStreamName(c *gin.Context, name string) bool {
+	if !isInvalidStreamName(name) {
+		return false
+	}
+	c.JSON(http.StatusBadRequest, gin.H{
+		"message": "invalid stream name",
+	})
+	return true
 }

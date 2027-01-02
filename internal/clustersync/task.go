@@ -74,18 +74,18 @@ func GetTask(id string) (*Task, error) {
 
 // StartNamespaceSync validates the namespace sync and runs it in the
 // background. Validation errors are returned right away.
-func StartNamespaceSync(namespaceID uint64) (*Task, error) {
+func StartNamespaceSync(ctx context.Context, namespaceID uint64) (*Task, error) {
 	namespace, nodes, items, err := prepareNamespace(namespaceID)
 	if err != nil {
 		return nil, err
 	}
 
-	return startTask(fmt.Sprintf("namespace:%d", namespace.ID), namespace.Name, nodes, items), nil
+	return startTask(ctx, fmt.Sprintf("namespace:%d", namespace.ID), namespace.Name, nodes, items), nil
 }
 
 // StartNodesSync validates the node sync and runs it in the background.
 // Validation errors are returned right away.
-func StartNodesSync(nodeIDs []uint64, scope Scope) (*Task, error) {
+func StartNodesSync(ctx context.Context, nodeIDs []uint64, scope Scope) (*Task, error) {
 	nodes, items, err := prepareNodes(nodeIDs, scope)
 	if err != nil {
 		return nil, err
@@ -96,10 +96,10 @@ func StartNodesSync(nodeIDs []uint64, scope Scope) (*Task, error) {
 		ids = append(ids, node.id)
 	}
 
-	return startTask(fmt.Sprintf("nodes:%v:%+v", ids, scope), "nodes", nodes, items), nil
+	return startTask(ctx, fmt.Sprintf("nodes:%v:%+v", ids, scope), "nodes", nodes, items), nil
 }
 
-func startTask(key, label string, nodes []nodeRef, items []item) *Task {
+func startTask(ctx context.Context, key, label string, nodes []nodeRef, items []item) *Task {
 	tasks.mutex.Lock()
 	defer tasks.mutex.Unlock()
 
@@ -120,14 +120,18 @@ func startTask(key, label string, nodes []nodeRef, items []item) *Task {
 	}
 	tasks.tasks[task.ID] = task
 
-	go tasks.execute(task, nodes, items)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	go tasks.execute(context.WithoutCancel(ctx), task, nodes, items)
 
 	return task.snapshot()
 }
 
 // execute runs detached from the request that started it: the browser or the
-// proxy giving up on the request must not abort a half-applied sync.
-func (r *taskRegistry) execute(task *Task, nodes []nodeRef, items []item) {
+// proxy giving up on the request must not abort a half-applied sync, while
+// caller context markers such as service-token provenance are preserved.
+func (r *taskRegistry) execute(ctx context.Context, task *Task, nodes []nodeRef, items []item) {
 	summary := &Summary{Results: []Result{}, Skipped: []SkippedFile{}}
 	defer func() {
 		if err := recover(); err != nil {
@@ -140,7 +144,7 @@ func (r *taskRegistry) execute(task *Task, nodes []nodeRef, items []item) {
 
 	// Nodes report concurrently, so the throttle state lives under the lock.
 	var lastPublish time.Time
-	summary = runWithProgress(context.Background(), nodes, items, func(done int) {
+	summary = runWithProgress(ctx, nodes, items, func(done int) {
 		r.mutex.Lock()
 		task.Done = max(task.Done, done)
 		publish := time.Since(lastPublish) >= progressInterval

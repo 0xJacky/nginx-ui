@@ -159,6 +159,10 @@ func TestWebSocketProxyAuthorizesOriginalCaller(t *testing.T) {
 	state := setupProxyAuthorizationTest(t)
 	upgrade := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
 	child := gin.New()
+	child.GET(configCapabilityPath, AuthRequired(), func(c *gin.Context) {
+		ConfirmDataDirProtected(c)
+		c.Status(http.StatusOK)
+	})
 	child.GET("/api/sites/:name/https", AuthRequiredWS(), RequireSecureSession(), func(c *gin.Context) {
 		conn, err := upgrade.Upgrade(c.Writer, c.Request, nil)
 		if err != nil {

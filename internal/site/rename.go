@@ -138,7 +138,8 @@ func Rename(ctx context.Context, oldName string, newName string, opts ...MutateO
 		"name":     newName,
 	})
 
-	startSync(func() { syncRename(ctx, oldName, newName) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncRename(syncCtx, oldName, newName) })
 	event.PublishSiteRenamed(oldName, newName)
 
 	return
@@ -166,7 +167,7 @@ func syncRename(ctx context.Context, oldName, newName string) {
 			}()
 			defer wg.Done()
 
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", oldName, "rename", map[string]string{
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", oldName, "rename", map[string]string{
 				"new_name": newName,
 			})
 			if err != nil {

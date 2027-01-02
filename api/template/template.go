@@ -81,7 +81,7 @@ func GetTemplateBlockList(c *gin.Context) {
 		cosy.ErrHandler(c, err)
 		return
 	}
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 	configList = append(configList, snippet.TemplateInfo(guard)...)
 
 	c.JSON(http.StatusOK, gin.H{
@@ -103,7 +103,7 @@ func GetTemplateBlock(c *gin.Context) {
 	pluginID := c.Query("plugin_id")
 	// A snippet is a file of the nginx configuration directory, so it follows
 	// the secret file rule of GET /api/config.
-	guard := config.SecretFileGuard(middleware.WithholdSecretFiles(c))
+	guard := config.CallerReadGuard(middleware.WithholdSecretFiles(c), middleware.WithholdDataFiles(c))
 
 	var info template.ConfigInfoItem
 	switch {

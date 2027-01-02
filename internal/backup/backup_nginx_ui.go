@@ -29,7 +29,7 @@ func backupNginxUIFiles(destDir string, withoutCredentials bool) (withheldSettin
 			err = os.WriteFile(destConfigPath, content, 0o600)
 		}
 	} else {
-		err = copyFile(configPath, destConfigPath)
+		err = copyPrivateFile(configPath, destConfigPath)
 	}
 	if err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrCopyConfigFile, err.Error())

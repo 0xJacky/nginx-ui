@@ -47,6 +47,12 @@ func WithholdBackupCredentials(c *gin.Context) bool {
 	return true
 }
 
+// ActsForServiceToken reports whether a service token made the request, also
+// when a controller relays it.
+func ActsForServiceToken(c *gin.Context) bool {
+	return actsForServiceToken(c)
+}
+
 // actsForServiceToken reports whether a service token made the request, also
 // when a controller relays it.
 func actsForServiceToken(c *gin.Context) bool {

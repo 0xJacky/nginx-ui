@@ -212,7 +212,8 @@ func startSync(fn func()) {
 }
 
 func startSyncSave(ctx context.Context, name, content string) {
-	startSync(func() { syncSave(ctx, name, content) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncSave(syncCtx, name, content) })
 }
 
 // WaitForSync blocks until every background replication started by Save,
@@ -247,7 +248,7 @@ func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
 	clustersync.PushPasswordFilesToNodes(content, nodes)
-	clustersync.PushSnippetsToNodes(content, nodes)
+	clustersync.PushSnippetsToNodes(ctx, content, nodes)
 	clustersync.PushCertificatesToNodes(content, nodes)
 
 	wg := &sync.WaitGroup{}
@@ -265,7 +266,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			defer wg.Done()
 
 			logger.Infof("Saving site to remote node: site=%q node=%q post_action=%q", name, node.Name, postSyncAction)
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "sites", name, "", map[string]any{
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "sites", name, "", map[string]any{
 				"content":     content,
 				"overwrite":   true,
 				"post_action": postSyncAction,
@@ -289,7 +290,7 @@ func syncSave(ctx context.Context, name string, content string) {
 			// save. Broadcasting here once per successful node creates N-by-N
 			// enable requests and duplicate notifications.
 			if IsDeployed(name) {
-				syncEnableOnNode(name, node)
+				syncEnableOnNode(ctx, name, node)
 			} else {
 				logger.Infof("Skipping remote site enable after save: site=%q node=%q reason=not_deployed", name, node.Name)
 			}

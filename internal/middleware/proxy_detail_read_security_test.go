@@ -128,10 +128,11 @@ func TestConfigureProxyResponseRelaysConfirmedDetailReadRefusal(t *testing.T) {
 }
 
 // The controller asks the child for an uncompressed answer on these routes,
-// since it has to read it before relaying it to a read-only caller.
+// since it has to read it before relaying it to a service token caller.
 func TestDetailReadsRequireIdentityEncodingForReadOnlyCallers(t *testing.T) {
 	for _, route := range []string{"/api/sites/:name", "/api/streams/:name"} {
 		assert.True(t, proxyRequiresIdentityEncoding(route, true, true), route)
-		assert.False(t, proxyRequiresIdentityEncoding(route, true, false), route)
+		assert.True(t, proxyRequiresIdentityEncoding(route, true, false), route)
+		assert.False(t, proxyRequiresIdentityEncoding(route, false, false), route)
 	}
 }

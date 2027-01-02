@@ -10,6 +10,7 @@ import (
 
 	"github.com/0xJacky/Nginx-UI/internal/acmehint"
 	"github.com/0xJacky/Nginx-UI/internal/config"
+	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/0xJacky/Nginx-UI/model"
@@ -88,8 +89,8 @@ func tryAcquireHTTPSOnboarding(key string) (release func(), ok bool) {
 // resyncSiteSave replicates a site configuration to the site's sync nodes, the
 // same way Save does after a successful write. It is a variable so tests can
 // observe the replication without real nodes.
-var resyncSiteSave = func(name, content string) {
-	startSyncSave(context.Background(), name, content)
+var resyncSiteSave = func(ctx context.Context, name, content string) {
+	startSyncSave(ctx, name, content)
 }
 
 // HTTPSRequest is the message a client sends to start an HTTPS onboarding run.
@@ -203,6 +204,9 @@ type HTTPSOnboarding struct {
 	// LoadCertificate loads the certificate selected by
 	// Request.CertificateID. Nil uses LoadHTTPSExistingCertificate.
 	LoadCertificate func(id uint64) (*HTTPSExistingCertificate, error)
+	// RefuseDataDirServe refuses saving or enabling a site that serves Nginx
+	// UI's data directory and tags outbound replication as service-token work.
+	RefuseDataDirServe bool
 
 	emitMu      sync.Mutex
 	diagnostics []HTTPSDiagnostic
@@ -238,6 +242,9 @@ type httpsRunState struct {
 	existing *HTTPSExistingCertificate
 	// certificateDiagnostics are the warnings about the existing certificate.
 	certificateDiagnostics []HTTPSDiagnostic
+	// syncCtx is detached from the request cancellation while preserving
+	// caller provenance (such as the service-token context mark).
+	syncCtx context.Context
 }
 
 // httpsSiteState is the site as found before planning.
@@ -273,6 +280,15 @@ func (o *HTTPSOnboarding) Run(ctx context.Context) HTTPSEvent {
 		o.stepError(HTTPSStepPlan, err)
 		return o.fail(HTTPSStepPlan, err)
 	}
+	syncCtx := context.WithoutCancel(ctx)
+	if o.RefuseDataDirServe {
+		syncCtx = internalmcp.WithServiceToken(syncCtx)
+		if err := config.ValidateConfigDataDirServe(state.path, state.originalRaw); err != nil {
+			o.stepError(HTTPSStepPlan, err)
+			return o.fail(HTTPSStepPlan, err)
+		}
+	}
+	state.syncCtx = syncCtx
 	o.emitDiagnostics(state.certificateDiagnostics)
 	o.emitDiagnostics(state.plan.Diagnostics)
 	o.step(HTTPSStepPlan, HTTPSStatusSuccess, translation.C("HTTPS configuration planned"))
@@ -574,15 +590,15 @@ func advancedConfigError(err error) error {
 // and enables the site.
 func (o *HTTPSOnboarding) stage(state *httpsRunState) error {
 	if state.stagedContent != state.originalBuilt {
-		if err := Save(context.Background(), o.Name, state.stagedContent, true, state.namespaceID, state.syncNodeIDs,
-			model.PostSyncActionReloadNginx); err != nil {
+		if err := Save(state.syncCtx, o.Name, state.stagedContent, true, state.namespaceID, state.syncNodeIDs,
+			model.PostSyncActionReloadNginx, RefuseDataDirServe(o.RefuseDataDirServe)); err != nil {
 			return err
 		}
 		state.stagedSaved = true
 		state.expectedRaw = []byte(state.stagedContent)
 	}
 	if !state.wasEnabled {
-		if err := Enable(context.Background(), o.Name); err != nil {
+		if err := Enable(state.syncCtx, o.Name, RefuseDataDirServe(o.RefuseDataDirServe)); err != nil {
 			return err
 		}
 	}
@@ -600,7 +616,7 @@ func (o *HTTPSOnboarding) restoreOriginal(state *httpsRunState) error {
 		// The staged replication runs in its own goroutine, so a slow node
 		// can in theory still receive it after this one; the window is the
 		// Enable test and reload that failed in between.
-		resyncSiteSave(o.Name, string(state.originalRaw))
+		resyncSiteSave(state.syncCtx, o.Name, string(state.originalRaw))
 	}
 	return err
 }
@@ -700,7 +716,8 @@ func (o *HTTPSOnboarding) finalize(state *httpsRunState, result HTTPSIssueResult
 		return nil, configChangedError()
 	}
 
-	if err := Save(context.Background(), o.Name, content, true, state.namespaceID, state.syncNodeIDs, model.PostSyncActionReloadNginx); err != nil {
+	if err := Save(state.syncCtx, o.Name, content, true, state.namespaceID, state.syncNodeIDs,
+		model.PostSyncActionReloadNginx, RefuseDataDirServe(o.RefuseDataDirServe)); err != nil {
 		return func() error {
 			return o.restoreStaged(state.path, before, beforeRaw)
 		}, err

@@ -22,7 +22,7 @@ var (
 	batchSlots = make(chan struct{}, 4)
 )
 
-func startBatchTask(c *gin.Context, batch syncBatchRequest, force bool) {
+func startBatchTask(c *gin.Context, batch syncBatchRequest, force, refuseDataDirServe bool) {
 	select {
 	case batchSlots <- struct{}{}:
 	default:
@@ -42,7 +42,7 @@ func startBatchTask(c *gin.Context, batch syncBatchRequest, force bool) {
 			<-batchSlots
 			time.AfterFunc(10*time.Minute, func() { batchTasks.Delete(id) })
 		}()
-		task.result = applyConfigBatch(batch, force)
+		task.result = applyConfigBatch(batch, force, refuseDataDirServe)
 	}()
 	c.JSON(http.StatusAccepted, gin.H{"id": id})
 }

@@ -94,11 +94,11 @@ func writeManifestFiles(baseDir string, manifest Manifest, aesKey []byte) error 
 		return cosy.WrapErrorWithParams(ErrCreateManifestSig, err.Error())
 	}
 
-	if err := os.WriteFile(filepath.Join(baseDir, ManifestFile), manifestBytes, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(baseDir, ManifestFile), manifestBytes, 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrCreateManifest, err.Error())
 	}
 
-	if err := os.WriteFile(filepath.Join(baseDir, ManifestSignatureFile), signatureBytes, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(baseDir, ManifestSignatureFile), signatureBytes, 0o600); err != nil {
 		return cosy.WrapErrorWithParams(ErrCreateManifestSig, err.Error())
 	}
 

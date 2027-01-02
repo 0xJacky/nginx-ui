@@ -120,7 +120,8 @@ func Rename(ctx context.Context, oldName string, newName string) (err error) {
 		"name":     newName,
 	})
 
-	go syncRename(ctx, oldName, newName)
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncRename(syncCtx, oldName, newName) })
 
 	return
 }
@@ -147,7 +148,7 @@ func syncRename(ctx context.Context, oldName, newName string) {
 			}()
 			defer wg.Done()
 
-			resp, err := nodeauth.SendResourceRequest(node, http.MethodPost, "streams", oldName, "rename", map[string]string{
+			resp, err := nodeauth.SendResourceRequestWithContext(ctx, node, http.MethodPost, "streams", oldName, "rename", map[string]string{
 				"new_name": newName,
 			})
 			if err != nil {
