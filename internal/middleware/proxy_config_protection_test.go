@@ -426,3 +426,32 @@ func TestProxyWsConfigWriteProtectionForServiceToken(t *testing.T) {
 		assert.Contains(t, upgradedWSQuery, proxyServiceTokenQuery+"=")
 	})
 }
+
+func TestRefuseDataFilePayloadChecksPathOnceRegardlessOfSize(t *testing.T) {
+	prev := checkInstallationDataFile
+	t.Cleanup(func() { checkInstallationDataFile = prev })
+
+	var pathChecks int
+	checkInstallationDataFile = func(path string, content []byte) bool {
+		if path != "" {
+			pathChecks++
+		}
+		return prev(path, content)
+	}
+
+	items := make([]any, 500)
+	for i := range items {
+		items[i] = map[string]any{
+			"directive": "add_header",
+			"params":    "X-Value-" + strconv.Itoa(i),
+		}
+	}
+	payload := map[string]any{
+		"file_path": "/etc/nginx/sites-available/large.conf",
+		"config":    "server { listen 80; }",
+		"tokenized": items,
+	}
+
+	require.NoError(t, refuseDataFilePayload(payload))
+	assert.Equal(t, 1, pathChecks, "path check must run once regardless of string count")
+}

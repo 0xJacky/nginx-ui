@@ -177,6 +177,8 @@ func redactServiceTokenDataFilesProxyResponse(response *http.Response, route str
 	return rewriteProxyJSONResponse(response, route, redact)
 }
 
+var checkInstallationDataFile = config.IsInstallationDataFile
+
 func refuseDataFilePayload(payload map[string]any) error {
 	path, _ := payload["file_path"].(string)
 	if path == "" {
@@ -194,28 +196,28 @@ func refuseDataFilePayload(payload map[string]any) error {
 	if path == "" {
 		path, _ = payload["name"].(string)
 	}
-	if config.IsInstallationDataFile(path, nil) {
+	if checkInstallationDataFile(path, nil) {
 		return config.ErrDataFileHiddenFromServiceToken
 	}
-	if payloadContainsInstallationData(payload, path) {
+	if payloadContainsInstallationData(payload) {
 		return config.ErrDataFileHiddenFromServiceToken
 	}
 	return nil
 }
 
-func payloadContainsInstallationData(value any, path string) bool {
+func payloadContainsInstallationData(value any) bool {
 	switch v := value.(type) {
 	case string:
-		return v != "" && config.IsInstallationDataFile(path, []byte(v))
+		return v != "" && checkInstallationDataFile("", []byte(v))
 	case map[string]any:
 		for _, item := range v {
-			if payloadContainsInstallationData(item, path) {
+			if payloadContainsInstallationData(item) {
 				return true
 			}
 		}
 	case []any:
 		for _, item := range v {
-			if payloadContainsInstallationData(item, path) {
+			if payloadContainsInstallationData(item) {
 				return true
 			}
 		}
