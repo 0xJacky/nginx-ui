@@ -99,22 +99,36 @@ func resolveBackupPath(path string) (string, error) {
 	location, err := realLocation(path)
 	if err != nil {
 		logger.Errorf("Failed to resolve backup path %s: %v", path, err)
-		// The error may name a directory the links lead to, so only its cause
-		// is returned.
-		if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
-			err = pathErr.Err
-		}
-		return "", cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
+		return "", cosy.WrapErrorWithParams(ErrBackupPathAccess, path, errorCause(err))
 	}
-	if !isGrantedLocation(location) {
-		logger.Errorf("Backup path %s leads to %s, which is not in the granted access paths", path, location)
-		return "", cosy.WrapErrorWithParams(ErrPathNotInGrantedAccess, path)
+	if err := validateLocationAccess(path, location); err != nil {
+		return "", err
 	}
 	return location, nil
 }
 
-// isGrantedLocation reports whether location, a result of realLocation, is
-// within a granted access path. A granted path may be a link as well.
+// errorCause describes err without the path it is about, which may be a
+// directory that the links of a configured path lead to.
+func errorCause(err error) string {
+	if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+		err = pathErr.Err
+	}
+	return err.Error()
+}
+
+// validateLocationAccess checks that location, where path really leads, is
+// within the granted access paths. Only the log names the location.
+func validateLocationAccess(path, location string) error {
+	if isGrantedLocation(location) {
+		return nil
+	}
+	logger.Errorf("Backup path %s leads to %s, which is not in the granted access paths", path, location)
+	return cosy.WrapErrorWithParams(ErrPathNotInGrantedAccess, path)
+}
+
+// isGrantedLocation reports whether location, a result of realLocation or
+// plannedLocation, is within a granted access path. A granted path may be a
+// link as well, and may not exist yet.
 func isGrantedLocation(location string) bool {
 	return slices.ContainsFunc(settings.BackupSettings.GrantedAccessPath, func(allowedPath string) bool {
 		if allowedPath == "" {
@@ -123,7 +137,7 @@ func isGrantedLocation(location string) bool {
 		if filepath.Clean(allowedPath) == string(filepath.Separator) {
 			return true
 		}
-		allowed, err := realLocation(allowedPath)
+		allowed, err := plannedLocation(allowedPath)
 		if err != nil {
 			return false
 		}
@@ -161,11 +175,23 @@ const maxPathLinks = 255
 // without links in any of its elements. Unlike filepath.EvalSymlinks, it also
 // follows the junctions and mount folders of Windows.
 func realLocation(path string) (string, error) {
+	return resolveLocation(path, false)
+}
+
+// plannedLocation is realLocation for a path whose last elements may not exist
+// yet. It returns where they would be created.
+func plannedLocation(path string) (string, error) {
+	return resolveLocation(path, true)
+}
+
+func resolveLocation(path string, allowMissing bool) (string, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
 	}
 	location, pending := splitPathRoot(absolute)
+	// missing holds the elements below location that do not exist.
+	var missing []string
 	links := 0
 	for len(pending) > 0 {
 		element := pending[0]
@@ -173,11 +199,23 @@ func realLocation(path string) (string, error) {
 		// location has no links, so its parent is the lexical one. Join would
 		// be wrong for a ".." that follows a link.
 		if element == ".." {
-			location = filepath.Dir(location)
+			if len(missing) > 0 {
+				missing = missing[:len(missing)-1]
+			} else {
+				location = filepath.Dir(location)
+			}
+			continue
+		}
+		if len(missing) > 0 {
+			missing = append(missing, element)
 			continue
 		}
 		next := filepath.Join(location, element)
 		info, err := os.Lstat(next)
+		if allowMissing && os.IsNotExist(err) {
+			missing = append(missing, element)
+			continue
+		}
 		if err != nil {
 			return "", err
 		}
@@ -208,9 +246,9 @@ func realLocation(path string) (string, error) {
 
 	// On Windows this gives the names their stored form, without 8.3 names.
 	if normalized, err := filepath.EvalSymlinks(location); err == nil {
-		return normalized, nil
+		location = normalized
 	}
-	return location, nil
+	return filepath.Join(append([]string{location}, missing...)...), nil
 }
 
 // splitPathRoot splits path into its root, which is empty for a relative path,
@@ -243,7 +281,8 @@ func walkDirectory(dir string, fn filepath.WalkFunc) error {
 }
 
 // ValidateStoragePath validates the storage destination path for backup files.
-// This function ensures the storage directory exists or can be created.
+// This function ensures the storage directory exists or can be created, and
+// that the directory it leads to is within the granted access paths.
 //
 // Parameters:
 //   - path: The storage destination path to validate
@@ -251,21 +290,35 @@ func walkDirectory(dir string, fn filepath.WalkFunc) error {
 // Returns:
 //   - error: CosyError if validation fails, nil if path is valid
 func ValidateStoragePath(path string) error {
+	_, err := resolveStoragePath(path)
+	return err
+}
+
+// resolveStoragePath validates path like ValidateStoragePath, creates the
+// directory if needed and returns its real location, which is the one to store
+// backups in.
+func resolveStoragePath(path string) (string, error) {
 	// First check if path is in granted access paths
 	if err := ValidatePathAccess(path); err != nil {
-		return err
+		return "", err
+	}
+	path = filepath.Clean(path)
+
+	location, err := plannedLocation(path)
+	if err != nil {
+		logger.Errorf("Failed to resolve storage path %s: %v", path, err)
+		return "", cosy.WrapErrorWithParams(ErrStoragePathAccess, path, errorCause(err))
+	}
+	if err := validateLocationAccess(path, location); err != nil {
+		return "", err
 	}
 
-	// Check if the directory exists, if not try to create it
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		if err := os.MkdirAll(path, 0755); err != nil {
-			return cosy.WrapErrorWithParams(ErrCreateStorageDir, path, err.Error())
-		}
-	} else if err != nil {
-		return cosy.WrapErrorWithParams(ErrStoragePathAccess, path, err.Error())
+	// This does nothing for an existing directory.
+	if err := os.MkdirAll(location, 0755); err != nil {
+		logger.Errorf("Failed to create storage directory %s: %v", location, err)
+		return "", cosy.WrapErrorWithParams(ErrCreateStorageDir, path, errorCause(err))
 	}
-
-	return nil
+	return location, nil
 }
 
 // copyFile copies a file from source to destination with proper error handling.
