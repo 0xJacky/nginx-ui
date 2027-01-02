@@ -28,4 +28,7 @@ var (
 	// The remote node predates the check that prevents service tokens from
 	// configuring Nginx to serve the Nginx UI data directory.
 	ErrProxyNodeCannotProtectDataDir = e.New(40309, "service tokens can change or activate configuration on this remote node only after the node is upgraded")
+	// The remote node predates the exchange that lets it withhold Nginx UI data
+	// files from relayed service-token log streams.
+	ErrProxyNodeCannotWithholdDataFiles = e.New(40310, "service tokens can follow logs on this remote node only after the node is upgraded")
 )

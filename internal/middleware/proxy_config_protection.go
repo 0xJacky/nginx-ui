@@ -72,6 +72,8 @@ var proxyConfigReadRoutes = map[string]struct{}{
 	"/api/snippets/:file":        {},
 	"/api/templates/blocks":      {},
 	"/api/templates/block/:name": {},
+	"/api/nginx_log":             {},
+	"/api/nginx_log/page":        {},
 }
 
 // ConfirmDataDirProtected marks a capability-probe response when the request
@@ -98,6 +100,15 @@ func WithholdDataFiles(c *gin.Context) bool {
 	return true
 }
 
+// DataFilesWithheldResponseHeader returns the response header needed for a
+// WebSocket upgrade to confirm Data-Files-Withheld to a relaying controller.
+func DataFilesWithheldResponseHeader(c *gin.Context) http.Header {
+	if value := c.Writer.Header().Get(dataFilesWithheldHeader); value != "" {
+		return http.Header{dataFilesWithheldHeader: {value}}
+	}
+	return nil
+}
+
 func isProxyConfigReadRoute(route string) bool {
 	_, ok := proxyConfigReadRoutes[route]
 	return ok
@@ -106,7 +117,8 @@ func isProxyConfigReadRoute(route string) bool {
 func isProxyDataFileResponseRoute(route string) bool {
 	switch route {
 	case "/api/config", "/api/config_histories", "/api/sites/:name", "/api/streams/:name",
-		"/api/snippets", "/api/snippets/:file", "/api/templates/blocks", "/api/templates/block/:name":
+		"/api/snippets", "/api/snippets/:file", "/api/templates/blocks", "/api/templates/block/:name",
+		"/api/nginx_log", "/api/nginx_log/page":
 		return true
 	default:
 		return false
@@ -161,7 +173,8 @@ func redactServiceTokenDataFilesProxyResponse(response *http.Response, route str
 	}
 	var redact proxyJSONRedactor
 	switch route {
-	case "/api/config", "/api/sites/:name", "/api/streams/:name", snippetProxyRoute:
+	case "/api/config", "/api/sites/:name", "/api/streams/:name", snippetProxyRoute,
+		"/api/nginx_log", "/api/nginx_log/page":
 		redact = refuseDataFilePayload
 	case templateBlockProxyRoute:
 		redact = onlySnippetTemplates(refuseDataFilePayload)

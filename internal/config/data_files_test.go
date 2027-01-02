@@ -208,6 +208,27 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 
 		assert.True(t, IsInstallationDataFile(filepath.Join(backupDir, "daily_1700000000.zip"), nil))
 		assert.False(t, IsInstallationDataFile(filepath.Join(webRoot, "archive.zip"), nil))
+
+		// Symlinks with non-archive names pointing to local auto-backup archives
+		// or key files must also be recognized via the resolved path suffix.
+		archivePath := filepath.Join(backupDir, "daily_1700000000.zip")
+		archiveKeyPath := filepath.Join(backupDir, "daily_1700000000.zip.key")
+		plainBackupNote := filepath.Join(backupDir, "notes.txt")
+		require.NoError(t, os.WriteFile(archivePath, []byte("PK\x03\x04synthetic-zip"), 0o600))
+		require.NoError(t, os.WriteFile(archiveKeyPath, []byte("synthetic-key"), 0o600))
+		require.NoError(t, os.WriteFile(plainBackupNote, []byte("plain note"), 0o600))
+
+		linkToArchive := filepath.Join(confDir, "conf.d", "archive.conf")
+		linkToArchiveKey := filepath.Join(confDir, "conf.d", "archive-key.conf")
+		linkToPlainNote := filepath.Join(confDir, "conf.d", "notes.conf")
+		require.NoError(t, os.MkdirAll(filepath.Dir(linkToArchive), 0o755))
+		require.NoError(t, os.Symlink(archivePath, linkToArchive))
+		require.NoError(t, os.Symlink(archiveKeyPath, linkToArchiveKey))
+		require.NoError(t, os.Symlink(plainBackupNote, linkToPlainNote))
+
+		assert.True(t, IsInstallationDataFile(linkToArchive, nil))
+		assert.True(t, IsInstallationDataFile(linkToArchiveKey, nil))
+		assert.False(t, IsInstallationDataFile(linkToPlainNote, nil))
 	})
 
 	t.Run("symlinked main database directory is protected", func(t *testing.T) {
@@ -533,4 +554,22 @@ func TestWindowsDataDirPathHandling(t *testing.T) {
 	cand, ok = resolveDataDirCandidate(`C:/www/site`, `C:\nginx`, true)
 	assert.True(t, ok)
 	assert.Equal(t, `C:/www/site`, cand)
+}
+
+func TestIsInstallationDataFileRecognizesCRLFIniContent(t *testing.T) {
+	copyPath := filepath.Join(t.TempDir(), "copy.conf")
+
+	for name, content := range map[string]string{
+		"app section with CRLF":    "[app]\r\nJwtSecret = short\r\n",
+		"node section with CRLF":   "  [node] \r\nSecret = child-secret\r\n",
+		"crypto section with CRLF": "[crypto]\r\nSecret = rotated-value\r\n",
+		"server section with CRLF": "[server]\r\nNodeSecret = node-token\r\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.True(t, IsInstallationDataFile(copyPath, []byte(content)))
+		})
+	}
+
+	assert.False(t, IsInstallationDataFile(copyPath, []byte("server {\r\n    listen 80;\r\n}\r\n")))
+	assert.False(t, IsInstallationDataFile(copyPath, []byte("203.0.113.7 - - \"GET / HTTP/1.1\" 200\r\n")))
 }

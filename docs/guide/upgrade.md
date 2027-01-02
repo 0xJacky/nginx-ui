@@ -137,8 +137,8 @@ A backup made with a service token now leaves out the credentials of the install
 Nginx UI now keeps its own data files private to the user that runs the service and separates them from service token configuration operations.
 
 - On Linux and macOS, new databases (`database.db`, `inspect.db` and their WAL/SHM/journal side files), local backups, key files, and `app.ini` are created readable only by the owner (`0600`), and existing files are tightened at startup. If a file cannot be changed (for example, on a read-only mount or owned by another user), Nginx UI logs a warning and continues starting.
-- Service tokens (`api:read`, `api:write`, `mcp:read`, `mcp:write`) can no longer read Nginx UI data files or copies of them placed in the Nginx configuration directory, and cannot save or activate configurations whose `root` or `alias` directives can serve the Nginx UI data directory (variable paths with a fixed directory prefix outside the data directory using built-in host/server variables such as `$host` remain allowed). Interactive administrators are not affected.
-- In a cluster, upgrade all nodes before using a service token to save or activate Nginx configuration on remote nodes.
+- Service tokens (`api:read`, `api:write`, `mcp:read`, `mcp:write`) can no longer read Nginx UI data files or copies of them placed in the Nginx configuration directory (including through the Nginx log viewing endpoints), and cannot save or activate configurations whose `root` or `alias` directives can serve the Nginx UI data directory (variable paths with a fixed directory prefix outside the data directory using built-in host/server variables such as `$host` remain allowed). Interactive administrators are not affected.
+- In a cluster, upgrade all nodes before using a service token to save or activate Nginx configuration or follow remote Nginx log streams on remote nodes.
 
 ## Roll back
 

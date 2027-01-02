@@ -107,9 +107,22 @@ type feedPolicy struct {
 	// withholdSecrets refuses the files a caller that may not read secrets
 	// must not follow, see openLocalLog, checkRemoteLogPath and followedHead.
 	withholdSecrets bool
+	// withholdDataFiles refuses Nginx UI's own data files for every service
+	// token, by path and by content.
+	withholdDataFiles bool
 	// redactCredentials hides the values of credential parameters, such as
 	// the token of a WebSocket handshake, see audit.RedactLogLine.
 	redactCredentials bool
+}
+
+func (policy feedPolicy) checksHead() bool {
+	return policy.withholdSecrets || policy.withholdDataFiles
+}
+
+func (policy feedPolicy) newFollowedHead() followedHead {
+	return followedHead{
+		dataFilesOnly: !policy.withholdSecrets && policy.withholdDataFiles,
+	}
 }
 
 // tailNginxLog tails the specified log file and sends each line to the websocket
@@ -159,7 +172,7 @@ func tailLocalNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter,
 			return
 		}
 
-		file, openStat, err := openLocalLog(logPath, policy.withholdSecrets)
+		file, openStat, err := openLocalLog(logPath, policy.withholdSecrets, policy.withholdDataFiles)
 		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
@@ -422,7 +435,7 @@ func followLocalLog(
 
 	buf := make([]byte, 32*1024)
 	lines := newLogLines(file, offset)
-	var head followedHead
+	head := policy.newFollowedHead()
 
 	// send writes one line. It reports false when the session is over, or when
 	// the client selected another log, which is then kept in next. Looking for
@@ -440,7 +453,7 @@ func followLocalLog(
 		// A piece of a line longer than the cap is judged as a line; with the
 		// default cap, the size of the head, a piece starts at most a few bytes
 		// before the end of the head, inside a line.
-		if policy.withholdSecrets {
+		if policy.checksHead() {
 			if err := head.checkLine(offset-int64(unsent), line); err != nil {
 				reportLogError(errChan, err)
 				return false
@@ -467,7 +480,7 @@ func followLocalLog(
 		for {
 			n, readErr := file.Read(buf)
 			if n > 0 {
-				if policy.withholdSecrets {
+				if policy.checksHead() {
 					if err := head.checkRead(file, offset, buf[:n]); err != nil {
 						reportLogError(errChan, err)
 						return false
@@ -495,7 +508,7 @@ func followLocalLog(
 	}
 
 	reopenFile := func() bool {
-		newFile, newStat, err := openLocalLog(logPath, policy.withholdSecrets)
+		newFile, newStat, err := openLocalLog(logPath, policy.withholdSecrets, policy.withholdDataFiles)
 		if errors.Is(err, os.ErrNotExist) {
 			return true
 		}
@@ -594,7 +607,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 
 		// getLogPath may go by a verdict on the allow list that is minutes
 		// old, so the checks of a reopen are made as well.
-		resolved, stat, err := checkRemoteLogPath(logPath, policy.withholdSecrets)
+		resolved, stat, err := checkRemoteLogPath(logPath, policy.withholdSecrets, policy.withholdDataFiles)
 		if errors.Is(err, os.ErrNotExist) {
 			reportLogError(errChan, cosy.WrapErrorWithParams(nginx_log.ErrLogFileNotExists, logPath))
 			return
@@ -611,11 +624,11 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 		}
 		offset := stat.Size()
 		lines := newLogLines(file, offset)
-		var head followedHead
+		head := policy.newFollowedHead()
 		// send writes one line, which may be a piece of a long one, see the
 		// send of followLocalLog.
 		send := func(line []byte, unsent int) bool {
-			if policy.withholdSecrets {
+			if policy.checksHead() {
 				if err := head.checkLine(offset-int64(unsent), line); err != nil {
 					reportLogError(errChan, err)
 					return false
@@ -661,7 +674,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 						return
 					}
 					_ = file.Close()
-					resolved, _, checkErr := checkRemoteLogPath(logPath, policy.withholdSecrets)
+					resolved, _, checkErr := checkRemoteLogPath(logPath, policy.withholdSecrets, policy.withholdDataFiles)
 					if checkErr != nil {
 						ticker.Stop()
 						reportLogError(errChan, checkErr)
@@ -687,7 +700,7 @@ func tailSFTPNginxLog(done <-chan struct{}, writer *helper.SafeWebSocketWriter, 
 					return
 				}
 				chunk, readErr := io.ReadAll(io.LimitReader(file, current.Size()-offset))
-				if readErr == nil && policy.withholdSecrets {
+				if readErr == nil && policy.checksHead() {
 					readErr = head.checkRead(file, offset, chunk)
 				}
 				if readErr != nil {
@@ -768,6 +781,7 @@ func Log(c *gin.Context) {
 	_, isNode := c.Get(nodeauth.GinPrincipalKey)
 	policy := feedPolicy{
 		withholdSecrets:   middleware.WithholdSecretFiles(c),
+		withholdDataFiles: middleware.WithholdDataFiles(c),
 		redactCredentials: isNode || internalmcp.IsServiceTokenRequest(c),
 	}
 
@@ -775,7 +789,7 @@ func Log(c *gin.Context) {
 		CheckOrigin: middleware.CheckWebSocketOrigin,
 	}
 	// upgrade http to websocket
-	ws, err := upGrader.Upgrade(c.Writer, c.Request, nil)
+	ws, err := upGrader.Upgrade(c.Writer, c.Request, middleware.DataFilesWithheldResponseHeader(c))
 	if err != nil {
 		logger.Error(err)
 		return

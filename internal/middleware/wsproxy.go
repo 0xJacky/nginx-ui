@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -32,13 +33,14 @@ const (
 // backend and, once the backend has switched protocols, copies frames over the
 // hijacked client connection.
 type wsProxy struct {
-	target          *url.URL
-	dialAddr        string
-	useTLS          bool
-	tlsConfig       *tls.Config
-	dialTimeout     time.Duration
-	answerTimeout   time.Duration
-	beforeHandshake func(*http.Request) error
+	target                   *url.URL
+	dialAddr                 string
+	useTLS                   bool
+	tlsConfig                *tls.Config
+	dialTimeout              time.Duration
+	answerTimeout            time.Duration
+	beforeHandshake          func(*http.Request) error
+	requireDataFilesWithheld bool
 }
 
 // newWSProxy parses rawURL and builds a WebSocket reverse proxy. TLS
@@ -159,6 +161,11 @@ func (p *wsProxy) Proxy(writer http.ResponseWriter, request *http.Request) {
 	}
 	if response.StatusCode != http.StatusSwitchingProtocols {
 		relayRefusedHandshake(writer, response)
+		return
+	}
+	childWithheldDataFiles := takeDataFilesWithheld(response)
+	if p.requireDataFilesWithheld && !childWithheldDataFiles {
+		writeWSProxyJSONError(writer, http.StatusForbidden, ErrProxyNodeCannotWithholdDataFiles)
 		return
 	}
 
@@ -311,6 +318,18 @@ func (p *wsProxy) dial(ctx context.Context) (net.Conn, error) {
 		return nil, err
 	}
 	return tlsConn, nil
+}
+
+func writeWSProxyJSONError(writer http.ResponseWriter, status int, payload any) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		http.Error(writer, http.StatusText(status), status)
+		return
+	}
+	writer.Header().Set("Content-Type", "application/json; charset=utf-8")
+	writer.Header().Set("Connection", "close")
+	writer.WriteHeader(status)
+	_, _ = writer.Write(body)
 }
 
 func isWebSocketUpgradeRequest(r *http.Request) bool {

@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/0xJacky/Nginx-UI/api"
+	"github.com/0xJacky/Nginx-UI/internal/middleware"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/translation"
 	"github.com/gin-gonic/gin"
@@ -15,6 +17,9 @@ import (
 
 // GetNginxLogPage handles retrieving a page of log content from a log file
 func GetNginxLogPage(c *gin.Context) {
+	// Call before writing any response so relayed service-token reads always
+	// receive the Data-Files-Withheld confirmation header.
+	withholdDataFiles := middleware.WithholdDataFiles(c)
 	page := max(cast.ToInt64(c.Query("page")), 0)
 
 	var control controlStruct
@@ -29,6 +34,13 @@ func GetNginxLogPage(c *gin.Context) {
 		})
 		logger.Error(err)
 		return
+	}
+
+	if withholdDataFiles {
+		resolved, _ := nginx.EvalSymlinks(logPath)
+		if api.RespondSecretFileRefusal(c, refuseDataLog(nil, logPath, resolved)) {
+			return
+		}
 	}
 
 	logFileStat, err := nginx.Stat(logPath)
@@ -72,6 +84,20 @@ func GetNginxLogPage(c *gin.Context) {
 	}
 	defer f.Close()
 
+	if withholdDataFiles {
+		head, readErr := io.ReadAll(io.LimitReader(f, secretLogHeadBytes))
+		if readErr != nil {
+			c.JSON(http.StatusInternalServerError, nginxLogPageResp{
+				Error: translation.C(readErr.Error()),
+			})
+			logger.Error(readErr)
+			return
+		}
+		if api.RespondSecretFileRefusal(c, refuseDataLog(head, logPath)) {
+			return
+		}
+	}
+
 	totalPage := logFileStat.Size() / PageSize
 
 	if logFileStat.Size()%PageSize > 0 {
@@ -104,6 +130,12 @@ func GetNginxLogPage(c *gin.Context) {
 		})
 		logger.Error(err)
 		return
+	}
+
+	if withholdDataFiles {
+		if api.RespondSecretFileRefusal(c, refuseDataLog(buf[:n])) {
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, nginxLogPageResp{

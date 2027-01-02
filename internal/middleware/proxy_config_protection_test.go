@@ -455,3 +455,134 @@ func TestRefuseDataFilePayloadChecksPathOnceRegardlessOfSize(t *testing.T) {
 	require.NoError(t, refuseDataFilePayload(payload))
 	assert.Equal(t, 1, pathChecks, "path check must run once regardless of string count")
 }
+
+func TestProxyLogEndpointsProtectDataFilesForServiceTokens(t *testing.T) {
+	t.Run("relayed HTTP log page endpoints withhold data files from older child and allow normal logs", func(t *testing.T) {
+		for _, route := range []string{"/api/nginx_log", "/api/nginx_log/page"} {
+			assert.True(t, isProxyConfigReadRoute(route), route)
+			assert.True(t, isProxyDataFileResponseRoute(route), route)
+			assert.True(t, proxyRequiresIdentityEncoding(route, true, false), route)
+
+			proxy := &httputil.ReverseProxy{}
+			configureProxyResponse(proxy, 1, route, true, false, nil)
+
+			dataResp := newProxyTestResponse(`{"page":1,"content":"[app]\r\nJwtSecret = short\r\n"}`)
+			require.NoError(t, proxy.ModifyResponse(dataResp))
+			assert.Equal(t, http.StatusForbidden, dataResp.StatusCode, route)
+			body, err := io.ReadAll(dataResp.Body)
+			require.NoError(t, err)
+			assert.NotContains(t, string(body), "JwtSecret")
+			var payload map[string]any
+			require.NoError(t, json.Unmarshal(body, &payload))
+			assert.EqualValues(t, 40040, payload["code"])
+
+			normal := `{"page":1,"content":"203.0.113.7 - - \"GET / HTTP/1.1\" 200\n"}`
+			normalResp := newProxyTestResponse(normal)
+			require.NoError(t, proxy.ModifyResponse(normalResp))
+			assert.Equal(t, http.StatusOK, normalResp.StatusCode, route)
+			normalBody, err := io.ReadAll(normalResp.Body)
+			require.NoError(t, err)
+			assert.JSONEq(t, normal, string(normalBody))
+
+			refusal := `{"scope":"config","code":40040,"message":"Nginx UI data files are hidden from service tokens"}`
+			confirmedRefusal := newProxyTestResponse(refusal)
+			confirmedRefusal.StatusCode = http.StatusForbidden
+			confirmedRefusal.Header.Set(dataFilesWithheldHeader, "?1")
+			require.NoError(t, proxy.ModifyResponse(confirmedRefusal))
+			assert.Equal(t, http.StatusForbidden, confirmedRefusal.StatusCode, route)
+			assert.Empty(t, confirmedRefusal.Header.Get(dataFilesWithheldHeader))
+		}
+	})
+
+	t.Run("relayed WebSocket log feed requires Data-Files-Withheld for write token while keeping admin access", func(t *testing.T) {
+		state := setupProxyAuthorizationTest(t)
+		db := model.UseDB()
+		query.SetDefault(db)
+
+		var upgradedWSQuery string
+		upgradedChild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			upgradedWSQuery = r.URL.RawQuery
+			upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+			var respHeader http.Header
+			if r.URL.Query().Has(proxyServiceTokenQuery) {
+				respHeader = http.Header{dataFilesWithheldHeader: {"?1"}}
+			}
+			conn, err := upgrader.Upgrade(w, r, respHeader)
+			if err == nil {
+				_ = conn.WriteMessage(websocket.TextMessage, []byte("203.0.113.7 - - \"GET / HTTP/1.1\" 200"))
+				_ = conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+				_ = conn.Close()
+			}
+		}))
+		defer upgradedChild.Close()
+
+		oldChild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+			conn, err := upgrader.Upgrade(w, r, nil)
+			if err == nil {
+				_ = conn.WriteMessage(websocket.TextMessage, []byte("203.0.113.7 - - \"GET /old HTTP/1.1\" 200"))
+				_ = conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+				_ = conn.Close()
+			}
+		}))
+		defer oldChild.Close()
+
+		seedNode := func(name, targetURL string) *model.Node {
+			node := &model.Node{Name: name, URL: targetURL, AuthMethod: model.NodeAuthMethodLegacy, CredentialStatus: model.NodeCredentialStatusActive, Enabled: true}
+			require.NoError(t, db.Create(node).Error)
+			encrypted, encErr := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(node.ID), []byte("ws-log-secret"))
+			require.NoError(t, encErr)
+			require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
+			node.EncryptedLegacySecret = encrypted
+			return node
+		}
+		upgradedNode := seedNode("upgraded-log-ws", upgradedChild.URL)
+		oldNode := seedNode("old-log-ws", oldChild.URL)
+
+		router := gin.New()
+		router.GET("/api/nginx_log", AuthRequiredWS(), ProxyWs(), func(c *gin.Context) {
+			t.Error("local handler must not run when proxying")
+		})
+		controller := httptest.NewServer(router)
+		defer controller.Close()
+
+		encodeToken := func(tok string) string {
+			return url.QueryEscape(base64.RawURLEncoding.EncodeToString([]byte(tok)))
+		}
+
+		// Write token against older child is refused with 40310.
+		oldWSURL := "ws" + strings.TrimPrefix(controller.URL, "http") +
+			"/api/nginx_log?token=" + encodeToken(state.writeToken) + "&x_node_id=" + strconv.FormatUint(oldNode.ID, 10)
+		_, resp, err := websocket.DefaultDialer.Dial(oldWSURL, http.Header{"Origin": {controller.URL}})
+		require.Error(t, err)
+		require.NotNil(t, resp)
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+		body, readErr := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		require.NoError(t, readErr)
+		assert.Contains(t, string(body), "40310")
+
+		// Write token against upgraded child succeeds and relays normal log lines.
+		upgradedWSURL := "ws" + strings.TrimPrefix(controller.URL, "http") +
+			"/api/nginx_log?token=" + encodeToken(state.writeToken) + "&x_node_id=" + strconv.FormatUint(upgradedNode.ID, 10)
+		conn, resp, err := websocket.DefaultDialer.Dial(upgradedWSURL, http.Header{"Origin": {controller.URL}})
+		require.NoError(t, err)
+		require.NotNil(t, resp)
+		assert.Empty(t, resp.Header.Get(dataFilesWithheldHeader))
+		_, msg, err := conn.ReadMessage()
+		require.NoError(t, err)
+		assert.Contains(t, string(msg), "GET / HTTP/1.1")
+		_ = conn.Close()
+		assert.Contains(t, upgradedWSQuery, proxyServiceTokenQuery+"=")
+
+		// Interactive administrator against older child still connects and relays logs.
+		adminWSURL := "ws" + strings.TrimPrefix(controller.URL, "http") +
+			"/api/nginx_log?token=" + encodeToken(state.jwt) + "&x_node_id=" + strconv.FormatUint(oldNode.ID, 10)
+		adminConn, _, err := websocket.DefaultDialer.Dial(adminWSURL, http.Header{"Origin": {controller.URL}})
+		require.NoError(t, err)
+		_, adminMsg, err := adminConn.ReadMessage()
+		require.NoError(t, err)
+		assert.Contains(t, string(adminMsg), "GET /old HTTP/1.1")
+		_ = adminConn.Close()
+	})
+}

@@ -58,6 +58,7 @@ func ProxyWs() gin.HandlerFunc {
 				return
 			}
 		}
+		isLogFeed := route == "/api/nginx_log"
 
 		// Build the target from the parsed URL, which is the path the route
 		// was matched and authorized on. Re-parsing the raw request URI would
@@ -93,9 +94,7 @@ func ProxyWs() gin.HandlerFunc {
 			stripCallerCredentials(r.Header, queryValues, true)
 			r.URL.RawQuery = queryValues.Encode()
 			setProxyVerifiedTwoFactor(r, c)
-			if isConfigWrite && forServiceToken {
-				setProxyServiceToken(r, true)
-			}
+			setProxyServiceToken(r, (isConfigWrite || isLogFeed) && forServiceToken)
 			return nodeauth.SignWebSocketHeaders(node, r.URL.String(), r.Header)
 		}, baseTransport.TLSClientConfig.Clone())
 
@@ -103,6 +102,8 @@ func ProxyWs() gin.HandlerFunc {
 			logger.Error(err)
 			return
 		}
+
+		wp.requireDataFilesWithheld = isLogFeed && forServiceToken
 
 		if redact := readOnlyServiceTokenRedactedProxyWebSockets[c.FullPath()]; redact != nil && hidesStoredSecrets {
 			wp.relayRedacted(c.Writer, c.Request, redact)
