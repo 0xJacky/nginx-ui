@@ -103,7 +103,7 @@ func TestCheckRemoteLogPathRefusesSecretFilesWhenWithheld(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, withholdSecrets := range []bool{false, true} {
-				got, info, err := checkRemoteLogPath(path, withholdSecrets)
+				got, info, err := checkRemoteLogPath(path, withholdSecrets, false)
 				switch {
 				case path == files.missing:
 					require.ErrorIs(t, err, os.ErrNotExist)

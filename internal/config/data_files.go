@@ -133,8 +133,11 @@ func (s *dataFileSnapshot) matchesPath(cleanPath, resolvedPath string) bool {
 		}
 	}
 	if len(s.backupDirs) > 0 {
-		lower := strings.ToLower(cleanPath)
-		if strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".zip.key") {
+		hasBackupSuffix := func(p string) bool {
+			lower := strings.ToLower(p)
+			return strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".zip.key")
+		}
+		if hasBackupSuffix(cleanPath) || (resolvedPath != "" && hasBackupSuffix(resolvedPath)) {
 			for _, dir := range s.backupDirs {
 				if isPathWithin(cleanPath, dir) ||
 					(resolvedPath != "" && isPathWithin(resolvedPath, dir)) {
@@ -151,7 +154,7 @@ var (
 	sqliteWALMagicLE     = []byte{0x37, 0x7f, 0x06, 0x82}
 	sqliteWALMagicBE     = []byte{0x37, 0x7f, 0x06, 0x83}
 	iniSecretSettingLine = regexp.MustCompile(`(?im)^[ \t]*(?:JwtSecret|NodeSecret|Secret)[ \t]*=[ \t]*\S`)
-	iniSectionLine       = regexp.MustCompile(`(?im)^[ \t]*\[(?:app|cluster|crypto|node|server)\][ \t]*$`)
+	iniSectionLine       = regexp.MustCompile(`(?im)^[ \t]*\[(?:app|cluster|crypto|node|server)\][ \t\r]*$`)
 )
 
 // IsInstallationDataFile reports whether path or content belongs to Nginx UI's
