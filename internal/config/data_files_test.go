@@ -414,3 +414,44 @@ func TestDataFileSnapshotConcurrentAndDetectsNewFiles(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestWindowsDataDirPathHandling(t *testing.T) {
+	locWithSlash := &locationContext{pattern: "/static/"}
+	locWithoutSlash := &locationContext{pattern: "/static"}
+
+	assert.False(t, locWithSlash.aliasNeedsParentCheck(`C:\www\`))
+	assert.True(t, locWithSlash.aliasNeedsParentCheck(`C:\www`))
+	assert.True(t, locWithoutSlash.aliasNeedsParentCheck(`C:\www\`))
+
+	// Leading-slash paths on Windows resolve against the drive root, not prefix.
+	cand, ok := resolveDataDirCandidate("/", `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, "C:/", cand)
+
+	cand, ok = resolveDataDirCandidate("/nginx-ui", `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, "C:/nginx-ui", cand)
+
+	cand, ok = resolveDataDirCandidate(`/nginx-ui/app.ini`, `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, "C:/nginx-ui/app.ini", cand)
+
+	cand, ok = resolveDataDirCandidate(`\nginx-ui`, `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, `C:\nginx-ui`, cand)
+
+	// Drive-relative paths and unknown-volume leading-slash paths fail closed.
+	_, ok = resolveDataDirCandidate("C:nginx-ui", `C:\nginx`, true)
+	assert.False(t, ok)
+	_, ok = resolveDataDirCandidate("/nginx-ui", "", true)
+	assert.False(t, ok)
+
+	// Normal relative and absolute Windows paths still resolve cleanly.
+	cand, ok = resolveDataDirCandidate("html", `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, `C:\nginx\html`, cand)
+
+	cand, ok = resolveDataDirCandidate(`C:\www\site`, `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, `C:\www\site`, cand)
+}

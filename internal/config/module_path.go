@@ -711,8 +711,67 @@ func (loc *locationContext) aliasNeedsParentCheck(aliasArg string) bool {
 		// Prefix location ("", "^~"): safe against sibling/parent off-by-slash
 		// traversal only when both the location prefix and the alias target end
 		// with a path separator.
-		return !strings.HasSuffix(loc.pattern, "/") || !strings.HasSuffix(aliasArg, "/")
+		hasTrailingSep := strings.HasSuffix(aliasArg, "/") || strings.HasSuffix(aliasArg, `\`)
+		return !strings.HasSuffix(loc.pattern, "/") || !hasTrailingSep
 	}
+}
+
+func windowsVolumeName(path string) string {
+	if len(path) >= 2 && ((path[0] >= 'a' && path[0] <= 'z') || (path[0] >= 'A' && path[0] <= 'Z')) && path[1] == ':' {
+		return path[:2]
+	}
+	return ""
+}
+
+func isWindowsDriveRelative(path string) bool {
+	if windowsVolumeName(path) == "" {
+		return false
+	}
+	return len(path) == 2 || (path[2] != '/' && path[2] != '\\')
+}
+
+func isWindowsRootRelative(path string) bool {
+	if len(path) == 0 || (path[0] != '/' && path[0] != '\\') {
+		return false
+	}
+	return len(path) == 1 || (path[1] != '/' && path[1] != '\\')
+}
+
+// resolveDataDirCandidate resolves target against prefix for servesDataDirTarget.
+// On Windows, a leading "/" or "\" without a drive letter resolves against the
+// drive root of prefix (matching Nginx on Windows), and drive-relative paths
+// such as "C:nginx-ui" fail closed.
+func resolveDataDirCandidate(target, prefix string, isWindows bool) (string, bool) {
+	if !isWindows {
+		if !filepath.IsAbs(target) && prefix == "" {
+			return "", false
+		}
+		if filepath.IsAbs(target) {
+			return target, true
+		}
+		return prefix + string(filepath.Separator) + target, true
+	}
+
+	if isWindowsDriveRelative(target) {
+		return "", false
+	}
+	if windowsVolumeName(target) != "" {
+		return target, true
+	}
+	if isWindowsRootRelative(target) {
+		vol := windowsVolumeName(prefix)
+		if vol == "" {
+			return "", false
+		}
+		return vol + target, true
+	}
+	if len(target) >= 2 && (target[0] == '\\' || target[0] == '/') && (target[1] == '\\' || target[1] == '/') {
+		return target, true
+	}
+	if prefix == "" {
+		return "", false
+	}
+	return strings.TrimRight(prefix, `/\`) + `\` + target, true
 }
 
 // servesDataDir reports whether a root or alias argument can make Nginx serve
@@ -749,11 +808,11 @@ func (policy *nginxPathPolicy) servesDataDirTarget(name string, checkParent bool
 		}
 		target = prefixDir
 	}
-	if !filepath.IsAbs(target) && policy.prefix == "" {
+	candidate, ok := resolveDataDirCandidate(target, policy.prefix, runtime.GOOS == "windows")
+	if !ok {
 		return true
 	}
-	candidate := policy.fullName(target)
-	if !filepath.IsAbs(candidate) {
+	if runtime.GOOS != "windows" && !filepath.IsAbs(candidate) {
 		return true
 	}
 	if isWrittenProcessRelativePath(candidate) {
