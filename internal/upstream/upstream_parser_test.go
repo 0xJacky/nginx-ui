@@ -1223,6 +1223,51 @@ server { set $backend http://10.0.0.2:8002; location / { proxy_pass $backend; } 
 }`,
 			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
 		},
+		{
+			name: "internal redirect with a variable of a variable",
+			config: `server {
+    location / { set $app http://10.0.0.1:8001; try_files $uri @app; }
+    location @app { set $backend $app; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "internal redirect to a location with a set in an if",
+			config: `server {
+    location @app {
+        if ($cookie_beta) { set $backend http://10.0.0.2:8002; }
+        proxy_pass $backend;
+    }
+    location / { set $backend http://10.0.0.1:8001; try_files $uri @app; }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass", "10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "internal redirect after a location changes the value of the server",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend http://10.0.0.2:8002; try_files $uri @app; }
+    location @app { proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "internal redirect with a chain of variables in any order",
+			config: `server {
+    location @app { set $backend $app; proxy_pass $backend; }
+    location /a { set $app $base; try_files $uri @app; }
+    location / { set $base http://10.0.0.1:8001; rewrite ^ /a last; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "set again to a variable without a value in the file",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend $arg_target; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
 	}
 
 	for _, tt := range tests {

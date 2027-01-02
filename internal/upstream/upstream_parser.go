@@ -555,14 +555,21 @@ func newVariableScope(parent *variableScope) *variableScope {
 	return &variableScope{parent: parent, values: make(map[string][]string), always: make(map[string]bool)}
 }
 
-// lookup returns every value a variable can have in the block.
+// lookup returns every value a variable can have in the block. The variable
+// itself is the last one if the block does not always set it. It then stands for
+// the values of the whole file: a variable keeps its value in an internal
+// redirect, so "location @app" can use one that another location sets.
 func (s *variableScope) lookup(name string) []string {
 	var values []string
+	always := s.always[name]
 	for ; s != nil; s = s.parent {
 		values = appendNew(values, s.values[name])
 		if s.always[name] {
 			break
 		}
+	}
+	if !always {
+		values = appendNew(values, []string{"$" + name})
 	}
 	return values
 }
@@ -579,22 +586,20 @@ func appendNew(list, values []string) []string {
 
 // parsePassDirectives returns the values of the proxy_pass and grpc_pass
 // directives by directive name. A value that is a single variable is replaced
-// by the values `set` gives it where the directive stands.
+// by the values `set` can give it where the directive stands.
 func parsePassDirectives(content string) map[string][]string {
-	type pass struct {
-		directive, value string
-		scope            *variableScope
+	type directive struct {
+		name, value string
+		scope       *variableScope
+		isIf        bool
 	}
 	type block struct {
 		scope *variableScope
 		isIf  bool
 	}
-	var passes []pass
+	var sets, passes []directive
 	var words []string
 	blocks := []block{{scope: newVariableScope(nil)}}
-	// Every value in the file. A variable keeps its value in an internal
-	// redirect, so "location @app" can use one that another location sets.
-	all := make(map[string][]string)
 
 	lex := lexer.New(content, lexer.Options{SkipComments: true, AllowUnterminated: true})
 	for tok, _ := lex.Next(); tok.Kind != lexer.EOF; tok, _ = lex.Next() {
@@ -612,42 +617,55 @@ func parsePassDirectives(content string) map[string][]string {
 		case tok.Kind == lexer.BlockEnd && len(blocks) > 1:
 			blocks = blocks[:len(blocks)-1]
 		case tok.Kind == lexer.Semicolon && len(words) > 1 && (words[0] == "proxy_pass" || words[0] == "grpc_pass"):
-			passes = append(passes, pass{words[0], strings.Join(words[1:], " "), current.scope})
+			passes = append(passes, directive{words[0], strings.Join(words[1:], " "), current.scope, current.isIf})
 		case tok.Kind == lexer.Semicolon && len(words) == 3 && words[0] == "set":
-			name := strings.TrimPrefix(words[1], "$")
-			values := []string{strings.Trim(words[2], `"'`)}
-			// Support simple indirection: set $a $b;
-			if match := singleVariableRegex.FindStringSubmatch(values[0]); match != nil {
-				values = current.scope.lookup(match[1])
-			}
-			if len(values) == 0 {
-				break
-			}
-			if current.isIf {
-				current.scope.values[name] = appendNew(current.scope.values[name], values)
-			} else {
-				current.scope.values[name] = values
-				current.scope.always[name] = true
-			}
-			all[name] = appendNew(all[name], values)
+			sets = append(sets, directive{strings.TrimPrefix(words[1], "$"), strings.Trim(words[2], `"'`), current.scope, current.isIf})
 		}
 		words = nil
+	}
+
+	// Every value in the file, for the variables that lookup leaves.
+	all := make(map[string][]string)
+	for _, set := range sets {
+		all[set.name] = append(all[set.name], set.value)
+
+		values := []string{set.value}
+		always := !set.isIf
+		// Support simple indirection: set $a $b;
+		if match := singleVariableRegex.FindStringSubmatch(set.value); match != nil {
+			values = set.scope.lookup(match[1])
+			// Without a value from this block or its parents it may have none.
+			always = always && !singleVariableRegex.MatchString(values[0])
+		}
+		if always {
+			set.scope.values[set.name] = values
+			set.scope.always[set.name] = true
+		} else {
+			set.scope.values[set.name] = appendNew(set.scope.values[set.name], values)
+		}
 	}
 
 	// nginx runs every `set` of a block before it passes the request on, so the
 	// variables are looked up once all of them are known.
 	result := make(map[string][]string)
-	usedAll := make(map[string]bool)
-	for _, p := range passes {
-		values := []string{p.value}
-		if match := singleVariableRegex.FindStringSubmatch(p.value); match != nil {
-			values = p.scope.lookup(match[1])
-			if key := p.directive + p.value; len(values) == 0 && !usedAll[key] {
-				values = all[match[1]]
-				usedAll[key] = true
+	seen := make(map[string]bool)
+	for _, pass := range passes {
+		queue := []string{pass.value}
+		if match := singleVariableRegex.FindStringSubmatch(pass.value); match != nil {
+			queue = pass.scope.lookup(match[1])
+		}
+		for ; len(queue) > 0; queue = queue[1:] {
+			key := pass.name + " " + queue[0]
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			if match := singleVariableRegex.FindStringSubmatch(queue[0]); match != nil {
+				queue = append(queue, all[match[1]]...)
+			} else {
+				result[pass.name] = append(result[pass.name], queue[0])
 			}
 		}
-		result[p.directive] = append(result[p.directive], values...)
 	}
 	return result
 }
