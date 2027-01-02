@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	pathpkg "path"
@@ -55,7 +56,9 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		return err
 	}
 
-	// Every later step works on the storage path that was checked.
+	// Every later step works on the storage path that was checked. Messages to
+	// users keep the one they configured.
+	configuredPath := autoBackup.StoragePath
 	run := *autoBackup
 	run.StoragePath = storagePath
 	autoBackup = &run
@@ -73,6 +76,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 	now := time.Now()
 	if backupErr != nil {
 		logger.Errorf("Auto backup task %s failed: %v", autoBackup.Name, backupErr)
+		backupErr = showConfiguredPathInError(backupErr, storagePath, configuredPath)
 		if updateErr := updateBackupStatusWithTime(autoBackup.ID, model.BackupStatusFailed, backupErr.Error(), &now); updateErr != nil {
 			logger.Errorf("Failed to update backup status to failed: %v", updateErr)
 		}
@@ -121,11 +125,36 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		map[string]any{
 			"backup_id":   autoBackup.ID,
 			"backup_name": autoBackup.Name,
-			"file_path":   result.FilePath,
+			"file_path":   showConfiguredPath(result.FilePath, storagePath, configuredPath),
 		},
 	)
 
 	return nil
+}
+
+// showConfiguredPath names the files below location in text by the configured
+// path that leads there. Other storage than local has no such location, so
+// both are the same.
+func showConfiguredPath(text, location, configured string) string {
+	if location == configured {
+		return text
+	}
+	separator := string(filepath.Separator)
+	return strings.ReplaceAll(text, location+separator, filepath.Clean(configured)+separator)
+}
+
+// showConfiguredPathInError applies showConfiguredPath to the parameters of err.
+func showConfiguredPathInError(err error, location, configured string) error {
+	cosyErr, ok := errors.AsType[*cosy.Error](err)
+	if !ok {
+		return err
+	}
+	shown := *cosyErr
+	shown.Params = make([]string, len(cosyErr.Params))
+	for i, param := range cosyErr.Params {
+		shown.Params[i] = showConfiguredPath(param, location, configured)
+	}
+	return &shown
 }
 
 // executeBackupByType executes the backup operation based on the backup type.
@@ -274,7 +303,8 @@ func writeKeyFile(keyPath, aesKey, aesIv string) error {
 
 // RestrictLocalBackupFiles removes group and other access from existing local
 // backup archives and key files written by configured auto-backup tasks.
-// Failures are logged and never stop startup.
+// Failures are logged and never stop startup. It does not check the granted
+// access paths, so that files of earlier settings become private as well.
 func RestrictLocalBackupFiles() {
 	if query.AutoBackup == nil {
 		return

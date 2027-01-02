@@ -3,6 +3,7 @@ package backup
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
@@ -291,5 +292,45 @@ func TestRetentionRecognizesSharedStorageThroughALink(t *testing.T) {
 		writeTestFiles(t, directory, "custom_dir_site_100.zip")
 		require.NoError(t, ExecuteAutoBackup(task))
 		assert.Contains(t, listTestDir(t, directory), "custom_dir_site_100.zip")
+	}
+}
+
+func TestStorageMessagesKeepTheConfiguredPath(t *testing.T) {
+	db := useAutoBackupDatabase(t)
+	fixture := newStorageFixture(t)
+	grantBackupAccess(t, fixture.granted, fixture.outside)
+	link := filepath.Join(fixture.granted, "out")
+	task := storageTask(fixture.source, link)
+	require.NoError(t, db.Create(task).Error)
+
+	require.NoError(t, ExecuteAutoBackup(task))
+	var notifications []model.Notification
+	require.NoError(t, db.Find(&notifications).Error)
+	require.Len(t, notifications, 1)
+	details, ok := notifications[0].Details.(map[string]any)
+	require.True(t, ok)
+	path, ok := details["file_path"].(string)
+	require.True(t, ok)
+	assert.Equal(t, link, filepath.Dir(path))
+	assert.FileExists(t, path)
+
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("directory permissions are not enforced")
+	}
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Chmod(fixture.outside, 0o555))
+	t.Cleanup(func() { _ = os.Chmod(fixture.outside, 0o755) })
+	err := ExecuteAutoBackup(task)
+	assertErrorCode(t, err, ErrCreateZipArchive)
+	assert.Contains(t, err.Error(), link+string(filepath.Separator))
+	assert.NotContains(t, err.Error(), fixture.outside)
+	require.NoError(t, db.First(task, task.ID).Error)
+	assert.Equal(t, err.Error(), task.LastBackupError)
+}
+
+func TestShowConfiguredPathLeavesOtherStorageAlone(t *testing.T) {
+	for _, storagePath := range []string{"", "/", "backups", "/backups/"} {
+		text := "upload of /tmp/site.zip to https://s3.example.com/backups/site.zip failed"
+		assert.Equal(t, text, showConfiguredPath(text, storagePath, storagePath))
 	}
 }
