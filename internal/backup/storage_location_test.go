@@ -230,7 +230,8 @@ func TestMissingStorageDirectoryIsCreated(t *testing.T) {
 	// A link may be there before the directory it leads to.
 	grantBackupAccess(t, fixture.granted)
 	later := filepath.Join(fixture.granted, "later")
-	if err := os.Symlink(filepath.Join("created", "..", "target"), later); err != nil {
+	separator := string(filepath.Separator)
+	if err := os.Symlink("created"+separator+".."+separator+"target", later); err != nil {
 		t.Skipf("symbolic links unavailable: %v", err)
 	}
 	create(filepath.Join(later, "daily"), filepath.Join(fixture.granted, "target", "daily"))
@@ -328,9 +329,21 @@ func TestStorageMessagesKeepTheConfiguredPath(t *testing.T) {
 	assert.Equal(t, err.Error(), task.LastBackupError)
 }
 
-func TestShowConfiguredPathLeavesOtherStorageAlone(t *testing.T) {
+func TestShowConfiguredPathOnlyChangesTheBackupFiles(t *testing.T) {
+	root := t.TempDir()
+	location := filepath.Join(root, "data")
+	configured := filepath.Join(root, "backup")
+	run := storageTask("", location)
+	show := func(path string) string { return showConfiguredPath("open "+path+": denied", run, configured) }
+
+	assert.Equal(t, "open "+filepath.Join(configured, "custom_dir_site_1.zip")+": denied",
+		show(filepath.Join(location, "custom_dir_site_1.zip")))
+	source := filepath.Join(location, "www", "file")
+	assert.Equal(t, "open "+source+": denied", show(source))
+
 	for _, storagePath := range []string{"", "/", "backups", "/backups/"} {
-		text := "upload of /tmp/site.zip to https://s3.example.com/backups/site.zip failed"
-		assert.Equal(t, text, showConfiguredPath(text, storagePath, storagePath))
+		text := "upload of /tmp/site_1.zip to https://s3.example.com/backups/site_1.zip failed"
+		task := &model.AutoBackup{Name: "site", StorageType: model.StorageTypeS3, StoragePath: storagePath}
+		assert.Equal(t, text, showConfiguredPath(text, task, storagePath))
 	}
 }

@@ -76,7 +76,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 	now := time.Now()
 	if backupErr != nil {
 		logger.Errorf("Auto backup task %s failed: %v", autoBackup.Name, backupErr)
-		backupErr = showConfiguredPathInError(backupErr, storagePath, configuredPath)
+		backupErr = showConfiguredPathInError(backupErr, autoBackup, configuredPath)
 		if updateErr := updateBackupStatusWithTime(autoBackup.ID, model.BackupStatusFailed, backupErr.Error(), &now); updateErr != nil {
 			logger.Errorf("Failed to update backup status to failed: %v", updateErr)
 		}
@@ -125,26 +125,26 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		map[string]any{
 			"backup_id":   autoBackup.ID,
 			"backup_name": autoBackup.Name,
-			"file_path":   showConfiguredPath(result.FilePath, storagePath, configuredPath),
+			"file_path":   showConfiguredPath(result.FilePath, autoBackup, configuredPath),
 		},
 	)
 
 	return nil
 }
 
-// showConfiguredPath names the files below location in text by the configured
-// path that leads there. Other storage than local has no such location, so
-// both are the same.
-func showConfiguredPath(text, location, configured string) string {
-	if location == configured {
+// showConfiguredPath names the backup files of run in text by the configured
+// storage path instead of the location it leads to. Other storage than local
+// has no such location, so both are the same.
+func showConfiguredPath(text string, run *model.AutoBackup, configured string) string {
+	if run.StoragePath == configured {
 		return text
 	}
-	separator := string(filepath.Separator)
-	return strings.ReplaceAll(text, location+separator, filepath.Clean(configured)+separator)
+	prefix := autoBackupFilePrefix(run)
+	return strings.ReplaceAll(text, filepath.Join(run.StoragePath, prefix), filepath.Join(configured, prefix))
 }
 
 // showConfiguredPathInError applies showConfiguredPath to the parameters of err.
-func showConfiguredPathInError(err error, location, configured string) error {
+func showConfiguredPathInError(err error, run *model.AutoBackup, configured string) error {
 	cosyErr, ok := errors.AsType[*cosy.Error](err)
 	if !ok {
 		return err
@@ -152,7 +152,7 @@ func showConfiguredPathInError(err error, location, configured string) error {
 	shown := *cosyErr
 	shown.Params = make([]string, len(cosyErr.Params))
 	for i, param := range cosyErr.Params {
-		shown.Params[i] = showConfiguredPath(param, location, configured)
+		shown.Params[i] = showConfiguredPath(param, run, configured)
 	}
 	return &shown
 }
