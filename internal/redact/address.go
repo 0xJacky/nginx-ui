@@ -281,10 +281,7 @@ func splitHostPort(host string) (name, port string, hasPort bool) {
 		}
 		return host, "", false
 	}
-	if strings.Count(host, ":") == 1 {
-		return strings.Cut(host, ":")
-	}
-	return host, "", false
+	return strings.Cut(host, ":")
 }
 
 // isHostName reports whether a name is one of a host for sure, unlike "gotify",

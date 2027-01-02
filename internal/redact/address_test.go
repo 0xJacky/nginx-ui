@@ -68,4 +68,15 @@ func TestIPv6AddressSecretsKeepHostReadable(t *testing.T) {
 		const errText = "dial tcp [2001:db8:85a3::1]:8443: refused, bad pa55word"
 		require.Equal(t, "dial tcp [2001:db8:85a3::1]:8443: refused, bad "+redacted, secrets.Text(errText, hidden, 1000))
 	})
+
+	t.Run("unbracketed host with multiple colons before @ still redacts password", func(t *testing.T) {
+		secrets := OfConfig(fields, map[string]string{
+			"endpoint": "https://mail.example.com:1234/ab:cdefgh@example.com/hook",
+		})
+		require.Equal(
+			t,
+			"refused "+redacted,
+			secrets.Text("refused 1234/ab:cdefgh", hidden, 1000),
+		)
+	})
 }
