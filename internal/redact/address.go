@@ -39,8 +39,11 @@ func addressSecrets(value string) []string {
 			continue
 		case scheme == "":
 		case hostScheme.MatchString(scheme):
-			if name, _, _ := strings.Cut(host, ":"); failureHost.MatchString(host) && isHostName(name) {
+			if name, _, _ := splitHostPort(host); failureHost.MatchString(host) && isHostName(name) {
 				hosts = append(hosts, host, name)
+				if bare := strings.Trim(name, "[]"); bare != name {
+					hosts = append(hosts, bare)
+				}
 			}
 		default:
 			secrets = append(secrets, addressHosts(address)...)
@@ -177,8 +180,11 @@ func addressHosts(value string) []string {
 		}
 		authority, _ := cutAuthority(address)
 		host := authority[strings.LastIndex(authority, "@")+1:]
-		name, _, _ := strings.Cut(host, ":")
+		name, _, _ := splitHostPort(host)
 		hosts = append(hosts, host, name)
+		if bare := strings.Trim(name, "[]"); bare != name {
+			hosts = append(hosts, bare)
+		}
 	}
 	return slices.DeleteFunc(hosts, func(part string) bool { return part == "" })
 }
@@ -205,12 +211,17 @@ func userInfoSecrets(address string) []string {
 	// one of "/?#", or the "@" belongs to the path or the query. In doubt it is
 	// user information, but the words of a path do not count then.
 	behind := rest[:at-len(authority)]
-	name, _, _ := strings.Cut(authority, ":")
+	name, _, _ := splitHostPort(authority)
 	// Behind an "@" in the authority is more of the password, not a host. A name
 	// like "gotify" is a host only when a query follows its path.
 	isHost := failureHost.MatchString(authority) &&
 		(isHostName(name) || strings.HasPrefix(behind, "/") && strings.Contains(behind, "?"))
-	user, password, _ := strings.Cut(full[:at], ":")
+	var user, password string
+	if isHost {
+		user, password, _ = splitHostPort(full[:at])
+	} else {
+		user, password, _ = strings.Cut(full[:at], ":")
+	}
 	if isHost && len(password) < minReplacedSecret {
 		// More likely a part of the query than a password.
 		user, password = full[:at], ""
@@ -253,6 +264,24 @@ func credentialPieces(credential string, withWords bool) []string {
 		}
 	}
 	return pieces
+}
+
+// splitHostPort separates the host name from an optional ":port" suffix,
+// keeping bracketed IPv6 literals intact.
+func splitHostPort(host string) (name, port string, hasPort bool) {
+	if strings.HasPrefix(host, "[") {
+		if end := strings.IndexByte(host, ']'); end > 0 {
+			rest := host[end+1:]
+			if rest == "" {
+				return host, "", false
+			}
+			if strings.HasPrefix(rest, ":") {
+				return host[:end+1], rest[1:], true
+			}
+		}
+		return host, "", false
+	}
+	return strings.Cut(host, ":")
 }
 
 // isHostName reports whether a name is one of a host for sure, unlike "gotify",
