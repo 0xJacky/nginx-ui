@@ -120,7 +120,8 @@ func Rename(ctx context.Context, oldName string, newName string) (err error) {
 		"name":     newName,
 	})
 
-	go syncRename(ctx, oldName, newName)
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncRename(syncCtx, oldName, newName) })
 
 	return
 }

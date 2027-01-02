@@ -212,7 +212,8 @@ func startSync(fn func()) {
 }
 
 func startSyncSave(ctx context.Context, name, content string) {
-	startSync(func() { syncSave(ctx, name, content) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncSave(syncCtx, name, content) })
 }
 
 // WaitForSync blocks until every background replication started by Save,

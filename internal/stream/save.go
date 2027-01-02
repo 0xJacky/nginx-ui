@@ -159,13 +159,20 @@ func SaveLocked(ctx context.Context, name string, content string, overwrite bool
 	return
 }
 
-// pendingSyncs tracks the background replications started by Save so callers
-// that swap global settings (tests) can wait for them to finish first.
+// pendingSyncs tracks the background replications started by stream mutations
+// so callers that swap global settings (tests) can wait for them to finish first.
 var pendingSyncs sync.WaitGroup
 
-func startSyncSave(ctx context.Context, name, content string) {
+func startSync(fn func()) {
 	pendingSyncs.Go(func() {
-		syncSave(ctx, name, content)
+		fn()
+	})
+}
+
+func startSyncSave(ctx context.Context, name, content string) {
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() {
+		syncSave(syncCtx, name, content)
 	})
 }
 

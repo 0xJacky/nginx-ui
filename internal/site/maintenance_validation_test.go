@@ -428,14 +428,24 @@ func TestMaintenanceRefusesDataDirServeForServiceToken(t *testing.T) {
 		require.NoError(t, db.Create(ns).Error)
 		require.NoError(t, db.Create(&model.Site{Path: availablePath, NamespaceID: ns.ID}).Error)
 
-		tokenCtx := internalmcp.WithServiceToken(context.Background())
-		require.NoError(t, EnableMaintenanceWithPayload(tokenCtx, "sync.example.com", nil, RefuseDataDirServe(true)))
-		WaitForSync()
-		require.NoError(t, DisableMaintenance(tokenCtx, "sync.example.com", RefuseDataDirServe(true)))
+		reqCtx1, cancel1 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, EnableMaintenanceWithPayload(reqCtx1, "sync.example.com", nil, RefuseDataDirServe(true)))
+		cancel1()
 		WaitForSync()
 
-		require.Len(t, seenQueries, 2)
-		require.Contains(t, seenQueries[0], "__nginx_ui_proxy_service_token=1")
-		require.Contains(t, seenQueries[1], "__nginx_ui_proxy_service_token=1")
+		reqCtx2, cancel2 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, DisableMaintenance(reqCtx2, "sync.example.com", RefuseDataDirServe(true)))
+		cancel2()
+		WaitForSync()
+
+		reqCtx3, cancel3 := context.WithCancel(internalmcp.WithServiceToken(context.Background()))
+		require.NoError(t, Save(reqCtx3, "sync.example.com", ordinary, true, ns.ID, []uint64{node.ID}, model.PostSyncActionReloadNginx, RefuseDataDirServe(true)))
+		cancel3()
+		WaitForSync()
+
+		require.Len(t, seenQueries, 4)
+		for _, q := range seenQueries {
+			require.Contains(t, q, "__nginx_ui_proxy_service_token=1")
+		}
 	})
 }

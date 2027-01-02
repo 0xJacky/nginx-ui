@@ -44,7 +44,8 @@ func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) 
 			return
 		}
 
-		go syncEnable(ctx, name)
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncEnable(syncCtx, name) })
 
 		return
 	}
@@ -85,7 +86,8 @@ func Enable(ctx context.Context, name string, opts ...MutateOption) (err error) 
 		logger.Errorf("Resume certificate auto-renewal failed: name=%q error=%v", name, err)
 	}
 
-	go syncEnable(ctx, name)
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncEnable(syncCtx, name) })
 
 	return
 }

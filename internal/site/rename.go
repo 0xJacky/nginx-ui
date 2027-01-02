@@ -138,7 +138,8 @@ func Rename(ctx context.Context, oldName string, newName string, opts ...MutateO
 		"name":     newName,
 	})
 
-	startSync(func() { syncRename(ctx, oldName, newName) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncRename(syncCtx, oldName, newName) })
 	event.PublishSiteRenamed(oldName, newName)
 
 	return

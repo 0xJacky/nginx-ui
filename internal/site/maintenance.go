@@ -152,7 +152,8 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	// Remote namespaces have no local Nginx to switch into maintenance mode, so
 	// the request is only dispatched to the member nodes.
 	if IsRemoteDeploy(name) {
-		startSync(func() { syncEnableMaintenance(ctx, name, normalizedPayload) })
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncEnableMaintenance(syncCtx, name, normalizedPayload) })
 
 		return
 	}
@@ -235,7 +236,8 @@ func EnableMaintenanceWithPayload(ctx context.Context, name string, payload *Mai
 	}
 
 	// Synchronize with other nodes
-	startSync(func() { syncEnableMaintenance(ctx, name, normalizedPayload) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncEnableMaintenance(syncCtx, name, normalizedPayload) })
 
 	return nil
 }
@@ -252,7 +254,8 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 
 	// Remote namespaces have no local maintenance configuration to restore.
 	if IsRemoteDeploy(name) {
-		startSync(func() { syncDisableMaintenance(ctx, name) })
+		syncCtx := context.WithoutCancel(ctx)
+		startSync(func() { syncDisableMaintenance(syncCtx, name) })
 
 		return
 	}
@@ -332,7 +335,8 @@ func DisableMaintenance(ctx context.Context, name string, opts ...MutateOption) 
 	}
 
 	// Synchronize with other nodes
-	startSync(func() { syncDisableMaintenance(ctx, name) })
+	syncCtx := context.WithoutCancel(ctx)
+	startSync(func() { syncDisableMaintenance(syncCtx, name) })
 
 	return nil
 }
