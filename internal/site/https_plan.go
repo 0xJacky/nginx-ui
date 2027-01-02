@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0xJacky/Nginx-UI/internal/access_list"
 	"github.com/0xJacky/Nginx-UI/internal/acmehint"
 	"github.com/0xJacky/Nginx-UI/internal/nginx"
 	"github.com/0xJacky/Nginx-UI/internal/ngxconf/ast"
@@ -1469,6 +1470,9 @@ func isChallengeLocation(location *nginx.NgxLocation) bool {
 	return strings.Contains(location.Path, acmeChallengePath)
 }
 
+// ensureChallengeLocation makes challenge the only challenge location of
+// server. On a server restricted by an access list it stays open to the CA, so
+// call this once the directives of the server are complete.
 func ensureChallengeLocation(server *nginx.NgxServer, challenge *nginx.NgxLocation) {
 	locations := server.Locations[:0:0]
 	for _, location := range server.Locations {
@@ -1476,7 +1480,9 @@ func ensureChallengeLocation(server *nginx.NgxServer, challenge *nginx.NgxLocati
 			locations = append(locations, location)
 		}
 	}
-	server.Locations = append(locations, cloneLocation(challenge))
+	location := cloneLocation(challenge)
+	location.Content = access_list.ACMEException(server) + location.Content
+	server.Locations = append(locations, location)
 }
 
 // isTLSOnlyDirective reports directives that belong to the TLS server shell

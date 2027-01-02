@@ -429,6 +429,16 @@ func ApplyTo(cfg *nginx.NgxConfig, changes []Change) error {
 	return reconcileACMEStructured(cfg)
 }
 
+// ACMEException returns the directives that keep a new ACME challenge location
+// of server reachable: the managed exception when the server uses a list,
+// otherwise nothing.
+func ACMEException(server *nginx.NgxServer) string {
+	if mode, _ := serverMode(inspectDirectives(server.Directives)); mode != ModeList {
+		return ""
+	}
+	return ACMEMarker + "\nallow all;\n"
+}
+
 func inspectDirectives(directives []*nginx.NgxDirective) blockAccess {
 	var a blockAccess
 	for _, d := range directives {
@@ -529,7 +539,7 @@ func reconcileACMEStructured(cfg *nginx.NgxConfig) error {
 			target := cfg.Servers[server.Index].Locations[location.Index]
 			switch {
 			case restricted && location.Mode == ModeInherit:
-				target.Content = ACMEMarker + "\nallow all;\n" + target.Content
+				target.Content = ACMEException(cfg.Servers[server.Index]) + target.Content
 			case !restricted && location.Mode == ModeACME:
 				roots, err := parseStatements(target.Content)
 				if err != nil {
