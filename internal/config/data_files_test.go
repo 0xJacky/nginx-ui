@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
@@ -303,4 +304,74 @@ func TestInstallationDataFilesAreWithheldFromServiceTokens(t *testing.T) {
 		})
 		assert.Equal(t, "events {}", normalBackup.Content)
 	})
+}
+
+func BenchmarkIsInstallationDataFile1000Files(b *testing.B) {
+	dataDir := b.TempDir()
+	confDir := b.TempDir()
+
+	prevConfPath := cosysettings.ConfPath
+	prevInspectDB := settings.InspectSettings.DatabasePath
+	prevHostKey := settings.NginxSettings.HostPrivateKeyPath
+	b.Cleanup(func() {
+		cosysettings.ConfPath = prevConfPath
+		settings.InspectSettings.DatabasePath = prevInspectDB
+		settings.NginxSettings.HostPrivateKeyPath = prevHostKey
+	})
+
+	cosysettings.ConfPath = filepath.Join(dataDir, "app.ini")
+	settings.InspectSettings.DatabasePath = filepath.Join(dataDir, "inspect.db")
+	settings.NginxSettings.HostPrivateKeyPath = filepath.Join(dataDir, "host_key")
+	for _, f := range []string{"app.ini", settings.DatabaseSettings.GetName() + ".db", "inspect.db", ".install_secret", "known_hosts", "host_key"} {
+		require.NoError(b, os.WriteFile(filepath.Join(dataDir, f), []byte("data"), 0o600))
+	}
+
+	const fileCount = 1000
+	paths := make([]string, fileCount)
+	content := []byte("server {\n    listen 80;\n    server_name example.com;\n    root /var/www/html;\n}\n")
+	for i := range fileCount {
+		p := filepath.Join(confDir, "site-"+string(rune('0'+(i/100)%10))+string(rune('0'+(i/10)%10))+string(rune('0'+i%10))+".conf")
+		require.NoError(b, os.WriteFile(p, content, 0o644))
+		paths[i] = p
+	}
+
+	b.ResetTimer()
+	for range b.N {
+		for _, p := range paths {
+			if IsInstallationDataFile(p, content) {
+				b.Fatalf("ordinary config %s matched as installation data file", p)
+			}
+		}
+	}
+}
+
+func TestDataFileSnapshotConcurrentAndDetectsNewFiles(t *testing.T) {
+	dataDir := t.TempDir()
+	confDir := t.TempDir()
+
+	prevConfPath := cosysettings.ConfPath
+	cosysettings.ConfPath = filepath.Join(dataDir, "app.ini")
+	t.Cleanup(func() { cosysettings.ConfPath = prevConfPath })
+
+	normalPath := filepath.Join(confDir, "site.conf")
+	require.NoError(t, os.WriteFile(normalPath, []byte("server { listen 80; }\n"), 0o644))
+
+	// Warm snapshot before database.db exists.
+	assert.False(t, IsInstallationDataFile(normalPath, []byte("server { listen 80; }\n")))
+
+	// A data file created after the snapshot is still detected immediately.
+	dbPath := filepath.Join(dataDir, settings.DatabaseSettings.GetName()+".db")
+	require.NoError(t, os.WriteFile(dbPath, []byte("bytes"), 0o600))
+	linkToDB := filepath.Join(confDir, "linked.conf")
+	require.NoError(t, os.Symlink(dbPath, linkToDB))
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			assert.False(t, IsInstallationDataFile(normalPath, []byte("server { listen 80; }\n")))
+			assert.True(t, IsInstallationDataFile(dbPath, nil))
+			assert.True(t, IsInstallationDataFile(linkToDB, nil))
+		})
+	}
+	wg.Wait()
 }

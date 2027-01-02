@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/0xJacky/Nginx-UI/settings"
 	cosysettings "github.com/uozi-tech/cosy/settings"
@@ -16,7 +18,133 @@ import (
 const (
 	minMasterCredentialMatchLength = 16
 	maxBackupKeyContentSize        = 256
+	dataFileSnapshotTTL            = 2 * time.Second
 )
+
+type dataFileSnapshotFingerprint struct {
+	confPath       string
+	dbName         string
+	inspectDB      string
+	hostKeyPath    string
+	defaultHostKey string
+}
+
+type dataFileSnapshot struct {
+	fingerprint dataFileSnapshotFingerprint
+	expiresAt   time.Time
+	targetPaths []string
+	targetInfos []os.FileInfo
+	backupDirs  []string
+}
+
+var (
+	dataFileSnapshotMu     sync.RWMutex
+	cachedDataFileSnapshot *dataFileSnapshot
+)
+
+func currentDataFileFingerprint() dataFileSnapshotFingerprint {
+	return dataFileSnapshotFingerprint{
+		confPath:       cosysettings.ConfPath,
+		dbName:         settings.DatabaseSettings.GetName(),
+		inspectDB:      settings.InspectSettings.GetDatabasePath(),
+		hostKeyPath:    settings.NginxSettings.GetHostPrivateKeyPath(),
+		defaultHostKey: settings.DefaultHostPrivateKeyPath,
+	}
+}
+
+func getDataFileSnapshot() *dataFileSnapshot {
+	fp := currentDataFileFingerprint()
+	now := time.Now()
+
+	dataFileSnapshotMu.RLock()
+	snap := cachedDataFileSnapshot
+	dataFileSnapshotMu.RUnlock()
+	if snap != nil && snap.fingerprint == fp && now.Before(snap.expiresAt) {
+		return snap
+	}
+
+	dataFileSnapshotMu.Lock()
+	defer dataFileSnapshotMu.Unlock()
+	snap = cachedDataFileSnapshot
+	if snap != nil && snap.fingerprint == fp && now.Before(snap.expiresAt) {
+		return snap
+	}
+	snap = buildDataFileSnapshot(fp, now.Add(dataFileSnapshotTTL))
+	cachedDataFileSnapshot = snap
+	return snap
+}
+
+func buildDataFileSnapshot(fp dataFileSnapshotFingerprint, expiresAt time.Time) *dataFileSnapshot {
+	snap := &dataFileSnapshot{
+		fingerprint: fp,
+		expiresAt:   expiresAt,
+	}
+	addTargetPath := func(p string) {
+		if p == "" {
+			return
+		}
+		if !slices.Contains(snap.targetPaths, p) {
+			snap.targetPaths = append(snap.targetPaths, p)
+		}
+	}
+	for _, target := range installationDataFilePaths() {
+		addTargetPath(target)
+		if resolved, err := filepath.EvalSymlinks(target); err == nil {
+			addTargetPath(filepath.Clean(resolved))
+		} else if resolvedDir, err := filepath.EvalSymlinks(filepath.Dir(target)); err == nil {
+			addTargetPath(filepath.Join(filepath.Clean(resolvedDir), filepath.Base(target)))
+		}
+		if info, err := os.Stat(target); err == nil {
+			snap.targetInfos = append(snap.targetInfos, info)
+		}
+	}
+	addBackupDir := func(dir string) {
+		if dir == "" {
+			return
+		}
+		clean := filepath.Clean(dir)
+		if !slices.Contains(snap.backupDirs, clean) {
+			snap.backupDirs = append(snap.backupDirs, clean)
+		}
+	}
+	for _, dir := range localAutoBackupStorageDirs() {
+		addBackupDir(dir)
+		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+			addBackupDir(resolved)
+		}
+	}
+	return snap
+}
+
+func (s *dataFileSnapshot) matchesPath(cleanPath, resolvedPath string) bool {
+	for _, target := range s.targetPaths {
+		if strings.EqualFold(cleanPath, target) ||
+			(resolvedPath != "" && strings.EqualFold(resolvedPath, target)) {
+			return true
+		}
+	}
+	if len(s.targetInfos) > 0 {
+		if info, err := os.Stat(cleanPath); err == nil {
+			for _, targetInfo := range s.targetInfos {
+				if os.SameFile(info, targetInfo) {
+					return true
+				}
+			}
+		}
+	}
+	if len(s.backupDirs) > 0 {
+		lower := strings.ToLower(cleanPath)
+		if strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".zip.key") {
+			for _, dir := range s.backupDirs {
+				if isPathWithin(cleanPath, dir) ||
+					(resolvedPath != "" && isPathWithin(resolvedPath, dir)) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
 
 var (
 	sqliteHeaderPrefix   = []byte("SQLite format 3\x00")
@@ -36,12 +164,14 @@ func IsInstallationDataFile(path string, content []byte) bool {
 		return true
 	}
 	if path != "" {
-		if resolved, err := filepath.EvalSymlinks(path); err == nil && resolved != path {
-			if isInstallationDataFileName(resolved) {
+		cleanPath := filepath.Clean(path)
+		resolvedPath, _ := filepath.EvalSymlinks(cleanPath)
+		if resolvedPath != "" && resolvedPath != cleanPath {
+			if isInstallationDataFileName(resolvedPath) {
 				return true
 			}
 		}
-		if matchesInstallationDataFileIdentity(path) {
+		if getDataFileSnapshot().matchesPath(cleanPath, resolvedPath) {
 			return true
 		}
 	}
@@ -107,59 +237,6 @@ func installationDataFilePaths() []string {
 		add(hostKey)
 	}
 	return paths
-}
-
-func matchesInstallationDataFileIdentity(path string) bool {
-	cleanPath := filepath.Clean(path)
-	resolvedPath, _ := filepath.EvalSymlinks(cleanPath)
-	info, statErr := os.Stat(cleanPath)
-
-	for _, target := range installationDataFilePaths() {
-		if strings.EqualFold(cleanPath, target) {
-			return true
-		}
-		if resolvedPath != "" && strings.EqualFold(resolvedPath, target) {
-			return true
-		}
-		if resolvedTarget, err := filepath.EvalSymlinks(target); err == nil {
-			if strings.EqualFold(cleanPath, resolvedTarget) ||
-				(resolvedPath != "" && strings.EqualFold(resolvedPath, resolvedTarget)) {
-				return true
-			}
-		}
-		if statErr == nil {
-			if targetInfo, err := os.Stat(target); err == nil && os.SameFile(info, targetInfo) {
-				return true
-			}
-		}
-	}
-	if isLocalAutoBackupArchive(cleanPath, resolvedPath) {
-		return true
-	}
-	return false
-}
-
-func isLocalAutoBackupArchive(cleanPath, resolvedPath string) bool {
-	lower := strings.ToLower(cleanPath)
-	if !strings.HasSuffix(lower, ".zip") && !strings.HasSuffix(lower, ".zip.key") {
-		return false
-	}
-	for _, dir := range localAutoBackupStorageDirs() {
-		cleanDir := filepath.Clean(dir)
-		if isPathWithin(cleanPath, cleanDir) {
-			return true
-		}
-		if resolvedPath != "" && isPathWithin(resolvedPath, cleanDir) {
-			return true
-		}
-		if resolvedDir, err := filepath.EvalSymlinks(cleanDir); err == nil {
-			if isPathWithin(cleanPath, resolvedDir) ||
-				(resolvedPath != "" && isPathWithin(resolvedPath, resolvedDir)) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func isInstallationDataContent(content []byte) bool {
