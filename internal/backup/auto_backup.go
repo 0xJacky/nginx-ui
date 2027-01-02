@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	pathpkg "path"
@@ -39,7 +40,8 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 	defer func() { event.PublishBackupCompleted(autoBackup.GetName(), err == nil) }()
 
 	// Validate storage configuration before starting backup
-	if err := validateStorageConfiguration(autoBackup); err != nil {
+	storagePath, err := validateStorageConfiguration(autoBackup)
+	if err != nil {
 		logger.Errorf("Storage configuration validation failed for task %s: %v", autoBackup.Name, err)
 		_ = updateBackupStatus(autoBackup.ID, model.BackupStatusFailed, err.Error())
 		// Send validation failure notification
@@ -54,6 +56,13 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		return err
 	}
 
+	// Every later step works on the storage path that was checked. Messages to
+	// users keep the one they configured.
+	configuredPath := autoBackup.StoragePath
+	run := *autoBackup
+	run.StoragePath = storagePath
+	autoBackup = &run
+
 	// Update backup status to pending
 	if err := updateBackupStatus(autoBackup.ID, model.BackupStatusPending, ""); err != nil {
 		logger.Errorf("Failed to update backup status to pending: %v", err)
@@ -67,6 +76,7 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 	now := time.Now()
 	if backupErr != nil {
 		logger.Errorf("Auto backup task %s failed: %v", autoBackup.Name, backupErr)
+		backupErr = showConfiguredPathInError(backupErr, autoBackup, configuredPath)
 		if updateErr := updateBackupStatusWithTime(autoBackup.ID, model.BackupStatusFailed, backupErr.Error(), &now); updateErr != nil {
 			logger.Errorf("Failed to update backup status to failed: %v", updateErr)
 		}
@@ -115,11 +125,36 @@ func ExecuteAutoBackup(autoBackup *model.AutoBackup) (err error) {
 		map[string]any{
 			"backup_id":   autoBackup.ID,
 			"backup_name": autoBackup.Name,
-			"file_path":   result.FilePath,
+			"file_path":   showConfiguredPath(result.FilePath, autoBackup, configuredPath),
 		},
 	)
 
 	return nil
+}
+
+// showConfiguredPath names the backup files of run in text by the configured
+// storage path instead of the location it leads to. Other storage than local
+// has no such location, so both are the same.
+func showConfiguredPath(text string, run *model.AutoBackup, configured string) string {
+	if run.StoragePath == configured {
+		return text
+	}
+	prefix := autoBackupFilePrefix(run)
+	return strings.ReplaceAll(text, filepath.Join(run.StoragePath, prefix), filepath.Join(configured, prefix))
+}
+
+// showConfiguredPathInError applies showConfiguredPath to the parameters of err.
+func showConfiguredPathInError(err error, run *model.AutoBackup, configured string) error {
+	cosyErr, ok := errors.AsType[*cosy.Error](err)
+	if !ok {
+		return err
+	}
+	shown := *cosyErr
+	shown.Params = make([]string, len(cosyErr.Params))
+	for i, param := range cosyErr.Params {
+		shown.Params[i] = showConfiguredPath(param, run, configured)
+	}
+	return &shown
 }
 
 // executeBackupByType executes the backup operation based on the backup type.
@@ -268,7 +303,8 @@ func writeKeyFile(keyPath, aesKey, aesIv string) error {
 
 // RestrictLocalBackupFiles removes group and other access from existing local
 // backup archives and key files written by configured auto-backup tasks.
-// Failures are logged and never stop startup.
+// Failures are logged and never stop startup. It does not check the granted
+// access paths, so that files of earlier settings become private as well.
 func RestrictLocalBackupFiles() {
 	if query.AutoBackup == nil {
 		return
@@ -498,26 +534,28 @@ func GetAutoBackupByID(id uint64) (*model.AutoBackup, error) {
 //   - autoBackup: The auto backup configuration to validate
 //
 // Returns:
+//   - string: The storage path to use, which is the real location of the
+//     directory for local storage and the configured path otherwise
 //   - error: CosyError if validation fails, nil if configuration is valid
-func validateStorageConfiguration(autoBackup *model.AutoBackup) error {
+func validateStorageConfiguration(autoBackup *model.AutoBackup) (string, error) {
 	switch autoBackup.StorageType {
 	case model.StorageTypeLocal:
 		// For local storage, validate the storage path
-		return ValidateStoragePath(autoBackup.StoragePath)
+		return resolveStoragePath(autoBackup.StoragePath)
 	case model.StorageTypeS3:
 		// For S3 storage, test the connection
 		s3Client, err := NewS3Client(autoBackup)
 		if err != nil {
-			return err
+			return "", err
 		}
-		return s3Client.TestS3Connection(context.Background())
+		return autoBackup.StoragePath, s3Client.TestS3Connection(context.Background())
 	default:
 		if autoBackup.IsPluginStorage() {
 			ctx, cancel := context.WithTimeout(context.Background(), pluginStorageCheckTimeout)
 			defer cancel()
-			return validateSourceStorage(ctx, autoBackup)
+			return autoBackup.StoragePath, validateSourceStorage(ctx, autoBackup)
 		}
-		return cosy.WrapErrorWithParams(ErrAutoBackupUnsupportedType, string(autoBackup.StorageType))
+		return "", cosy.WrapErrorWithParams(ErrAutoBackupUnsupportedType, string(autoBackup.StorageType))
 	}
 }
 
@@ -623,8 +661,31 @@ func ValidateAutoBackupConfig(config *model.AutoBackup) error {
 // ValidateAutoBackupUpdate validates a modified auto backup configuration.
 // A task created before names were checked can keep its stored name, so the
 // name is only validated when it differs from the stored one.
+//
+// config only has the fields of the request. When it changes either the storage
+// type or the storage path, the stored value of the other one is used.
 func ValidateAutoBackupUpdate(config, stored *model.AutoBackup) error {
-	return validateAutoBackupConfig(config, config.Name != stored.Name)
+	if err := validateAutoBackupConfig(config, config.Name != stored.Name); err != nil {
+		return err
+	}
+
+	switch {
+	case config.StorageType == "" && config.StoragePath != "":
+		return validateLocalStorage(stored.StorageType, config.StoragePath)
+	case config.StorageType != "" && config.StoragePath == "":
+		return validateLocalStorage(config.StorageType, stored.StoragePath)
+	default:
+		return nil
+	}
+}
+
+// validateLocalStorage checks the storage path of a task that has one and
+// stores its backups locally.
+func validateLocalStorage(storageType model.StorageType, storagePath string) error {
+	if storageType != model.StorageTypeLocal || storagePath == "" {
+		return nil
+	}
+	return ValidateStoragePath(storagePath)
 }
 
 func validateAutoBackupConfig(config *model.AutoBackup, checkName bool) error {
@@ -647,10 +708,8 @@ func validateAutoBackupConfig(config *model.AutoBackup, checkName bool) error {
 	}
 
 	// Validate storage path using centralized validation
-	if config.StorageType == model.StorageTypeLocal && config.StoragePath != "" {
-		if err := ValidateStoragePath(config.StoragePath); err != nil {
-			return err
-		}
+	if err := validateLocalStorage(config.StorageType, config.StoragePath); err != nil {
+		return err
 	}
 
 	// Validate S3 configuration if storage type is S3

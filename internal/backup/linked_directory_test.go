@@ -9,14 +9,10 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
-	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
 )
 
 // linkDirectory creates link pointing to target, which may be relative to it.
@@ -67,19 +63,7 @@ func readZipFiles(t *testing.T, path string) map[string]string {
 // TestExecuteAutoBackupOfLinkedDirectory backs up a directory through a link,
 // like the "current" link a deployment tool moves to the newest release.
 func TestExecuteAutoBackupOfLinkedDirectory(t *testing.T) {
-	db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
-	require.NoError(t, err)
-	require.NoError(t, db.AutoMigrate(&model.AutoBackup{}, &model.Notification{}, &model.ExternalNotify{}))
-	originalDB := model.UseDB()
-	model.Use(db)
-	query.SetDefault(db)
-	t.Cleanup(func() {
-		model.Use(originalDB)
-		if originalDB != nil {
-			query.SetDefault(originalDB)
-		}
-	})
-
+	db := useAutoBackupDatabase(t)
 	root := t.TempDir()
 	release := filepath.Join(root, "releases", "5")
 	storage := filepath.Join(root, "backups")

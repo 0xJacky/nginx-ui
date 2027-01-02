@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/cron"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
 	"github.com/0xJacky/Nginx-UI/query"
@@ -218,4 +219,53 @@ func requireInvalidFilename(t *testing.T, recorder *httptest.ResponseRecorder) {
 	}
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &resp), recorder.Body.String())
 	require.Equal(t, 4917, resp.Code, recorder.Body.String())
+}
+
+func TestAutoBackupStorageDirectoryIsCheckedByRealLocation(t *testing.T) {
+	router, session := newPluginStorageRouter(t)
+	root := t.TempDir()
+	granted := filepath.Join(root, "granted")
+	allowed := filepath.Join(granted, "backups")
+	outside := filepath.Join(root, "outside")
+	require.NoError(t, os.MkdirAll(allowed, 0o755))
+	require.NoError(t, os.MkdirAll(outside, 0o755))
+	link := filepath.Join(granted, "link")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("symbolic links unavailable: %v", err)
+	}
+	originalGrantedAccessPaths := settings.BackupSettings.GrantedAccessPath
+	settings.BackupSettings.GrantedAccessPath = []string{granted}
+	t.Cleanup(func() { settings.BackupSettings.GrantedAccessPath = originalGrantedAccessPaths })
+
+	request := func(path string, fields map[string]any) *httptest.ResponseRecorder {
+		body, err := json.Marshal(fields)
+		require.NoError(t, err)
+		return pluginStorageRequest(router, http.MethodPost, path, string(body), session)
+	}
+	create := func(storagePath string) *httptest.ResponseRecorder {
+		return request("/auto_backup", map[string]any{
+			"name": "daily", "backup_type": model.BackupTypeNginxAndNginxUI, "storage_type": model.StorageTypeLocal,
+			"storage_path": storagePath, "cron_expression": "0 0 * * *", "enabled": false,
+		})
+	}
+
+	require.Contains(t, create(link).Body.String(), `"code":4911`)
+	recorder := create(allowed)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var task model.AutoBackup
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &task))
+	t.Cleanup(func() { _ = cron.RemoveAutoBackupJob(task.ID) })
+
+	path := autoBackupPath(task.ID)
+	require.Contains(t, request(path, map[string]any{"storage_path": link}).Body.String(), `"code":4911`)
+	recorder = request(path, map[string]any{"storage_path": filepath.Join(allowed, "new")})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.DirExists(t, filepath.Join(allowed, "new"))
+
+	// A stored task is checked again when it runs.
+	require.NoError(t, model.UseDB().Model(&task).Update("storage_path", link).Error)
+	require.Contains(t, request(path+"/run", nil).Body.String(), `"code":4911`)
+	entries, err := os.ReadDir(outside)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }

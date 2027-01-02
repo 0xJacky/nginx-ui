@@ -119,7 +119,7 @@ func shareBackupFiles(a, b *model.AutoBackup) bool {
 
 	switch a.StorageType {
 	case model.StorageTypeLocal:
-		return strings.EqualFold(normalizeLocalStoragePath(a.StoragePath), normalizeLocalStoragePath(b.StoragePath))
+		return strings.EqualFold(localStorageLocation(a.StoragePath), localStorageLocation(b.StoragePath))
 	case model.StorageTypeS3:
 		return strings.EqualFold(a.S3Bucket, b.S3Bucket) &&
 			strings.Trim(a.StoragePath, "/") == strings.Trim(b.StoragePath, "/")
@@ -128,7 +128,12 @@ func shareBackupFiles(a, b *model.AutoBackup) bool {
 	}
 }
 
-func normalizeLocalStoragePath(path string) string {
+// localStorageLocation returns the directory path leads to, so that two tasks
+// which reach it by different paths are recognized.
+func localStorageLocation(path string) string {
+	if location, err := plannedLocation(path); err == nil {
+		return location
+	}
 	if absPath, err := filepath.Abs(path); err == nil {
 		return absPath
 	}

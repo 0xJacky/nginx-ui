@@ -1,10 +1,13 @@
 package cron
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -276,4 +279,34 @@ func TestExecuteAutoBackupTaskRecordsFailureOfEnabledTask(t *testing.T) {
 	require.Len(t, notifications, 1)
 	assert.Equal(t, model.NotificationError, notifications[0].Type)
 	assert.Equal(t, "Auto Backup Configuration Error", notifications[0].Title)
+}
+
+func TestExecuteAutoBackupTaskChecksRealStorageDirectory(t *testing.T) {
+	db := useAutoBackupTestDB(t)
+	isolateAutoBackupJobs(t)
+
+	root := t.TempDir()
+	granted := filepath.Join(root, "granted")
+	outside := filepath.Join(root, "outside")
+	require.NoError(t, os.MkdirAll(granted, 0o755))
+	require.NoError(t, os.MkdirAll(outside, 0o755))
+	link := filepath.Join(granted, "backups")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("symbolic links unavailable: %v", err)
+	}
+	originalPaths := settings.BackupSettings.GrantedAccessPath
+	settings.BackupSettings.GrantedAccessPath = []string{granted}
+	t.Cleanup(func() { settings.BackupSettings.GrantedAccessPath = originalPaths })
+
+	task := createAutoBackup(t, db, "linked", "0 1 * * *", true)
+	require.NoError(t, db.Model(task).Update("storage_path", link).Error)
+	executeAutoBackupTask(task.ID)
+
+	var stored model.AutoBackup
+	require.NoError(t, db.First(&stored, task.ID).Error)
+	assert.Equal(t, model.BackupStatusFailed, stored.LastBackupStatus)
+	assert.Contains(t, stored.LastBackupError, "GrantedAccessPath")
+	entries, err := os.ReadDir(outside)
+	require.NoError(t, err)
+	assert.Empty(t, entries)
 }
