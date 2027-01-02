@@ -208,6 +208,19 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 		assert.True(t, IsInstallationDataFile(filepath.Join(backupDir, "daily_1700000000.zip"), nil))
 		assert.False(t, IsInstallationDataFile(filepath.Join(webRoot, "archive.zip"), nil))
 	})
+
+	t.Run("symlinked main database directory is protected", func(t *testing.T) {
+		externalDBDir := filepath.Join(t.TempDir(), "external-db")
+		require.NoError(t, os.MkdirAll(externalDBDir, 0o755))
+		realDB := filepath.Join(externalDBDir, settings.DatabaseSettings.GetName()+".db")
+		require.NoError(t, os.WriteFile(realDB, []byte("SQLite format 3\x00"), 0o600))
+		dbLink := filepath.Join(dataDir, settings.DatabaseSettings.GetName()+".db")
+		require.NoError(t, os.Symlink(realDB, dbLink))
+		t.Cleanup(func() { _ = os.Remove(dbLink) })
+
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+externalDBDir+"; }\n"))
+		require.NoError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+webRoot+"; }\n"))
+	})
 }
 
 func TestInstallationDataFilesAreWithheldFromServiceTokens(t *testing.T) {

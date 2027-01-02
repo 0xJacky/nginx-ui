@@ -495,6 +495,7 @@ func (policy *nginxPathPolicy) dataDirCandidates() []string {
 	}
 	if cosysettings.ConfPath != "" {
 		addDirOfFile(cosysettings.ConfPath)
+		addDirOfFile(filepath.Join(filepath.Dir(cosysettings.ConfPath), settings.DatabaseSettings.GetName()+".db"))
 	}
 	if inspectDB := settings.InspectSettings.GetDatabasePath(); inspectDB != "" && !strings.HasPrefix(inspectDB, "file:") && inspectDB != ":memory:" {
 		addDirOfFile(inspectDB)
