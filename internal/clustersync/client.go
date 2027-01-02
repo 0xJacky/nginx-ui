@@ -21,6 +21,7 @@ const requestTimeout = 30 * time.Second
 type nodeRef struct {
 	id     uint64
 	name   string
+	node   *model.Node
 	client *resty.Client
 }
 
@@ -29,7 +30,7 @@ func newNodeRef(node *model.Node) nodeRef {
 	client.SetBaseURL(node.URL)
 	client.SetTimeout(requestTimeout)
 
-	return nodeRef{id: node.ID, name: node.Name, client: client}
+	return nodeRef{id: node.ID, name: node.Name, node: node, client: client}
 }
 
 // resolveNodes loads the enabled nodes for the given ids, preserving the caller
@@ -55,6 +56,11 @@ func resolveNodes(nodeIDs []uint64) ([]nodeRef, error) {
 
 // post sends a JSON body to the node and turns a non-2xx answer into an error.
 func (n nodeRef) post(ctx context.Context, path string, body any) error {
+	if mcp.IsServiceTokenContext(ctx) && n.node != nil {
+		if err := nodeauth.RequireConfigDataDirProtection(ctx, n.node); err != nil {
+			return err
+		}
+	}
 	req := n.client.R().SetContext(ctx).SetBody(body)
 	if mcp.IsServiceTokenContext(ctx) {
 		req.SetQueryParam(nodeauth.ProxyServiceTokenQuery, "1")
@@ -80,6 +86,11 @@ func (n nodeRef) postWithStatus(ctx context.Context, path string, body any) (int
 // postForBody returns the response body so callers can inspect a partial
 // success reported inside a 2xx answer.
 func (n nodeRef) postForBody(ctx context.Context, path string, body any) ([]byte, int, error) {
+	if mcp.IsServiceTokenContext(ctx) && n.node != nil {
+		if err := nodeauth.RequireConfigDataDirProtection(ctx, n.node); err != nil {
+			return nil, http.StatusForbidden, err
+		}
+	}
 	req := n.client.R().SetContext(ctx).SetBody(body)
 	if mcp.IsServiceTokenContext(ctx) {
 		req.SetQueryParam(nodeauth.ProxyServiceTokenQuery, "1")

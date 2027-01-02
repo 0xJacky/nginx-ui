@@ -216,10 +216,26 @@ func TestAuthRequiredTagsServiceTokenContextForOutboundSync(t *testing.T) {
 
 	var seenQuery string
 	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == configCapabilityPath {
+			if r.URL.Query().Has(proxyServiceTokenQuery) {
+				w.Header().Set(configDataDirProtectedHeader, "?1")
+			}
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		seenQuery = r.URL.RawQuery
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer remote.Close()
+
+	var oldPostCalled bool
+	oldRemote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			oldPostCalled = true
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer oldRemote.Close()
 
 	node := &model.Node{
 		Model:            model.Model{ID: 7},
@@ -235,16 +251,40 @@ func TestAuthRequiredTagsServiceTokenContextForOutboundSync(t *testing.T) {
 	require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
 	node.EncryptedLegacySecret = encrypted
 
+	oldNode := &model.Node{
+		Model:            model.Model{ID: 8},
+		Name:             "old-sync-target",
+		URL:              oldRemote.URL,
+		AuthMethod:       model.NodeAuthMethodLegacy,
+		CredentialStatus: model.NodeCredentialStatusActive,
+		Enabled:          true,
+	}
+	require.NoError(t, db.Create(oldNode).Error)
+	oldEnc, encErr := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(oldNode.ID), []byte("legacy-old-secret"))
+	require.NoError(t, encErr)
+	require.NoError(t, db.Model(oldNode).Update("encrypted_legacy_secret", oldEnc).Error)
+	oldNode.EncryptedLegacySecret = oldEnc
+
 	router := gin.New()
 	router.POST("/api/sites/:name", AuthRequired(), func(c *gin.Context) {
 		require.True(t, internalmcp.IsServiceTokenContext(c.Request.Context()))
 		resp, err := nodeauth.SendResourceRequestWithContext(c.Request.Context(), node, http.MethodPost, "sites", "demo.conf", "enable", nil)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, resp.StatusCode())
+
+		_, err = nodeauth.SendResourceRequestWithContext(c.Request.Context(), oldNode, http.MethodPost, "sites", "demo.conf", "enable", nil)
+		assert.ErrorIs(t, err, nodeauth.ErrNodeCannotProtectConfigDataDir)
 		c.Status(http.StatusOK)
 	})
 
 	rec := serviceTokenRequest(router, http.MethodPost, "/api/sites/demo.conf", writeToken)
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, seenQuery, proxyServiceTokenQuery+"=1")
+	assert.False(t, oldPostCalled, "older child node must not receive service-token outbound write")
+
+	// Administrator context (no service token) can still sync to an older node.
+	resp, err := nodeauth.SendResourceRequestWithContext(t.Context(), oldNode, http.MethodPost, "sites", "demo.conf", "enable", nil)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode())
+	assert.True(t, oldPostCalled)
 }

@@ -151,6 +151,11 @@ type SyncNotificationPayload struct {
 }
 
 func (p *SyncConfigPayload) deploy(node *model.Node, c *model.Config, payloadBytes []byte, userName string, isServiceToken bool) (err error) {
+	if isServiceToken {
+		if err = nodeauth.RequireConfigDataDirProtection(mcp.WithServiceToken(context.Background()), node); err != nil {
+			return err
+		}
+	}
 	client, err := nodeauth.NewHTTPClient(node, 0)
 	if err != nil {
 		return
@@ -229,6 +234,11 @@ func (p *RenameConfigPayload) rename(node *model.Node, isServiceToken bool) (err
 	// handle rename
 	if p.NewFilepath == "" || p.Filepath == p.NewFilepath {
 		return
+	}
+	if isServiceToken {
+		if err = nodeauth.RequireConfigDataDirProtection(mcp.WithServiceToken(context.Background()), node); err != nil {
+			return err
+		}
 	}
 
 	client, err := nodeauth.NewHTTPClient(node, 0)

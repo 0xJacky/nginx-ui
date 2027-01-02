@@ -200,7 +200,7 @@ func SyncSaved(ctx context.Context, name string) error {
 func syncSave(ctx context.Context, name string, content string) {
 	nodes, postSyncAction, namespaceName := getSyncData(ctx, name)
 	clustersync.PushAccessListsToNodes(content, nodes)
-	clustersync.PushSnippetsToNodes(content, nodes)
+	clustersync.PushSnippetsToNodes(ctx, content, nodes)
 	clustersync.PushCertificatesToNodes(content, nodes)
 
 	wg := &sync.WaitGroup{}

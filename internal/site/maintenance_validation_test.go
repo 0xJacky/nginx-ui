@@ -394,6 +394,13 @@ func TestMaintenanceRefusesDataDirServeForServiceToken(t *testing.T) {
 
 		var seenQueries []string
 		remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet && r.URL.Path == nodeauth.ConfigCapabilityPath {
+				if r.URL.Query().Has(nodeauth.ProxyServiceTokenQuery) {
+					w.Header().Set(nodeauth.ConfigDataDirProtectedHeader, "?1")
+				}
+				w.WriteHeader(http.StatusOK)
+				return
+			}
 			seenQueries = append(seenQueries, r.URL.Path+"?"+r.URL.RawQuery)
 			w.WriteHeader(http.StatusOK)
 		}))

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/config"
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
@@ -19,7 +18,7 @@ import (
 
 // configDataDirProtectedHeader confirms that a child node checks service-token
 // configuration writes and activations against its own Nginx UI data directory.
-const configDataDirProtectedHeader = "Config-Data-Dir-Protected"
+const configDataDirProtectedHeader = nodeauth.ConfigDataDirProtectedHeader
 
 // dataFilesWithheldHeader confirms that a child node withheld its own Nginx UI
 // data files from a relayed service-token read.
@@ -28,7 +27,7 @@ const dataFilesWithheldHeader = "Data-Files-Withheld"
 // configCapabilityPath is a read-only route that changes nothing and answers
 // with configDataDirProtectedHeader when the node supports proxyServiceTokenQuery
 // for configuration writes.
-const configCapabilityPath = "/api/config_base_path"
+const configCapabilityPath = nodeauth.ConfigCapabilityPath
 
 // proxyConfigWriteRoutes lists every relayed route through which a service
 // token can write or activate Nginx configuration on a child node.
@@ -52,6 +51,8 @@ var proxyConfigWriteRoutes = map[string]struct{}{
 	http.MethodPost + " /api/snippets":                {},
 	http.MethodPost + " /api/snippets/:file":          {},
 	http.MethodPost + " /api/snippet_sync":            {},
+	http.MethodPost + " /api/nodes/sync":              {},
+	http.MethodPost + " /api/namespaces/:id/sync":     {},
 }
 
 // proxyConfigReadRoutes lists the relayed configuration read routes that must
@@ -141,26 +142,7 @@ func refuseConfigWriteRelay(c *gin.Context, node *model.Node) bool {
 }
 
 func nodeProtectsConfigDataDir(ctx context.Context, node *model.Node) (bool, error) {
-	client, err := nodeauth.NewHTTPClient(node, 15*time.Second)
-	if err != nil {
-		return false, err
-	}
-	target, err := node.GetUrl(configCapabilityPath)
-	if err != nil {
-		return false, err
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
-	if err != nil {
-		return false, err
-	}
-	setProxyServiceToken(request, true)
-	response, err := client.Do(request)
-	if err != nil {
-		return false, err
-	}
-	defer response.Body.Close()
-	values := response.Header.Values(configDataDirProtectedHeader)
-	return response.StatusCode == http.StatusOK && len(values) == 1 && strings.Trim(values[0], " \t") == "?1", nil
+	return nodeauth.NodeProtectsConfigDataDir(ctx, node)
 }
 
 // redactServiceTokenDataFilesProxyResponse is the fallback redaction for a
