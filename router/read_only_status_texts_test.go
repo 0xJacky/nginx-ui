@@ -134,7 +134,7 @@ func TestReadOnlyCallersGetShortAddressesInStatusTexts(t *testing.T) {
 		t.Cleanup(func() { delete(analytic.NodeMap, node.ID) })
 	}
 
-	task, err := clustersync.StartNodesSync([]uint64{other.ID}, clustersync.Scope{Configs: true})
+	task, err := clustersync.StartNodesSync(t.Context(), []uint64{other.ID}, clustersync.Scope{Configs: true})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		current, err := clustersync.GetTask(task.ID)
