@@ -222,6 +222,45 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+externalDBDir+"; }\n"))
 		require.NoError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+webRoot+"; }\n"))
 	})
+
+	t.Run("editing nginx.conf allows untouched already-included site directives but refuses new ones", func(t *testing.T) {
+		enabledDir := filepath.Join(confDir, "sites-enabled")
+		availDir := filepath.Join(confDir, "sites-available")
+		require.NoError(t, os.MkdirAll(enabledDir, 0o755))
+		require.NoError(t, os.MkdirAll(availDir, 0o755))
+
+		// Pre-existing enabled site uses a set-variable root refused for service tokens.
+		legacySite := filepath.Join(enabledDir, "legacy.conf")
+		require.NoError(t, os.WriteFile(legacySite, []byte(
+			"server {\n    listen 80;\n    set $base "+webRoot+";\n    root $base/public;\n}\n",
+		), 0o644))
+
+		// Disabled site serving dataDir is NOT included by nginx.conf.
+		badDisabled := filepath.Join(availDir, "bad-disabled.conf")
+		require.NoError(t, os.WriteFile(badDisabled, []byte(
+			"server {\n    listen 80;\n    root "+dataDir+";\n}\n",
+		), 0o644))
+
+		nginxConf := settings.NginxSettings.ConfigPath
+		origNginxConf := "events {\n    worker_connections 512;\n}\nhttp {\n    include sites-enabled/*;\n}\n"
+		require.NoError(t, os.WriteFile(nginxConf, []byte(origNginxConf), 0o644))
+
+		// Unrelated edit to nginx.conf must succeed for a service token.
+		editedOK := "events {\n    worker_connections 1024;\n}\nhttp {\n    gzip on;\n    include sites-enabled/*;\n}\n"
+		require.NoError(t, ValidateConfigFileForServiceToken(nginxConf, editedOK))
+
+		// Adding a new include pointing to a file serving dataDir must be refused.
+		editedNewInclude := "events {\n    worker_connections 1024;\n}\nhttp {\n    include sites-enabled/*;\n    include sites-available/bad-disabled.conf;\n}\n"
+		err := ValidateConfigFileForServiceToken(nginxConf, editedNewInclude)
+		require.Error(t, err)
+		var cosyErr *cosy.Error
+		require.True(t, errors.As(err, &cosyErr), "expected cosy.Error, got %v", err)
+		assert.EqualValues(t, 40037, cosyErr.Code)
+
+		// Adding a bad root directly in nginx.conf itself must be refused.
+		editedBadRoot := "events {\n    worker_connections 1024;\n}\nhttp {\n    server { root " + dataDir + "; }\n    include sites-enabled/*;\n}\n"
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(nginxConf, editedBadRoot))
+	})
 }
 
 func TestInstallationDataFilesAreWithheldFromServiceTokens(t *testing.T) {

@@ -51,6 +51,55 @@ func validateConfigIncludes(path string, content []byte, opts validateOptions) e
 	return validator.validate(path, content, 0)
 }
 
+// collectIncludedCanonicalPaths returns the canonical paths of every file
+// reachable at depth > 0 from the on-disk content of path.
+func collectIncludedCanonicalPaths(path string, content []byte) map[string]struct{} {
+	included := make(map[string]struct{})
+	validator := configIncludeValidator{
+		base:    includeBasePath(),
+		active:  make(map[string]bool),
+		visited: make(map[string]bool),
+		opts:    validateOptions{record: newSourceStatements()},
+	}
+	var walk func(currentPath string, currentContent []byte, depth int)
+	walk = func(currentPath string, currentContent []byte, depth int) {
+		if depth > maxConfigIncludeDepth || validator.files >= maxConfigIncludeFiles || validator.bytes+len(currentContent) > maxConfigIncludeBytes {
+			return
+		}
+		canonical := canonicalIncludePath(currentPath)
+		if validator.active[canonical] || validator.visited[canonical] {
+			return
+		}
+		validator.active[canonical] = true
+		defer delete(validator.active, canonical)
+		validator.files++
+		validator.bytes += len(currentContent)
+		if depth > 0 {
+			included[canonical] = struct{}{}
+		}
+		_ = visitConfigStatementsAsNginx(currentContent, func(statement []string) error {
+			if len(statement) != 2 || !strings.EqualFold(statement[0], "include") {
+				return nil
+			}
+			matches, err := resolveIncludePattern(includeFullPath(validator.base, statement[1]))
+			if err != nil {
+				return nil
+			}
+			for _, match := range matches {
+				childContent, err := readIncludedFile(match, maxConfigIncludeBytes-validator.bytes)
+				if err != nil {
+					continue
+				}
+				walk(match, childContent, depth+1)
+			}
+			return nil
+		})
+		validator.visited[canonical] = true
+	}
+	walk(path, content, 0)
+	return included
+}
+
 // includeBasePath returns the directory relative include patterns resolve
 // against: Nginx's main config prefix.
 func includeBasePath() string {
@@ -206,6 +255,11 @@ func (validator *configIncludeValidator) validateContent(path string, content []
 	// source's own. See ValidateDerivedConfigFile.
 	if opts.existing != nil && (depth > 0 || opts.existing.rawContent) {
 		opts.skipDataContent = true
+	}
+	if depth > 0 && opts.refuseDataDirServe && opts.existingIncludedFiles != nil {
+		if _, alreadyIncluded := opts.existingIncludedFiles[canonicalIncludePath(path)]; alreadyIncluded {
+			opts.refuseDataDirServe = false
+		}
 	}
 
 	var found []RestrictedStatement

@@ -326,6 +326,11 @@ type validateOptions struct {
 	// Nginx UI's data directory (or a parent or symlink of it). Enabled for
 	// service tokens; interactive administrators are not restricted.
 	refuseDataDirServe bool
+	// existingIncludedFiles holds canonical paths of files already included by
+	// the on-disk version of the file being edited. Untouched already-included
+	// files are not re-checked for refuseDataDirServe during edits, while new
+	// includes and the edited file itself are always checked.
+	existingIncludedFiles map[string]struct{}
 }
 
 // sourceStatements are the restricted statements of the configuration a
@@ -561,6 +566,12 @@ func validateConfigFile(path string, content []byte, opts validateOptions) error
 
 	if dataFile {
 		return ValidateDataFileContent(path, content)
+	}
+
+	if opts.refuseDataDirServe && path != "" && opts.existingIncludedFiles == nil {
+		if existingContent, err := nginx.ReadFile(path); err == nil {
+			opts.existingIncludedFiles = collectIncludedCanonicalPaths(path, existingContent)
+		}
 	}
 
 	return validateConfigIncludes(path, content, opts)
