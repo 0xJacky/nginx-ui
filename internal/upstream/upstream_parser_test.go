@@ -1,6 +1,7 @@
 package upstream
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -1134,6 +1135,164 @@ server {
 	got := targets[0]
 	if got.Host != expected.Host || got.Port != expected.Port || got.Type != expected.Type || got.Scheme != expected.Scheme {
 		t.Errorf("Unexpected target: got=%+v expected=%+v", got, expected)
+	}
+}
+
+// A variable has the value of the block the pass directive stands in, so the
+// same name can lead to another target in every location.
+func TestSetVariableScopes(t *testing.T) {
+	tests := []struct {
+		name   string
+		config string
+		want   []string
+	}{
+		{
+			name: "two locations",
+			config: `server {
+    location /a { set $backend http://10.0.0.1:8001; proxy_pass $backend; }
+    location /b { set $backend http://10.0.0.2:8002; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "two servers",
+			config: `server { set $backend http://10.0.0.1:8001; location / { proxy_pass $backend; } }
+server { set $backend http://10.0.0.2:8002; location / { proxy_pass $backend; } }`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "proxy_pass and grpc_pass",
+			config: `server {
+    location /a { set $backend grpc://10.0.0.1:8001; grpc_pass $backend; }
+    location /b { set $backend http://10.0.0.2:8002; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass", "10.0.0.1:8001 grpc_pass"},
+		},
+		{
+			name: "set again in the location",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend http://10.0.0.2:8002; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "set again to a URL with a variable",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend http://10.0.0.2:8002$request_uri; proxy_pass $backend; }
+}`,
+			want: nil,
+		},
+		{
+			name: "set in an if",
+			config: `server {
+    location / {
+        set $backend http://10.0.0.1:8001;
+        if ($cookie_beta) { set $backend http://10.0.0.2:8002; }
+        proxy_pass $backend;
+    }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "set in an if over a value of the server",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / {
+        if ($cookie_beta) { set $backend http://10.0.0.2:8002; }
+        proxy_pass $backend;
+    }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass", "10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "variable of a variable",
+			config: `server {
+    location /a { set $app http://10.0.0.1:8001; set $backend $app; proxy_pass $backend; }
+    location /b { set $app http://10.0.0.2:8002; set $backend $app; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "internal redirect to a named location",
+			config: `server {
+    location /a { set $backend http://10.0.0.1:8001; try_files $uri @app; }
+    location /b { set $backend http://10.0.0.2:8002; try_files $uri @app; }
+    location @app { proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "internal redirect with a variable of a variable",
+			config: `server {
+    location / { set $app http://10.0.0.1:8001; try_files $uri @app; }
+    location @app { set $backend $app; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "internal redirect to a location with a set in an if",
+			config: `server {
+    location @app {
+        if ($cookie_beta) { set $backend http://10.0.0.2:8002; }
+        proxy_pass $backend;
+    }
+    location / { set $backend http://10.0.0.1:8001; try_files $uri @app; }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass", "10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "internal redirect after a location changes the value of the server",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend http://10.0.0.2:8002; try_files $uri @app; }
+    location @app { proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "internal redirect with a chain of variables in any order",
+			config: `server {
+    location @app { set $backend $app; proxy_pass $backend; }
+    location /a { set $app $base; try_files $uri @app; }
+    location / { set $base http://10.0.0.1:8001; rewrite ^ /a last; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "set again to a variable without a value in the file",
+			config: `server {
+    set $backend http://10.0.0.1:8001;
+    location / { set $backend $arg_target; proxy_pass $backend; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			for _, target := range ParseProxyTargetsFromRawContent(tt.config) {
+				got = append(got, formatSocketAddress(target.Host, target.Port)+" "+target.Type)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("targets = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// A value must not be listed twice, or a few of these blocks fill the memory.
+func TestSetVariableToItselfKeepsOneValue(t *testing.T) {
+	passes := parsePassDirectives(`location / {
+    set $backend http://10.0.0.1:8001;
+    if ($cookie_a) { set $backend $backend; }
+    if ($cookie_b) { set $backend $backend; }
+    proxy_pass $backend;
+}`)
+	if got, want := passes["proxy_pass"], []string{"http://10.0.0.1:8001"}; !slices.Equal(got, want) {
+		t.Errorf("proxy_pass values = %q, want %q", got, want)
 	}
 }
 
