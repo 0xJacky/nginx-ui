@@ -542,6 +542,16 @@ func splitDirectives(content string) string {
 // singleVariableRegex matches a value that is exactly one variable like `$target`.
 var singleVariableRegex = regexp.MustCompile(`^\$([A-Za-z0-9_]+)$`)
 
+// variableNameRegex matches every variable in a value, like `$target` or `${target}`.
+var variableNameRegex = regexp.MustCompile(`\$\{?([A-Za-z0-9_]+)`)
+
+// usesVariable reports whether the value contains the variable.
+func usesVariable(value, name string) bool {
+	return slices.ContainsFunc(variableNameRegex.FindAllStringSubmatch(value, -1), func(match []string) bool {
+		return match[1] == name
+	})
+}
+
 // variableScope holds the values `set` gives to variables in a block.
 type variableScope struct {
 	parent *variableScope
@@ -630,7 +640,8 @@ func parsePassDirectives(content string) map[string][]string {
 		all[set.name] = append(all[set.name], set.value)
 
 		values := []string{set.value}
-		always := !set.isIf
+		// "set $a $a$request_uri" builds on the earlier values, so they stay.
+		always := !set.isIf && !usesVariable(set.value, set.name)
 		// Support simple indirection: set $a $b;
 		if match := singleVariableRegex.FindStringSubmatch(set.value); match != nil {
 			values = set.scope.lookup(match[1])
