@@ -289,7 +289,10 @@ func copyBackupDirectory(credentials *credentialFiles, src, dst string) (withhel
 		if info.IsDir() {
 			return os.MkdirAll(targetPath, 0755)
 		}
-		return copyPrivateFile(sourcePath, targetPath)
+		if sourcePath != path {
+			return copyPrivateFile(sourcePath, targetPath)
+		}
+		return copyFile(sourcePath, targetPath)
 	})
 	return withheld, err
 }
