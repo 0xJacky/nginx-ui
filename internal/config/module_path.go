@@ -593,15 +593,14 @@ func (policy *nginxPathPolicy) reachesResolvedProtectedData(resolved string) boo
 // exclude them), so a root or alias with a fixed directory prefix outside the
 // data directory stays inside that prefix when using only these variables.
 var safeDataDirPathVariables = map[string]struct{}{
-	"host":            {},
-	"http_host":       {},
-	"server_name":     {},
-	"ssl_server_name": {},
-	"scheme":          {},
-	"server_port":     {},
-	"hostname":        {},
-	"server_addr":     {},
-	"remote_addr":     {},
+	"host":        {},
+	"http_host":   {},
+	"server_name": {},
+	"scheme":      {},
+	"server_port": {},
+	"hostname":    {},
+	"server_addr": {},
+	"remote_addr": {},
 }
 
 func isNginxVarChar(c byte) bool {

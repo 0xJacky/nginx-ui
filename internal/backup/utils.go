@@ -129,7 +129,31 @@ func copyFile(src, dst string) error {
 	}
 	defer source.Close()
 
-	// Create destination file for writing with owner-only permissions
+	mode := os.FileMode(0o644)
+	if info, statErr := source.Stat(); statErr == nil && info.Mode().Perm() != 0 {
+		mode = info.Mode().Perm()
+	}
+
+	destination, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	defer destination.Close()
+
+	// Copy file content from source to destination
+	_, err = io.Copy(destination, source)
+	return err
+}
+
+// copyPrivateFile copies src to dst with owner-only permissions (0600) for
+// backup staging.
+func copyPrivateFile(src, dst string) error {
+	source, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+
 	destination, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
@@ -139,7 +163,6 @@ func copyFile(src, dst string) error {
 		_ = destination.Chmod(0o600)
 	}
 
-	// Copy file content from source to destination
 	_, err = io.Copy(destination, source)
 	return err
 }
@@ -266,7 +289,7 @@ func copyBackupDirectory(credentials *credentialFiles, src, dst string) (withhel
 		if info.IsDir() {
 			return os.MkdirAll(targetPath, 0755)
 		}
-		return copyFile(sourcePath, targetPath)
+		return copyPrivateFile(sourcePath, targetPath)
 	})
 	return withheld, err
 }

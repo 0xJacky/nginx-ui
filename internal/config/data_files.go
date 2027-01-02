@@ -20,6 +20,8 @@ const (
 
 var (
 	sqliteHeaderPrefix   = []byte("SQLite format 3\x00")
+	sqliteWALMagicLE     = []byte{0x37, 0x7f, 0x06, 0x82}
+	sqliteWALMagicBE     = []byte{0x37, 0x7f, 0x06, 0x83}
 	iniSecretSettingLine = regexp.MustCompile(`(?im)^[ \t]*(?:JwtSecret|NodeSecret|Secret)[ \t]*=[ \t]*\S`)
 	iniSectionLine       = regexp.MustCompile(`(?im)^[ \t]*\[(?:app|cluster|crypto|node|server)\][ \t]*$`)
 )
@@ -70,9 +72,16 @@ func isInstallationDataFileName(path string) bool {
 func installationDataFilePaths() []string {
 	var paths []string
 	add := func(p string) {
-		if strings.TrimSpace(p) != "" {
-			paths = append(paths, filepath.Clean(p))
+		p = strings.TrimSpace(p)
+		if p == "" {
+			return
 		}
+		if !filepath.IsAbs(p) {
+			if abs, err := filepath.Abs(p); err == nil {
+				p = abs
+			}
+		}
+		paths = append(paths, filepath.Clean(p))
 	}
 	addSQLite := func(dbPath string) {
 		if strings.TrimSpace(dbPath) == "" || dbPath == ":memory:" || strings.HasPrefix(dbPath, "file:") {
@@ -157,7 +166,9 @@ func isInstallationDataContent(content []byte) bool {
 	if len(content) == 0 {
 		return false
 	}
-	if bytes.HasPrefix(content, sqliteHeaderPrefix) {
+	if bytes.HasPrefix(content, sqliteHeaderPrefix) ||
+		bytes.HasPrefix(content, sqliteWALMagicLE) ||
+		bytes.HasPrefix(content, sqliteWALMagicBE) {
 		return true
 	}
 	if len(content) <= maxBackupKeyContentSize && isBackupKeyContent(content) {
