@@ -17,14 +17,14 @@ export interface Where {
   groups: WhereGroup[]
 }
 
-export type WhereField
-  = | 'host' | 'client' | 'country' | 'method' | 'path' | 'upstream' | 'sni' | 'tls_protocol'
-    | 'user_agent' | 'kind' | 'rules' | 'status' | 'server_port' | 'duration_ms' | 'bytes_sent'
-    | 'bytes_received' | 'score' | 'severity'
+export type WhereField =
+  | 'host' | 'client' | 'country' | 'method' | 'path' | 'upstream' | 'sni' | 'tls_protocol'
+  | 'user_agent' | 'kind' | 'rules' | 'status' | 'server_port' | 'duration_ms' | 'bytes_sent'
+  | 'bytes_received' | 'score' | 'severity'
 
-export type WhereOperator
-  = | 'eq' | 'ne' | 'contains' | 'not_contains' | 'prefix' | 'suffix' | 'in' | 'not_in'
-    | 'gt' | 'gte' | 'lt' | 'lte'
+export type WhereOperator =
+  | 'eq' | 'ne' | 'contains' | 'not_contains' | 'prefix' | 'suffix' | 'in' | 'not_in'
+  | 'gt' | 'gte' | 'lt' | 'lte'
 
 /** Fields that compare as numbers, as the server has them. */
 export const NUMERIC_FIELDS: WhereField[] = [

@@ -20,8 +20,7 @@ const indicator = h(LoadingOutlined, {
 
 const route = useRoute()
 const loading = computed(() =>
-  props.loading || (import.meta.env.DEV && route.query.loading === 'true'),
-)
+  props.loading || (import.meta.env.DEV && route.query.loading === 'true'))
 </script>
 
 <template>

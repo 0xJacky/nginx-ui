@@ -255,8 +255,7 @@ function highlightDiffs() {
     // Mark identical lines
     leftLines.forEach((leftLine, i) => {
       const rightIndex = rightLines.findIndex((rightLine, j) =>
-        rightLine === leftLine && !matchedRight.has(j),
-      )
+        rightLine === leftLine && !matchedRight.has(j))
       if (rightIndex !== -1) {
         matchedLeft.add(i)
         matchedRight.add(rightIndex)

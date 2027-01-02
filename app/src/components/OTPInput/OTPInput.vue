@@ -52,8 +52,7 @@ const inputRefs = ref<(HTMLInputElement | null)[]>([])
 const inputIds = computed(() =>
   Array.from({ length: props.length }, (_, index) => (index === 0
     ? props.name
-    : `${props.name}-${index + 1}`)),
-)
+    : `${props.name}-${index + 1}`)))
 
 function setInputRef(el: Element | ComponentPublicInstance | null, index: number) {
   inputRefs.value[index] = (el as HTMLInputElement | null) ?? null

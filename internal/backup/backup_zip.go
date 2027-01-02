@@ -107,7 +107,7 @@ func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir strin
 	defer zipWriter.Close()
 
 	// Walk through all files in the source directory
-	err = filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
+	err = walkDirectory(srcDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}

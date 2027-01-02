@@ -201,7 +201,8 @@ func createCustomDirectoryBackup(autoBackup *model.AutoBackup) (*ExecutionResult
 	}
 
 	// Validate backup source path
-	if err := ValidateBackupPath(autoBackup.BackupPath); err != nil {
+	source, err := resolveBackupPath(autoBackup.BackupPath)
+	if err != nil {
 		return nil, err
 	}
 
@@ -219,7 +220,7 @@ func createCustomDirectoryBackup(autoBackup *model.AutoBackup) (*ExecutionResult
 	if autoBackup.OmitCredentials {
 		omitted = newCredentialFiles()
 	}
-	if err := createZipArchiveWithout(omitted, outputPath, autoBackup.BackupPath); err != nil {
+	if err := createZipArchiveWithout(omitted, outputPath, source); err != nil {
 		return nil, cosy.WrapErrorWithParams(ErrCreateZipArchive, err.Error())
 	}
 

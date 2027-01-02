@@ -73,19 +73,19 @@ export interface NginxUIGlobal {
 }
 
 /** Slots the host renders today. Any other string is accepted but ignored. */
-export type KnownSlotName
-  = | `certificate.challenge.form:${string}`
-    | `dns.credential.form:${string}`
-    | `dns.credential.hint:${string}`
-    | 'certificate.issue.footer'
-    | `plugin.settings:${string}`
-    | 'sidebar.footer'
-    | `nginx_log.view:${string}`
-    | 'nginx_log.list.toolbar'
-    | `nginx_log.list.column:${string}`
-    | 'nginx_log.list.row.actions'
-    | 'site.log.actions'
-    | `site.edit.tab:${string}`
+export type KnownSlotName =
+  | `certificate.challenge.form:${string}`
+  | `dns.credential.form:${string}`
+  | `dns.credential.hint:${string}`
+  | 'certificate.issue.footer'
+  | `plugin.settings:${string}`
+  | 'sidebar.footer'
+  | `nginx_log.view:${string}`
+  | 'nginx_log.list.toolbar'
+  | `nginx_log.list.column:${string}`
+  | 'nginx_log.list.row.actions'
+  | 'site.log.actions'
+  | `site.edit.tab:${string}`
 
 export type SlotName = KnownSlotName | (string & Record<never, never>)
 

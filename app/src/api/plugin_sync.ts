@@ -2,15 +2,15 @@ import type { PluginInfo, PluginStatus, PluginSyncPolicy } from '@/api/plugin'
 import { http } from '@uozi-admin/request'
 
 /** State of one plugin on one node. */
-export type PluginSyncState
-  = | 'in_sync'
-    | 'outdated'
-    | 'missing'
-    | 'unsupported_platform'
-    | 'unsupported'
-    | 'offline'
-    | 'opted_out'
-    | 'error'
+export type PluginSyncState =
+  | 'in_sync'
+  | 'outdated'
+  | 'missing'
+  | 'unsupported_platform'
+  | 'unsupported'
+  | 'offline'
+  | 'opted_out'
+  | 'error'
 
 /** One column of the cluster matrix. */
 export interface PluginMatrixNode {

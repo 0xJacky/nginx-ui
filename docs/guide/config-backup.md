@@ -45,6 +45,7 @@ GrantedAccessPath = /home/user/backups
 2. **Path Cleaning**: All paths are normalized to prevent directory traversal attacks (e.g., `../` sequences)
 3. **Exact Boundaries**: `/tmp` allows `/tmp/backup` but not `/tmpfoo` to prevent confusion
 4. **Empty Default**: By default, neither custom directory backups nor local storage are allowed. S3 and plugin destinations need no entry here
+5. **Links**: Symbolic links in a backup source path are resolved, and the target has to be within `GrantedAccessPath`
 
 A change to this setting takes effect after you restart Nginx UI.
 

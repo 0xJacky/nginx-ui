@@ -19,8 +19,7 @@ const { error: loadError, invalidate, isLoading, run } = useLatestRequest()
 const isLaunchd = computed(() => params.value.service_manager === 'launchd')
 const isMounted = computed(() => params.value.access_mode === 'mounted')
 const needsHostGatewayMapping = computed(() =>
-  !isLaunchd.value && params.value.host_address.startsWith('host.docker.internal'),
-)
+  !isLaunchd.value && params.value.host_address.startsWith('host.docker.internal'))
 const needsContainerChange = computed(() => isMounted.value || needsHostGatewayMapping.value)
 const sudoersFile = '/etc/sudoers.d/nginx-ui'
 const sudoersInstallCommand = computed(() => `sudo visudo -f ${sudoersFile}`)

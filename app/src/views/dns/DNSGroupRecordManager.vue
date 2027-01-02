@@ -241,8 +241,7 @@ const recordSources = computed<RecordSource[]>(() => domains.value.flatMap(domai
     key: getRecordSourceKey(domain.id, record),
     domain,
     record,
-  })),
-))
+  }))))
 
 const recordSourceMap = computed(() => new Map(recordSources.value.map(source => [source.key, source])))
 
@@ -363,8 +362,7 @@ const filteredRecordGroupRows = computed(() => {
   return recordGroupRows.value.filter(row =>
     row.recordGroup.type.toLowerCase().includes(keyword)
     || row.recordGroup.values.content.toLowerCase().includes(keyword)
-    || row.recordGroup.recordNames.some(name => name.toLowerCase().includes(keyword)),
-  )
+    || row.recordGroup.recordNames.some(name => name.toLowerCase().includes(keyword)))
 })
 
 const editingRecordGroup = computed(() => operationRecordGroupKey.value
@@ -386,12 +384,10 @@ const operationSourceOptions = computed(() => {
 })
 
 const providerFieldDomains = computed(() => domains.value.filter(domain =>
-  selectedDomainIds.value.includes(domain.id) && hasProviderSpecificFields(domain),
-))
+  selectedDomainIds.value.includes(domain.id) && hasProviderSpecificFields(domain)))
 
 const actionablePreviewCount = computed(() => previewTasks.value.filter(task =>
-  task.action === 'create' || task.action === 'update',
-).length)
+  task.action === 'create' || task.action === 'update').length)
 
 const failedResults = computed(() => batchResults.value.filter(result => result.status === 'failed'))
 
@@ -526,8 +522,7 @@ function getStatusColor(status: GroupRecordStatus) {
 function getRecordGroupCellRecords(recordGroup: AutomaticRecordGroup, name: string, domainId: number) {
   const key = getTypedNameKey(recordGroup.type, name)
   return (recordsByDomainId.value[domainId] ?? []).filter(record =>
-    getTypedNameKey(record.type, record.name) === key,
-  )
+    getTypedNameKey(record.type, record.name) === key)
 }
 
 function getRecordGroupCellStatus(recordGroup: AutomaticRecordGroup, name: string, domain: DNSDomain): GroupRecordStatus {
@@ -745,8 +740,7 @@ function getOperationRecord(domainId: number) {
   if (operationMode.value === 'recordGroup') {
     for (const name of selectedRecordNames.value) {
       const row = aggregatedRecords.value.find(record =>
-        getTypedNameKey(record.type, record.name) === getTypedNameKey(formModel.value.type, name),
-      )
+        getTypedNameKey(record.type, record.name) === getTypedNameKey(formModel.value.type, name))
       const record = row?.members[domainId]?.[0]
       if (record)
         return record
@@ -904,8 +898,7 @@ function openRecordGroupOperation(recordGroup: AutomaticRecordGroup, initialName
     selectedDomainIds.value.includes(item.domain.id)
     && item.record.type.toUpperCase() === recordGroup.type
     && selectedRecordNames.value.some(name => normalizeRecordName(name) === normalizeRecordName(item.record.name))
-    && hasSameRecordGroupValues(item.record, recordGroup),
-  )
+    && hasSameRecordGroupValues(item.record, recordGroup))
   operationSourceKey.value = source?.key ?? null
   initializeProviderFields(selectedDomainIds.value)
   loadRecordLines(selectedDomainIds.value)

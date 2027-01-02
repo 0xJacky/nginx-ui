@@ -39,8 +39,7 @@ const filteredModules = computed<NgxModule[]>(() => {
     return modules.value
   return modules.value.filter(m =>
     (m.name && m.name.toLowerCase().includes(k))
-    || (m.params && m.params.toLowerCase().includes(k)),
-  )
+    || (m.params && m.params.toLowerCase().includes(k)))
 })
 
 // Modules columns

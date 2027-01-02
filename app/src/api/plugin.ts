@@ -9,15 +9,15 @@ import { http } from '@uozi-admin/request'
  */
 export const PLUGIN_SECRET_PLACEHOLDER = '__NGINX_UI_REDACTED__'
 
-export type PluginStatus
-  = | 'installed'
-    | 'starting'
-    | 'running'
-    | 'stopped'
-    | 'error'
-    | 'missing'
-    | 'incompatible'
-    | 'needs_approval'
+export type PluginStatus =
+  | 'installed'
+  | 'starting'
+  | 'running'
+  | 'stopped'
+  | 'error'
+  | 'missing'
+  | 'incompatible'
+  | 'needs_approval'
 
 export type PluginLifecycle = 'resident' | 'on_demand'
 

@@ -39,7 +39,7 @@ var workDirectoryName = regexp.MustCompile(`^nginx-ui-(?:backup|restore)-\d+$`)
 func inWorkDirectory(path string) bool {
 	temporary := os.TempDir()
 	roots := []string{temporary}
-	if resolved, err := filepath.EvalSymlinks(temporary); err == nil {
+	if resolved, err := realLocation(temporary); err == nil {
 		roots = append(roots, resolved)
 	}
 	return slices.ContainsFunc(roots, func(root string) bool {
