@@ -1,9 +1,12 @@
 package backup
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/0xJacky/Nginx-UI/settings"
@@ -444,6 +447,56 @@ func TestCreateZipArchive(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, testContent, content)
 	}
+}
+
+func TestCreateZipArchiveUsesSlashPaths(t *testing.T) {
+	sourceDir := t.TempDir()
+	nestedFile := filepath.Join(sourceDir, "conf.d", "sites", "example.conf")
+	assert.NoError(t, os.MkdirAll(filepath.Dir(nestedFile), 0o755))
+	assert.NoError(t, os.WriteFile(nestedFile, []byte("server {}\n"), 0o644))
+	assert.NoError(t, os.MkdirAll(filepath.Join(sourceDir, "empty"), 0o755))
+
+	checkArchive := func(t *testing.T, zipPath string) {
+		t.Helper()
+		reader, err := zip.OpenReader(zipPath)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer reader.Close()
+
+		entries := make(map[string]bool, len(reader.File))
+		for _, entry := range reader.File {
+			assert.False(t, strings.Contains(entry.Name, "\\"), "zip entry %q must use forward slashes", entry.Name)
+			if entry.FileInfo().IsDir() {
+				assert.True(t, strings.HasSuffix(entry.Name, "/"), "directory entry %q must end with /", entry.Name)
+			}
+			entries[entry.Name] = true
+		}
+		assert.True(t, entries["conf.d/"], "missing conf.d/ entry")
+		assert.True(t, entries["conf.d/sites/"], "missing conf.d/sites/ entry")
+		assert.True(t, entries["conf.d/sites/example.conf"], "missing conf.d/sites/example.conf entry")
+		assert.True(t, entries["empty/"], "missing empty/ entry")
+
+		extractDir := t.TempDir()
+		assert.NoError(t, extractZipArchive(zipPath, extractDir))
+		got, err := os.ReadFile(filepath.Join(extractDir, "conf.d", "sites", "example.conf"))
+		assert.NoError(t, err)
+		assert.Equal(t, []byte("server {}\n"), got)
+	}
+
+	t.Run("file", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "file.zip")
+		assert.NoError(t, createZipArchive(zipPath, sourceDir))
+		checkArchive(t, zipPath)
+	})
+
+	t.Run("buffer", func(t *testing.T) {
+		var buf bytes.Buffer
+		assert.NoError(t, createZipArchiveToBuffer(&buf, sourceDir))
+		zipPath := filepath.Join(t.TempDir(), "buffer.zip")
+		assert.NoError(t, os.WriteFile(zipPath, buf.Bytes(), 0o600))
+		checkArchive(t, zipPath)
+	})
 }
 
 func TestRestoreRejectsLegacyBackupFormat(t *testing.T) {

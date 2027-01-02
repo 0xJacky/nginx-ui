@@ -131,6 +131,7 @@ func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir strin
 		if relPath == "." {
 			return nil
 		}
+		archivePath := filepath.ToSlash(relPath)
 		sourcePath, skip, err := snapshot.source(path, info)
 		if err != nil {
 			return err
@@ -161,7 +162,7 @@ func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir strin
 
 			// Create symlink entry in zip
 			header := &zip.FileHeader{
-				Name:   relPath,
+				Name:   archivePath,
 				Method: zip.Deflate,
 			}
 			header.SetMode(info.Mode())
@@ -187,7 +188,7 @@ func createZipArchiveWithout(credentials *credentialFiles, zipPath, srcDir strin
 		}
 
 		// Set relative path as name
-		header.Name = relPath
+		header.Name = archivePath
 		if info.IsDir() {
 			header.Name += "/"
 		}
@@ -278,6 +279,7 @@ func createZipArchiveToBuffer(buffer *bytes.Buffer, sourceDir string) error {
 		if err != nil {
 			return err
 		}
+		archivePath := filepath.ToSlash(relPath)
 
 		// Check if it's a symlink
 		if info.Mode()&os.ModeSymlink != 0 {
@@ -289,7 +291,7 @@ func createZipArchiveToBuffer(buffer *bytes.Buffer, sourceDir string) error {
 
 			// Create symlink entry in zip
 			header := &zip.FileHeader{
-				Name:   relPath,
+				Name:   archivePath,
 				Method: zip.Deflate,
 			}
 			header.SetMode(info.Mode())
@@ -315,7 +317,10 @@ func createZipArchiveToBuffer(buffer *bytes.Buffer, sourceDir string) error {
 		}
 
 		// Set the name to be relative to the source directory
-		header.Name = relPath
+		header.Name = archivePath
+		if info.IsDir() {
+			header.Name += "/"
+		}
 
 		// Set the compression method
 		if !info.IsDir() {
