@@ -14,6 +14,9 @@ import (
 func DuplicateSite(c *gin.Context) {
 	// Source name
 	src := helper.UnescapeURL(c.Param("name"))
+	if rejectInvalidSiteName(c, src) {
+		return
+	}
 
 	// Destination name
 	var json struct {
@@ -21,6 +24,9 @@ func DuplicateSite(c *gin.Context) {
 	}
 
 	if !cosy.BindAndValid(c, &json) {
+		return
+	}
+	if rejectInvalidSiteName(c, json.Name) {
 		return
 	}
 

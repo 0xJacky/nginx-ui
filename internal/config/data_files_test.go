@@ -6,12 +6,16 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/uozi-tech/cosy"
 	cosysettings "github.com/uozi-tech/cosy/settings"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 func assertDataDirServeError(t *testing.T, err error) {
@@ -118,6 +122,90 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 	t.Run("interactive administrator is not restricted by data dir check", func(t *testing.T) {
 		content := "server {\n    root " + dataDir + ";\n    location /v { root " + webRoot + "/$1; }\n}\n"
 		require.NoError(t, ValidateConfigFileForCaller(sitePath, content, false, false))
+	})
+
+	t.Run("off-by-slash alias next to data dir is refused while matched slashes stay allowed", func(t *testing.T) {
+		parentDir := filepath.Dir(dataDir)
+		siblingDir := filepath.Join(parentDir, "nginx")
+		require.NoError(t, os.MkdirAll(siblingDir, 0o755))
+
+		aliasRefused := map[string]string{
+			"missing trailing slash on alias":           "server {\n    location /x/ { alias " + siblingDir + "; }\n}\n",
+			"missing trailing slash on prefix location": "server {\n    location /x { alias " + siblingDir + "/; }\n}\n",
+			"missing trailing slash on caret-tilde":     "server {\n    location ^~ /x { alias " + siblingDir + "/; }\n}\n",
+			"off-by-slash alias after lua block":        "server {\n    location /a/ { content_by_lua_block { ngx.say(\"ok\") } }\n    location /x { alias " + siblingDir + "/; }\n}\n",
+		}
+		for name, content := range aliasRefused {
+			t.Run(name, func(t *testing.T) {
+				assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, content))
+				assertDataDirServeError(t, ValidateConfigDataDirServe(sitePath, []byte(content)))
+			})
+		}
+
+		aliasAllowed := map[string]string{
+			"matching trailing slashes on prefix location": "server {\n    location /x/ { alias " + siblingDir + "/; }\n}\n",
+			"exact location alias outside data dir":        "server {\n    location = /x { alias " + siblingDir + "; }\n}\n",
+		}
+		for name, content := range aliasAllowed {
+			t.Run(name, func(t *testing.T) {
+				require.NoError(t, ValidateConfigFileForServiceToken(sitePath, content))
+				require.NoError(t, ValidateConfigDataDirServe(sitePath, []byte(content)))
+			})
+		}
+
+		t.Run("data-extension file renamed to conf still checked for data dir serve", func(t *testing.T) {
+			pemPath := filepath.Join(confDir, "conf.d", "cert.pem")
+			assertDataDirServeError(t, ValidateConfigDataDirServe(pemPath, []byte("server { root "+dataDir+"; }\n")))
+		})
+	})
+
+	t.Run("custom host private key and local auto-backup storage paths are protected", func(t *testing.T) {
+		keyParent := t.TempDir()
+		hostKeyDir := filepath.Join(keyParent, "keys")
+		require.NoError(t, os.MkdirAll(hostKeyDir, 0o755))
+		hostKeyPath := filepath.Join(hostKeyDir, "host_key")
+		require.NoError(t, os.WriteFile(hostKeyPath, []byte("synthetic-key"), 0o600))
+
+		backupParent := t.TempDir()
+		backupDir := filepath.Join(backupParent, "nginx-ui-backups")
+		backupSibling := filepath.Join(backupParent, "public")
+		require.NoError(t, os.MkdirAll(backupDir, 0o755))
+		require.NoError(t, os.MkdirAll(backupSibling, 0o755))
+
+		prevHostKey := settings.NginxSettings.HostPrivateKeyPath
+		settings.NginxSettings.HostPrivateKeyPath = hostKeyPath
+		t.Cleanup(func() { settings.NginxSettings.HostPrivateKeyPath = prevHostKey })
+
+		db, err := gorm.Open(sqlite.Open(testdb.DSN(t)), &gorm.Config{})
+		require.NoError(t, err)
+		require.NoError(t, db.AutoMigrate(&model.AutoBackup{}))
+		prevDB := model.UseDB()
+		model.Use(db)
+		query.SetDefault(db)
+		t.Cleanup(func() {
+			model.Use(prevDB)
+			if prevDB != nil {
+				query.SetDefault(prevDB)
+			} else {
+				query.AutoBackup = nil
+			}
+		})
+		require.NoError(t, db.Create(&model.AutoBackup{
+			Name:        "daily",
+			StorageType: model.StorageTypeLocal,
+			StoragePath: backupDir,
+		}).Error)
+
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+hostKeyDir+"; }\n"))
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { location = /k { alias "+hostKeyPath+"; } }\n"))
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+backupDir+"; }\n"))
+		assertDataDirServeError(t, ValidateConfigFileForServiceToken(sitePath, "server { location /b/ { alias "+backupSibling+"; } }\n"))
+
+		require.NoError(t, ValidateConfigFileForServiceToken(sitePath, "server { location /b/ { alias "+backupSibling+"/; } }\n"))
+		require.NoError(t, ValidateConfigFileForServiceToken(sitePath, "server { root "+webRoot+"; }\n"))
+
+		assert.True(t, IsInstallationDataFile(filepath.Join(backupDir, "daily_1700000000.zip"), nil))
+		assert.False(t, IsInstallationDataFile(filepath.Join(webRoot, "archive.zip"), nil))
 	})
 }
 

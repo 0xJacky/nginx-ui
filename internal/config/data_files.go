@@ -124,6 +124,32 @@ func matchesInstallationDataFileIdentity(path string) bool {
 			}
 		}
 	}
+	if isLocalAutoBackupArchive(cleanPath, resolvedPath) {
+		return true
+	}
+	return false
+}
+
+func isLocalAutoBackupArchive(cleanPath, resolvedPath string) bool {
+	lower := strings.ToLower(cleanPath)
+	if !strings.HasSuffix(lower, ".zip") && !strings.HasSuffix(lower, ".zip.key") {
+		return false
+	}
+	for _, dir := range localAutoBackupStorageDirs() {
+		cleanDir := filepath.Clean(dir)
+		if isPathWithin(cleanPath, cleanDir) {
+			return true
+		}
+		if resolvedPath != "" && isPathWithin(resolvedPath, cleanDir) {
+			return true
+		}
+		if resolvedDir, err := filepath.EvalSymlinks(cleanDir); err == nil {
+			if isPathWithin(cleanPath, resolvedDir) ||
+				(resolvedPath != "" && isPathWithin(resolvedPath, resolvedDir)) {
+				return true
+			}
+		}
+	}
 	return false
 }
 

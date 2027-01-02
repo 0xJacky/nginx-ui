@@ -450,9 +450,6 @@ func ValidateConfigFileForCaller(path string, content string, allowRestricted, s
 // includes configures root or alias to serve Nginx UI's data directory.
 // Used when a service token activates, renames, or duplicates an existing file.
 func ValidateConfigDataDirServe(path string, content []byte) error {
-	if IsDataFile(path) {
-		return nil
-	}
 	opts := validateOptions{
 		allowRestricted:    true,
 		refuseDataDirServe: true,
@@ -720,12 +717,48 @@ func validateNginxPaths(content []byte, opts validateOptions) error {
 	// already resolved are not asked about again.
 	opts.paths.prefetchStatements("", content, false)
 
-	return visitStatementsWithSource(content, true, func(statement []string, _ rune, source statementSource) error {
-		return validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source))
+	var blockStack []*locationContext
+	currentLocation := func() *locationContext {
+		for i := len(blockStack) - 1; i >= 0; i-- {
+			if blockStack[i] != nil {
+				return blockStack[i]
+			}
+		}
+		return nil
+	}
+
+	return visitStatementsWithSource(content, true, func(statement []string, terminator rune, source statementSource) error {
+		if err := validateNginxPathStatement(statement, opts.forStatement(nginxStatementWalk, source), currentLocation()); err != nil {
+			return err
+		}
+		switch terminator {
+		case '{':
+			if !source.lua {
+				blockStack = append(blockStack, parseLocationContext(statement))
+			}
+		case '}':
+			if len(blockStack) > 0 {
+				blockStack = blockStack[:len(blockStack)-1]
+			}
+		}
+		return nil
 	})
 }
 
-func validateNginxPathStatement(statement []string, opts validateOptions) error {
+func parseLocationContext(statement []string) *locationContext {
+	if len(statement) < 2 || strings.ToLower(statement[0]) != "location" {
+		return nil
+	}
+	if len(statement) >= 3 {
+		switch statement[1] {
+		case "=", "^~", "~", "~*":
+			return &locationContext{modifier: statement[1], pattern: statement[2]}
+		}
+	}
+	return &locationContext{pattern: statement[1]}
+}
+
+func validateNginxPathStatement(statement []string, opts validateOptions, loc *locationContext) error {
 	if len(statement) < 2 {
 		return nil
 	}
@@ -750,8 +783,14 @@ func validateNginxPathStatement(statement []string, opts validateOptions) error 
 	}
 
 	if opts.refuseDataDirServe {
-		if directive == "root" || directive == "alias" {
+		if directive == "root" {
 			if opts.paths.servesDataDir(statement[1]) {
+				return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
+			}
+			return nil
+		}
+		if directive == "alias" {
+			if opts.paths.servesDataDirAlias(statement[1], loc) {
 				return cosy.WrapErrorWithParams(ErrConfigDataDirServeNotAllowed, directive, statement[1])
 			}
 			return nil
