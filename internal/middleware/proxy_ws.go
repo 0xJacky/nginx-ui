@@ -50,6 +50,15 @@ func ProxyWs() gin.HandlerFunc {
 			return
 		}
 
+		route := proxyRoute(c.FullPath())
+		forServiceToken := actsForServiceToken(c)
+		_, isConfigWrite := proxyConfigWriteRoutes[c.Request.Method+" "+route]
+		if isConfigWrite && forServiceToken {
+			if refuseConfigWriteRelay(c, node) {
+				return
+			}
+		}
+
 		// Build the target from the parsed URL, which is the path the route
 		// was matched and authorized on. Re-parsing the raw request URI would
 		// treat a raw '#' as a fragment and forward a shorter path.
@@ -84,6 +93,9 @@ func ProxyWs() gin.HandlerFunc {
 			stripCallerCredentials(r.Header, queryValues, true)
 			r.URL.RawQuery = queryValues.Encode()
 			setProxyVerifiedTwoFactor(r, c)
+			if isConfigWrite && forServiceToken {
+				setProxyServiceToken(r, true)
+			}
 			return nodeauth.SignWebSocketHeaders(node, r.URL.String(), r.Header)
 		}, baseTransport.TLSClientConfig.Clone())
 

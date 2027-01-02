@@ -43,6 +43,7 @@ var proxyConfigWriteRoutes = map[string]struct{}{
 	http.MethodPost + " /api/sites/:name/duplicate":   {},
 	http.MethodPost + " /api/sites/:name/maintenance": {},
 	http.MethodPost + " /api/sites/batch/maintenance": {},
+	http.MethodGet + " /api/sites/:name/https":        {},
 	http.MethodPost + " /api/streams/:name":           {},
 	http.MethodPost + " /api/streams/:name/enable":    {},
 	http.MethodPost + " /api/streams/:name/rename":    {},

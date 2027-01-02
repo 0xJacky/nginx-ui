@@ -1,19 +1,25 @@
 package middleware
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
+	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 
 	internalmcp "github.com/0xJacky/Nginx-UI/internal/mcp"
 	"github.com/0xJacky/Nginx-UI/internal/nodeauth"
 	"github.com/0xJacky/Nginx-UI/internal/testdb"
 	"github.com/0xJacky/Nginx-UI/model"
+	"github.com/0xJacky/Nginx-UI/query"
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/sqlite"
@@ -197,6 +203,8 @@ func TestProxyFallbackRedactsDataFilesFromOlderChildForWriteToken(t *testing.T) 
 	t.Run("snippet list from older child redacts data file snippet header", func(t *testing.T) {
 		assert.True(t, isProxyDataFileResponseRoute("/api/snippets"))
 		assert.True(t, isProxyDataFileResponseRoute("/api/templates/blocks"))
+		assert.True(t, proxyRequiresIdentityEncoding("/api/snippets", true, false))
+		assert.True(t, proxyRequiresIdentityEncoding("/api/templates/blocks", true, false))
 
 		proxy := &httputil.ReverseProxy{}
 		configureProxyResponse(proxy, 1, "/api/snippets", true, false, nil)
@@ -305,4 +313,88 @@ func TestAuthRequiredTagsServiceTokenContextForOutboundSync(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode())
 	assert.True(t, oldPostCalled)
+}
+
+func TestProxyWsConfigWriteProtectionForServiceToken(t *testing.T) {
+	_, writeToken, _ := setupAPIServiceTokenTest(t)
+	db := model.UseDB()
+	require.NoError(t, db.AutoMigrate(&model.Node{}, &model.NodeCredential{}))
+	query.SetDefault(db)
+
+	var upgradedWSQuery string
+	upgradedChild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == configCapabilityPath {
+			if r.URL.Query().Has(proxyServiceTokenQuery) {
+				w.Header().Set(configDataDirProtectedHeader, "?1")
+			}
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		upgradedWSQuery = r.URL.RawQuery
+		upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err == nil {
+			_ = conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+			_ = conn.Close()
+		}
+	}))
+	defer upgradedChild.Close()
+
+	var oldWSReached bool
+	oldChild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == configCapabilityPath {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		oldWSReached = true
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer oldChild.Close()
+
+	seedNode := func(name, url string) *model.Node {
+		node := &model.Node{Name: name, URL: url, AuthMethod: model.NodeAuthMethodLegacy, CredentialStatus: model.NodeCredentialStatusActive, Enabled: true}
+		require.NoError(t, db.Create(node).Error)
+		encrypted, encErr := nodeauth.EncryptPrivateCredential(nodeauth.LegacyCredentialPurpose(node.ID), []byte("ws-proxy-secret"))
+		require.NoError(t, encErr)
+		require.NoError(t, db.Model(node).Update("encrypted_legacy_secret", encrypted).Error)
+		node.EncryptedLegacySecret = encrypted
+		return node
+	}
+	upgradedNode := seedNode("upgraded-ws", upgradedChild.URL)
+	oldNode := seedNode("old-ws", oldChild.URL)
+
+	router := gin.New()
+	router.GET("/api/sites/:name/https", AuthRequiredWS(), ProxyWs(), func(c *gin.Context) {
+		t.Error("local handler must not run when proxying")
+	})
+	controller := httptest.NewServer(router)
+	defer controller.Close()
+
+	encodedToken := url.QueryEscape(base64.RawURLEncoding.EncodeToString([]byte(writeToken)))
+
+	t.Run("older child node is refused with 40309", func(t *testing.T) {
+		req, err := http.NewRequest(http.MethodGet,
+			controller.URL+"/api/sites/demo.conf/https?token="+encodedToken+"&x_node_id="+strconv.FormatUint(oldNode.ID, 10), nil)
+		require.NoError(t, err)
+		resp, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		assert.Contains(t, string(body), "40309")
+		assert.False(t, oldWSReached)
+	})
+
+	t.Run("upgraded child node receives relayed service token marker", func(t *testing.T) {
+		wsURL := "ws" + strings.TrimPrefix(controller.URL, "http") +
+			"/api/sites/demo.conf/https?token=" + encodedToken + "&x_node_id=" + strconv.FormatUint(upgradedNode.ID, 10)
+		conn, resp, err := websocket.DefaultDialer.Dial(wsURL, http.Header{"Origin": {controller.URL}})
+		require.NoError(t, err)
+		if resp != nil && resp.Body != nil {
+			_ = resp.Body.Close()
+		}
+		_ = conn.Close()
+		assert.Contains(t, upgradedWSQuery, proxyServiceTokenQuery+"=")
+	})
 }
