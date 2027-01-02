@@ -471,9 +471,12 @@ func TestWindowsDataDirPathHandling(t *testing.T) {
 	locWithSlash := &locationContext{pattern: "/static/"}
 	locWithoutSlash := &locationContext{pattern: "/static"}
 
-	assert.False(t, locWithSlash.aliasNeedsParentCheck(`C:\www\`))
-	assert.True(t, locWithSlash.aliasNeedsParentCheck(`C:\www`))
-	assert.True(t, locWithoutSlash.aliasNeedsParentCheck(`C:\www\`))
+	// Trailing backslash is a separator on Windows, but not on Linux/macOS.
+	assert.False(t, locWithSlash.aliasNeedsParentCheck(`C:\www\`, true))
+	assert.True(t, locWithSlash.aliasNeedsParentCheck(`C:\www`, true))
+	assert.True(t, locWithoutSlash.aliasNeedsParentCheck(`C:\www\`, true))
+	assert.True(t, locWithSlash.aliasNeedsParentCheck(`/etc/foo\`, false))
+	assert.False(t, locWithSlash.aliasNeedsParentCheck(`/etc/foo/`, false))
 
 	// Leading-slash paths on Windows resolve against the drive root, not prefix.
 	cand, ok := resolveDataDirCandidate("/", `C:\nginx`, true)
@@ -492,11 +495,31 @@ func TestWindowsDataDirPathHandling(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, `C:\nginx-ui`, cand)
 
-	// Drive-relative paths and unknown-volume leading-slash paths fail closed.
-	_, ok = resolveDataDirCandidate("C:nginx-ui", `C:\nginx`, true)
-	assert.False(t, ok)
-	_, ok = resolveDataDirCandidate("/nginx-ui", "", true)
-	assert.False(t, ok)
+	// Double-slash / UNC / device paths in any mix fail closed.
+	for _, rejected := range []string{
+		`\\?\C:\nginx-ui`,
+		`//?/C:/nginx-ui`,
+		`\\.\C:\nginx-ui`,
+		`\\localhost\c$\nginx-ui`,
+		`//127.0.0.1/c$/nginx-ui`,
+		`//nginx-ui`,
+		`///nginx-ui`,
+		`/\/nginx-ui`,
+		`\/\nginx-ui`,
+		`C:nginx-ui`,
+		`C:`,
+	} {
+		_, ok = resolveDataDirCandidate(rejected, `C:\nginx`, true)
+		assert.False(t, ok, "expected %q to fail closed on Windows", rejected)
+	}
+
+	// Relative and drive-root targets fail closed when prefix lacks a non-drive-relative drive.
+	for _, badPrefix := range []string{"", ".", "nginx", "/nginx", "C:nginx", "C:"} {
+		_, ok = resolveDataDirCandidate("html", badPrefix, true)
+		assert.False(t, ok, "expected relative target with prefix %q to fail closed", badPrefix)
+		_, ok = resolveDataDirCandidate("/nginx-ui", badPrefix, true)
+		assert.False(t, ok, "expected drive-root target with prefix %q to fail closed", badPrefix)
+	}
 
 	// Normal relative and absolute Windows paths still resolve cleanly.
 	cand, ok = resolveDataDirCandidate("html", `C:\nginx`, true)
@@ -506,4 +529,8 @@ func TestWindowsDataDirPathHandling(t *testing.T) {
 	cand, ok = resolveDataDirCandidate(`C:\www\site`, `C:\nginx`, true)
 	assert.True(t, ok)
 	assert.Equal(t, `C:\www\site`, cand)
+
+	cand, ok = resolveDataDirCandidate(`C:/www/site`, `C:\nginx`, true)
+	assert.True(t, ok)
+	assert.Equal(t, `C:/www/site`, cand)
 }

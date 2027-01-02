@@ -696,7 +696,7 @@ type locationContext struct {
 	pattern  string
 }
 
-func (loc *locationContext) aliasNeedsParentCheck(aliasArg string) bool {
+func (loc *locationContext) aliasNeedsParentCheck(aliasArg string, isWindows bool) bool {
 	if loc == nil {
 		// Unknown enclosing location (for example, inside a standalone snippet
 		// or included file): conservatively check the parent directory too.
@@ -710,10 +710,15 @@ func (loc *locationContext) aliasNeedsParentCheck(aliasArg string) bool {
 	default:
 		// Prefix location ("", "^~"): safe against sibling/parent off-by-slash
 		// traversal only when both the location prefix and the alias target end
-		// with a path separator.
-		hasTrailingSep := strings.HasSuffix(aliasArg, "/") || strings.HasSuffix(aliasArg, `\`)
+		// with a path separator. On POSIX systems, "\" is a normal filename
+		// character, not a path separator.
+		hasTrailingSep := strings.HasSuffix(aliasArg, "/") || (isWindows && strings.HasSuffix(aliasArg, `\`))
 		return !strings.HasSuffix(loc.pattern, "/") || !hasTrailingSep
 	}
+}
+
+func isSlashOrBackslash(c byte) bool {
+	return c == '/' || c == '\\'
 }
 
 func windowsVolumeName(path string) string {
@@ -727,20 +732,18 @@ func isWindowsDriveRelative(path string) bool {
 	if windowsVolumeName(path) == "" {
 		return false
 	}
-	return len(path) == 2 || (path[2] != '/' && path[2] != '\\')
+	return len(path) == 2 || !isSlashOrBackslash(path[2])
 }
 
-func isWindowsRootRelative(path string) bool {
-	if len(path) == 0 || (path[0] != '/' && path[0] != '\\') {
-		return false
-	}
-	return len(path) == 1 || (path[1] != '/' && path[1] != '\\')
+func hasWindowsDrivePrefix(path string) bool {
+	return windowsVolumeName(path) != "" && !isWindowsDriveRelative(path)
 }
 
 // resolveDataDirCandidate resolves target against prefix for servesDataDirTarget.
-// On Windows, a leading "/" or "\" without a drive letter resolves against the
-// drive root of prefix (matching Nginx on Windows), and drive-relative paths
-// such as "C:nginx-ui" fail closed.
+// On Windows, double-slash/UNC/device paths ("\\", "//", "/\", "\/") and
+// drive-relative paths ("C:foo") fail closed; single leading "/" or "\" paths
+// resolve against prefix's drive root, and relative targets require prefix to
+// carry a non-drive-relative drive prefix.
 func resolveDataDirCandidate(target, prefix string, isWindows bool) (string, bool) {
 	if !isWindows {
 		if !filepath.IsAbs(target) && prefix == "" {
@@ -752,23 +755,22 @@ func resolveDataDirCandidate(target, prefix string, isWindows bool) (string, boo
 		return prefix + string(filepath.Separator) + target, true
 	}
 
+	if len(target) >= 2 && isSlashOrBackslash(target[0]) && isSlashOrBackslash(target[1]) {
+		return "", false
+	}
 	if isWindowsDriveRelative(target) {
 		return "", false
 	}
 	if windowsVolumeName(target) != "" {
 		return target, true
 	}
-	if isWindowsRootRelative(target) {
-		vol := windowsVolumeName(prefix)
-		if vol == "" {
+	if len(target) > 0 && isSlashOrBackslash(target[0]) {
+		if !hasWindowsDrivePrefix(prefix) {
 			return "", false
 		}
-		return vol + target, true
+		return windowsVolumeName(prefix) + target, true
 	}
-	if len(target) >= 2 && (target[0] == '\\' || target[0] == '/') && (target[1] == '\\' || target[1] == '/') {
-		return target, true
-	}
-	if prefix == "" {
+	if !hasWindowsDrivePrefix(prefix) {
 		return "", false
 	}
 	return strings.TrimRight(prefix, `/\`) + `\` + target, true
@@ -788,7 +790,7 @@ func (policy *nginxPathPolicy) servesDataDir(name string) bool {
 // parent directories containing Nginx UI's data directory.
 func (policy *nginxPathPolicy) servesDataDirAlias(name string, loc *locationContext) bool {
 	trimmed := strings.TrimSpace(name)
-	return policy.servesDataDirTarget(trimmed, loc.aliasNeedsParentCheck(trimmed))
+	return policy.servesDataDirTarget(trimmed, loc.aliasNeedsParentCheck(trimmed, runtime.GOOS == "windows"))
 }
 
 func (policy *nginxPathPolicy) servesDataDirTarget(name string, checkParent bool) bool {
@@ -812,7 +814,7 @@ func (policy *nginxPathPolicy) servesDataDirTarget(name string, checkParent bool
 	if !ok {
 		return true
 	}
-	if runtime.GOOS != "windows" && !filepath.IsAbs(candidate) {
+	if !filepath.IsAbs(candidate) {
 		return true
 	}
 	if isWrittenProcessRelativePath(candidate) {
