@@ -274,8 +274,11 @@ func Save(ctx context.Context, p SaveParams, userName string) (Snippet, error) {
 	}); err != nil {
 		return Snippet{}, err
 	}
-	// Saving needs write access, which reads every file.
-	return Get(p.File, nil)
+	var readGuard config.ReadGuard
+	if p.RefuseDataDirServe {
+		readGuard = config.CallerReadGuard(false, true)
+	}
+	return Get(p.File, readGuard)
 }
 
 // names reads the name of a header. A plain string is the English name, as

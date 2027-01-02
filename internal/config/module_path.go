@@ -557,14 +557,17 @@ func parseSafeVariablePath(name string) (string, bool) {
 	return prefixDir, true
 }
 
-// isUnsafeServerNameForDataDir reports whether a non-regex server_name argument
-// contains path separators or "..", which would let $host or $server_name
-// traverse out of a fixed root/alias prefix.
+// isUnsafeServerNameForDataDir reports whether a server_name argument can
+// inject ".." (or path separators in a non-regex name), which would let $host
+// or $server_name traverse out of a fixed root/alias prefix.
 func isUnsafeServerNameForDataDir(name string) bool {
+	if strings.Contains(name, "..") {
+		return true
+	}
 	if strings.HasPrefix(name, "~") {
 		return false
 	}
-	return strings.ContainsAny(name, `/\`) || strings.Contains(name, "..")
+	return strings.ContainsAny(name, `/\`)
 }
 
 // servesDataDir reports whether a root or alias argument can make Nginx serve

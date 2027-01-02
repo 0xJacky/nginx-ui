@@ -67,6 +67,7 @@ func TestServiceTokenCannotServeDataDirectory(t *testing.T) {
 		"safe variable adjacent to trailing dot":   "server {\n    root " + webRoot + "/$host./etc/nginx-ui;\n}\n",
 		"adjacent safe variables forming dot-dot":  "server {\n    root " + webRoot + "/$host$host/etc/nginx-ui;\n}\n",
 		"unsafe non-regex server_name with dotdot": "server {\n    server_name \"../../etc/nginx-ui\";\n    root " + webRoot + "/$host;\n}\n",
+		"unsafe regex server_name with dotdot":     "server {\n    server_name \"~../../etc/nginx-ui\";\n    root " + webRoot + "/$server_name;\n}\n",
 	}
 
 	for name, content := range refused {
