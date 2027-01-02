@@ -38,7 +38,9 @@ var proxyConfigWriteRoutes = map[string]struct{}{
 	http.MethodPost + " /api/config_sync_directory":   {},
 	http.MethodPost + " /api/sites/:name":             {},
 	http.MethodPost + " /api/sites/:name/enable":      {},
+	http.MethodPost + " /api/sites/:name/disable":     {},
 	http.MethodPost + " /api/sites/batch/enable":      {},
+	http.MethodPost + " /api/sites/batch/disable":     {},
 	http.MethodPost + " /api/sites/:name/rename":      {},
 	http.MethodPost + " /api/sites/:name/duplicate":   {},
 	http.MethodPost + " /api/sites/:name/maintenance": {},
@@ -152,6 +154,10 @@ func nodeProtectsConfigDataDir(ctx context.Context, node *model.Node) (bool, err
 func redactServiceTokenDataFilesProxyResponse(response *http.Response, route string) error {
 	if !isProxyConfigReadRoute(route) {
 		return nil
+	}
+	if _, searchesContent := readOnlyServiceTokenSearchedLists[route]; searchesContent &&
+		proxyRequestSearches(response.Request) {
+		return refuseProxyResponse(response, route, ErrProxyNodeCannotWithholdSecretFiles)
 	}
 	var redact proxyJSONRedactor
 	switch route {

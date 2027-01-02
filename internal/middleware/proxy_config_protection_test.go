@@ -227,11 +227,39 @@ func TestProxyFallbackRedactsDataFilesFromOlderChildForWriteToken(t *testing.T) 
 		assert.Contains(t, string(body), "Headers")
 	})
 
-	t.Run("cluster sync routes require proxy config write protection", func(t *testing.T) {
-		_, hasNodesSync := proxyConfigWriteRoutes[http.MethodPost+" /api/nodes/sync"]
-		_, hasNamespaceSync := proxyConfigWriteRoutes[http.MethodPost+" /api/namespaces/:id/sync"]
-		assert.True(t, hasNodesSync)
-		assert.True(t, hasNamespaceSync)
+	t.Run("cluster sync and site disable routes require proxy config write protection", func(t *testing.T) {
+		for _, route := range []string{
+			http.MethodPost + " /api/nodes/sync",
+			http.MethodPost + " /api/namespaces/:id/sync",
+			http.MethodPost + " /api/sites/:name/disable",
+			http.MethodPost + " /api/sites/batch/disable",
+		} {
+			_, ok := proxyConfigWriteRoutes[route]
+			assert.True(t, ok, "missing proxy config write route %s", route)
+		}
+	})
+
+	t.Run("searched lists from unconfirmed older child are refused for write token", func(t *testing.T) {
+		for _, route := range []string{"/api/configs", "/api/sites", "/api/streams"} {
+			proxy := &httputil.ReverseProxy{}
+			configureProxyResponse(proxy, 1, route, true, false, nil)
+
+			searched := newProxyTestResponse(`{"data":[{"name":"app.ini"}]}`)
+			searched.Request = httptest.NewRequest(http.MethodGet, route+"?search=secret", nil)
+			require.NoError(t, proxy.ModifyResponse(searched))
+			assert.Equal(t, http.StatusForbidden, searched.StatusCode, route)
+
+			unsearched := newProxyTestResponse(`{"data":[{"name":"nginx.conf"}]}`)
+			unsearched.Request = httptest.NewRequest(http.MethodGet, route, nil)
+			require.NoError(t, proxy.ModifyResponse(unsearched))
+			assert.Equal(t, http.StatusOK, unsearched.StatusCode, route)
+
+			confirmed := newProxyTestResponse(`{"data":[{"name":"nginx.conf"}]}`)
+			confirmed.Request = httptest.NewRequest(http.MethodGet, route+"?search=nginx", nil)
+			confirmed.Header.Set(dataFilesWithheldHeader, "?1")
+			require.NoError(t, proxy.ModifyResponse(confirmed))
+			assert.Equal(t, http.StatusOK, confirmed.StatusCode, route)
+		}
 	})
 }
 
