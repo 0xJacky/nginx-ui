@@ -11,7 +11,7 @@ require (
 	github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/dns/armdns v1.2.0
 	github.com/BurntSushi/toml v1.6.0
 	github.com/Microsoft/go-winio v0.6.4
-	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.7
+	github.com/alibabacloud-go/darabonba-openapi/v2 v2.2.8
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/blinkbean/dingtalk v1.1.3
 	github.com/caarlos0/env/v11 v11.4.2
@@ -37,11 +37,11 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
-	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.229
+	github.com/huaweicloud/huaweicloud-sdk-go-v3 v0.1.230
 	github.com/klauspost/compress v1.21.0
 	github.com/mark3labs/mcp-go v1.10.0
 	github.com/mattn/go-sqlite3 v1.14.55
-	github.com/miekg/dns v1.1.74
+	github.com/miekg/dns v1.1.75
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/minio/selfupdate v0.6.0
 	github.com/nikoksr/notify v1.6.0
@@ -54,7 +54,7 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/spf13/cast v1.11.0
 	github.com/stretchr/testify v1.12.1
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.241
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.242
 	github.com/ulikunitz/xz v0.5.18
 	github.com/uozi-tech/cosy v1.38.0
 	github.com/uozi-tech/cosy-driver-sqlite v0.2.3
