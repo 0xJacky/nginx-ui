@@ -506,7 +506,7 @@ func DisableSite(c *gin.Context) {
 		return
 	}
 
-	err := disableSiteByName(c.Request.Context(), name, forceOption(c))
+	err := disableSiteByName(c.Request.Context(), name, forceOption(c), site.RefuseDataDirServe(middleware.ActsForServiceToken(c)))
 	if err != nil {
 		respondSiteError(c, err)
 		return
@@ -559,6 +559,7 @@ func BatchDisableSites(c *gin.Context) {
 	}
 
 	force := forceOption(c)
+	refuseDataDirServe := site.RefuseDataDirServe(middleware.ActsForServiceToken(c))
 	if rejectManagedSites(c, json.Names, force) {
 		return
 	}
@@ -567,7 +568,7 @@ func BatchDisableSites(c *gin.Context) {
 		if rejectInvalidSiteName(c, name) {
 			return
 		}
-		if err := disableSiteByName(c.Request.Context(), name, force); err != nil {
+		if err := disableSiteByName(c.Request.Context(), name, force, refuseDataDirServe); err != nil {
 			respondSiteError(c, err)
 			return
 		}
