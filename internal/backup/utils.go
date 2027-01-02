@@ -1,10 +1,15 @@
 package backup
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/0xJacky/Nginx-UI/settings"
 	"github.com/uozi-tech/cosy"
@@ -56,7 +61,8 @@ func ValidatePathAccess(path string) error {
 }
 
 // ValidateBackupPath validates the backup source path for custom directory backups.
-// This function checks if the source directory exists and is accessible.
+// This function checks if the source directory exists and is accessible, and
+// that the directory it leads to is within the granted access paths.
 //
 // Parameters:
 //   - path: The backup source path to validate
@@ -64,66 +70,165 @@ func ValidatePathAccess(path string) error {
 // Returns:
 //   - error: CosyError if validation fails, nil if path is valid
 func ValidateBackupPath(path string) error {
+	_, err := resolveBackupPath(path)
+	return err
+}
+
+// resolveBackupPath validates path like ValidateBackupPath and returns the real
+// location of the directory, which is the one to archive.
+func resolveBackupPath(path string) (string, error) {
 	// First check if path is in granted access paths
 	if err := ValidatePathAccess(path); err != nil {
-		return err
+		return "", err
 	}
+	path = filepath.Clean(path)
 
 	// Check if the path exists and is a directory
 	info, err := os.Stat(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return cosy.WrapErrorWithParams(ErrBackupPathNotExist, path)
+			return "", cosy.WrapErrorWithParams(ErrBackupPathNotExist, path)
 		}
-		return cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
+		return "", cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
 	}
 
 	if !info.IsDir() {
-		return cosy.WrapErrorWithParams(ErrBackupPathNotDirectory, path)
+		return "", cosy.WrapErrorWithParams(ErrBackupPathNotDirectory, path)
 	}
 
-	return validateLinkedBackupPath(path)
+	location, err := realLocation(path)
+	if err != nil {
+		logger.Errorf("Failed to resolve backup path %s: %v", path, err)
+		// The error may name a directory the links lead to, so only its cause
+		// is returned.
+		if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+			err = pathErr.Err
+		}
+		return "", cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
+	}
+	if !isGrantedLocation(location) {
+		logger.Errorf("Backup path %s leads to %s, which is not in the granted access paths", path, location)
+		return "", cosy.WrapErrorWithParams(ErrPathNotInGrantedAccess, path)
+	}
+	return location, nil
 }
 
-// validateLinkedBackupPath checks where path leads when it is a link itself.
-// The backup holds the files of that directory, so it has to be within the
-// granted access paths as well.
-func validateLinkedBackupPath(path string) error {
-	if _, err := os.Readlink(path); err != nil {
-		// Not a link
-		return nil
-	}
-	target, err := resolveLinkedPath(path)
-	if err != nil {
-		return cosy.WrapErrorWithParams(ErrBackupPathAccess, path, err.Error())
-	}
-
-	for _, allowedPath := range settings.BackupSettings.GrantedAccessPath {
+// isGrantedLocation reports whether location, a result of realLocation, is
+// within a granted access path. A granted path may be a link as well.
+func isGrantedLocation(location string) bool {
+	return slices.ContainsFunc(settings.BackupSettings.GrantedAccessPath, func(allowedPath string) bool {
 		if allowedPath == "" {
-			continue
+			return false
 		}
 		if filepath.Clean(allowedPath) == string(filepath.Separator) {
-			return nil
+			return true
 		}
-		// A granted path may be a link too
-		if resolved, err := resolveLinkedPath(allowedPath); err == nil && isPathWithin(target, resolved) {
-			return nil
+		allowed, err := realLocation(allowedPath)
+		if err != nil {
+			return false
 		}
-	}
-
-	return cosy.WrapErrorWithParams(ErrPathNotInGrantedAccess, target)
+		return isPathWithin(location, allowed) || isBelowSameDirectory(location, allowed)
+	})
 }
 
-// resolveLinkedPath returns path without links. The last element is read first
-// because EvalSymlinks does not follow a Windows junction.
-func resolveLinkedPath(path string) (string, error) {
-	if target, err := os.Readlink(path); err == nil {
-		if !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(path), target)
-		}
-		path = target
+// isBelowSameDirectory reports whether location is dir or is below it when one
+// directory can have several names without a link: a Windows volume may have a
+// drive letter and a mount folder, and macOS usually ignores letter case.
+func isBelowSameDirectory(location, dir string) bool {
+	if runtime.GOOS != "windows" && runtime.GOOS != "darwin" {
+		return false
 	}
-	return filepath.EvalSymlinks(path)
+	info, err := os.Stat(dir)
+	if err != nil {
+		return false
+	}
+	for {
+		if current, err := os.Stat(location); err == nil && os.SameFile(current, info) {
+			return true
+		}
+		parent := filepath.Dir(location)
+		if parent == location {
+			return false
+		}
+		location = parent
+	}
+}
+
+// maxPathLinks bounds the links realLocation follows, like EvalSymlinks does.
+const maxPathLinks = 255
+
+// realLocation returns the absolute path of an existing file or directory
+// without links in any of its elements. Unlike filepath.EvalSymlinks, it also
+// follows the junctions and mount folders of Windows.
+func realLocation(path string) (string, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	location, pending := splitPathRoot(absolute)
+	links := 0
+	for len(pending) > 0 {
+		element := pending[0]
+		pending = pending[1:]
+		// location has no links, so its parent is the lexical one. Join would
+		// be wrong for a ".." that follows a link.
+		if element == ".." {
+			location = filepath.Dir(location)
+			continue
+		}
+		next := filepath.Join(location, element)
+		info, err := os.Lstat(next)
+		if err != nil {
+			return "", err
+		}
+		// Junctions and mount folders are irregular. Other special directories
+		// of Windows, such as those of cloud storage, are still directories.
+		if info.IsDir() || info.Mode()&(os.ModeSymlink|os.ModeIrregular) == 0 {
+			location = next
+			continue
+		}
+
+		if links++; links > maxPathLinks {
+			return "", errors.New("too many links")
+		}
+		target, err := os.Readlink(next)
+		if err != nil {
+			return "", err
+		}
+		// A target without a root continues from the directory of the link.
+		root, elements := splitPathRoot(target)
+		switch {
+		case filepath.VolumeName(root) != "":
+			location = root
+		case root != "":
+			location = filepath.VolumeName(location) + root
+		}
+		pending = slices.Concat(elements, pending)
+	}
+
+	// On Windows this gives the names their stored form, without 8.3 names.
+	if normalized, err := filepath.EvalSymlinks(location); err == nil {
+		return normalized, nil
+	}
+	return location, nil
+}
+
+// splitPathRoot splits path into its root, which is empty for a relative path,
+// and the elements below it.
+func splitPathRoot(path string) (root string, elements []string) {
+	root = filepath.VolumeName(path)
+	rest := path[len(root):]
+	if root != "" || (rest != "" && os.IsPathSeparator(rest[0])) {
+		root += string(filepath.Separator)
+	}
+	for element := range strings.FieldsFuncSeq(rest, func(r rune) bool {
+		return r < utf8.RuneSelf && os.IsPathSeparator(uint8(r))
+	}) {
+		if element != "." {
+			elements = append(elements, element)
+		}
+	}
+	return root, elements
 }
 
 // walkDirectory is filepath.Walk for a directory that may be a link itself,
