@@ -256,6 +256,20 @@ func TestStructuredStateAndApply(t *testing.T) {
 	assert.NotContains(t, cfg.Servers[0].Locations[2].Content, "allow")
 }
 
+func TestACMEException(t *testing.T) {
+	for directives, want := range map[string]string{
+		"":                                  "",
+		"include snippets/site.conf;":       "",
+		"deny all;":                         "",
+		"include nginx-ui/access/lan.conf;": ACMEMarker + "\nallow all;\n",
+		"include nginx-ui/access/lan.conf; deny 192.0.2.1;": "",
+	} {
+		cfg, err := nginx.ParseNgxConfigByContent("server {\n    listen 80;\n    " + directives + "\n}\n")
+		require.NoError(t, err)
+		assert.Equal(t, want, ACMEException(cfg.Servers[0]), directives)
+	}
+}
+
 func TestStructuredManualServer(t *testing.T) {
 	cfg, err := nginx.ParseNgxConfigByContent("server {\n    listen 80;\n    deny 1.2.3.4;\n}\n")
 	require.NoError(t, err)

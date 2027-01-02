@@ -50,7 +50,7 @@ Nginx 由上到下檢查規則，由第一條符合的規則決定結果。
 | 某個清單 | 只使用這個清單，它會取代 server 的清單。 |
 
 當 server 使用清單時，ACME 驗證的 location（`/.well-known/acme-challenge`）保持公開，以便憑證可以續期。**仍然限制** 會取消這個例外，
-此後透過 HTTP-01 的續期會失敗。
+此後透過 HTTP-01 的續期會失敗。為網站啟用 HTTPS 並使用 HTTP-01 驗證時，會重新加上這個例外。
 
 ### 一次設定多個網站 {#set-access-for-several-sites-at-once}
 

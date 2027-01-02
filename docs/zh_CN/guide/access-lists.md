@@ -50,7 +50,7 @@ Nginx 从上到下检查规则，由第一条匹配的规则决定结果。
 | 某个列表 | 只使用这个列表，它会取代 server 的列表。 |
 
 当 server 使用列表时，ACME 质询的 location（`/.well-known/acme-challenge`）保持公开，以便证书可以续期。**仍然限制** 会取消这个例外，
-此后通过 HTTP-01 的续期会失败。
+此后通过 HTTP-01 的续期会失败。为站点启用 HTTPS 并使用 HTTP-01 质询时，会重新加上这个例外。
 
 ### 一次设置多个站点 {#set-access-for-several-sites-at-once}
 

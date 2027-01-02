@@ -53,6 +53,7 @@ A location of a site has its own **Access** setting:
 
 When a server uses a list, the location of the ACME challenge (`/.well-known/acme-challenge`) stays public, so that
 certificates can still be renewed. **Restrict anyway** removes this exception. Renewals over HTTP-01 then fail.
+Enabling HTTPS for the site with the HTTP-01 challenge adds the exception again.
 
 ### Set access for several sites at once
 
