@@ -1268,6 +1268,75 @@ server { set $backend http://10.0.0.2:8002; location / { proxy_pass $backend; } 
 }`,
 			want: []string{"10.0.0.1:8001 proxy_pass"},
 		},
+		{
+			name: "set again to a value built from itself",
+			config: `server {
+    location / { set $b http://10.0.0.1:8001; set $b $b$request_uri; proxy_pass $b; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "set again to a value built from the value of the server",
+			config: `server {
+    set $b http://10.0.0.1:8001;
+    location / { set $b $b$request_uri; proxy_pass $b; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "set again to a value built from itself in braces",
+			config: `server {
+    location / { set $b http://10.0.0.1:8001; set $b ${b}$request_uri; proxy_pass $b; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass"},
+		},
+		{
+			name: "set again to a value built from itself after an if",
+			config: `server {
+    location / {
+        set $b http://10.0.0.1:8001;
+        if ($cookie_beta) { set $b http://10.0.0.2:8002; }
+        set $b $b$request_uri;
+        proxy_pass $b;
+    }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "internal redirect to a location with a value built from itself",
+			config: `server {
+    set $b http://10.0.0.1:8001;
+    location / { set $b http://10.0.0.2:8002; try_files $uri @app; }
+    location @app { set $b $b$request_uri; proxy_pass $b; }
+}`,
+			want: []string{"10.0.0.1:8001 proxy_pass", "10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "set again after a value built from itself",
+			config: `server {
+    location / {
+        set $b http://10.0.0.1:8001;
+        set $b $b$request_uri;
+        set $b http://10.0.0.2:8002;
+        proxy_pass $b;
+    }
+}`,
+			want: []string{"10.0.0.2:8002 proxy_pass"},
+		},
+		{
+			name: "set again to a value built from a variable with a longer name",
+			config: `server {
+    location / { set $b http://10.0.0.1:8001; set $b $backend$request_uri; proxy_pass $b; }
+}`,
+			want: nil,
+		},
+		{
+			name: "set again to a value built from a variable with a longer name in braces",
+			config: `server {
+    location / { set $b http://10.0.0.1:8001; set $b ${backend}$request_uri; proxy_pass $b; }
+}`,
+			want: nil,
+		},
 	}
 
 	for _, tt := range tests {
